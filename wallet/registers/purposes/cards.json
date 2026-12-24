@@ -1,0 +1,132 @@
+{
+  "callers": [
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "cards",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "card.Freeze",
+      "purpose": "Freeze",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleAuthorisation",
+      "purpose": "Authorisation traffic, including stand-in reports",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleReversal",
+      "purpose": "Authorisation traffic, including stand-in reports",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleClearing",
+      "purpose": "Authorisation traffic, including stand-in reports",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleOnlineApprovalRequest",
+      "purpose": "Other callbacks",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleStateChange",
+      "purpose": "Other callbacks",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleTokenChange",
+      "purpose": "Other callbacks",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "card.HandleDisputeChange",
+      "purpose": "Other callbacks",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "card.List",
+    "card.Get",
+    "card.Request",
+    "card.Activate",
+    "card.Freeze",
+    "card.Unfreeze",
+    "card.Replace",
+    "card.Cancel",
+    "card.SetControls",
+    "card.SetLimits",
+    "card.StartPinChange",
+    "card.StartDetailsView",
+    "card.StartWalletProvisioning",
+    "card.ListTokens",
+    "card.ListAuthorisations",
+    "card.RemoveToken",
+    "card.ListRecurring",
+    "card.BlockMerchant",
+    "card.AnswerOnlineApproval",
+    "card.RaiseDispute",
+    "card.AddDisputeEvidence",
+    "card.WithdrawDispute",
+    "card.PrepareTopUp",
+    "card.Block",
+    "card.ReleaseActivation",
+    "card.Unblock",
+    "card.HandleAuthorisation",
+    "card.HandleReversal",
+    "card.HandleClearing",
+    "card.HandleOnlineApprovalRequest",
+    "card.HandleStateChange",
+    "card.HandleTokenChange",
+    "card.HandleDisputeChange"
+  ]
+}

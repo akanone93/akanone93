@@ -1,0 +1,183 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the cards. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/cards.proto";
+import "wallet/v1/types.proto";
+
+// card.issued.
+message CardIssued {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Kind.
+  CardKind kind = 2;
+  // Form.
+  CardForm form = 3;
+  // The card with all but the last four digits hidden. Type: masked.
+  string masked_card = 4;
+}
+
+// card.activated.
+message CardActivated {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// card.frozen.
+message CardFrozen {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// card.unfrozen.
+message CardUnfrozen {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// card.blocked.
+message CardBlocked {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+  // State now.
+  CardState state = 3;
+}
+
+// card.replaced.
+message CardReplaced {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // New card. Type: crd_.
+  optional string new_card_id = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// card.cancelled.
+message CardCancelled {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // New card. Type: crd_.
+  optional string new_card_id = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// card.deliveryChanged.
+message CardDeliveryChanged {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Tracking state. Type: code.
+  string tracking_state = 2;
+}
+
+// card.activationDue.
+message CardActivationDue {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Last date to activate. Type: calendar date.
+  string last_date = 2;
+}
+
+// card.expiring.
+message CardExpiring {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Month, as 2029-12. Type: code.
+  string month = 2;
+}
+
+// card.controlsChanged.
+message CardControlsChanged {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // What changed. Type: code.
+  repeated string control_codes = 2;
+  // Holder, guardian or staff. Type: code.
+  string who = 3;
+}
+
+// card.tokenChanged.
+message CardTokenChanged {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Kind of holder. Type: code.
+  string holder_kind = 2;
+  // Code of the wallet or shop. Type: code.
+  string name = 3;
+  // State. Type: code.
+  string state = 4;
+}
+
+// card.paymentRefused.
+message CardPaymentRefused {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// card.debtBooked.
+message CardDebtBooked {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// card.onlineApprovalRequested.
+message CardOnlineApprovalRequested {
+  // Approval. Type: uuid.
+  string approval_id = 1;
+  // The card. Type: crd_.
+  string card_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Deadline. Type: instant.
+  string deadline = 4;
+}
+
+// card.fraudSuspected.
+message CardFraudSuspected {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Approval. Type: uuid.
+  string approval_id = 2;
+}
+
+// card.disputeRaised.
+message CardDisputeRaised {
+  // Request. Type: uuid.
+  string request_id = 1;
+  // Movement. Type: mov_.
+  string movement_id = 2;
+  // Amount.
+  Money amount = 3;
+  // State. Type: code.
+  string state = 4;
+}
+
+// card.disputeChanged.
+message CardDisputeChanged {
+  // Request. Type: uuid.
+  string request_id = 1;
+  // Movement. Type: mov_.
+  string movement_id = 2;
+  // Amount.
+  Money amount = 3;
+  // State. Type: code.
+  string state = 4;
+}
