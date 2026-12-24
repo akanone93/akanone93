@@ -74,30 +74,23 @@ macro_rules! later_writes {
     )+};
 }
 
+/// Operations that pass the principal and the request on, in a transaction or on the context.
+macro_rules! passes {
+    ($store:ty: $($method:ident($request:ty) -> $answer:ty = $op:ident, $inner:ident;)+) => {$(
+        async fn $method(
+            &self,
+            store: &mut $store,
+            admitted: &Admitted<op::$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<PartyError>> {
+            let principal = admitted.principal();
+            self.$inner(store, principal, &request).await.map_err(refusal)
+        }
+    )+};
+}
+
 impl PartyApi for Parties {
     type Store = DbStore;
-
-    async fn get(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::Get>,
-        request: GetRequest,
-    ) -> Result<GetResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.get_in(ctx, principal, &request).await.map_err(refusal)
-    }
-
-    async fn get_masked(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::GetMasked>,
-        request: GetMaskedRequest,
-    ) -> Result<GetMaskedResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.get_masked_in(ctx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
 
     async fn update(
         &self,
@@ -106,102 +99,6 @@ impl PartyApi for Parties {
         request: UpdateRequest,
     ) -> Result<UpdateResponse, Refusal<PartyError>> {
         self.update_in(tx, admitted, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn get_history(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::GetHistory>,
-        request: GetHistoryRequest,
-    ) -> Result<GetHistoryResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.history_in(ctx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn add_relation(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::AddRelation>,
-        request: AddRelationRequest,
-    ) -> Result<AddRelationResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.add_relation_in(tx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn accept_relation(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::AcceptRelation>,
-        request: AcceptRelationRequest,
-    ) -> Result<AcceptRelationResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.accept_relation_in(tx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn end_relation(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::EndRelation>,
-        request: EndRelationRequest,
-    ) -> Result<EndRelationResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.end_relation_in(tx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn list_relations(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::ListRelations>,
-        request: ListRelationsRequest,
-    ) -> Result<ListRelationsResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.list_relations_in(ctx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn add_document(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::AddDocument>,
-        request: AddDocumentRequest,
-    ) -> Result<AddDocumentResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.add_document_in(tx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn set_ownership(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::SetOwnership>,
-        request: SetOwnershipRequest,
-    ) -> Result<SetOwnershipResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.set_ownership_in(tx, principal, &request)
-            .await
-            .map_err(refusal)
-    }
-
-    async fn put_nominee(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::PutNominee>,
-        request: PutNomineeRequest,
-    ) -> Result<PutNomineeResponse, Refusal<PartyError>> {
-        let principal = admitted.principal();
-        self.put_nominee_in(tx, principal, &request)
             .await
             .map_err(refusal)
     }
@@ -429,18 +326,36 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    passes! {
+        Context:
+        get(GetRequest) -> GetResponse = Get, get_in;
+        get_masked(GetMaskedRequest) -> GetMaskedResponse = GetMasked, get_masked_in;
+        get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory, history_in;
+        list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations, list_relations_in;
+        match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts, match_contacts_in;
+        get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount, get_external_account_in;
+        get_note(GetNoteRequest) -> GetNoteResponse = GetNote, get_note_in;
+    }
+
+    passes! {
+        <DbStore as Store>::Transaction<'_>:
+        add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation, add_relation_in;
+        accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation, accept_relation_in;
+        end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation, end_relation_in;
+        add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument, add_document_in;
+        set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership, set_ownership_in;
+        put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee, put_nominee_in;
+        put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse = PutExternalAccount, put_external_account_in;
+        put_note(PutNoteRequest) -> PutNoteResponse = PutNote, put_note_in;
+        delete_private(DeletePrivateRequest) -> DeletePrivateResponse = DeletePrivate, delete_private_in;
+    }
+
     later_reads! {
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
-        match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts;
         export(ExportRequest) -> ExportResponse = Export;
-        get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount;
-        get_note(GetNoteRequest) -> GetNoteResponse = GetNote;
     }
 
     later_writes! {
         cancel_death(CancelDeathRequest) -> CancelDeathResponse = CancelDeath;
-        put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse = PutExternalAccount;
-        put_note(PutNoteRequest) -> PutNoteResponse = PutNote;
-        delete_private(DeletePrivateRequest) -> DeletePrivateResponse = DeletePrivate;
     }
 }

@@ -3,6 +3,7 @@
 
 //! Beneficial owners, nominees and identity documents (PTY-070 to PTY-073).
 
+use crate::reading::manages;
 use kit_contract::{Caller, Module, Principal, UuidText};
 use kit_db::{RowId, Tx};
 use kit_ids::{CalendarDate, Instant, PartyId, VerificationId};
@@ -15,7 +16,7 @@ use crate::queries::{
     AddDocumentRow, AdvanceDocuments, PutNomineeRow, ReadDocuments, ReadOwners, ReadRelation,
     SetHoldings,
 };
-use crate::reading::{Opened, code, own, personal};
+use crate::reading::{Opened, code, personal};
 use crate::register::clear;
 use crate::seal::{seal, unseal};
 use crate::{
@@ -27,6 +28,15 @@ use crate::{
 
 /// How many organisations a chain of owners may pass.
 const DEPTH: i32 = 10;
+
+/// The columns of the holdings of one call.
+#[derive(Default)]
+struct Holdings {
+    holders: Vec<RowId>,
+    controls: Vec<String>,
+    shares: Vec<i32>,
+    evidence: Vec<Vec<u8>>,
+}
 
 fn may(caller: &Principal, modules: &[Module]) -> Result<(), Fault> {
     let module = caller.calling_module();
@@ -50,6 +60,48 @@ fn day(text: Option<&str>, field: &'static str) -> Result<Option<String>, Fault>
 }
 
 impl Parties {
+    /// The direct holdings of the request, checked and sealed.
+    async fn holdings(
+        &self,
+        tx: &mut Tx<'_>,
+        organisation: PartyId,
+        request: &SetOwnershipRequest,
+    ) -> Result<Holdings, Fault> {
+        let key = self
+            .locked_key(tx, organisation, KeyKind::Protected)
+            .await?;
+        let mut all = Holdings::default();
+        let mut total = 0_i64;
+        for owner in &request.owners {
+            let holder = self.survivor(tx, owner.person_id).await?;
+            if holder == organisation {
+                return Err(PartyError::RelationNotValid.into());
+            }
+            let proof: Vec<&str> = owner.evidence.iter().map(clear).collect();
+            if proof.is_empty() {
+                return Err(PartyError::ProofMissing.into());
+            }
+            let control = owner.control.code();
+            let mut named = all.holders.iter().zip(&all.controls);
+            if named.any(|(h, c)| *h == row(holder) && c == control) {
+                return Err(Fault::field("owners"));
+            }
+            if owner.control == PartyControl::Share {
+                total = total.saturating_add(i64::from(owner.share.parts()));
+            }
+            all.holders.push(row(holder));
+            all.controls.push(control.to_owned());
+            all.shares.push(owner.share.parts());
+            let proof = proof.join("\n");
+            all.evidence
+                .push(seal(&key, organisation, "holding.evidence", &proof)?);
+        }
+        if total > 1_000_000 {
+            return Err(Fault::field("share"));
+        }
+        Ok(all)
+    }
+
     /// Replaces the direct holdings of an organisation and answers who owns it.
     ///
     /// # Errors
@@ -63,7 +115,7 @@ impl Parties {
     ) -> Result<SetOwnershipResponse, Fault> {
         let organisation = self.survivor(tx, request.organisation_id).await?;
         if is_person(caller) {
-            if !own(caller, organisation) {
+            if !manages(caller, &organisation.to_string()) {
                 return Err(PartyError::PartyNotFound.into());
             }
         } else {
@@ -80,45 +132,13 @@ impl Parties {
         if request.owners.is_empty() || request.owners.len() > 100 {
             return Err(Fault::field("owners"));
         }
-        let key = self
-            .locked_key(tx, organisation, KeyKind::Protected)
-            .await?;
-        let (mut holders, mut controls, mut shares) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut evidence, mut total) = (Vec::new(), 0_i64);
-        for owner in &request.owners {
-            let holder = self.survivor(tx, owner.person_id).await?;
-            if holder == organisation {
-                return Err(PartyError::RelationNotValid.into());
-            }
-            let proof: Vec<&str> = owner.evidence.iter().map(clear).collect();
-            if proof.is_empty() {
-                return Err(PartyError::ProofMissing.into());
-            }
-            let twice = holders
-                .iter()
-                .zip(&controls)
-                .any(|(h, c): (&RowId, &String)| *h == row(holder) && c == owner.control.code());
-            if twice {
-                return Err(Fault::field("owners"));
-            }
-            if owner.control == PartyControl::Share {
-                total = total.saturating_add(i64::from(owner.share.parts()));
-            }
-            holders.push(row(holder));
-            controls.push(owner.control.code().to_owned());
-            shares.push(owner.share.parts());
-            let proof = proof.join("\n");
-            evidence.push(seal(&key, organisation, "holding.evidence", &proof)?);
-        }
-        if total > 1_000_000 {
-            return Err(Fault::field("share"));
-        }
+        let all = self.holdings(tx, organisation, request).await?;
         let params = (
             row(organisation),
-            &holders[..],
-            &controls[..],
-            &shares[..],
-            &evidence[..],
+            &all.holders[..],
+            &all.controls[..],
+            &all.shares[..],
+            &all.evidence[..],
             self.settings.owner_threshold,
             DEPTH,
         );
@@ -180,7 +200,7 @@ impl Parties {
         let stored = stored.ok_or(PartyError::PartyNotFound)?;
         let party = PartyId::parse(&stored.3).map_err(|_| Fault::Damaged("party"))?;
         if is_person(caller) {
-            if !own(caller, party) {
+            if !manages(caller, &party.to_string()) {
                 return Err(PartyError::PartyNotFound.into());
             }
         } else {
@@ -227,12 +247,7 @@ impl Parties {
         let compared = crate::normal::number(number)?;
         let country = document.issuing_country.as_str();
         crate::normal::country(country, "issuing_country")?;
-        let issued = day(document.issued_on.as_ref().map(clear), "issued_on")?;
-        let expires = day(document.expires_on.as_ref().map(clear), "expires_on")?;
-        let today: String = self.clock.now().to_string().chars().take(10).collect();
-        if expires.as_ref().is_some_and(|e| *e < today) {
-            return Err(Fault::field("expires_on"));
-        }
+        let (issued, expires) = self.days(document)?;
         let key = self.locked_key(tx, party, KeyKind::Protected).await?;
         let sealed = |place: &str, value: Option<&str>| {
             value.map(|v| seal(&key, party, place, v)).transpose()
@@ -278,6 +293,17 @@ impl Parties {
             party_id: party,
             document_id: UuidText::parse(&uuid(id)).map_err(|_| Fault::Damaged("document"))?,
         })
+    }
+
+    /// The day of issue and of expiry; a document that has expired is not recorded.
+    fn days(&self, document: &PartyDocument) -> Result<(Option<String>, Option<String>), Fault> {
+        let issued = day(document.issued_on.as_ref().map(clear), "issued_on")?;
+        let expires = day(document.expires_on.as_ref().map(clear), "expires_on")?;
+        let today: String = self.clock.now().to_string().chars().take(10).collect();
+        if expires.as_ref().is_some_and(|e| *e < today) {
+            return Err(Fault::field("expires_on"));
+        }
+        Ok((issued, expires))
     }
 
     pub(crate) async fn documents(

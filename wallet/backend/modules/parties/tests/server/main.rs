@@ -14,6 +14,7 @@ mod changes;
 mod merge;
 mod organisations;
 mod phones;
+mod private;
 mod reading;
 mod register;
 mod relations;

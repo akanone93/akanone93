@@ -4,29 +4,28 @@
 //! Relations and rights (PTY-060 to PTY-065). Nobody gives himself a right: a person offers
 //! a role towards itself to somebody else, and what needs acceptance only the other accepts.
 
-use kit_contract::{Caller, EntityRef, Module, Principal, Token};
-use kit_db::{Cause, Context, RowId, Tx};
+use crate::reading::manages;
+use kit_contract::{Caller, EntityRef, Module, Principal};
+use kit_db::{RowId, Tx};
 use kit_ids::{CalendarDate, Instant, PartyId, RelationId};
 
 use crate::keys::KeyKind;
-use crate::module::{party_of, row};
+use crate::module::row;
 use crate::queries::{
-    AddRelationRow, CheckRightRow, EndDue, EndForParty, GuardianNotices, Lapsed, ListRelationRows,
-    MajorityEnd, MoveRelation, ReadRelation, SetGuardianEnd,
+    AddRelationRow, Lapsed, MajorityEnd, MoveRelation, ReadRelation, SetGuardianEnd,
 };
 use crate::reading::code;
 use crate::register::clear;
 use crate::seal::{seal, unseal};
 use crate::{
     AcceptRelationRequest, AcceptRelationResponse, AddRelationRequest, AddRelationResponse,
-    CheckRightRequest, CheckRightResponse, EndRelationRequest, EndRelationResponse, Fault,
-    ListRelationsRequest, ListRelationsResponse, Parties, PartyError, PartyEvent,
-    PartyGuardianshipEnding, PartyKind, PartyRelation, PartyRelationAdded, PartyRelationEnded,
-    PartyRelationKind as Kind, PartyRelationState as State,
+    EndRelationRequest, EndRelationResponse, Fault, Parties, PartyError, PartyEvent, PartyKind,
+    PartyRelation, PartyRelationAdded, PartyRelationEnded, PartyRelationKind as Kind,
+    PartyRelationState as State,
 };
 
 /// A stored relation as the queries return it.
-type Stored = (
+pub(crate) type Stored = (
     RowId,
     String,
     String,
@@ -63,7 +62,7 @@ const fn owners(kind: Kind) -> &'static [Module] {
     }
 }
 
-fn is_person(caller: &Principal) -> bool {
+pub(crate) fn is_person(caller: &Principal) -> bool {
     matches!(
         caller.caller(),
         Caller::Customer | Caller::Agent | Caller::Business
@@ -71,7 +70,7 @@ fn is_person(caller: &Principal) -> bool {
 }
 
 /// Whether the reference is the person or what it acts for.
-fn is_own(caller: &Principal, reference: &str) -> bool {
+pub(crate) fn is_own(caller: &Principal, reference: &str) -> bool {
     caller.party().is_some_and(|p| p.to_string() == reference)
         || caller
             .acting_for()
@@ -105,11 +104,20 @@ fn may_add(caller: &Principal, request: &AddRelationRequest) -> Result<(), Fault
         request.kind,
         Kind::OwnerOf | Kind::DirectorOf | Kind::GuardianOf | Kind::SuperAgentOf
     );
-    if offered && is_own(caller, to) {
+    if offered && manages(caller, to) {
         Ok(())
     } else {
         Err(PartyError::NoRightToAct.into())
     }
+}
+
+fn rights_of(request: &AddRelationRequest) -> Result<Vec<String>, Fault> {
+    let rights: Vec<String> = request.rights.iter().map(|r| r.as_str().into()).collect();
+    let trusted = request.kind == Kind::TrustedPersonOf;
+    if rights.len() > 10 || (trusted && rights.iter().any(|r| r != "confirm_payment")) {
+        return Err(Fault::field("rights"));
+    }
+    Ok(rights)
 }
 
 /// Rights beyond looking need evidence (PTY-063).
@@ -117,7 +125,7 @@ fn acts(rights: &[String]) -> bool {
     rights.iter().any(|r| r != "view")
 }
 
-fn relation_of(stored: Stored) -> Result<PartyRelation, Fault> {
+pub(crate) fn relation_of(stored: Stored) -> Result<PartyRelation, Fault> {
     let (id, kind, from, to, rights, state, valid_from, valid_to, reason, _) = stored;
     let time = |t: &str| Instant::parse(t).map_err(|_| Fault::Damaged("time"));
     let entity = |t: &str| EntityRef::parse(t).map_err(|_| Fault::Damaged("entity"));
@@ -137,7 +145,7 @@ fn relation_of(stored: Stored) -> Result<PartyRelation, Fault> {
     })
 }
 
-fn relation_id(id: RowId) -> Result<RelationId, Fault> {
+pub(crate) fn relation_id(id: RowId) -> Result<RelationId, Fault> {
     RelationId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("relation id"))
 }
 
@@ -185,6 +193,42 @@ impl Parties {
         Ok(end)
     }
 
+    async fn sealed_evidence(
+        &self,
+        tx: &mut Tx<'_>,
+        from: PartyId,
+        request: &AddRelationRequest,
+    ) -> Result<Option<Vec<u8>>, Fault> {
+        let evidence: Vec<&str> = request.evidence.iter().map(clear).collect();
+        let key = self.locked_key(tx, from, KeyKind::Protected).await?;
+        (!evidence.is_empty())
+            .then(|| seal(&key, from, "relation.evidence", &evidence.join("\n")))
+            .transpose()
+    }
+
+    /// The two ends of a relation: a party, and a party or an outlet.
+    async fn ends(
+        &self,
+        tx: &mut Tx<'_>,
+        request: &AddRelationRequest,
+    ) -> Result<(PartyId, Option<PartyId>), Fault> {
+        let from = PartyId::parse(request.from_ref.as_str());
+        let from = from.map_err(|_| Fault::field("from_ref"))?;
+        let from = self.survivor(tx, from).await?;
+        let to = match PartyId::parse(request.to_ref.as_str()) {
+            Ok(to) => Some(self.survivor(tx, to).await?),
+            Err(_) => None,
+        };
+        let outlet = matches!(
+            request.kind,
+            Kind::OperatesOutlet | Kind::AssistantOf | Kind::CashierOf
+        );
+        if to.is_none() && !(outlet && request.to_ref.as_str().starts_with("agt_")) {
+            return Err(Fault::field("to_ref"));
+        }
+        Ok((from, to))
+    }
+
     /// Offers or records a relation.
     ///
     /// # Errors
@@ -197,25 +241,8 @@ impl Parties {
     ) -> Result<AddRelationResponse, Fault> {
         may_add(caller, request)?;
         let kind = request.kind;
-        let from = PartyId::parse(request.from_ref.as_str());
-        let from = from.map_err(|_| Fault::field("from_ref"))?;
-        let from = self.survivor(tx, from).await?;
-        let to = match PartyId::parse(request.to_ref.as_str()) {
-            Ok(to) => Some(self.survivor(tx, to).await?),
-            Err(_) => None,
-        };
-        let outlet = matches!(
-            kind,
-            Kind::OperatesOutlet | Kind::AssistantOf | Kind::CashierOf
-        );
-        if to.is_none() && !(outlet && request.to_ref.as_str().starts_with("agt_")) {
-            return Err(Fault::field("to_ref"));
-        }
-        let rights: Vec<String> = request.rights.iter().map(|r| r.as_str().into()).collect();
-        let trusted = kind == Kind::TrustedPersonOf;
-        if rights.len() > 10 || (trusted && rights.iter().any(|r| r != "confirm_payment")) {
-            return Err(Fault::field("rights"));
-        }
+        let (from, to) = self.ends(tx, request).await?;
+        let rights = rights_of(request)?;
         let now = self.clock.now();
         let valid_from = request.valid_from.unwrap_or(now);
         let mut valid_to = request.valid_to;
@@ -234,11 +261,7 @@ impl Parties {
         } else {
             State::Proposed
         };
-        let evidence: Vec<&str> = request.evidence.iter().map(clear).collect();
-        let key = self.locked_key(tx, from, KeyKind::Protected).await?;
-        let evidence = proven
-            .then(|| seal(&key, from, "relation.evidence", &evidence.join("\n")))
-            .transpose()?;
+        let evidence = self.sealed_evidence(tx, from, request).await?;
         let id = RelationId::new(&*self.clock, &*self.random);
         let row_id = RowId::new(id.to_bytes());
         let from_ref = from.to_string();
@@ -291,7 +314,7 @@ impl Parties {
             .await
     }
 
-    async fn tell_ended(
+    pub(crate) async fn tell_ended(
         &self,
         tx: &mut Tx<'_>,
         relation: (RowId, &str, &str, &str, &str),
@@ -325,7 +348,10 @@ impl Parties {
         let (proven, rights) = (stored.9, stored.4.clone());
         let relation = relation_of(stored)?;
         let may = if needs_acceptance(relation.kind) {
-            is_person(caller) && is_own(caller, relation.from_ref.as_str())
+            is_person(caller)
+                && caller
+                    .party()
+                    .is_some_and(|p| p.to_string() == relation.from_ref.as_str())
         } else {
             !is_person(caller) && owns(caller, relation.kind)
         };
@@ -373,8 +399,13 @@ impl Parties {
         let id = RowId::new(request.relation_id.to_bytes());
         let relation = relation_of(self.stored(tx, id).await?)?;
         let (from, to) = (relation.from_ref.as_str(), relation.to_ref.as_str());
+        // A ward does not end its guardianship, and ownership is not ended by a person.
+        let checked = matches!(
+            relation.kind,
+            Kind::GuardianOf | Kind::OwnerOf | Kind::DirectorOf
+        );
         let may = if is_person(caller) {
-            is_own(caller, from) || is_own(caller, to)
+            !checked && (manages(caller, from) || manages(caller, to))
         } else {
             owns(caller, relation.kind)
         };
@@ -391,129 +422,5 @@ impl Parties {
             .await?;
         let relation = relation_of(self.stored(tx, id).await?)?;
         Ok(EndRelationResponse { relation })
-    }
-
-    /// Ends every relation of a party and tells each.
-    pub(crate) async fn end_all(
-        &self,
-        tx: &mut Tx<'_>,
-        party: PartyId,
-        reason: &'static str,
-        keep_nominees: bool,
-    ) -> Result<(), Fault> {
-        let params = (row(party), reason, keep_nominees);
-        for (id, kind, from, to, reason) in tx.all::<EndForParty>(params).await? {
-            self.tell_ended(tx, (id, &kind, &from, &to, &reason))
-                .await?;
-        }
-        Ok(())
-    }
-
-    /// Ends what has run out and gives the notice before majority, once (PTY-065).
-    pub(crate) async fn advance_relations(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
-        let now = self.clock.now().to_string();
-        let days = i32::from(self.settings.majority_notice_days);
-        for (id, ward, ends_on) in tx.all::<GuardianNotices>((&now, days)).await? {
-            let ward_id = party_of(ward)?;
-            let event = PartyGuardianshipEnding {
-                relation_id: relation_id(id)?,
-                ward_id,
-                ends_on: CalendarDate::parse(&ends_on).map_err(|_| Fault::Damaged("date"))?,
-            };
-            self.tell(tx, ward_id, PartyEvent::GuardianshipEnding(event))
-                .await?;
-        }
-        let lifetime = self.settings.relation_proposal_lifetime.as_secs();
-        let lifetime = i64::try_from(lifetime).map_err(|_| Fault::Damaged("lifetime"))?;
-        for (id, kind, from, to, reason) in tx.all::<EndDue>((&now, lifetime)).await? {
-            self.tell_ended(tx, (id, &kind, &from, &to, &reason))
-                .await?;
-        }
-        Ok(())
-    }
-
-    /// Relations of a party or an outlet.
-    ///
-    /// # Errors
-    /// `WLT-1300` for a person who asks for those of others.
-    pub(crate) async fn list_relations_in(
-        &self,
-        ctx: &mut Context,
-        caller: &Principal,
-        request: &ListRelationsRequest,
-    ) -> Result<ListRelationsResponse, Fault> {
-        let entity = request.entity_ref.as_str();
-        if is_person(caller) && !is_own(caller, entity) {
-            return Err(PartyError::PartyNotFound.into());
-        }
-        let size =
-            usize::try_from(request.page_size.clamp(1, 100)).map_err(|_| Fault::Damaged("size"))?;
-        let after = match &request.page_token {
-            Some(token) => {
-                let id = RelationId::parse(token.as_str());
-                RowId::new(id.map_err(|_| Fault::field("page_token"))?.to_bytes())
-            }
-            None => RowId::new([0; 16]),
-        };
-        let state = request.state.map(State::code);
-        let limit = i64::try_from(size).map_err(|_| Fault::Damaged("size"))?;
-        let rows = ctx
-            .transaction_boxed(Cause::operation("party.ListRelations"), |tx| {
-                Box::pin(async move {
-                    let params = (entity, state, after, limit);
-                    Ok::<_, Fault>(tx.all::<ListRelationRows>(params).await?)
-                })
-            })
-            .await?;
-        let full = rows.len() == size;
-        let relations: Vec<PartyRelation> = rows
-            .into_iter()
-            .map(relation_of)
-            .collect::<Result<_, _>>()?;
-        let next = relations.last().filter(|_| full);
-        let next = next
-            .map(|r| Token::parse(&r.relation_id.to_string()))
-            .transpose()
-            .map_err(|_| Fault::Damaged("token"))?;
-        Ok(ListRelationsResponse {
-            relations,
-            next_page_token: next,
-            as_of: self.clock.now(),
-        })
-    }
-
-    /// Whether a party may act for another: an active relation within its validity between
-    /// parties that are active, read now (PTY-060, PTY-061).
-    ///
-    /// # Errors
-    /// `WLT-1300` for an unknown party, else `WLT-1318`.
-    pub(crate) async fn check_right_in(
-        &self,
-        ctx: &mut Context,
-        request: &CheckRightRequest,
-    ) -> Result<CheckRightResponse, Fault> {
-        let now = self.clock.now().to_string();
-        ctx.transaction_boxed(Cause::operation("party.CheckRight"), |tx| {
-            let now = &now;
-            Box::pin(async move {
-                let party = self.survivor(tx, request.party_id).await?;
-                self.head(tx, party).await?;
-                let whom = match PartyId::parse(request.for_ref.as_str()) {
-                    Ok(whom) => self.survivor(tx, whom).await?.to_string(),
-                    Err(_) => request.for_ref.as_str().to_owned(),
-                };
-                let params = (row(party), &*whom, request.right.as_str(), &**now);
-                let found = tx.optional::<CheckRightRow>(params).await?;
-                let (id, valid_to) = found.ok_or(PartyError::NoRightToAct)?;
-                let valid_to = valid_to
-                    .map(|t| Instant::parse(&t).map_err(|_| Fault::Damaged("time")))
-                    .transpose()?;
-                Ok(CheckRightResponse {
-                    relation_id: relation_id(id)?,
-                    valid_to,
-                })
-            })
-        })
-        .await
     }
 }

@@ -190,3 +190,19 @@ async fn a_nominee_only_reports_and_a_confirmed_death_ends_the_rights() {
     let left = "SELECT count(*) FROM party.relation WHERE state <> 'ended'";
     assert_eq!(world.sql(left), "0");
 }
+
+// Verifies: PTY-060.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_ward_does_not_end_its_guardianship() {
+    let world = World::new().await;
+    let (one, _) = pair(&world).await;
+    let mine = admitted::<op::EndRelation>(Caller::Customer, Module::Identity, None).unwrap();
+    let ward = mine.principal().party().unwrap().to_string();
+    let made = world.person("Lula", "Alemu", "2012-03-10").await.unwrap();
+    let body = relation("GUARDIAN_OF", &one, &made, PROVEN);
+    let added = write!(world, add_relation, of(Module::Onboarding), body).unwrap();
+    let id = added.relation.relation_id;
+    let end = json(&format!(r#"{{"relationId":"{id}","reasonCode":"mine"}}"#));
+    let refused = write!(world, end_relation, mine, end).unwrap_err();
+    assert!(refused.contains("WLT-1300") && ward != made, "{refused}");
+}

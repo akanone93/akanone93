@@ -87,6 +87,13 @@ fn of(module: Module) -> Option<Entry> {
             ],
             &["screening", "case"],
         ),
+        _ => return of_money(module),
+    })
+}
+
+/// The entries of the modules that hold money or serve customers.
+fn of_money(module: Module) -> Option<Entry> {
+    Some(match module {
         Module::Accounts => entry(&["name_display", "address", "language"], &["statement"]),
         Module::Transfers | Module::Payments => Entry {
             masked: &["name_display"],
@@ -157,4 +164,19 @@ pub(crate) fn shown(
     } else {
         Shown::Full
     })
+}
+
+/// Whether the module may store or read its own outside accounts, or private texts, with
+/// this purpose (PTY-103, §15).
+pub(crate) fn private(module: Module, purpose: &str, account: bool) -> bool {
+    let stores = match module {
+        Module::Transfers
+        | Module::Payments
+        | Module::Agents
+        | Module::Merchants
+        | Module::Business => true,
+        Module::Savings | Module::Marketplace | Module::Insights | Module::Support => !account,
+        _ => false,
+    };
+    stores && of(module).is_some_and(|entry| entry.purposes.contains(&purpose))
 }

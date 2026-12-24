@@ -54,18 +54,21 @@ pub(crate) async fn with_phone(world: &World, given: &str, phone: &str) -> Strin
 
 /// A statement as the role that the module signs in with.
 pub(crate) fn as_module(world: &World, statement: &str) -> Result<String, String> {
+    by_hand(world, Some("party_write"), statement)
+}
+
+/// A statement with a cause, as a role or else as the administrator.
+pub(crate) fn by_hand(
+    world: &World,
+    role: Option<&str>,
+    statement: &str,
+) -> Result<String, String> {
     let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'party.Update', \
                  '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
-    world.db.psql(
-        "postgres",
-        &[
-            "BEGIN",
-            cause,
-            "SET LOCAL ROLE party_write",
-            statement,
-            "COMMIT",
-        ],
-    )
+    let role = role.map_or_else(|| "SELECT 1".to_owned(), |r| format!("SET LOCAL ROLE {r}"));
+    world
+        .db
+        .psql("postgres", &["BEGIN", cause, &role, statement, "COMMIT"])
 }
 
 // Verifies: PTY-040. Example: PTY-040/a.

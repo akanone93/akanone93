@@ -14,18 +14,23 @@ mod history;
 mod interface;
 pub mod keys;
 mod lookup;
+mod matching;
 mod merge;
 mod module;
 mod normal;
 mod organisations;
 mod phones;
+mod private;
 mod queries;
 mod reading;
+mod reading_data;
 mod register;
 mod registry;
 mod relations;
+mod rights;
 mod seal;
 mod update;
+mod update_texts;
 mod upkeep;
 
 pub use interface::*;
@@ -68,6 +73,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(95, "0095_party_changes"),
     migration!(96, "0096_party_relations"),
     migration!(97, "0097_party_organisations"),
+    migration!(98, "0098_party_private"),
 ];
 
 /// Every query, for the check against the migrated database.

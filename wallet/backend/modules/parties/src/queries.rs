@@ -226,6 +226,38 @@ kit_db::queries! {
     /// The documents whose notice is due.
     write AdvanceDocuments = "queries/advance_documents.sql":
         (&'a str) -> (RowId, String, String);
+    /// Keeps what `consent` says about matching contacts.
+    write MatchingConsent = "queries/matching_consent.sql": (RowId, bool) -> (Option<String>);
+    /// Counts the distinct numbers of the day.
+    write CountMatches = "queries/count_matches.sql":
+        (RowId, &'a str, &'a [Vec<u8>], i64) -> (String);
+    /// Whether the consent is in force.
+    read Consented = "queries/consented.sql": (RowId) -> (bool);
+    /// The findable persons with these numbers.
+    read MatchPhones = "queries/match_phones.sql":
+        (&'a [Vec<u8>]) -> (Vec<u8>, RowId, Option<Vec<u8>>, Option<Vec<u8>>);
+    /// Stores outside accounts.
+    write PutAccounts = "queries/put_accounts.sql": (
+        RowId, &'a str, &'a [RowId], &'a [String], &'a [Option<Vec<u8>>],
+        &'a [Option<Vec<u8>>], &'a [String], &'a [Option<Vec<u8>>], &'a [Vec<u8>], &'a str
+    ) -> (RowId);
+    /// Stores private texts.
+    write PutNotes = "queries/put_notes.sql": (
+        RowId, &'a str, &'a str, &'a [RowId], &'a [String], &'a [Vec<u8>], &'a [String]
+    ) -> (Option<String>);
+    /// One outside account.
+    read ReadAccount = "queries/read_account.sql": (RowId) -> (
+        String, RowId, String, Option<Vec<u8>>, Option<Vec<u8>>, Option<String>,
+        Option<String>, Option<Vec<u8>>, Option<Vec<u8>>
+    );
+    /// One private text.
+    read ReadNote = "queries/read_note.sql":
+        (RowId, &'a str) -> (String, RowId, String, Vec<u8>, Option<Vec<u8>>);
+    /// Deletes what a module stored.
+    write DeletePrivateRows = "queries/delete_private.sql":
+        (&'a str, &'a [RowId], &'a [RowId]) -> (RowId);
+    /// Deletes what has expired.
+    write DropPrivate = "queries/drop_private.sql": (&'a str, &'a str) -> (Option<String>);
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
     /// Parties whose keys are wrapped with an older key of the institution.

@@ -60,7 +60,8 @@ impl Parties {
         ctx.transaction_boxed(Cause::job("party.Relations"), |tx| {
             Box::pin(async move {
                 self.advance_relations(tx).await?;
-                self.advance_documents(tx).await
+                self.advance_documents(tx).await?;
+                self.drop_private(tx).await
             })
         })
         .await?;
