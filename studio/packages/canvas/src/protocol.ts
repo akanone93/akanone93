@@ -155,6 +155,8 @@ export interface TextSpec {
   readonly x: number;
   readonly y: number;
   readonly w: number;
+  /** The height its lines were measured at; one line's when absent. */
+  readonly h?: number;
   readonly text: string;
   readonly size: number;
   readonly color: ColorRgba;

@@ -22,6 +22,7 @@ import type {
   RectSpec,
   SceneOp,
   StrokeStyle,
+  TextSpec,
   TurnSpec,
 } from "./protocol.ts";
 import { MIN_ZOOM } from "./viewport.ts";
@@ -30,7 +31,7 @@ import { MIN_ZOOM } from "./viewport.ts";
 export const SHADOW_MARGIN = 24;
 /** Extra bounds around a box with a soft shadow (RectSpec `shadow`): the shadow's reach and its drop. */
 export const SOFT_SHADOW_MARGIN = 32;
-/** Text height as a multiple of its size, for bounds before layout. */
+/** The height of a line of text as a multiple of its size, for a text no layout measured. */
 export const TEXT_HEIGHT_FACTOR = 1.4;
 
 /** A scene item: its spec plus derived bounds and batching keys. */
@@ -257,13 +258,21 @@ export function outlineOf(spec: ItemSpec, out: Rect): Rect {
   return turnBounds(uprightBoundsOf(spec, out), turnOf(spec));
 }
 
+/** The height of a text: of all its lines as they were measured, else of one. */
+export function textHeight(spec: TextSpec): number {
+  return spec.h ?? spec.size * TEXT_HEIGHT_FACTOR;
+}
+
 /** `outlineOf` before the item's turn: the upright rectangle it is drawn as under it. */
 export function uprightBoundsOf(spec: ItemSpec, out: Rect): Rect {
   switch (spec.kind) {
     case "link":
       return linkBounds(spec, out);
-    case "text":
-      return setRect(out, spec.x, spec.y, spec.x + spec.w, spec.y + spec.size * TEXT_HEIGHT_FACTOR);
+    case "text": {
+      // The letters of a line set tighter than they are high reach past its box.
+      const h = Math.max(textHeight(spec), spec.size * TEXT_HEIGHT_FACTOR);
+      return setRect(out, spec.x, spec.y, spec.x + spec.w, spec.y + h);
+    }
     default: {
       const shadow = spec.kind === "frame" ? (spec.shadow ? SHADOW_MARGIN : 0) : spec.shadow ? SOFT_SHADOW_MARGIN : 0;
       const pad = (spec.stroke ? spec.stroke.width / 2 : 0) + shadow;

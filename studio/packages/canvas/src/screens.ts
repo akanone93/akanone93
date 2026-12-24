@@ -41,7 +41,7 @@ import type {
   TextRunSpec,
   TurnSpec,
 } from "./protocol.ts";
-import { moveSpec, outlineOf } from "./scene.ts";
+import { moveSpec, outlineOf, textHeight } from "./scene.ts";
 
 /** The style a screen's items are made with: the plugin's, with the foot of this screen's frame (ADR-0111). */
 interface FramedStyle extends ScreenStyle {
@@ -70,6 +70,7 @@ function boxItem(s: ScreenDocument, b: Placed, style: FramedStyle): ItemSpec {
     return {
       kind: "text",
       ...common,
+      h: b.h,
       text: b.text,
       size: style.theme.fontSize * (b.textScale ?? 1),
       families: style.theme.fontFamilies,
@@ -379,6 +380,7 @@ function paintedItems(
       {
         kind: "text",
         ...own,
+        h: b.h,
         text: b.text,
         ...textStyleOf(b, style),
         color: paint.textColor ?? style.text,
@@ -427,6 +429,7 @@ function textPartItem(
     x: s.x + b.x,
     y: s.y + b.y,
     w: b.w,
+    h: b.h,
     text: b.text,
     ...textStyleOf(b, style),
     color,
@@ -454,6 +457,7 @@ function partItems(
       x: s.x + t.x,
       y: s.y + t.y,
       w: t.w,
+      ...(t.lines === undefined ? {} : { h: t.lines * t.style.size * t.style.height }),
       text: t.text,
       size: t.style.size,
       families: t.style.family === undefined ? style.theme.fontFamilies : [t.style.family, ...style.theme.fontFamilies],
@@ -872,8 +876,7 @@ function ghostItems(s: ScreenDocument, paint: NodePaint | undefined, made: reado
     }
     const { frame: _frame, ...free } = item;
     // Only what reaches into the region is copied: the items wholly inside the list draw nothing there.
-    // A text's height is its lines at its size: as many as it may wrap to, else one.
-    const h = item.kind === "rect" ? item.h : item.size * (item.height ?? 1.5) * (item.maxLines ?? 1);
+    const h = item.kind === "rect" ? item.h : textHeight(item);
     // The region is in the list's own upright coordinates: an item turned inside the list is looked at in those.
     const own = turnBounds(makeRect(item.x, item.y, item.x + item.w, item.y + h), item.turn);
     const box = turnBounds(own, list.turn === undefined ? undefined : undoTurn(list.turn));
