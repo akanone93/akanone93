@@ -23,7 +23,7 @@ pub(crate) struct Entry {
     subjects: Vec<String>,
     party: String,
     reason: Option<String>,
-    result: &'static str,
+    result: String,
     restriction: &'static str,
 }
 
@@ -59,7 +59,7 @@ impl<P> OpsModule<P> {
             subjects: Vec::new(),
             party: String::new(),
             reason: None,
-            result: "ok",
+            result: "ok".to_owned(),
             restriction: "",
         }
     }
@@ -81,8 +81,8 @@ impl Entry {
         self
     }
 
-    pub(crate) fn refused(mut self, code: &'static str) -> Self {
-        self.result = code;
+    pub(crate) fn refused(mut self, code: &str) -> Self {
+        code.clone_into(&mut self.result);
         self
     }
 
@@ -103,7 +103,7 @@ impl Entry {
             self.subjects.as_slice(),
             self.party.as_str(),
             self.reason.as_deref(),
-            self.result,
+            self.result.as_str(),
             self.restriction,
         );
         if tx.run::<WriteAudit>(row).await? != 1 {

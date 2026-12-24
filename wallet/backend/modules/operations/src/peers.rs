@@ -7,8 +7,8 @@
 use core::future::Future;
 
 use kit_contract::shared::queue::QueueKind;
-use kit_contract::{Code, PersonalText, Principal};
-use kit_ids::{Instant, PartyId, StaffId};
+use kit_contract::{Base64, Code, PersonalText, Principal, Refused};
+use kit_ids::{Instant, PartyId, StaffChangeId, StaffId};
 
 use crate::{OpsEntry, OpsMatch, OpsSearchKind, OpsSection};
 
@@ -23,6 +23,37 @@ pub enum PeerFault {
     Down,
     /// It refused: the person lacks its right, or its own rules forbid it.
     Denied,
+}
+
+/// What came of a call to the module that owns an action.
+#[derive(Debug)]
+pub enum ActFault {
+    /// No answer: it may or may not have been carried out.
+    Lost,
+    /// Refused for certain, with its error.
+    Refused(Refused),
+}
+
+/// One action for the module that owns it, which checks the pass, the right and, from
+/// class `S1`, every signature of the change itself.
+#[derive(Debug, Clone, Copy)]
+pub struct ActionCall<'a> {
+    /// The row of section 17, such as `identity.BlockAccess`.
+    pub action: &'static str,
+    /// Its class, 0 to 4.
+    pub class: i16,
+    /// The entity acted on.
+    pub subject: &'a str,
+    /// The customer of the view or item; the owner refuses a subject of another one.
+    pub party: Option<PartyId>,
+    /// The signed change, from class `S1`.
+    pub change: Option<&'a str>,
+    /// The content, where no change holds it.
+    pub content: Option<&'a Base64>,
+    /// The idempotency key, the same for every repeat.
+    pub key: &'a str,
+    /// The reason.
+    pub reason: &'a str,
 }
 
 /// `ops.customerViewVisibility`.
@@ -143,6 +174,35 @@ pub trait Peers: Send + Sync {
 
     /// The most full values that one person may ask for in an hour.
     fn reveal_hourly_max(&self) -> u32;
+
+    /// A mark of the present state of the subject, to notice a change (`OPS-032`).
+    fn state_of(
+        &self,
+        pass: &Principal,
+        action: &'static str,
+        subject: &str,
+    ) -> impl Future<Output = Result<[u8; 32], Down>> + Send;
+
+    /// Opens a change with `staff.PrepareChange`; the same key gives the same change.
+    fn prepare_change(
+        &self,
+        pass: &Principal,
+        call: ActionCall<'_>,
+    ) -> impl Future<Output = Result<StaffChangeId, PeerFault>> + Send;
+
+    /// Lets a change end.
+    fn end_change(
+        &self,
+        pass: &Principal,
+        change: &str,
+    ) -> impl Future<Output = Result<(), Down>> + Send;
+
+    /// Carries out an action in the module that owns it (`OPS-031`).
+    fn act(
+        &self,
+        pass: &Principal,
+        call: ActionCall<'_>,
+    ) -> impl Future<Output = Result<(), ActFault>> + Send;
 
     /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;

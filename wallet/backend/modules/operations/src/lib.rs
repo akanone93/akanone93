@@ -7,6 +7,7 @@
 //! `docs/modules/operations.md`.
 
 mod access;
+mod action;
 mod audit;
 mod entry;
 mod fault;
@@ -17,11 +18,12 @@ mod peers;
 mod queries;
 mod queue;
 mod search;
+mod sensitive;
 mod view;
 
 pub use interface::*;
 pub use module::OpsModule;
-pub use peers::{Criterion, Down, PeerFault, Peers, Root, Visibility};
+pub use peers::{ActFault, ActionCall, Criterion, Down, PeerFault, Peers, Root, Visibility};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -53,6 +55,11 @@ pub const MIGRATIONS: &[Migration] = &[
         283,
         "0283_operations_views",
         include_str!("../../../migrations/0283_operations_views.sql"),
+    ),
+    Migration::new(
+        284,
+        "0284_operations_actions",
+        include_str!("../../../migrations/0284_operations_actions.sql"),
     ),
 ];
 

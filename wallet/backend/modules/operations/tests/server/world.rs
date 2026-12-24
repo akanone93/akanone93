@@ -14,17 +14,22 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{
-    Admitted, Call, Code, Declared, Masked, Module, PersonalText, Principal, Signed, UuidText,
+    Admitted, Call, Code, Declared, Masked, Module, PersonalText, Principal, Refused, Signed,
+    UuidText,
 };
 use kit_db::Context;
-use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffId};
+use kit_errors::GeneralError;
+use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
 use kit_testdb::TestDb;
 use operations::{
-    Criterion, Down, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Root, Visibility,
+    ActFault, ActionCall, Criterion, Down, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault,
+    Peers, Root, Visibility,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
 pub(crate) const OTHER: &str = "stf_01m8qedc00e008000000000002";
+pub(crate) const CHANGE: &str = "chg_01m8qedc00e008000000000001";
+pub(crate) const THIRD: &str = "stf_01m8qedc00e008000000000003";
 pub(crate) const PARTY: &str = "pty_01m8qedc00e008000000000001";
 
 /// What the other parts answer, and what they were told.
@@ -33,8 +38,14 @@ pub(crate) struct Others {
     pub(crate) found: Mutex<usize>,
     pub(crate) protected: Mutex<bool>,
     pub(crate) down: Mutex<bool>,
+    pub(crate) protected_down: Mutex<bool>,
     pub(crate) unit: Mutex<Option<&'static str>>,
     pub(crate) alerts: Mutex<Vec<&'static str>>,
+    pub(crate) state: Mutex<String>,
+    pub(crate) lost: Mutex<u32>,
+    pub(crate) refuse: Mutex<bool>,
+    pub(crate) asked: Mutex<Vec<String>>,
+    pub(crate) role: Mutex<Option<&'static str>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
 }
 
@@ -55,6 +66,9 @@ impl Peers for Others {
     }
 
     async fn protected(&self, _: &Principal, parties: &[PartyId]) -> Result<Vec<PartyId>, Down> {
+        if *self.protected_down.lock().unwrap() {
+            return Err(Down);
+        }
         let marked = *self.protected.lock().unwrap();
         Ok(if marked { parties.to_vec() } else { Vec::new() })
     }
@@ -106,6 +120,36 @@ impl Peers for Others {
         2
     }
 
+    async fn state_of(&self, _: &Principal, _: &str, _: &str) -> Result<[u8; 32], Down> {
+        Ok(mark(self.state.lock().unwrap().as_bytes()))
+    }
+
+    async fn prepare_change(
+        &self,
+        _: &Principal,
+        _: ActionCall<'_>,
+    ) -> Result<StaffChangeId, PeerFault> {
+        Ok(StaffChangeId::parse(CHANGE).unwrap())
+    }
+
+    async fn end_change(&self, _: &Principal, _: &str) -> Result<(), Down> {
+        self.alerts.lock().unwrap().push("ended");
+        Ok(())
+    }
+
+    async fn act(&self, _: &Principal, call: ActionCall<'_>) -> Result<(), ActFault> {
+        let mut lost = self.lost.lock().unwrap();
+        self.asked.lock().unwrap().push(call.key.to_owned());
+        if *lost > 0 {
+            *lost -= 1;
+            return Err(ActFault::Lost);
+        }
+        if *self.refuse.lock().unwrap() {
+            return Err(ActFault::Refused(Refused::from(GeneralError::NotAllowed)));
+        }
+        Ok(())
+    }
+
     fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
         3600
     }
@@ -129,7 +173,8 @@ impl Peers for Others {
     }
 
     async fn role_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
-        Ok(Some(Code::parse("fraud_analyst").unwrap()))
+        let role = self.role.lock().unwrap().unwrap_or("fraud_analyst");
+        Ok(Some(Code::parse(role).unwrap()))
     }
 
     fn content_mark(&self, content: &[u8]) -> [u8; 32] {
@@ -191,6 +236,25 @@ impl World {
 /// A request of a member of staff who holds these permissions, under a new key.
 pub(crate) fn staff<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
     keyed(person, rights, fresh_key())
+}
+
+/// A request that two persons stand behind.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the test builds the evidence that the request layer would"
+)]
+pub(crate) fn twice<O: Declared>(person: &str, rights: &[&str]) -> Admitted<O> {
+    let rights = rights.iter().map(|right| Code::parse(right).unwrap());
+    let signed = Signed::proven(StaffId::parse(person).unwrap(), rights)
+        .with_reason(PersonalText::new("work".to_owned()))
+        .proven_twice(StaffId::parse(THIRD).unwrap())
+        .unwrap();
+    let cell = CellId::parse("cel_01m8qedc00e008000000000001").unwrap();
+    let deadline = Instant::from_unix_millis(4_000_000_000_000).unwrap();
+    let asked = Call::new(Principal::staff(cell, signed), deadline)
+        .with_key(fresh_key())
+        .with_features([O::OPERATION.feature]);
+    Admitted::check(&asked).unwrap()
 }
 
 #[allow(

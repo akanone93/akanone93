@@ -11,6 +11,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod action;
 mod audit;
 mod queue;
 mod rights;

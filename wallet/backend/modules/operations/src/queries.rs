@@ -18,6 +18,17 @@ kit_db::queries! {
         (RowId, RowId, &'a str, &'a str, &'a str, i32) -> ();
     read ListViewRows = "queries/list_views.sql":
         (&'a str, Option<RowId>) -> (String, i64, String, String);
+    write NewAction = "queries/new_action.sql":
+        (RowId, &'a str, &'a str, &'a str, Option<RowId>, Option<&'a str>, i16, &'a str, RowId,
+            &'a str, Option<&'a str>, &'a [u8], &'a [u8]) -> ();
+    read ActionByKey = "queries/action_by_key.sql": (&'a str, RowId) ->
+        (RowId, String, String, String, i16, String, RowId, String, Option<String>, Vec<u8>, String);
+    read ActionById = "queries/action_by_id.sql": (RowId) ->
+        (RowId, String, String, String, i16, String, RowId, String, Option<String>, Vec<u8>, String);
+    write MoveAction = "queries/move_action.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, Option<&'a str>) -> ();
+    read ClaimedItem = "queries/claimed_item.sql":
+        (&'a str, &'a str) -> (String, Option<String>, String, String);
     write WriteAudit = "queries/write_audit.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a [String], &'a str,
             Option<&'a str>, &'a str, &'a str) -> ();

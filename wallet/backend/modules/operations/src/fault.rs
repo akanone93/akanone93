@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 
-use kit_contract::{Halt, NoError, Refusal};
+use kit_contract::{Halt, NoError, Refusal, Refused};
 use kit_db::DbError;
 use kit_errors::GeneralError;
 
@@ -17,6 +17,8 @@ pub(crate) const DAMAGED: Fault = Fault::General(GeneralError::StoppedForSafety)
 #[derive(Debug)]
 pub(crate) enum Fault {
     Own(OpsError),
+    /// The refusal of another module, shown as it gave it (`OPS-034`).
+    Passed(Box<Refused>),
     General(GeneralError),
     /// Kept for a debugger; it is never logged or passed on.
     Database(#[expect(dead_code, reason = "shown only in `Debug`")] DbError),
@@ -50,6 +52,7 @@ pub(crate) fn refusal(fault: Fault) -> Refusal<OpsError> {
     match fault {
         Fault::Own(error) => error.into(),
         Fault::General(error) => error.into(),
+        Fault::Passed(refused) => Refusal::Passed(*refused),
         Fault::Database(_) => {
             let after = Duration::from_secs(1);
             GeneralError::DependencyUnavailable { after }.into()
@@ -69,6 +72,6 @@ pub(crate) fn queue_refusal(fault: &Fault) -> Refusal<NoError> {
             let after = Duration::from_secs(1);
             GeneralError::DependencyUnavailable { after }.into()
         }
-        Fault::Own(_) => GeneralError::StoppedForSafety.into(),
+        Fault::Own(_) | Fault::Passed(_) => GeneralError::StoppedForSafety.into(),
     }
 }

@@ -208,6 +208,33 @@ macro_rules! operations {
                 self.own_views(context, admitted, request).await.map_err(refusal)
             }
 
+            async fn prepare_action(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::PrepareAction>,
+                request: PrepareActionRequest,
+            ) -> Result<PrepareActionResponse, Halt<OpsError>> {
+                self.prepare(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn reject_action(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::RejectAction>,
+                request: RejectActionRequest,
+            ) -> Result<RejectActionResponse, Halt<OpsError>> {
+                self.reject(context, admitted, request).await.map_err(halt)
+            }
+
+            async fn approve_action(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ApproveAction>,
+                request: ApproveActionRequest,
+            ) -> Result<ApproveActionResponse, Halt<OpsError>> {
+                self.approve(context, admitted, request).await.map_err(halt)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -215,9 +242,6 @@ macro_rules! operations {
 
 operations! {
     writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    acts prepare_action(op::PrepareAction, PrepareActionRequest) -> PrepareActionResponse;
-    acts reject_action(op::RejectAction, RejectActionRequest) -> RejectActionResponse;
-    acts approve_action(op::ApproveAction, ApproveActionRequest) -> ApproveActionResponse;
     reads list_queue(op::ListQueue, ListQueueRequest) -> ListQueueResponse;
     reads get_item(op::GetItem, GetItemRequest) -> GetItemResponse;
     reads get_queue_stats(op::GetQueueStats, GetQueueStatsRequest) -> GetQueueStatsResponse;
