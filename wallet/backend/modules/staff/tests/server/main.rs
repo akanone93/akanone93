@@ -12,7 +12,10 @@
     reason = "a test may stop at a broken answer and stands in for the request layer"
 )]
 
+mod access;
+mod flow;
 mod persons;
+mod rights;
 mod sessions;
 mod tables;
 mod world;
@@ -20,8 +23,8 @@ mod world;
 use kit_contract::Refusal;
 use kit_db::{check_queries, unused_files};
 use kit_errors::GeneralError;
-use staff::{CASES, StaffApi, op};
-use world::World;
+use staff::{CASES, op};
+use world::{World, change};
 
 #[tokio::test]
 async fn every_query_fits_the_database() {
@@ -44,14 +47,10 @@ async fn every_query_fits_the_database() {
 async fn an_unbuilt_operation_is_refused() {
     let world = World::new().await;
     let person = world.person("a");
-    let admitted = world.by::<op::ListRoles>(person.id, None);
+    let admitted = world.by::<op::StartDisplay>(person.id, None);
     let request =
-        kit_contract::suite::request::<op::ListRoles>(CASES, "ListRoles answers").unwrap();
-    let refused = world
-        .module
-        .list_roles(&mut world.context(), &admitted, request)
-        .await
-        .unwrap_err();
+        kit_contract::suite::request::<op::StartDisplay>(CASES, "StartDisplay answers").unwrap();
+    let refused = world::why(change!(world, start_display, admitted, request));
     let wanted = Refusal::<staff::StaffError>::from(GeneralError::FeatureDisabled);
-    assert_eq!(format!("{refused:?}"), format!("{wanted:?}"));
+    assert!(refused.contains(&format!("{wanted:?}")), "{refused}");
 }

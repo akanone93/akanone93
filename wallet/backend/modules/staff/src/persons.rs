@@ -14,8 +14,10 @@ use crate::fault::Fault;
 use crate::keys::key_view;
 use crate::module::{Core, asking, id, staff_row, standing, two};
 use crate::queries::{
-    AddPerson, EndSessions, KeysOfPerson, ListPersons, LiveSessions, Person, PersonRow, SetState,
+    AddPerson, AssignmentsOf, EndSessions, KeysOfPerson, ListPersons, LiveSessions, Person,
+    PersonRow, SetState,
 };
+use crate::rights::assignment_view;
 use crate::{
     ActivatePersonRequest, ActivatePersonResponse, EndPersonRequest, EndPersonResponse,
     GetPersonRequest, GetPersonResponse, InvitePersonRequest, InvitePersonResponse,
@@ -51,6 +53,18 @@ pub(crate) fn next_page<T>(
 
 fn place(person: RowId, column: &str) -> Vec<u8> {
     [person.as_bytes().as_slice(), column.as_bytes()].concat()
+}
+
+/// Nobody brings the own self back, whatever rights are asked for.
+pub(crate) fn not_self(
+    admitted: &Admitted<op::ResumePerson>,
+    request: &ResumePersonRequest,
+) -> Result<(), Fault> {
+    let (by, with) = two(admitted)?;
+    if request.person_id == by || request.person_id == with {
+        return Err(StaffError::SamePerson.into());
+    }
+    Ok(())
 }
 
 pub(crate) fn version(etag: &Token) -> Result<i64, Fault> {
@@ -162,9 +176,6 @@ impl<O: Outside + 'static> Core<O> {
             _ => return Err(Fault::invalid("keys")),
         }
         let person = request.person_id;
-        if person == by || person == with {
-            return Err(StaffError::SamePerson.into());
-        }
         standing(tx, &[by, with], Some(person)).await?;
         let found = self.person(tx, person).await?;
         if found.state != StaffPersonState::Invited {
@@ -296,7 +307,6 @@ impl<O: Outside + 'static> Core<O> {
         admitted: &Admitted<op::ListPeople>,
         request: ListPeopleRequest,
     ) -> Result<ListPeopleResponse, Fault> {
-        let (who, _) = asking(admitted)?;
         let size = i64::from(request.page_size.unwrap_or(50).clamp(1, 100));
         let after = match &request.page_token {
             Some(token) => StaffId::parse(token.as_str())
@@ -304,13 +314,13 @@ impl<O: Outside + 'static> Core<O> {
                 .to_bytes(),
             None => [0; 16],
         };
+        let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
         let mut rows = ctx
             .transaction_boxed(Cause::operation("staff.ListPeople"), move |tx| {
                 let (core, request) = (Arc::clone(&core), request.clone());
                 Box::pin(async move {
-                    core.rules(tx).await?;
-                    standing(tx, &[who], None).await?;
+                    core.reader::<op::ListPeople>(tx, who).await?;
                     let unit = request.unit.as_ref().map(kit_contract::Code::as_str);
                     let state = request.state.map(StaffPersonState::code);
                     let more = size.saturating_add(1);
@@ -344,15 +354,20 @@ impl<O: Outside + 'static> Core<O> {
         ctx.transaction_boxed(Cause::operation("staff.GetPerson"), move |tx| {
             let core = Arc::clone(&core);
             Box::pin(async move {
-                core.rules(tx).await?;
-                standing(tx, &[who], None).await?;
-                let found = core.person(tx, person).await?;
+                core.reader::<op::GetPerson>(tx, who).await?;
+                let mut found = core.person(tx, person).await?;
+                let rows = tx.all::<AssignmentsOf>((staff_row(person),)).await?;
+                let assignments: Vec<_> = rows
+                    .into_iter()
+                    .map(assignment_view)
+                    .collect::<Result<_, _>>()?;
+                found.role_codes = assignments.iter().map(|a| a.role_code.clone()).collect();
                 let keys = tx.all::<KeysOfPerson>((staff_row(person),)).await?;
                 let keys = keys.iter().map(|key| key_view(person, key));
                 Ok::<_, Fault>(GetPersonResponse {
                     person: found,
                     keys: keys.collect::<Result<_, _>>()?,
-                    assignments: Vec::new(),
+                    assignments,
                 })
             })
         })
