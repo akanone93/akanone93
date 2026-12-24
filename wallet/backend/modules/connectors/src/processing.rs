@@ -10,12 +10,13 @@ use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId, Tx};
 use serde_json::{Value, json};
 
+use crate::classify::Passing;
 use crate::fault::{Fault, refusal};
 use crate::files::Arrived;
 use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{FileRead, ReadFile, ReadLine};
 use crate::queries::{
-    AdvanceFile, FileJson, FileProcessedRow, FilesIn, FindFile, PlaceFile, StartFiles,
+    AdvanceFile, EarlierLines, FileJson, FileProcessedRow, FilesIn, FindFile, PlaceFile, StartFiles,
 };
 use crate::records::uuid;
 use crate::registry::read_json;
@@ -28,6 +29,11 @@ use crate::{
 
 /// The most lines of one hand-over.
 const PART: usize = 500;
+/// The codes of a fault of a file.
+const FAULTS: [&str; 11] = [
+    "limits", "checksum", "number", "count", "line", "totals", "balance", "format", "amount",
+    "currency", "date",
+];
 
 /// The first 100 faults of a file, and what it states about itself.
 fn checked(file: &Arrived<'_>, read: &FileRead, lines: usize) -> (Vec<(i64, String)>, Value) {
@@ -37,6 +43,19 @@ fn checked(file: &Arrived<'_>, read: &FileRead, lines: usize) -> (Vec<(i64, Stri
         return (vec![(0, "limits".to_owned())], none);
     };
     let faults = faults_of(file, read, lines);
+    // A code of the program is passed on only if it is one of the list, so that no foreign
+    // text reaches a record or an event (`CNX-059`).
+    let faults: Vec<(i64, String)> = faults
+        .into_iter()
+        .map(|(line, code)| {
+            let code = if FAULTS.contains(&code.as_str()) {
+                code
+            } else {
+                "line".to_owned()
+            };
+            (line, code)
+        })
+        .collect();
     let totals = |list: &[(u64, String)]| -> Vec<Value> {
         list.iter()
             .map(|(units, currency)| {
@@ -47,7 +66,7 @@ fn checked(file: &Arrived<'_>, read: &FileRead, lines: usize) -> (Vec<(i64, Stri
     let balances = |list: &[(i64, String)]| -> Option<Value> {
         let map: serde_json::Map<String, Value> =
             list.iter().map(|(u, c)| (c.clone(), json!(u))).collect();
-        (!map.is_empty()).then(|| Value::Object(map))
+        (!map.is_empty()).then_some(Value::Object(map))
     };
     let mut header = json!({"debit": totals(&read.total_debit),
         "credit": totals(&read.total_credit), "calculated": read.calculated});
@@ -185,10 +204,7 @@ impl ConnectorModule {
     ///
     /// # Errors
     /// An unavailable database.
-    pub async fn process_files(
-        &self,
-        ctx: &mut Context,
-    ) -> Result<(), Refusal<ConnectorError>> {
+    pub async fn process_files(&self, ctx: &mut Context) -> Result<(), Refusal<ConnectorError>> {
         self.processed(ctx).await.map_err(refusal)
     }
 
@@ -259,23 +275,35 @@ impl ConnectorModule {
             return Ok(());
         };
         let done = usize::try_from(next.saturating_sub(1)).map_err(|_| Fault::Damaged)?;
+        let earlier = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.optional::<EarlierLines>((id,)).await?) })
+        });
+        // Of an accepted changed file only the new and changed lines are handed over.
+        let earlier = earlier.await?.and_then(|r| r.0).unwrap_or_default();
+        let hashes: Vec<String> = read.lines.iter().map(|l| self.line_hash(l)).collect();
         let rest = read.lines.get(done..).unwrap_or_default();
         for part in rest.chunks(PART) {
             let lines = ConnectorHandleLinesRequest {
                 file_id: parsed(&uuid(id))?,
                 connector_id: parsed(&connector)?,
                 kind: parsed(&kind)?,
-                lines: part.iter().map(line).collect::<Result<_, _>>()?,
+                lines: part
+                    .iter()
+                    .filter(|l| !earlier.contains(&self.line_hash(l)))
+                    .map(line)
+                    .collect::<Result<_, _>>()?,
             };
-            let stored = tokio::time::timeout(CHECK_TIME, receiver.store(lines)).await;
-            if stored != Ok(true) {
-                return Ok(());
+            if !lines.lines.is_empty() {
+                let stored = tokio::time::timeout(CHECK_TIME, receiver.store(lines)).await;
+                if stored != Ok(true) {
+                    return Ok(());
+                }
             }
             let after = next.saturating_add(i64::try_from(part.len()).unwrap_or(0));
             let moved = ctx.transaction_boxed(Cause::operation("connector.ProcessFiles"), |tx| {
-                Box::pin(async move {
-                    Ok::<_, Fault>(tx.run::<AdvanceFile>((id, next, after)).await?)
-                })
+                Box::pin(
+                    async move { Ok::<_, Fault>(tx.run::<AdvanceFile>((id, next, after)).await?) },
+                )
             });
             // Another instance has moved on; it goes on from there.
             if moved.await? == 0 {
@@ -283,14 +311,38 @@ impl ConnectorModule {
             }
             next = after;
         }
-        self.finish_file(ctx, id).await
+        self.finish_file(ctx, id, &hashes).await
     }
 
-    async fn finish_file(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
+    /// The keyed hash of a line, each part with its length in front.
+    fn line_hash(&self, line: &ReadLine) -> String {
+        let amount = |a: &Option<(u64, String)>| {
+            a.as_ref().map_or_else(String::new, |(units, currency)| {
+                format!("{units}{currency}")
+            })
+        };
+        let parts = line
+            .content
+            .iter()
+            .map(|p| p.reveal_for(&Passing).as_str().to_owned());
+        let sized: Vec<String> = [amount(&line.debit), amount(&line.credit)]
+            .into_iter()
+            .chain(parts)
+            .map(|part| format!("{}:{part}", part.len()))
+            .collect();
+        self.content_hash(sized.iter().map(String::as_str))
+    }
+
+    async fn finish_file(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+        hashes: &[String],
+    ) -> Result<(), Fault> {
         let now = self.now();
         let done = ctx.transaction_boxed(Cause::operation("connector.ProcessFiles"), |tx| {
             Box::pin(async move {
-                if tx.run::<FileProcessedRow>((id, now)).await? == 0 {
+                if tx.run::<FileProcessedRow>((id, now, hashes)).await? == 0 {
                     return Ok::<_, Fault>(());
                 }
                 let text = tx.optional::<FileJson>((id,)).await?.and_then(|r| r.0);

@@ -9,10 +9,14 @@ CREATE TABLE connector.file (
     cause_id uuid NOT NULL,
     id uuid PRIMARY KEY,
     connector_id text NOT NULL REFERENCES connector.registration,
-    kind text NOT NULL CHECK (kind ~ '^[a-z0-9_]{1,40}$'),
+    kind text NOT NULL CHECK (kind ~ '^[A-Za-z0-9_]{1,40}$'),
+    direction text NOT NULL DEFAULT 'in' CHECK (direction IN ('in', 'out')),
+    -- Two people have accepted a changed file, which may then repeat a number (CNX-052).
+    accepted boolean NOT NULL DEFAULT false,
+    -- Keyed hashes of the lines of a processed file; the content is gone by then.
+    line_hashes text[],
     owner text NOT NULL,
-    name text NOT NULL CHECK (length(name) <= 255 AND name !~ '[/\\[:cntrl:]]'
-        AND name !~ '^\.' ),
+    name text NOT NULL CHECK (name ~ '^([A-Za-z0-9_-][A-Za-z0-9._-]{0,254})?$'),
     size bigint NOT NULL DEFAULT 0 CHECK (size >= 0),
     sha256 text CHECK (sha256 ~ '^[0-9a-f]{64}$'),
     file_number bigint NOT NULL DEFAULT 0 CHECK (file_number >= 0),
@@ -20,7 +24,8 @@ CREATE TABLE connector.file (
     line_count bigint NOT NULL DEFAULT 0 CHECK (line_count >= 0),
     header jsonb NOT NULL DEFAULT '{}',
     state text NOT NULL CHECK (state IN ('expected', 'missing', 'received', 'waiting',
-        'changed', 'processing', 'processed', 'refused', 'dismissed')),
+        'changed', 'processing', 'processed', 'refused', 'dismissed', 'prepared', 'sent')),
+    CHECK ((direction = 'out') = (state IN ('prepared', 'sent'))),
     next_line bigint NOT NULL DEFAULT 1 CHECK (next_line >= 1),
     faults jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_array_length(faults) <= 100),
     sealed text[],
@@ -33,7 +38,8 @@ CREATE TABLE connector.file (
     CHECK (state <> 'processed' OR next_line = line_count + 1)
 );
 CREATE UNIQUE INDEX file_number_once ON connector.file (connector_id, kind, file_number)
-    WHERE state IN ('waiting', 'processing', 'processed') AND file_number > 0;
+    WHERE state IN ('waiting', 'processing', 'processed') AND file_number > 0 AND NOT accepted;
+CREATE UNIQUE INDEX file_sent_once ON connector.file (connector_id, name) WHERE direction = 'out';
 CREATE UNIQUE INDEX file_one_processing ON connector.file (connector_id, kind)
     WHERE state = 'processing';
 CREATE UNIQUE INDEX file_day ON connector.file (connector_id, kind, day) WHERE day IS NOT NULL;
@@ -80,7 +86,7 @@ CREATE FUNCTION connector.guard_file() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        IF NEW.state NOT IN ('expected', 'received') OR NEW.next_line <> 1 THEN
+        IF NEW.state NOT IN ('expected', 'received', 'prepared') OR NEW.next_line <> 1 THEN
             RAISE EXCEPTION 'a file begins expected or received' USING ERRCODE = 'WC003';
         END IF;
         RETURN NEW;
@@ -91,8 +97,11 @@ BEGIN
             ('expected', 'missing'), ('missing', 'received'), ('missing', 'dismissed'),
             ('received', 'waiting'), ('received', 'processing'), ('received', 'refused'),
             ('received', 'changed'), ('waiting', 'processing'), ('changed', 'processing'),
-            ('changed', 'dismissed'), ('processing', 'processed'))) THEN
+            ('changed', 'dismissed'), ('processing', 'processed'), ('prepared', 'sent'))) THEN
         RAISE EXCEPTION 'this change of a file is not drawn' USING ERRCODE = 'WC003';
+    END IF;
+    IF OLD.state = 'changed' AND NEW.state = 'processing' THEN
+        NEW.accepted := true;
     END IF;
     -- A changed file replaces nothing without two people; every other keeps its turn.
     IF NEW.state = 'processing' AND OLD.state IN ('received', 'waiting')
@@ -172,7 +181,7 @@ GRANT EXECUTE ON FUNCTION connector.start_files() TO connector_write;
 CREATE FUNCTION connector.file_json(p_id uuid) RETURNS text
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     SELECT jsonb_strip_nulls(jsonb_build_object('id', f.id, 'connectorId', f.connector_id,
-        'kind', f.kind, 'direction', 'CONNECTOR_FILE_DIRECTION_IN', 'name', f.name,
+        'kind', f.kind, 'direction', 'CONNECTOR_FILE_DIRECTION_' || upper(f.direction), 'name', f.name,
         'size', f.size::text, 'sha256', f.sha256, 'fileNumber', f.file_number::text,
         'previousNumber', f.previous_number::text, 'lineCount', f.line_count::text,
         'totalDebit', f.header -> 'debit', 'totalCredit', f.header -> 'credit',

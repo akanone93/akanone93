@@ -81,7 +81,12 @@ kit_db::queries! {
     write RepeatCallback = "queries/repeat_callback.sql": (RowId, At) -> ();
     write PlaceFile = "queries/place_file.sql": (RowId, &'a str) -> (String);
     write StartFiles = "queries/start_files.sql": () -> (i32);
-    read FileSpecs = "queries/file_specs.sql": (&'a str) -> (Option<String>);
+    read FileSpecs = "queries/file_specs.sql": (&'a str) -> (Option<String>, Option<bool>);
+    read EarlierLines = "queries/earlier_lines.sql": (RowId) -> (Option<Vec<String>>);
+    read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);
+    read FileRequests = "queries/file_requests.sql": (&'a str, &'a str, At, i64) -> (RowId);
+    write AddOutgoing = "queries/add_outgoing.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();
+    write SentFile = "queries/sent_file.sql": (&'a str, &'a str, At) -> ();
     write ExpectFile = "queries/expect_file.sql":
         (RowId, &'a str, &'a str, &'a str, &'a str, At) -> ();
     read KnownFile = "queries/known_file.sql":
@@ -94,7 +99,7 @@ kit_db::queries! {
     read FindFile = "queries/find_file.sql": (RowId) -> (String, String, String, String,
         Option<String>, Option<Vec<String>>, i64, String, i64, i64, i64);
     write AdvanceFile = "queries/advance_file.sql": (RowId, i64, i64) -> ();
-    write FileProcessedRow = "queries/file_processed.sql": (RowId, At) -> ();
+    write FileProcessedRow = "queries/file_processed.sql": (RowId, At, &'a [String]) -> ();
     write LateFiles = "queries/late_files.sql": (At, i64) -> (RowId, String, String, i64, i64);
     read FileJson = "queries/file_json.sql": (RowId) -> (Option<String>);
     read ListFilesQuery = "queries/list_files.sql": (Option<&'a str>, Option<&'a str>,

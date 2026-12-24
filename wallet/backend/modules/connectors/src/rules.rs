@@ -57,6 +57,8 @@ pub struct Rules {
     pub files: Vec<FileSpec>,
     /// Translations of external codes.
     pub translations: Vec<Translation>,
+    /// Operations with `way: file`: their requests leave only in a payment file.
+    pub outgoing: Vec<String>,
 }
 
 impl Rules {
@@ -80,7 +82,8 @@ impl Rules {
             .map(|t| json!({"code": t.code, "reason": t.reason, "text_key": t.text_key}))
             .collect();
         json!({"hours": self.hours, "sender_addresses": self.sender_addresses,
-            "callbacks": callbacks, "files": files, "translations": translations})
+            "callbacks": callbacks, "files": files, "translations": translations,
+            "outgoing": self.outgoing})
     }
 }
 

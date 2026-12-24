@@ -20,9 +20,10 @@ mod interface;
 mod items;
 mod module;
 mod outcomes;
-mod processing;
+mod outgoing;
 mod outside;
 mod owners;
+mod processing;
 mod protect;
 mod queries;
 mod records;
@@ -37,8 +38,9 @@ mod tell;
 pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
-    Alarm, Description, Exchange, FileRead, Lines, ListedFile, ReadFile, ReadLine, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later, Owner,
-    Ports, Program, Raw, Reading, Receiver, Reply, Settings,
+    Alarm, Description, Exchange, FileRead, HealthAnswer, HealthWord, HttpAnswer, Inquiry, Later,
+    Lines, ListedFile, Owner, Ports, Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply,
+    Settings,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};

@@ -8,9 +8,10 @@ use std::sync::{Arc, Mutex};
 
 use connectors::{
     Alarm, CallOwner, CallbackHandler, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
-    ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse, ConnectorHandleResultRequest,
-    ConnectorInboundAnswer, ConnectorModule, ConnectorUse, Description, HealthAnswer, HealthWord,
-    OperationKind, OperationSpec, Owner, Ports, Program, Receiver, Registration, Settings, Trust,
+    ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse, ConnectorHandleLinesRequest,
+    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorModule, ConnectorUse,
+    Description, FileHandler, HealthAnswer, HealthWord, Lines, OperationKind, OperationSpec, Owner,
+    Ports, Program, Receiver, Registration, Settings, Trust,
 };
 use kit_db::Context;
 use kit_ids::{Clock, Instant, SeededRandom};
@@ -49,6 +50,10 @@ pub(crate) struct Book {
     pub(crate) callbacks: Mutex<Vec<ConnectorHandleCallbackRequest>>,
     /// The decision for one that is waited for.
     pub(crate) decision: Mutex<Option<ConnectorInboundAnswer>>,
+    /// Every part of a file that was stored.
+    pub(crate) lines: Mutex<Vec<ConnectorHandleLinesRequest>>,
+    /// How many further parts are stored before the owner fails.
+    pub(crate) takes: Mutex<Option<usize>>,
     /// How long the owner takes for it, in milliseconds.
     pub(crate) thinking: Mutex<u64>,
 }
@@ -76,6 +81,21 @@ impl CallbackHandler for Book {
                 Ok(ConnectorHandleCallbackResponse { answer })
             }
         }
+    }
+}
+
+impl FileHandler for Book {
+    type Lines = ConnectorHandleLinesRequest;
+    type Failure = ();
+
+    fn handle_lines(&self, lines: Self::Lines) -> impl Future<Output = Result<(), ()>> + Send {
+        let mut takes = self.takes.lock().unwrap();
+        let stored = *takes != Some(0);
+        if stored {
+            *takes = takes.map(|n| n - 1);
+            self.lines.lock().unwrap().push(lines);
+        }
+        core::future::ready(if stored { Ok(()) } else { Err(()) })
     }
 }
 
@@ -150,6 +170,10 @@ impl Ports for Around {
         Some(self.book.clone())
     }
 
+    fn lines(&self, _: &str) -> Option<Arc<dyn Lines>> {
+        Some(self.book.clone())
+    }
+
     fn trust(&self) -> Arc<Trust> {
         Arc::new(trust())
     }
@@ -214,6 +238,12 @@ fn rules() -> connectors::Rules {
             callback("PaymentReceived", "movement", false),
             callback("AuthorisationRequested", "cards", false),
         ],
+        files: vec![connectors::FileSpec {
+            kind: "account_statement".to_owned(),
+            owner: "settlement".to_owned(),
+            due_minute: 30,
+            business_days: true,
+        }],
         ..connectors::Rules::default()
     }
 }
@@ -293,11 +323,15 @@ impl World {
 
     /// Registers a connector as active and lets three good health checks open it.
     pub(crate) async fn open(&self, connector: &str) {
+        self.open_with(&registration(connector)).await;
+    }
+
+    pub(crate) async fn open_with(&self, registration: &Registration) {
         let mut ctx = self.context();
-        let registration = registration(connector);
+        let connector = registration.connector_id.as_str();
         for r#use in [ConnectorUse::Prepared, ConnectorUse::Active] {
             self.module
-                .register(&mut ctx, &registration, r#use)
+                .register(&mut ctx, registration, r#use)
                 .await
                 .unwrap();
         }

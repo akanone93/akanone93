@@ -35,11 +35,11 @@ const OWNER_TIME: Duration = Duration::from_secs(10);
 const LATER: Duration = Duration::from_secs(1);
 
 /// A stored call that is about to be sent.
-struct Ready {
+pub(crate) struct Ready {
     program: Arc<dyn Program>,
-    exchange: Exchange,
-    order: Option<Order>,
-    timeout: Duration,
+    pub(crate) exchange: Exchange,
+    pub(crate) order: Option<Order>,
+    pub(crate) timeout: Duration,
     recovered: Option<i64>,
 }
 
@@ -136,7 +136,11 @@ impl ConnectorModule {
     }
 
     /// Looks at a waiting call, asks its owner for the content and proves what money needs.
-    async fn prepare(&self, ctx: &mut Context, id: RowId) -> Result<Option<Ready>, Fault> {
+    pub(crate) async fn prepare(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+    ) -> Result<Option<Ready>, Fault> {
         let Some((call, found)) = self.waiting(ctx, id).await? else {
             return Ok(None);
         };
@@ -332,7 +336,7 @@ impl ConnectorModule {
 
     /// Records the attempt and sets the call to `sending`, in one transaction. Only after it
     /// has committed may the request leave.
-    async fn record(
+    pub(crate) async fn record(
         &self,
         ctx: &mut Context,
         id: RowId,

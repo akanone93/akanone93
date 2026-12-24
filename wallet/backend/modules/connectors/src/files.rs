@@ -4,7 +4,7 @@
 //! Files from outside: fetched by the calendar or brought by hand, and checked as a whole
 //! before one line is handed over (`CNX-050` to `CNX-053`, `CNX-058`).
 
-use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::Instant;
 use serde_json::json;
@@ -29,10 +29,10 @@ use crate::{
 
 /// Whether a name stays in its folder and can be shown.
 pub(crate) fn safe_name(name: &str) -> bool {
-    (1..=255).contains(&name.len())
-        && !name.starts_with('.')
-        && !name.contains("..")
-        && !name.chars().any(|c| c.is_control() || matches!(c, '/' | '\\' | ':'))
+    // Letters, digits, `.`, `_` and `-` only: no path, no control character, nothing that a
+    // page or a shell could read as more than a name.
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+    (1..=255).contains(&name.len()) && !name.starts_with('.') && name.chars().all(plain)
 }
 
 /// A file that has arrived, before it is read.
@@ -65,8 +65,8 @@ impl ConnectorModule {
         let specs = ctx.read_boxed(|rx| {
             Box::pin(async move { Ok::<_, Fault>(rx.optional::<FileSpecs>((connector,)).await?) })
         });
-        let Some(specs) = specs.await?.and_then(|r| r.0) else {
-            return Ok(());
+        let Some((Some(specs), open)) = specs.await? else {
+            return self.late(ctx).await;
         };
         let specs: Vec<serde_json::Value> =
             serde_json::from_str(&specs).map_err(|_| Fault::Damaged)?;
@@ -76,10 +76,14 @@ impl ConnectorModule {
                 return Err(Fault::Damaged);
             };
             let due = spec.get("due_minute").and_then(serde_json::Value::as_i64);
-            let business = spec.get("business_days").and_then(serde_json::Value::as_bool);
+            let business = spec
+                .get("business_days")
+                .and_then(serde_json::Value::as_bool);
             let due = (due.ok_or(Fault::Damaged)?, business.unwrap_or(false));
             self.expect(ctx, (connector, kind, owner), due).await?;
-            self.fetch_kind(ctx, connector, kind, owner).await?;
+            if open == Some(true) {
+                self.fetch_kind(ctx, connector, kind, owner).await?;
+            }
         }
         self.late(ctx).await
     }
@@ -151,7 +155,10 @@ impl ConnectorModule {
             Vec::new()
         } else {
             let fetched = program.fetch_file(connector.to_owned(), file.name.clone());
-            let Some(sealed) = tokio::time::timeout(CHECK_TIME, fetched).await.ok().flatten()
+            let Some(sealed) = tokio::time::timeout(CHECK_TIME, fetched)
+                .await
+                .ok()
+                .flatten()
             else {
                 return Ok(());
             };
@@ -193,7 +200,9 @@ impl ConnectorModule {
     ) -> Option<FileRead> {
         let program = self.ports().program(connector)?;
         let read = program.read_file(connector.to_owned(), kind.to_owned(), sealed);
-        tokio::time::timeout(CHECK_TIME, read).await.ok().flatten()
+        // Reading that takes too long refuses the file as a whole (`CNX-058`).
+        let taken = tokio::time::timeout(CHECK_TIME, read).await;
+        taken.unwrap_or(Some(FileRead::TooMuch))
     }
 
     async fn known(
@@ -226,18 +235,32 @@ impl ConnectorModule {
             Box::pin(async move {
                 let (connector, kind) = (file.connector, file.kind);
                 let expected = (
-                    connector, kind, file.name, file.sha256, file.sealed, now, size,
+                    connector,
+                    kind,
+                    file.name,
+                    file.sha256,
+                    file.sealed,
+                    now,
+                    size,
                 );
-                let id = match tx.optional::<ReceiveExpected>(expected).await? {
-                    Some((id,)) => id,
-                    None => {
-                        let row = (
-                            id, connector, kind, file.owner, file.name, file.sha256, file.sealed,
-                            now, size, None,
-                        );
-                        tx.run::<AddFile>(row).await?;
-                        id
-                    }
+                let found = tx.optional::<ReceiveExpected>(expected).await?;
+                let id = if let Some((found,)) = found {
+                    found
+                } else {
+                    let row = (
+                        id,
+                        connector,
+                        kind,
+                        file.owner,
+                        file.name,
+                        file.sha256,
+                        file.sealed,
+                        now,
+                        size,
+                        None,
+                    );
+                    tx.run::<AddFile>(row).await?;
+                    id
                 };
                 self.place(tx, id, file, read).await
             })
@@ -288,10 +311,14 @@ impl ConnectorModule {
             return Err(Fault::invalid("size"));
         }
         let specs = tx.optional::<FileSpecs>((connector,)).await?;
-        let specs = specs.and_then(|r| r.0).ok_or(ConnectorError::ConnectorUnknown)?;
+        let specs = specs
+            .and_then(|r| r.0)
+            .ok_or(ConnectorError::ConnectorUnknown)?;
         let owner = owner_of(&specs, kind).ok_or(Fault::invalid("kind"))?;
         let sha = request.sha256.as_str();
-        let known = tx.optional::<KnownFile>((connector, kind, Some(sha), name)).await?;
+        let known = tx
+            .optional::<KnownFile>((connector, kind, Some(sha), name))
+            .await?;
         let id = if let Some((id,)) = known {
             id
         } else {
@@ -302,8 +329,16 @@ impl ConnectorModule {
                 .collect();
             let id = self.new_row();
             let row = (
-                id, connector, kind, owner.as_str(), name, Some(sha), &sealed[..], self.now(),
-                request.size, Some(by),
+                id,
+                connector,
+                kind,
+                owner.as_str(),
+                name,
+                Some(sha),
+                &sealed[..],
+                self.now(),
+                request.size,
+                Some(by),
             );
             tx.run::<AddFile>(row).await?;
             id
@@ -339,7 +374,10 @@ impl ConnectorModule {
         let found = ctx.read_boxed(|rx| {
             Box::pin(async move {
                 let filters = (
-                    request.connector_id.as_ref().map(kit_contract::Code::as_str),
+                    request
+                        .connector_id
+                        .as_ref()
+                        .map(kit_contract::Code::as_str),
                     request.kind.as_ref().map(kit_contract::Code::as_str),
                     request.state.map(ConnectorFileState::code),
                     day,

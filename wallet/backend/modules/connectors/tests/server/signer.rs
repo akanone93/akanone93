@@ -94,6 +94,33 @@ impl Payment<'_> {
         }
     }
 
+    /// The pair for another operation than the usual one.
+    pub(crate) fn statements_as(&self, operation: &str) -> (String, String) {
+        let mut instruction = self.instruction();
+        instruction.op = Some(word(operation));
+        let jti = format!("itr_01m8qedc00e0080000000000{:02}", self.n);
+        let first = signed(
+            ENGINE,
+            "engine",
+            "program",
+            &jti,
+            self.not_after,
+            &instruction,
+        );
+        let permit = Permit {
+            instruction: Hash::of(first.as_bytes()),
+            request_key: instruction.request_key.clone(),
+            connector: instruction.connector.clone(),
+            op: instruction.op.clone(),
+            amount: instruction.amount,
+            currency: instruction.currency.clone(),
+            to_hash: Hash::of(instruction.to.as_str().as_bytes()),
+        };
+        let jti = format!("prm_01m8qedc00e0080000000000{:02}", self.n);
+        let second = signed(GUARD, "guard", "program", &jti, self.not_after, &permit);
+        (first, second)
+    }
+
     pub(crate) fn signed_instruction(&self, seed: u8) -> String {
         let jti = format!("itr_01m8qedc00e0080000000000{:02}", self.n);
         signed(

@@ -10,7 +10,8 @@ use std::sync::Mutex;
 
 use connectors::{
     ConnectorAnswerClass as Class, ConnectorDetail as Detail, ConnectorInboundAnswer, Exchange,
-    HealthAnswer, HttpAnswer, Inquiry, Later, Program, Raw, Reading, Reply, Wanted,
+    FileRead, HealthAnswer, HttpAnswer, Inquiry, Later, ListedFile, Program, Raw, Reading, Reply,
+    Wanted,
 };
 use kit_ids::Instant;
 use proofs::SeenResult;
@@ -68,6 +69,10 @@ pub(crate) struct Sim {
     pub(crate) messages: Mutex<Vec<(String, Reading)>>,
     /// The answers it was asked to write.
     pub(crate) written: Mutex<Vec<ConnectorInboundAnswer>>,
+    /// What the external system offers: the name, the size it states and what reading gives.
+    pub(crate) files: Mutex<Vec<(ListedFile, Option<FileRead>)>>,
+    /// Payment files that arrived, with their lines.
+    pub(crate) sent_files: Mutex<Vec<(String, Vec<Exchange>)>>,
     /// Stop orders that arrived.
     pub(crate) stops: Mutex<Vec<String>>,
 }
@@ -84,6 +89,8 @@ impl Sim {
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
             stops: Mutex::default(),
+            files: Mutex::default(),
+            sent_files: Mutex::default(),
             messages: Mutex::default(),
             written: Mutex::default(),
         }
@@ -212,6 +219,65 @@ impl Program for Sim {
                 headers: Vec::new(),
                 body_parts: vec![body],
             })
+        })
+    }
+
+    fn list_files(&self, _: String, _: String) -> Later<'_, Option<Vec<ListedFile>>> {
+        let listed = self
+            .files
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|f| f.0.clone())
+            .collect();
+        Box::pin(async move { Some(listed) })
+    }
+
+    fn fetch_file(&self, _: String, name: String) -> Later<'_, Option<Vec<String>>> {
+        Box::pin(async move { Some(vec![name]) })
+    }
+
+    /// The sealed content of a test file is its name; `None` reads for ever.
+    fn read_file(&self, _: String, _: String, sealed: Vec<String>) -> Later<'_, Option<FileRead>> {
+        let found = self
+            .files
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|f| f.0.name == sealed[0])
+            .cloned();
+        Box::pin(async move {
+            match found {
+                Some((_, Some(read))) => Some(read),
+                Some((_, None)) => pending().await,
+                None => None,
+            }
+        })
+    }
+
+    fn put_file(
+        &self,
+        _: String,
+        name: String,
+        lines: Vec<Exchange>,
+    ) -> Later<'_, Option<Vec<Reply>>> {
+        let mode = *self.mode.lock().unwrap();
+        self.sent_files.lock().unwrap().push((name, lines.clone()));
+        Box::pin(async move {
+            // The gate compares every line before anything of the file leaves.
+            if !lines.iter().all(|line| self.admits(line)) {
+                let refused = reply(Class::NotSent, Some(Detail::PermitInvalid));
+                return Some(vec![refused; lines.len()]);
+            }
+            let mut answers = Vec::new();
+            for line in &lines {
+                self.used.lock().unwrap().extend(line.permit.clone());
+                self.executed.lock().unwrap().push(line.request_key.clone());
+                let mut taken = reply(Class::Accepted, None);
+                taken.statement = Self::seen(line, SeenResult::Unknown, "-");
+                answers.push(taken);
+            }
+            (mode != Mode::Lost).then_some(answers)
         })
     }
 

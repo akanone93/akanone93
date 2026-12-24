@@ -18,8 +18,8 @@ use crate::statements::Trust;
 use crate::{
     ConnectorAnswerClass, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
     ConnectorDetail, ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse,
-    ConnectorHandleLinesRequest,    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorInboundCallback,
-    ConnectorRefusalReason,
+    ConnectorHandleLinesRequest, ConnectorHandleResultRequest, ConnectorInboundAnswer,
+    ConnectorInboundCallback, ConnectorRefusalReason,
 };
 
 /// A future of a part around the module.
@@ -253,7 +253,7 @@ pub struct ReadFile {
 #[derive(Clone)]
 pub enum FileRead {
     /// Read.
-    Read(ReadFile),
+    Read(Box<ReadFile>),
     /// A limit of size, depth or time was exceeded and the process was ended (`CNX-058`).
     TooMuch,
 }
@@ -294,8 +294,7 @@ pub trait Program: Send + Sync {
         answer: ConnectorInboundAnswer,
     ) -> Later<'_, Option<HttpAnswer>>;
     /// The files of a kind that the external system offers; `None` if it cannot be asked.
-    fn list_files(&self, connector_id: String, kind: String)
-    -> Later<'_, Option<Vec<ListedFile>>>;
+    fn list_files(&self, connector_id: String, kind: String) -> Later<'_, Option<Vec<ListedFile>>>;
     /// Fetches a file, sealed for the program; `None` if it did not arrive completely.
     fn fetch_file(&self, connector_id: String, name: String) -> Later<'_, Option<Vec<String>>>;
     /// Reads a sealed file in a process of its own that ends afterwards (`CNX-057`);
@@ -306,6 +305,16 @@ pub trait Program: Send + Sync {
         kind: String,
         sealed_parts: Vec<String>,
     ) -> Later<'_, Option<FileRead>>;
+    /// Writes one payment file under a temporary name, compares it, renames it and sends it
+    /// (`CNX-055`). The gate compares every line with its permit and sends nothing of the
+    /// file if one does not fit (`CNX-056`). One answer for each line, in their order, each
+    /// with its own statement; `None` if nothing readable came back.
+    fn put_file(
+        &self,
+        connector_id: String,
+        name: String,
+        lines: Vec<Exchange>,
+    ) -> Later<'_, Option<Vec<Reply>>>;
     /// Takes a signed stop order for itself and its gate; true once both hold it.
     fn stop(&self, statement: String) -> Later<'_, bool>;
 }
