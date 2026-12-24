@@ -31,7 +31,11 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["record_attempt", "send_request", "store_answer"]
+      steps: [
+        "record_attempt",
+        "send_request",
+        "store_answer"
+      ]
     };
   }
   // Asks the external system now about an open call; never sends the request again.
@@ -41,7 +45,11 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["record_attempt", "send_enquiry", "store_answer"]
+      steps: [
+        "record_attempt",
+        "send_enquiry",
+        "store_answer"
+      ]
     };
   }
   // Ends an open call with evidence, or stops waiting; never gives up a call with money.
@@ -90,7 +98,11 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["record_target", "make_key_pair", "store_public_key"]
+      steps: [
+        "record_target",
+        "make_key_pair",
+        "store_public_key"
+      ]
     };
   }
   // Delivers a test file without customer data to a target.
@@ -100,7 +112,10 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["deliver_test_file", "store_test_result"]
+      steps: [
+        "deliver_test_file",
+        "store_test_result"
+      ]
     };
   }
   // Removes a target.
@@ -110,7 +125,10 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["remove_target_at_gate", "mark_target_removed"]
+      steps: [
+        "remove_target_at_gate",
+        "mark_target_removed"
+      ]
     };
   }
   // One target of file deliveries.
@@ -129,7 +147,11 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["read_message", "store_callback", "decide_answer"]
+      steps: [
+        "read_message",
+        "store_callback",
+        "decide_answer"
+      ]
     };
   }
   // Takes messages that arrived on a connection held by the gate.
@@ -139,7 +161,10 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["store_callback", "decide_answer"]
+      steps: [
+        "store_callback",
+        "decide_answer"
+      ]
     };
   }
   // Connectors with use, state and load, in pages.
@@ -217,7 +242,10 @@ service ConnectorService {
   // Decides an item; two people where the kind asks for it.
   rpc DecideOpenItem(ConnectorServiceDecideOpenItemRequest) returns (ConnectorServiceDecideOpenItemResponse) {
     option (declaration) = {
-      permission: ["wallet.connector.approve", "wallet.connector.operate"]
+      permission: [
+        "wallet.connector.approve",
+        "wallet.connector.operate"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -250,7 +278,10 @@ service ConnectorService {
   // Opens a paused connector again; it does not lift a stop order.
   rpc Resume(ConnectorServiceResumeRequest) returns (ConnectorServiceResumeResponse) {
     option (declaration) = {
-      permission: ["wallet.connector.approve", "wallet.connector.operate"]
+      permission: [
+        "wallet.connector.approve",
+        "wallet.connector.operate"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -261,12 +292,19 @@ service ConnectorService {
   // Orders a change of a credential in the gate; the value is never seen.
   rpc RotateCredential(ConnectorServiceRotateCredentialRequest) returns (ConnectorServiceRotateCredentialResponse) {
     option (declaration) = {
-      permission: ["wallet.connector.approve", "wallet.connector.credential"]
+      permission: [
+        "wallet.connector.approve",
+        "wallet.connector.credential"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_ACTS
-      steps: ["check_signatures", "change_at_gate", "store_credential_state"]
+      steps: [
+        "check_signatures",
+        "change_at_gate",
+        "store_credential_state"
+      ]
     };
   }
   // Runs the conformance suite; only in test.
@@ -277,7 +315,10 @@ service ConnectorService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["run_cases", "store_report"]
+      steps: [
+        "run_cases",
+        "store_report"
+      ]
     };
   }
   // One conformance report.

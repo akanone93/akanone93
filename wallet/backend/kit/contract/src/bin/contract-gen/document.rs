@@ -81,7 +81,13 @@ fn shared(row: &Row) -> Option<&'static str> {
 }
 
 /// The operations of a row; none for a shared interface, which `kit-contract` declares.
-fn operations(module: &str, package: &str, map: &Map, row: &Row) -> Result<Vec<Operation>, String> {
+fn operations(
+    module: &str,
+    package: &str,
+    map: &Map,
+    signed_in: &[String],
+    row: &Row,
+) -> Result<Vec<Operation>, String> {
     let names = names(package, row.cell(0));
     if names.is_empty() {
         return Err("no operation in this row".to_owned());
@@ -94,7 +100,13 @@ fn operations(module: &str, package: &str, map: &Map, row: &Row) -> Result<Vec<O
             Err(format!("{name} is called by `system` with `none`"))
         };
     }
-    let access = access::read(module, row.cell(1), row.cell(3), map)?;
+    let listed = names.iter().filter(|name| signed_in.contains(name)).count();
+    if listed > 0 && listed < names.len() {
+        return Err(format!(
+            "the row \"{EVERY}\" names only a part of these operations"
+        ));
+    }
+    let access = access::read(module, row.cell(1), row.cell(3), listed > 0, map)?;
     let one = |name| Operation {
         name,
         purpose: without_links(row.cell(2)),
@@ -117,7 +129,48 @@ fn setting(row: &Row) -> Result<Setting, String> {
     })
 }
 
+/// The first cell of the one row of the permission table that is no permission: what every
+/// person of the staff may do once signed in.
+const EVERY: &str = "Every person signed in";
+
+const PERMISSIONS: [&str; 3] = ["Permission", "Allows", "Operations"];
+
+/// The operations of that row, without the package. Every name in it has to be read as one.
+fn every_signed_in(package: &str, file: &str, text: &str) -> Result<Vec<String>, String> {
+    let read = |row: &Row| {
+        if row.cell(0) != EVERY {
+            return Ok(Vec::new());
+        }
+        let found = names(package, row.cell(2));
+        if found.is_empty() || found.len() != terms(row.cell(2)).len() {
+            return Err(format!("\"{EVERY}\" names something that is no operation"));
+        }
+        Ok(found)
+    };
+    all(file, text, &PERMISSIONS, read)
+}
+
+/// Refuses a name of that row that no operation has, or that a permission names as well.
+fn only_signed_in(document: &Document, signed_in: &[String]) -> Result<(), String> {
+    let package = &document.package;
+    for name in signed_in {
+        let known = document.operations.iter().any(|o| o.name == *name);
+        let full = format!("{package}.{name}");
+        let mut grants = document.permissions.iter();
+        if !known {
+            return Err(format!("\"{EVERY}\" names {full}, which is no operation"));
+        }
+        if grants.any(|grant| grant.operations.contains(&full)) {
+            return Err(format!("{full} has a permission and stands in \"{EVERY}\""));
+        }
+    }
+    Ok(())
+}
+
 fn grant(package: &str, known: &[Operation], row: &Row) -> Result<Vec<Grant>, String> {
+    if row.cell(0) == EVERY {
+        return Ok(Vec::new());
+    }
     let named = terms(row.cell(0));
     if named.is_empty() {
         return Err("no name in this row".to_owned());
@@ -169,7 +222,8 @@ pub(crate) fn read(module: &str, file: &str, text: &str, map: &Map) -> Result<Do
     let package = own.ok_or(format!("docs/module-map.md: no module {module}"))?;
     let package = package.package.clone();
     headers(file, text)?;
-    let read = |row: &Row| operations(module, &package, map, row);
+    let signed_in = every_signed_in(&package, file, text)?;
+    let read = |row: &Row| operations(module, &package, map, &signed_in, row);
     let operations = all(file, text, &OPERATIONS, read)?;
     if operations.is_empty() {
         return Err(format!("{file}: no table of operations"));
@@ -189,7 +243,7 @@ pub(crate) fn read(module: &str, file: &str, text: &str, map: &Map) -> Result<Do
         let header = [first, "Allows", "Operations"];
         all(file, text, &header, |row| grant(&package, &operations, row))
     };
-    Ok(Document {
+    let document = Document {
         permissions: grants("Permission")?,
         rights: grants("Right")?,
         callers: map.callers(module),
@@ -199,7 +253,9 @@ pub(crate) fn read(module: &str, file: &str, text: &str, map: &Map) -> Result<Do
         operations,
         events,
         settings,
-    })
+    };
+    only_signed_in(&document, &signed_in).map_err(|fault| format!("{file}: {fault}"))?;
+    Ok(document)
 }
 
 #[path = "homes.rs"]

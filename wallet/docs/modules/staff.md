@@ -236,24 +236,25 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `staff.BeginSignIn`, `FinishSignIn` | `staff` | Sign-in with a security key | `none` |
-| `staff.RenewToken`, `EndSession`, `ListSessions` | `staff` | Own sessions | `none` |
+| `staff.BeginSignIn`, `FinishSignIn` | `public` | Sign-in with a security key | `none` |
+| `staff.RenewToken`, `EndSession`, `ListSessions` | `staff` | Own sessions | `session` |
 | `staff.StartDisplay` | `staff` | Session for a screen in a room (`STF-007`) | `permission` |
 | `staff.ListPeople`, `GetPerson` | `staff` | Persons with state, roles and last use | `permission` |
 | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson` | `staff` | Joining and return | `four-eyes` |
-| `staff.SuspendPerson`, `EndPerson` | `staff`, `system` (directory, watch) | Taking away at once | `permission`+`reason` |
+| `staff.SuspendPerson`, `EndPerson` | `staff` | Taking away at once | `permission`+`reason` |
 | `staff.AddKey` | `staff` | Further key of a person: this person signs with an active key, the administrator approves | `four-eyes` |
 | `staff.EndKey` | `staff` | Ends a key | `permission`+`reason` |
 | `staff.PutRole`, `AssignRole` | `staff` | Roles and assignments | `four-eyes` |
 | `staff.EndAssignment` | `staff` | Taking a role away | `permission`+`reason` |
 | `staff.PrepareChange` | `system` (every module) | Opens a change with its content | `none` |
-| `staff.SignChange`, `ObjectChange`, `WithdrawChange` | `staff` | Signature, objection, withdrawal | `permission` |
-| `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes, with the roles that can still sign and whether somebody with such a role is signed in | `permission` |
+| `staff.SignChange`, `ObjectChange`, `WithdrawChange` | `staff` | Signature, objection, withdrawal | `session` |
+| `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes, with the roles that can still sign and whether somebody with such a role is signed in | `session` |
 | `staff.GetLists`, `WatchLists` | `system` (every part) | Signed lists of keys and assignments | `none` |
 | `staff.RequestEmergency`, `ApproveEmergency`, `CheckEmergency` | `staff` | Emergency access | `four-eyes`+`reason` |
 | `staff.ListReviews`, `DecideReview` | `staff` | Quarterly confirmation of rights | `permission` |
 | `staff.PutClient` | `staff` | Tools that use the sign-in | `four-eyes` |
-| `staff.ListRoles`, `ListClients`, `ListEmergencies` | `staff` | Roles with rights, holders, conflicts and unused rights; tools; emergency access with its record | `permission` |
+| `staff.ListRoles`, `ListClients` | `staff` | Roles with rights, holders, conflicts and unused rights; tools | `permission` |
+| `staff.ListEmergencies` | `staff` | Emergency access with its record | `session` |
 
 ## 7. Events
 
@@ -305,6 +306,9 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.unusedLife` | 90 d | 30–180 d | Institution | Four-eyes |
 | `staff.listAge` | 10 min | 1–60 min | Installation | Four-eyes |
 | `staff.changeLife` | 72 h | 1–168 h | Institution | Four-eyes |
+| `staff.networks` | every network | Network ranges that narrow it, at most 64 | Institution | Four-eyes |
+| `staff.openOwnWork` | every operation of the row "Every person signed in" | A part of the row that holds `staff.EndSession` | Institution | Four-eyes |
+| `staff.directorySource` | on | on, off | Institution | Four-eyes |
 | `staff.loosenWait` | 24 h | 24–168 h | Institution | Four-eyes |
 | `staff.moneyStep` | 1 daily product limit | 0–10 limits | Institution | Four-eyes |
 | `staff.personsStep` | 500 persons | 1–5,000 | Institution | Four-eyes |
@@ -322,7 +326,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `wallet.staff.emergency_request` | Ask for emergency access | `staff.RequestEmergency` |
 | `wallet.staff.emergency_approve` | Approve and check emergency access | `staff.ApproveEmergency`, `CheckEmergency` |
 | `wallet.staff.clients` | Tools that use the sign-in | `staff.ListClients`, `PutClient` |
-| Every person signed in | Own work and signatures | `staff.BeginSignIn`, `FinishSignIn`, `RenewToken`, `EndSession`, `ListSessions`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
+| Every person signed in | Own work and signatures | `staff.RenewToken`, `EndSession`, `ListSessions`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
 
 ## 11. App pages
 
@@ -374,6 +378,12 @@ None.
 | `RenewToken` names the own session in its request | An empty request cannot be told from another one under the same key, so a reused key would not be seen | — |
 | `staff.keyChanged` carries `change` with `added` or `ended` | The event table names both words | — |
 | Sign-in and the lack of a right answer without retry; what a signature or a wait can cure asks for a new intention | Nothing that was refused for lack of a right is tried again by itself | — |
+| `BeginSignIn` and `FinishSignIn` have the caller `public` | There is no signed-in person before them; approved by the maintainer on 2026-12-24 | — |
+| An operation of staff without a permission exists only if the row "Every person signed in" names it; its approval is `session`; it reaches only the caller's own data or what that row says, and a signature counts only with the right for it | The generator refuses every other one; approved by the maintainer on 2026-12-24 | — |
+| `SuspendPerson` and `EndPerson` have the caller `staff` only; a stop of the watch arrives as a signed stop order and a leaver of the directory as the event of its connector | The module map stays; approved by the maintainer on 2026-12-24 | — |
+| The institution only narrows: `staff.networks`, `staff.refusalsMax` (tries for one person or network in 10 min, then every sign-in of them is refused), `staff.keyModels`, `staff.openOwnWork`, `staff.directorySource`. Each takes effect without a restart, also for open sessions, needs two signatures, and a version with a value beyond this document is refused whole. `EndSession` cannot be taken away, a stop order cannot be switched off | Adjustable without a new program; approved by the maintainer on 2026-12-24 | — |
+| If the settings cannot be read or are older than `staff.listAge`, only reading, own sign-out and stopping work | Stricter reading | — |
+
 
 ## 15. Actions of the classes `S3` and `S4`
 

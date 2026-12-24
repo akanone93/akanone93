@@ -74,7 +74,7 @@ impl<O: Declared> Admitted<O> {
         };
         let principal = call.principal();
         let evidence = principal.evidence();
-        granted(operation, principal)?;
+        granted(operation, access, principal)?;
         if !operation.feature.is_empty() && !call.has_feature(operation.feature) {
             return Err(GeneralError::FeatureDisabled);
         }
@@ -211,11 +211,19 @@ fn held(operation: &Operation, principal: &Principal) -> Vec<&'static str> {
     }
 }
 
-/// One permission of staff, or one right of a person who acts for somebody else.
-fn granted(operation: &Operation, principal: &Principal) -> Result<(), GeneralError> {
+/// One permission of staff, or one right of a person who acts for somebody else. Staff need no
+/// permission only for an operation that asks for nothing but the session and names none: the
+/// row of the module document for every person signed in.
+fn granted(
+    operation: &Operation,
+    access: &Access,
+    principal: &Principal,
+) -> Result<(), GeneralError> {
     let caller = principal.caller();
     let acts = caller.acts_for_another() || principal.acting_for().is_some();
-    let needed = caller == Caller::Staff || acts && operation.of_others().next().is_some();
+    let signed_in = access.needs == [Approval::Session] && operation.of_staff().next().is_none();
+    let needed =
+        caller == Caller::Staff && !signed_in || acts && operation.of_others().next().is_some();
     if needed && held(operation, principal).is_empty() {
         return Err(GeneralError::NotAllowed);
     }
@@ -231,7 +239,9 @@ fn shown(
     let confirms = |word: &Approval| matches!(word, Approval::Approve | Approval::ApprovePlus);
     let signs_in = |word: &Approval| *word == Approval::Session || confirms(word);
     let handed_on = matches!(evidence, Evidence::HandedOn(..));
-    if needs.iter().any(signs_in) && evidence.session().is_none() && !handed_on {
+    // The signature of a person of the staff is that person's sign-in where nothing else is asked.
+    let staff = needs == [Approval::Session] && evidence.signed().is_some();
+    if needs.iter().any(signs_in) && evidence.session().is_none() && !staff && !handed_on {
         return Err(if operation.confirmation.is_empty() {
             GeneralError::NotAuthenticated
         } else {

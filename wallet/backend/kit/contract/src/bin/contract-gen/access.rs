@@ -50,6 +50,28 @@ fn is_none(set: &[Approval]) -> bool {
     set == [Approval::None]
 }
 
+fn is_session(set: &[Approval]) -> bool {
+    set == [Approval::Session]
+}
+
+/// Holds staff to their two forms: a signature of a person with a permission, or nothing but the
+/// session, which only an operation of the row for every person signed in has.
+fn of_staff(access: &Access, signed_in: bool) -> Result<(), String> {
+    let heavier = access.heavier.iter().map(|(set, _)| set);
+    let mut sets = core::iter::once(&access.needs).chain(heavier);
+    let fits = if signed_in {
+        is_session(&access.needs) && access.heavier.is_empty()
+    } else {
+        !sets.any(|set| is_session(set))
+    };
+    let wanted = if signed_in {
+        "an operation of the row for every person signed in has the approval `session`"
+    } else {
+        "`session` for staff needs the row for every person signed in"
+    };
+    fits.then_some(()).ok_or_else(|| wanted.to_owned())
+}
+
 /// The weight of an approval: signatures, then the reason. Nothing for words that do not go
 /// together.
 fn weight(set: &[Approval]) -> Option<(u8, u8)> {
@@ -107,7 +129,7 @@ fn items(part: &str) -> Result<Vec<Item>, String> {
 }
 
 /// The approvals of a row that belong to one kind of caller.
-fn own(caller: Caller, programs_only: bool, all: &[Item]) -> Vec<&Item> {
+fn own(caller: Caller, signed_in: bool, programs_only: bool, all: &[Item]) -> Vec<&Item> {
     let named: Vec<&Item> = all.iter().filter(|i| i.only_for == Some(caller)).collect();
     if !named.is_empty() {
         return named;
@@ -119,6 +141,7 @@ fn own(caller: Caller, programs_only: bool, all: &[Item]) -> Vec<&Item> {
         Caller::System if programs_only => open.filter(|i| confirmed(&i.set)).collect(),
         Caller::System | Caller::Connector => Vec::new(),
         Caller::Public => open.filter(|i| is_none(&i.set)).collect(),
+        Caller::Staff if signed_in => open.filter(|i| is_session(&i.set)).collect(),
         Caller::Staff => open.filter(|i| is_staff(&i.set)).collect(),
         _ => {
             let own: Vec<&Item> = open.filter(|i| !is_staff(&i.set)).collect();
@@ -241,11 +264,14 @@ fn programs(module: &str, caller: Caller, note: &str, map: &Map) -> Result<Acces
 }
 
 /// Reads both columns. Refuses whatever the vocabulary does not hold, two approvals of one kind
-/// of caller without words, and an approval that belongs to no caller.
+/// of caller without words, and an approval that belongs to no caller. `signed_in` says that the
+/// row for every person signed in names the operations: then, and only then, staff need nothing
+/// but their session.
 pub(crate) fn read(
     module: &str,
     callers: &str,
     approvals: &str,
+    signed_in: bool,
     map: &Map,
 ) -> Result<Vec<Access>, String> {
     let all: Vec<Vec<Item>> = parts(approvals)
@@ -267,11 +293,17 @@ pub(crate) fn read(
     let for_programs = found
         .iter()
         .any(|a| is_program(a.caller) || a.caller == Caller::Public);
+    if signed_in && !found.iter().any(|a| a.caller == Caller::Staff) {
+        return Err("the row for every person signed in names what staff do not call".to_owned());
+    }
     let mut used: Vec<&str> = Vec::new();
     for access in &mut found {
-        let own = own(access.caller, programs_only, &all);
+        let own = own(access.caller, signed_in, programs_only, &all);
         used.extend(own.iter().map(|item| item.text.as_str()));
         (access.needs, access.heavier) = needs(access.caller, own)?;
+        if access.caller == Caller::Staff {
+            of_staff(access, signed_in)?;
+        }
     }
     let is_used =
         |item: &&Item| used.contains(&item.text.as_str()) || is_none(&item.set) && for_programs;

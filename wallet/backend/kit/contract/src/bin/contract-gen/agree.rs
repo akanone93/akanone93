@@ -126,7 +126,11 @@ fn method(
     if let Some(fault) = handed_on(operation, method, request) {
         find(&fault);
     }
-    let by_staff = operation.access.iter().any(|a| a.caller == Caller::Staff);
+    // With nothing but `session`, the row for every person signed in has named the operation.
+    let by_staff = operation
+        .access
+        .iter()
+        .any(|a| a.caller == Caller::Staff && a.needs != [Approval::Session]);
     let of_staff = |name: &String| name.starts_with("wallet.");
     if by_staff && !method.permissions.iter().any(of_staff) {
         find("staff call it, but no permission opens it");

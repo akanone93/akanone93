@@ -203,3 +203,44 @@ fn the_files_of_ledger_and_wallets_are_read() {
         assert!(!document.settings.is_empty() && !document.permissions.is_empty());
     }
 }
+
+// Verifies: DLV-004, ARC-036.
+#[test]
+fn the_row_for_every_person_signed_in_is_read_and_held_to_its_names() {
+    let text = |row: &str, approval: &str| {
+        format!(
+            "| Operation | Caller | Purpose | Approval |\n|---|---|---|---|\n\
+             | `note.Own` | `staff` | Own work | `{approval}` |\n\n\
+             | Permission | Allows | Operations |\n|---|---|---|\n{row}\n"
+        )
+    };
+    let read = |row: &str, approval: &str| note(&text(row, approval));
+    let every = "| Every person signed in | Own work | `note.Own` |";
+    let document = read(every, "session").unwrap();
+    assert!(document.permissions.is_empty());
+    let own = document.operations.first().unwrap().access.first().unwrap();
+    assert_eq!(own.needs, [Approval::Session]);
+    let both = format!("{every}\n| `wallet.note.own` | Own | `note.Own` |");
+    for (row, approval, wanted) in [
+        (
+            "| `wallet.note.own` | Own | `note.Own` |",
+            "session",
+            "no approval for the caller staff",
+        ),
+        (both.as_str(), "session", "has a permission and stands in"),
+        (
+            "| Every person signed in | Own work | `note.Own`, `note.Gone` |",
+            "session",
+            "which is no operation",
+        ),
+        (
+            "| Every person signed in | Own work | `note.Own`, `other.Own` |",
+            "session",
+            "something that is no operation",
+        ),
+        (every, "permission", "no approval for the caller staff"),
+    ] {
+        let fault = read(row, approval).unwrap_err();
+        assert!(fault.contains(wanted), "{row} {approval}: {fault}");
+    }
+}
