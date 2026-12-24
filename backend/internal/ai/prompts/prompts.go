@@ -114,7 +114,10 @@ type Request struct {
 	Locale string
 	Rounds int
 	Images int
-	Prompt string
+	// Earlier is what the person asked before, when the request changes an
+	// answer that Project already shows.
+	Earlier []string
+	Prompt  string
 }
 
 // Request writes the second message.
@@ -132,8 +135,18 @@ func (p *Prompts) Request(r Request) (string, error) {
 		return "", err
 	}
 	return p.render("request", map[string]any{
-		"Project": r.Project, "Task": strings.TrimSpace(task), "Locale": r.Locale, "Rounds": r.Rounds, "Images": r.Images, "Prompt": strings.TrimSpace(r.Prompt),
+		"Project": r.Project, "Task": strings.TrimSpace(task), "Locale": r.Locale, "Rounds": r.Rounds, "Images": r.Images,
+		"Earlier": oneLine(r.Earlier), "Prompt": strings.TrimSpace(r.Prompt),
 	})
+}
+
+// oneLine writes each text on a line of its own.
+func oneLine(texts []string) []string {
+	out := make([]string, len(texts))
+	for i, text := range texts {
+		out[i] = strings.Join(strings.Fields(text), " ")
+	}
+	return out
 }
 
 // Details answers a question of the model. Unknown are the names it asked

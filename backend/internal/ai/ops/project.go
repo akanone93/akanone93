@@ -92,6 +92,15 @@ func (p *Project) reindex() {
 	}
 }
 
+// indexAnew records where every entity stands.
+func (p *Project) indexAnew() {
+	clear(p.index)
+	for _, d := range p.docs {
+		d.entities, p.touched = nil, d
+		p.reindex()
+	}
+}
+
 // Clone returns a copy that shares nothing with p.
 func (p *Project) Clone() *Project {
 	out := &Project{schemas: p.schemas, docs: make(map[string]*Document, len(p.docs)), depth: p.depth, index: maps.Clone(p.index), guarded: p.guarded}
@@ -115,6 +124,10 @@ func (p *Project) ByID(id string) *Document {
 	}
 	return nil
 }
+
+// FileOf returns the path of the document an entity stands in; empty when
+// there is none.
+func (p *Project) FileOf(id string) string { return p.index[id] }
 
 // Changed returns the canonical bytes of the documents that differ from
 // base's, and the paths base has and p does not.

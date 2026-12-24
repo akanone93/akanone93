@@ -1,0 +1,3087 @@
+diff --git a/backend/internal/ai/proposal/doc.go b/backend/internal/ai/proposal/doc.go
+new file mode 100644
+index 00000000..4d0e7867
+--- /dev/null
++++ b/backend/internal/ai/proposal/doc.go
+@@ -0,0 +1,19 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++// Package proposal carries a person's request to a model through its life
++// (AI-005, ADR-0135): it is admitted under the organisation's policy and the
++// quotas, waits in a queue, runs in the ai role, and becomes a proposal the
++// person accepts, change by change, or rejects.
++//
++// A request belongs to one process at a time. The process holds a lease it
++// renews while it works; when it dies, the lease runs out and another
++// process goes on from the answers the first one stored. A person's
++// connection matters to none of this: the state is in the database, and the
++// progress in a log every replica can read.
++//
++// The model gets the rights of nobody. A request runs only for a person who
++// may make the edit, what it proposes is written only when that person
++// accepts it, and the write takes the path of every other edit, with its
++// permission, locks, validation and undo.
++package proposal
+diff --git a/backend/internal/ai/proposal/proposal.go b/backend/internal/ai/proposal/proposal.go
+new file mode 100644
+index 00000000..c079f0f0
+--- /dev/null
++++ b/backend/internal/ai/proposal/proposal.go
+@@ -0,0 +1,309 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package proposal
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"log/slog"
++	"time"
++
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgtype"
++
++	"github.com/nightCode42/plux3/backend/internal/ai/loop"
++	"github.com/nightCode42/plux3/backend/internal/ai/ops"
++	"github.com/nightCode42/plux3/backend/internal/ai/prompts"
++	"github.com/nightCode42/plux3/backend/internal/ai/provider"
++	"github.com/nightCode42/plux3/backend/internal/ai/setup"
++	"github.com/nightCode42/plux3/backend/internal/audit"
++	"github.com/nightCode42/plux3/backend/internal/auth"
++	"github.com/nightCode42/plux3/backend/internal/cache"
++	"github.com/nightCode42/plux3/backend/internal/document"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/schema/limits"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
++)
++
++// Status is where a request is in its life.
++type Status string
++
++// The states of a request. Expired is not stored: it is a proposal whose
++// time is up and that the next sweep deletes.
++const (
++	Queued    Status = "queued"
++	Running   Status = "running"
++	Ready     Status = "ready"
++	Failed    Status = "failed"
++	Cancelled Status = "cancelled"
++	Applied   Status = "applied"
++	Rejected  Status = "rejected"
++	Replaced  Status = "replaced"
++	Expired   Status = "expired"
++)
++
++// Active reports whether a request has not ended yet.
++func (s Status) Active() bool { return s == Queued || s == Running }
++
++// Proposal is a request and what the model made of it.
++type Proposal struct {
++	ID, AppID, PluginID string
++	UserID              string
++	Task                prompts.Task
++	Prompt              string
++	// Document is the path of the document that was open, Nodes what was
++	// selected in it.
++	Document string
++	Nodes    []string
++	// Follows is the proposal this one refines.
++	Follows string
++	Status  Status
++
++	Provider, Model string
++	Local           bool
++	PromptVersion   string
++	Calls, Repairs  int
++	Usage           provider.Usage
++
++	Summary  string
++	Changes  []ops.Change
++	Warnings plxerr.Diagnostics
++	// ErrorCode and ErrorMessage say why a request failed, Errors what was
++	// left to repair.
++	ErrorCode, ErrorMessage string
++	Errors                  plxerr.Diagnostics
++	// Accepted are the changes a person accepted.
++	Accepted []int32
++
++	CreatedAt, FinishedAt, DecidedAt, ExpiresAt time.Time
++}
++
++// Drafts is what proposals need of the document service.
++type Drafts interface {
++	GetPlugin(ctx context.Context, p auth.Principal, pluginID string) (document.Plugin, error)
++	GetDocument(ctx context.Context, p auth.Principal, appID, pluginID, path string) (document.Document, error)
++	ListAppDocuments(ctx context.Context, p auth.Principal, appID, afterPath string, size int32, content bool) ([]document.Document, error)
++}
++
++// People resolves what a person may do now.
++type People interface {
++	Resolve(ctx context.Context, id auth.Identity, organizationID string) (auth.Principal, error)
++}
++
++// Models finds the models of a task and connects to them.
++type Models interface {
++	Targets(ctx context.Context, tx pgx.Tx, organizationID string, task prompts.Task) ([]setup.Target, error)
++	Connect(ctx context.Context, organizationID string, t setup.Target, lim limits.Set) (*provider.Client, func(), error)
++}
++
++// IDs generates identifiers.
++type IDs interface{ New() (string, error) }
++
++// Options configures a Service.
++type Options struct {
++	DB     *storage.DB
++	Audit  *audit.Log
++	IDs    IDs
++	Drafts Drafts
++	People People
++	Models Models
++	// Runner runs requests; its schemas also apply proposals.
++	Runner *loop.Runner
++	// Check returns the compiler's check under an app's limits.
++	Check func(limits.Set) loop.Check
++	// Limits returns the limits in force for an app.
++	Limits func(ctx context.Context, tx pgx.Tx, organizationID, appID string) (limits.Set, error)
++	// Retention is how long a proposal is kept (retention.aiProposalDays).
++	Retention time.Duration
++	// Logs and Notifier carry the progress from the ai role to the api role.
++	// They may lose it: the result is in the database.
++	Logs     cache.Logs
++	Notifier cache.Notifier
++	// Queue queues a request in the caller's transaction.
++	Queue func(ctx context.Context, tx pgx.Tx, organizationID, id string) error
++	// Finished is told of every request that ended; nil tells nobody.
++	Finished func(Outcome)
++	Log      *slog.Logger
++	// Now, Lease and Poll are for tests; zero values are the real ones.
++	Now         func() time.Time
++	Lease, Poll time.Duration
++}
++
++// Outcome is how a request ended, for the metrics.
++type Outcome struct {
++	Task   prompts.Task
++	Status Status
++	Code   string
++	Took   time.Duration
++	Calls  int
++	Usage  provider.Usage
++}
++
++// Service keeps proposals. It is safe for concurrent use.
++type Service struct{ o Options }
++
++const (
++	// lease is how long a process may be silent before another one takes its
++	// request over. It renews three times as often.
++	lease = 30 * time.Second
++	// poll is how often a watcher looks at the database: the progress log is
++	// faster, but may lose an entry.
++	poll = 2 * time.Second
++)
++
++// New returns the service.
++func New(o Options) (*Service, error) {
++	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Drafts == nil || o.People == nil || o.Models == nil || o.Runner == nil ||
++		o.Check == nil || o.Limits == nil || o.Logs == nil || o.Notifier == nil || o.Queue == nil || o.Retention <= 0 {
++		return nil, errors.New("proposal: an option is missing")
++	}
++	if o.Now == nil {
++		o.Now = time.Now
++	}
++	if o.Lease <= 0 {
++		o.Lease = lease
++	}
++	if o.Poll <= 0 {
++		o.Poll = poll
++	}
++	if o.Finished == nil {
++		o.Finished = func(Outcome) {}
++	}
++	if o.Log == nil {
++		o.Log = slog.Default()
++	}
++	return &Service{o: o}, nil
++}
++
++// inTx runs f in a transaction of an organisation, for a person if there is
++// one.
++func (s *Service) inTx(ctx context.Context, organizationID, userID string, f func(context.Context, pgx.Tx, *dbgen.Queries) error) error {
++	return s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: organizationID, UserID: userID}, //nolint:wrapcheck // InTx wraps its own failures
++		func(ctx context.Context, tx pgx.Tx) error { return f(ctx, tx, dbgen.New(tx)) })
++}
++
++// proposal converts a stored request.
++func (s *Service) proposal(row dbgen.AiProposal) (Proposal, error) {
++	p := Proposal{
++		ID: storage.ID(row.ID), AppID: storage.ID(row.AppID), PluginID: storage.ID(row.PluginID), UserID: storage.ID(row.UserID),
++		Task: prompts.Task(row.Task), Prompt: row.Prompt, Document: row.Document, Nodes: row.Nodes, Follows: storage.ID(row.Follows),
++		Status: Status(row.Status), Provider: row.Provider, Model: row.Model, Local: row.Local, PromptVersion: row.PromptVersion,
++		Calls: int(row.Calls), Repairs: int(row.Repairs), Summary: row.Summary,
++		Usage: provider.Usage{
++			InputTokens: int(row.InputTokens), OutputTokens: int(row.OutputTokens), CachedTokens: int(row.CachedTokens), Estimated: row.Estimated,
++		},
++		ErrorCode: row.ErrorCode, ErrorMessage: row.ErrorMessage, Accepted: row.Accepted,
++		CreatedAt: storage.Time(row.CreatedAt), FinishedAt: storage.Time(row.FinishedAt),
++		DecidedAt: storage.Time(row.DecidedAt), ExpiresAt: storage.Time(row.ExpiresAt),
++	}
++	if p.Status == Ready && !s.o.Now().Before(p.ExpiresAt) {
++		p.Status = Expired
++	}
++	var err error
++	if p.Changes, err = ops.ParseChanges(row.Changes); err != nil {
++		return Proposal{}, fmt.Errorf("proposal: %w", err)
++	}
++	for data, into := range map[*[]byte]*plxerr.Diagnostics{&row.Warnings: &p.Warnings, &row.Diagnostics: &p.Errors} {
++		if err := json.Unmarshal(*data, into); err != nil {
++			return Proposal{}, fmt.Errorf("proposal: %w", err)
++		}
++	}
++	return p, nil
++}
++
++// parseID validates an identifier from a caller.
++func parseID(s, what string) (pgtype.UUID, error) {
++	id, err := storage.UUID(s)
++	if err != nil {
++		return pgtype.UUID{}, plxerr.New(plxerr.InvalidFormat, "the %s identifier is not valid", what)
++	}
++	return id, nil
++}
++
++// allowed checks that a person may have a model change a plugin, or for an
++// empty pluginID the app's own documents: with ai.use, and with the
++// permission of the edit itself, so that AI widens nobody's rights. A model
++// serves people who are authoring; nothing else may call one (AI-044).
++func allowed(p auth.Principal, appID, pluginID string) error {
++	if p.UserID == "" || p.Kind != auth.KindUser && p.Kind != auth.KindToken {
++		return plxerr.New(plxerr.AINotAllowed, "AI serves people who are developing an app; a machine's credential cannot use it")
++	}
++	if err := p.AuthorizeApp(auth.AIUse, appID); err != nil {
++		return err //nolint:wrapcheck // a domain error
++	}
++	edit := auth.PluginEdit
++	if pluginID == "" {
++		edit = auth.AppManage
++	}
++	return p.AuthorizeApp(edit, appID) //nolint:wrapcheck // a domain error
++}
++
++// mine reads a request of the caller. Those of others are reported as not
++// found: a prompt is its author's.
++func (*Service) mine(ctx context.Context, q *dbgen.Queries, p auth.Principal, id string) (dbgen.AiProposal, error) {
++	uid, err := parseID(id, "proposal")
++	if err != nil {
++		return dbgen.AiProposal{}, err
++	}
++	row, err := q.GetAIProposal(ctx, uid)
++	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
++		return dbgen.AiProposal{}, fmt.Errorf("proposal: %w", err)
++	}
++	if err != nil || p.UserID == "" || storage.ID(row.UserID) != p.UserID {
++		return dbgen.AiProposal{}, plxerr.New(plxerr.ResourceNotFound, "no such proposal")
++	}
++	return row, p.AuthorizeApp(auth.AIUse, storage.ID(row.AppID)) //nolint:wrapcheck // a domain error
++}
++
++// Get returns a request of the caller.
++func (s *Service) Get(ctx context.Context, p auth.Principal, id string) (Proposal, error) {
++	var out Proposal
++	err := s.inTx(ctx, p.OrganizationID, p.UserID, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
++		row, err := s.mine(ctx, q, p, id)
++		if err != nil {
++			return err
++		}
++		out, err = s.proposal(row)
++		return err
++	})
++	return out, err
++}
++
++// List returns a page of the caller's requests in an app, newest first,
++// without their changes.
++func (s *Service) List(ctx context.Context, p auth.Principal, appID string, before storage.Cursor, size int32) ([]Proposal, error) {
++	app, err := parseID(appID, "app")
++	if err != nil {
++		return nil, err
++	}
++	if err := p.AuthorizeApp(auth.AIUse, appID); err != nil {
++		return nil, err //nolint:wrapcheck // a domain error
++	}
++	user, err := parseID(p.UserID, "user")
++	if err != nil {
++		return nil, err
++	}
++	var out []Proposal
++	err = s.inTx(ctx, p.OrganizationID, p.UserID, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
++		rows, err := q.ListAIProposals(ctx, dbgen.ListAIProposalsParams{
++			AppID: app, UserID: user, BeforeTime: storage.Timestamp(before.Time), BeforeID: before.AfterID(), PageSize: size,
++		})
++		if err != nil {
++			return fmt.Errorf("proposal: %w", err)
++		}
++		for _, row := range rows {
++			row.Changes, row.Diagnostics, row.Warnings = []byte("[]"), []byte("[]"), []byte("[]")
++			p, err := s.proposal(row)
++			if err != nil {
++				return err
++			}
++			out = append(out, p)
++		}
++		return nil
++	})
++	return out, err
++}
+diff --git a/backend/internal/ai/proposal/proposal_test.go b/backend/internal/ai/proposal/proposal_test.go
+new file mode 100644
+index 00000000..10c569eb
+--- /dev/null
++++ b/backend/internal/ai/proposal/proposal_test.go
+@@ -0,0 +1,40 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package proposal
++
++import (
++	"testing"
++
++	"github.com/nightCode42/plux3/backend/internal/auth"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++)
++
++// Verifies: AI-005, AI-044.
++func TestWhoMayAskAModel_AI_044(t *testing.T) {
++	t.Parallel()
++	const app, plugin = "app", "plugin"
++	person := func(kind string, holds ...auth.Permission) auth.Principal {
++		return auth.Principal{Identity: auth.Identity{Kind: kind, UserID: "ada"}, OrganizationID: "acme", Permissions: holds}
++	}
++	machine := person(auth.KindCI, auth.AIUse, auth.PluginEdit)
++	machine.UserID = ""
++	for name, tc := range map[string]struct {
++		who    auth.Principal
++		plugin string
++		want   plxerr.Code
++	}{
++		"who edits plugins":             {person(auth.KindUser, auth.AIUse, auth.PluginEdit), plugin, plxerr.Code(0)},
++		"who uses the CLI":              {person(auth.KindToken, auth.AIUse, auth.PluginEdit), plugin, plxerr.Code(0)},
++		"who manages the app":           {person(auth.KindUser, auth.AIUse, auth.AppManage), "", plxerr.Code(0)},
++		"a CI job":                      {machine, plugin, plxerr.AINotAllowed},
++		"a phone":                       {person(auth.KindPhone, auth.AIUse, auth.PluginEdit), plugin, plxerr.AINotAllowed},
++		"who may not use AI":            {person(auth.KindUser, auth.PluginEdit), plugin, plxerr.PermissionDenied},
++		"who may not edit":              {person(auth.KindUser, auth.AIUse), plugin, plxerr.PermissionDenied},
++		"who edits plugins, on the app": {person(auth.KindUser, auth.AIUse, auth.PluginEdit), "", plxerr.PermissionDenied},
++	} {
++		if got, _ := plxerr.CodeOf(allowed(tc.who, app, tc.plugin)); got != tc.want {
++			t.Errorf("%s: got %v, want %v", name, got, tc.want)
++		}
++	}
++}
+diff --git a/backend/internal/ai/setup/choices.go b/backend/internal/ai/setup/choices.go
+new file mode 100644
+index 00000000..40ab1285
+--- /dev/null
++++ b/backend/internal/ai/setup/choices.go
+@@ -0,0 +1,317 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package setup
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"slices"
++
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgtype"
++
++	"github.com/nightCode42/plux3/backend/internal/ai/prompts"
++	"github.com/nightCode42/plux3/backend/internal/ai/provider"
++	"github.com/nightCode42/plux3/backend/internal/audit"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
++)
++
++// AnyTask stands for every task without a choice of its own.
++const AnyTask prompts.Task = ""
++
++// defaultTask is how AnyTask is stored.
++const defaultTask = "default"
++
++// Choice says which model does a task, and which one takes over when its
++// provider is not available.
++type Choice struct {
++	Task                     prompts.Task
++	ModelID, FallbackModelID string
++	// Installation is true for the installation's choice.
++	Installation bool
++}
++
++// Policy is what an organisation allows (AI-040).
++type Policy string
++
++// The policies.
++const (
++	PolicyOff   Policy = "off"
++	PolicyLocal Policy = "local"
++	PolicyAny   Policy = "any"
++)
++
++// listChoices reads the choices a scope sees.
++func listChoices(ctx context.Context, q *dbgen.Queries, sc Scope) ([]Choice, error) {
++	rows, err := q.ListAITaskModels(ctx, sc.org())
++	if err != nil {
++		return nil, failure(err, "AI task")
++	}
++	out := make([]Choice, 0, len(rows))
++	for _, row := range rows {
++		task := prompts.Task(row.Task)
++		if row.Task == defaultTask {
++			task = AnyTask
++		}
++		out = append(out, Choice{
++			Task: task, ModelID: storage.ID(row.ModelID), FallbackModelID: storage.ID(row.FallbackModelID),
++			Installation: !row.OrganizationID.Valid,
++		})
++	}
++	return out, nil
++}
++
++// stored returns a task as stored.
++func stored(task prompts.Task) (string, error) {
++	if task == AnyTask {
++		return defaultTask, nil
++	}
++	if !slices.Contains(prompts.Tasks(), task) {
++		return "", plxerr.New(plxerr.InvalidEnumValue, "there is no AI task %q", task)
++	}
++	return string(task), nil
++}
++
++// becomeDefault makes a scope's first model do every task.
++func (s *Service) becomeDefault(ctx context.Context, q *dbgen.Queries, sc Scope, model dbgen.AiModel) error {
++	choices, err := listChoices(ctx, q, sc)
++	if err != nil {
++		return err
++	}
++	own := func(c Choice) bool { return c.Installation == (sc.organizationID == "") }
++	if slices.ContainsFunc(choices, own) {
++		return nil
++	}
++	return s.choose(ctx, q, sc, defaultTask, model.ID, pgtype.UUID{})
++}
++
++// choose stores a choice.
++func (s *Service) choose(ctx context.Context, q *dbgen.Queries, sc Scope, task string, model, fallback pgtype.UUID) error {
++	id, err := s.o.IDs.New()
++	if err != nil {
++		return fmt.Errorf("setup: %w", err)
++	}
++	if _, err := q.SetAITaskModel(ctx, dbgen.SetAITaskModelParams{
++		ID: storage.MustUUID(id), OrganizationID: sc.org(), Task: task, ModelID: model, FallbackModelID: fallback,
++	}); err != nil {
++		return failure(err, "AI task")
++	}
++	return nil
++}
++
++// SetChoice says which model does a task in a scope. An empty model removes
++// the scope's choice. An organisation may choose any model it sees, the
++// installation only its own.
++func (s *Service) SetChoice(ctx context.Context, sc Scope, task prompts.Task, modelID, fallbackID string) ([]Choice, error) {
++	name, err := stored(task)
++	if err != nil {
++		return nil, err
++	}
++	if modelID == "" && fallbackID != "" || modelID != "" && modelID == fallbackID {
++		return nil, plxerr.New(plxerr.InvalidFormat, "a task has a model, and another one that takes over when it is not available")
++	}
++	var out []Choice
++	err = s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		if err := s.replaceChoice(ctx, q, sc, name, modelID, fallbackID); err != nil {
++			return err
++		}
++		if out, err = listChoices(ctx, q, sc); err != nil {
++			return err
++		}
++		return s.record(ctx, tx, sc, audit.AITaskModelSet, "ai_task", name, fmt.Sprintf("model=%s fallback=%s", modelID, fallbackID))
++	})
++	return out, err
++}
++
++// replaceChoice stores a scope's choice for a task, or removes it.
++func (s *Service) replaceChoice(ctx context.Context, q *dbgen.Queries, sc Scope, task, modelID, fallbackID string) error {
++	if modelID == "" {
++		if _, err := q.DeleteAITaskModel(ctx, dbgen.DeleteAITaskModelParams{Task: task, OrganizationID: sc.org()}); err != nil {
++			return failure(err, "AI task")
++		}
++		return nil
++	}
++	model, err := seen(ctx, q, sc, modelID)
++	if err != nil {
++		return err
++	}
++	var fallback pgtype.UUID
++	if fallbackID != "" {
++		if fallback, err = seen(ctx, q, sc, fallbackID); err != nil {
++			return err
++		}
++	}
++	return s.choose(ctx, q, sc, task, model, fallback)
++}
++
++// seen checks that a scope may choose a model.
++func seen(ctx context.Context, q *dbgen.Queries, sc Scope, id string) (pgtype.UUID, error) {
++	uid, err := parseID(id, "model")
++	if err != nil {
++		return pgtype.UUID{}, err
++	}
++	row, err := q.GetAIModel(ctx, uid)
++	if err != nil {
++		return pgtype.UUID{}, failure(err, "AI model")
++	}
++	if sc.organizationID == "" && row.OrganizationID.Valid {
++		return pgtype.UUID{}, plxerr.New(plxerr.ResourceNotFound, "no such AI model")
++	}
++	return uid, nil
++}
++
++// GetPolicy returns what an organisation allows, and whether the
++// installation permits AI at all. Everybody in the organisation may know.
++func (s *Service) GetPolicy(ctx context.Context, organizationID string) (policy Policy, enabled bool, err error) {
++	err = s.inTx(ctx, organizationID, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
++		policy, err = readPolicy(ctx, q, organizationID)
++		return err
++	})
++	return policy, s.o.Enabled, err
++}
++
++// readPolicy reads an organisation's policy; without one its AI is off.
++func readPolicy(ctx context.Context, q *dbgen.Queries, organizationID string) (Policy, error) {
++	row, err := q.GetAIPolicy(ctx, storage.MustUUID(organizationID))
++	if errors.Is(err, pgx.ErrNoRows) {
++		return PolicyOff, nil
++	}
++	if err != nil {
++		return PolicyOff, failure(err, "AI policy")
++	}
++	return Policy(row.Providers), nil
++}
++
++// SetPolicy changes what the organisation allows.
++func (s *Service) SetPolicy(ctx context.Context, sc Scope, policy Policy) error {
++	if sc.organizationID == "" {
++		return plxerr.New(plxerr.InvalidFormat, "a policy is an organisation's")
++	}
++	if !slices.Contains([]Policy{PolicyOff, PolicyLocal, PolicyAny}, policy) {
++		return plxerr.New(plxerr.InvalidEnumValue, "an organisation allows no AI (off), only local providers (local), or any (any)")
++	}
++	return s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		if _, err := q.SetAIPolicy(ctx, dbgen.SetAIPolicyParams{OrganizationID: sc.org(), Providers: string(policy)}); err != nil {
++			return failure(err, "AI policy")
++		}
++		return s.record(ctx, tx, sc, audit.AIPolicySet, "organization", sc.organizationID, "providers="+string(policy))
++	})
++}
++
++// Target is a model that a request can go to.
++type Target struct {
++	ProviderID, Provider, BaseURL string
++	ModelID                       string
++	// Model is the provider's name of the model, Name the one people see.
++	Model, Name   string
++	Local         bool
++	Profile       provider.Profile
++	ContextTokens int
++}
++
++// target joins a model with its provider.
++func (s *Service) target(p dbgen.AiProvider, row dbgen.AiModel) (Target, error) {
++	m, err := modelOf(row)
++	if err != nil {
++		return Target{}, err
++	}
++	return Target{
++		ProviderID: storage.ID(p.ID), Provider: p.Name, BaseURL: p.BaseUrl, ModelID: m.ID, Model: m.Model, Name: m.Name,
++		Local: s.local(p), Profile: m.Profile, ContextTokens: m.ContextTokens,
++	}, nil
++}
++
++// Targets returns the models that do a task for an organisation: the chosen
++// one and, if there is one, the one that takes over. The error says why
++// there is none: PLX-9006 when AI is not allowed, PLX-9005 when nobody chose
++// a model or the chosen one cannot be used.
++//
++// The organisation's choice for the task wins, then its choice for every
++// task, then the installation's two. A choice that cannot be used is not
++// skipped in favour of a weaker one: the request would go to a provider that
++// nobody chose for it.
++func (s *Service) Targets(ctx context.Context, tx pgx.Tx, organizationID string, task prompts.Task) ([]Target, error) {
++	if !s.o.Enabled {
++		return nil, errOff()
++	}
++	q := dbgen.New(tx)
++	policy, err := readPolicy(ctx, q, organizationID)
++	if err != nil {
++		return nil, err
++	}
++	if policy == PolicyOff {
++		return nil, plxerr.New(plxerr.AINotAllowed, "AI is off in this organisation; an administrator turns it on under AI")
++	}
++	choices, err := listChoices(ctx, q, Scope{organizationID: organizationID})
++	if err != nil {
++		return nil, err
++	}
++	for _, installation := range []bool{false, true} {
++		for _, name := range []prompts.Task{task, AnyTask} {
++			i := slices.IndexFunc(choices, func(c Choice) bool { return c.Task == name && c.Installation == installation })
++			if i < 0 {
++				continue
++			}
++			targets, err := s.usable(ctx, q, choices[i], policy)
++			if err != nil || len(targets) > 0 {
++				return targets, err
++			}
++		}
++	}
++	return nil, plxerr.New(plxerr.AIModelNotConfigured, "no AI model is set up for this; an administrator adds one under AI")
++}
++
++// usable returns those models of a choice that can be used. It returns none
++// and no error when the organisation is not offered the installation's
++// choice.
++func (s *Service) usable(ctx context.Context, q *dbgen.Queries, c Choice, policy Policy) ([]Target, error) {
++	var out []Target
++	var why error
++	for _, id := range []string{c.ModelID, c.FallbackModelID} {
++		if id == "" {
++			continue
++		}
++		t, err := s.oneTarget(ctx, q, id, policy)
++		var known *plxerr.Error
++		switch {
++		case err == nil:
++			out = append(out, t)
++		case !errors.As(err, &known):
++			return nil, err
++		case known.Code != plxerr.ResourceNotFound && why == nil:
++			why = err
++		}
++	}
++	if len(out) > 0 {
++		return out, nil
++	}
++	return nil, why
++}
++
++// oneTarget reads a model with its provider and says why it cannot be used.
++func (s *Service) oneTarget(ctx context.Context, q *dbgen.Queries, modelID string, policy Policy) (Target, error) {
++	row, err := q.GetAIModel(ctx, storage.MustUUID(modelID))
++	if err != nil {
++		return Target{}, failure(err, "AI model")
++	}
++	p, err := q.GetAIProvider(ctx, row.ProviderID)
++	if err != nil {
++		return Target{}, failure(err, "AI provider")
++	}
++	t, err := s.target(p, row)
++	switch {
++	case err != nil:
++		return Target{}, err
++	case policy == PolicyLocal && !t.Local:
++		return Target{}, plxerr.New(plxerr.AINotAllowed, "this organisation allows only models inside the installation, and %s is not one", t.Name)
++	case !p.Enabled:
++		return Target{}, plxerr.New(plxerr.AIModelNotConfigured, "the provider %s is switched off", p.Name)
++	case t.Profile.Format == "":
++		return Target{}, plxerr.New(plxerr.AIModelNotConfigured, "%s has not passed its test yet; an administrator sees the reason under AI", t.Name)
++	}
++	return t, nil
++}
+diff --git a/backend/internal/ai/setup/doc.go b/backend/internal/ai/setup/doc.go
+new file mode 100644
+index 00000000..8276ace4
+--- /dev/null
++++ b/backend/internal/ai/setup/doc.go
+@@ -0,0 +1,18 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++// Package setup holds what an administrator decides about AI: the providers
++// and their models, which model does which task, and what an organisation
++// allows (AI-001, AI-040, ADR-0134).
++//
++// Two scopes exist. An installation administrator adds providers for the
++// installation and says which organisations may use them; an organisation
++// adds its own and, for each task, its choice wins over the installation's.
++// Nothing works before somebody has decided: without a provider there is no
++// model, and without a policy an organisation's AI is off.
++//
++// A credential is sealed under the provider's identifier, opened for the one
++// client that needs it, and never returned, logged or put into an error
++// (SEC-106). It belongs to an address: a provider that moves to another host
++// needs its credential again, so nobody can have it sent elsewhere.
++package setup
+diff --git a/backend/internal/ai/setup/models.go b/backend/internal/ai/setup/models.go
+new file mode 100644
+index 00000000..5e33b041
+--- /dev/null
++++ b/backend/internal/ai/setup/models.go
+@@ -0,0 +1,287 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package setup
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"strings"
++	"time"
++	"unicode"
++
++	"github.com/jackc/pgx/v5"
++
++	"github.com/nightCode42/plux3/backend/internal/ai/provider"
++	"github.com/nightCode42/plux3/backend/internal/audit"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/schema/limits"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
++)
++
++// TestStatus is how far the test of a model is.
++type TestStatus string
++
++// The states of a test.
++const (
++	Untested TestStatus = "untested"
++	Testing  TestStatus = "testing"
++	Passed   TestStatus = "passed"
++	Failed   TestStatus = "failed"
++)
++
++// Model is one model of a provider.
++type Model struct {
++	ID, ProviderID string
++	// Model is the provider's name for it, Name the one people see.
++	Model, Name string
++	// ContextTokens is the size of its context window; zero while nobody has
++	// said it: Plux does not guess (ADR-0017).
++	ContextTokens int
++	Test          TestStatus
++	// TestCode and TestMessage say why the last test failed.
++	TestCode, TestMessage string
++	TestedAt              time.Time
++	// Profile is what the last test that passed measured. A model can be used
++	// once it has one, also while it is tested again.
++	Profile provider.Profile
++}
++
++// Usable reports whether the model has shown what it can do.
++func (m Model) Usable() bool { return m.Profile.Format != "" }
++
++// modelOf converts a stored model.
++func modelOf(row dbgen.AiModel) (Model, error) {
++	m := Model{
++		ID: storage.ID(row.ID), ProviderID: storage.ID(row.ProviderID), Model: row.Model, Name: row.Name,
++		ContextTokens: int(row.ContextTokens), Test: TestStatus(row.TestStatus), TestCode: row.TestCode,
++		TestMessage: row.TestMessage, TestedAt: storage.Time(row.TestedAt),
++	}
++	if err := json.Unmarshal(row.Profile, &m.Profile); err != nil {
++		return Model{}, fmt.Errorf("setup: read a model's profile: %w", err)
++	}
++	return m, nil
++}
++
++// maxContextTokens bounds what an administrator may enter: ten times the
++// largest window known, so that a typing error is caught.
++const maxContextTokens = 20_000_000
++
++// checkModel validates what an administrator says about a model.
++func checkModel(model, name string, contextTokens int) (string, error) {
++	if model == "" || len(model) > 200 || strings.ContainsFunc(model, func(r rune) bool { return !unicode.IsPrint(r) || unicode.IsSpace(r) }) {
++		return "", plxerr.New(plxerr.InvalidFormat, "a model is named as its provider names it, in up to 200 characters without spaces")
++	}
++	if name = strings.TrimSpace(name); name == "" {
++		name = model
++	}
++	if len([]rune(name)) > nameLength && name != model {
++		return "", plxerr.New(plxerr.InvalidFormat, "a name has up to %d characters", nameLength)
++	}
++	if contextTokens < 0 || contextTokens > maxContextTokens {
++		return "", plxerr.New(plxerr.InvalidFormat, "a context window has up to %d tokens; 0 means that it is not known", maxContextTokens)
++	}
++	return name, nil
++}
++
++// CreateModel adds a model of a provider and has it tested. The first model
++// of a scope does every task until somebody chooses otherwise.
++func (s *Service) CreateModel(ctx context.Context, sc Scope, providerID, model, name string, contextTokens int) (Model, error) {
++	if err := s.permitted(); err != nil {
++		return Model{}, err
++	}
++	model = strings.TrimSpace(model)
++	name, err := checkModel(model, name, contextTokens)
++	if err != nil {
++		return Model{}, err
++	}
++	id, err := s.o.IDs.New()
++	if err != nil {
++		return Model{}, fmt.Errorf("setup: %w", err)
++	}
++	var out Model
++	err = s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		p, err := owned(ctx, q, sc, providerID)
++		if err != nil {
++			return err
++		}
++		n, err := q.CountAIModels(ctx, p.ID)
++		if err != nil {
++			return failure(err, "AI model")
++		}
++		if err := s.fits(ctx, tx, sc, limits.AiModelsPerProvider, n+1); err != nil {
++			return err
++		}
++		row, err := q.CreateAIModel(ctx, dbgen.CreateAIModelParams{
++			ID: storage.MustUUID(id), ProviderID: p.ID, OrganizationID: p.OrganizationID, Model: model, Name: name,
++			ContextTokens: int32(contextTokens), //nolint:gosec // bounded by checkModel
++		})
++		if err != nil {
++			return failure(err, "AI model")
++		}
++		if err := s.record(ctx, tx, sc, audit.AIModelCreated, "ai_model", id, "provider="+p.Key+" model="+model); err != nil {
++			return err
++		}
++		if err := s.becomeDefault(ctx, q, sc, row); err != nil {
++			return err
++		}
++		out, err = s.test(ctx, tx, q, sc, row)
++		return err
++	})
++	return out, err
++}
++
++// ownedModel reads a model of a provider the scope administers.
++func ownedModel(ctx context.Context, q *dbgen.Queries, sc Scope, id string) (dbgen.AiModel, error) {
++	uid, err := parseID(id, "model")
++	if err != nil {
++		return dbgen.AiModel{}, err
++	}
++	row, err := q.GetAIModel(ctx, uid)
++	if err != nil {
++		return dbgen.AiModel{}, failure(err, "AI model")
++	}
++	if storage.ID(row.OrganizationID) != sc.organizationID {
++		return dbgen.AiModel{}, plxerr.New(plxerr.ResourceNotFound, "no such AI model")
++	}
++	return row, nil
++}
++
++// UpdateModel changes a model's name and context window.
++func (s *Service) UpdateModel(ctx context.Context, sc Scope, id, name string, contextTokens int) (Model, error) {
++	var out Model
++	err := s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		row, err := ownedModel(ctx, q, sc, id)
++		if err != nil {
++			return err
++		}
++		name, err := checkModel(row.Model, name, contextTokens)
++		if err != nil {
++			return err
++		}
++		row, err = q.UpdateAIModel(ctx, dbgen.UpdateAIModelParams{
++			ID: row.ID, Name: name, ContextTokens: int32(contextTokens), //nolint:gosec // bounded by checkModel
++		})
++		if err != nil {
++			return failure(err, "AI model")
++		}
++		if out, err = modelOf(row); err != nil {
++			return err
++		}
++		return s.record(ctx, tx, sc, audit.AIModelUpdated, "ai_model", id, fmt.Sprintf("model=%s contextTokens=%d", row.Model, contextTokens))
++	})
++	return out, err
++}
++
++// DeleteModel removes a model and the choices that name it.
++func (s *Service) DeleteModel(ctx context.Context, sc Scope, id string) error {
++	return s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		row, err := ownedModel(ctx, q, sc, id)
++		if err != nil {
++			return err
++		}
++		if _, err := q.DeleteAIModel(ctx, row.ID); err != nil {
++			return failure(err, "AI model")
++		}
++		return s.record(ctx, tx, sc, audit.AIModelDeleted, "ai_model", id, "model="+row.Model)
++	})
++}
++
++// TestModel has a model tested again.
++func (s *Service) TestModel(ctx context.Context, sc Scope, id string) (Model, error) {
++	if err := s.permitted(); err != nil {
++		return Model{}, err
++	}
++	var out Model
++	err := s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		row, err := ownedModel(ctx, q, sc, id)
++		if err != nil {
++			return err
++		}
++		out, err = s.test(ctx, tx, q, sc, row)
++		return err
++	})
++	return out, err
++}
++
++// test marks a model as being tested and queues the test.
++func (s *Service) test(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, sc Scope, row dbgen.AiModel) (Model, error) {
++	row, err := q.StartAIModelTest(ctx, row.ID)
++	if err != nil {
++		return Model{}, failure(err, "AI model")
++	}
++	if err := s.o.QueueTest(ctx, tx, sc.organizationID, storage.ID(row.ID)); err != nil {
++		return Model{}, fmt.Errorf("setup: queue a test: %w", err)
++	}
++	return modelOf(row)
++}
++
++// RunTest measures a model and stores the result (ADR-0017). It runs in the
++// ai role: the questions are fixed and hold nothing of anybody's. answers is
++// the JSON Schema a model is asked to follow.
++func (s *Service) RunTest(ctx context.Context, organizationID, modelID string, answers json.RawMessage) error {
++	id, err := parseID(modelID, "model")
++	if err != nil {
++		return err
++	}
++	var target Target
++	var lim limits.Set
++	err = s.inTx(ctx, organizationID, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		row, err := q.GetAIModel(ctx, id)
++		if err != nil {
++			return failure(err, "AI model")
++		}
++		p, err := q.GetAIProvider(ctx, row.ProviderID)
++		if err != nil {
++			return failure(err, "AI provider")
++		}
++		if lim, err = s.o.Limits(ctx, tx, organizationID); err != nil {
++			return fmt.Errorf("setup: %w", err)
++		}
++		target, err = s.target(p, row)
++		return err
++	})
++	if errors.Is(err, plxerr.Sentinel(plxerr.ResourceNotFound)) {
++		return nil // deleted since
++	}
++	if err != nil {
++		return err
++	}
++	profile, failed := s.measure(ctx, organizationID, target, lim, answers)
++	if ctx.Err() != nil {
++		return ctx.Err() //nolint:wrapcheck // the process stops; the queue tries again
++	}
++	status, code, message := Passed, "", ""
++	if failed != nil {
++		status, code, message = Failed, "", "the test could not run; the log of the ai role says why"
++		var known *plxerr.Error
++		if errors.As(failed, &known) {
++			code, message = known.Code.String(), known.Message
++		}
++	}
++	measured, err := json.Marshal(profile)
++	if err != nil {
++		return fmt.Errorf("setup: %w", err)
++	}
++	return s.inTx(ctx, organizationID, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
++		if err := q.FinishAIModelTest(ctx, dbgen.FinishAIModelTestParams{
++			ID: id, TestStatus: string(status), TestCode: code, TestMessage: message, Profile: measured,
++		}); err != nil {
++			return failure(err, "AI model")
++		}
++		return nil
++	})
++}
++
++// measure asks a model what it can do.
++func (s *Service) measure(ctx context.Context, organizationID string, t Target, lim limits.Set, answers json.RawMessage) (provider.Profile, error) {
++	client, done, err := s.Connect(ctx, organizationID, t, lim)
++	if err != nil {
++		return provider.Profile{}, err
++	}
++	defer done()
++	return provider.Probe(ctx, client, t.Model, answers) //nolint:wrapcheck // a domain error
++}
+diff --git a/backend/internal/ai/setup/providers.go b/backend/internal/ai/setup/providers.go
+new file mode 100644
+index 00000000..c959d3ab
+--- /dev/null
++++ b/backend/internal/ai/setup/providers.go
+@@ -0,0 +1,385 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package setup
++
++import (
++	"context"
++	"fmt"
++	"net/netip"
++	"net/url"
++	"regexp"
++	"slices"
++	"strings"
++	"time"
++	"unicode"
++
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgtype"
++
++	"github.com/nightCode42/plux3/backend/internal/audit"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/schema/limits"
++	"github.com/nightCode42/plux3/backend/internal/signing"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
++)
++
++// Provider is a service that speaks the chat completions API.
++type Provider struct {
++	ID        string
++	Key, Name string
++	BaseURL   string
++	// CredentialHint shows the last characters of the credential.
++	CredentialHint string
++	Enabled        bool
++	// Installation is true for a provider of the installation, Local when its
++	// models run inside it.
++	Installation, Local bool
++	// OfferedToAll and OfferedTo say who may use a provider of the
++	// installation. They are empty for an organisation, which has no business
++	// knowing whom else it is offered to.
++	OfferedToAll         bool
++	OfferedTo            []string
++	Models               []Model
++	CreatedAt, UpdatedAt time.Time
++}
++
++// ProviderSpec is what an administrator says about a provider.
++type ProviderSpec struct {
++	Name, BaseURL string
++	// Credential is sent as a bearer token; on an update, empty keeps the
++	// stored one and ClearCredential removes it.
++	Credential      string
++	ClearCredential bool
++	Enabled         bool
++	OfferedToAll    bool
++	OfferedTo       []string
++}
++
++var keyForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`)
++
++// nameLength bounds the names people see, in characters.
++const nameLength = 120
++
++// credentialLength bounds a credential, in bytes; the longest known are
++// signed tokens of a few kilobytes.
++const credentialLength = 8192
++
++// check validates and normalises a specification in a scope.
++func (s *Service) check(sc Scope, spec *ProviderSpec) error {
++	spec.Name = strings.TrimSpace(spec.Name)
++	if spec.Name == "" || len([]rune(spec.Name)) > nameLength {
++		return plxerr.New(plxerr.InvalidFormat, "a provider has a name of up to %d characters", nameLength)
++	}
++	var err error
++	if spec.BaseURL, err = s.address(sc, spec.BaseURL); err != nil {
++		return err
++	}
++	spec.Credential = strings.TrimSpace(spec.Credential)
++	if len(spec.Credential) > credentialLength || strings.ContainsFunc(spec.Credential, func(r rune) bool { return r > unicode.MaxASCII || r <= ' ' || r == 0x7f }) {
++		return plxerr.New(plxerr.InvalidFormat, "a credential is up to %d printable characters without spaces", credentialLength)
++	}
++	if spec.Credential != "" && spec.ClearCredential {
++		return plxerr.New(plxerr.InvalidFormat, "give a credential or remove it, not both")
++	}
++	if sc.organizationID != "" && (spec.OfferedToAll || len(spec.OfferedTo) > 0) {
++		return plxerr.New(plxerr.InvalidFormat, "only a provider of the installation is offered to organisations")
++	}
++	if spec.OfferedToAll {
++		spec.OfferedTo = nil
++	}
++	spec.OfferedTo = slices.Compact(slices.Sorted(slices.Values(spec.OfferedTo)))
++	return nil
++}
++
++// address validates a base URL and returns it as stored. An address people
++// copy from a provider's examples works too: the end that names the call
++// itself is taken off.
++//
++// Credentials and conversations travel over TLS; the one exception is a
++// model server inside the installation, which the operator has listed.
++func (s *Service) address(sc Scope, raw string) (string, error) {
++	u, err := url.Parse(strings.TrimSpace(raw))
++	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
++		return "", plxerr.New(plxerr.InvalidFormat, "the address of a provider is a URL such as https://api.example.com/v1, without credentials or a query")
++	}
++	u.Scheme, u.Host = strings.ToLower(u.Scheme), strings.ToLower(u.Host)
++	u.Path = strings.TrimRight(strings.TrimSuffix(strings.TrimRight(u.Path, "/"), "/chat/completions"), "/")
++	u.RawPath = ""
++	if _, err := netip.ParseAddr(u.Hostname()); err == nil {
++		return "", plxerr.New(plxerr.InvalidFormat, "name the host of a provider: an address is refused by the egress proxy")
++	}
++	out := u.String()
++	local := sc.organizationID == "" && s.o.Local(out)
++	if u.Scheme != "https" && (u.Scheme != "http" || !local) {
++		return "", plxerr.New(plxerr.InvalidFormat,
++			"a provider is reached over https; http is for a model server inside the installation, listed in egress.ai.privateHosts and added by an installation administrator")
++	}
++	return out, nil
++}
++
++// hostOf returns the host and the origin of a base URL.
++func hostOf(baseURL string) (host, origin string) {
++	u, err := url.Parse(baseURL)
++	if err != nil {
++		return "", ""
++	}
++	return u.Hostname(), u.Scheme + "://" + u.Host
++}
++
++// binding ties a sealed credential to its provider.
++func binding(id pgtype.UUID) []byte { return []byte("ai-provider:" + storage.ID(id)) }
++
++// open opens the credential of a provider; nil when it has none.
++func (s *Service) open(ctx context.Context, row dbgen.AiProvider) ([]byte, error) {
++	if len(row.Secret) == 0 {
++		return nil, nil
++	}
++	sealed, err := signing.DecodeSealed(row.Secret)
++	if err != nil {
++		return nil, fmt.Errorf("setup: %w", err)
++	}
++	credential, err := signing.Open(ctx, s.o.Crypter, sealed, binding(row.ID))
++	if err != nil {
++		return nil, fmt.Errorf("setup: %w", err)
++	}
++	return credential, nil
++}
++
++// seal seals a credential; nil for none.
++func (s *Service) seal(ctx context.Context, id pgtype.UUID, credential string) (sealed []byte, hint string, err error) {
++	if credential == "" {
++		return nil, "", nil
++	}
++	value, err := signing.Seal(ctx, s.o.Crypter, []byte(credential), binding(id))
++	if err != nil {
++		return nil, "", fmt.Errorf("setup: %w", err)
++	}
++	return value.Encode(), value.Hint, nil
++}
++
++// provider converts a stored provider for a scope.
++func (s *Service) provider(sc Scope, row dbgen.AiProvider) Provider {
++	p := Provider{
++		ID: storage.ID(row.ID), Key: row.Key, Name: row.Name, BaseURL: row.BaseUrl, CredentialHint: row.SecretHint,
++		Enabled: row.Enabled, Installation: !row.OrganizationID.Valid,
++		CreatedAt: storage.Time(row.CreatedAt), UpdatedAt: storage.Time(row.UpdatedAt),
++	}
++	p.Local = s.local(row)
++	switch {
++	case sc.organizationID == "":
++		p.OfferedToAll = row.OfferedToAll
++		for _, id := range row.OfferedTo {
++			p.OfferedTo = append(p.OfferedTo, storage.ID(id))
++		}
++	case p.Installation:
++		p.CredentialHint = "" // the installation's business
++	}
++	return p
++}
++
++// local reports whether a provider's models run inside the installation:
++// its administrator added it and the operator listed its host (ADR-0134).
++func (s *Service) local(row dbgen.AiProvider) bool {
++	return !row.OrganizationID.Valid && s.o.Local(row.BaseUrl)
++}
++
++// owned reads a provider the scope administers. One it only uses, or does
++// not know, is reported as not found.
++func owned(ctx context.Context, q *dbgen.Queries, sc Scope, id string) (dbgen.AiProvider, error) {
++	uid, err := parseID(id, "provider")
++	if err != nil {
++		return dbgen.AiProvider{}, err
++	}
++	row, err := q.GetAIProvider(ctx, uid)
++	if err != nil {
++		return dbgen.AiProvider{}, failure(err, "AI provider")
++	}
++	if storage.ID(row.OrganizationID) != sc.organizationID {
++		return dbgen.AiProvider{}, plxerr.New(plxerr.ResourceNotFound, "no such AI provider")
++	}
++	return row, nil
++}
++
++// offered converts the organisations a provider is offered to.
++func offered(ids []string) ([]pgtype.UUID, error) {
++	out := make([]pgtype.UUID, 0, len(ids))
++	for _, id := range ids {
++		uid, err := parseID(id, "organisation")
++		if err != nil {
++			return nil, err
++		}
++		out = append(out, uid)
++	}
++	return out, nil
++}
++
++// detail is the audit detail of a provider: where it is, never the
++// credential.
++func detail(p Provider) string {
++	_, origin := hostOf(p.BaseURL)
++	return fmt.Sprintf("key=%s origin=%s enabled=%t offeredToAll=%t offeredTo=%s", p.Key, origin, p.Enabled, p.OfferedToAll, strings.Join(p.OfferedTo, ","))
++}
++
++// CreateProvider adds a provider to a scope.
++func (s *Service) CreateProvider(ctx context.Context, sc Scope, key string, spec ProviderSpec) (Provider, error) {
++	if err := s.permitted(); err != nil {
++		return Provider{}, err
++	}
++	if !keyForm.MatchString(key) {
++		return Provider{}, plxerr.New(plxerr.InvalidFormat, "a provider key is lower-case letters, digits and hyphens")
++	}
++	if err := s.check(sc, &spec); err != nil {
++		return Provider{}, err
++	}
++	organizations, err := offered(spec.OfferedTo)
++	if err != nil {
++		return Provider{}, err
++	}
++	id, err := s.o.IDs.New()
++	if err != nil {
++		return Provider{}, fmt.Errorf("setup: %w", err)
++	}
++	uid := storage.MustUUID(id)
++	sealed, hint, err := s.seal(ctx, uid, spec.Credential)
++	if err != nil {
++		return Provider{}, err
++	}
++	var out Provider
++	err = s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		n, err := q.CountAIProviders(ctx, sc.org())
++		if err != nil {
++			return failure(err, "AI provider")
++		}
++		if err := s.fits(ctx, tx, sc, limits.AiProvidersPerOrganization, n+1); err != nil {
++			return err
++		}
++		row, err := q.CreateAIProvider(ctx, dbgen.CreateAIProviderParams{
++			ID: uid, OrganizationID: sc.org(), Key: key, Name: spec.Name, BaseUrl: spec.BaseURL, Secret: sealed, SecretHint: hint,
++			Enabled: spec.Enabled, OfferedToAll: spec.OfferedToAll, OfferedTo: organizations,
++		})
++		if err != nil {
++			return failure(err, "AI provider")
++		}
++		out = s.provider(sc, row)
++		return s.record(ctx, tx, sc, audit.AIProviderCreated, "ai_provider", out.ID, detail(out))
++	})
++	return out, err
++}
++
++// fits checks a count against a limit of the scope.
++func (s *Service) fits(ctx context.Context, tx pgx.Tx, sc Scope, key limits.Key, n int64) error {
++	lim, err := s.o.Limits(ctx, tx, sc.organizationID)
++	if err != nil {
++		return fmt.Errorf("setup: %w", err)
++	}
++	if limit := lim.Get(key); n > limit {
++		return plxerr.New(plxerr.LimitExceeded, "the limit %s = %d is reached", key, limit)
++	}
++	return nil
++}
++
++// keepsHost refuses sending a stored credential to another host than the one
++// it was entered for.
++func keepsHost(row dbgen.AiProvider, spec ProviderSpec) error {
++	_, was := hostOf(row.BaseUrl)
++	_, now := hostOf(spec.BaseURL)
++	if len(row.Secret) == 0 || spec.Credential != "" || spec.ClearCredential || was == now {
++		return nil
++	}
++	return plxerr.New(plxerr.PreconditionFailed,
++		"the stored credential belongs to %s and is not sent to another host: enter the credential for %s", was, now)
++}
++
++// UpdateProvider changes a provider of a scope. Its models have to be tested
++// again when it is no longer the same service.
++func (s *Service) UpdateProvider(ctx context.Context, sc Scope, id string, spec ProviderSpec) (Provider, error) {
++	if err := s.permitted(); err != nil {
++		return Provider{}, err
++	}
++	if err := s.check(sc, &spec); err != nil {
++		return Provider{}, err
++	}
++	organizations, err := offered(spec.OfferedTo)
++	if err != nil {
++		return Provider{}, err
++	}
++	var out Provider
++	err = s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		row, err := owned(ctx, q, sc, id)
++		if err != nil {
++			return err
++		}
++		if err := keepsHost(row, spec); err != nil {
++			return err
++		}
++		sealed, hint, err := s.seal(ctx, row.ID, spec.Credential)
++		if err != nil {
++			return err
++		}
++		updated, err := q.UpdateAIProvider(ctx, dbgen.UpdateAIProviderParams{
++			ID: row.ID, Name: spec.Name, BaseUrl: spec.BaseURL, Enabled: spec.Enabled,
++			OfferedToAll: spec.OfferedToAll, OfferedTo: organizations,
++			ClearSecret: spec.ClearCredential, Secret: sealed, SecretHint: hint,
++		})
++		if err != nil {
++			return failure(err, "AI provider")
++		}
++		if spec.BaseURL != row.BaseUrl || sealed != nil || spec.ClearCredential {
++			if err := q.ResetAIModelTests(ctx, row.ID); err != nil {
++				return failure(err, "AI model")
++			}
++		}
++		out = s.provider(sc, updated)
++		return s.record(ctx, tx, sc, audit.AIProviderUpdated, "ai_provider", out.ID, detail(out))
++	})
++	return out, err
++}
++
++// DeleteProvider removes a provider with its models and the choices that
++// name them.
++func (s *Service) DeleteProvider(ctx context.Context, sc Scope, id string) error {
++	return s.inScope(ctx, sc, func(ctx context.Context, tx pgx.Tx, q *dbgen.Queries) error {
++		row, err := owned(ctx, q, sc, id)
++		if err != nil {
++			return err
++		}
++		if _, err := q.DeleteAIProvider(ctx, row.ID); err != nil {
++			return failure(err, "AI provider")
++		}
++		return s.record(ctx, tx, sc, audit.AIProviderDeleted, "ai_provider", id, "key="+row.Key)
++	})
++}
++
++// List returns the providers a scope sees, with their models, and the
++// choices of models for tasks. Both are bounded by the limits on how many
++// there may be.
++func (s *Service) List(ctx context.Context, sc Scope) (providers []Provider, choices []Choice, err error) {
++	err = s.inScope(ctx, sc, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
++		rows, err := q.ListAIProviders(ctx, sc.org())
++		if err != nil {
++			return failure(err, "AI provider")
++		}
++		all, err := q.ListAIModels(ctx, sc.org())
++		if err != nil {
++			return failure(err, "AI model")
++		}
++		models := map[string][]Model{}
++		for _, row := range all {
++			m, err := modelOf(row)
++			if err != nil {
++				return err
++			}
++			models[m.ProviderID] = append(models[m.ProviderID], m)
++		}
++		for _, row := range rows {
++			p := s.provider(sc, row)
++			p.Models = models[p.ID]
++			providers = append(providers, p)
++		}
++		choices, err = listChoices(ctx, q, sc)
++		return err
++	})
++	return providers, choices, err
++}
+diff --git a/backend/internal/ai/setup/setup.go b/backend/internal/ai/setup/setup.go
+new file mode 100644
+index 00000000..0be3b5ed
+--- /dev/null
++++ b/backend/internal/ai/setup/setup.go
+@@ -0,0 +1,215 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package setup
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"net/http"
++	"time"
++
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgconn"
++	"github.com/jackc/pgx/v5/pgtype"
++
++	"github.com/nightCode42/plux3/backend/internal/ai/provider"
++	"github.com/nightCode42/plux3/backend/internal/audit"
++	"github.com/nightCode42/plux3/backend/internal/auth"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/schema/limits"
++	"github.com/nightCode42/plux3/backend/internal/signing"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
++)
++
++// IDs generates identifiers.
++type IDs interface{ New() (string, error) }
++
++// LimitsFunc returns the limits in force for an organisation, or, for an
++// empty one, for the installation.
++type LimitsFunc func(ctx context.Context, tx pgx.Tx, organizationID string) (limits.Set, error)
++
++// Options configures a Service.
++type Options struct {
++	DB      *storage.DB
++	Audit   *audit.Log
++	IDs     IDs
++	Limits  LimitsFunc
++	Crypter signing.Crypter
++	// Enabled permits AI in this installation (ai.enabled).
++	Enabled bool
++	// Local reports whether a base URL is a model server inside the
++	// installation (egress.ai.privateHosts).
++	Local func(baseURL string) bool
++	// QueueTest queues the test of a model in the caller's transaction.
++	QueueTest func(ctx context.Context, tx pgx.Tx, organizationID, modelID string) error
++	// Transport is the way to a provider's host, through the egress proxy.
++	// Only the ai role has one; without it Connect fails.
++	Transport func(host string) http.RoundTripper
++}
++
++// Service manages providers, models, choices and policies.
++type Service struct{ o Options }
++
++// New returns the service.
++func New(o Options) (*Service, error) {
++	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.Crypter == nil || o.Local == nil || o.QueueTest == nil {
++		return nil, errors.New("setup: a database, an audit log, identifiers, limits, a crypter, the local hosts and a queue are required")
++	}
++	return &Service{o: o}, nil
++}
++
++// Scope is the authority under which something is set up: an
++// organisation's, or the installation's.
++type Scope struct {
++	organizationID string
++	actor          audit.Actor
++}
++
++// Organization is the scope of the organisation a principal acts in. It
++// needs ai.manage.
++func Organization(p auth.Principal) (Scope, error) {
++	if err := p.Authorize(auth.AIManage); err != nil {
++		return Scope{}, err //nolint:wrapcheck // a domain error
++	}
++	return Scope{organizationID: p.OrganizationID, actor: p.Actor()}, nil
++}
++
++// Installation is the scope of the whole installation. It needs an
++// installation administrator whose session presented a second factor, as
++// ai.manage does in an organisation.
++func Installation(id auth.Identity) (Scope, error) {
++	if id.Kind != auth.KindUser || !id.InstallationAdmin {
++		return Scope{}, plxerr.New(plxerr.PermissionDenied, "only an installation administrator manages the installation's AI providers")
++	}
++	if !id.SecondFactor {
++		return Scope{}, plxerr.New(plxerr.MultiFactorRequired, "%s requires a second factor in this session", auth.AIManage)
++	}
++	return Scope{actor: id.Actor()}, nil
++}
++
++// Key names the scope, for page tokens and logs.
++func (sc Scope) Key() string {
++	if sc.organizationID == "" {
++		return "installation"
++	}
++	return sc.organizationID
++}
++
++// inScope runs f in a transaction that sees what the scope may see.
++func (s *Service) inScope(ctx context.Context, sc Scope, f func(context.Context, pgx.Tx, *dbgen.Queries) error) error {
++	return s.inTx(ctx, sc.organizationID, f)
++}
++
++// inTx runs f in a transaction of an organisation, or of the installation.
++func (s *Service) inTx(ctx context.Context, organizationID string, f func(context.Context, pgx.Tx, *dbgen.Queries) error) error {
++	t := storage.Tenant{OrganizationID: organizationID}
++	if organizationID == "" {
++		t.Scope = storage.ScopeInstallation
++	}
++	return s.o.DB.InTx(ctx, t, func(ctx context.Context, tx pgx.Tx) error { return f(ctx, tx, dbgen.New(tx)) }) //nolint:wrapcheck // InTx wraps its own failures
++}
++
++// org is the scope's organisation as stored: NULL for the installation.
++func (sc Scope) org() pgtype.UUID {
++	id, _ := storage.NullUUID(sc.organizationID)
++	return id
++}
++
++// record appends an audit entry to the scope's chain.
++func (s *Service) record(ctx context.Context, tx pgx.Tx, sc Scope, action audit.Action, kind, id, detail string) error {
++	_, err := s.o.Audit.Append(ctx, tx, audit.Entry{
++		OrganizationID: sc.organizationID, Actor: sc.actor, Action: action, TargetKind: kind, TargetID: id, Detail: detail,
++	})
++	if err != nil {
++		return fmt.Errorf("setup: %w", err)
++	}
++	return nil
++}
++
++// permitted refuses setting anything up while the installation does not
++// permit AI: it could not be tested, let alone used.
++func (s *Service) permitted() error {
++	if !s.o.Enabled {
++		return errOff()
++	}
++	return nil
++}
++
++// errOff says that the installation does not permit AI.
++func errOff() error {
++	return plxerr.New(plxerr.AINotAllowed, "this installation does not permit AI; its operator turns it on with ai.enabled")
++}
++
++// failure turns a database error into what a caller understands.
++func failure(err error, what string) error {
++	var pg *pgconn.PgError
++	switch {
++	case errors.Is(err, pgx.ErrNoRows):
++		return plxerr.New(plxerr.ResourceNotFound, "no such %s", what)
++	case errors.As(err, &pg) && pg.Code == "23505":
++		return plxerr.New(plxerr.ResourceExists, "there is such a %s already", what)
++	}
++	return fmt.Errorf("setup: %s: %w", what, err)
++}
++
++// parseID validates an identifier from a caller.
++func parseID(s, what string) (pgtype.UUID, error) {
++	id, err := storage.UUID(s)
++	if err != nil {
++		return pgtype.UUID{}, plxerr.New(plxerr.InvalidFormat, "the %s identifier is not valid", what)
++	}
++	return id, nil
++}
++
++const (
++	// idleTimeout ends a call when the provider has been silent for so
++	// long. A local model on a small machine reads a long prompt for minutes
++	// before its first word.
++	idleTimeout = 5 * time.Minute
++	// bytesPerToken bounds what a provider may send for one token of an
++	// answer: a streamed token arrives in a JSON envelope of its own.
++	bytesPerToken = 1024
++	// answerOverhead is what an answer may have besides.
++	answerOverhead = 1 << 20
++)
++
++// Connect returns a client for a target, with its credential. close releases
++// its connections.
++func (s *Service) Connect(ctx context.Context, organizationID string, t Target, lim limits.Set) (client *provider.Client, closeClient func(), err error) {
++	if s.o.Transport == nil {
++		return nil, nil, errors.New("setup: this process has no way to a provider")
++	}
++	var credential []byte
++	err = s.inTx(ctx, organizationID, func(ctx context.Context, _ pgx.Tx, q *dbgen.Queries) error {
++		id, err := parseID(t.ProviderID, "provider")
++		if err != nil {
++			return err
++		}
++		row, err := q.GetAIProvider(ctx, id)
++		if err != nil {
++			return failure(err, "AI provider")
++		}
++		if row.BaseUrl != t.BaseURL {
++			return plxerr.New(plxerr.AIModelNotConfigured, "the provider was changed in the meantime")
++		}
++		credential, err = s.open(ctx, row)
++		return err
++	})
++	if err != nil {
++		return nil, nil, err
++	}
++	host, _ := hostOf(t.BaseURL)
++	transport := s.o.Transport(host)
++	client = provider.New(provider.Config{
++		BaseURL: t.BaseURL, Credential: string(credential), Transport: transport, IdleTimeout: idleTimeout,
++		ResponseBytes: answerOverhead + bytesPerToken*lim.Get(limits.AiOutputTokens),
++	})
++	return client, func() {
++		if t, ok := transport.(interface{ CloseIdleConnections() }); ok {
++			t.CloseIdleConnections()
++		}
++	}, nil
++}
+diff --git a/backend/internal/ai/setup/setup_integration_test.go b/backend/internal/ai/setup/setup_integration_test.go
+new file mode 100644
+index 00000000..1bfcf720
+--- /dev/null
++++ b/backend/internal/ai/setup/setup_integration_test.go
+@@ -0,0 +1,555 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package setup_test
++
++import (
++	"context"
++	"crypto/rand"
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"slices"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/jackc/pgx/v5"
++
++	"github.com/nightCode42/plux3/backend/internal/ai/prompts"
++	"github.com/nightCode42/plux3/backend/internal/ai/provider"
++	"github.com/nightCode42/plux3/backend/internal/ai/setup"
++	"github.com/nightCode42/plux3/backend/internal/audit"
++	"github.com/nightCode42/plux3/backend/internal/auth"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/schema"
++	"github.com/nightCode42/plux3/backend/internal/schema/limits"
++	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
++	"github.com/nightCode42/plux3/backend/internal/signing"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
++)
++
++// credential stands for what a provider gives its customers.
++var credential = strings.Repeat("unit-test-", 3) + "0001"
++
++type ids struct{ g *uuid7.Generator }
++
++func (i ids) New() (string, error) {
++	u, err := i.g.New()
++	if err != nil {
++		return "", err //nolint:wrapcheck // a test
++	}
++	return u.String(), nil
++}
++
++// world is a database with two organisations and the service on it.
++type world struct {
++	t   *testing.T
++	db  *storage.DB
++	ids ids
++	svc *setup.Service
++	opt setup.Options
++	// acme and globex are organisations, installation the installation.
++	acme, globex, installation setup.Scope
++	acmeID, globexID           string
++
++	mu     sync.Mutex
++	queued []string
++	// answer is what the fake provider says to a prompt.
++	answer func(r *http.Request, prompt string) (status int, text string)
++	hosts  []string
++}
++
++// RoundTrip is the fake provider.
++func (w *world) RoundTrip(r *http.Request) (*http.Response, error) {
++	body, err := io.ReadAll(r.Body)
++	if err != nil {
++		return nil, err //nolint:wrapcheck // a test
++	}
++	w.mu.Lock()
++	answer := w.answer
++	w.mu.Unlock()
++	status, text := answer(r, string(body))
++	content, _ := json.Marshal(text)
++	out := fmt.Sprintf("data: {\"choices\":[{\"delta\":{\"content\":%s},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":7}}\n\ndata: [DONE]\n\n", content)
++	if status != http.StatusOK {
++		out = `{"error":{"message":"no"}}`
++	}
++	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(out)), Request: r}, nil
++}
++
++func newWorld(t *testing.T, change func(*setup.Options)) *world {
++	t.Helper()
++	g := ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}
++	crypter, err := signing.NewFile(t.TempDir())
++	if err != nil {
++		t.Fatal(err)
++	}
++	w := &world{t: t, db: storagetest.Open(t), ids: g, answer: capable}
++	w.opt = setup.Options{
++		DB: w.db, Audit: audit.NewLog(g, nil), IDs: g, Crypter: crypter, Enabled: true,
++		Limits: func(context.Context, pgx.Tx, string) (limits.Set, error) { return limits.Defaults(), nil },
++		Local:  func(url string) bool { return strings.HasPrefix(url, "http://ollama:11434") },
++		QueueTest: func(_ context.Context, _ pgx.Tx, org, model string) error {
++			w.queued = append(w.queued, org+"/"+model)
++			return nil
++		},
++		Transport: func(host string) http.RoundTripper {
++			w.mu.Lock()
++			defer w.mu.Unlock()
++			w.hosts = append(w.hosts, host)
++			return w
++		},
++	}
++	if change != nil {
++		change(&w.opt)
++	}
++	if w.svc, err = setup.New(w.opt); err != nil {
++		t.Fatal(err)
++	}
++	w.acmeID, w.acme = w.organization("acme")
++	w.globexID, w.globex = w.organization("globex")
++	if w.installation, err = setup.Installation(auth.Identity{Kind: auth.KindUser, ID: "root", InstallationAdmin: true, SecondFactor: true}); err != nil {
++		t.Fatal(err)
++	}
++	return w
++}
++
++// organization makes an organisation and the scope of its administrator.
++func (w *world) organization(key string) (string, setup.Scope) {
++	w.t.Helper()
++	id, err := w.ids.New()
++	if err != nil {
++		w.t.Fatal(err)
++	}
++	if _, err := w.db.Pool().Exec(context.Background(), `INSERT INTO organizations (id, key, name) VALUES ($1, $2, $2)`, storage.MustUUID(id), key); err != nil {
++		w.t.Fatal(err)
++	}
++	sc, err := setup.Organization(auth.Principal{
++		Identity: auth.Identity{Kind: auth.KindSystem, ID: "test", SecondFactor: true}, OrganizationID: id, Permissions: []auth.Permission{auth.AIManage},
++	})
++	if err != nil {
++		w.t.Fatal(err)
++	}
++	return id, sc
++}
++
++// capable is a model that does everything it is asked.
++func capable(_ *http.Request, prompt string) (int, string) {
++	switch {
++	case strings.Contains(prompt, "image_url"):
++		return http.StatusOK, "Red"
++	case strings.Contains(prompt, "kind"):
++		return http.StatusOK, `{"kind":"need","items":["Text"]}`
++	}
++	return http.StatusOK, "yes"
++}
++
++// provider adds a provider.
++func (w *world) provider(sc setup.Scope, key string, spec setup.ProviderSpec) setup.Provider {
++	w.t.Helper()
++	spec.Name, spec.Enabled = "Provider "+key, true
++	if spec.BaseURL == "" {
++		spec.BaseURL = "https://" + key + ".example/v1"
++	}
++	p, err := w.svc.CreateProvider(context.Background(), sc, key, spec)
++	if err != nil {
++		w.t.Fatalf("CreateProvider(%s): %v", key, err)
++	}
++	return p
++}
++
++// model adds a model and runs its test.
++func (w *world) model(org string, sc setup.Scope, provider, name string) setup.Model {
++	w.t.Helper()
++	m, err := w.svc.CreateModel(context.Background(), sc, provider, name, "", 32000)
++	if err != nil {
++		w.t.Fatalf("CreateModel(%s): %v", name, err)
++	}
++	if err := w.svc.RunTest(context.Background(), org, m.ID, schema.AnswerSchema()); err != nil {
++		w.t.Fatalf("RunTest(%s): %v", name, err)
++	}
++	return m
++}
++
++// find returns a model as a scope sees it.
++func (w *world) find(sc setup.Scope, id string) setup.Model {
++	w.t.Helper()
++	providers, _, err := w.svc.List(context.Background(), sc)
++	if err != nil {
++		w.t.Fatal(err)
++	}
++	for _, p := range providers {
++		for _, m := range p.Models {
++			if m.ID == id {
++				return m
++			}
++		}
++	}
++	w.t.Fatalf("no model %s", id)
++	return setup.Model{}
++}
++
++// targets asks which models do a task for an organisation.
++func (w *world) targets(org string, task prompts.Task) (names []string, err error) {
++	err = w.db.InTx(context.Background(), storage.Tenant{OrganizationID: org}, func(ctx context.Context, tx pgx.Tx) error {
++		all, err := w.svc.Targets(ctx, tx, org, task)
++		for _, t := range all {
++			names = append(names, t.Model)
++		}
++		return err //nolint:wrapcheck // a test
++	})
++	return names, err //nolint:wrapcheck // a test
++}
++
++func wantCode(t *testing.T, err error, want plxerr.Code) {
++	t.Helper()
++	if got, ok := plxerr.CodeOf(err); !ok || got != want {
++		t.Errorf("got %v, want %s", err, want)
++	}
++}
++
++// allow sets an organisation's policy.
++func (w *world) allow(sc setup.Scope, p setup.Policy) {
++	w.t.Helper()
++	if err := w.svc.SetPolicy(context.Background(), sc, p); err != nil {
++		w.t.Fatal(err)
++	}
++}
++
++// Verifies: AI-001, AI-040.
++func TestNothingWorksBeforeSomebodyDecides_AI_001(t *testing.T) {
++	w := newWorld(t, nil)
++	_, err := w.targets(w.acmeID, prompts.Page)
++	wantCode(t, err, plxerr.AINotAllowed)
++	w.allow(w.acme, setup.PolicyAny)
++	_, err = w.targets(w.acmeID, prompts.Page)
++	wantCode(t, err, plxerr.AIModelNotConfigured)
++
++	p := w.provider(w.acme, "cloud", setup.ProviderSpec{Credential: credential})
++	m, err := w.svc.CreateModel(context.Background(), w.acme, p.ID, "big-1", "", 0)
++	if err != nil || m.Test != setup.Testing || m.Usable() || len(w.queued) != 1 || w.queued[0] != w.acmeID+"/"+m.ID {
++		t.Fatalf("a new model is tested at once: %+v, %q, %v", m, w.queued, err)
++	}
++	_, err = w.targets(w.acmeID, prompts.Page)
++	if wantCode(t, err, plxerr.AIModelNotConfigured); !strings.Contains(err.Error(), "test") {
++		t.Errorf("the reason is the missing test: %v", err)
++	}
++	if err := w.svc.RunTest(context.Background(), w.acmeID, m.ID, schema.AnswerSchema()); err != nil {
++		t.Fatal(err)
++	}
++	m = w.find(w.acme, m.ID)
++	if m.Test != setup.Passed || m.Profile.Format != provider.FormatStrict || !m.Profile.Images || !m.Profile.Reports || m.ContextTokens != 0 {
++		t.Errorf("what was measured is stored, and nothing is guessed: %+v", m)
++	}
++	// The first model does every task.
++	for _, task := range prompts.Tasks() {
++		if got, err := w.targets(w.acmeID, task); err != nil || !slices.Equal(got, []string{"big-1"}) {
++			t.Errorf("%s: %q, %v", task, got, err)
++		}
++	}
++	// Another organisation gets nothing of it.
++	w.allow(w.globex, setup.PolicyAny)
++	_, err = w.targets(w.globexID, prompts.Page)
++	wantCode(t, err, plxerr.AIModelNotConfigured)
++	if providers, choices, err := w.svc.List(context.Background(), w.globex); err != nil || len(providers) != 0 || len(choices) != 0 {
++		t.Errorf("another organisation sees %v, %v, %v", providers, choices, err)
++	}
++	wantCode(t, w.svc.DeleteProvider(context.Background(), w.globex, p.ID), plxerr.ResourceNotFound)
++	_, err = w.svc.SetChoice(context.Background(), w.globex, prompts.Page, m.ID, "")
++	wantCode(t, err, plxerr.ResourceNotFound)
++}
++
++// Verifies: AI-001.
++func TestAnInstallationThatPermitsNoAI_AI_001(t *testing.T) {
++	w := newWorld(t, func(o *setup.Options) { o.Enabled = false })
++	_, err := w.svc.CreateProvider(context.Background(), w.acme, "cloud", setup.ProviderSpec{Name: "x", BaseURL: "https://api.example/v1"})
++	wantCode(t, err, plxerr.AINotAllowed)
++	_, err = w.targets(w.acmeID, prompts.Page)
++	wantCode(t, err, plxerr.AINotAllowed)
++	if policy, enabled, err := w.svc.GetPolicy(context.Background(), w.acmeID); err != nil || enabled || policy != setup.PolicyOff {
++		t.Errorf("got %s, %v, %v", policy, enabled, err)
++	}
++}
++
++// Verifies: AI-001, AI-040, ADR-0134.
++// An installation offers its providers; an organisation's own choice wins.
++func TestChoicesOfTheOrganisationWin_AI_001(t *testing.T) {
++	w := newWorld(t, nil)
++	ctx := context.Background()
++	hosted := w.provider(w.installation, "hosted", setup.ProviderSpec{Credential: credential, OfferedToAll: true})
++	local := w.provider(w.installation, "ollama", setup.ProviderSpec{BaseURL: "http://ollama:11434/v1", OfferedTo: []string{w.acmeID}})
++	if !local.Local || hosted.Local || !slices.Equal(local.OfferedTo, []string{w.acmeID}) {
++		t.Fatalf("local %+v, hosted %+v", local, hosted)
++	}
++	hostedModel := w.model("", w.installation, hosted.ID, "hosted-1")
++	localModel := w.model("", w.installation, local.ID, "local-1")
++	own := w.provider(w.acme, "own", setup.ProviderSpec{Credential: credential})
++	w.allow(w.acme, setup.PolicyAny)
++	w.allow(w.globex, setup.PolicyAny)
++
++	// The installation's first model does everything for both.
++	for _, org := range []string{w.acmeID, w.globexID} {
++		if got, err := w.targets(org, prompts.Edit); err != nil || !slices.Equal(got, []string{"hosted-1"}) {
++			t.Fatalf("got %q, %v", got, err)
++		}
++	}
++	// What the organisation chooses for everything wins over what the
++	// installation chooses for one task.
++	ownModel := w.model(w.acmeID, w.acme, own.ID, "own-1")
++	if _, err := w.svc.SetChoice(ctx, w.installation, prompts.Edit, localModel.ID, hostedModel.ID); err != nil {
++		t.Fatal(err)
++	}
++	for task, want := range map[prompts.Task][]string{prompts.Edit: {"own-1"}, prompts.Page: {"own-1"}} {
++		if got, err := w.targets(w.acmeID, task); err != nil || !slices.Equal(got, want) {
++			t.Errorf("%s: %q, %v; want %q", task, got, err, want)
++		}
++	}
++	// Globex is not offered the local model: the one that takes over does it.
++	if got, err := w.targets(w.globexID, prompts.Edit); err != nil || !slices.Equal(got, []string{"hosted-1"}) {
++		t.Errorf("got %q, %v", got, err)
++	}
++	// It chooses for one task, with one that takes over.
++	choices, err := w.svc.SetChoice(ctx, w.acme, prompts.Edit, localModel.ID, ownModel.ID)
++	if err != nil || len(choices) != 4 {
++		t.Fatalf("got %+v, %v", choices, err)
++	}
++	if got, err := w.targets(w.acmeID, prompts.Edit); err != nil || !slices.Equal(got, []string{"local-1", "own-1"}) {
++		t.Errorf("got %q, %v", got, err)
++	}
++	// Only local models: the choice for everything is not one, and it is not
++	// passed over in silence.
++	w.allow(w.acme, setup.PolicyLocal)
++	if got, err := w.targets(w.acmeID, prompts.Edit); err != nil || !slices.Equal(got, []string{"local-1"}) {
++		t.Errorf("got %q, %v", got, err)
++	}
++	_, err = w.targets(w.acmeID, prompts.Page)
++	wantCode(t, err, plxerr.AINotAllowed)
++
++	// An organisation sees what it is offered, not to whom else.
++	providers, _, err := w.svc.List(ctx, w.acme)
++	if err != nil || len(providers) != 3 {
++		t.Fatalf("got %+v, %v", providers, err)
++	}
++	for _, p := range providers {
++		if p.Installation && (p.CredentialHint != "" || p.OfferedToAll || len(p.OfferedTo) > 0 || len(p.Models) != 1) {
++			t.Errorf("an organisation learns %+v", p)
++		}
++	}
++	// It cannot change what belongs to the installation, and the installation
++	// chooses only its own models.
++	_, err = w.svc.UpdateModel(ctx, w.acme, hostedModel.ID, "mine", 1)
++	wantCode(t, err, plxerr.ResourceNotFound)
++	_, err = w.svc.SetChoice(ctx, w.installation, prompts.Page, ownModel.ID, "")
++	wantCode(t, err, plxerr.ResourceNotFound)
++	if providers, choices, err := w.svc.List(ctx, w.installation); err != nil || len(providers) != 2 || len(choices) != 2 {
++		t.Errorf("the installation sees only its own: %+v, %+v, %v", providers, choices, err)
++	}
++	// A choice is taken back by naming no model.
++	if _, err := w.svc.SetChoice(ctx, w.acme, prompts.Edit, "", ""); err != nil {
++		t.Fatal(err)
++	}
++	w.allow(w.acme, setup.PolicyAny)
++	if got, err := w.targets(w.acmeID, prompts.Edit); err != nil || !slices.Equal(got, []string{"own-1"}) {
++		t.Errorf("got %q, %v", got, err)
++	}
++	// A provider that is switched off does nothing, and it is said.
++	spec := setup.ProviderSpec{Name: "Own", BaseURL: own.BaseURL}
++	if _, err := w.svc.UpdateProvider(ctx, w.acme, own.ID, spec); err != nil {
++		t.Fatal(err)
++	}
++	_, err = w.targets(w.acmeID, prompts.Page)
++	if wantCode(t, err, plxerr.AIModelNotConfigured); !strings.Contains(err.Error(), "switched off") {
++		t.Errorf("got %v", err)
++	}
++}
++
++// Verifies: SEC-106, AI-001.
++func TestACredentialIsSealedAndBelongsToItsHost_SEC_106(t *testing.T) {
++	w := newWorld(t, nil)
++	ctx := context.Background()
++	var sent []string
++	w.answer = func(r *http.Request, prompt string) (int, string) {
++		sent = append(sent, r.URL.Host+" "+r.Header.Get("Authorization"))
++		return capable(r, prompt)
++	}
++	p := w.provider(w.acme, "cloud", setup.ProviderSpec{Credential: credential, BaseURL: "https://API.example/v1/chat/completions/"})
++	if p.BaseURL != "https://api.example/v1" || p.CredentialHint == "" || strings.Contains(p.CredentialHint, credential[:8]) {
++		t.Errorf("got %+v", p)
++	}
++	m := w.model(w.acmeID, w.acme, p.ID, "big-1")
++	if len(sent) == 0 || sent[0] != "api.example Bearer "+credential || w.hosts[0] != "api.example" {
++		t.Errorf("sent %q to %q", sent, w.hosts)
++	}
++	var stored, audited string
++	err := w.db.InTx(ctx, storage.Tenant{OrganizationID: w.acmeID}, func(ctx context.Context, tx pgx.Tx) error {
++		if err := tx.QueryRow(ctx, `SELECT encode(secret, 'escape') FROM ai_providers`).Scan(&stored); err != nil {
++			return err //nolint:wrapcheck // a test
++		}
++		return tx.QueryRow(ctx, `SELECT string_agg(detail, ' ') FROM audit_log`).Scan(&audited) //nolint:wrapcheck // a test
++	})
++	if err != nil || strings.Contains(stored, credential) || strings.Contains(audited, credential) || !strings.Contains(audited, "origin=https://api.example") {
++		t.Errorf("stored %q, audited %q, %v", stored, audited, err)
++	}
++
++	// Another host does not get it.
++	spec := setup.ProviderSpec{Name: "Cloud", BaseURL: "https://evil.example/v1", Enabled: true}
++	_, err = w.svc.UpdateProvider(ctx, w.acme, p.ID, spec)
++	wantCode(t, err, plxerr.PreconditionFailed)
++	// The same host does, and the model keeps its test unless the address
++	// or the credential changed.
++	spec.BaseURL = p.BaseURL
++	if _, err := w.svc.UpdateProvider(ctx, w.acme, p.ID, spec); err != nil {
++		t.Fatal(err)
++	}
++	if !w.find(w.acme, m.ID).Usable() {
++		t.Error("a new name does not undo a test")
++	}
++	spec.BaseURL, spec.Credential = "https://other.example/v1", "unit-test-credential-0002"
++	if _, err := w.svc.UpdateProvider(ctx, w.acme, p.ID, spec); err != nil {
++		t.Fatal(err)
++	}
++	if got := w.find(w.acme, m.ID); got.Usable() || got.Test != setup.Untested {
++		t.Errorf("another service is not tested yet: %+v", got)
++	}
++	sent = nil
++	if err := w.svc.RunTest(ctx, w.acmeID, m.ID, schema.AnswerSchema()); err != nil || sent[0] != "other.example Bearer unit-test-credential-0002" {
++		t.Errorf("sent %q, %v", sent, err)
++	}
++	spec.Credential, spec.ClearCredential = "", true
++	if p, err = w.svc.UpdateProvider(ctx, w.acme, p.ID, spec); err != nil || p.CredentialHint != "" {
++		t.Errorf("got %+v, %v", p, err)
++	}
++	sent = nil
++	if err := w.svc.RunTest(ctx, w.acmeID, m.ID, schema.AnswerSchema()); err != nil || sent[0] != "other.example " {
++		t.Errorf("sent %q, %v", sent, err)
++	}
++}
++
++// Verifies: AI-001, DX-003.
++func TestATestSaysWhatIsWrong_AI_001(t *testing.T) {
++	w := newWorld(t, nil)
++	ctx := context.Background()
++	p := w.provider(w.acme, "cloud", setup.ProviderSpec{Credential: credential})
++	m := w.model(w.acmeID, w.acme, p.ID, "big-1")
++	for _, tc := range []struct {
++		status int
++		text   string
++		want   plxerr.Code
++	}{
++		{http.StatusUnauthorized, "", plxerr.AICredentialRefused},
++		{http.StatusOK, "I would rather not.", plxerr.AIModelAbilityMissing},
++	} {
++		w.answer = func(*http.Request, string) (int, string) { return tc.status, tc.text }
++		if got, err := w.svc.TestModel(ctx, w.acme, m.ID); err != nil || got.Test != setup.Testing {
++			t.Fatalf("got %+v, %v", got, err)
++		}
++		if err := w.svc.RunTest(ctx, w.acmeID, m.ID, schema.AnswerSchema()); err != nil {
++			t.Fatal(err)
++		}
++		if got := w.find(w.acme, m.ID); got.Test != setup.Failed || got.TestCode != tc.want.String() || got.TestMessage == "" || got.Usable() {
++			t.Errorf("got %+v, want %s", got, tc.want)
++		}
++	}
++	if m, err := w.svc.UpdateModel(ctx, w.acme, m.ID, "Big", 128000); err != nil || m.Name != "Big" || m.ContextTokens != 128000 {
++		t.Errorf("got %+v, %v", m, err)
++	}
++	if err := w.svc.DeleteModel(ctx, w.acme, m.ID); err != nil {
++		t.Fatal(err)
++	}
++	if err := w.svc.RunTest(ctx, w.acmeID, m.ID, schema.AnswerSchema()); err != nil {
++		t.Errorf("the test of a deleted model is over: %v", err)
++	}
++	if err := w.svc.DeleteProvider(ctx, w.acme, p.ID); err != nil {
++		t.Fatal(err)
++	}
++	if providers, choices, err := w.svc.List(ctx, w.acme); err != nil || len(providers) != 0 || len(choices) != 0 {
++		t.Errorf("got %v, %v, %v", providers, choices, err)
++	}
++}
++
++// Verifies: AI-001, AI-040, SEC-105.
++func TestWhatIsRefusedAtSetup_AI_001(t *testing.T) {
++	w := newWorld(t, nil)
++	ctx := context.Background()
++	good := setup.ProviderSpec{Name: "Cloud", BaseURL: "https://api.example/v1", Enabled: true}
++	for name, tc := range map[string]struct {
++		sc     setup.Scope
++		key    string
++		change func(*setup.ProviderSpec)
++	}{
++		"a key with capitals":               {w.acme, "Cloud", func(*setup.ProviderSpec) {}},
++		"no name":                           {w.acme, "cloud", func(s *setup.ProviderSpec) { s.Name = " " }},
++		"no URL":                            {w.acme, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "api.example" }},
++		"a URL with a credential":           {w.acme, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "https://a:b@api.example/v1" }},
++		"a URL with a query":                {w.acme, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "https://api.example/v1?key=1" }},
++		"an address":                        {w.acme, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "https://10.0.0.1/v1" }},
++		"no TLS":                            {w.acme, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "http://api.example/v1" }},
++		"a local model of an organisation":  {w.acme, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "http://ollama:11434/v1" }},
++		"no TLS for a host nobody listed":   {w.installation, "cloud", func(s *setup.ProviderSpec) { s.BaseURL = "http://vllm:8000/v1" }},
++		"a credential with a line break":    {w.acme, "cloud", func(s *setup.ProviderSpec) { s.Credential = "a\nb" }},
++		"a credential set and removed":      {w.acme, "cloud", func(s *setup.ProviderSpec) { s.Credential, s.ClearCredential = "a", true }},
++		"an organisation's offer to others": {w.acme, "cloud", func(s *setup.ProviderSpec) { s.OfferedToAll = true }},
++		"an offer to nobody known":          {w.installation, "cloud", func(s *setup.ProviderSpec) { s.OfferedTo = []string{"acme"} }},
++	} {
++		spec := good
++		tc.change(&spec)
++		if _, err := w.svc.CreateProvider(ctx, tc.sc, tc.key, spec); err == nil {
++			t.Errorf("%s is accepted", name)
++		} else if _, ok := plxerr.CodeOf(err); !ok {
++			t.Errorf("%s: %v has no code", name, err)
++		}
++	}
++	p := w.provider(w.acme, "cloud", setup.ProviderSpec{})
++	_, err := w.svc.CreateProvider(ctx, w.acme, "cloud", good)
++	wantCode(t, err, plxerr.ResourceExists)
++	for _, model := range []string{"", "two words", strings.Repeat("x", 201)} {
++		_, err := w.svc.CreateModel(ctx, w.acme, p.ID, model, "", 0)
++		wantCode(t, err, plxerr.InvalidFormat)
++	}
++	_, err = w.svc.CreateModel(ctx, w.acme, p.ID, "big", "", -1)
++	wantCode(t, err, plxerr.InvalidFormat)
++	m := w.model(w.acmeID, w.acme, p.ID, "big")
++	_, err = w.svc.SetChoice(ctx, w.acme, "poem", m.ID, "")
++	wantCode(t, err, plxerr.InvalidEnumValue)
++	_, err = w.svc.SetChoice(ctx, w.acme, prompts.Page, m.ID, m.ID)
++	wantCode(t, err, plxerr.InvalidFormat)
++	wantCode(t, w.svc.SetPolicy(ctx, w.acme, "some"), plxerr.InvalidEnumValue)
++	wantCode(t, w.svc.SetPolicy(ctx, w.installation, setup.PolicyAny), plxerr.InvalidFormat)
++}
++
++// Verifies: LIM-001, AI-001.
++func TestHowManyThereMayBe_LIM_001(t *testing.T) {
++	w := newWorld(t, func(o *setup.Options) {
++		o.Limits = func(context.Context, pgx.Tx, string) (limits.Set, error) {
++			set, err := limits.Defaults().Tighten(limits.AiProvidersPerOrganization, limits.ScopeOrganization, 1)
++			if err != nil {
++				return set, err //nolint:wrapcheck // a test
++			}
++			return set.Tighten(limits.AiModelsPerProvider, limits.ScopeOrganization, 1) //nolint:wrapcheck // a test
++		}
++	})
++	p := w.provider(w.acme, "one", setup.ProviderSpec{})
++	_, err := w.svc.CreateProvider(context.Background(), w.acme, "two", setup.ProviderSpec{Name: "Two", BaseURL: "https://two.example/v1"})
++	wantCode(t, err, plxerr.LimitExceeded)
++	w.model(w.acmeID, w.acme, p.ID, "one")
++	_, err = w.svc.CreateModel(context.Background(), w.acme, p.ID, "two", "", 0)
++	wantCode(t, err, plxerr.LimitExceeded)
++}
++
++// Verifies: AI-040, SEC-100.
++func TestWhoMaySetUp_AI_040(t *testing.T) {
++	_, err := setup.Organization(auth.Principal{OrganizationID: "acme", Identity: auth.Identity{Kind: auth.KindUser, SecondFactor: true}, Permissions: []auth.Permission{auth.AIUse}})
++	wantCode(t, err, plxerr.PermissionDenied)
++	_, err = setup.Organization(auth.Principal{OrganizationID: "acme", Identity: auth.Identity{Kind: auth.KindUser}, Permissions: []auth.Permission{auth.AIManage}})
++	wantCode(t, err, plxerr.MultiFactorRequired)
++	_, err = setup.Installation(auth.Identity{Kind: auth.KindUser, SecondFactor: true})
++	wantCode(t, err, plxerr.PermissionDenied)
++	_, err = setup.Installation(auth.Identity{Kind: auth.KindUser, InstallationAdmin: true})
++	wantCode(t, err, plxerr.MultiFactorRequired)
++	_, err = setup.Installation(auth.Identity{Kind: auth.KindToken, InstallationAdmin: true, SecondFactor: true})
++	wantCode(t, err, plxerr.PermissionDenied)
++}
+diff --git a/backend/internal/ai/usage/usage.go b/backend/internal/ai/usage/usage.go
+new file mode 100644
+index 00000000..a1b1c0a6
+--- /dev/null
++++ b/backend/internal/ai/usage/usage.go
+@@ -0,0 +1,145 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++// Package usage counts what requests to AI models consume and holds people
++// and organisations to their quotas (AI-041). A day and a month are UTC's.
++package usage
++
++import (
++	"context"
++	"fmt"
++	"time"
++
++	"github.com/jackc/pgx/v5"
++	"github.com/jackc/pgx/v5/pgtype"
++
++	"github.com/nightCode42/plux3/backend/internal/ai/prompts"
++	"github.com/nightCode42/plux3/backend/internal/ai/provider"
++	"github.com/nightCode42/plux3/backend/internal/plxerr"
++	"github.com/nightCode42/plux3/backend/internal/schema/limits"
++	"github.com/nightCode42/plux3/backend/internal/storage"
++	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
++	"github.com/nightCode42/plux3/backend/internal/tenancy"
++)
++
++// Use is what one person consumed for one task with one model.
++type Use struct {
++	UserID, UserName string
++	Task             prompts.Task
++	Provider, Model  string
++	// Requests counts what people asked, Calls the calls to the provider.
++	Requests, Calls int64
++	Tokens          provider.Usage
++}
++
++// day returns the day of a time.
++func day(t time.Time) pgtype.Date {
++	return pgtype.Date{Time: t.UTC().Truncate(24 * time.Hour), Valid: true}
++}
++
++// Add counts a use on the day of now.
++func Add(ctx context.Context, tx pgx.Tx, organizationID string, now time.Time, u Use) error {
++	err := dbgen.New(tx).AddAIUsage(ctx, dbgen.AddAIUsageParams{
++		OrganizationID: storage.MustUUID(organizationID), Day: day(now), UserID: storage.MustUUID(u.UserID),
++		Task: string(u.Task), Provider: u.Provider, Model: u.Model, Requests: u.Requests, Calls: u.Calls,
++		InputTokens: int64(u.Tokens.InputTokens), OutputTokens: int64(u.Tokens.OutputTokens), CachedTokens: int64(u.Tokens.CachedTokens),
++	})
++	if err != nil {
++		return fmt.Errorf("usage: %w", err)
++	}
++	return nil
++}
++
++// Levels returns the quotas of a person with what is used of them: requests
++// in the last hour, tokens today, and the organisation's tokens this month.
++func Levels(ctx context.Context, tx pgx.Tx, organizationID, userID string, lim limits.Set, now time.Time) ([]tenancy.LimitUsage, error) {
++	q := dbgen.New(tx)
++	org, user := storage.MustUUID(organizationID), storage.MustUUID(userID)
++	requests, err := q.CountAIRequestsSince(ctx, dbgen.CountAIRequestsSinceParams{
++		OrganizationID: org, UserID: user, CreatedAt: storage.Timestamp(now.Add(-time.Hour)),
++	})
++	if err != nil {
++		return nil, fmt.Errorf("usage: %w", err)
++	}
++	tokens, err := q.AITokensUsed(ctx, dbgen.AITokensUsedParams{UserID: user, Today: day(now), OrganizationID: org})
++	if err != nil {
++		return nil, fmt.Errorf("usage: %w", err)
++	}
++	return []tenancy.LimitUsage{
++		level(lim, limits.AiRequestsPerHourPerUser, requests),
++		level(lim, limits.AiTokensPerDayPerUser, tokens.OfUser),
++		level(lim, limits.AiTokensPerMonthPerOrganization, tokens.OfOrganization),
++	}, nil
++}
++
++// level describes one quota.
++func level(lim limits.Set, key limits.Key, used int64) tenancy.LimitUsage {
++	def, _ := limits.Lookup(key)
++	return tenancy.LimitUsage{
++		Key: key, Unit: def.Unit.String(), Scope: "organization", Value: used, Effective: lim.Get(key), HardMax: def.Max,
++		Warning: used >= lim.Warning(key),
++	}
++}
++
++// Allow refuses a new request when a quota is used up.
++func Allow(ctx context.Context, tx pgx.Tx, organizationID, userID string, lim limits.Set, now time.Time) error {
++	levels, err := Levels(ctx, tx, organizationID, userID, lim, now)
++	if err != nil {
++		return err
++	}
++	return within(levels)
++}
++
++// AllowCall refuses another call of a running request when the tokens of the
++// person or the organisation are used up.
++func AllowCall(ctx context.Context, tx pgx.Tx, organizationID, userID string, lim limits.Set, now time.Time) error {
++	levels, err := Levels(ctx, tx, organizationID, userID, lim, now)
++	if err != nil {
++		return err
++	}
++	return within(levels[1:])
++}
++
++// again says when a quota has room again.
++var again = map[limits.Key]string{
++	limits.AiRequestsPerHourPerUser:        "you can ask again within the hour",
++	limits.AiTokensPerDayPerUser:           "your day starts anew at 00:00 UTC",
++	limits.AiTokensPerMonthPerOrganization: "the organisation's month starts anew on the first day of the next one, UTC",
++}
++
++// within refuses when a quota is used up.
++func within(levels []tenancy.LimitUsage) error {
++	for _, l := range levels {
++		if l.Value >= l.Effective {
++			return plxerr.New(plxerr.AIQuotaExceeded, "the quota %s = %d is used up; %s", l.Key, l.Effective, again[l.Key])
++		}
++	}
++	return nil
++}
++
++// reportRows bounds a report: the largest uses first.
++const reportRows = 1000
++
++// Report returns what was used between two days, the largest first; of one
++// person, or for an empty userID of everybody.
++func Report(ctx context.Context, tx pgx.Tx, organizationID, userID string, from, to time.Time) ([]Use, error) {
++	user, err := storage.NullUUID(userID)
++	if err != nil {
++		return nil, fmt.Errorf("usage: %w", err)
++	}
++	rows, err := dbgen.New(tx).ListAIUsage(ctx, dbgen.ListAIUsageParams{
++		OrganizationID: storage.MustUUID(organizationID), FromDay: day(from), ToDay: day(to), UserID: user, PageSize: reportRows,
++	})
++	if err != nil {
++		return nil, fmt.Errorf("usage: %w", err)
++	}
++	out := make([]Use, len(rows))
++	for i, r := range rows {
++		out[i] = Use{
++			UserID: storage.ID(r.UserID), UserName: r.DisplayName, Task: prompts.Task(r.Task), Provider: r.Provider, Model: r.Model,
++			Requests: r.Requests, Calls: r.Calls,
++			Tokens: provider.Usage{InputTokens: int(r.InputTokens), OutputTokens: int(r.OutputTokens), CachedTokens: int(r.CachedTokens)},
++		}
++	}
++	return out, nil
++}
+diff --git a/backend/internal/auth/auth_test.go b/backend/internal/auth/auth_test.go
+index d44d08f5..4b610efd 100644
+--- a/backend/internal/auth/auth_test.go
++++ b/backend/internal/auth/auth_test.go
+@@ -213,7 +213,7 @@ func TestTranslationPermissions_I18N_008(t *testing.T) {
+ 			t.Errorf("the viewer holds %s", p)
+ 		}
+ 	}
+-	want := []auth.Permission{auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit}
++	want := []auth.Permission{auth.AIUse, auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit}
+ 	got := auth.RolePermissions(auth.RoleTranslator)
+ 	slices.Sort(got)
+ 	if !slices.Equal(got, want) {
+diff --git a/backend/internal/auth/catalogue_test.go b/backend/internal/auth/catalogue_test.go
+index b4a2565e..0dd15523 100644
+--- a/backend/internal/auth/catalogue_test.go
++++ b/backend/internal/auth/catalogue_test.go
+@@ -18,11 +18,11 @@ import (
+ )
+
+ // permissionConstants reads the Permission constants the package declares in
+-// rbac.go and rbac_p9.go.
++// rbac.go, rbac_p9.go and rbac_p12.go.
+ func permissionConstants(t *testing.T) []string {
+ 	t.Helper()
+ 	var out []string
+-	for _, file := range []string{"rbac.go", "rbac_p9.go"} {
++	for _, file := range []string{"rbac.go", "rbac_p9.go", "rbac_p12.go"} {
+ 		f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+ 		if err != nil {
+ 			t.Fatal(err)
+@@ -75,8 +75,8 @@ func TestCatalogueEqualsTheConstants_GOV_002(t *testing.T) {
+ func TestCatalogueEntries_GOV_002(t *testing.T) {
+ 	t.Parallel()
+ 	cat := auth.Catalogue()
+-	if len(cat) != 56 {
+-		t.Errorf("the catalogue has %d permissions, want 56 (24 existing, 26 of P9, 2 of P10, 4 of P11)", len(cat))
++	if len(cat) != 58 {
++		t.Errorf("the catalogue has %d permissions, want 58 (24 existing, 26 of P9, 2 of P10, 4 of P11, 2 of P12)", len(cat))
+ 	}
+ 	for i, e := range cat {
+ 		if e.Description == "" || !strings.HasSuffix(e.Description, ".") {
+@@ -155,6 +155,8 @@ func TestStepUpOfExistingPermissionsIsUnchanged_GOV_002(t *testing.T) {
+ // P11 adds the two library permissions, which the Admin holds (ADR-0098),
+ // analytics.manage, which the Admin holds (ANL-020), and gateway.manage,
+ // which the Admin holds (ADR-0108).
++// P12 adds ai.manage, which the Admin holds, and ai.use, which everybody who
++// edits something holds (AI-040, plan §4.2).
+ func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
+ 	t.Parallel()
+ 	held := map[auth.Role][]auth.Permission{
+@@ -166,13 +168,15 @@ func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
+ 			auth.TrashManage, auth.A11yWaive, auth.GoldensApprove, auth.TranslationsApprove, auth.TranslationsEdit,
+ 			auth.RestrictionsManage, auth.DevSessionCreate, auth.DevSessionObserve,
+ 			auth.LibraryManage, auth.LibraryPublish, auth.AnalyticsManage, auth.GatewayManage,
++			auth.AIManage, auth.AIUse,
+ 		},
+ 		auth.RoleDeveloper: {
+ 			auth.AppRead, auth.FunctionDeploy, auth.FunctionRead, auth.OrganizationRead, auth.PluginEdit,
+ 			auth.PluginRead, auth.ReleasePublish, auth.TranslationsEdit, auth.DevSessionCreate, auth.DevSessionObserve,
++			auth.AIUse,
+ 		},
+ 		auth.RoleViewer:     {auth.AppRead, auth.DevSessionObserve, auth.FunctionRead, auth.OrganizationRead, auth.PluginRead},
+-		auth.RoleTranslator: {auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit},
++		auth.RoleTranslator: {auth.AIUse, auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit},
+ 	}
+ 	for role, want := range held {
+ 		got := auth.RolePermissions(role)
+diff --git a/backend/internal/auth/permissions.json b/backend/internal/auth/permissions.json
+index 86886f41..015cb867 100644
+--- a/backend/internal/auth/permissions.json
++++ b/backend/internal/auth/permissions.json
+@@ -11,6 +11,28 @@
+       "scope": "app",
+       "readOnly": false
+     },
++    {
++      "name": "ai.manage",
++      "description": "Manage the AI providers and models of the organisation and what it allows.",
++      "area": "ai",
++      "feature": "ai",
++      "action": "manage",
++      "risk": "high",
++      "stepUp": true,
++      "scope": "organization",
++      "readOnly": false
++    },
++    {
++      "name": "ai.use",
++      "description": "Ask a model to change an app; accepting a change still needs the permission of the edit.",
++      "area": "ai",
++      "feature": "ai",
++      "action": "use",
++      "risk": "medium",
++      "stepUp": false,
++      "scope": "app",
++      "readOnly": false
++    },
+     {
+       "name": "alerts.manage",
+       "description": "Create, change and delete alert rules and their routes.",
+diff --git a/backend/internal/auth/rbac_p12.go b/backend/internal/auth/rbac_p12.go
+new file mode 100644
+index 00000000..4f6e3f18
+--- /dev/null
++++ b/backend/internal/auth/rbac_p12.go
+@@ -0,0 +1,15 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: AGPL-3.0-only
++
++package auth
++
++// The permissions of AI generation (P12, plan §4.2).
++const (
++	// AIUse asks a model to change an app. Accepting what it proposes needs
++	// the permission of the edit itself, so AI widens nobody's rights
++	// (AI-005).
++	AIUse Permission = "ai.use"
++	// AIManage manages the organisation's AI providers and models and what
++	// the organisation allows (AI-001, AI-040).
++	AIManage Permission = "ai.manage"
++)
+diff --git a/backend/internal/auth/roles.json b/backend/internal/auth/roles.json
+index b1ff5973..a2edc6c0 100644
+--- a/backend/internal/auth/roles.json
++++ b/backend/internal/auth/roles.json
+@@ -14,6 +14,8 @@
+       "description": "May do everything except manage members and keys.",
+       "permissions": [
+         "a11y.waive",
++        "ai.manage",
++        "ai.use",
+         "analytics.manage",
+         "app.manage",
+         "app.read",
+@@ -73,6 +75,7 @@
+       "title": "Developer",
+       "description": "May edit plugins, deploy functions outside production and publish.",
+       "permissions": [
++        "ai.use",
+         "app.read",
+         "devsession.create",
+         "devsession.observe",
+@@ -90,6 +93,7 @@
+       "title": "Designer",
+       "description": "May edit plugins, pages and translations; may not publish.",
+       "permissions": [
++        "ai.use",
+         "app.read",
+         "function.read",
+         "organization.read",
+@@ -104,6 +108,7 @@
+       "title": "Translator",
+       "description": "May read and edit translations, and nothing else.",
+       "permissions": [
++        "ai.use",
+         "app.read",
+         "organization.read",
+         "plugin.read",
+diff --git a/proto/plux/v1/ai.proto b/proto/plux/v1/ai.proto
+new file mode 100644
+index 00000000..3d2d3267
+--- /dev/null
++++ b/proto/plux/v1/ai.proto
+@@ -0,0 +1,572 @@
++// SPDX-FileCopyrightText: 2026 Plux contributors
++// SPDX-License-Identifier: Apache-2.0
++
++syntax = "proto3";
++
++package plux.v1;
++
++import "google/protobuf/timestamp.proto";
++import "plux/v1/common.proto";
++import "plux/v1/document.proto";
++
++option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
++
++// AiService asks a model to change an app and keeps what it proposes until a
++// person has accepted or rejected it (AI-005, ADR-0135). Every call needs
++// ai.use on the app and the permission of the edit itself. A model is called
++// for people who are authoring only: a token of a CI job is refused
++// (AI-044).
++service AiService {
++  // GetAiAvailability says which tasks the caller can use on an app, and why
++  // not the others.
++  rpc GetAiAvailability(GetAiAvailabilityRequest) returns (GetAiAvailabilityResponse) {}
++  // StartProposal queues a request. PLX-9006 when the organisation does not
++  // allow AI, PLX-9005 when no model does the task, PLX-9007 when a quota is
++  // used up, PLX-9008 when the prompt looks as if it held a credential.
++  rpc StartProposal(StartProposalRequest) returns (StartProposalResponse) {}
++  // WatchProposal streams how far a request is and ends with the finished
++  // proposal. Losing the connection loses nothing: watch again.
++  rpc WatchProposal(WatchProposalRequest) returns (stream WatchProposalResponse) {}
++  // CancelProposal stops a request that has not finished.
++  rpc CancelProposal(CancelProposalRequest) returns (CancelProposalResponse) {}
++  // RefineProposal asks for a change of a proposal ("make the header
++  // smaller"). The new proposal replaces it.
++  rpc RefineProposal(RefineProposalRequest) returns (RefineProposalResponse) {}
++  // GetProposal returns a proposal with its changes.
++  rpc GetProposal(GetProposalRequest) returns (GetProposalResponse) {}
++  // ListProposals lists the caller's proposals of an app, newest first,
++  // without their changes.
++  rpc ListProposals(ListProposalsRequest) returns (ListProposalsResponse) {}
++  // PreviewProposal returns the documents as they would be with the named
++  // changes accepted now, and the changes that no longer fit the draft.
++  rpc PreviewProposal(PreviewProposalRequest) returns (PreviewProposalResponse) {}
++  // ApplyProposal writes the accepted changes to the drafts as one step that
++  // can be undone, under the locks of the drafts as every edit. PLX-9011
++  // when the proposal was decided or has expired, PLX-9012 when nothing of
++  // it fits the draft any more.
++  rpc ApplyProposal(ApplyProposalRequest) returns (ApplyProposalResponse) {}
++  // RejectProposal closes a proposal without writing anything.
++  rpc RejectProposal(RejectProposalRequest) returns (RejectProposalResponse) {}
++  // GetAiUsage reports what was used, by person, task and model. Without
++  // ai.manage a person sees their own use.
++  rpc GetAiUsage(GetAiUsageRequest) returns (GetAiUsageResponse) {}
++}
++
++// AiProviderService manages the providers, the models, which model does
++// which task and what the organisation allows (AI-001, AI-040). An
++// organisation's calls need ai.manage; a call that sets installation_wide
++// needs an installation administrator with a second factor.
++service AiProviderService {
++  // ListAiProviders lists the providers with their models: an
++  // organisation's own and those the installation offers it.
++  rpc ListAiProviders(ListAiProvidersRequest) returns (ListAiProvidersResponse) {}
++  // CreateAiProvider adds a provider. The credential is stored sealed and
++  // never returned.
++  rpc CreateAiProvider(CreateAiProviderRequest) returns (CreateAiProviderResponse) {}
++  // UpdateAiProvider changes a provider. An empty credential keeps the
++  // stored one. Another address or credential makes its models untested.
++  rpc UpdateAiProvider(UpdateAiProviderRequest) returns (UpdateAiProviderResponse) {}
++  // DeleteAiProvider removes a provider with its models.
++  rpc DeleteAiProvider(DeleteAiProviderRequest) returns (DeleteAiProviderResponse) {}
++  // CreateAiModel adds a model of a provider and tests it. The first model
++  // of a scope does every task until another choice is made.
++  rpc CreateAiModel(CreateAiModelRequest) returns (CreateAiModelResponse) {}
++  // UpdateAiModel changes a model's name and the size of its context window.
++  rpc UpdateAiModel(UpdateAiModelRequest) returns (UpdateAiModelResponse) {}
++  // DeleteAiModel removes a model.
++  rpc DeleteAiModel(DeleteAiModelRequest) returns (DeleteAiModelResponse) {}
++  // TestAiModel asks a model a few small questions to learn what it can do
++  // (ADR-0017). It runs in the background; the model carries the result.
++  rpc TestAiModel(TestAiModelRequest) returns (TestAiModelResponse) {}
++  // SetAiTaskModel says which model does a task and which one takes over
++  // when its provider is not available. An empty model removes the choice.
++  rpc SetAiTaskModel(SetAiTaskModelRequest) returns (SetAiTaskModelResponse) {}
++  // GetAiPolicy returns what the organisation allows.
++  rpc GetAiPolicy(GetAiPolicyRequest) returns (GetAiPolicyResponse) {}
++  // SetAiPolicy changes what the organisation allows (AI-040).
++  rpc SetAiPolicy(SetAiPolicyRequest) returns (SetAiPolicyResponse) {}
++}
++
++// AiTask is what a person asks for.
++enum AiTask {
++  // Unspecified names, for SetAiTaskModel, every task without a choice of
++  // its own.
++  AI_TASK_UNSPECIFIED = 0;
++  // PAGE makes a new page.
++  AI_TASK_PAGE = 1;
++  // EDIT changes the open document or what is selected in it.
++  AI_TASK_EDIT = 2;
++  // GRAPH makes or changes an action graph.
++  AI_TASK_GRAPH = 3;
++  // MOCK fills in the mock data of data sources and parameters.
++  AI_TASK_MOCK = 4;
++}
++
++// AiProposalStatus is where a request is in its life.
++enum AiProposalStatus {
++  AI_PROPOSAL_STATUS_UNSPECIFIED = 0;
++  AI_PROPOSAL_STATUS_QUEUED = 1;
++  AI_PROPOSAL_STATUS_RUNNING = 2;
++  // READY: the changes wait for a decision.
++  AI_PROPOSAL_STATUS_READY = 3;
++  AI_PROPOSAL_STATUS_FAILED = 4;
++  AI_PROPOSAL_STATUS_CANCELLED = 5;
++  // APPLIED: a person accepted some or all changes.
++  AI_PROPOSAL_STATUS_APPLIED = 6;
++  AI_PROPOSAL_STATUS_REJECTED = 7;
++  // REPLACED: a refined proposal took its place.
++  AI_PROPOSAL_STATUS_REPLACED = 8;
++  // EXPIRED: its time is up; it is about to be deleted (AI-043).
++  AI_PROPOSAL_STATUS_EXPIRED = 9;
++}
++
++// AiStage is what a running request is doing.
++enum AiStage {
++  AI_STAGE_UNSPECIFIED = 0;
++  // THINKING: the model was asked and has not answered yet.
++  AI_STAGE_THINKING = 1;
++  // READING: the model asked for the details of some items.
++  AI_STAGE_READING = 2;
++  // WRITING: changes are arriving.
++  AI_STAGE_WRITING = 3;
++  // CHECKING: the answer is complete and the compiler checks it.
++  AI_STAGE_CHECKING = 4;
++  // REPAIRING: the model was told what is wrong.
++  AI_STAGE_REPAIRING = 5;
++}
++
++// AiProviders says which providers an organisation allows (AI-040).
++enum AiProviders {
++  AI_PROVIDERS_UNSPECIFIED = 0;
++  // OFF: no AI at all.
++  AI_PROVIDERS_OFF = 1;
++  // LOCAL: only models that run inside the installation.
++  AI_PROVIDERS_LOCAL = 2;
++  AI_PROVIDERS_ANY = 3;
++}
++
++// AiModelTest is how far the test of a model is.
++enum AiModelTest {
++  AI_MODEL_TEST_UNSPECIFIED = 0;
++  AI_MODEL_TEST_UNTESTED = 1;
++  AI_MODEL_TEST_TESTING = 2;
++  AI_MODEL_TEST_PASSED = 3;
++  AI_MODEL_TEST_FAILED = 4;
++}
++
++// AiUsage is what requests consumed.
++message AiUsage {
++  int64 requests = 1;
++  // calls counts the calls to the provider.
++  int64 calls = 2;
++  int64 input_tokens = 3;
++  int64 output_tokens = 4;
++  // cached_tokens are the input tokens the provider read from its cache.
++  int64 cached_tokens = 5;
++}
++
++// AiChange is one change a person accepts or rejects.
++message AiChange {
++  int32 id = 1;
++  // group joins changes that need each other; they are accepted together.
++  int32 group = 2;
++  // op is createDocument, insertNode, replaceNode, moveNode, deleteNode,
++  // setValue, unsetValue, upsertEntry or removeEntry.
++  string op = 3;
++  // file is the document's path in the project layout.
++  string file = 4;
++  // target is the entity that changes; for insertNode and moveNode the new
++  // parent, and node the node.
++  string target = 5;
++  string node = 6;
++  // slot is the slot of the parent; empty for its children.
++  string slot = 7;
++  // index is the position in the result; -1 for a slot of one node.
++  int32 index = 8;
++  // path is a JSON Pointer inside the target, and name the entry of the list
++  // it names.
++  string path = 9;
++  string name = 10;
++  // before and after are JSON; empty for nothing.
++  bytes before = 11;
++  bytes after = 12;
++  // security says why the change needs a decision of its own (AI-042).
++  // "Accept all" leaves such changes out.
++  repeated string security = 13;
++  // accepted is true when the change was accepted.
++  bool accepted = 14;
++}
++
++// AiProposal is a request and what the model proposed.
++message AiProposal {
++  string id = 1;
++  string app_id = 2;
++  // plugin_id is empty when the request is about the app's own documents.
++  string plugin_id = 3;
++  AiTask task = 4;
++  string prompt = 5;
++  // document and node_ids are what the person had open and selected.
++  string document = 6;
++  repeated string node_ids = 7;
++  // follows is the proposal this one refines.
++  string follows = 8;
++  AiProposalStatus status = 9;
++  Actor actor = 10;
++  // provider and model answered; local is true when they run inside the
++  // installation.
++  string provider = 11;
++  string model = 12;
++  bool local = 13;
++  string prompt_version = 14;
++  AiUsage usage = 15;
++  // usage_estimated is true when the provider reported no numbers.
++  bool usage_estimated = 16;
++  // summary is the model's account of what it did.
++  string summary = 17;
++  // changes are empty in lists.
++  repeated AiChange changes = 18;
++  // warnings are findings of the compiler that are no errors.
++  repeated Diagnostic warnings = 19;
++  // error_code and error_message say why a request failed, and errors what
++  // was left to repair.
++  string error_code = 20;
++  string error_message = 21;
++  repeated Diagnostic errors = 22;
++  google.protobuf.Timestamp created_at = 23;
++  google.protobuf.Timestamp finished_at = 24;
++  google.protobuf.Timestamp decided_at = 25;
++  google.protobuf.Timestamp expires_at = 26;
++}
++
++// AiDocument is a document as it would be with a proposal.
++message AiDocument {
++  string path = 1;
++  // content is empty when the document is removed.
++  bytes content = 2;
++}
++
++message GetAiAvailabilityRequest {
++  string app_id = 1;
++}
++
++// AiTaskAvailability says whether a person can use a task.
++message AiTaskAvailability {
++  AiTask task = 1;
++  bool available = 2;
++  // code and reason say why not: a permission, the organisation's choice, or
++  // what the model lacks.
++  string code = 3;
++  string reason = 4;
++  // provider and model would answer.
++  string provider = 5;
++  string model = 6;
++  bool local = 7;
++  // images is true when the model reads images (AI-011).
++  bool images = 8;
++}
++
++message GetAiAvailabilityResponse {
++  repeated AiTaskAvailability tasks = 1;
++  // limits are the person's quotas and what is used of them.
++  repeated LimitUsage limits = 2;
++}
++
++message StartProposalRequest {
++  string app_id = 1;
++  // plugin_id is empty to work on the app's own documents.
++  string plugin_id = 2;
++  AiTask task = 3;
++  string prompt = 4;
++  // document is the path of the document the request is about; empty for a
++  // new one. node_ids are what is selected in it.
++  string document = 5;
++  repeated string node_ids = 6;
++}
++message StartProposalResponse {
++  AiProposal proposal = 1;
++}
++
++message WatchProposalRequest {
++  string id = 1;
++}
++message WatchProposalResponse {
++  AiProposalStatus status = 1;
++  AiStage stage = 2;
++  // items are what the model asked about, while it reads.
++  repeated string items = 3;
++  // attempt and findings are set while the model repairs its answer.
++  int32 attempt = 4;
++  int32 findings = 5;
++  // applied counts the operations that arrived so far.
++  int32 applied = 6;
++  // documents are those that changed since the last message, as they are so
++  // far. They are provisional: nothing of them is in the draft (AI-006).
++  repeated AiDocument documents = 7;
++  // proposal is set in the last message.
++  AiProposal proposal = 8;
++}
++
++message CancelProposalRequest {
++  string id = 1;
++}
++message CancelProposalResponse {
++  AiProposal proposal = 1;
++}
++
++message RefineProposalRequest {
++  string id = 1;
++  string prompt = 2;
++}
++message RefineProposalResponse {
++  AiProposal proposal = 1;
++}
++
++message GetProposalRequest {
++  string id = 1;
++}
++message GetProposalResponse {
++  AiProposal proposal = 1;
++}
++
++message ListProposalsRequest {
++  string app_id = 1;
++  Page page = 2;
++}
++message ListProposalsResponse {
++  repeated AiProposal proposals = 1;
++  PageResult page = 2;
++}
++
++message PreviewProposalRequest {
++  string id = 1;
++  // changes names the changes to preview; empty means all.
++  repeated int32 changes = 2;
++}
++
++// AiConflict is a change that no longer fits the draft.
++message AiConflict {
++  int32 change = 1;
++  string reason = 2;
++}
++
++message PreviewProposalResponse {
++  // before and after hold the documents the changes touch.
++  repeated AiDocument before = 1;
++  repeated AiDocument after = 2;
++  repeated AiConflict conflicts = 3;
++}
++
++message ApplyProposalRequest {
++  string id = 1;
++  // changes names the accepted changes. Changes of one group are accepted
++  // together. Empty accepts every change that is not security-relevant.
++  repeated int32 changes = 2;
++  // session_id holds the editing locks of the drafts, as in
++  // ApplyChangeSetRequest.
++  string session_id = 3;
++  // editor_session_id and step_id tag the write, so that Studio can undo it.
++  string editor_session_id = 4;
++  string step_id = 5;
++}
++message ApplyProposalResponse {
++  AiProposal proposal = 1;
++  repeated ChangeSetDraftResult drafts = 2;
++  // conflicts were left out.
++  repeated AiConflict conflicts = 3;
++}
++
++message RejectProposalRequest {
++  string id = 1;
++}
++message RejectProposalResponse {
++  AiProposal proposal = 1;
++}
++
++message GetAiUsageRequest {
++  // from and to are days as YYYY-MM-DD, in UTC. Empty means this month.
++  string from = 1;
++  string to = 2;
++}
++
++// AiUsageRow is what one person used for one task with one model.
++message AiUsageRow {
++  Actor actor = 1;
++  AiTask task = 2;
++  string provider = 3;
++  string model = 4;
++  AiUsage usage = 5;
++}
++
++message GetAiUsageResponse {
++  repeated AiUsageRow rows = 1;
++  AiUsage total = 2;
++  // limits are the organisation's monthly quota and the caller's own.
++  repeated LimitUsage limits = 3;
++}
++
++// AiModel is a model of a provider.
++message AiModel {
++  string id = 1;
++  string provider_id = 2;
++  // model is the provider's name for it, name the one people see.
++  string model = 3;
++  string name = 4;
++  // context_tokens is the size of its context window; 0 while nobody has
++  // said it.
++  int32 context_tokens = 5;
++  AiModelTest test = 6;
++  // test_code and test_message say why a test failed.
++  string test_code = 7;
++  string test_message = 8;
++  google.protobuf.Timestamp tested_at = 9;
++  // format is how firmly the model keeps to a JSON form: strict, schema,
++  // json or text.
++  string format = 10;
++  bool images = 11;
++  // reports_usage is false when the provider reports no token counts, which
++  // are then estimated.
++  bool reports_usage = 12;
++}
++
++// AiProvider is a service that speaks the OpenAI-compatible chat completions
++// API.
++message AiProvider {
++  string id = 1;
++  string key = 2;
++  string name = 3;
++  // base_url is the API's base, such as https://api.example.com/v1.
++  string base_url = 4;
++  // credential_hint shows the last characters of the credential; empty
++  // without one.
++  string credential_hint = 5;
++  bool enabled = 6;
++  // installation is true for a provider of the installation.
++  bool installation = 7;
++  // local is true for a model server inside the installation: an
++  // installation provider whose host is in egress.ai.privateHosts.
++  bool local = 8;
++  // offered_to_all and offered_to say which organisations may use an
++  // installation provider; only an installation administrator sees them.
++  bool offered_to_all = 9;
++  repeated string offered_to = 10;
++  repeated AiModel models = 11;
++  google.protobuf.Timestamp created_at = 12;
++  google.protobuf.Timestamp updated_at = 13;
++}
++
++// AiTaskModel is the choice of a model for a task.
++message AiTaskModel {
++  // task is unspecified for every task without a choice of its own.
++  AiTask task = 1;
++  string model_id = 2;
++  string fallback_model_id = 3;
++  // installation is true for the installation's choice, which an
++  // organisation's own wins over.
++  bool installation = 4;
++}
++
++// AiProviderSpec is what an administrator says about a provider.
++message AiProviderSpec {
++  string name = 1;
++  string base_url = 2;
++  // credential is sent as a bearer token. It is never returned.
++  string credential = 3;
++  // clear_credential removes the stored credential.
++  bool clear_credential = 4;
++  bool enabled = 5;
++  bool offered_to_all = 6;
++  repeated string offered_to = 7;
++}
++
++message ListAiProvidersRequest {
++  bool installation_wide = 1;
++}
++message ListAiProvidersResponse {
++  repeated AiProvider providers = 1;
++  repeated AiTaskModel tasks = 2;
++}
++
++message CreateAiProviderRequest {
++  string key = 1;
++  AiProviderSpec spec = 2;
++  bool installation_wide = 3;
++}
++message CreateAiProviderResponse {
++  AiProvider provider = 1;
++}
++
++message UpdateAiProviderRequest {
++  string id = 1;
++  AiProviderSpec spec = 2;
++  bool installation_wide = 3;
++}
++message UpdateAiProviderResponse {
++  AiProvider provider = 1;
++}
++
++message DeleteAiProviderRequest {
++  string id = 1;
++  bool installation_wide = 2;
++}
++message DeleteAiProviderResponse {}
++
++message CreateAiModelRequest {
++  string provider_id = 1;
++  string model = 2;
++  // name defaults to model.
++  string name = 3;
++  int32 context_tokens = 4;
++  bool installation_wide = 5;
++}
++message CreateAiModelResponse {
++  AiModel model = 1;
++}
++
++message UpdateAiModelRequest {
++  string id = 1;
++  string name = 2;
++  int32 context_tokens = 3;
++  bool installation_wide = 4;
++}
++message UpdateAiModelResponse {
++  AiModel model = 1;
++}
++
++message DeleteAiModelRequest {
++  string id = 1;
++  bool installation_wide = 2;
++}
++message DeleteAiModelResponse {}
++
++message TestAiModelRequest {
++  string id = 1;
++  bool installation_wide = 2;
++}
++message TestAiModelResponse {
++  AiModel model = 1;
++}
++
++message SetAiTaskModelRequest {
++  AiTask task = 1;
++  // model_id is empty to remove the choice.
++  string model_id = 2;
++  string fallback_model_id = 3;
++  bool installation_wide = 4;
++}
++message SetAiTaskModelResponse {
++  repeated AiTaskModel tasks = 1;
++}
++
++message GetAiPolicyRequest {}
++message GetAiPolicyResponse {
++  AiProviders providers = 1;
++  // enabled is false when the installation does not permit AI (ai.enabled).
++  bool enabled = 2;
++}
++
++message SetAiPolicyRequest {
++  AiProviders providers = 1;
++}
++message SetAiPolicyResponse {
++  AiProviders providers = 1;
++}

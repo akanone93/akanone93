@@ -16,6 +16,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ai/aitest"
 	"github.com/nightCode42/plux3/backend/internal/ai/brief"
 	"github.com/nightCode42/plux3/backend/internal/ai/loop"
+	"github.com/nightCode42/plux3/backend/internal/ai/ops"
 	"github.com/nightCode42/plux3/backend/internal/ai/prompts"
 	"github.com/nightCode42/plux3/backend/internal/ai/provider"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
@@ -261,8 +262,8 @@ func TestProtectedSettingsStay_AI_042(t *testing.T) {
 	}
 }
 
-// Verifies: AI-004, AI-008.
-func TestARequestThatCannotBeSentIsRefused_AI_008(t *testing.T) {
+// Verifies: AI-004, LIM-001.
+func TestARequestThatCannotBeSentIsRefused_AI_004(t *testing.T) {
 	image := []provider.Image{{MediaType: "image/png", Data: []byte("png")}}
 	for name, c := range map[string]struct {
 		change func(*loop.Request)
@@ -294,8 +295,8 @@ func TestARequestThatCannotBeSentIsRefused_AI_008(t *testing.T) {
 	}
 }
 
-// Verifies: AI-008.
-func TestAConversationThatGrowsTooLongEnds_AI_008(t *testing.T) {
+// Verifies: AI-003, LIM-001.
+func TestAConversationThatGrowsTooLongEnds_AI_003(t *testing.T) {
 	req := page(t, "Add a page")
 	req.Model.ContextTokens = 32_000
 	m := aitest.Say(strings.Repeat("no JSON ", 1_000), head+create+tail)
@@ -309,8 +310,8 @@ func TestAConversationThatGrowsTooLongEnds_AI_008(t *testing.T) {
 	}
 }
 
-// Verifies: AI-008, LIM-001.
-func TestOperationsAreBounded_AI_008(t *testing.T) {
+// Verifies: LIM-001.
+func TestOperationsAreBounded_LIM_001(t *testing.T) {
 	most := int(limits.Defaults().Get(limits.AiOperationsPerProposal))
 	res, err := run(t, aitest.Say(head+create+strings.Repeat(","+fixed, most)+tail), page(t, "Add a page"))
 	if code, _ := plxerr.CodeOf(err); code != plxerr.LimitExceeded || res.Changes != nil {
@@ -318,7 +319,7 @@ func TestOperationsAreBounded_AI_008(t *testing.T) {
 	}
 }
 
-// Verifies: AI-006, AI-008.
+// Verifies: AI-003, AI-006.
 func TestABrokenConnectionKeepsWhatArrived_AI_006(t *testing.T) {
 	gone := plxerr.New(plxerr.AIProviderUnreachable, "the connection broke")
 	m := aitest.Say(head+create+`,{"op":`, head+fixed+tail)
@@ -364,7 +365,63 @@ func TestAnInterruptedRunGoesOn_AI_006(t *testing.T) {
 	}
 }
 
-// Verifies: AI-004, AI-008.
+// A refinement starts from the earlier answer and returns all changes from
+// the draft (AI-005).
+//
+// Verifies: AI-005.
+func TestARefinementTakesThePlaceOfTheFirst_AI_005(t *testing.T) {
+	first, err := run(t, aitest.Say(head+create+tail), page(t, "Add a page"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := page(t, "Say it again")
+	req.Earlier = &loop.Earlier{Prompts: []string{"Add a page"}, Changes: first.Changes}
+	hello := regexp.MustCompile(`"id":"(n\d+)","type":"Text","props":\{"data":"Hello"\}`)
+	m := aitest.Say(head+tail, "")
+	if _, err := run(t, m, req); err != nil {
+		t.Fatal(err)
+	}
+	sent := m.Last()
+	found := hello.FindStringSubmatch(sent)
+	if found == nil || !strings.Contains(sent, "- Add a page\n") || !strings.Contains(sent, "Change the page ") {
+		t.Fatalf("the model must see its earlier answer:\n%s", sent)
+	}
+	got, err := run(t, aitest.Say(head+`{"op":"setValue","target":"`+found[1]+`","path":"/props/data","value":"Hello again"}`+tail), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text(t, got) != "Hello again" || len(got.Changes) != len(first.Changes) || got.Changes[0].Op != ops.OpCreateDocument {
+		t.Errorf("the changes must lead from the draft to the new answer: %+v", got.Changes)
+	}
+}
+
+// Verifies: AI-004.
+func TestWhatIsSelectedMayBeGone_AI_004(t *testing.T) {
+	req := page(t, "Make it larger")
+	req.Task, req.Focus.Nodes = prompts.Edit, []string{"0199e000-0000-7000-8000-00000000ffff"}
+	req.Focus.Document = "0199e000-0000-7000-8000-00000000fffe"
+	if _, err := run(t, aitest.Say(), req); !errors.Is(err, plxerr.Sentinel(plxerr.ResourceNotFound)) {
+		t.Errorf("a document that is gone ends the run: %v", err)
+	}
+	var doc struct{ ID string }
+	if err := json.Unmarshal(req.Files["plugins/welcome/pages/welcome.page.json"], &doc); err != nil {
+		t.Fatal(err)
+	}
+	req.Focus.Document = doc.ID
+	m := aitest.Say(head + tail)
+	if _, err := run(t, m, req); err != nil || !regexp.MustCompile(`The person selected n\d+ in the page`).MatchString(m.Last()) {
+		t.Errorf("without its selection the whole page is meant: %v", err)
+	}
+	if err := json.Unmarshal(req.Files["plugins/welcome/plugin.json"], &doc); err != nil {
+		t.Fatal(err)
+	}
+	req.Focus.Document = doc.ID
+	if _, err := run(t, aitest.Say(), req); !errors.Is(err, plxerr.Sentinel(plxerr.InvalidFormat)) {
+		t.Errorf("a manifest has nothing to select: %v", err)
+	}
+}
+
+// Verifies: AI-006.
 func TestACancelledRunStops_AI_006(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	m := aitest.Say(head + create + `,{"op":`)

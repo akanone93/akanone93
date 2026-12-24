@@ -44,11 +44,22 @@ type Request struct {
 	// Files is the draft in the Git layout.
 	Files map[string][]byte
 	Focus brief.Focus
-	Model Model
+	// Earlier is what the request refines; nil for a request of its own.
+	Earlier *Earlier
+	Model   Model
 	// Answers are the ones an interrupted run has already received. The run
 	// comes to the same state again without asking for them, provided that
 	// it starts from the same draft.
 	Answers []provider.Response
+}
+
+// Earlier is a proposal that a person wants changed. The run starts from the
+// draft with its changes, as far as they still fit, and returns all changes
+// from the draft, so that the new proposal takes its place.
+type Earlier struct {
+	// Prompts are what the person asked before, the first one first.
+	Prompts []string
+	Changes []ops.Change
 }
 
 // Stage is what a run is doing.

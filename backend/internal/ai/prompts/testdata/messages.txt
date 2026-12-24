@@ -60,6 +60,22 @@ Write texts for the app in en. You can ask with "need" at most 4 times, so ask f
 Show the orders
 
 ----------
+# The project
+App n1 "Shop"
+# The task
+Change the page p1 so that it does what the person asks. Keep everything the request does not concern.
+Write texts for the app in en. You can ask with "need" at most 4 times, so ask for everything at once.
+
+# What you did before
+The person asked for this before:
+- Show the orders
+- Add a search
+The project above already shows your answer, which the person has not accepted yet. Change that answer as they ask now, and leave the rest of it as it is.
+
+# The person's request
+Make the header smaller
+
+----------
 widget Card: A card
 There is no Kard, p9. Use only names from the lists.
 Now answer with "final", or ask for what is still missing.

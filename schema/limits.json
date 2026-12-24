@@ -288,6 +288,24 @@
       "description": "Wall time of one AI request, all calls to the model included."
     },
     {
+      "key": "ai.modelsPerProvider",
+      "unit": "count",
+      "default": 20,
+      "max": 200,
+      "scopes": [
+        "installation",
+        "organization"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P12",
+      "requirements": [
+        "AI-001"
+      ],
+      "description": "Models of one AI provider."
+    },
+    {
       "key": "ai.needRounds",
       "unit": "count",
       "default": 4,

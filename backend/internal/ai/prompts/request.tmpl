@@ -1,7 +1,7 @@
 {{- /*
 SPDX-FileCopyrightText: 2026 Plux contributors
 SPDX-License-Identifier: AGPL-3.0-only
-version: 1
+version: 2
 */ -}}
 {{.Project}}
 # The task
@@ -9,5 +9,10 @@ version: 1
 Write texts for the app in {{.Locale}}. You can ask with "need" at most {{.Rounds}} times, so ask for everything at once.
 {{if .Images}}The person attached {{if eq .Images 1}}an image{{else}}{{.Images}} images{{end}}: take the layout and the texts from there, not the colours, unless they say so.
 {{end}}
-# The person's request
+{{if .Earlier}}# What you did before
+The person asked for this before:
+{{range .Earlier}}- {{.}}
+{{end}}The project above already shows your answer, which the person has not accepted yet. Change that answer as they ask now, and leave the rest of it as it is.
+
+{{end}}# The person's request
 {{.Prompt}}

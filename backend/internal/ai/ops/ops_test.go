@@ -107,7 +107,23 @@ func (f *fixture) diff(t *testing.T) []ops.Change {
 		t.Fatalf("conflicts: %+v\n%s", conflicts, summary(changes))
 	}
 	equal(t, got, f.editor.Project(), changes)
+	indexed(t, f.base, got)
 	return changes
+}
+
+// indexed checks that an accepted project knows where each node stands, in
+// every document that changed, and forgot the nodes that are gone.
+func indexed(t *testing.T, base, got *ops.Project) {
+	t.Helper()
+	stands := map[string]string{}
+	for _, n := range nodes(got) {
+		stands[n.id] = n.file
+	}
+	for _, n := range append(nodes(base), nodes(got)...) {
+		if n.id != "" && got.FileOf(n.id) != stands[n.id] {
+			t.Fatalf("node %s stands in %q, the index says %q", n.id, stands[n.id], got.FileOf(n.id))
+		}
+	}
 }
 
 // equal compares two projects.

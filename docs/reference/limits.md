@@ -21,6 +21,7 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `ai.imageBytes` | bytes | 5242880 | 80% | 20971520 | installation, organization | P12 | AI-011 | One image a person attaches to an AI request. |
 | `ai.imagesPerRequest` | count | 4 | 80% | 10 | installation, organization | P12 | AI-011 | Images a person attaches to one AI request. |
 | `ai.jobDuration` | milliseconds | 600000 | 80% | 1500000 | installation, organization | P12 | AI-041 | Wall time of one AI request, all calls to the model included. |
+| `ai.modelsPerProvider` | count | 20 | 80% | 200 | installation, organization | P12 | AI-001 | Models of one AI provider. |
 | `ai.needRounds` | count | 4 | 80% | 10 | installation, organization | P12 | AI-004 | Times a model may ask for the details of widgets, actions and items before it has to answer. |
 | `ai.operationsPerProposal` | operations | 2000 | 80% | 20000 | installation, organization | P12 | AI-005 | Edit operations in the answers to one AI request. |
 | `ai.outputTokens` | count | 32000 | 80% | 200000 | installation, organization | P12 | AI-041 | Tokens of one answer of a model. |

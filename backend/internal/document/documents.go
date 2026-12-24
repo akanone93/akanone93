@@ -301,7 +301,7 @@ func (s *Service) newSnapshot(ctx context.Context, q *dbgen.Queries, d draft, p 
 	snap, err := q.CreateSnapshot(ctx, dbgen.CreateSnapshotParams{
 		ID: storage.MustUUID(id), OrganizationID: d.row.OrganizationID, DraftID: d.row.ID,
 		Sequence: advanced.Snapshots, Revision: advanced.Revision, Reason: reason, Applied: applied,
-		ActorKind: p.Kind, ActorID: p.ID, ActorDisplay: p.Display, EditorSessionID: d.editorSession,
+		ActorKind: p.Kind, ActorID: p.ID, ActorDisplay: p.Display, EditorSessionID: d.editorSession, ProposalID: d.proposal,
 	})
 	if err != nil {
 		return dbgen.Snapshot{}, fmt.Errorf("document: create a snapshot: %w", err)

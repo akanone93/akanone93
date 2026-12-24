@@ -174,6 +174,16 @@ export const limits = [
     description: "Wall time of one AI request, all calls to the model included.",
   },
   {
+    key: "ai.modelsPerProvider",
+    unit: "count",
+    default: 20,
+    warning: 0,
+    max: 200,
+    scopes: ["installation", "organization"],
+    phase: "P12",
+    description: "Models of one AI provider.",
+  },
+  {
     key: "ai.needRounds",
     unit: "count",
     default: 4,

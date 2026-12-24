@@ -158,9 +158,9 @@ func (q *Queries) CreatePlugin(ctx context.Context, arg CreatePluginParams) (Plu
 
 const createSnapshot = `-- name: CreateSnapshot :one
 INSERT INTO snapshots (id, organization_id, draft_id, sequence, revision, reason, applied,
-                       actor_kind, actor_id, actor_display, keep, editor_session_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id
+                       actor_kind, actor_id, actor_display, keep, editor_session_id, proposal_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+RETURNING id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id
 `
 
 type CreateSnapshotParams struct {
@@ -176,6 +176,7 @@ type CreateSnapshotParams struct {
 	ActorDisplay    string
 	Keep            bool
 	EditorSessionID string
+	ProposalID      pgtype.UUID
 }
 
 func (q *Queries) CreateSnapshot(ctx context.Context, arg CreateSnapshotParams) (Snapshot, error) {
@@ -192,6 +193,7 @@ func (q *Queries) CreateSnapshot(ctx context.Context, arg CreateSnapshotParams) 
 		arg.ActorDisplay,
 		arg.Keep,
 		arg.EditorSessionID,
+		arg.ProposalID,
 	)
 	var i Snapshot
 	err := row.Scan(
@@ -208,6 +210,7 @@ func (q *Queries) CreateSnapshot(ctx context.Context, arg CreateSnapshotParams) 
 		&i.Keep,
 		&i.CreatedAt,
 		&i.EditorSessionID,
+		&i.ProposalID,
 	)
 	return i, err
 }
@@ -592,7 +595,7 @@ func (q *Queries) GetPluginIncludingDeleted(ctx context.Context, id pgtype.UUID)
 }
 
 const getSnapshot = `-- name: GetSnapshot :one
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots WHERE id = $1
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots WHERE id = $1
 `
 
 func (q *Queries) GetSnapshot(ctx context.Context, id pgtype.UUID) (Snapshot, error) {
@@ -612,6 +615,7 @@ func (q *Queries) GetSnapshot(ctx context.Context, id pgtype.UUID) (Snapshot, er
 		&i.Keep,
 		&i.CreatedAt,
 		&i.EditorSessionID,
+		&i.ProposalID,
 	)
 	return i, err
 }
@@ -1112,7 +1116,7 @@ func (q *Queries) ListEditorSessionEntries(ctx context.Context, arg ListEditorSe
 }
 
 const listExpiredSnapshots = `-- name: ListExpiredSnapshots :many
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots
  WHERE draft_id = $1 AND NOT keep AND created_at < $2::timestamptz
  ORDER BY sequence
 `
@@ -1145,6 +1149,7 @@ func (q *Queries) ListExpiredSnapshots(ctx context.Context, arg ListExpiredSnaps
 			&i.Keep,
 			&i.CreatedAt,
 			&i.EditorSessionID,
+			&i.ProposalID,
 		); err != nil {
 			return nil, err
 		}
@@ -1157,7 +1162,7 @@ func (q *Queries) ListExpiredSnapshots(ctx context.Context, arg ListExpiredSnaps
 }
 
 const listKeptSnapshotsBefore = `-- name: ListKeptSnapshotsBefore :many
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots WHERE draft_id = $1 AND keep AND sequence < $2 ORDER BY sequence
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots WHERE draft_id = $1 AND keep AND sequence < $2 ORDER BY sequence
 `
 
 type ListKeptSnapshotsBeforeParams struct {
@@ -1188,6 +1193,7 @@ func (q *Queries) ListKeptSnapshotsBefore(ctx context.Context, arg ListKeptSnaps
 			&i.Keep,
 			&i.CreatedAt,
 			&i.EditorSessionID,
+			&i.ProposalID,
 		); err != nil {
 			return nil, err
 		}
@@ -1341,7 +1347,7 @@ func (q *Queries) ListSnapshotPaths(ctx context.Context, snapshotID pgtype.UUID)
 }
 
 const listSnapshots = `-- name: ListSnapshots :many
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots
  WHERE draft_id = $1 AND sequence < $2::bigint
  ORDER BY sequence DESC
  LIMIT $3
@@ -1376,6 +1382,7 @@ func (q *Queries) ListSnapshots(ctx context.Context, arg ListSnapshotsParams) ([
 			&i.Keep,
 			&i.CreatedAt,
 			&i.EditorSessionID,
+			&i.ProposalID,
 		); err != nil {
 			return nil, err
 		}
@@ -1388,7 +1395,7 @@ func (q *Queries) ListSnapshots(ctx context.Context, arg ListSnapshotsParams) ([
 }
 
 const listSnapshotsFrom = `-- name: ListSnapshotsFrom :many
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots WHERE draft_id = $1 AND sequence > $2 ORDER BY sequence LIMIT $3
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots WHERE draft_id = $1 AND sequence > $2 ORDER BY sequence LIMIT $3
 `
 
 type ListSnapshotsFromParams struct {
@@ -1420,6 +1427,7 @@ func (q *Queries) ListSnapshotsFrom(ctx context.Context, arg ListSnapshotsFromPa
 			&i.Keep,
 			&i.CreatedAt,
 			&i.EditorSessionID,
+			&i.ProposalID,
 		); err != nil {
 			return nil, err
 		}
@@ -1432,7 +1440,7 @@ func (q *Queries) ListSnapshotsFrom(ctx context.Context, arg ListSnapshotsFromPa
 }
 
 const newestAppliedSnapshot = `-- name: NewestAppliedSnapshot :one
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots WHERE draft_id = $1 AND applied ORDER BY sequence DESC LIMIT 1
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots WHERE draft_id = $1 AND applied ORDER BY sequence DESC LIMIT 1
 `
 
 func (q *Queries) NewestAppliedSnapshot(ctx context.Context, draftID pgtype.UUID) (Snapshot, error) {
@@ -1452,6 +1460,7 @@ func (q *Queries) NewestAppliedSnapshot(ctx context.Context, draftID pgtype.UUID
 		&i.Keep,
 		&i.CreatedAt,
 		&i.EditorSessionID,
+		&i.ProposalID,
 	)
 	return i, err
 }
@@ -1703,7 +1712,7 @@ func (q *Queries) SetPluginVersion(ctx context.Context, arg SetPluginVersionPara
 }
 
 const snapshotAtRevision = `-- name: SnapshotAtRevision :one
-SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id FROM snapshots
+SELECT id, organization_id, draft_id, sequence, revision, reason, applied, actor_kind, actor_id, actor_display, keep, created_at, editor_session_id, proposal_id FROM snapshots
  WHERE draft_id = $1 AND applied AND revision = $2::bigint
  ORDER BY sequence DESC
  LIMIT 1
@@ -1731,6 +1740,7 @@ func (q *Queries) SnapshotAtRevision(ctx context.Context, arg SnapshotAtRevision
 		&i.Keep,
 		&i.CreatedAt,
 		&i.EditorSessionID,
+		&i.ProposalID,
 	)
 	return i, err
 }

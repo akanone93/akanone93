@@ -47,6 +47,8 @@ const (
 	// AiJobDuration: Wall time of one AI request, all calls to the model
 	// included. (AI-041)
 	AiJobDuration Key = "ai.jobDuration"
+	// AiModelsPerProvider: Models of one AI provider. (AI-001)
+	AiModelsPerProvider Key = "ai.modelsPerProvider"
 	// AiNeedRounds: Times a model may ask for the details of widgets, actions
 	// and items before it has to answer. (AI-004)
 	AiNeedRounds Key = "ai.needRounds"
@@ -820,6 +822,7 @@ var registry = [...]Definition{
 	{Key: AiImageBytes, Unit: UnitBytes, Default: 5242880, Warning: 0, Max: 20971520, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "One image a person attaches to an AI request."},
 	{Key: AiImagesPerRequest, Unit: UnitCount, Default: 4, Warning: 0, Max: 10, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Images a person attaches to one AI request."},
 	{Key: AiJobDuration, Unit: UnitMilliseconds, Default: 600000, Warning: 0, Max: 1500000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Wall time of one AI request, all calls to the model included."},
+	{Key: AiModelsPerProvider, Unit: UnitCount, Default: 20, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Models of one AI provider."},
 	{Key: AiNeedRounds, Unit: UnitCount, Default: 4, Warning: 0, Max: 10, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Times a model may ask for the details of widgets, actions and items before it has to answer."},
 	{Key: AiOperationsPerProposal, Unit: UnitOperations, Default: 2000, Warning: 0, Max: 20000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Edit operations in the answers to one AI request."},
 	{Key: AiOutputTokens, Unit: UnitCount, Default: 32000, Warning: 0, Max: 200000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P12", Description: "Tokens of one answer of a model."},

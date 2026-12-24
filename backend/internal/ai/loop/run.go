@@ -15,6 +15,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ai/provider"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
@@ -28,7 +29,12 @@ type run struct {
 	hooks  Hooks
 	result *Result
 
+	// base is the draft, start the project the model is shown: the draft, or
+	// what an earlier proposal made of it. focus is what the request is about
+	// in start.
 	base    *ops.Project
+	start   *ops.Project
+	focus   brief.Focus
 	aliases *ops.Aliases
 	editor  *ops.Editor
 	brief   *brief.Brief
@@ -47,7 +53,7 @@ type run struct {
 
 // do runs the request.
 func (r *run) do(ctx context.Context) error {
-	if err := r.start(); err != nil {
+	if err := r.begin(); err != nil {
 		return err
 	}
 	for {
@@ -68,8 +74,8 @@ func (r *run) do(ctx context.Context) error {
 	}
 }
 
-// start prepares the project and writes the first messages.
-func (r *run) start() error {
+// begin prepares the project and writes the first messages.
+func (r *run) begin() error {
 	if int64(len(r.req.Prompt)) > r.lim.Get(limits.AiPromptBytes) {
 		return plxerr.New(plxerr.LimitExceeded, "the prompt has %d bytes, above the limit ai.promptBytes = %d", len(r.req.Prompt), r.lim.Get(limits.AiPromptBytes))
 	}
@@ -83,14 +89,18 @@ func (r *run) start() error {
 	if r.base, err = ops.NewProject(r.runner.schemas, r.req.Files, r.lim); err != nil {
 		return fmt.Errorf("loop: %w", err)
 	}
-	r.aliases = ops.NewAliases(r.base, r.runner.mint)
-	r.editor = ops.NewEditor(r.base, r.aliases)
+	files, err := r.refine()
+	if err != nil {
+		return err
+	}
+	r.aliases = ops.NewAliases(r.start, r.runner.mint)
+	r.editor = ops.NewEditor(r.start, r.aliases)
 	budget, err := r.budget()
 	if err != nil {
 		return err
 	}
 	r.brief, err = brief.New(brief.Input{
-		Project: r.base, Aliases: r.aliases, Files: r.req.Files, Focus: r.req.Focus, Budget: budget,
+		Project: r.start, Aliases: r.aliases, Files: files, Focus: r.focus, Budget: budget,
 		Depth: int(r.lim.Get(limits.DocumentJSONDepth)),
 	})
 	if err != nil {
@@ -105,6 +115,63 @@ func (r *run) start() error {
 	r.say(provider.RoleUser, first)
 	r.messages[1].Images = r.req.Images
 	return nil
+}
+
+// refine applies the earlier proposal the request changes, finds what the
+// request is about, and returns the files of the project the model is shown.
+func (r *run) refine() (map[string][]byte, error) {
+	files := r.req.Files
+	r.start = r.base
+	if r.req.Earlier != nil {
+		r.start, _ = ops.Accept(r.base, r.req.Earlier.Changes, func(ops.Change) bool { return true })
+		var err error
+		if files, err = edited(files, r.base, r.start); err != nil {
+			return nil, err
+		}
+	}
+	return files, r.locate()
+}
+
+// locate finds the document the request is about and what is selected in it.
+// A selection can be gone, after an earlier proposal as after another
+// person's edit: then the whole document is meant.
+func (r *run) locate() error {
+	r.focus = r.req.Focus
+	if r.focus.Document == "" && r.req.Earlier != nil {
+		r.focus.Document = made(r.req.Earlier.Changes, r.req.Task)
+	}
+	if r.focus.Document == "" {
+		return nil
+	}
+	d := r.start.ByID(r.focus.Document)
+	if d == nil {
+		return plxerr.New(plxerr.ResourceNotFound, "the document the request is about is gone")
+	}
+	r.focus.Nodes = slices.DeleteFunc(slices.Clone(r.focus.Nodes), func(id string) bool { return r.start.FileOf(id) != d.Path })
+	if r.req.Task != prompts.Edit || len(r.focus.Nodes) > 0 {
+		return nil
+	}
+	root, _ := d.Tree["root"].(map[string]any)
+	id, _ := root["id"].(string)
+	if id == "" {
+		return plxerr.New(plxerr.InvalidFormat, "%s has nothing to select; ask for a change of the document instead", d.Path)
+	}
+	r.focus.Nodes = []string{id}
+	return nil
+}
+
+// made returns the document a task created in an earlier proposal.
+func made(changes []ops.Change, task prompts.Task) string {
+	kind := schema.KindPage
+	if task == prompts.Graph {
+		kind = schema.KindActionGraph
+	}
+	for _, c := range changes {
+		if place, ok := schema.PlaceOf(c.File); ok && place.Kind == kind && c.Op == ops.OpCreateDocument {
+			return c.Node
+		}
+	}
+	return ""
 }
 
 // checkImages holds the attached images to the limits and the model to its
@@ -131,18 +198,21 @@ func (r *run) request() (string, error) {
 		return "", fmt.Errorf("loop: %w", err)
 	}
 	req := prompts.Request{
-		Task: r.req.Task, Project: overview, Plugin: r.req.Focus.Plugin, Locale: "en",
+		Task: r.req.Task, Project: overview, Plugin: r.focus.Plugin, Locale: "en",
 		Rounds: int(r.lim.Get(limits.AiNeedRounds)), Images: len(r.req.Images), Prompt: r.req.Prompt,
 	}
-	if app := r.base.Document("app.json"); app != nil {
+	if r.req.Earlier != nil {
+		req.Earlier = r.req.Earlier.Prompts
+	}
+	if app := r.start.Document("app.json"); app != nil {
 		if locale, _ := app.Tree["defaultLocale"].(string); locale != "" {
 			req.Locale = locale
 		}
 	}
-	if d := r.base.ByID(r.req.Focus.Document); d != nil {
+	if d := r.start.ByID(r.focus.Document); d != nil {
 		req.Document, req.Kind = r.aliases.Alias("n", d.ID()), string(d.Place.Kind)
 	}
-	for _, id := range r.req.Focus.Nodes {
+	for _, id := range r.focus.Nodes {
 		req.Selection = append(req.Selection, r.aliases.Alias("n", id))
 	}
 	text, err := r.runner.prompts.Request(req)

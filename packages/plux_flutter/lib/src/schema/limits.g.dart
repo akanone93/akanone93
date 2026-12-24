@@ -57,6 +57,8 @@ enum PluxLimit {
   aiImagesPerRequest('ai.imagesPerRequest', PluxLimitUnit.count, 4, 0, 10),
   /// Wall time of one AI request, all calls to the model included.
   aiJobDuration('ai.jobDuration', PluxLimitUnit.milliseconds, 600000, 0, 1500000),
+  /// Models of one AI provider.
+  aiModelsPerProvider('ai.modelsPerProvider', PluxLimitUnit.count, 20, 0, 200),
   /// Times a model may ask for the details of widgets, actions and items before
   /// it has to answer.
   aiNeedRounds('ai.needRounds', PluxLimitUnit.count, 4, 0, 10),

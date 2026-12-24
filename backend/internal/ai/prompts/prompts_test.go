@@ -105,6 +105,10 @@ func TestTheMessages_AI_004(t *testing.T) {
 		with(prompts.Graph, "", "", 0),
 		with(prompts.Graph, "g1", "actionGraph", 0),
 		with(prompts.Mock, "p1", "page", 0),
+		must(p.Request(prompts.Request{
+			Task: prompts.Page, Document: "p1", Kind: "page", Project: base.Project, Plugin: "shop", Locale: "en", Rounds: 4,
+			Earlier: []string{"Show the\n  orders", "Add a search"}, Prompt: "Make the header smaller",
+		})),
 		must(p.Details("widget Card: A card", []string{"Kard", "p9"}, false)),
 		must(p.Details("widget Card: A card", nil, true)),
 		must(p.Repair(prompts.Repair{Broken: "the JSON ends in the middle", Applied: 2})),

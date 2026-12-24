@@ -891,7 +891,7 @@ func firstDocument(w document.Written) *pluxv1.Document {
 func snapshotProto(s document.Snapshot) *pluxv1.Snapshot {
 	return &pluxv1.Snapshot{
 		Id: s.ID, AppId: s.AppID, PluginId: s.PluginID, Revision: s.Revision, Reason: s.Reason,
-		Paths: s.Paths, Actor: actorProto(s.Actor), CreatedAt: ts(s.CreatedAt), EditorSessionId: s.EditorSession,
+		Paths: s.Paths, Actor: actorProto(s.Actor), CreatedAt: ts(s.CreatedAt), EditorSessionId: s.EditorSession, ProposalId: s.Proposal,
 	}
 }
 
