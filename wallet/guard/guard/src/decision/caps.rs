@@ -41,6 +41,87 @@ pub struct Bucket {
     pub count: u64,
 }
 
+/// What a counter must not exceed once the permit is added, for the database to hold as well.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Limit {
+    /// What is counted.
+    pub scope: String,
+    /// The kind of the piece of time in which it is stored.
+    pub window: Window,
+    /// The beginning of the present piece.
+    pub start: Instant,
+    /// The highest sum, where the cap is one of amounts.
+    pub most_amount: Option<u64>,
+    /// The highest number, where the cap is one of numbers.
+    pub most_count: Option<u64>,
+    /// How far back the pieces count with this one, in milliseconds.
+    pub span: u64,
+}
+
+/// The counters and limits of a permit.
+pub(crate) type Counted = (Vec<(String, Window)>, Vec<Limit>);
+
+/// The counters that a decision about this order can look at.
+pub(crate) fn scopes(order: &Order, backed: &Backed, policy: &PolicyContent) -> Vec<String> {
+    let currency = backed.leaves.currency();
+    let caps = Caps {
+        policy,
+        currency,
+        reduced: false,
+    };
+    let mood = |safe| Mood {
+        now: order.not_after,
+        day_begins: 0,
+        reduced: false,
+        safe,
+        counted: false,
+    };
+    let mut lines = caps.of_the_cell(order, backed);
+    lines.extend(caps.of_the_destination(order, backed));
+    for safe in [false, true] {
+        lines.extend(caps.of_the_person(order, backed, mood(safe)));
+    }
+    let mut scopes: Vec<String> = lines.into_iter().map(|line| line.scope).collect();
+    scopes.sort();
+    scopes.dedup();
+    scopes
+}
+
+/// One limit for each counter: of several caps on it the tightest.
+fn limits(lines: &[Line], mood: Mood) -> Vec<Limit> {
+    let tighter = |one: Option<u64>, two: Option<u64>| match (one, two) {
+        (Some(one), Some(two)) => Some(one.min(two)),
+        (one, two) => one.or(two),
+    };
+    let mut limits: Vec<Limit> = Vec::new();
+    for line in lines {
+        let Some(window) = line.window else {
+            continue;
+        };
+        let span = if window == Window::Rolling { DAY } else { 0 };
+        let stored = window.stored();
+        let new = Limit {
+            scope: line.scope.clone(),
+            window: stored,
+            start: stored.begins(mood),
+            most_amount: line.limit.filter(|_| !line.in_number),
+            most_count: line.limit.filter(|_| line.in_number),
+            span,
+        };
+        let same = limits
+            .iter_mut()
+            .find(|old| old.scope == new.scope && old.window == new.window);
+        if let Some(old) = same {
+            old.most_amount = tighter(old.most_amount, new.most_amount);
+            old.most_count = tighter(old.most_count, new.most_count);
+            old.span = old.span.max(new.span);
+        } else {
+            limits.push(new);
+        }
+    }
+    limits
+}
+
 /// A cap that the new permit would exceed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Reached {
@@ -91,7 +172,7 @@ pub(crate) fn check(
     policy: &PolicyContent,
     buckets: &[Bucket],
     mood: Mood,
-) -> Result<Vec<(String, Window)>, Reached> {
+) -> Result<Counted, Reached> {
     let currency = backed.leaves.currency();
     let caps = Caps {
         policy,
@@ -117,7 +198,7 @@ pub(crate) fn check(
                 counted.push(under);
             }
         }
-        return Ok(counted);
+        return Ok((counted, limits(&lines, mood)));
     };
     let named = reached.iter().find(|one| !one.kind.is_personal());
     let again = reached

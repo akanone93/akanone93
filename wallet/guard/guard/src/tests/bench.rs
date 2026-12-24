@@ -113,11 +113,28 @@ impl Peer {
         }
     }
 
-    pub(crate) fn part<T: Kind>(&self) -> Part {
+    pub(crate) fn sign_bytes(&self, bytes: &[u8]) -> Vec<u8> {
+        self.pair.sign(bytes).to_vec()
+    }
+
+    /// The same part with another key, under another key ID.
+    pub(crate) fn second_key(name: &str, n: u8) -> Self {
+        let kid = format!("{name}-{n}");
+        Self {
+            kid,
+            ..Self::new(name, n)
+        }
+    }
+
+    pub(crate) fn key<T: Kind>(&self) -> Key {
         let public = &self.pair.public;
         let (cell, alg) = (id("cel", 0), Algorithm::Es256);
         let (kid, iss) = (text(&self.kid), text(&self.identity));
-        let key = Key::new::<T>(kid, alg, iss, cell, Env::Test, public).unwrap();
+        Key::new::<T>(kid, alg, iss, cell, Env::Test, public).unwrap()
+    }
+
+    pub(crate) fn part<T: Kind>(&self) -> Part {
+        let key = self.key::<T>();
         Part {
             identity: self.identity.clone(),
             keys: Keys::new(vec![key]).unwrap(),

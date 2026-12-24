@@ -10,14 +10,16 @@ mod people;
 mod policy;
 mod refusal;
 mod request;
+mod service;
 mod staff;
+mod store;
 mod table;
 #[cfg(test)]
 mod tests;
 mod time;
 
 pub use decision::Use;
-pub use decision::caps::{Bucket, Reached, Window};
+pub use decision::caps::{Bucket, Limit, Reached, Window};
 pub use decision::decide::{Decision, Facts, Permit, decide};
 pub use decision::facts::{
     Approver, CompanyRule, CompanyStep, DebitWill, Mandate, Registered, Registers, TechnicalUser,
@@ -34,6 +36,11 @@ pub use request::{
     Confirmation, ConfirmationMethod, EndedAttempt, Evidence, Item, PermitAnswer, PermitRequest,
     StaffSignature,
 };
+pub use service::{Clock, Guard, Operation, Record, Signed, Signer};
 pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 pub use staff::{Assigned, Credential, Right, StaffList, When};
 pub use table::Mode;
+
+/// The schema of the guard, in its order.
+pub const MIGRATIONS: &[(&str, &str)] =
+    &[("0001_guard", include_str!("../migrations/0001_guard.sql"))];

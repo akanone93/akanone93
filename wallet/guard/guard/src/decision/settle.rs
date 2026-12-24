@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use proofs::{Currency, Exit, Hash, Instant, LedgerAccountId, Owner, ServiceLevel, Word as _};
 
 use super::Backed;
+use super::caps::Limit;
 use super::caps::{self, Bucket, Mood, Reached, Window};
 use super::order::Order;
 use super::stops::Stops;
@@ -123,6 +124,10 @@ pub struct Grant {
     pub quiet: bool,
     /// The counters to which the permit is added: its amount and one in number.
     pub counted_under: Vec<(String, Window)>,
+    /// What those counters must not exceed with it.
+    pub limits: Vec<Limit>,
+    /// Connected mode: what the bank has reserved.
+    pub held: Option<u64>,
 }
 
 /// A refusal, with the cap where one was reached.
@@ -187,8 +192,8 @@ pub(crate) fn settle(case: Case<'_>, books: &Books, now: Instant) -> Result<Gran
         // In connected mode all instructions of one movement count once (`GRD-026`).
         counted: backed.second || (case.home.mode == Mode::Connected && !books.attempts.is_empty()),
     };
-    let counted_under =
-        caps::check(order, backed, content, &books.buckets, mood).map_err(|cap| Refused {
+    let (counted_under, limits) = caps::check(order, backed, content, &books.buckets, mood)
+        .map_err(|cap| Refused {
             error: GuardError::CapReached { again: cap.again },
             cap: Some(cap),
         })?;
@@ -199,6 +204,8 @@ pub(crate) fn settle(case: Case<'_>, books: &Books, now: Instant) -> Result<Gran
         counts: !mood.counted,
         quiet: backed.quiet_until.is_some_and(|until| now < until),
         counted_under,
+        limits,
+        held: backed.held,
     })
 }
 

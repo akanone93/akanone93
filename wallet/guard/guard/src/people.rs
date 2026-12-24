@@ -184,6 +184,30 @@ pub(crate) fn check<A: Act>(
     Ok((proven, spend(unspent)?))
 }
 
+/// How this confirmation was given: what it carries must fit the method that it names.
+fn method_of<'a>(
+    confirmation: &'a Confirmation,
+    proof: Option<&'a proofs::Statement<proofs::Checked<PinProof>>>,
+) -> Result<Method<'a>, GuardError> {
+    match (
+        confirmation.method,
+        confirmation.key,
+        &confirmation.signature,
+        proof,
+    ) {
+        (ConfirmationMethod::Signature, Some(key), Some(signature), None) => {
+            Ok(Method::Signature { key, signature })
+        }
+        (ConfirmationMethod::Pin, Some(key), Some(signature), Some(proof)) => Ok(Method::Pin {
+            key,
+            signature,
+            proof,
+        }),
+        (ConfirmationMethod::Pin, None, None, Some(proof)) => Ok(Method::UssdPin { proof }),
+        _ => Err(GuardError::EvidenceInvalid),
+    }
+}
+
 /// Checks signature or PIN proof, release and content, and uses nothing yet.
 fn verify<A: Act>(
     desk: &mut Desk<'_>,
@@ -201,23 +225,7 @@ fn verify<A: Act>(
         ),
         None => None,
     };
-    let method = match (
-        confirmation.method,
-        confirmation.key,
-        &confirmation.signature,
-        &proof,
-    ) {
-        (ConfirmationMethod::Signature, Some(key), Some(signature), None) => {
-            Method::Signature { key, signature }
-        }
-        (ConfirmationMethod::Pin, Some(key), Some(signature), Some(proof)) => Method::Pin {
-            key,
-            signature,
-            proof,
-        },
-        (ConfirmationMethod::Pin, None, None, Some(proof)) => Method::UssdPin { proof },
-        _ => return Err(GuardError::EvidenceInvalid),
-    };
+    let method = method_of(confirmation, proof.as_ref())?;
     let evidence = proofs::Evidence {
         content: confirmation.content.as_bytes(),
         shown: confirmation.shown.as_bytes(),

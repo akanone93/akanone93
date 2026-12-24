@@ -1063,8 +1063,11 @@ name = "wallet-guard"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "deadpool-postgres",
  "proofs",
  "proptest",
+ "tokio",
+ "tokio-postgres",
 ]
 
 [[package]]

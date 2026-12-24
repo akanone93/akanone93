@@ -14,7 +14,11 @@ workspace = true
 
 [dependencies]
 aws-lc-rs = { version = "~1.20", default-features = false, features = ["aws-lc-sys"] }
+deadpool-postgres = { version = "~0.15", default-features = false, features = ["rt_tokio_1"] }
 proofs = { path = "../../proofs" }
+tokio = { version = "~1.54", default-features = false, features = ["rt", "sync", "time"] }
+tokio-postgres = { version = "~0.7", default-features = false, features = ["runtime"] }
 
 [dev-dependencies]
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
 proptest = { version = "1.12", default-features = false, features = ["std"] }
