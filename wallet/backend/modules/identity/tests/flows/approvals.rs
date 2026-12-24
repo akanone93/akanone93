@@ -151,7 +151,7 @@ async fn evidence(world: &World, approval: kit_ids::ApprovalId) -> Result<usize,
 // Example: IDN-073/a.
 // Example: IDN-078/a.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_approval_is_used_once_and_its_evidence_read_until_the_movement_ends() {
+async fn an_approval_is_used_once_and_its_evidence_stays_closed_without_the_purpose() {
     let (world, phone, session) = ready().await;
     let prepared = prepare(&world, &phone, session, "movement.Submit").await;
     let content = content_of(&prepared.unwrap());
@@ -170,13 +170,16 @@ async fn an_approval_is_used_once_and_its_evidence_read_until_the_movement_ends(
     let repeat = verify(&world, one(action)).await.unwrap();
     assert_eq!(repeat.evidence_hash, used.evidence_hash);
 
-    assert_eq!(evidence(&world, used.approval_id).await, Ok(1));
-    assert_eq!(count(&world, "evidence_read"), "1");
+    // Kept for this movement, but no call carries the purpose `permit`: nothing is read.
+    let open = "evidence WHERE open_for IS NOT NULL";
+    assert_eq!(count(&world, open), "1");
+    let read = evidence(&world, used.approval_id).await;
+    assert_eq!(read, Err("WLT-0005".to_owned()));
+    assert_eq!(count(&world, "evidence_read"), "0");
     let mut ctx = world.context();
     let told = world.sign_in.movement_closed(&mut ctx, movement());
     told.await.unwrap();
-    let after = evidence(&world, used.approval_id).await;
-    assert_eq!(after, Err("WLT-0005".to_owned()));
+    assert_eq!(count(&world, open), "0");
 
     // What is stored stays, also for the role of the module.
     for statement in [

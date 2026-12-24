@@ -29,6 +29,7 @@ kit-jobs = { path = "../../kit/jobs" }
 kit-money = { path = "../../kit/money" }
 ledger = { path = "../ledger" }
 pricing-limits = { path = "../pricing-limits" }
+proofs = { path = "../../../proofs" }
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 wallets = { path = "../wallets" }
 
