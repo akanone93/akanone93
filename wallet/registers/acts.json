@@ -2,6 +2,72 @@
   "operations": [
     {
       "acts": [
+        "change:card_activation:code"
+      ],
+      "operation": "card.Activate"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "card.AnswerOnlineApproval"
+    },
+    {
+      "acts": [
+        "change:card_cancel:code"
+      ],
+      "operation": "card.Cancel"
+    },
+    {
+      "acts": [
+        "change:card_replace:code"
+      ],
+      "operation": "card.Replace"
+    },
+    {
+      "acts": [
+        "change:card_request:text"
+      ],
+      "operation": "card.Request"
+    },
+    {
+      "acts": [
+        "change:card_controls:text"
+      ],
+      "operation": "card.SetControls"
+    },
+    {
+      "acts": [
+        "change:card_limits:amount"
+      ],
+      "operation": "card.SetLimits"
+    },
+    {
+      "acts": [
+        "change:card_details:code"
+      ],
+      "operation": "card.StartDetailsView"
+    },
+    {
+      "acts": [
+        "change:card_pin:code"
+      ],
+      "operation": "card.StartPinChange"
+    },
+    {
+      "acts": [
+        "change:card_phone_wallet:code"
+      ],
+      "operation": "card.StartWalletProvisioning"
+    },
+    {
+      "acts": [
+        "change:card_unfreeze:code"
+      ],
+      "operation": "card.Unfreeze"
+    },
+    {
+      "acts": [
         "document"
       ],
       "operation": "consent.Give"
