@@ -8,13 +8,13 @@ use std::time::Duration;
 
 use configuration::{
     CompareFilesRequest, ConfigApi, ConfigDifferenceSide, ConfigFile, Configuration, ExportRequest,
-    ExportResponse, ImportRequest, PromoteRequest, Reader, RollbackRequest, op,
+    ExportResponse, ImportRequest, LoadError, PromoteRequest, Reader, RollbackRequest, op,
 };
 use kit_contract::{Base64, Caller, Declared, PersonalText};
 use kit_ids::ConfigVersionId;
 
 use crate::release::{PAST, approve, put};
-use crate::staff::{Staff, trust_with};
+use crate::staff::{Mode, Staff, trust_with};
 use crate::{Rules, World, admitted, base64, clock, module_with, pack, serving, serving_in};
 
 const PRODUCT: &str = r#"{"code":"a","names":{"en":"A"}}"#;
@@ -30,6 +30,7 @@ async fn act(world: &mut World, module: &Configuration, title: &str) {
         .run(false, &format!("UPDATE config.release SET state = 'scheduled', effective_at = '{PAST}' WHERE title = '{title}'"))
         .unwrap();
     assert_eq!(module.activate_due(&mut world.ctx).await.unwrap(), 1);
+    module.collect(&mut world.ctx).await.unwrap();
 }
 
 async fn export(
@@ -75,7 +76,7 @@ async fn only_the_signed_package_of_this_institution_enters_live() {
         .await
         .package
         .unwrap();
-    let (mut live, _, _) = serving_in("live").await;
+    let (mut live, part, _) = serving_in("live").await;
     // The pack of the tests has no confirmed value, so the live checks run with one that has.
     let confirmed = crate::confirmed();
     let reader = Reader::empty(
@@ -95,6 +96,20 @@ async fn only_the_signed_package_of_this_institution_enters_live() {
         let answer = promote(&mut live, &into, changed).await;
         assert!(answer.contains("PACKAGE_INVALID"), "{answer}");
     }
+    // That it was active in `test` is signed, and the seal alone does not carry it.
+    let without = |package: &mut serde_json::Value| {
+        package.as_object_mut().unwrap().remove("activation");
+    };
+    let one = |package: &mut serde_json::Value| {
+        let signatures = package["activation"]["signatures"].as_array_mut().unwrap();
+        signatures.truncate(1);
+    };
+    let another = |package: &mut serde_json::Value| package["activation"]["number"] = 7.into();
+    let changes: [&dyn Fn(&mut serde_json::Value); 3] = [&without, &one, &another];
+    for change in changes {
+        let answer = promote(&mut live, &into, resealed(&text, change)).await;
+        assert!(answer.contains("PACKAGE_INVALID"), "{answer}");
+    }
     let answer = promote(&mut test, &module, package.clone()).await;
     assert!(answer.contains("PACKAGE_INVALID"), "into test: {answer}");
     assert_eq!(live.db.ask("SELECT count(*) FROM config.release"), "1");
@@ -111,6 +126,80 @@ async fn only_the_signed_package_of_this_institution_enters_live() {
     )
     .unwrap();
     assert!(live.run(true, &edit).unwrap_err().contains("not edited"));
+    into.collect(&mut live.ctx).await.unwrap();
+    assert_eq!(
+        live.db.ask("SELECT count(*) FROM config.activation_change"),
+        "0"
+    );
+    // Signatures given in `test` over this very release do not make it act in `live`.
+    live.environment = "test";
+    live.activate("");
+    let refused = part.refresh(&mut live.ctx).await;
+    assert!(
+        matches!(
+            refused,
+            Err(LoadError::Unsigned {
+                why: "signatures",
+                ..
+            })
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(part.snapshot().number, 1);
+}
+
+/// The package after a change, sealed again as an intruder would.
+fn resealed(text: &str, change: &dyn Fn(&mut serde_json::Value)) -> Base64 {
+    let mut package: serde_json::Value = serde_json::from_str(text).unwrap();
+    package.as_object_mut().unwrap().remove("seal");
+    change(&mut package);
+    let canonical = configuration::json::canonical(&package);
+    let hash = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, canonical.as_bytes());
+    let seal: String = hash.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    package["seal"] = seal.into();
+    encode(configuration::json::canonical(&package).as_bytes())
+}
+
+// Verifies: CFG-051.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_package_leaves_before_its_activation_is_signed() {
+    let (mut world, reader, _) = serving().await;
+    let staff = Staff::new();
+    let module = module_with(reader, Arc::clone(&staff));
+    let release = put(&mut world, &module, "second", "products", "a", PRODUCT).await;
+    approve(&world, "second");
+    world
+        .run(false, &format!("UPDATE config.release SET state = 'scheduled', effective_at = '{PAST}' WHERE title = 'second'"))
+        .unwrap();
+    module.activate_due(&mut world.ctx).await.unwrap();
+    staff.set(Mode::Wait);
+    module.collect(&mut world.ctx).await.unwrap();
+    assert!(
+        export(&mut world, &module, Some(release))
+            .await
+            .package
+            .is_none()
+    );
+    staff.set(Mode::Ended);
+    module.collect(&mut world.ctx).await.unwrap();
+    staff.set(Mode::Sign(vec![(crate::SIGNER_1.to_owned(), b'1')]));
+    module.collect(&mut world.ctx).await.unwrap();
+    assert!(
+        export(&mut world, &module, Some(release))
+            .await
+            .package
+            .is_none()
+    );
+    let both =
+        [crate::SIGNER_1, crate::SIGNER_2].map(|s| (s.to_owned(), s.bytes().last().unwrap()));
+    staff.set(Mode::Sign(both.to_vec()));
+    module.collect(&mut world.ctx).await.unwrap();
+    assert!(
+        export(&mut world, &module, Some(release))
+            .await
+            .package
+            .is_some()
+    );
 }
 
 fn decode(text: &str) -> Vec<u8> {

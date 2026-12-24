@@ -1,3 +1,3 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
-SELECT name FROM config.feature_state WHERE emergency_off ORDER BY name LIMIT 1000
+SELECT count(*) FROM pg_advisory_xact_lock(7311, hashtext($1)) LIMIT 1

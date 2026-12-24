@@ -24,8 +24,8 @@ use crate::{ConfigError, base64, op};
 /// The key of a request that makes a release, with what was asked.
 #[derive(Clone)]
 pub(crate) struct Keyed {
-    intent: String,
-    hash: String,
+    pub(crate) intent: String,
+    pub(crate) hash: String,
 }
 
 impl Keyed {

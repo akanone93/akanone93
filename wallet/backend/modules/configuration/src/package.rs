@@ -11,7 +11,8 @@ use serde_json::{Map, Value, json};
 
 use crate::sealed::Release;
 use crate::sign::{
-    Cell, Content, Member, Signature, Trust, digest_of, effect_named, hash_hex, signed_in, word,
+    Activation, Cell, Content, Member, Signature, Subject, Trust, digest_of, effect_named,
+    hash_hex, signed_for, signed_in, word,
 };
 use crate::{base64, json as strict};
 
@@ -31,6 +32,7 @@ pub(crate) fn write(
     release: &Release,
     id: &str,
     trials: &[(String, String, Vec<u8>)],
+    statement: &[Signature],
 ) -> Option<Vec<u8>> {
     let documents = release
         .members
@@ -44,16 +46,9 @@ pub(crate) fn write(
             )
         })
         .collect::<Option<Vec<_>>>()?;
-    let signatures = release
-        .signatures
-        .iter()
-        .map(|s| {
-            Some(
-                json!({"signer": s.signer, "keyId": s.key_id, "signature": bytes(&s.bytes)?,
-                "signedAt": s.signed_at.to_string()}),
-            )
-        })
-        .collect::<Option<Vec<_>>>()?;
+    let signatures = written(&release.signatures)?;
+    let activation = json!({"number": release.number?,
+        "activeAt": release.effective_at?.to_string(), "signatures": written(statement)?});
     let trials = trials
         .iter()
         .map(|(kind, hash, result)| {
@@ -63,12 +58,40 @@ pub(crate) fn write(
     let mut package = json!({"institution": release.institution, "environment": release.environment,
         "state": "active", "release": id, "preparer": release.preparer,
         "effect": word(release.effect), "notBefore": release.not_before?.to_string(),
-        "documents": documents, "signatures": signatures, "trials": trials});
+        "documents": documents, "signatures": signatures, "trials": trials,
+        "activation": activation});
     let seal = hash_hex(strict::canonical(&package).as_bytes());
     package
         .as_object_mut()?
         .insert("seal".to_owned(), seal.into());
     Some(strict::canonical(&package).into_bytes())
+}
+
+fn written(signatures: &[Signature]) -> Option<Vec<Value>> {
+    signatures
+        .iter()
+        .map(|s| {
+            Some(
+                json!({"signer": s.signer, "keyId": s.key_id, "signature": bytes(&s.bytes)?,
+                "signedAt": s.signed_at.to_string()}),
+            )
+        })
+        .collect()
+}
+
+fn signatures_of(of: &Value) -> Option<Vec<Signature>> {
+    of.get("signatures")?
+        .as_array()?
+        .iter()
+        .map(|one| {
+            Some(Signature {
+                signer: text(one, "signer")?.to_owned(),
+                key_id: text(one, "keyId")?.to_owned(),
+                bytes: decoded(one, "signature")?,
+                signed_at: Instant::parse(text(one, "signedAt")?).ok()?,
+            })
+        })
+        .collect()
 }
 
 fn text<'a>(of: &'a Value, name: &str) -> Option<&'a str> {
@@ -116,15 +139,7 @@ pub(crate) fn read(bytes: &[u8], trust: &dyn Trust) -> Option<Package> {
         let schema = i32::try_from(document.get("schema")?.as_i64()?).ok()?;
         members.push((member, schema));
     }
-    let mut signatures = Vec::new();
-    for one in list(object, "signatures")? {
-        signatures.push(Signature {
-            signer: text(one, "signer")?.to_owned(),
-            key_id: text(one, "keyId")?.to_owned(),
-            bytes: decoded(one, "signature")?,
-            signed_at: Instant::parse(text(one, "signedAt")?).ok()?,
-        });
-    }
+    let signatures = signatures_of(&package)?;
     let signed_members: Vec<Member> = members.iter().map(|(m, _)| m.clone()).collect();
     let content = Content {
         release: text(&package, "release")?.to_owned(),
@@ -135,6 +150,18 @@ pub(crate) fn read(bytes: &[u8], trust: &dyn Trust) -> Option<Package> {
     let mut authors: BTreeSet<&str> = signed_members.iter().map(|m| m.author.as_str()).collect();
     authors.insert(text(&package, "preparer")?);
     if members.is_empty() || !signed_in(trust, &cell, &content, &authors, &signatures) {
+        return None;
+    }
+    // That it was active in `test` is signed, not only said (CFG-051).
+    let activation = package.get("activation")?;
+    let statement = Subject::Activation(Activation {
+        release: content.release.clone(),
+        digest: content.digest.clone(),
+        snapshot: activation.get("number")?.as_i64()?,
+        active_at: Instant::parse(text(activation, "activeAt")?).ok()?,
+    });
+    let signed = signatures_of(activation)?;
+    if !signed_for(trust, &cell, &statement, &authors, &signed) {
         return None;
     }
     let mut trials = Vec::new();

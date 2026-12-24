@@ -4,7 +4,7 @@
 //! The snapshot in memory (CFG-110 to 112). A program reads from it without a query, takes a
 //! newer one without a restart, and keeps the last valid one when a newer one cannot be used.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::{Arc, PoisonError, RwLock};
 use std::time::Duration;
 
@@ -17,10 +17,12 @@ use crate::checks::{self, Documents};
 use crate::institution::state_of;
 use crate::maintenance::NoticeRow;
 use crate::queries::{
-    ChainIds, Foreign, Institution, Newest, Notices, Sealed, SealedMembers, Signatures, SwitchedOff,
+    ChainIds, Foreign, Institution, Newest, Notices, Sealed, SealedMembers, Signatures,
+    SwitchSignatures, SwitchStates,
 };
 use crate::sealed::{Release, releases};
 use crate::sign::Trust;
+use crate::switched::Switchboard;
 use crate::values::{Effective, Pack};
 
 /// `config.pollInterval`: how often a program calls [`Reader::refresh`] when no event arrives.
@@ -96,7 +98,7 @@ pub struct Reader {
     compile: Arc<dyn Compile>,
     clock: Arc<dyn Clock>,
     trust: Arc<dyn Trust>,
-    off: RwLock<BTreeSet<String>>,
+    switches: RwLock<Switchboard>,
     pub(crate) notices: RwLock<Vec<NoticeRow>>,
     pub(crate) institution: RwLock<Option<(ConfigInstitutionState, Vec<String>)>>,
     current: RwLock<Arc<Snapshot>>,
@@ -208,8 +210,11 @@ impl Reader {
             return Err(LoadError::Missing);
         }
         let reader = Self::empty(pack, compile, clock, trust);
-        reader.refresh(ctx).await?;
-        Ok(reader)
+        match reader.refresh(ctx).await {
+            // A refused clearing or release holds back that change only.
+            Err(LoadError::Unsigned { .. }) if reader.snapshot().number > 0 => Ok(reader),
+            done => done.map(|_| reader),
+        }
     }
 
     /// A reader without a snapshot, for the program that makes the first release. It is not
@@ -233,7 +238,7 @@ impl Reader {
             compile,
             clock,
             trust,
-            off: RwLock::new(BTreeSet::new()),
+            switches: RwLock::new(Switchboard::default()),
             notices: RwLock::new(Vec::new()),
             institution: RwLock::new(None),
             current: RwLock::new(Arc::new(snapshot)),
@@ -264,23 +269,43 @@ impl Reader {
     /// caller alerts and calls again.
     ///
     /// # Errors
-    /// As [`Reader::start`]; the snapshot in memory stays.
+    /// As [`Reader::start`]; the snapshot in memory stays. `Unsigned` also where the clearing
+    /// of a switch is refused: that feature stays off and all else is taken.
     pub async fn refresh(&self, ctx: &mut Context) -> Result<bool, LoadError> {
         // The emergency switch is read at every call, also when no release is new (CFG-044).
-        let off = ctx.read(async |rx| rx.all::<SwitchedOff>(()).await).await?;
-        let off = off.into_iter().map(|(name,)| name).collect();
-        *self.off.write().unwrap_or_else(PoisonError::into_inner) = off;
+        let refused = self.read_switches(ctx).await?;
         self.read_standing(ctx).await?;
         let number = newest(ctx).await?;
         let held = self.snapshot();
-        if number <= held.number {
+        let mut taken = false;
+        if number > held.number {
+            taken = self.take(ctx, &held, number).await?;
+        } else if number == held.number {
             // A database with an older number never makes this program ready again.
-            if number == held.number {
-                self.fresh();
-            }
-            return Ok(false);
+            self.fresh();
         }
-        self.take(ctx, &held, number).await
+        match refused {
+            Some(feature) => Err(LoadError::Unsigned {
+                release: format!("feature {feature}"),
+                why: "switch",
+            }),
+            None => Ok(taken),
+        }
+    }
+
+    /// The first feature whose clearing this program refuses.
+    async fn read_switches(&self, ctx: &mut Context) -> Result<Option<String>, DbError> {
+        let (states, signatures) = ctx
+            .read(async |rx| {
+                let states = rx.all::<SwitchStates>(()).await?;
+                Ok::<_, DbError>((states, rx.all::<SwitchSignatures>(()).await?))
+            })
+            .await?;
+        let mut switches = self
+            .switches
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        Ok(switches.take_in(self.trust.as_ref(), states, signatures))
     }
 
     /// Notices and the state of the institution act at once, not with a release.
@@ -327,8 +352,8 @@ impl Reader {
     /// Whether the emergency switch holds a feature off.
     #[must_use]
     pub fn switched_off(&self, feature: &str) -> bool {
-        let off = self.off.read().unwrap_or_else(PoisonError::into_inner);
-        off.contains(feature)
+        let switches = self.switches.read().unwrap_or_else(PoisonError::into_inner);
+        switches.off(feature)
     }
 
     /// What this program trusts.

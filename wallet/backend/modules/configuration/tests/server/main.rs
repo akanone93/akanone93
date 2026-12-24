@@ -19,10 +19,11 @@ mod life;
 mod release;
 mod signing;
 mod staff;
+mod switch;
 mod transfer;
 
 use configuration::checks::Documents;
-use configuration::sign::Content;
+use configuration::sign::{Content, Subject};
 use configuration::values::Pack;
 use configuration::{
     Compile, ConfigApi, ConfigEffect, ConfigError, ConfigState, Configuration, GetVersionRequest,
@@ -169,7 +170,7 @@ impl World {
             },
         };
         let signed = staff::sign(
-            &content,
+            &Subject::Release(content),
             self.environment,
             signer,
             signer.bytes().last().unwrap(),

@@ -10,6 +10,7 @@
 
 mod activate;
 mod api;
+mod attest;
 mod base64;
 pub mod brand;
 pub mod calendar;
@@ -37,6 +38,7 @@ pub mod sign;
 mod signing;
 mod snapshots;
 mod switch;
+mod switched;
 mod transfer;
 mod validate;
 pub mod values;
@@ -87,6 +89,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0105_configuration_institution",
         include_str!("../../../migrations/0105_configuration_institution.sql"),
     ),
+    Migration::new(
+        106,
+        "0106_configuration_evidence",
+        include_str!("../../../migrations/0106_configuration_evidence.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -95,6 +102,8 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::LIFE,
     queries::ACTIVATION,
     queries::SIGNING,
+    queries::SWITCH,
+    queries::ATTEST,
     queries::TRANSFER,
     queries::INSTITUTION,
 ];

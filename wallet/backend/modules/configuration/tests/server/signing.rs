@@ -1,28 +1,28 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Signatures, what a part refuses, and the emergency switch.
+//! Signatures and what a part refuses.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use configuration::{
     ActivateRequest, ConfigApi, ConfigState, Configuration, GetSnapshotRequest, LoadError, Reader,
-    SetFeatureRequest, SubmitRequest, ValidateRequest, op,
+    SubmitRequest, ValidateRequest, op,
 };
-use kit_contract::testing::Ask;
-use kit_contract::{Admitted, Approval, Caller, Code, Declared, PersonalText, Token};
+use kit_contract::{Approval, Caller, PersonalText, Token};
 use kit_db::Cause;
 use kit_ids::ConfigVersionId;
 
 use crate::release::{PAST, approve, put};
 use crate::staff::{Mode, Staff, trust_with};
+use crate::switch::switch;
 use crate::{AUTHOR, Failed, Rules, SIGNER_1, World, admitted, clock, module_with, pack, serving};
 
-const FEATURES: &str = r#"{"features":{"pay":{"on":true,"owner":"ops","setting":true},"loan":{"on":false,"owner":"ops","setting":true},"more":{"on":false,"owner":"ops","setting":true,"requires":["loan"]}}}"#;
+pub(crate) const FEATURES: &str = r#"{"features":{"pay":{"on":true,"owner":"ops","setting":true},"loan":{"on":false,"owner":"ops","setting":true},"more":{"on":false,"owner":"ops","setting":true,"requires":["loan"]}}}"#;
 
 /// A module with a `staff` of its own over the serving world, and a checked release.
-async fn checked(
+pub(crate) async fn checked(
     kind: &str,
     content: &str,
 ) -> (
@@ -78,7 +78,7 @@ async fn submit(world: &mut World, module: &Configuration, release: ConfigVersio
     )
 }
 
-async fn activate(
+pub(crate) async fn activate(
     world: &mut World,
     module: &Configuration,
     release: ConfigVersionId,
@@ -181,68 +181,7 @@ async fn without_staff_nothing_is_signed_and_a_feature_still_goes_off() {
     assert!(answer.starts_with("Ok"), "{answer}");
 }
 
-async fn switch(
-    world: &mut World,
-    module: &Configuration,
-    name: &str,
-    on: bool,
-    shown: &[Approval],
-) -> String {
-    let ask = Ask::new(op::SetFeature::OPERATION, Caller::Staff)
-        .unwrap()
-        .showing(shown);
-    let allowed = Admitted::<op::SetFeature>::check(&ask.call().unwrap()).unwrap();
-    let request = SetFeatureRequest {
-        name: Code::parse(name).unwrap(),
-        on,
-        reason: PersonalText::new("fraud".to_owned()),
-    };
-    format!(
-        "{:?}",
-        module.set_feature(&mut world.ctx, &allowed, request).await
-    )
-}
-
-// Verifies: CFG-044, CFG-071.
-// Example: CFG-044/a.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_emergency_switch_only_takes_away() {
-    let (mut world, reader, module, _, release) = checked("features", FEATURES).await;
-    approve(&world, "second");
-    activate(&mut world, &module, release, PAST).await;
-    module.activate_due(&mut world.ctx).await.unwrap();
-    let one = [Approval::Permission, Approval::Reason];
-    let two = [Approval::FourEyes, Approval::Reason];
-    assert!(
-        switch(&mut world, &module, "pay", false, &one)
-            .await
-            .starts_with("Ok")
-    );
-    reader.refresh(&mut world.ctx).await.unwrap();
-    assert!(reader.switched_off("pay"));
-    let answer = switch(&mut world, &module, "pay", true, &one).await;
-    assert!(answer.contains("WLT-0012"), "{answer}");
-    // A dependency that the documents have off stays off, and the refusal names it.
-    let answer = switch(&mut world, &module, "more", true, &two).await;
-    assert!(answer.contains("FEATURE_DEPENDENCY"), "{answer}");
-    let answer = switch(&mut world, &module, "loan", true, &two).await;
-    assert!(answer.starts_with("Ok"), "{answer}");
-    let answer = switch(&mut world, &module, "nothing", false, &one).await;
-    assert!(answer.contains("NOT_FOUND"), "{answer}");
-    // One person cannot clear the switch, also not by hand.
-    world
-        .run(true, "UPDATE config.feature_state SET emergency_off = false, second_staff = by_staff WHERE name = 'pay'")
-        .unwrap_err();
-    assert!(
-        switch(&mut world, &module, "pay", true, &two)
-            .await
-            .starts_with("Ok")
-    );
-    reader.refresh(&mut world.ctx).await.unwrap();
-    assert!(!reader.switched_off("pay"));
-}
-
-fn refused(result: Result<bool, LoadError>, why: &str) {
+pub(crate) fn refused(result: Result<bool, LoadError>, why: &str) {
     let Err(LoadError::Unsigned { why: found, .. }) = &result else {
         panic!("{result:?}");
     };
