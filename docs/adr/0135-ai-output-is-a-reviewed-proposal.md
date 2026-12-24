@@ -5,9 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0135. AI output is a proposal that a person accepts, change by change
 
-- **Status:** Proposed. That output is a stored proposal is accepted (maintainer, D-3, October 2026); the canvas diff, the security rules, the retention and the rule for `maximum` wait for the maintainer (decision record, Q-2 to Q-5)
-- **Date:** 2026-12-23
-- **Requirements:** `AI-002`, `AI-005`, `AI-006`, `AI-040`, `SRV-040`, `SRV-042`, `STU-069`, `SEC-182`
+- **Status:** Accepted (maintainer: the stored proposal in October 2026, D-3; the canvas diff, the security rules, the retention and AI under every security profile on 2026-12-24, Q-2 to Q-5)
+- **Date:** 2026-12-24
+- **Requirements:** `AI-002`, `AI-005`, `AI-006`, `AI-040`, `AI-042`, `AI-043`, `AI-044`, `SRV-040`, `SRV-042`, `STU-069`
 
 ## Context and problem
 
@@ -38,11 +38,11 @@ Accepting needs the edit permission and the locks of the drafts it touches. Each
 
 The snapshot carries the proposal's ID, and history, comparison and audit show it as AI-generated. Its author is the person who accepted it.
 
-### The visual diff (proposed)
+### The visual diff
 
 Plux Canvas draws the page before and after, side by side, with the changed nodes marked. Action graphs are compared as graphs, functions as code. No server render is involved, so [ADR-0113](0113-visual-diff-parked.md) stays as it is. The CLI and MCP show the JSON diff and a link to Studio.
 
-### Security-relevant changes (proposed)
+### Security-relevant changes
 
 | Change | Rule |
 |---|---|
@@ -51,17 +51,17 @@ Plux Canvas draws the page before and after, side by side, with the changed node
 
 **Prompt injection.** The model has no tools, no network and no memory between jobs. The worst it can do is propose a bad change. The rules above, the validators and the review are what stands against that; the instructions also mark foreign text as data, but nothing relies on it.
 
-### Data (proposed)
+### Data
 
 - Context is built from a list of what **may** leave, not of what may not. `sensitive` fields, secret values and variable values are never on it. Text that looks like a credential, the prompt included, stops the request (`PLX-9008`).
 - The prompt and the proposal are kept for `retention.aiProposalDays` (30 days). The conversation with the provider and uploaded images are deleted when the job ends. The audit log keeps metadata only (`AI-040`).
-- For apps under the profile `maximum`, only local providers are used.
+- **AI serves development only** (`AI-044`). A model is called for a person who is authoring, never by the runtime, the gateway, a function, a publish or an approval. An app in production therefore does not depend on AI, and AI works the same under every security profile. What limits it is the organisation's policy: any provider, local ones only, or off.
 
 ## Consequences
 
 - **Positive:** AI can never do more than the person using it, and an accepted proposal is an ordinary, undoable edit. A draft edited in the meantime is never overwritten.
-- **Negative:** a proposal for a much changed draft can end mostly in conflicts and has to be generated again. A bank under `maximum` must run its own model.
-- **Follow-up:** `AI-005` and `AI-040` get their wording, `AI-042` and `AI-043` are added (decision record, Q-10); the threat model and the privacy documentation get their entries in milestone A12.
+- **Negative:** a proposal for a much changed draft can end mostly in conflicts and has to be generated again. With an external provider, the designs of a `maximum` app leave the installation unless the organisation allows local providers only; secrets and `sensitive` fields never do.
+- **Follow-up:** a test that only the authoring paths reach the AI packages; the threat model and the privacy documentation get their entries in milestone A12.
 
 ## Options in detail
 

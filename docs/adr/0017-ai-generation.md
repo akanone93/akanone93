@@ -79,7 +79,7 @@ Page, plugin, app skeleton, edit of a selection, action graph, mock data, transl
 
 - **Positive:** a 32k model can use the whole catalogue: the index of 207 widgets is about 4.7k tokens, against about 76k for everything in full (measured 2026-10-28). An answer touches only what it names. A new widget is known to the AI as soon as `make gen` has run.
 - **Negative:** two to three calls per answer instead of one, so the first result comes later. The operation set is one more contract to keep in step with the document schema; a test generates every operation for every document kind.
-- **Follow-up:** `AI-004` still says that context is "selected by relevance"; its new wording waits for the maintainer (decision record, Q-10).
+- **Follow-up:** `AI-004` describes this conversation since specification 1.39.0.
 
 ## Options in detail
 

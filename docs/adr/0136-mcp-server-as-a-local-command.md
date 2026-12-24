@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0136. The MCP server is a local command that reads and proposes
 
-- **Status:** Proposed (decision record, Q-6)
-- **Date:** 2026-12-23
+- **Status:** Proposed, and parked by the maintainer on 2026-12-24 (decision record, Q-6). Nothing is built from it; it is the starting point if `AI-060` is taken up again
+- **Date:** 2026-12-24
 - **Requirements:** `AI-060`, `CLI-003`, `CI-007`
 
 ## Context and problem
