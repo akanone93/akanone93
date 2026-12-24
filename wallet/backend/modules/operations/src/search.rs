@@ -10,7 +10,9 @@ use kit_errors::GeneralError;
 use kit_ids::{PartyId, StaffId};
 
 use crate::access::{Closed, closed};
+use crate::entry::Entry;
 use crate::fault::Fault;
+use crate::module::OpsModule;
 use crate::once::Once;
 use crate::peers::{Criterion, Peers};
 use crate::queries::{CountSearch, KeepResult};
@@ -110,6 +112,7 @@ async fn count<P: Peers>(
 /// Writes what came of the search, and with a refusal its event, in one transaction.
 async fn record(
     context: &mut Context,
+    entry: Entry,
     id: RowId,
     person: StaffId,
     results: usize,
@@ -124,7 +127,7 @@ async fn record(
     };
     context
         .transaction_boxed(Cause::operation(OPERATION), |tx| {
-            let code = code.clone();
+            let (code, entry) = (code.clone(), entry.clone());
             Box::pin(async move {
                 let word = refused.map(|(_, code)| code);
                 tx.run::<KeepResult>((id, results, word)).await?;
@@ -136,59 +139,81 @@ async fn record(
                     };
                     kit_events::write(tx, party_id, &OpsEvent::AccessRefused(event)).await?;
                 }
+                entry.write(tx).await?;
                 Ok::<_, Fault>(())
             })
         })
         .await
 }
 
-pub(crate) async fn search<P: Peers>(
-    peers: &P,
-    context: &mut Context,
-    id: RowId,
-    admitted: &Admitted<op::SearchCustomers>,
-    request: SearchCustomersRequest,
-) -> Result<SearchCustomersResponse, Fault> {
-    let pass = admitted.principal();
-    let person = pass
-        .staff_id()
-        .ok_or(Fault::General(GeneralError::NotAllowed))?;
-    let value = request.value.reveal_for(&Looking).as_str();
-    let name_part = request
-        .name_part
-        .as_ref()
-        .map(|name| name.reveal_for(&Looking).as_str());
-    if !exact(request.kind, value, name_part) {
-        return Err(Fault::Own(OpsError::SearchNotExact));
-    }
-    let asked = format!(
-        "{}\n{value}\n{}",
-        kind_word(request.kind),
-        name_part.unwrap_or_default()
-    );
-    let once = Once::new(peers, admitted, asked.as_bytes())?;
-    count(peers, context, id, person, request.kind, once).await?;
-    let limit = peers.search_max_results().clamp(RESULTS.0, RESULTS.1);
-    let criterion = Criterion {
-        kind: request.kind,
-        value,
-        name_part,
-        limit,
-    };
-    let mut matches: Vec<OpsMatch> = peers.find(pass, criterion).await?;
-    let parties: Vec<PartyId> = matches.iter().map(|m| m.party_id).collect();
-    let shut = closed(peers, context, pass, person, &parties).await?;
-    if let Some((party, why)) = shut.first().copied() {
-        let (code, error) = match why {
-            Closed::Protected => ("WLT-2508", OpsError::ProtectedRecord),
-            Closed::Own => ("WLT-2507", OpsError::OwnOrRelatedRecord),
+impl<P: Peers> OpsModule<P> {
+    pub(crate) async fn search(
+        &self,
+        context: &mut Context,
+        id: RowId,
+        admitted: &Admitted<op::SearchCustomers>,
+        request: SearchCustomersRequest,
+    ) -> Result<SearchCustomersResponse, Fault> {
+        let peers = &*self.peers;
+        let pass = admitted.principal();
+        let person = pass
+            .staff_id()
+            .ok_or(Fault::General(GeneralError::NotAllowed))?;
+        let value = request.value.reveal_for(&Looking).as_str();
+        let name_part = request
+            .name_part
+            .as_ref()
+            .map(|name| name.reveal_for(&Looking).as_str());
+        if !exact(request.kind, value, name_part) {
+            return Err(Fault::Own(OpsError::SearchNotExact));
+        }
+        let asked = format!(
+            "{}\n{value}\n{}",
+            kind_word(request.kind),
+            name_part.unwrap_or_default()
+        );
+        let once = Once::new(peers, admitted, asked.as_bytes())?;
+        let role = peers.role_of(pass, person).await?;
+        let entry = self
+            .entry(pass, OPERATION, role.as_ref())
+            .reason(kind_word(request.kind));
+        let limited = count(peers, context, id, person, request.kind, once).await;
+        if let Err(Fault::Own(OpsError::SearchLimit)) = &limited {
+            let entry = entry.clone().refused("WLT-2504");
+            context
+                .transaction_boxed(Cause::operation(OPERATION), |tx| {
+                    let entry = entry.clone();
+                    Box::pin(async move { entry.write(tx).await })
+                })
+                .await?;
+        }
+        limited?;
+        let limit = peers.search_max_results().clamp(RESULTS.0, RESULTS.1);
+        let criterion = Criterion {
+            kind: request.kind,
+            value,
+            name_part,
+            limit,
         };
-        record(context, id, person, 0, Some((party, code))).await?;
-        peers.alert(person, code).await;
-        return Err(Fault::Own(error));
+        let mut matches: Vec<OpsMatch> = peers.find(pass, criterion).await?;
+        let parties: Vec<PartyId> = matches.iter().map(|m| m.party_id).collect();
+        let shut = closed(peers, context, pass, person, &parties).await?;
+        if let Some((party, why)) = shut.first().copied() {
+            let (code, error) = match why {
+                Closed::Protected => ("WLT-2508", OpsError::ProtectedRecord),
+                Closed::Own => ("WLT-2507", OpsError::OwnOrRelatedRecord),
+            };
+            let entry = entry.refused(code).party(Some(party));
+            record(context, entry, id, person, 0, Some((party, code))).await?;
+            peers.alert(person, code).await;
+            return Err(Fault::Own(error));
+        }
+        // The other part may return more than it was asked for.
+        matches.truncate(usize::try_from(limit).unwrap_or(1));
+        let entry = matches
+            .iter()
+            .fold(entry, |entry, m| entry.subject(&m.party_id));
+        record(context, entry, id, person, matches.len(), None).await?;
+        Ok(SearchCustomersResponse { matches })
     }
-    // The other part may return more than it was asked for.
-    matches.truncate(usize::try_from(limit).unwrap_or(1));
-    record(context, id, person, matches.len(), None).await?;
-    Ok(SearchCustomersResponse { matches })
 }

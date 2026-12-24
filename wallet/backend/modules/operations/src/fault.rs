@@ -35,18 +35,21 @@ impl From<Down> for Fault {
     }
 }
 
-/// A search changes nothing outside the own database, so a fault is a refusal: no answer
-/// leaves, and the count that was taken stays.
-pub(crate) fn halt(fault: Fault) -> Halt<OpsError> {
-    let refusal: Refusal<OpsError> = match fault {
+/// Nothing outside the own database has changed when a fault leaves an operation, so it
+/// is a refusal.
+pub(crate) fn refusal(fault: Fault) -> Refusal<OpsError> {
+    match fault {
         Fault::Own(error) => error.into(),
         Fault::General(error) => error.into(),
         Fault::Database(_) => {
             let after = Duration::from_secs(1);
             GeneralError::DependencyUnavailable { after }.into()
         }
-    };
-    refusal.into()
+    }
+}
+
+pub(crate) fn halt(fault: Fault) -> Halt<OpsError> {
+    refusal(fault).into()
 }
 
 /// A refusal of the queue interface, which has no errors of its own.

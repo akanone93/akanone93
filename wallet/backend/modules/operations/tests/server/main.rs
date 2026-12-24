@@ -7,9 +7,11 @@
     clippy::unwrap_used,
     clippy::panic,
     clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
     reason = "a test may stop at a broken answer"
 )]
 
+mod audit;
 mod queue;
 mod rights;
 mod search;

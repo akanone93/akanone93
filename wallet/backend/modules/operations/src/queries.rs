@@ -7,6 +7,16 @@ use kit_db::RowId;
 
 kit_db::queries! {
     module = "operations", list = ALL;
+    write WriteAudit = "queries/write_audit.sql":
+        (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a [String], &'a str,
+            Option<&'a str>, &'a str, &'a str) -> ();
+    read ListAuditRows = "queries/list_audit.sql":
+        (&'a [String], &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>,
+            Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<i64>, Option<i64>,
+            Option<i64>) -> (String, i64, String, String, Vec<String>, Option<String>, String);
+    read AuditCursor = "queries/audit_cursor.sql": (&'a str, &'a [String]) -> (i64);
+    read VerifyChain = "queries/verify_chain.sql": (i64, i64, i64) -> (i64, Option<i64>);
+    read AuditHashes = "queries/audit_hashes.sql": (&'a [i64]) -> (i64, Vec<u8>);
     write TakeKey = "queries/take_key.sql":
         (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<String>);
     write KeepAnswer = "queries/keep_answer.sql":
@@ -16,9 +26,9 @@ kit_db::queries! {
     write PutItem = "queries/put_item.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, i16, &'a str, Option<i64>, i64) -> ();
     read ItemOrigin = "queries/item_origin.sql": (&'a str) -> (String, String, Option<String>);
-    write WithdrawItem = "queries/withdraw_item.sql": (&'a str, &'a [String]) -> (String, String);
+    write WithdrawItem = "queries/withdraw_item.sql": (&'a str, &'a [String]) -> (String, String, Option<String>, String);
     write FreeIdle = "queries/free_idle.sql": (i64) -> ();
-    take ClaimFirst = "queries/claim_first.sql": (&'a [String], &'a str) -> (String);
+    take ClaimFirst = "queries/claim_first.sql": (&'a [String], &'a str) -> (String, String, String, Option<String>, String);
     read ItemHolder = "queries/item_holder.sql": (&'a str) -> (String, Option<String>);
     read OpenItems = "queries/open_items.sql": (&'a [String]) -> (String, Option<String>);
     read ReadItem = "queries/read_item.sql":

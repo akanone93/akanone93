@@ -5,4 +5,4 @@ WHERE id = (
     WHERE i.id = ANY($1) AND i.state IN ('new', 'returned', 'escalated')
     ORDER BY i.priority, i.deadline_at, i.id
     LIMIT 1 FOR UPDATE SKIP LOCKED)
-RETURNING id
+RETURNING id, kind, subject_id, party_id, reason_code

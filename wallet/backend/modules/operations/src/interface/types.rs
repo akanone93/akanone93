@@ -788,6 +788,20 @@ kit_contract::message! {
         actor_id: Option<kit_contract::Code>,
         /// Cursor.
         cursor: Option<kit_contract::Token>,
+        /// From.
+        from: Option<kit_ids::Instant>,
+        /// Until.
+        until: Option<kit_ids::Instant>,
+        /// Role.
+        role: Option<kit_contract::Code>,
+        /// Action.
+        action: Option<kit_contract::Code>,
+        /// Party id.
+        party_id: Option<kit_ids::PartyId>,
+        /// Result.
+        result: Option<kit_contract::Code>,
+        /// Reason code.
+        reason_code: Option<kit_contract::Code>,
     }
     /// Answer of `ListAudit`.
     pub struct ListAuditResponse {
@@ -809,6 +823,8 @@ kit_contract::message! {
         intact: bool,
         /// Checked.
         checked: u64,
+        /// First minute with a difference.
+        first_minute: Option<kit_ids::Instant>,
     }
     /// Request of `ListExports`.
     pub struct ListExportsRequest {

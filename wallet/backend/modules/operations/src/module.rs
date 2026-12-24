@@ -21,10 +21,8 @@ use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
-use crate::fault::{halt, queue_refusal};
+use crate::fault::{halt, queue_refusal, refusal};
 use crate::peers::Peers;
-use crate::queue::{claim, put, take_next, withdraw};
-use crate::search::search;
 use crate::{
     AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
     ApproveActionResponse, ApproveAdjustmentRequest, ApproveAdjustmentResponse, ApproveBulkRequest,
@@ -56,9 +54,9 @@ use crate::{
 
 /// The module over its database.
 pub struct OpsModule<P> {
-    peers: Arc<P>,
-    clock: Arc<dyn Clock>,
-    random: Arc<dyn Random>,
+    pub(crate) peers: Arc<P>,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
 }
 
 impl<P> core::fmt::Debug for OpsModule<P> {
@@ -123,7 +121,7 @@ macro_rules! operations {
                 request: ClaimItemRequest,
             ) -> Result<ClaimItemResponse, Halt<OpsError>> {
                 let pass = admitted.principal();
-                claim(&*self.peers, context, pass, &request.item_id).await.map_err(halt)
+                self.claim(context, pass, &request.item_id).await.map_err(halt)
             }
 
             async fn take_next(
@@ -134,7 +132,7 @@ macro_rules! operations {
             ) -> Result<TakeNextResponse, Halt<OpsError>> {
                 let pass = admitted.principal();
                 let kind = request.kind.as_ref();
-                take_next(&*self.peers, context, pass, kind).await.map_err(halt)
+                self.next_item(context, pass, kind).await.map_err(halt)
             }
 
             async fn search_customers(
@@ -144,7 +142,25 @@ macro_rules! operations {
                 request: SearchCustomersRequest,
             ) -> Result<SearchCustomersResponse, Halt<OpsError>> {
                 let id = RowId::new(kit_ids::AuditEntryId::new(&*self.clock, &*self.random).to_bytes());
-                search(&*self.peers, context, id, admitted, request).await.map_err(halt)
+                self.search(context, id, admitted, request).await.map_err(halt)
+            }
+
+            async fn list_audit(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ListAudit>,
+                request: ListAuditRequest,
+            ) -> Result<ListAuditResponse, Refusal<OpsError>> {
+                self.audit_list(context, admitted, request).await.map_err(refusal)
+            }
+
+            async fn verify_audit(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::VerifyAudit>,
+                request: VerifyAuditRequest,
+            ) -> Result<VerifyAuditResponse, Refusal<OpsError>> {
+                self.audit_verify(context, admitted, request).await.map_err(refusal)
             }
 
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
@@ -180,8 +196,6 @@ operations! {
     writes enter_amount(op::EnterAmount, EnterAmountRequest) -> EnterAmountResponse;
     acts approve_adjustment(op::ApproveAdjustment, ApproveAdjustmentRequest) -> ApproveAdjustmentResponse;
     writes reject_adjustment(op::RejectAdjustment, RejectAdjustmentRequest) -> RejectAdjustmentResponse;
-    reads list_audit(op::ListAudit, ListAuditRequest) -> ListAuditResponse;
-    reads verify_audit(op::VerifyAudit, VerifyAuditRequest) -> VerifyAuditResponse;
     reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse;
     reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse;
     acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse;
@@ -213,7 +227,7 @@ impl<P: Peers> StaffQueue for OpsModule<P> {
         admitted: &Admitted<queue::Put>,
         request: PutRequest,
     ) -> Result<PutResponse, Refusal<NoError>> {
-        let done = put(&*self.peers, tx, admitted, request).await;
+        let done = self.put_item(tx, admitted, request).await;
         done.map(|()| PutResponse {})
             .map_err(|fault| queue_refusal(&fault))
     }
@@ -224,7 +238,7 @@ impl<P: Peers> StaffQueue for OpsModule<P> {
         admitted: &Admitted<queue::Withdraw>,
         request: WithdrawRequest,
     ) -> Result<WithdrawResponse, Refusal<NoError>> {
-        let done = withdraw(tx, admitted, request).await;
+        let done = self.withdraw_item(tx, admitted, request).await;
         done.map(|()| WithdrawResponse {})
             .map_err(|fault| queue_refusal(&fault))
     }

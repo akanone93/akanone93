@@ -17,7 +17,7 @@ use kit_contract::{Admitted, Call, Code, Declared, Masked, Module, Principal, Si
 use kit_db::Context;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
-use operations::{Criterion, Down, OpsMatch, OpsModule, Peers};
+use operations::{Criterion, Down, OpsMatch, OpsModule, Peers, Root};
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
 pub(crate) const OTHER: &str = "stf_01m8qedc00e008000000000002";
@@ -31,6 +31,7 @@ pub(crate) struct Others {
     pub(crate) down: Mutex<bool>,
     pub(crate) unit: Mutex<Option<&'static str>>,
     pub(crate) alerts: Mutex<Vec<&'static str>>,
+    pub(crate) roots: Mutex<Option<Vec<Root>>>,
 }
 
 impl Peers for Others {
@@ -64,6 +65,10 @@ impl Peers for Others {
 
     async fn queues_of(&self, _: &Principal) -> Result<Vec<QueueKind>, Down> {
         Ok(vec![QueueKind::HeldMovements, QueueKind::AmlAlerts])
+    }
+
+    async fn witnessed(&self, _: &Principal, _: u64, _: u64) -> Result<Vec<Root>, Down> {
+        self.roots.lock().unwrap().clone().ok_or(Down)
     }
 
     fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {

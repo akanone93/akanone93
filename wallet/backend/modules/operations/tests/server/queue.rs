@@ -15,7 +15,7 @@ use operations::{
 
 use crate::world::{ME, OTHER, PARTY, World, module_call, staff};
 
-async fn put(
+pub(crate) async fn put(
     world: &World,
     module: Module,
     id: &str,
@@ -43,10 +43,14 @@ async fn put(
             })
         })
         .await
-        .unwrap()
+        .unwrap_or(false)
 }
 
-async fn claim(world: &World, person: &str, id: &str) -> Result<ClaimItemResponse, Halt<OpsError>> {
+pub(crate) async fn claim(
+    world: &World,
+    person: &str,
+    id: &str,
+) -> Result<ClaimItemResponse, Halt<OpsError>> {
     let admitted = staff::<op::ClaimItem>(person, &["wallet.ops.queue.work"]);
     let request = ClaimItemRequest {
         item_id: Code::parse(id).unwrap(),
@@ -127,7 +131,7 @@ fn claimed() -> OpsError {
     OpsError::ItemClaimed { role }
 }
 
-fn write_as_the_module(world: &World, statement: &str) -> Result<String, String> {
+pub(crate) fn write_as_the_module(world: &World, statement: &str) -> Result<String, String> {
     let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'ops.ClaimItem', \
                  '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
     let role = "SET LOCAL ROLE operations_write";

@@ -1569,6 +1569,20 @@ message OpsServiceListAuditRequest {
   optional string actor_id = 2;
   // Cursor. Type: token.
   optional string cursor = 3;
+  // From. Type: instant.
+  optional string from = 4;
+  // Until. Type: instant.
+  optional string until = 5;
+  // Role. Type: code.
+  optional string role = 6;
+  // Action. Type: code.
+  optional string action = 7;
+  // Party id. Type: pty_.
+  optional string party_id = 8;
+  // Result. Type: code.
+  optional string result = 9;
+  // Reason code. Type: code.
+  optional string reason_code = 10;
 }
 
 // Answer of ListAudit.
@@ -1593,6 +1607,8 @@ message OpsServiceVerifyAuditResponse {
   bool intact = 1;
   // Checked.
   uint64 checked = 2;
+  // First minute with a difference. Type: instant.
+  optional string first_minute = 3;
 }
 
 // Request of ListExports.

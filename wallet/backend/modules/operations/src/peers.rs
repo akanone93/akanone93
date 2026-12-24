@@ -8,7 +8,7 @@ use core::future::Future;
 
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{Code, Principal};
-use kit_ids::{PartyId, StaffId};
+use kit_ids::{Instant, PartyId, StaffId};
 
 use crate::{OpsMatch, OpsSearchKind};
 
@@ -35,6 +35,17 @@ impl core::fmt::Debug for Criterion<'_> {
             .field("kind", &self.kind)
             .finish_non_exhaustive()
     }
+}
+
+/// A head of the audit chain as the watch holds it, outside this cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Root {
+    /// The number of the last entry of the minute.
+    pub seq: u64,
+    /// The minute.
+    pub minute: Instant,
+    /// The hash of that entry.
+    pub hash: [u8; 32],
 }
 
 /// The other parts of the system, and the settings.
@@ -78,6 +89,14 @@ pub trait Peers: Send + Sync {
     /// A keyed hash of the content of a request, with a key that stands in no database.
     /// Equal content gives the equal mark; the mark does not reveal the content.
     fn content_mark(&self, content: &[u8]) -> [u8; 32];
+
+    /// The roots of the minutes from the one of `from` up to the first that covers `to`.
+    fn witnessed(
+        &self,
+        pass: &Principal,
+        from: u64,
+        to: u64,
+    ) -> impl Future<Output = Result<Vec<Root>, Down>> + Send;
 
     /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;
