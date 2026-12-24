@@ -810,6 +810,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | `risk.ReturnCase` and `risk.LinkCases` ask what claiming asks: the right of the kind, no relation and no preparer; linking carries no right of screening, so such a case is not linked | The stricter reading of `RSK-092` | Permissions of the operations |
 | The decision `match` needs a note, and the report of suspicion of a match carries it | `RSK-066` asks for the report, `RSK-083` for its reasoning | — |
 | A match that is lifted before the party is restricted restricts nothing | It proved wrong | — |
+| A preview keeps nothing under its key, but is refused under a key that stands for other content | `types.md` §3: one key is one intention | — |
 | A key that was answered with "no decision" may be asked again: nothing of the missing decision is kept, and a decision that was stored after all is the first answer of the key | `RSK-005`; a fault is never read as a yes | — |
 | A rule "refuses every act of a kind" also if it names types, and if its condition holds when only the kind is known | A type is a kind of act of its own; unknown facts must not refuse everything | — |
 | The amount and the parties of a held movement come from the stored decision; without a readable amount or `risk.releaseLimit` two persons release it; the lower of the limit at the hold and now counts | `RSK-093` in the database | — |
