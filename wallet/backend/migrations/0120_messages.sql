@@ -26,6 +26,10 @@ CREATE TABLE message.message (
     state text NOT NULL DEFAULT 'created' CHECK (state IN
         ('created', 'queued', 'sent', 'delivered', 'failed', 'expired', 'read')),
     created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    expires_at timestamptz NOT NULL,
+    read_at timestamptz,
+    -- The content is removed: erasure or the end of retention.
+    removed_at timestamptz,
     cause_id uuid NOT NULL,
     UNIQUE (origin, party_id, template_key)
 );
@@ -87,15 +91,19 @@ BEGIN
             RAISE EXCEPTION 'a message begins created' USING ERRCODE = 'WC003';
         END IF;
     ELSIF (NEW.id, NEW.origin, NEW.content, NEW.party_id, NEW.template_key, NEW.subject,
-           NEW.topic, NEW.language, NEW.release, NEW.sealed, NEW.happened, NEW.created_at)
+           NEW.topic, NEW.language, NEW.release, NEW.happened, NEW.created_at, NEW.expires_at)
         IS DISTINCT FROM
           (OLD.id, OLD.origin, OLD.content, OLD.party_id, OLD.template_key, OLD.subject,
-           OLD.topic, OLD.language, OLD.release, OLD.sealed, OLD.happened, OLD.created_at)
+           OLD.topic, OLD.language, OLD.release, OLD.happened, OLD.created_at, OLD.expires_at)
         OR (NEW.state <> OLD.state AND (OLD.state, NEW.state) NOT IN (
             ('created', 'queued'), ('queued', 'sent'), ('queued', 'failed'),
             ('queued', 'expired'), ('sent', 'delivered'), ('sent', 'failed'),
             ('sent', 'expired'), ('sent', 'read'), ('delivered', 'read'),
-            ('failed', 'read'), ('expired', 'read'))) THEN
+            ('failed', 'read'), ('expired', 'read')))
+        -- The values only ever go away, and a first reading stays.
+        OR (NEW.sealed <> OLD.sealed AND (NEW.sealed <> '' OR NEW.removed_at IS NULL))
+        OR (OLD.removed_at IS NOT NULL AND NEW.removed_at IS DISTINCT FROM OLD.removed_at)
+        OR (OLD.read_at IS NOT NULL AND NEW.read_at IS DISTINCT FROM OLD.read_at) THEN
         RAISE EXCEPTION 'change of a message not drawn' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;

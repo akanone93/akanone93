@@ -18,7 +18,7 @@ use tokio::sync::Mutex;
 
 use crate::{
     ApproveCampaignRequest, ApproveCampaignResponse, Book, ConfirmEmailRequest,
-    ConfirmEmailResponse, ConfirmReadRequest, ConfirmReadResponse, GetCampaignRequest,
+    ConfirmEmailResponse, ConfirmReadRequest, ConfirmReadResponse, Documents, GetCampaignRequest,
     GetCampaignResponse, GetDocumentRequest, GetDocumentResponse, GetMessageRequest,
     GetMessageResponse, GetPreferencesRequest, GetPreferencesResponse, GetReportRequest,
     GetReportResponse, GetStatusRequest, GetStatusResponse, Keys, ListCampaignsRequest,
@@ -43,6 +43,7 @@ pub struct MessageModule {
     pub(crate) random: Arc<dyn Random>,
     /// Connections for counts that a refusal must not take back.
     pub(crate) counter: Option<Mutex<Context>>,
+    pub(crate) documents: Option<Arc<dyn Documents>>,
 }
 
 impl core::fmt::Debug for MessageModule {
@@ -70,7 +71,15 @@ impl MessageModule {
             clock,
             random,
             counter: None,
+            documents: None,
         }
+    }
+
+    /// With the files of documents; without them a document is `WLT-2257`.
+    #[must_use]
+    pub fn with_documents(mut self, documents: Arc<dyn Documents>) -> Self {
+        self.documents = Some(documents);
+        self
     }
 
     /// With connections of its own for the tries of an email code; without them
@@ -206,6 +215,60 @@ macro_rules! operations {
                 Ok(self.preferences(ctx, admitted.principal().party()).await?)
             }
 
+            async fn list_inbox(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListInbox>,
+                request: ListInboxRequest,
+            ) -> Result<ListInboxResponse, Refusal<MessageError>> {
+                Ok(self.inbox(ctx, admitted.principal().party(), &request).await?)
+            }
+
+            async fn get_message(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetMessage>,
+                request: GetMessageRequest,
+            ) -> Result<GetMessageResponse, Refusal<MessageError>> {
+                Ok(self.one(ctx, admitted.principal().party(), &request).await?)
+            }
+
+            async fn get_document(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetDocument>,
+                request: GetDocumentRequest,
+            ) -> Result<GetDocumentResponse, Refusal<MessageError>> {
+                Ok(self.document(ctx, admitted, &request).await?)
+            }
+
+            async fn get_status(
+                &self,
+                ctx: &mut Context,
+                _: &Admitted<op::GetStatus>,
+                request: GetStatusRequest,
+            ) -> Result<GetStatusResponse, Refusal<MessageError>> {
+                Ok(self.status(ctx, &request).await?)
+            }
+
+            async fn mark_read(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::MarkRead>,
+                request: MarkReadRequest,
+            ) -> Result<MarkReadResponse, Refusal<MessageError>> {
+                Ok(self.read_marked(tx, admitted, &request).await?)
+            }
+
+            async fn confirm_read(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ConfirmRead>,
+                request: ConfirmReadRequest,
+            ) -> Result<ConfirmReadResponse, Refusal<MessageError>> {
+                Ok(self.confirmed(tx, admitted, &request).await?)
+            }
+
             async fn send_again(
                 &self,
                 tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -219,12 +282,6 @@ macro_rules! operations {
 }
 
 operations! {
-    reads list_inbox(op::ListInbox, ListInboxRequest) -> ListInboxResponse;
-    reads get_message(op::GetMessage, GetMessageRequest) -> GetMessageResponse;
-    writes mark_read(op::MarkRead, MarkReadRequest) -> MarkReadResponse;
-    writes confirm_read(op::ConfirmRead, ConfirmReadRequest) -> ConfirmReadResponse;
-    reads get_document(op::GetDocument, GetDocumentRequest) -> GetDocumentResponse;
-    reads get_status(op::GetStatus, GetStatusRequest) -> GetStatusResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
     writes prepare_campaign(op::PrepareCampaign, PrepareCampaignRequest) -> PrepareCampaignResponse;
     writes start_trial(op::StartTrial, StartTrialRequest) -> StartTrialResponse;

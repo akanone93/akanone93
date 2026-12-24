@@ -6,22 +6,31 @@
 
 use core::time::Duration;
 
-use kit_contract::{Code, Language, Wire};
-use kit_db::{Cause, Context, Reason, RowId, Tx};
+use kit_contract::{Code, Hash, Language, Token, Wire};
+use kit_db::{At, Cause, Context, Reason, RowId, Tx};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::Plan;
 
 use crate::content;
 use crate::fault::Fault;
-use crate::ports::{Happening, Reach, Rule, Standing, Step};
+use crate::ports::{FileFacts, Happening, Reach, Rule, Standing, Step};
 use crate::queries::{
-    FailMessage, FindMessage, InsertDelivery, InsertMessage, InsertWithheld, PutFact, QueueMessage,
-    Settle,
+    FailMessage, FindMessage, InsertDelivery, InsertDocument, InsertMessage, InsertWithheld,
+    PutFact, QueueMessage, Settle,
 };
 use crate::texts::Order;
 use crate::{MessageChannel, MessageError, MessageModule, MessageTopic, MessageValue, Storage};
 
 const WITHHELD: Plan = Plan::new("messages.Withheld");
+
+/// The bytes of a hash that is written in hex.
+fn unhex(hash: &Hash) -> Option<Vec<u8>> {
+    let text = hash.to_string();
+    let pairs = text.as_bytes().chunks(2);
+    pairs
+        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok())
+        .collect()
+}
 
 /// Tells staff of a fault once for each thing it is about.
 pub(crate) async fn alert(
@@ -52,6 +61,8 @@ pub(crate) struct Wish<'a> {
     pub(crate) subject: &'a str,
     pub(crate) happened: i64,
     pub(crate) values: &'a [MessageValue],
+    /// The documents of the message, as they are stored now.
+    pub(crate) documents: &'a [(Token, FileFacts)],
 }
 
 /// A message that is ready to be stored.
@@ -178,6 +189,7 @@ impl MessageModule {
                     subject: &happening.subject,
                     happened: happening.at.unix_millis(),
                     values: &happening.values,
+                    documents: &[],
                 };
                 match self.make(ctx, &rule, wish).await? {
                     Made::Message(id) => made.push(id),
@@ -337,11 +349,25 @@ impl MessageModule {
             &*draft.release,
             &*sealed,
             wish.happened,
+            seconds(self.book.timing().expiry(rule.topic)),
         );
         if tx.run::<InsertMessage>(params).await? == 0 {
             return self.same(tx, wish, party, key).await;
         }
         self.plan_deliveries(tx, id, rule, draft).await?;
+        // At most ten.
+        for (number, (reference, facts)) in (1_i32..).zip(wish.documents) {
+            let hash = unhex(&facts.hash).ok_or(Fault::Damaged("hash"))?;
+            let params = (
+                id,
+                number,
+                reference.as_str(),
+                &hash[..],
+                At(facts.valid_from),
+                facts.valid_until.map(At),
+            );
+            tx.run::<InsertDocument>(params).await?;
+        }
         let (standing, sms, email) = draft.fact;
         tx.run::<PutFact>((party, standing, sms, email)).await?;
         if let Some(missing) = &draft.untranslated {

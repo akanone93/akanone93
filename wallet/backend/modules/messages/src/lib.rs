@@ -10,8 +10,10 @@ mod again;
 mod code;
 mod content;
 mod deliver;
+mod documents;
 mod fault;
 mod gate;
+mod inbox;
 mod intake;
 mod interface;
 mod module;
@@ -21,6 +23,7 @@ mod queries;
 mod report;
 mod seal;
 mod send;
+mod status;
 mod tell;
 mod templates;
 mod texts;
@@ -65,6 +68,11 @@ pub const MIGRATIONS: &[Migration] = &[
         123,
         "0123_messages_preferences",
         include_str!("../../../migrations/0123_messages_preferences.sql"),
+    ),
+    Migration::new(
+        124,
+        "0124_messages_inbox",
+        include_str!("../../../migrations/0124_messages_inbox.sql"),
     ),
 ];
 

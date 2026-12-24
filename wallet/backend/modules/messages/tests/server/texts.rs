@@ -17,15 +17,7 @@ use crate::world::{World, rule};
 
 /// A party as the database writes it.
 pub(crate) fn uuid(party: PartyId) -> String {
-    let mut hex: String = party
-        .to_bytes()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    for at in [20, 16, 12, 8] {
-        hex.insert(at, '-');
-    }
-    hex
+    format!("{:032x}", u128::from_be_bytes(party.to_bytes()))
 }
 
 fn amount() -> MessageValue {

@@ -11,6 +11,7 @@
 
 mod codes;
 mod delivery;
+mod inbox;
 mod intake;
 mod prefs;
 mod texts;

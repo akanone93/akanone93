@@ -8,14 +8,15 @@ use core::time::Duration;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use kit_contract::{Code, Language, PersonalText};
+use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
 use kit_db::Context;
 use kit_ids::{DeviceId, FixedClock, Instant, PartyId, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
-    Answer, Book, Choice, Keys, Kind, MessageCategory, MessageChannel, MessageModule, MessageTopic,
-    Parcel, People, Provider, Reach, Rule, Standing, Step, Timing, Waiting,
+    Answer, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory, MessageChannel,
+    MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing, Step, Timing,
+    Waiting,
 };
 
 pub(crate) struct Texts {
@@ -106,7 +107,7 @@ impl Book for Texts {
     }
 
     fn release(&self) -> String {
-        "release-1".into()
+        "a".repeat(64)
     }
 
     fn default_language(&self) -> Language {
@@ -250,11 +251,34 @@ impl Provider for Line {
     }
 }
 
+/// The object storage: the hash of each file that exists.
+#[derive(Default)]
+pub(crate) struct Files(pub(crate) Mutex<BTreeMap<String, char>>);
+
+impl Documents for Files {
+    fn facts<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<FileFacts>> {
+        let found = self.0.lock().unwrap().get(document).copied();
+        let facts = found.map(|digit| FileFacts {
+            hash: Hash::parse(&digit.to_string().repeat(64)).unwrap(),
+            signed: true,
+            valid_from: Instant::from_unix_millis(1_800_000_000_000).unwrap(),
+            valid_until: None,
+        });
+        Box::pin(async move { facts })
+    }
+
+    fn link<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<WebAddress>> {
+        let address = WebAddress::parse(&format!("https://files.example/{document}")).ok();
+        Box::pin(async move { address })
+    }
+}
+
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) book: Arc<Texts>,
     pub(crate) people: Arc<Persons>,
     pub(crate) module: Arc<MessageModule>,
+    pub(crate) files: Arc<Files>,
     /// `push-1`, `sms-1` and `sms-2`.
     pub(crate) providers: Vec<Arc<Line>>,
     pub(crate) mail: Arc<Line>,
@@ -283,6 +307,7 @@ impl World {
         .map(|(name, channel)| Arc::new(Line::new(name, channel)))
         .into();
         let mail = Arc::new(Line::new("mail-1", MessageChannel::Email));
+        let files = Arc::new(Files::default());
         let module = Arc::new(
             MessageModule::new(
                 book.clone(),
@@ -297,6 +322,7 @@ impl World {
                 clock.clone(),
                 random.clone(),
             )
+            .with_documents(files.clone())
             .with_counter(db.context("message", "stf_1")),
         );
         Self {
@@ -304,6 +330,7 @@ impl World {
             book,
             people,
             module,
+            files,
             providers,
             mail,
             clock,
