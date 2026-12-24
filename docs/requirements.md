@@ -1888,7 +1888,7 @@ Studio's side of the live debugging of §20. The device, server and CLI capabili
 | `CLI-011` | P17 | MUST | `plux ussd adapters test` **MUST** run the adapter contract suite against a configured sandbox or live provider and write a report. | SPEC |
 | `CLI-012` | P17 | MUST | `plux ussd runtimes` **MUST** enrol, list, rotate and revoke server runtimes. | SPEC |
 | `CLI-013` | P17 | MUST | `plux ussd debug` **MUST** follow the sessions of allowlisted test numbers with the redaction of `DEV-020`. | SPEC |
-| `CLI-014` | P17 | MUST | `plux sms templates` **MUST** list and check the templates of an app: languages, parameters, encoding and segments. | SPEC |
+| `CLI-014` | P17 | MUST | `plux sms templates` **MUST** list and check the templates of an app: languages, parameters, encoding and segments. | DONE |
 
 ### 22.2 Testing toolkit for Plux users
 
