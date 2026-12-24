@@ -108,14 +108,22 @@ pub(crate) fn charges(
 
 /// Reads a movement; nothing if there is none.
 pub(crate) async fn load(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<Stored>, Fault> {
-    let key = (row(id.to_bytes()),);
-    let (Some(found), Some(more)) = (
-        tx.optional::<Find>(key).await?,
-        tx.optional::<FindMore>(key).await?,
-    ) else {
-        return Ok(None);
-    };
-    assemble(id, &found, &more).map(Some)
+    Ok(load_many(tx, &[row(id.to_bytes())]).await?.pop())
+}
+
+/// Reads these movements with two statements, in the order of their IDs.
+pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stored>, Fault> {
+    let found = tx.all::<Find>((ids,)).await?;
+    let more = tx.all::<FindMore>((ids,)).await?;
+    if found.len() != more.len() {
+        return Err(Fault::Damaged("movement"));
+    }
+    let both = found.iter().zip(&more);
+    both.map(|(found, more)| {
+        let id = id_of(more.11, MovementId::from_bytes)?;
+        assemble(id, found, more)
+    })
+    .collect()
 }
 
 type Found = <Find as kit_db::Query>::Row;
@@ -161,7 +169,8 @@ fn movement_of(
 ) -> Result<Movement, Fault> {
     let (reference, kind, version, state, reason, _, device, ..) = found;
     let (.., amount, received, total, _, _) = *found;
-    let (codes, amounts, payers, quote, approval, hash, hold, note, created_ms, final_ms, _) = more;
+    let (codes, amounts, payers, quote, approval, hash, hold, note, created_ms, final_ms, ..) =
+        more;
     let (quote, approval, hold, note) = (*quote, *approval, *hold, *note);
     let (created_ms, final_ms) = (*created_ms, *final_ms);
     let money = |units| Money::new(currency, units);

@@ -7,6 +7,7 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod api;
 mod content;
 pub mod definitions;
 mod engine;
@@ -16,12 +17,15 @@ mod ports;
 mod process;
 mod queries;
 mod quote;
+mod reads;
+mod recovery;
 mod stored;
 mod submit;
 
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
 pub use ports::{Configuration, Directory, Rules, Screened, Screening, WalletFacts};
+pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
@@ -44,6 +48,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         71,
         "0071_movement_functions",
         include_str!("../../../migrations/0071_movement_functions.sql"),
+    ),
+    kit_db::Migration::new(
+        72,
+        "0072_movement_reads",
+        include_str!("../../../migrations/0072_movement_reads.sql"),
     ),
 ];
 

@@ -299,7 +299,7 @@ async fn a_restriction_at_the_same_moment_comes_wholly_before_or_after() {
     world.consistent();
 }
 
-// Verifies: MOV-016, MOV-017.
+// Verifies: MOV-002, MOV-016, MOV-017, MOV-051.
 #[tokio::test(flavor = "multi_thread")]
 async fn not_even_the_owner_of_the_tables_changes_a_final_movement() {
     let world = World::new().await;
@@ -323,6 +323,24 @@ async fn not_even_the_owner_of_the_tables_changes_a_final_movement() {
         ],
     );
     assert!(answer.unwrap_err().contains("permission denied"));
+    // What was approved stays: the quote and the approval of the movement.
+    let approved = [
+        "UPDATE movement.quote SET amount = amount + 1, total = total + 1",
+        "UPDATE movement.quote SET content_hash = sha256('x')",
+        "UPDATE movement.quote SET destination = gen_random_uuid()",
+        "DELETE FROM movement.quote",
+        "UPDATE movement.movement SET approval_hash = sha256('x')",
+        "UPDATE movement.movement SET approval_id = gen_random_uuid()",
+    ];
+    for change in approved {
+        let as_role = world
+            .db
+            .psql("postgres", &["SET ROLE movement_write", change]);
+        let message = as_role.unwrap_err();
+        assert!(message.contains("permission denied"), "{change}: {message}");
+        let as_owner = world.db.psql("postgres", &[change]);
+        assert!(as_owner.is_err(), "{change}");
+    }
     assert_eq!(world.available(bob.wallet).await, 1_000);
 }
 

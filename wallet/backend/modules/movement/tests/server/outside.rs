@@ -1,0 +1,195 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The parts that the engine does not own, as a test can change them.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+
+use kit_db::{DbError, Tx, Work};
+use kit_ids::{Instant, LedgerAccountId, PartyId, WalletId};
+use kit_money::{Currency, Money};
+use ledger::LedgerEvent;
+use movement::{Configuration, Directory, Rules, Screened, Screening, WalletFacts};
+use pricing_limits as pricing;
+
+use crate::world::{etb, pcode};
+
+pub(crate) struct Silent;
+
+impl ledger::Outbox for Silent {
+    fn write<'t>(&'t self, _: &'t mut Tx<'_>, _: LedgerEvent) -> Work<'t, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+impl wallets::Outbox for Silent {
+    fn write<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: String,
+        _: wallets::WalletEvent,
+    ) -> Work<'t, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+/// The parts that the engine does not own, changeable by a test.
+#[derive(Default)]
+pub(crate) struct Outside {
+    pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
+    pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
+    /// 0 clear, 1 refused, 2 no answer.
+    pub(crate) screen: AtomicU8,
+    pub(crate) screened: AtomicU32,
+}
+
+impl Configuration for Outside {
+    fn rules(&self, movement_type: &str, _: Currency) -> Option<Rules> {
+        self.rules.lock().unwrap().get(movement_type).cloned()
+    }
+}
+
+impl Directory for Outside {
+    fn wallet<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        wallet: WalletId,
+    ) -> Work<'t, Option<WalletFacts>, DbError> {
+        let found = self
+            .wallets
+            .lock()
+            .unwrap()
+            .get(&wallet.to_bytes())
+            .cloned();
+        Box::pin(async move { Ok(found) })
+    }
+}
+
+impl Screening for Outside {
+    fn screen<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: PartyId,
+        _: Money,
+    ) -> Work<'t, Screened, DbError> {
+        self.screened.fetch_add(1, Ordering::SeqCst);
+        let answer = match self.screen.load(Ordering::SeqCst) {
+            0 => Screened::Clear,
+            1 => Screened::Refused,
+            _ => Screened::Missing,
+        };
+        Box::pin(async move { Ok(answer) })
+    }
+}
+
+/// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
+#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
+pub(crate) fn rules(fee: i64, daily: i64, accounts: [LedgerAccountId; 2]) -> [Rules; 2] {
+    let tax = pricing::Tax {
+        code: pcode("service"),
+        place: pricing::PlaceMark::Home,
+        when: pricing::Condition::always(),
+        base: pricing::TaxBase::Fee,
+        value: pricing::TaxValue::Share(kit_money::Ppm::new(150_000).unwrap()),
+        threshold: Vec::new(),
+        payer: pricing::TaxPayer::PayerOfFee,
+        account: pcode("2500"),
+    };
+    let zone = pricing::LocalZone::with_rule("<+03>-3").unwrap();
+    let home = pricing::PlaceRules {
+        zone,
+        taxes: vec![tax],
+        limits: Vec::new(),
+        fees_max: Vec::new(),
+        fees_not_above: Vec::new(),
+        increase_notice_days: 45,
+        raise_delay_hours: 24,
+    };
+    let calendar = pricing::Calendar::new(home.zone.clone(), 1).unwrap();
+    let packs = pricing::Packs::new(pcode("XT"), BTreeMap::from([(pcode("XT"), home)])).unwrap();
+    let texts =
+        |list: &[&str]| -> BTreeSet<pricing::Code> { list.iter().copied().map(pcode).collect() };
+    let allowed: Vec<pricing::Allowed> = ["p2p_transfer", "own_transfer"]
+        .into_iter()
+        .map(|kind| pricing::Allowed {
+            movement_type: pcode(kind),
+            currency: etb(),
+            received_currency: None,
+            channels: texts(&["app"]),
+            roles: texts(&["customer"]),
+            levels: texts(&["level2"]),
+            amounts: (1, 1_000_000_000),
+        })
+        .collect();
+    let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
+        code: pcode(name),
+        currency: etb(),
+        when: pricing::Condition::is(pricing::CodeField::MovementType, [pcode(kind)]),
+        charges,
+        free: None,
+        give_back: pricing::GiveBack::Full,
+    };
+    let charge = pricing::Charge {
+        code: pcode("transfer_fee"),
+        tariff: pricing::Tariff {
+            kind: pricing::TariffKind::Fixed(fee),
+            minimum: None,
+            maximum: None,
+        },
+        payer: pricing::ChargePayer::One(pricing::Payer::Source),
+    };
+    let effective_from = Instant::parse("2026-01-01T00:00:00.000Z").unwrap();
+    let schedule = pricing::FeeSchedule {
+        code: pcode("fees"),
+        version: 1,
+        effective_from,
+        rules: vec![
+            rule("p2p", "p2p_transfer", vec![charge]),
+            rule("own", "own_transfer", Vec::new()),
+        ],
+    };
+    let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();
+    let limit = pricing::Limit {
+        code: pcode("daily"),
+        measure: pricing::Measure::Amount,
+        scope: pricing::Scope::Party,
+        side: pricing::Side::Source,
+        period: pricing::Period::Day,
+        group: pricing::Group {
+            code: pcode("all"),
+            movement_types: None,
+        },
+        when: pricing::Condition::always(),
+        minimum: None,
+        maximum: Some(daily),
+        currency: Some(etb()),
+        effect: pricing::Effect::Refuse,
+        owner: pricing::Owner::Institution,
+        frees_on_return: true,
+        hours: None,
+    };
+    let set = pricing::LimitSet {
+        code: pcode("limits"),
+        version: 1,
+        effective_from,
+        limits: vec![limit],
+        own_groups: Vec::new(),
+        own_currency: etb(),
+    };
+    let limits = pricing::LimitRules::check(set, &allowed, packs.clone(), calendar).unwrap();
+    let one = Rules {
+        fees: Arc::new(fees),
+        packs: Arc::new(packs),
+        limits: Arc::new(limits),
+        rates: pricing::ReferenceRates::default(),
+        fee_account: accounts[0],
+        tax_account: accounts[1],
+        approve_plus_from: None,
+        quote_lifetime_ms: 120_000,
+        duplicate_window_ms: 600_000,
+    };
+    [one.clone(), one]
+}

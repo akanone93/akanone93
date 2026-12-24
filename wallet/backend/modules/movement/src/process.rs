@@ -123,8 +123,10 @@ impl Engine {
         id: MovementId,
         cause: Cause,
     ) -> Result<(), Fault> {
+        let ids = [row(id.to_bytes())];
+        let ids = &ids;
         let found = ctx
-            .read(async |rx| rx.optional::<FindMore>((row(id.to_bytes()),)).await)
+            .read_boxed(|rx| Box::pin(rx.optional::<FindMore>((ids,))))
             .await?;
         let Some(found) = found else {
             return Err(Fault::Damaged("movement"));
@@ -134,8 +136,8 @@ impl Engine {
         }
         let hash = *found.5.as_bytes();
         let done = ctx
-            .transaction(Self::proven(cause, hash), async |tx| {
-                self.execute(tx, id).await
+            .transaction_boxed(Self::proven(cause, hash), |tx| {
+                Box::pin(self.execute(tx, id))
             })
             .await;
         match done {
@@ -143,8 +145,9 @@ impl Engine {
             Err(fault) => match reason(&fault) {
                 Some(reason) => {
                     self.point()?;
-                    ctx.transaction(Self::proven(cause, hash), async |tx| {
-                        self.refuse(tx, id, &reason).await
+                    let reason = reason.as_str();
+                    ctx.transaction_boxed(Self::proven(cause, hash), |tx| {
+                        Box::pin(self.refuse(tx, id, reason))
                     })
                     .await
                 }
@@ -342,26 +345,39 @@ impl Engine {
         Ok(())
     }
 
-    /// Carries out up to `most` movements that were stored at or before `before_ms` and are
-    /// still `received`, as after a crash (MOV-061). Answers how many it looked at.
+    /// Carries out every movement that was stored at or before `before_ms` and is still
+    /// `received`, as after a crash (MOV-061), `page` at a time, the oldest first. A movement
+    /// that fails does not stop those behind it. Answers how many were carried out.
     ///
     /// # Errors
-    /// A failure; the movements that were not reached stay for the next run.
+    /// The first failure, after all were tried; a failed movement stays for the next run.
     pub async fn resume(
         &self,
         ctx: &mut Context,
         before_ms: i64,
-        most: u16,
+        page: u16,
     ) -> Result<usize, Fault> {
-        let open = ctx
-            .read(async |rx| rx.all::<Open>((before_ms, i64::from(most))).await)
-            .await?;
-        for (id,) in &open {
-            let id =
-                MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"))?;
-            self.carry_out(ctx, id, Cause::job("movement.Resume"))
-                .await?;
+        let (mut after, mut last, mut done, mut first) = (i64::MIN, row([0; 16]), 0_usize, None);
+        loop {
+            let asked = (before_ms, i64::from(page.max(1)), after, last);
+            let open = ctx.read_boxed(|rx| Box::pin(rx.all::<Open>(asked))).await?;
+            let Some(&(id, created)) = open.last() else {
+                break;
+            };
+            (after, last) = (created, id);
+            for (id, _) in open {
+                let id =
+                    MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"));
+                let carried = match id {
+                    Ok(id) => self.carry_out(ctx, id, Cause::job("movement.Resume")).await,
+                    Err(fault) => Err(fault),
+                };
+                match carried {
+                    Ok(()) => done = done.saturating_add(1),
+                    Err(fault) => first = first.or(Some(fault)),
+                }
+            }
         }
-        Ok(open.len())
+        first.map_or(Ok(done), Err)
     }
 }
