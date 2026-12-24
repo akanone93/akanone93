@@ -123,8 +123,10 @@ impl Engine {
         id: MovementId,
         cause: Cause,
     ) -> Result<(), Fault> {
+        let ids = [row(id.to_bytes())];
+        let ids = &ids;
         let found = ctx
-            .read_boxed(|rx| Box::pin(rx.optional::<FindMore>((row(id.to_bytes()),))))
+            .read_boxed(|rx| Box::pin(rx.optional::<FindMore>((ids,))))
             .await?;
         let Some(found) = found else {
             return Err(Fault::Damaged("movement"));

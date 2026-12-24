@@ -6,7 +6,7 @@
 //! still `received` and locked is carried out.
 
 use kit_contract::{Admitted, Approval, Strength};
-use kit_db::{Cause, Context, Digest, IdempotencyKey, ProofClass, RowId, Tx};
+use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
 
@@ -52,6 +52,16 @@ fn proof(admitted: &Admitted<op::Submit>) -> Result<Proof, Fault> {
         act: approved.act().as_str().to_owned(),
         plus: approved.strength() >= Strength::ApprovePlus,
     })
+}
+
+/// What fails after the movement may be stored leaves its outcome open: the job finishes it.
+fn unsettled(id: MovementId, fault: Fault) -> Fault {
+    match fault {
+        // The test ends the program here; there is no answer to give.
+        #[cfg(feature = "crash")]
+        Fault::Stopped => Fault::Stopped,
+        other => Fault::Unsettled(id, Box::new(other)),
+    }
 }
 
 /// The movement that was stored or found, or the refusal.
@@ -101,16 +111,24 @@ impl Engine {
             .row();
         let principal = format!("customer:{}", customer.party);
         let cause = Cause::operation("movement.Submit");
-        let id = ctx
-            .transaction_boxed(cause, |tx| {
-                let asked = (principal.as_str(), key);
-                Box::pin(self.receive(tx, &customer, &proof, asked, &request))
-            })
-            .await?;
-        self.point()?;
-        self.carry_out(ctx, id, Cause::operation("movement.Submit"))
-            .await?;
-        let movement = self.movement(ctx, id).await?;
+        let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
+        let received = ctx.transaction_boxed(cause, |tx| {
+            let asked = (new, principal.as_str(), key);
+            Box::pin(self.receive(tx, &customer, &proof, asked, &request))
+        });
+        let id = match received.await {
+            Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
+                return Err(unsettled(new, error));
+            }
+            other => other?,
+        };
+        let carried = async {
+            self.point()?;
+            self.carry_out(ctx, id, Cause::operation("movement.Submit"))
+                .await?;
+            self.movement(ctx, id).await
+        };
+        let movement = carried.await.map_err(|fault| unsettled(id, fault))?;
         Ok(SubmitResponse {
             movement,
             permit: None,
@@ -122,7 +140,7 @@ impl Engine {
         tx: &mut Tx<'_>,
         customer: &Customer,
         proof: &Proof,
-        (principal, key): (&str, RowId),
+        (id, principal, key): (MovementId, &str, RowId),
         request: &SubmitRequest,
     ) -> Result<MovementId, Fault> {
         let quote = row(request.quote_id.to_bytes());
@@ -141,7 +159,6 @@ impl Engine {
             None => (0, false),
         };
         let now = self.now();
-        let id = MovementId::new(&*self.parts.clock, &*self.parts.random);
         let reference = MovementReference::new(&*self.parts.random).to_string();
         let note: Option<PrivateTextId> = request.note_ref;
         let approved = if approved_act { proof.hash } else { [0; 32] };

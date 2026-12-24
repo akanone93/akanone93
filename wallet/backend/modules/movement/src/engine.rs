@@ -34,6 +34,9 @@ pub enum Fault {
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
+    /// The movement may be stored; nobody knows yet how it ends.
+    #[error("the outcome of a movement is not known")]
+    Unsettled(kit_ids::MovementId, #[source] Box<Fault>),
     /// A stored value does not have the form that this program writes.
     #[error("the stored value {0} does not have its form")]
     Damaged(&'static str),

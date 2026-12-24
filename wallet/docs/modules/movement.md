@@ -333,9 +333,9 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | SPEC |
+| `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | WIP |
 | `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | SPEC |
-| `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | SPEC |
+| `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | WIP |
 | `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID where the movement has one (an incoming payment and a reversal have none), the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
 | `MOV-094` | As a `ClosureParticipant`, the module **MUST** list as obligations every movement of the party that is not final and every debt on a shortfall account. | I | High | SPEC |
 | `MOV-095` | For staff, `movement.Get` **MUST** return the proofs of the movement in their order: confirmation, instruction, permit or refusal, statement of the gate, statement of the bank or network, and the answer of `watch.GetVerdicts`, each with time, key thumbprint and result. A missing or unreachable one **MUST** be named as missing and never left out. | I, E, F | High | SPEC |
@@ -489,6 +489,11 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | A restriction of the receiver of a payment to another person is found when it is posted, not at the quote | Wallets offer no check of a wallet of somebody else | A check of the receiver in wallets |
 | A fee rule with a free allowance is refused | Nobody counts the free movements yet, and a guessed count would misprice | A count in pricing |
 | A limit that asks to hold a payment, and a screening that does not clear it, refuse it | There is no queue of staff yet | Build `held` |
+| Postings still use the plain functions of `wallets`, not `WalletProvider`: `commit_with` runs after the booking, and the counters of the limits must be locked before the accounts of the ledger (`ARC-023`), so limits cannot be confirmed there | `MOV-015` keeps journal, counters, state and event in one transaction | The provider takes a step of the caller that runs before the booking; then change `book` |
+| `ApproveWithPin` is off | Only `identity` reaches the PIN service, and the content for USSD is not built | Call `identity.VerifyApproval` with the envelope |
+| `DecideApproval` and mandates are off | No built type asks for a second person, and `guard` has no way yet to enter a mandate (`MOV-055`) | Build them with the guard |
+| `Get`, `GetByReference` and `List` answer a customer only; a receiver sees a movement once it is completed; `GetState` and staff are off | A refusal tells of the payer's money; staff need the proofs of `MOV-095`; no module can ask for a quote yet | Build the views |
+| A submission that fails after the movement is stored is answered as unknown, with the movement to read | It may still be carried out by the job | — |
 
 ## 15. Movement types
 

@@ -28,17 +28,26 @@ kit_db::queries! {
         String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String
     );
     /// A movement by its ID: what it is.
-    read Find = "queries/find.sql": (RowId) -> (
+    read Find = "queries/find.sql": (&'a [RowId]) -> (
         String, String, i32, String, Option<String>, String, String, RowId, RowId, String,
         String, i64, i64, i64, i64, i64
     );
     /// A movement by its ID: its charges, proof and times.
-    read FindMore = "queries/find_more.sql": (RowId) -> (
+    read FindMore = "queries/find_more.sql": (&'a [RowId]) -> (
         Vec<String>, Vec<i64>, Vec<String>, RowId, RowId, Digest, Option<RowId>, Option<RowId>,
-        i64, Option<i64>, String
+        i64, Option<i64>, String, RowId
     );
     /// The latest movement with the same source, destination and amount.
     read Recent = "queries/recent.sql": (RowId, RowId, i64, i64) -> (i64);
     /// Movements that wait to be carried out, the oldest first.
     read Open = "queries/open.sql": (i64, i64, i64, RowId) -> (RowId, i64);
+    /// The changes of state of a movement, in their order.
+    read Changes = "queries/changes.sql": (RowId) -> (Option<String>, String);
+    /// The movement with a reference.
+    read ByReference = "queries/by_reference.sql": (&'a str) -> (RowId);
+    /// The movements of a party, the newest first.
+    read ListOwn = "queries/list.sql": (
+        &'a str, i64, RowId, i64, Option<&'a str>, Option<&'a str>, Option<&'a str>,
+        Option<i64>, Option<i64>, Option<i64>, Option<i64>, Option<RowId>, Option<RowId>
+    ) -> (RowId);
 }
