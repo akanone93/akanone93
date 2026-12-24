@@ -64,6 +64,8 @@ Audit entries are never erased, because deleting one breaks the hash chain (`SEC
 | `federated_sign_ins` | The single-sign-on sign-ins of a user, by issuer and subject. | — | `user_id` | `user_id`, `subject` | While the account exists. | account | — |
 | `federated_assignments` | The grants and team memberships an identity provider's mapping gave a user. | — | `user_id` | `user_id` | While the account exists. | account | — |
 | `scim_users` | The users a SCIM client provisioned. | — | `user_id` | `user_id` | While the account exists. | account | — |
+| `ai_proposals` | What a person asked an AI model while authoring, and what it proposed. | — | `user_id` | `user_id`, `prompt` | 30 days by default and configurable per installation (retention.aiProposalDays, AI-043). | account | The model's raw answers (ai_answers) are kept only while the request runs. |
+| `ai_usage` | The AI requests and tokens of a person per day and model, for quotas and the usage report (AI-041). | — | `user_id` | `user_id` | While the account exists. | account | — |
 
 ## Named like personal data, but not personal
 

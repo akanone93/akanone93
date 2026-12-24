@@ -71,6 +71,7 @@ func personalDataMap() []Store {
 		userStores(),
 		retainedStores(),
 		accountStores(),
+		aiStores(),
 		operationalStores(),
 	)
 }
@@ -277,6 +278,23 @@ func accountStores() []Store {
 		},
 		{
 			Name: "scim_users", Description: "The users a SCIM client provisioned.",
+			UserKey: "user_id", Personal: []string{"user_id"}, Retention: retentionAccount, Erase: EraseAccount,
+		},
+	}
+}
+
+// aiStores lists what AI requests keep about the people who made them. It
+// goes with the account as well.
+func aiStores() []Store {
+	return []Store{
+		{
+			Name: "ai_proposals", Description: "What a person asked an AI model while authoring, and what it proposed.",
+			UserKey: "user_id", Personal: []string{"user_id", "prompt"},
+			Retention: "30 days by default and configurable per installation (retention.aiProposalDays, AI-043).", Erase: EraseAccount,
+			Note: "The model's raw answers (ai_answers) are kept only while the request runs.",
+		},
+		{
+			Name: "ai_usage", Description: "The AI requests and tokens of a person per day and model, for quotas and the usage report (AI-041).",
 			UserKey: "user_id", Personal: []string{"user_id"}, Retention: retentionAccount, Erase: EraseAccount,
 		},
 	}
