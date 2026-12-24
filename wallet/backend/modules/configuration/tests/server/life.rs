@@ -79,7 +79,7 @@ async fn every_change_is_recorded_and_active_releases_form_a_chain() {
 async fn a_release_belongs_to_its_cell_and_no_other() {
     let (mut world, _, _) = serving().await;
     let other = "INSERT INTO config.release (id, title, reason, created_by, institution) VALUES \
-        (gen_random_uuid(), 't', 'r', 'stf_00000000000000000000000009', 'ins_00000000000000000000000002')";
+        (gen_random_uuid(), 't', 'r', 'stf_01m8qedc00e008000000000019', 'ins_00000000000000000000000002')";
     world.run(true, other).unwrap_err();
     world.run(false, other).unwrap_err();
     world.run(true, "INSERT INTO config.cell (institution, environment) VALUES ('ins_00000000000000000000000002', 'live')").unwrap_err();
@@ -94,7 +94,14 @@ async fn a_release_belongs_to_its_cell_and_no_other() {
             ],
         )
         .unwrap();
-    let started = Reader::start(&mut world.ctx, pack(), std::sync::Arc::new(Rules(""))).await;
+    let started = Reader::start(
+        &mut world.ctx,
+        pack(),
+        std::sync::Arc::new(Rules("")),
+        crate::clock(),
+        crate::staff::trust(),
+    )
+    .await;
     assert!(matches!(
         started,
         Err(LoadError::Invalid {
@@ -128,10 +135,10 @@ async fn in_live_an_unconfirmed_value_keeps_the_release_a_draft() {
 #[tokio::test(flavor = "multi_thread")]
 async fn without_the_trial_of_this_content_nothing_becomes_checked() {
     let (world, _, _) = serving().await;
-    world.run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000002', 'fees', 'r', 'stf_00000000000000000000000009')").unwrap();
+    world.run(false, "INSERT INTO config.release (id, title, reason, created_by) VALUES ('00000000-0000-7000-8000-000000000002', 'fees', 'r', 'stf_01m8qedc00e008000000000019')").unwrap();
     let put = |content: &str| {
         format!(
-            "INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (gen_random_uuid(), '00000000-0000-7000-8000-000000000002', 'fees', 'f', 1, convert_to('{content}', 'UTF8'), 'stf_00000000000000000000000009', 'r')"
+            "INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (gen_random_uuid(), '00000000-0000-7000-8000-000000000002', 'fees', 'f', 1, convert_to('{content}', 'UTF8'), 'stf_01m8qedc00e008000000000019', 'r')"
         )
     };
     let checked = "UPDATE config.release SET state = 'checked' WHERE title = 'fees'";
@@ -214,7 +221,7 @@ async fn of_two_withdrawals_one_takes_effect_and_the_list_shows_it() {
         release_id: release.id,
         etag: release.etag,
     };
-    let mut other = world.db.context("staff", "stf_00000000000000000000000009");
+    let mut other = world.db.context("staff", "stf_01m8qedc00e008000000000019");
     let allowed = admitted::<op::Withdraw>();
     let (one, two) = tokio::join!(
         module.withdraw(&mut world.ctx, &allowed, request.clone()),

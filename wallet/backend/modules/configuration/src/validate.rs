@@ -4,31 +4,26 @@
 //! The checks of a release (CFG-030 to 035).
 
 use kit_contract::Code;
-use kit_db::Tx;
+use kit_db::{RowId, Tx};
 use kit_errors::GeneralError;
 
-use crate::checks;
+use crate::checks::{self, Documents, Finding};
 use crate::module::{Configuration, Stop, damaged, database, id, in_force, level, result, row};
 use crate::queries::{Cell, MarkChecked, Members, TouchRelease, Untried};
 use crate::values::Level;
 use crate::{ConfigError, base64, json};
 
+/// The documents of a release over those in force, with what the checks find.
+pub(crate) struct Assessed {
+    pub(crate) before: Documents,
+    pub(crate) after: Documents,
+    pub(crate) drafts: Vec<(String, String)>,
+    pub(crate) found: Vec<Finding>,
+}
+
 impl Configuration {
-    pub(crate) async fn check(
-        &self,
-        tx: &mut Tx<'_>,
-        request: crate::ValidateRequest,
-    ) -> Result<crate::ValidateResponse, Stop> {
-        let release = row(request.release_id);
-        // Returning the release to draft locks it, so that nothing joins it during the checks.
-        let touched = tx
-            .optional::<TouchRelease>((release, None))
-            .await
-            .map_err(database)?;
-        if touched.is_none() {
-            self.release_of(tx, release).await?;
-            return Err(ConfigError::VersionState.into());
-        }
+    /// All checks of a release as it would be in force, with the values of this cell.
+    pub(crate) async fn assess(&self, tx: &mut Tx<'_>, release: RowId) -> Result<Assessed, Stop> {
         let before = in_force(tx).await?;
         let mut after = before.clone();
         let members = tx.all::<Members>((release,)).await.map_err(database)?;
@@ -46,6 +41,35 @@ impl Configuration {
         }
         let untried = tx.all::<Untried>((release,)).await.map_err(database)?;
         checks::untried(&untried, &mut found);
+        Ok(Assessed {
+            before,
+            after,
+            drafts,
+            found,
+        })
+    }
+
+    pub(crate) async fn check(
+        &self,
+        tx: &mut Tx<'_>,
+        request: crate::ValidateRequest,
+    ) -> Result<crate::ValidateResponse, Stop> {
+        let release = row(request.release_id);
+        // Returning the release to draft locks it, so that nothing joins it during the checks.
+        let touched = tx
+            .optional::<TouchRelease>((release, None))
+            .await
+            .map_err(database)?;
+        if touched.is_none() {
+            self.release_of(tx, release).await?;
+            return Err(ConfigError::VersionState.into());
+        }
+        let Assessed {
+            before,
+            after,
+            drafts,
+            found,
+        } = self.assess(tx, release).await?;
         if !found.iter().any(|f| f.failed) {
             tx.optional::<MarkChecked>((release,))
                 .await
@@ -91,11 +115,12 @@ impl Configuration {
             Level::Institution => version("institution", None),
             Level::Product => version("products", product),
         };
-        let source = self
-            .reader
-            .pack()
+        // The pack that decided is named, which may be the base (CFG-066).
+        let pack = self.reader.pack();
+        let source = pack
             .on(key, &day)
-            .and_then(|v| crate::preview::source(&v.source));
+            .zip(pack.holder(key, &day))
+            .and_then(|(v, holder)| crate::preview::source(holder, &v.source));
         Ok(crate::GetEffectiveResponse {
             key: request.key.clone(),
             value: base64::encode(found.value.json().to_string().as_bytes())?,

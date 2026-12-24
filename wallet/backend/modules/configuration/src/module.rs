@@ -14,9 +14,13 @@ use kit_ids::{Clock, ConfigVersionId, Random, StaffId};
 use serde_json::Value;
 
 use crate::checks::{self, Documents, Finding};
-use crate::queries::{AddVersion, InForce, NewRelease, Newest, Release, TouchRelease, Version};
+use crate::institution::{Reports, Unreported};
+use crate::queries::{
+    AddVersion, InForce, NewRelease, Newest, Origin, Release, Signatures, TouchRelease, Version,
+};
 use crate::reader::Reader;
 use crate::schema::SCHEMA_VERSION;
+use crate::sign::Changes;
 use crate::values::{Level, Setting};
 use crate::{ConfigCheckOutcome, ConfigCheckResult, ConfigLevel, ConfigState, op};
 use crate::{ConfigError, base64, json, secret};
@@ -30,7 +34,7 @@ impl Purpose for Keeping {
     }
 }
 
-fn read(text: &PersonalText) -> &str {
+pub(crate) fn read(text: &PersonalText) -> &str {
     text.reveal_for(&Keeping)
 }
 
@@ -47,17 +51,33 @@ pub struct Configuration {
     pub(crate) reader: Arc<Reader>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    pub(crate) changes: Arc<dyn Changes>,
+    pub(crate) reports: Arc<dyn Reports>,
 }
 
 impl Configuration {
     /// The module over a loaded snapshot.
     #[must_use]
-    pub fn new(reader: Arc<Reader>, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
+    pub fn new(
+        reader: Arc<Reader>,
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        changes: Arc<dyn Changes>,
+    ) -> Self {
         Self {
             reader,
             clock,
             random,
+            changes,
+            reports: Arc::new(Unreported),
         }
+    }
+
+    /// Where the items of the checklist come from that other parts work out.
+    #[must_use]
+    pub fn with_reports(mut self, reports: Arc<dyn Reports>) -> Self {
+        self.reports = reports;
+        self
     }
 
     /// The day of the clock, `YYYY-MM-DD`.
@@ -176,27 +196,35 @@ fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
     if request.schema_version != SCHEMA_VERSION {
         return Err(invalid("schema_version"));
     }
-    if !json::is_name(request.name.as_str()) {
+    admit(request.kind.as_str(), request.name.as_str(), &value)?;
+    Ok(value)
+}
+
+/// A name and a document of a known kind that fits its schema and holds no secret.
+pub(crate) fn admit(kind: &str, name: &str, value: &Value) -> Result<(), Stop> {
+    if secret::holds_secret(value) {
+        return Err(ConfigError::SecretInDocument.into());
+    }
+    if !json::is_name(name) {
         return Err(invalid("name"));
     }
     let mut found = Vec::new();
-    checks::shape(
-        request.kind.as_str(),
-        request.name.as_str(),
-        &value,
-        &mut found,
-    );
+    checks::shape(kind, name, value, &mut found);
     match found.first() {
         Some(finding) => Err(invalid(&finding.place)),
-        None => Ok(value),
+        None => Ok(()),
     }
 }
 
 type ReleaseRow = <Release as kit_db::Query>::Row;
 
 /// A release as the interface shows it.
-pub(crate) fn release(release: RowId, found: ReleaseRow) -> Result<crate::ConfigRelease, Stop> {
-    let (title, reason, word, tag, snapshot, members) = found;
+pub(crate) fn release(
+    release: RowId,
+    found: ReleaseRow,
+    signatures: Vec<crate::ConfigSignature>,
+) -> Result<crate::ConfigRelease, Stop> {
+    let (title, reason, word, tag, snapshot, effect, change, at, members) = found;
     let version_ids = members
         .iter()
         .map(|uuid| id(uuid_row(uuid).ok_or_else(|| damaged(()))?))
@@ -207,11 +235,15 @@ pub(crate) fn release(release: RowId, found: ReleaseRow) -> Result<crate::Config
         reason: PersonalText::new(reason),
         version_ids,
         state: state(&word)?,
-        // Not computed before releases are built; loosening is the careful answer (CFG-048).
-        effect: crate::ConfigEffect::Loosens,
-        change_id: None,
-        signatures: Vec::new(),
-        effective_at: None,
+        // Until it is computed at submission, loosening is the careful answer (CFG-048).
+        effect: crate::sign::effect_named(effect.as_deref()),
+        change_id: change
+            .map(|c| kit_ids::StaffChangeId::from_bytes(*c.as_bytes()).map_err(damaged))
+            .transpose()?,
+        signatures,
+        effective_at: at
+            .map(|at| kit_ids::Instant::parse(&at).map_err(damaged))
+            .transpose()?,
         snapshot_number: snapshot.map(u64::try_from).transpose().map_err(damaged)?,
         package_hash: None,
         source_environment: None,
@@ -270,6 +302,11 @@ impl Configuration {
             (None, None) => None,
         };
         if let Some(release) = release {
+            // What was promoted is not edited (CFG-051).
+            let origin = tx.optional::<Origin>((release,)).await.map_err(database)?;
+            if origin.is_some_and(|(source, _, _)| source.is_some()) {
+                return Err(ConfigError::VersionState.into());
+            }
             let Some(token) = &request.etag else {
                 return Err(GeneralError::ChangedMeanwhile.into());
             };
@@ -378,7 +415,20 @@ impl Configuration {
         wanted: RowId,
     ) -> Result<crate::ConfigRelease, Stop> {
         let found = tx.optional::<Release>((wanted,)).await.map_err(database)?;
-        release(wanted, found.ok_or(GeneralError::NotFound)?)
+        let ids = [wanted];
+        let rows = tx.all::<Signatures>((&ids,)).await.map_err(database)?;
+        let signatures = rows
+            .into_iter()
+            .map(|row| crate::snapshots::signature(row).map(|(_, s)| s))
+            .collect::<Result<_, _>>()?;
+        let mut shown = release(wanted, found.ok_or(GeneralError::NotFound)?, signatures)?;
+        let origin = tx.optional::<Origin>((wanted,)).await.map_err(database)?;
+        if let Some((source, package, _)) = origin {
+            shown.source_environment = source.as_deref().map(code).transpose()?;
+            let package = package.map(|h| Hash::parse(&h).map_err(damaged));
+            shown.package_hash = package.transpose()?;
+        }
+        Ok(shown)
     }
 }
 

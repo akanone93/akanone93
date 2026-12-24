@@ -18,6 +18,20 @@
     "values": {
       "type": "object",
       "additionalProperties": {}
+    },
+    "packVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "maxItems": 1000
     }
   },
   "required": [

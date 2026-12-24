@@ -8,29 +8,50 @@
 //! of operations are generated from `docs/modules/configuration.md` and
 //! `proto/wallet/v1/configuration.proto`.
 
+mod activate;
 mod api;
 mod base64;
+pub mod brand;
 pub mod calendar;
+pub mod capabilities;
 pub mod checks;
 mod contrast;
 pub mod features;
+mod files;
+pub mod institution;
 mod interface;
 pub mod json;
 pub mod keys;
 mod life;
+mod maintenance;
 mod module;
 pub mod pack;
+mod package;
 mod preview;
 mod queries;
 mod reader;
 mod schema;
+mod sealed;
 mod secret;
+pub mod sign;
+mod signing;
+mod snapshots;
+mod switch;
+mod transfer;
 mod validate;
 pub mod values;
 
 pub use interface::*;
 pub use module::Configuration;
-pub use reader::{Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, Snapshot, Stored};
+pub use reader::{
+    Compile, LoadError, POLL_INTERVAL, Reader, Rulebook, STALE_AFTER, Snapshot, Stored,
+};
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "config"
+);
+kit_events::published!(ConfigEvent: source = "config", module = crate::Storage, subscribers = []);
 
 use kit_db::Migration;
 
@@ -46,10 +67,37 @@ pub const MIGRATIONS: &[Migration] = &[
         "0101_configuration_record",
         include_str!("../../../migrations/0101_configuration_record.sql"),
     ),
+    Migration::new(
+        102,
+        "0102_configuration_release",
+        include_str!("../../../migrations/0102_configuration_release.sql"),
+    ),
+    Migration::new(
+        103,
+        "0103_configuration_signatures",
+        include_str!("../../../migrations/0103_configuration_signatures.sql"),
+    ),
+    Migration::new(
+        104,
+        "0104_configuration_transfer",
+        include_str!("../../../migrations/0104_configuration_transfer.sql"),
+    ),
+    Migration::new(
+        105,
+        "0105_configuration_institution",
+        include_str!("../../../migrations/0105_configuration_institution.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::LIFE];
+pub const QUERIES: &[&[kit_db::Checked]] = &[
+    queries::ALL,
+    queries::LIFE,
+    queries::ACTIVATION,
+    queries::SIGNING,
+    queries::TRANSFER,
+    queries::INSTITUTION,
+];
 
 use kit_contract::Code;
 use kit_errors::codes::configuration::Configuration as Codes;

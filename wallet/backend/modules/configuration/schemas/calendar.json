@@ -36,6 +36,43 @@
         "additionalProperties": false
       },
       "maxItems": 500
+    },
+    "cutOffs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32
+      }
+    },
+    "closingTime": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "maintenance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
     }
   },
   "required": [

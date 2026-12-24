@@ -37,6 +37,29 @@ pub fn on(feature: &str, documents: &Documents, pack: &Pack, day: &str) -> bool 
     holds(feature, documents, &forbidden, &mut BTreeSet::new())
 }
 
+/// The needs of a feature that are not on, and the feature itself where a pack forbids it.
+#[must_use]
+pub fn missing(feature: &str, documents: &Documents, pack: &Pack, day: &str) -> Vec<String> {
+    let found = documents
+        .iter()
+        .filter(|((kind, _), _)| kind == "features")
+        .find_map(|(_, d)| d.get("features")?.get(feature));
+    let needs = found.and_then(|f| f.get("requires")?.as_array());
+    let mut missing: Vec<String> = needs
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .filter(|need| !on(need, documents, pack, day))
+        .map(str::to_owned)
+        .collect();
+    if let Some(Setting::List(list)) = pack.on("services.forbidden", day).map(|v| &v.value)
+        && list.contains(feature)
+    {
+        missing.push(feature.to_owned());
+    }
+    missing
+}
+
 fn holds<'a>(
     feature: &'a str,
     documents: &'a Documents,

@@ -127,7 +127,9 @@ fn every_finding_is_returned_with_its_place() {
         (
             "brand",
             "default",
-            json!({"names": {"en": "A"}, "light": [grey], "dark": [black], "more": 1}),
+            json!({"names": {"en": "A"}, "light": [grey], "dark": [black], "more": 1,
+            "logo": {"square": "s", "wide": "w", "monochrome": "m"}, "fonts": ["Inter"],
+            "appIcon": "i", "store": {}, "support": {}, "imprint": "A"}),
         ),
         (
             "products",
@@ -138,7 +140,7 @@ fn every_finding_is_returned_with_its_place() {
         (
             "features",
             "default",
-            json!({"features": {"cash_out": {"on": true, "requires": ["agents"]}}}),
+            json!({"features": {"cash_out": {"on": true, "requires": ["agents"], "owner": "ops", "setting": true}}}),
         ),
         ("fees", "default", json!({})),
     ]);
