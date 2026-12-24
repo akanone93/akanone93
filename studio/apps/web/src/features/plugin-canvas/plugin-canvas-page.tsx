@@ -16,7 +16,13 @@ import { useScopedCommands } from "../../lib/commands/index.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { RouterContext } from "../../router.tsx";
 import { ActionGraphHost, ComponentsSection, declaredEvents, FlowsSection } from "../action-graph/index.ts";
-import { AssistantProvider, useAssistantState, useCanvasAssistant, useShownDocuments } from "../ai/index.ts";
+import {
+  AssistantProvider,
+  useAskAssistant,
+  useAssistantState,
+  useCanvasAssistant,
+  useShownDocuments,
+} from "../ai/index.ts";
 import { useSceneTheme } from "../app-canvas/scene-theme.ts";
 import { useScreenImages } from "./screen-images.ts";
 import "./plugin-editor.css";
@@ -133,7 +139,7 @@ import { PagePartsHost, useShownDrawers } from "./page-parts.tsx";
 import { useBrands } from "./paint-theme.ts";
 import { placeModel } from "./place-model.ts";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
-import { MAX_ZOOM_PERCENT, MIN_ZOOM_PERCENT } from "./plugin-canvas.schema.ts";
+import { type CanvasSearch, MAX_ZOOM_PERCENT, MIN_ZOOM_PERCENT } from "./plugin-canvas.schema.ts";
 import { PluginIdentity } from "./plugin-identity.tsx";
 import { documentJson, type Node as PluxNode, pageStates, readPlugin } from "./plugin-model.ts";
 import { arrangeScreens, type Point } from "./positions.ts";
@@ -824,7 +830,14 @@ function PluginCanvasView({
   const params = useParams({ strict: false }) as { org?: string; app?: string; plugin?: string };
   const { app: appId = "", plugin: pluginId = "" } = params;
   const assets = useAssetsTab(editorSessionId);
-  const search = useSearch({ strict: false }) as { x?: number; y?: number; z?: number; focus?: string; node?: string };
+  const search = useSearch({ strict: false }) as {
+    x?: number;
+    y?: number;
+    z?: number;
+    focus?: string;
+    node?: string;
+    ask?: NonNullable<CanvasSearch["ask"]>;
+  };
   const navigate = useNavigate();
   const { createSurface = browserSurface, createValidator = browserValidator } = useRouteContext({
     strict: false,
@@ -972,6 +985,8 @@ function PluginCanvasView({
   const [liveValues, setLive] = useState<LiveState>(emptyLive);
   const [inlineEdit, setInlineEdit] = useState<InlineEdit | null>(null);
   const [dockTab, setDockTab] = useState<{ readonly tab: string; readonly n: number } | undefined>();
+  const openAssistant = useCallback(() => setDockTab((r) => tabRequest("assistant", r)), []);
+  const askAi = useAskAssistant(openAssistant);
   // A drawer is drawn open when the user shows it or the selection is inside it (PC-12).
   const picked = useEditor((st) => st.selection);
   const shownRoots = useMemo(() => screens.map((s) => s.root), [screens]);
@@ -1478,6 +1493,11 @@ function PluginCanvasView({
     },
     [showOverlay],
   );
+  const askForFlow = useCallback(
+    (flow?: { readonly path: string; readonly key: string }) =>
+      askAi("flow", flow && { document: flow.path, name: flow.key }),
+    [askAi],
+  );
   const flows = useMemo(
     () => (
       <>
@@ -1486,11 +1506,12 @@ function PluginCanvasView({
           appDocuments={shownAppDocs}
           editorSessionId={editorSessionId}
           onOpenFlow={showFlow}
+          onAskAi={askForFlow}
         />
         <ComponentsSection documents={shownDocs} appDocuments={shownAppDocs} onOpenActions={showComponent} />
       </>
     ),
-    [shownDocs, shownAppDocs, editorSessionId, showFlow, showComponent],
+    [shownDocs, shownAppDocs, editorSessionId, showFlow, showComponent, askForFlow],
   );
   const types = useMemo(
     () => (
@@ -2102,7 +2123,6 @@ function PluginCanvasView({
   });
   liveHeights.current = liveSurface.setHeights;
   liveWheel.current = liveSurface.wheel;
-  const openAssistant = useCallback(() => setDockTab((r) => tabRequest("assistant", r)), []);
   const assistant = useCanvasAssistant({
     appId,
     pluginId,
@@ -2116,9 +2136,17 @@ function PluginCanvasView({
     nodeAction,
     showScreen,
     openPane: openAssistant,
+    ask: askAi,
   });
-  const { ask } = assistant;
-  const askForScreen = useCallback(() => ask("create"), [ask]);
+  const askForScreen = useCallback(() => askAi("create"), [askAi]);
+  const askForData = useCallback(() => askAi("data"), [askAi]);
+  // A plugin made to be described opens with the assistant; the address forgets it, so a reload does not ask again.
+  useEffect(() => {
+    if (search.ask !== undefined) {
+      askAi(search.ask);
+      void navigate({ to: ".", search: (prev: object) => ({ ...prev, ask: undefined }), replace: true });
+    }
+  }, [search.ask, askAi, navigate]);
   const interaction = useCanvasInteraction({
     snapSize: sizeSnapper(paint, () => surfaceRef.current),
     onEditText: (id) => {
@@ -2464,6 +2492,7 @@ function PluginCanvasView({
                             documents={shownDocs}
                             onOpenState={showState}
                             onOpenData={showData}
+                            onAskForData={askForData}
                             assets={assetsTab}
                           />
                           <DropThrough handlers={dropHandlers}>

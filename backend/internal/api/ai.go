@@ -37,10 +37,11 @@ func (h *Handlers) AI() AI { return AI{h: h} }
 // aiTasks maps the wire enumeration to the tasks. Unspecified is none here;
 // only the choice of a model gives it a meaning.
 var aiTasks = map[pluxv1.AiTask]prompts.Task{
-	pluxv1.AiTask_AI_TASK_PAGE:  prompts.Page,
-	pluxv1.AiTask_AI_TASK_EDIT:  prompts.Edit,
-	pluxv1.AiTask_AI_TASK_GRAPH: prompts.Graph,
-	pluxv1.AiTask_AI_TASK_MOCK:  prompts.Mock,
+	pluxv1.AiTask_AI_TASK_PAGE:   prompts.Page,
+	pluxv1.AiTask_AI_TASK_EDIT:   prompts.Edit,
+	pluxv1.AiTask_AI_TASK_GRAPH:  prompts.Graph,
+	pluxv1.AiTask_AI_TASK_MOCK:   prompts.Mock,
+	pluxv1.AiTask_AI_TASK_PLUGIN: prompts.Plugin,
 }
 
 // aiStatuses maps the states of a request to the wire enumeration.

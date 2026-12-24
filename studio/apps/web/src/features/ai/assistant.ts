@@ -8,7 +8,7 @@ import {
   AiProposalStatus,
   AiService,
   AiStage,
-  AiTask,
+  type AiTask,
   type WatchProposalResponse,
 } from "@plux/api";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -17,13 +17,22 @@ import { backoffMs } from "../shell/studio-events.ts";
 import { type Accepted, acceptProposal, type Drafts } from "./accept.ts";
 import { changeIds, chosenAtFirst, type Documents, documentsOf, groupsOf, jsonOf } from "./model.ts";
 
-/** What a person asks for: a new screen, or a change of what is open or selected. */
-export type AskMode = "create" | "change";
+/**
+ * What a person asks for (AI-010): a new screen, several screens with the way between them, a flow, a change of what is
+ * selected, or mock data.
+ */
+export type AskMode = "create" | "screens" | "flow" | "change" | "data";
 
-/** What a change is about: the open document and the nodes selected in it; none means all of it. */
+/** What a request is about: a document and the nodes selected in it; no nodes means all of it. */
 export interface AskTarget {
   readonly document: string;
   readonly nodeIds: readonly string[];
+}
+
+/** A document a request is about that is not selected on the canvas: a flow, or one with data sources. */
+export interface Subject {
+  readonly document: string;
+  readonly name: string;
 }
 
 /** How far the running request is (AI-006). */
@@ -68,6 +77,8 @@ export type Shown = "before" | "after";
 export interface AssistantState {
   readonly phase: Phase;
   readonly mode: AskMode;
+  /** What the flow or data mode is about, when another pane said so. */
+  readonly subject: Subject | undefined;
   /** What is written in the prompt field, kept while the panel is closed. */
   readonly prompt: string;
   /** The request being worked on; its changes are there once it is ready. */
@@ -141,32 +152,32 @@ export class Assistant {
   constructor(private readonly options: AssistantOptions) {
     this.client = createClient(AiService, options.transport);
     this.sleep = options.sleep ?? wait;
-    this.store = createStore<AssistantState>(() => ({ ...NO_REQUEST, mode: "create", prompt: "" }));
+    this.store = createStore<AssistantState>(() => ({ ...NO_REQUEST, mode: "create", subject: undefined, prompt: "" }));
   }
 
   private get state(): AssistantState {
     return this.store.getState();
   }
 
-  setMode(mode: AskMode): void {
-    this.store.setState({ mode });
+  /** Chooses what to ask for, with the document it is about when that is not the canvas's selection. */
+  setMode(mode: AskMode, subject?: Subject): void {
+    this.store.setState({ mode, subject });
   }
 
   setPrompt(prompt: string): void {
     this.store.setState({ prompt });
   }
 
-  /** Asks for a new screen or for a change of `target`. Resolves whether the request was taken. */
-  start(mode: AskMode, prompt: string, target: AskTarget | undefined): Promise<boolean> {
+  /** Asks for something new in the plugin, or for a change of `target`. Resolves whether the request was taken. */
+  start(task: AiTask, prompt: string, target?: AskTarget): Promise<boolean> {
     return this.begin("start", async () => {
-      const create = mode === "create";
       const res = await this.client.startProposal({
         appId: this.options.appId,
         pluginId: this.options.pluginId,
-        task: create ? AiTask.PAGE : AiTask.EDIT,
+        task,
         prompt,
-        document: create ? "" : (target?.document ?? ""),
-        nodeIds: create ? [] : [...(target?.nodeIds ?? [])],
+        document: target?.document ?? "",
+        nodeIds: [...(target?.nodeIds ?? [])],
       });
       return res.proposal;
     });

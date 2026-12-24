@@ -1900,6 +1900,12 @@ msgstr "Ein Ebenenname beginnt mit einem Kleinbuchstaben und enthält nur Buchst
 msgid "designers.source.typeList"
 msgstr "Eine Liste von"
 
+#. Example in the empty prompt field for several screens.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.exampleScreens"
+msgstr "Eine Liste von Produkten, ein Bildschirm für eines davon und ein Warenkorb"
+
 #. Choice: the type is a list that may be missing.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
@@ -4274,6 +4280,18 @@ msgstr "Bitten Sie eine Administratorin oder einen Administrator, eine App anzul
 msgid "chrome.noorg.body"
 msgstr "Bitten Sie eine Administratorin oder einen Administrator, Sie in eine Organisation einzuladen."
 
+#. Example in the empty prompt field for a change of a flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.exampleFlowChange"
+msgstr "Vor dem Senden der Bestellung um Bestätigung bitten"
+
+#. Button under a request that would change an existing flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.newFlowInstead"
+msgstr "Stattdessen einen neuen Ablauf anfordern"
+
 #. Label of the field that asks for a change of the proposal.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
@@ -5280,6 +5298,12 @@ msgstr "Ändern Sie einen Bildschirm auf der Zeichenfläche. Er wird beim Arbeit
 msgid "releases.reschedule"
 msgstr "Ende ändern"
 
+#. Accessible name of a button at a flow: opens the assistant to change it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.editFlowWithAi"
+msgstr "Ablauf {name} mit KI ändern"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -5411,6 +5435,12 @@ msgstr "Änderungen auf Installationsebene, neueste zuerst."
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.themeLive"
 msgstr "Änderungen erscheinen beim Tippen auf der Leinwand."
+
+#. Under the prompt field: what the request is about.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetFlow"
+msgstr "Ändert den Ablauf {name}."
 
 #. Under the prompt field: what the request is about.
 #. js-lingui-explicit-id
@@ -6966,6 +6996,12 @@ msgstr "Experiment aus Auswahl erstellen"
 msgid "pluginCanvas.experimentOnScreen"
 msgstr "Experiment mit diesem Bildschirm erstellen"
 
+#. Button that sends the request for a new flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.createFlow"
+msgstr "Ablauf erstellen"
+
 #. Button that creates a funnel.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -6983,6 +7019,12 @@ msgstr "Schlüssel anlegen"
 #: apps/web/src/features/plugin-canvas/links.messages.ts
 msgid "links.picker.confirm"
 msgstr "Link erstellen"
+
+#. Button that sends the request for mock data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.createData"
+msgstr "Beispieldaten erstellen"
 
 #. Onboarding step: the organisation needs its first app.
 #. js-lingui-explicit-id
@@ -7019,6 +7061,12 @@ msgstr "SCIM-Token erstellen"
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.create"
 msgstr "Bildschirm erstellen"
+
+#. Button that sends the request for several screens.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.createScreens"
+msgstr "Bildschirme erstellen"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -7782,11 +7830,29 @@ msgstr "veraltet"
 msgid "ai.describeChange"
 msgstr "Beschreiben Sie die Änderung"
 
+#. Label of the prompt field for mock data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.describeData"
+msgstr "Beschreiben Sie die Daten"
+
 #. Label of the prompt field for a new screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.describeScreen"
 msgstr "Beschreiben Sie den Bildschirm"
+
+#. Label of the prompt field for several screens at once.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.describeScreens"
+msgstr "Beschreiben Sie die Bildschirme"
+
+#. Label of the prompt field for a new flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.describeFlow"
+msgstr "Beschreiben Sie, was der Ablauf tut"
 
 #. Field label.
 #. js-lingui-explicit-id
@@ -8830,6 +8896,12 @@ msgstr "Wirksam"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.effective"
 msgstr "Wirksame Konfiguration"
+
+#. Example in the empty prompt field for mock data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.exampleData"
+msgstr "Acht Produkte eines Teeladens, eines davon ausverkauft"
 
 #. Label of the email field.
 #. js-lingui-explicit-id
@@ -10133,6 +10205,12 @@ msgstr "Sie füllen die Namen im Pfad; die übrigen werden als JSON-Body gesende
 msgid "designers.source.paramsHelpGet"
 msgstr "Sie füllen die Namen im Pfad; die übrigen kommen als Abfrage in die Adresse."
 
+#. Under the prompt field: what the request is about; the name is a screen's or a plugin's.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetData"
+msgstr "Füllt die Mocks der Datenquellen von {name}. Die Canvas zeigt sie an."
+
 #. Heading of the conditions that choose records.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -10263,6 +10341,12 @@ msgstr "Flags, die die App deklariert"
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.scopeFlow"
+msgstr "Ablauf"
+
+#. Choice: the assistant makes or changes a flow, a named graph of actions.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.modeFlow"
 msgstr "Ablauf"
 
 #. Title of the action graph editor while it edits a named flow instead of a widget's event.
@@ -10499,7 +10583,7 @@ msgstr "Aus einer Vorlage"
 msgid "newApp.source.ai"
 msgstr "Aus einem KI-Prompt"
 
-#. Choice in the dialog for a new screen: the assistant makes it from a description.
+#. Choice in the dialogs for a new screen and a new plugin: the assistant makes it from a description.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.fromPrompt"
@@ -13817,6 +13901,12 @@ msgstr "Navigation anpassungsfähig machen"
 msgid "ai.refineExample"
 msgstr "Mach die Kopfzeile kleiner"
 
+#. Under the prompt field for several screens: what the request does.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetPlugin"
+msgstr "Erstellt die Bildschirme und den Weg von einem zum nächsten. Ein erster Bildschirm, der noch leer ist, wird gefüllt."
+
 #. Link to the typography page of the design area, where the host fonts are managed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -14189,11 +14279,23 @@ msgstr "Mock"
 msgid "data.mock"
 msgstr "Mock"
 
+#. Choice: the assistant fills the mocks of the data sources.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.modeData"
+msgstr "Beispieldaten"
+
 #. A task of AI.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/ai-admin.messages.ts
 msgid "aiAdmin.taskMock"
 msgstr "Beispieldaten"
+
+#. Button under the list of data sources, and command: opens the assistant to fill their mocks.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.dataWithAi"
+msgstr "Beispieldaten mit KI"
 
 #. Label of the design-time mock of a data source when it is edited in a form.
 #. js-lingui-explicit-id
@@ -14956,6 +15058,12 @@ msgstr "Neues Exportziel"
 #: apps/web/src/features/action-graph/flows.messages.ts
 msgid "flows.new"
 msgstr "Neuer Ablauf"
+
+#. Button over the list of flows, and command: opens the assistant to make one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.flowWithAi"
+msgstr "Neuer Ablauf mit KI"
 
 #. Last option of the list of flows a page can use as a guard: opens the dialog that makes one.
 #. js-lingui-explicit-id
@@ -22209,6 +22317,12 @@ msgstr "Senden"
 msgid "designers.source.uploadBody"
 msgstr "Datei senden"
 
+#. Example in the empty prompt field for a new flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.exampleFlow"
+msgstr "Die Bestellung senden, dann eine Meldung anzeigen. Schlägt es fehl, einen neuen Versuch anbieten."
+
 #. Choice
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -22544,6 +22658,24 @@ msgstr "Einstellungen, die Studio nicht kennt"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.changes.table"
 msgstr "Einstellungen, die sich seit dem Erzeugen des Projekts geändert haben"
+
+#. Choice: the assistant makes screens that lead to each other.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.modeScreens"
+msgstr "Mehrere Bildschirme"
+
+#. A task of AI: the screens of a plugin with the way from one to the next.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/ai-admin.messages.ts
+msgid "aiAdmin.taskPlugin"
+msgstr "Mehrere Bildschirme auf einmal"
+
+#. Command: opens the assistant to make screens that lead to each other.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.screensWithAi"
+msgstr "Mehrere Bildschirme mit KI"
 
 #. Label of an asset's content hash (AST-001).
 #. js-lingui-explicit-id
@@ -24483,6 +24615,12 @@ msgstr "Die API braucht zu lange"
 msgid "gateway.upstreams.caption"
 msgstr "Die APIs, die das Gateway dieser Umgebung für ihre Geräte aufrufen darf, und wie es sich bei jeder anmeldet."
 
+#. In a proposed change: the app itself. Reads 'Set description of the app'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.thisApp"
+msgstr "App"
+
 #. Error under the name of a new variable.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -24951,6 +25089,12 @@ msgstr "Die Farben, Größen und weiteren Werte der App mit ihren Werten für he
 msgid "pluginCanvas.costTitle"
 msgstr "Der Compiler meldet eine Seite über {warning} Knoten; {limit} ist das Höchste, was eine Seite enthalten darf."
 
+#. In a proposed change: the component itself. Reads 'Set description of the component'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.thisComponent"
+msgstr "Komponente"
+
 #. Error under an event's name that another event of the component has.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
@@ -25329,6 +25473,12 @@ msgstr "Das erste Segment, zu dem ein Gerät gehört, entscheidet; Geräte in ke
 msgid "problems.fix.failed"
 msgstr "Die Korrektur wurde nicht angewendet."
 
+#. In a proposed change: the flow itself. Reads 'Set output of the flow'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.thisFlow"
+msgstr "Ablauf"
+
 #. Caption of the section that links to the host fonts.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -25670,6 +25820,12 @@ msgstr "Die Anheftung konnte nicht gespeichert werden."
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.pinsNote"
 msgstr "Die Pins sind Teil der signierten Root-Metadaten aus der Offline-Schlüsselzeremonie. Sie werden hier nicht aufgelistet; folgen Sie dem Runbook, um sie aus dem Root zu lesen."
+
+#. In a proposed change: the plugin itself. Reads 'Set description of the plugin'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.thisPlugin"
+msgstr "Plugin"
 
 #. Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.
 #. js-lingui-explicit-id
@@ -26481,6 +26637,12 @@ msgstr "Noch keine App."
 #: apps/web/src/features/designers/source-values.messages.ts
 msgid "designers.source.collectionNone"
 msgstr "Es gibt noch keine Collection. Fügen Sie im DB-Schema-Designer eine hinzu."
+
+#. Under the prompt field for mock data when neither the screen nor the plugin has a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetNoData"
+msgstr "Es gibt keine Datenquelle, die gefüllt werden kann. Fügen Sie zuerst im Datenquellen-Designer eine hinzu."
 
 #. Title of the note that says why a request ended without a proposal.
 #. js-lingui-explicit-id
@@ -28942,7 +29104,7 @@ msgstr "Was die Zeichenfläche zeigt, wenn Sie diese Zustände ansehen. Apps bek
 msgid "aiAdmin.policy"
 msgstr "Was diese Organisation erlaubt"
 
-#. Accessible name of the choice between making a new screen and changing one.
+#. Accessible name of the choice between the kinds of request, such as a new screen or a change.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ai/ai.messages.ts
 msgid "ai.mode"

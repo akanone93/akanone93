@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { PluginSummary } from "@plux/api";
-import { Button, Dialog, Field, Input, Select, Textarea } from "@plux/ui";
+import { Button, Dialog, Field, Icon, Input, Select, Textarea } from "@plux/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import type { appCanvasMessages } from "./app-canvas.messages.ts";
 import { type PlacedBox, pluginKeyFrom } from "./app-canvas.model.ts";
@@ -15,6 +15,8 @@ export type Dialogue = { kind: "new" | "settings" | "duplicate" | "entry" | "fra
 export interface DialogsProps {
   readonly dialogue: Dialogue;
   readonly messages: ReturnType<typeof appCanvasMessages>;
+  /** The text of the choice that has a new plugin's screens made from a description. */
+  readonly fromPrompt: string;
   readonly summary: PluginSummary | undefined;
   readonly taken: ReadonlySet<string>;
   readonly selectedBoxes: readonly PlacedBox[];
@@ -24,7 +26,8 @@ export interface DialogsProps {
   readonly saving: boolean;
   /** Why the server refused the dialog's change, such as a limit the app has reached. */
   readonly refusal: string | undefined;
-  readonly onCreate: (name: string, key: string) => void;
+  /** Creates a plugin; `describe` opens it with the assistant, to have its screens made (AI-010). */
+  readonly onCreate: (name: string, key: string, describe: boolean) => void;
   readonly onSettings: (id: string, name: string, description: string, tags: string[], owningTeamId: string) => void;
   readonly onDuplicate: (id: string, name: string, key: string) => void;
   readonly onEntry: (key: string) => void;
@@ -69,6 +72,7 @@ function submitDialogue(
   f: Fields,
   p: PluginSummary["plugin"],
   on: DialogsProps,
+  describe: boolean,
 ): void {
   if (kind === "entry") {
     if (p !== undefined) {
@@ -77,7 +81,7 @@ function submitDialogue(
   } else if (f.name === "") {
     return;
   } else if (kind === "new") {
-    on.onCreate(f.name, pluginKeyFrom(f.name, on.taken));
+    on.onCreate(f.name, pluginKeyFrom(f.name, on.taken), describe);
   } else if (kind === "frame") {
     on.onFrame(f.name);
   } else if (p !== undefined && kind === "settings") {
@@ -107,8 +111,14 @@ export function PluginDialogs(props: DialogsProps): ReactNode {
   if (dialogue === null) {
     return null;
   }
-  const submit = () =>
-    submitDialogue(dialogue.kind, { name: name.trim(), description, tags: splitTags(tags), owner }, s?.plugin, props);
+  const submit = (describe = false) =>
+    submitDialogue(
+      dialogue.kind,
+      { name: name.trim(), description, tags: splitTags(tags), owner },
+      s?.plugin,
+      props,
+      describe,
+    );
   const title = dialogTitle(dialogue.kind, m);
   return (
     <Dialog
@@ -155,11 +165,17 @@ export function PluginDialogs(props: DialogsProps): ReactNode {
           {props.refusal}
         </p>
       )}
+      {dialogue.kind === "new" && (
+        <Button variant="ghost" disabled={props.saving || name.trim() === ""} onClick={() => submit(true)}>
+          <Icon name="sparkle" />
+          {props.fromPrompt}
+        </Button>
+      )}
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={props.close}>
           {m.cancel}
         </Button>
-        <Button disabled={props.saving} onClick={submit}>
+        <Button disabled={props.saving} onClick={() => submit()}>
           {m.save}
         </Button>
       </div>

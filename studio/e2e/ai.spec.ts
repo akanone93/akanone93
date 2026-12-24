@@ -162,6 +162,53 @@ test("a new screen from the dialog's AI entry comes into view and joins the plug
   await expect(p.getByRole("toolbar", { name: "Screen Sign in" })).toBeVisible();
 });
 
+test("a plugin's screens are made with one request, seen together and accepted together [AI-010]", async ({
+  page: p,
+}) => {
+  test.setTimeout(120_000);
+  const empty = {
+    ...screenOf(16, "home", "Home", []),
+    root: { id: id(17), type: "Scaffold" },
+  };
+  const ai: AiFixture = {
+    started: [],
+    applied: [],
+    result: {
+      summary: "The start screen leads to a sign-in screen.",
+      changes: [
+        change(1, "replaceNode", { target: id(17), file: FILE, before: empty.root, after: home.root }),
+        change(2, "createDocument", { node: id(64), file: LOGIN, after: login }),
+      ],
+    },
+    outcome: (): AiOutcome => ({
+      [FILE]: { before: empty, after: home },
+      [LOGIN]: { before: null, after: login },
+      [PLUGIN]: { before: plugin(id(16)), after: plugin(id(16), id(64)) },
+    }),
+  };
+  await open(p, ai, {
+    documents: [
+      { kind: "plugin", path: PLUGIN, json: plugin(id(16)) },
+      { kind: "page", path: FILE, json: empty },
+    ],
+  });
+  await p.getByRole("application").focus();
+  await p.keyboard.press("Control+i");
+  await p.getByRole("group", { name: "What to do" }).getByRole("button", { name: "Several screens" }).click();
+  await p.getByRole("textbox", { name: "Describe the screens" }).fill("A start screen that leads to signing in");
+  // Five kinds of request wrap in the narrow pane; none is cut off.
+  const pane = p.locator(".ai-pane");
+  expect(await pane.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  expect(await violations(p)).toEqual([]);
+  await p.getByRole("button", { name: "Create screens" }).click();
+  await expect(p.getByRole("toolbar", { name: "Screen Sign in" })).toBeVisible();
+  await expect(p.getByText("The start screen leads to a sign-in screen.")).toBeVisible();
+  await p.getByRole("button", { name: "Accept all 2 changes" }).click();
+  await expect(p.getByText("2 changes are in the draft. Undo takes them back as one step.")).toBeVisible();
+  expect(ai.started?.map((r) => [r.task, r.document])).toEqual([[AiTask.PLUGIN, ""]]);
+  expect(ai.applied?.map((a) => a.changes)).toEqual([[1, 2]]);
+});
+
 test.describe("in Arabic, dark", () => {
   test.use({ locale: "ar", colorScheme: "dark" });
 
@@ -171,7 +218,7 @@ test.describe("in Arabic, dark", () => {
     await p.getByRole("application").focus();
     await p.keyboard.press("Control+i");
     const pane = p.locator(".ai-pane");
-    await pane.getByRole("group").getByRole("button").nth(1).click();
+    await pane.getByRole("group").getByRole("button", { name: "تعديل" }).click();
     await pane.getByRole("textbox").fill("اجعلها ألطف");
     await p.keyboard.press("Control+Enter");
     await expect(pane.getByRole("checkbox")).toHaveCount(3);

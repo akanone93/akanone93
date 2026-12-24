@@ -33,7 +33,7 @@ const (
 	aiModelSetUsage    = "Usage: plux ai model set <model> [--name text] [--context tokens] [--installation] [--json]\n\nChanges a model's name or the size of its context window."
 	aiModelTestUsage   = "Usage: plux ai model test <model> [--installation] [--detach] [--json]\n\nAsks a model a few small questions to learn what it can do."
 	aiModelRemoveUsage = "Usage: plux ai model remove <model> [--installation] [--json]\n\nRemoves a model."
-	aiModelUseUsage    = "Usage: plux ai model use <model>|none [--task page|edit|graph|mock] [--fallback model] [--installation] [--json]\n\n" +
+	aiModelUseUsage    = "Usage: plux ai model use <model>|none [--task page|edit|graph|mock|plugin] [--fallback model] [--installation] [--json]\n\n" +
 		"Says which model does a task, and which one takes over while its provider is not available. Without\n" +
 		"--task it is the model of every task without a choice of its own; none removes the choice."
 	aiPolicyUsage = "Usage: plux ai policy [off|local|any] [--json]\n\n" +
@@ -406,7 +406,7 @@ func aiModelRemove() aiCommand {
 // aiTasks are the values of --task.
 var aiTasks = map[string]pluxv1.AiTask{
 	"": pluxv1.AiTask_AI_TASK_UNSPECIFIED, "page": pluxv1.AiTask_AI_TASK_PAGE, "edit": pluxv1.AiTask_AI_TASK_EDIT,
-	"graph": pluxv1.AiTask_AI_TASK_GRAPH, "mock": pluxv1.AiTask_AI_TASK_MOCK,
+	"graph": pluxv1.AiTask_AI_TASK_GRAPH, "mock": pluxv1.AiTask_AI_TASK_MOCK, "plugin": pluxv1.AiTask_AI_TASK_PLUGIN,
 }
 
 // aiModelUse chooses the model of a task.
@@ -416,14 +416,14 @@ func aiModelUse() aiCommand {
 	return aiCommand{
 		usage: aiModelUseUsage, positional: 1,
 		flags: func(set *flag.FlagSet) {
-			set.StringVar(&task, "task", "", "the `task`: page, edit, graph or mock (default every task without a choice of its own)")
+			set.StringVar(&task, "task", "", "the `task`: page, edit, graph, mock or plugin (default every task without a choice of its own)")
 			set.StringVar(&fallback, "fallback", "", "the `model` that takes over")
 			installationFlag(set, &installation)
 		},
 		run: func(ctx context.Context, r aiRun) (aiResult, error) {
 			t, ok := aiTasks[task]
 			if !ok {
-				return aiResult{}, usageError("--task is page, edit, graph or mock")
+				return aiResult{}, usageError("--task is page, edit, graph, mock or plugin")
 			}
 			req := &pluxv1.SetAiTaskModelRequest{Task: t, InstallationWide: installation}
 			for _, choice := range []struct {

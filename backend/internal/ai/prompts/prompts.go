@@ -31,10 +31,12 @@ const (
 	Graph Task = "graph"
 	// Mock writes example data for data sources.
 	Mock Task = "mock"
+	// Plugin creates the pages of a plugin and the way from one to the next.
+	Plugin Task = "plugin"
 )
 
 // Tasks lists the tasks.
-func Tasks() []Task { return []Task{Page, Edit, Graph, Mock} }
+func Tasks() []Task { return []Task{Page, Edit, Graph, Mock, Plugin} }
 
 //go:embed *.tmpl
 var files embed.FS
@@ -129,6 +131,8 @@ func (p *Prompts) Request(r Request) (string, error) {
 		return "", errors.New("prompts: an edit needs a selection")
 	case r.Task == Mock && r.Document == "":
 		return "", errors.New("prompts: example data needs a document")
+	case r.Task == Plugin && r.Plugin == "":
+		return "", errors.New("prompts: the pages of a plugin need the plugin")
 	}
 	task, err := p.render(string(r.Task), r)
 	if err != nil {

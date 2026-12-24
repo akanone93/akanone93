@@ -102,8 +102,9 @@ installation administrator. Both confirm with their second factor.
 3. **Add model**, with the name the provider uses. It is tested at once: **Ready**, or **Test
    failed** with the reason. **Test again** is in the model's menu.
 4. In **Administration › AI**, choose what the organisation allows, and **Save**.
-5. The first model does everything. Under **Which model does what**, choose another one per task, and
-   a second one that takes over while the first cannot be reached. An organisation's own choice wins
+5. The first model does everything. Under **Which model does what**, choose another one per task (new
+   screens, several screens at once, changes, action flows, mock data), and a second one that takes
+   over while the first cannot be reached. An organisation's own choice wins
    over the installation's.
 
 ### With the CLI

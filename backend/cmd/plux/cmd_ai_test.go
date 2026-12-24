@@ -417,6 +417,51 @@ func TestAIPageNeedsAPlugin(t *testing.T) {
 	}
 }
 
+// Verifies: CLI-003, AI-010.
+// Each task has its command. What is about a document is told by its path,
+// which also says the plugin; the rest makes something new in a plugin.
+func TestAIAsksForEveryTask(t *testing.T) {
+	f := &fakeAI{plugins: []*pluxv1.Plugin{{Id: "p1", Key: "loans"}, {Id: "p2", Key: "cards"}}, proposal: readyProposal()}
+	ai := aiCLI(t, f)
+	page := "plugins/cards/pages/home.page.json"
+	for _, c := range []struct {
+		args             []string
+		task             pluxv1.AiTask
+		plugin, document string
+	}{
+		{[]string{"page", "--document", page}, pluxv1.AiTask_AI_TASK_PAGE, "p2", page},
+		{[]string{"plugin", "--plugin", "loans"}, pluxv1.AiTask_AI_TASK_PLUGIN, "p1", ""},
+		{[]string{"graph", "--plugin", "cards"}, pluxv1.AiTask_AI_TASK_GRAPH, "p2", ""},
+		{[]string{"graph", "--document", "plugins/loans/actions/pay.graph.json"}, pluxv1.AiTask_AI_TASK_GRAPH, "p1", "plugins/loans/actions/pay.graph.json"},
+		{[]string{"mock", "--document", page}, pluxv1.AiTask_AI_TASK_MOCK, "p2", page},
+		{[]string{"mock", "--document", "app.json"}, pluxv1.AiTask_AI_TASK_MOCK, "", "app.json"},
+	} {
+		f.started = nil
+		code, out, stderr := ai("", append(c.args, "--app", "a1", "do it")...)
+		if code != exitOK || !strings.Contains(out, "Proposal r1: ready") {
+			t.Errorf("%v: exit %d: %s", c.args, code, stderr)
+		}
+		if got := f.started; got.GetTask() != c.task || got.GetPluginId() != c.plugin || got.GetDocument() != c.document || got.GetPrompt() != "do it" {
+			t.Errorf("%v: request = %v", c.args, got)
+		}
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"mock"}, "name the document with --document"},
+		{[]string{"page", "--document", "home.page.json"}, "is no document of a project"},
+		{[]string{"page", "--document", "plugins/shop/pages/home.page.json"}, `no plugin "shop"; it has loans, cards`},
+		{[]string{"page", "--plugin", "cards", "--document", page}, "--plugin is for something new"},
+		{[]string{"plugin", "--document", page}, "Usage: plux ai plugin"},
+	} {
+		f.started = nil
+		if code, _, stderr := ai("", append(c.args, "--app", "a1", "do it")...); code != exitUsage || f.started != nil || !strings.Contains(stderr, c.want) {
+			t.Errorf("%v: exit %d: %s", c.args, code, stderr)
+		}
+	}
+}
+
 // Verifies: AI-005.
 // The server's answer ends the waiting; a connection that never comes back
 // ends it after some tries, and both name the request.

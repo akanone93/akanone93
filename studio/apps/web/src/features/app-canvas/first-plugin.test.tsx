@@ -30,6 +30,21 @@ describe("the first plugin of a new app [STU-015]", () => {
     await waitFor(() => expect(screen.queryByText("This app has no plugins yet.") === null).toBe(true));
   });
 
+  test("From an AI prompt creates it and opens it with the assistant asking for its screens [AI-010]", async () => {
+    const state = empty({ ai: {} });
+    const { router } = renderApp(path, state);
+    await screen.findByText("This app has no plugins yet.");
+    fireEvent.click(screen.getByRole("button", { name: "New plugin" }));
+    const dialog = await screen.findByRole("dialog", { name: "New plugin" });
+    const describeIt = within(dialog).getByRole("button", { name: "From an AI prompt" });
+    expect(describeIt.matches(":disabled, [aria-disabled=true]")).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Loans" } });
+    fireEvent.click(describeIt);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`${path}/plugins/plugin-loans`));
+    expect(state.creation?.calls).toEqual(["plugin:app-new:loans:Loans:starter"]);
+    expect(await screen.findByRole("textbox", { name: "Describe the screens" }, { timeout: 4000 })).toBeTruthy();
+  });
+
   test("a refused plugin is reported and the dialog stays on the canvas", async () => {
     const state = empty({ creation: { calls: [], refuse: { plugin: "no" } } });
     renderApp(path, state);

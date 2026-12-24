@@ -18,13 +18,22 @@ import {
   type WatchProposalResponseSchema,
 } from "@plux/api";
 
+/** The tasks a model does, by the names the fixture uses. */
+const TASKS = {
+  page: AiTask.PAGE,
+  plugin: AiTask.PLUGIN,
+  edit: AiTask.EDIT,
+  graph: AiTask.GRAPH,
+  mock: AiTask.MOCK,
+} as const;
+
 /** What a set of changes makes of the draft: each touched document before and after, null for one that is not there. */
 export type AiOutcome = Readonly<Record<string, { readonly before: unknown; readonly after: unknown }>>;
 
 /** The AI service in memory. A started request sends `steps`, waits for `gate`, then ends as `result`. */
 export interface AiFixture {
-  /** Changes to what each task's availability says; both are available without it. */
-  tasks?: Partial<Record<"page" | "edit", MessageInitShape<typeof AiTaskAvailabilitySchema>>>;
+  /** Changes to what each task's availability says; all are available without it. */
+  tasks?: Partial<Record<keyof typeof TASKS, MessageInitShape<typeof AiTaskAvailabilitySchema>>>;
   /** Requests of this hour and their limit, reported as nearly used up. */
   hour?: readonly [number, number];
   /** The person's requests of before, newest first. */
@@ -121,7 +130,7 @@ export function aiServices(service: Register, fx: AiFixture, write: Write): void
   });
   service(AiService, {
     getAiAvailability: () => ({
-      tasks: [task(AiTask.PAGE, fx.tasks?.page), task(AiTask.EDIT, fx.tasks?.edit)],
+      tasks: (Object.keys(TASKS) as (keyof typeof TASKS)[]).map((name) => task(TASKS[name], fx.tasks?.[name])),
       limits:
         fx.hour === undefined
           ? []

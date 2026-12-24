@@ -20,18 +20,35 @@ export function aiMessages(i18n: I18n) {
     mode: i18n._({
       id: "ai.mode",
       message: "What to do",
-      comment: "Accessible name of the choice between making a new screen and changing one.",
+      comment: "Accessible name of the choice between the kinds of request, such as a new screen or a change.",
     }),
-    modeCreate: i18n._({
-      id: "ai.modeCreate",
-      message: "New screen",
-      comment: "Choice: the assistant makes a new screen.",
-    }),
-    modeChange: i18n._({
-      id: "ai.modeChange",
-      message: "Change",
-      comment: "Choice: the assistant changes the open screen or the selected widgets.",
-    }),
+    modes: {
+      create: i18n._({
+        id: "ai.modeCreate",
+        message: "New screen",
+        comment: "Choice: the assistant makes a new screen.",
+      }),
+      screens: i18n._({
+        id: "ai.modeScreens",
+        message: "Several screens",
+        comment: "Choice: the assistant makes screens that lead to each other.",
+      }),
+      change: i18n._({
+        id: "ai.modeChange",
+        message: "Change",
+        comment: "Choice: the assistant changes the open screen or the selected widgets.",
+      }),
+      flow: i18n._({
+        id: "ai.modeFlow",
+        message: "Flow",
+        comment: "Choice: the assistant makes or changes a flow, a named graph of actions.",
+      }),
+      data: i18n._({
+        id: "ai.modeData",
+        message: "Mock data",
+        comment: "Choice: the assistant fills the mocks of the data sources.",
+      }),
+    },
     describeScreen: i18n._({
       id: "ai.describeScreen",
       message: "Describe the screen",
@@ -51,6 +68,107 @@ export function aiMessages(i18n: I18n) {
       id: "ai.exampleChange",
       message: "Turn this into a list of cards with pictures",
       comment: "Example in the empty prompt field for a change.",
+    }),
+    describeScreens: i18n._({
+      id: "ai.describeScreens",
+      message: "Describe the screens",
+      comment: "Label of the prompt field for several screens at once.",
+    }),
+    exampleScreens: i18n._({
+      id: "ai.exampleScreens",
+      message: "A list of products, a screen for one of them, and a basket",
+      comment: "Example in the empty prompt field for several screens.",
+    }),
+    targetPlugin: i18n._({
+      id: "ai.targetPlugin",
+      message: "Makes the screens and the way from one to the next. A first screen that is still empty is filled.",
+      comment: "Under the prompt field for several screens: what the request does.",
+    }),
+    createScreens: i18n._({
+      id: "ai.createScreens",
+      message: "Create screens",
+      comment: "Button that sends the request for several screens.",
+    }),
+    describeFlow: i18n._({
+      id: "ai.describeFlow",
+      message: "Describe what the flow does",
+      comment: "Label of the prompt field for a new flow.",
+    }),
+    exampleFlow: i18n._({
+      id: "ai.exampleFlow",
+      message: "Send the order, then show a message. If it fails, offer to try again.",
+      comment: "Example in the empty prompt field for a new flow.",
+    }),
+    exampleFlowChange: i18n._({
+      id: "ai.exampleFlowChange",
+      message: "Ask for a confirmation before the order is sent",
+      comment: "Example in the empty prompt field for a change of a flow.",
+    }),
+    createFlow: i18n._({
+      id: "ai.createFlow",
+      message: "Create flow",
+      comment: "Button that sends the request for a new flow.",
+    }),
+    targetFlow: (name: string) =>
+      i18n._({
+        id: "ai.targetFlow",
+        message: "Changes the flow {name}.",
+        comment: "Under the prompt field: what the request is about.",
+        values: { name },
+      }),
+    newFlowInstead: i18n._({
+      id: "ai.newFlowInstead",
+      message: "Ask for a new flow instead",
+      comment: "Button under a request that would change an existing flow.",
+    }),
+    flowWithAi: i18n._({
+      id: "ai.flowWithAi",
+      message: "New flow with AI",
+      comment: "Button over the list of flows, and command: opens the assistant to make one.",
+    }),
+    editFlowWithAi: (name: string) =>
+      i18n._({
+        id: "ai.editFlowWithAi",
+        message: "Change flow {name} with AI",
+        comment: "Accessible name of a button at a flow: opens the assistant to change it.",
+        values: { name },
+      }),
+    describeData: i18n._({
+      id: "ai.describeData",
+      message: "Describe the data",
+      comment: "Label of the prompt field for mock data.",
+    }),
+    exampleData: i18n._({
+      id: "ai.exampleData",
+      message: "Eight products of a tea shop, one of them sold out",
+      comment: "Example in the empty prompt field for mock data.",
+    }),
+    createData: i18n._({
+      id: "ai.createData",
+      message: "Create mock data",
+      comment: "Button that sends the request for mock data.",
+    }),
+    targetData: (name: string) =>
+      i18n._({
+        id: "ai.targetData",
+        message: "Fills the mocks of the data sources of {name}. The canvas shows them.",
+        comment: "Under the prompt field: what the request is about; the name is a screen's or a plugin's.",
+        values: { name },
+      }),
+    targetNoData: i18n._({
+      id: "ai.targetNoData",
+      message: "There is no data source to fill. Add one in the data source designer first.",
+      comment: "Under the prompt field for mock data when neither the screen nor the plugin has a data source.",
+    }),
+    dataWithAi: i18n._({
+      id: "ai.dataWithAi",
+      message: "Mock data with AI",
+      comment: "Button under the list of data sources, and command: opens the assistant to fill their mocks.",
+    }),
+    screensWithAi: i18n._({
+      id: "ai.screensWithAi",
+      message: "Several screens with AI",
+      comment: "Command: opens the assistant to make screens that lead to each other.",
     }),
     targetScreen: (screen: string) =>
       i18n._({
@@ -473,11 +591,35 @@ export function aiMessages(i18n: I18n) {
           values: { name, path },
         }),
     },
-    thisScreen: i18n._({
-      id: "ai.thisScreen",
-      message: "the screen",
-      comment: "In a proposed change, in place of a widget's type: the screen itself. Reads 'Set title of the screen'.",
-    }),
+    /** A document itself, by its kind, where a change names what it is about. */
+    whole: {
+      page: i18n._({
+        id: "ai.thisScreen",
+        message: "the screen",
+        comment:
+          "In a proposed change, in place of a widget's type: the screen itself. Reads 'Set title of the screen'.",
+      }),
+      component: i18n._({
+        id: "ai.thisComponent",
+        message: "the component",
+        comment: "In a proposed change: the component itself. Reads 'Set description of the component'.",
+      }),
+      flow: i18n._({
+        id: "ai.thisFlow",
+        message: "the flow",
+        comment: "In a proposed change: the flow itself. Reads 'Set output of the flow'.",
+      }),
+      plugin: i18n._({
+        id: "ai.thisPlugin",
+        message: "the plugin",
+        comment: "In a proposed change: the plugin itself. Reads 'Set description of the plugin'.",
+      }),
+      app: i18n._({
+        id: "ai.thisApp",
+        message: "the app",
+        comment: "In a proposed change: the app itself. Reads 'Set description of the app'.",
+      }),
+    },
     wasIs: (was: string, is: string) =>
       i18n._({
         id: "ai.wasIs",
@@ -557,7 +699,7 @@ export function aiMessages(i18n: I18n) {
     fromPrompt: i18n._({
       id: "ai.fromPrompt",
       message: "From an AI prompt",
-      comment: "Choice in the dialog for a new screen: the assistant makes it from a description.",
+      comment: "Choice in the dialogs for a new screen and a new plugin: the assistant makes it from a description.",
     }),
   };
 }

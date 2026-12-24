@@ -8,7 +8,6 @@ import {
   type AiProposal,
   AiProposalStatus,
   AiService,
-  AiTask,
   type AiTaskAvailability,
   type GetAiAvailabilityResponse,
 } from "@plux/api";
@@ -24,20 +23,10 @@ import { withReason } from "../../components/refusal.tsx";
 import { useMessages } from "../../lib/steady.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { type AiMessages, aiMessages } from "./ai.messages.ts";
-import type { AskMode, AskTarget } from "./assistant.ts";
+import { askedBefore, asking, MODES, type PromptTarget } from "./asking.ts";
+import type { Subject } from "./assistant.ts";
 import { useAiAvailability, useAssistant, useAssistantState } from "./assistant-provider.tsx";
 import { failureText, statusText, unavailableText } from "./words.ts";
-
-/** What a change would be about, from the canvas's selection. */
-export interface PromptTarget extends AskTarget {
-  /** The title of the screen. */
-  readonly screen: string;
-  /** The selection reaches over several screens, which one request cannot. */
-  readonly spread: boolean;
-}
-
-/** The task a request of this kind runs. */
-const taskOf = (mode: AskMode): AiTask => (mode === "create" ? AiTask.PAGE : AiTask.EDIT);
 
 /** Sends with Ctrl or Command and Enter, as other prompt fields do; Enter alone starts a new line. */
 export function sendsOnEnter(send: () => void): (e: KeyboardEvent) => void {
@@ -72,26 +61,18 @@ function Answering(props: {
   );
 }
 
-function targetText(target: PromptTarget | undefined, m: AiMessages): string {
-  if (target === undefined) {
-    return m.targetNone;
-  }
-  if (target.spread) {
-    return m.targetScreens;
-  }
-  const { nodeIds, screen } = target;
-  return nodeIds.length === 0 ? m.targetScreen(screen) : m.targetWidgets(nodeIds.length, screen);
-}
-
-/** The form that asks for a new screen or a change (AI-010), and the person's requests of before. */
+/** The form that asks for something new or for a change (AI-010), and the person's requests of before. */
 export function Composer(props: {
   readonly appId: string;
   readonly pluginId: string;
   readonly target: PromptTarget | undefined;
+  /** The document whose data sources get mock data when no other pane named one. */
+  readonly data: Subject | undefined;
 }): ReactElement {
   const m = useMessages(aiMessages);
   const assistant = useAssistant();
   const mode = useAssistantState((s) => s.mode);
+  const subject = useAssistantState((s) => s.subject);
   const prompt = useAssistantState((s) => s.prompt);
   const busy = useAssistantState((s) => s.busy);
   const failure = useAssistantState((s) => s.failure);
@@ -100,12 +81,12 @@ export function Composer(props: {
   const field = useRef<HTMLTextAreaElement>(null);
   // Opening the pane to write a prompt puts the cursor where it goes.
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
-  const task = availability.data?.tasks.find((t) => t.task === taskOf(mode));
-  const create = mode === "create";
-  const ready = task?.available === true && (create || (props.target !== undefined && !props.target.spread));
+  const ask = asking(mode, { target: props.target, subject, data: props.data }, m);
+  const task = availability.data?.tasks.find((t) => t.task === ask.task);
+  const ready = task?.available === true && ask.ready;
   const send = () => {
     if (ready && prompt.trim() !== "" && busy === undefined) {
-      void assistant.start(mode, prompt.trim(), props.target);
+      void assistant.start(ask.task, prompt.trim(), ask.target);
     }
   };
   return (
@@ -134,32 +115,37 @@ export function Composer(props: {
             aria-label={m.mode}
             variant="outline"
             size="sm"
-            spacing={0}
+            spacing={1}
+            className="flex-wrap"
             value={[mode]}
             onValueChange={(v) => {
-              if (v[0] === "create" || v[0] === "change") {
-                assistant.setMode(v[0]);
+              const picked = MODES.find((k) => k === v[0]);
+              if (picked !== undefined) {
+                assistant.setMode(picked);
               }
             }}
           >
-            <ToggleGroupItem value="create">{m.modeCreate}</ToggleGroupItem>
-            <ToggleGroupItem value="change">{m.modeChange}</ToggleGroupItem>
+            {MODES.map((k) => (
+              <ToggleGroupItem key={k} value={k}>
+                {m.modes[k]}
+              </ToggleGroupItem>
+            ))}
           </ToggleGroup>
           <Field data-invalid={failure !== undefined || undefined}>
-            <FieldLabel htmlFor={id}>{create ? m.describeScreen : m.describeChange}</FieldLabel>
+            <FieldLabel htmlFor={id}>{ask.label}</FieldLabel>
             <Textarea
               id={id}
               ref={field}
               rows={4}
               value={prompt}
-              placeholder={create ? m.exampleScreen : m.exampleChange}
+              placeholder={ask.example}
               aria-invalid={failure !== undefined || undefined}
-              aria-describedby={create ? undefined : `${id}-about`}
+              aria-describedby={ask.about === undefined ? undefined : `${id}-about`}
               onChange={(e) => assistant.setPrompt(e.target.value)}
               onKeyDown={sendsOnEnter(send)}
             />
             {failure !== undefined && <FieldError>{failureText(failure, m)}</FieldError>}
-            {!create && <FieldDescription id={`${id}-about`}>{targetText(props.target, m)}</FieldDescription>}
+            {ask.about !== undefined && <FieldDescription id={`${id}-about`}>{ask.about}</FieldDescription>}
             <Answering task={task} availability={availability.data} m={m} />
           </Field>
           <Button
@@ -168,8 +154,13 @@ export function Composer(props: {
             loading={busy === "start"}
             disabled={!ready || prompt.trim() === "" || busy !== undefined}
           >
-            {create ? m.create : m.change}
+            {ask.send}
           </Button>
+          {mode === "flow" && subject !== undefined && (
+            <Button variant="ghost" onClick={() => assistant.setMode("flow")}>
+              {m.newFlowInstead}
+            </Button>
+          )}
         </FieldGroup>
       </form>
       <EarlierRequests appId={props.appId} pluginId={props.pluginId} m={m} />
@@ -216,6 +207,9 @@ function EarlierRequests(props: {
   }
   const time = new Intl.DateTimeFormat(i18n.locale, { dateStyle: "short", timeStyle: "short" });
   const open = (p: AiProposal) => {
+    // Also for one that opens: its text comes back to the form when it fails or is stopped.
+    const { mode, subject } = askedBefore(p);
+    assistant.setMode(mode, subject);
     if (OPEN.has(p.status)) {
       void assistant.open(p);
     } else {

@@ -20,6 +20,8 @@ export const canvasSearchSchema = z.object({
   focus: z.string().optional().catch(undefined),
   /** A node to select once the canvas opens, by its document ID (ANL-040). */
   node: z.string().optional().catch(undefined),
+  /** What to ask the assistant for once the canvas opens: a new plugin starts with its screens (AI-010). */
+  ask: z.enum(["screens"]).optional().catch(undefined),
   z: finite
     .transform((v) => Math.min(MAX_ZOOM_PERCENT, Math.max(MIN_ZOOM_PERCENT, v)))
     .optional()

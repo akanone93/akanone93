@@ -51,8 +51,8 @@ describe("[AI-010] asking", () => {
   test("a new screen names no document, a change names what it is about", async () => {
     const fx: AiFixture = { started: [], result, outcome };
     const { a } = assistant(fx);
-    expect(await a.start("create", "A login page", target)).toBe(true);
-    expect(await a.start("change", "Make it blue", target)).toBe(true);
+    expect(await a.start(AiTask.PAGE, "A login page")).toBe(true);
+    expect(await a.start(AiTask.EDIT, "Make it blue", target)).toBe(true);
     expect(fx.started?.map((r) => [r.task, r.prompt, r.document, r.nodeIds])).toEqual([
       [AiTask.PAGE, "A login page", "", []],
       [AiTask.EDIT, "Make it blue", path, ["n1"]],
@@ -68,14 +68,14 @@ describe("[AI-010] asking", () => {
       },
     });
     fx.started = [];
-    await a.start("create", "A login page", undefined);
+    await a.start(AiTask.PAGE, "A login page");
     expect(order[0]).toBe("saved, 0 asked");
   });
 
   test("a refused request keeps the text and says why", async () => {
     const { a, state } = assistant({ refuse: { startProposal: "PLX-9007: the hour's requests are used" } });
     a.setPrompt("A login page");
-    expect(await a.start("create", "A login page", undefined)).toBe(false);
+    expect(await a.start(AiTask.PAGE, "A login page")).toBe(false);
     expect(state()).toMatchObject({
       phase: "idle",
       prompt: "A login page",
@@ -105,7 +105,7 @@ describe("[AI-006] following a request", () => {
       outcome,
     };
     const { a, state } = assistant(fx);
-    await a.start("create", "A login page", undefined);
+    await a.start(AiTask.PAGE, "A login page");
     await waitFor(() => expect(state().documents).toEqual({ [path]: page("half") }));
     expect(state()).toMatchObject({
       phase: "running",
@@ -131,7 +131,7 @@ describe("[AI-006] following a request", () => {
         ],
       },
     );
-    await a.start("create", "A login page", undefined);
+    await a.start(AiTask.PAGE, "A login page");
     await waitFor(() => expect(state().phase).toBe("ready"));
     expect(broken).toBe(0);
     expect(state().failure).toBeUndefined();
@@ -153,7 +153,7 @@ describe("[AI-006] following a request", () => {
         ],
       },
     );
-    await a.start("create", "A login page", undefined);
+    await a.start(AiTask.PAGE, "A login page");
     await waitFor(() => expect(state().failure?.doing).toBe("watch"));
     expect(state().phase).toBe("idle");
     expect(asked).toBe(1);
@@ -163,7 +163,7 @@ describe("[AI-006] following a request", () => {
     const { closed } = gate();
     const fx: AiFixture = { gate: closed, ended: [] };
     const { a, state } = assistant(fx);
-    await a.start("create", "A login page", undefined);
+    await a.start(AiTask.PAGE, "A login page");
     await a.stop();
     expect(fx.ended).toEqual(["proposal-1"]);
     expect(state()).toMatchObject({ phase: "idle", prompt: "A login page", proposal: undefined });
@@ -172,7 +172,7 @@ describe("[AI-006] following a request", () => {
   test("a failed request keeps its reason until it is put aside", async () => {
     const failed = { status: AiProposalStatus.FAILED, errorCode: "PLX-9010", errorMessage: "The answer did not fit." };
     const { a, state } = assistant({ result: failed });
-    await a.start("create", "A login page", undefined);
+    await a.start(AiTask.PAGE, "A login page");
     await waitFor(() => expect(state().phase).toBe("failed"));
     expect(state().proposal?.errorMessage).toBe("The answer did not fit.");
     a.close("A login page");
@@ -184,7 +184,7 @@ describe("[AI-005] choosing and deciding", () => {
   const ready = async (fx: AiFixture = {}) => {
     const all: AiFixture = { result, outcome, previewed: [], ended: [], ...fx };
     const made = assistant(all);
-    await made.a.start("change", "Make it blue", target);
+    await made.a.start(AiTask.EDIT, "Make it blue", target);
     await waitFor(() => expect(made.state().phase).toBe("ready"));
     await waitFor(() => expect(Object.keys(made.state().documents)).toHaveLength(1));
     return { ...made, fx: all };
@@ -220,7 +220,7 @@ describe("[AI-005] choosing and deciding", () => {
       return answer;
     };
     const { a, state } = assistant({ result, outcome }, { interceptors: [slow] });
-    await a.start("change", "Make it blue", target);
+    await a.start(AiTask.EDIT, "Make it blue", target);
     await waitFor(() => expect(Object.keys(state().documents)).toHaveLength(1));
     hold = true;
     const first = a.toggle(1);

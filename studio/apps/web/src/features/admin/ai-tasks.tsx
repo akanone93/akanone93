@@ -18,6 +18,8 @@ export function taskName(task: AiTask, m: AiAdminMessages): string {
   switch (task) {
     case AiTask.PAGE:
       return m.taskNames.page;
+    case AiTask.PLUGIN:
+      return m.taskNames.plugin;
     case AiTask.EDIT:
       return m.taskNames.edit;
     case AiTask.GRAPH:

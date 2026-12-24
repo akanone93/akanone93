@@ -100,6 +100,8 @@ enum AiTask {
   AI_TASK_GRAPH = 3;
   // MOCK fills in the mock data of data sources and parameters.
   AI_TASK_MOCK = 4;
+  // PLUGIN makes the pages of a plugin and the way from one to the next.
+  AI_TASK_PLUGIN = 5;
 }
 
 // AiProposalStatus is where a request is in its life.

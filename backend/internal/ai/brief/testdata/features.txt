@@ -4,7 +4,7 @@ App n1 "Feature Tour", written in en, starts at tasks
 n2 tasks "Tasks"; deviceApis: haptics; functions: tasks.archive as archive; nativeRoutes: settings; networkDomains: api.example.com
 ## pages — opened by their route
 p1 tasks/detail: route task-detail(item: Item) → bool, dialog "Task"
-p2 tasks/list: route tasks(), screen "Tasks"
+p2 tasks/list: route tasks(), entry page, screen "Tasks"
 p3 tasks/unavailable: route tasks-unavailable(), screen "Unavailable"
 ## components — used as {"component":{"id":"c1"},"props":{…}}
 c2 tasks/row(item: Item)

@@ -18,10 +18,11 @@ import { useAppSession } from "../localisation/index.ts";
 import { useAppDocuments } from "../plugin-canvas/use-plugin-documents.ts";
 import type { Drafts } from "./accept.ts";
 import { type AiMessages, aiMessages } from "./ai.messages.ts";
-import type { Progress } from "./assistant.ts";
+import type { PromptTarget } from "./asking.ts";
+import type { Progress, Subject } from "./assistant.ts";
 import { useAssistant, useAssistantState } from "./assistant-provider.tsx";
 import { ChangeList } from "./change-list.tsx";
-import { Composer, type PromptTarget, sendsOnEnter } from "./composer.tsx";
+import { Composer, sendsOnEnter } from "./composer.tsx";
 import { changeIds, groupsOf, nodeTypes, pluginFolders } from "./model.ts";
 import { failureText } from "./words.ts";
 import "./ai.css";
@@ -32,6 +33,8 @@ export interface AssistantPanelProps {
   readonly editorSessionId: string;
   /** What a change would be about, from the canvas's selection. */
   readonly target: PromptTarget | undefined;
+  /** The document whose data sources get mock data when no other pane named one. */
+  readonly data: Subject | undefined;
   /** Selects a node or a screen and brings it into view; undefined for one that is not on the canvas. */
   readonly nodeAction: (id: string) => (() => void) | undefined;
   /** Opens the comparison of before and after over the canvas. */
@@ -331,6 +334,6 @@ export function AssistantPanel(props: AssistantPanelProps): ReactElement {
     case "failed":
       return <Failed m={m} />;
     default:
-      return <Composer appId={props.appId} pluginId={props.pluginId} target={props.target} />;
+      return <Composer appId={props.appId} pluginId={props.pluginId} target={props.target} data={props.data} />;
   }
 }

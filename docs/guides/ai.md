@@ -5,8 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Working with AI
 
-How to have a screen made or changed by AI in Plux Studio, how to check what it proposes, and how
-to ask so that the answer is useful. An administrator has to connect a model first: see the
+How to have screens, flows and mock data made or changed by AI in Plux Studio, how to check what it
+proposes, and how to ask so that the answer is useful. An administrator has to connect a model first: see the
 [AI setup guide](ai-setup.md).
 
 AI helps you while you build. It proposes, you decide: nothing is in the draft until you accept it,
@@ -20,10 +20,14 @@ selection, in the command palette, or with **Mod+I**. It is the pane **AI** of t
 | You want | Do this |
 |---|---|
 | A new screen | Choose **New screen** in the pane, describe it, **Create screen**. **From an AI prompt** in the canvas's own **New screen** dialog leads to the same place. |
-| A change to a screen | Select the screen, describe the change, **Propose change** |
+| Several screens that lead to each other | **Several screens**, describe them, **Create screens**. A first screen that is still empty is filled. **From an AI prompt** in the **New plugin** dialog of the app canvas creates the plugin and asks for its screens. |
+| A change to a screen | **Change**, select the screen, describe the change, **Propose change** |
 | A change to some widgets only | Select them first, on one screen |
+| A new flow | **Flow**, or the sparkle beside **New flow** under **Editors** › **Logic**; say what happens, and what happens when a step fails; **Create flow** |
+| A change to a flow | The sparkle beside the flow in the same list |
+| Mock data | **Mock data**, or **Mock data with AI** under **Data** › **Data sources**; say what the data is like, **Create mock data**. It fills the mocks of the selected screen's own data sources, or else of the plugin's; the pane names which. Without a data source there is nothing to fill. |
 
-Below the button stands who answers: a model inside your installation, or one at a provider, to
+Below the text stands who answers: a model inside your installation, or one at a provider, to
 which the request and the parts of the app it needs are sent. What is sent, and what never is, is in
 the [setup guide](ai-setup.md#5-what-is-sent-and-what-is-kept). A prompt that looks as if it held a
 password or a key is refused before anything is sent.
@@ -63,7 +67,8 @@ another time. Then the prompt and the proposal are deleted.
   link to reset it" gives a better answer than "a nice login".
 - **Name things as your app names them.** The model knows your widgets, components, design tokens,
   routes, states, data sources and translation keys. "Use the loans data source" works.
-- **Ask for one thing at a time.** Several small proposals are easier to check than a large one.
+- **Ask for one thing at a time.** Several small proposals are easier to check than a large one. For a
+  new plugin, have the screens made first and refine each one after.
 - **Select what you mean.** With widgets selected, only those change.
 - **Leave out personal data and secrets.** A description does not need them.
 
@@ -84,5 +89,6 @@ model up to three times, and is never shown as a proposal if it still fails (`AI
 | "There is no proposal", with a list of what was still wrong | The model did not get it right in three attempts. **Edit the request**: say it in smaller steps, or ask an administrator for a stronger model |
 | The quota is used up | Requests per hour, or tokens per day or month. The pane shows how many requests of this hour are used |
 
-In a terminal, `plux ai page` asks for a new screen, `plux ai refine` for a change of a proposal, and
-`plux ai accept` or `reject` decides; see the [CLI reference](../reference/cli.md).
+In a terminal, `plux ai page`, `plugin`, `graph` and `mock` ask for the same, `plux ai refine` for a
+change of a proposal, and `plux ai accept` or `reject` decides; see the
+[CLI reference](../reference/cli.md).

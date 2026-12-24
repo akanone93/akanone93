@@ -6,6 +6,7 @@ package brief
 import (
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -56,8 +57,26 @@ func (b *Brief) pageLine(d *ops.Document) string {
 	if kind == "" {
 		kind = "screen"
 	}
+	if manifest := b.in.Project.Document(path.Join("plugins", d.Place.Plugin, "plugin.json")); manifest != nil && str(manifest.Tree, "entryPage") == d.ID() {
+		kind = "entry page, " + kind
+	}
+	if root := blank(d.Tree); root != nil {
+		kind = "still empty with the root " + b.alias(root) + ", " + kind
+	}
 	return fmt.Sprintf("%s %s: route %s%s%s, %s %q%s", b.alias(d.Tree), name(d), route, params(d.Tree, "params"), result(d.Tree, "result"),
 		kind, clip(b.caption(d.Tree["title"])), note(d.Tree))
+}
+
+// blank returns the root of a page that shows nothing yet, as the first page
+// of a new plugin does, and nil for any other page.
+func blank(page map[string]any) map[string]any {
+	root, _ := page["root"].(map[string]any)
+	for _, content := range []string{"component", "slots", "children", "props"} {
+		if root[content] != nil {
+			return nil
+		}
+	}
+	return root
 }
 
 // componentLine describes how a component is used.

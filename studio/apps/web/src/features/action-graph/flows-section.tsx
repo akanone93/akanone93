@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactElement, useMemo, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
+import { aiMessages } from "../ai/index.ts";
 import { flushed, useCanEdit, useContents, useEditSession, useLock } from "../editor/editor-provider.tsx";
 import { pluginCanvasMessages } from "../plugin-canvas/plugin-canvas.messages.ts";
 import { pluginDocumentsKey, projectDocumentsKey } from "../plugin-canvas/use-plugin-documents.ts";
@@ -33,6 +34,8 @@ export interface FlowsSectionProps {
   readonly editorSessionId: string;
   /** Opens the action graph editor on a flow's document. */
   readonly onOpenFlow: (path: string) => void;
+  /** Opens the assistant to change a flow, or without one to make a new flow (AI-010). */
+  readonly onAskAi?: (flow?: Pick<FlowInfo, "path" | "key">) => void;
 }
 
 type Open =
@@ -48,6 +51,8 @@ export function FlowsSection(props: FlowsSectionProps): ReactElement {
   const { i18n } = useLingui();
   const m = flowsMessages(i18n);
   const pm = pluginCanvasMessages(i18n);
+  const ai = aiMessages(i18n);
+  const { onAskAi } = props;
   const {
     org = "",
     app = "",
@@ -157,6 +162,11 @@ export function FlowsSection(props: FlowsSectionProps): ReactElement {
           <Icon name="plus" />
           {m.newFlow}
         </Button>
+        {onAskAi !== undefined && (
+          <Button size="sm" variant="ghost" aria-label={ai.flowWithAi} onClick={() => onAskAi()}>
+            <Icon name="sparkle" />
+          </Button>
+        )}
       </div>
       {flows.length === 0 && <p className="prop-note">{m.none}</p>}
       <ul className="flex flex-col">
@@ -172,6 +182,11 @@ export function FlowsSection(props: FlowsSectionProps): ReactElement {
               <span className="min-w-0 flex-1 truncate text-start font-mono text-xs">{f.key}</span>
               {f.guard && <TypeTag>{m.guard}</TypeTag>}
             </button>
+            {onAskAi !== undefined && (
+              <Button size="sm" variant="ghost" aria-label={ai.editFlowWithAi(f.key)} onClick={() => onAskAi(f)}>
+                <Icon name="sparkle" />
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"

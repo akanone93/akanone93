@@ -15,7 +15,14 @@ import {
 } from "@plux/api";
 
 /** The tasks a model can be chosen for; the last stands for every task without a choice of its own. */
-export const aiTasks = [AiTask.PAGE, AiTask.EDIT, AiTask.GRAPH, AiTask.MOCK, AiTask.UNSPECIFIED] as const;
+export const aiTasks = [
+  AiTask.PAGE,
+  AiTask.PLUGIN,
+  AiTask.EDIT,
+  AiTask.GRAPH,
+  AiTask.MOCK,
+  AiTask.UNSPECIFIED,
+] as const;
 
 export const isReady = (model: AiModel): boolean => model.test === AiModelTest.PASSED;
 

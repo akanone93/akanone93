@@ -26,10 +26,21 @@ function created(change: AiChange, m: AiMessages): string {
   return (say ?? m.say.document)(name);
 }
 
+/** What a document itself is called in a change, by its file: it has no widget type. */
+function wholeOf(file: string, m: AiMessages): string {
+  const { whole } = m;
+  const endings = [
+    [".graph.json", whole.flow],
+    [".component.json", whole.component],
+    ["plugin.json", whole.plugin],
+    ["app.json", whole.app],
+  ] as const;
+  return endings.find(([ending]) => file.endsWith(ending))?.[1] ?? whole.page;
+}
+
 /** One change in a line: what it does, to what, and for a value what it was and is. */
 export function describe(change: AiChange, types: ReadonlyMap<string, string>, m: AiMessages): ChangeWords {
-  // The screen itself and the plugin have no widget type.
-  const typeOf = (id: string) => types.get(id) ?? m.thisScreen;
+  const typeOf = (id: string) => types.get(id) ?? wholeOf(change.file, m);
   const added = jsonOf(change.after);
   const own = typeof added === "object" && added !== null && "type" in added ? String(added["type"]) : undefined;
   const node = own ?? typeOf(change.node === "" ? change.target : change.node);

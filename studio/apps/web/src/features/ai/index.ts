@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 export { aiMessages } from "./ai.messages.ts";
+export type { AskMode, Subject } from "./assistant.ts";
 export {
   AssistantProvider,
   useAiAvailability,
@@ -10,4 +11,4 @@ export {
   useShownDocuments,
   useShowsChanges,
 } from "./assistant-provider.tsx";
-export { useCanvasAssistant } from "./use-canvas-assistant.tsx";
+export { useAskAssistant, useCanvasAssistant } from "./use-canvas-assistant.tsx";

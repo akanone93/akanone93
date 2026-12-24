@@ -5,7 +5,7 @@ n2 banking "Banking"; deviceApis: camera; functions: bank.transferFee; networkDo
 ## pages — opened by their route
 p1 banking/dashboard: route dashboard(), screen "Dashboard"
 p2 banking/kyc: route kyc(), screen "Identity check"
-p3 banking/login: route login(), screen "Sign in"
+p3 banking/login: route login(), entry page, screen "Sign in"
 p4 banking/result: route result(ok: bool, amountCents: int, balanceCents: int, message: string), screen "Result"
 p5 banking/transfer: route transfer(balanceCents: int), screen "Transfer"
 p6 banking/unavailable: route transfer-unavailable(), screen "Transfers are paused"

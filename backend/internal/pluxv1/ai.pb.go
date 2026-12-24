@@ -40,6 +40,8 @@ const (
 	AiTask_AI_TASK_GRAPH AiTask = 3
 	// MOCK fills in the mock data of data sources and parameters.
 	AiTask_AI_TASK_MOCK AiTask = 4
+	// PLUGIN makes the pages of a plugin and the way from one to the next.
+	AiTask_AI_TASK_PLUGIN AiTask = 5
 )
 
 // Enum value maps for AiTask.
@@ -50,6 +52,7 @@ var (
 		2: "AI_TASK_EDIT",
 		3: "AI_TASK_GRAPH",
 		4: "AI_TASK_MOCK",
+		5: "AI_TASK_PLUGIN",
 	}
 	AiTask_value = map[string]int32{
 		"AI_TASK_UNSPECIFIED": 0,
@@ -57,6 +60,7 @@ var (
 		"AI_TASK_EDIT":        2,
 		"AI_TASK_GRAPH":       3,
 		"AI_TASK_MOCK":        4,
+		"AI_TASK_PLUGIN":      5,
 	}
 )
 
@@ -4174,13 +4178,14 @@ const file_plux_v1_ai_proto_rawDesc = "" +
 	"\x12SetAiPolicyRequest\x122\n" +
 	"\tproviders\x18\x01 \x01(\x0e2\x14.plux.v1.AiProvidersR\tproviders\"I\n" +
 	"\x13SetAiPolicyResponse\x122\n" +
-	"\tproviders\x18\x01 \x01(\x0e2\x14.plux.v1.AiProvidersR\tproviders*j\n" +
+	"\tproviders\x18\x01 \x01(\x0e2\x14.plux.v1.AiProvidersR\tproviders*~\n" +
 	"\x06AiTask\x12\x17\n" +
 	"\x13AI_TASK_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fAI_TASK_PAGE\x10\x01\x12\x10\n" +
 	"\fAI_TASK_EDIT\x10\x02\x12\x11\n" +
 	"\rAI_TASK_GRAPH\x10\x03\x12\x10\n" +
-	"\fAI_TASK_MOCK\x10\x04*\xd6\x02\n" +
+	"\fAI_TASK_MOCK\x10\x04\x12\x12\n" +
+	"\x0eAI_TASK_PLUGIN\x10\x05*\xd6\x02\n" +
 	"\x10AiProposalStatus\x12\"\n" +
 	"\x1eAI_PROPOSAL_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19AI_PROPOSAL_STATUS_QUEUED\x10\x01\x12\x1e\n" +

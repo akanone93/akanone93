@@ -18,6 +18,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/pluxv1"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
+	"github.com/nightCode42/plux3/backend/internal/schema"
 )
 
 const (
@@ -25,7 +26,10 @@ const (
 		"Asks a model for a change of an app and shows what it proposes. Nothing reaches the draft\n" +
 		"until you accept it (AI-005).\n\n" +
 		"Commands:\n" +
-		"  page      ask for a new page and wait for the proposal\n" +
+		"  page      ask for a new page, or for a change of one, and wait for the proposal\n" +
+		"  plugin    ask for the pages of a plugin and the way from one to the next\n" +
+		"  graph     ask for a new action graph, or for a change of one\n" +
+		"  mock      ask for example data for the data sources of a document\n" +
 		"  refine    ask for a change of a proposal\n" +
 		"  list      your proposals of an app, newest first\n" +
 		"  show      a proposal with its changes\n" +
@@ -37,9 +41,18 @@ const (
 		"  provider  list | add | set | remove the services that run models\n" +
 		"  model     add | set | test | use | remove the models of a provider\n" +
 		"  policy    show or set which providers the organisation allows\n"
-	aiPageUsage = "Usage: plux ai page [--plugin key] [--detach] [--app id] [--json] <prompt>\n\n" +
-		"Asks for a new page in a plugin and waits for the proposal. A prompt of - is read from standard\n" +
-		"input. Interrupting the command does not stop the request: see plux ai show and plux ai cancel."
+	aiPageUsage = "Usage: plux ai page [--plugin key | --document path] [--detach] [--app id] [--json] <prompt>\n\n" +
+		"Asks for a new page in a plugin, or with --document for a change of that page.\n" + aiAskNote
+	aiPluginUsage = "Usage: plux ai plugin [--plugin key] [--detach] [--app id] [--json] <prompt>\n\n" +
+		"Asks for the pages of a plugin that exists and the way from one to the next.\n" + aiAskNote
+	aiGraphUsage = "Usage: plux ai graph [--plugin key | --document path] [--detach] [--app id] [--json] <prompt>\n\n" +
+		"Asks for a new action graph in a plugin, or with --document for a change of that graph.\n" + aiAskNote
+	aiMockUsage = "Usage: plux ai mock --document path [--detach] [--app id] [--json] <prompt>\n\n" +
+		"Asks for example data for the data sources of a page, a component, a plugin or the app. The\n" +
+		"prompt can name the data sources or say what the data is like.\n" + aiAskNote
+	aiAskNote = "Waits for the proposal. A document is named by its path in the project, such as\n" +
+		"plugins/shop/pages/home.page.json. A prompt of - is read from standard input. Interrupting the\n" +
+		"command does not stop the request: see plux ai show and plux ai cancel."
 	aiRefineUsage = "Usage: plux ai refine <proposal> [--detach] [--json] <prompt>\n\n" +
 		"Asks for a change of a proposal, such as \"make the header smaller\". The new proposal replaces it."
 	aiListUsage   = "Usage: plux ai list [--app id] [--json]\n\nLists your proposals of an app, newest first."
@@ -89,7 +102,7 @@ type aiResult struct {
 // aiCommands are the commands of plux ai; those of a group are named with
 // its name first.
 var aiCommands = map[string]func() aiCommand{
-	"page": aiPage, "refine": aiRefine, "list": aiList, "show": aiShow, "accept": aiAccept, "reject": aiReject,
+	"page": aiPage, "plugin": aiPlugin, "graph": aiGraph, "mock": aiMock, "refine": aiRefine, "list": aiList, "show": aiShow, "accept": aiAccept, "reject": aiReject,
 	"cancel": aiCancel, "status": aiStatus, "usage": aiSpent, "policy": aiPolicy,
 	"provider list": aiProviderList, "provider add": aiProviderAdd, "provider set": aiProviderSet, "provider remove": aiProviderRemove,
 	"model add": aiModelAdd, "model set": aiModelSet, "model test": aiModelTest, "model use": aiModelUse, "model remove": aiModelRemove,
@@ -182,14 +195,49 @@ func detachFlag(set *flag.FlagSet, detach *bool) {
 	set.BoolVar(detach, "detach", false, "print the proposal's id and do not wait")
 }
 
-// aiPage asks for a new page.
+// aiAsk is a command that asks a model for something new, or for a change
+// of a document.
+type aiAsk struct {
+	usage string
+	task  pluxv1.AiTask
+	// creates says that the task can make something in a plugin, document
+	// that it can be about a document.
+	creates, document bool
+}
+
+// aiPage asks for a page.
 func aiPage() aiCommand {
-	var plugin string
+	return aiAsk{usage: aiPageUsage, task: pluxv1.AiTask_AI_TASK_PAGE, creates: true, document: true}.command()
+}
+
+// aiPlugin asks for the pages of a plugin.
+func aiPlugin() aiCommand {
+	return aiAsk{usage: aiPluginUsage, task: pluxv1.AiTask_AI_TASK_PLUGIN, creates: true}.command()
+}
+
+// aiGraph asks for an action graph.
+func aiGraph() aiCommand {
+	return aiAsk{usage: aiGraphUsage, task: pluxv1.AiTask_AI_TASK_GRAPH, creates: true, document: true}.command()
+}
+
+// aiMock asks for example data.
+func aiMock() aiCommand {
+	return aiAsk{usage: aiMockUsage, task: pluxv1.AiTask_AI_TASK_MOCK, document: true}.command()
+}
+
+// command returns the command.
+func (a aiAsk) command() aiCommand {
+	var plugin, document string
 	var detach bool
 	return aiCommand{
-		usage: aiPageUsage, positional: 1, app: true,
+		usage: a.usage, positional: 1, app: true,
 		flags: func(set *flag.FlagSet) {
-			set.StringVar(&plugin, "plugin", "", "the `key` of the plugin that gets the page (default the app's only plugin)")
+			if a.creates {
+				set.StringVar(&plugin, "plugin", "", "the `key` of the plugin (default the app's only plugin)")
+			}
+			if a.document {
+				set.StringVar(&document, "document", "", "the `path` of the document the request is about")
+			}
 			detachFlag(set, &detach)
 		},
 		run: func(ctx context.Context, r aiRun) (aiResult, error) {
@@ -197,13 +245,11 @@ func aiPage() aiCommand {
 			if err != nil {
 				return aiResult{}, err
 			}
-			id, err := r.pluginID(ctx, plugin)
-			if err != nil {
+			req := &pluxv1.StartProposalRequest{AppId: r.c.app, Task: a.task, Prompt: prompt, Document: document}
+			if req.PluginId, err = r.place(ctx, a, plugin, document); err != nil {
 				return aiResult{}, err
 			}
-			res, err := r.ai.StartProposal(ctx, connect.NewRequest(&pluxv1.StartProposalRequest{
-				AppId: r.c.app, PluginId: id, Task: pluxv1.AiTask_AI_TASK_PAGE, Prompt: prompt,
-			}))
+			res, err := r.ai.StartProposal(ctx, connect.NewRequest(req))
 			if err != nil {
 				return aiResult{}, err //nolint:wrapcheck // reported as is
 			}
@@ -231,6 +277,28 @@ func aiRefine() aiCommand {
 	}
 }
 
+// place returns the plugin a request is about: the one of its document, or
+// the one that gets something new. It is empty for a document of the app.
+func (r aiRun) place(ctx context.Context, a aiAsk, plugin, document string) (string, error) {
+	if document == "" {
+		if !a.creates {
+			return "", usageError("name the document with --document, such as plugins/shop/pages/home.page.json")
+		}
+		return r.pluginID(ctx, plugin)
+	}
+	if plugin != "" {
+		return "", usageError("--plugin is for something new; --document says which plugin it is in")
+	}
+	place, ok := schema.PlaceOf(document)
+	if !ok {
+		return "", usageError(strconv.Quote(document) + " is no document of a project; a page is plugins/<plugin>/pages/<key>.page.json")
+	}
+	if place.Plugin == "" {
+		return "", nil
+	}
+	return r.pluginID(ctx, place.Plugin)
+}
+
 // pluginID finds a plugin by its key; without one, the app's only plugin.
 func (r aiRun) pluginID(ctx context.Context, key string) (string, error) {
 	res, err := r.cl.plugin.ListPlugins(ctx, connect.NewRequest(&pluxv1.ListPluginsRequest{AppId: r.c.app, Page: &pluxv1.Page{PageSize: 1000}}))
@@ -249,7 +317,7 @@ func (r aiRun) pluginID(ctx context.Context, key string) (string, error) {
 	keys := strings.Join(keysOf(plugins), ", ")
 	switch {
 	case len(plugins) == 0:
-		return "", usageError("the app has no plugin; a page belongs to one")
+		return "", usageError("the app has no plugin; what you ask for belongs to one")
 	case key == "":
 		return "", usageError("name the plugin with --plugin: " + keys)
 	}

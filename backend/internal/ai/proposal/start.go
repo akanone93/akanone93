@@ -44,6 +44,8 @@ var subjects = map[prompts.Task][]schema.DocumentKind{
 	prompts.Edit:  {schema.KindPage, schema.KindComponent},
 	prompts.Graph: {schema.KindActionGraph},
 	prompts.Mock:  {schema.KindPage, schema.KindComponent, schema.KindPlugin, schema.KindApp},
+	// A plugin's pages are made from the whole plugin, not from a document.
+	prompts.Plugin: nil,
 }
 
 // check refuses a request that no model could do anything with.

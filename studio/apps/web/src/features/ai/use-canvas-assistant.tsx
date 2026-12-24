@@ -17,14 +17,15 @@ import {
 } from "react";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
 import { useHandler, useKept, useMessages } from "../../lib/steady.ts";
+import { useContents } from "../editor/editor-provider.tsx";
 import type { ProposalOverlay } from "../plugin-canvas/interaction-overlay.tsx";
 import type { PlacedScreen } from "../plugin-canvas/scene.ts";
 import type { PreviewRender } from "../preview/switches.ts";
 import { aiMessages } from "./ai.messages.ts";
-import type { AskMode } from "./assistant.ts";
+import type { PromptTarget } from "./asking.ts";
+import type { AskMode, Subject } from "./assistant.ts";
 import { useAssistant, useAssistantState, useShowsChanges } from "./assistant-provider.tsx";
-import type { PromptTarget } from "./composer.tsx";
-import { marksOf, pageIdOf } from "./model.ts";
+import { jsonOf, marksOf, nameOf, pageIdOf } from "./model.ts";
 
 /** The pane's code, and the comparison's with its second canvas, load when they are first opened (STU-122). */
 const AssistantPanel = lazy(() => import("./assistant-panel.tsx").then((m) => ({ default: m.AssistantPanel })));
@@ -49,6 +50,22 @@ export interface CanvasFacts {
   readonly showScreen: (id: string) => void;
   /** Opens the assistant's pane in the inspector. */
   readonly openPane: () => void;
+  readonly ask: AskAssistant;
+}
+
+/** Opens the pane to ask for something, about `subject` when that is not the canvas's selection. */
+export type AskAssistant = (mode: AskMode, subject?: Subject) => void;
+
+/** What the canvas and its panes call to open the assistant for one kind of request. */
+export function useAskAssistant(openPane: () => void): AskAssistant {
+  const assistant = useAssistant();
+  return useCallback(
+    (mode, subject) => {
+      assistant.setMode(mode, subject);
+      openPane();
+    },
+    [assistant, openPane],
+  );
 }
 
 export interface CanvasAssistant {
@@ -58,8 +75,6 @@ export interface CanvasAssistant {
   readonly marks: ProposalOverlay | undefined;
   /** The hint and the comparison over the canvas. */
   readonly over: ReactNode;
-  /** Opens the pane to ask for a new screen or for a change. */
-  readonly ask: (mode: AskMode) => void;
 }
 
 /** What a change would be about: the selected widgets of one screen, or the whole screen when it is selected itself. */
@@ -82,8 +97,25 @@ export function targetOf(
   return { document, nodeIds: whole ? [] : [...selected], screen: screen.title, spread: on.length > 1 };
 }
 
-const sameTarget = (a: PromptTarget | undefined, b: PromptTarget | undefined): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** The document whose data sources mock data is for: the screen in hand when it has some of its own, or the plugin. */
+export function dataOf(
+  target: PromptTarget | undefined,
+  documents: readonly Pick<Document, "path" | "content">[],
+  edited: Readonly<Record<string, unknown>>,
+): Subject | undefined {
+  const manifest = documents.find((d) => d.path === "plugin.json" || d.path.endsWith("/plugin.json"))?.path;
+  for (const path of [target?.document, manifest]) {
+    const stored = documents.find((d) => d.path === path)?.content;
+    const content = path === undefined ? undefined : (edited[path] ?? (stored && jsonOf(stored)));
+    const sources = typeof content === "object" && content !== null && "dataSources" in content && content.dataSources;
+    if (path !== undefined && Array.isArray(sources) && sources.length > 0) {
+      return { document: path, name: path === target?.document ? target.screen : (nameOf(content) ?? path) };
+    }
+  }
+  return undefined;
+}
 
 /** Brings the first new screen of a proposal into view, once per proposal, as soon as it is on the canvas. */
 function useFollowNewScreen(facts: CanvasFacts): void {
@@ -136,13 +168,16 @@ function PreviewHint(): ReactElement | null {
 }
 
 /** The assistant's commands: its pane, and the pane ready to change the selection. */
-function useAssistantCommands(ask: (mode: AskMode) => void, openPane: () => void): void {
+function useAssistantCommands(ask: AskAssistant, openPane: () => void): void {
   const m = useMessages(aiMessages);
   const commands = useMemo<readonly Command[]>(
     () => [
       // Without a permission: the pane says why the assistant cannot be used, and what would change that.
       { id: "ai.open", title: m.open, group: "edit", shortcut: "mod+i", permission: null, run: openPane },
       { id: "ai.change", title: m.editWithAi, group: "edit", permission: null, run: () => ask("change") },
+      { id: "ai.screens", title: m.screensWithAi, group: "edit", permission: null, run: () => ask("screens") },
+      { id: "ai.flow", title: m.flowWithAi, group: "edit", permission: null, run: () => ask("flow") },
+      { id: "ai.data", title: m.dataWithAi, group: "edit", permission: null, run: () => ask("data") },
     ],
     [m, ask, openPane],
   );
@@ -155,23 +190,20 @@ function useAssistantCommands(ask: (mode: AskMode) => void, openPane: () => void
  */
 export function useCanvasAssistant(facts: CanvasFacts): CanvasAssistant {
   const { appId, pluginId, editorSessionId, screens, selected, screenOf, pathOf, look } = facts;
-  const assistant = useAssistant();
   const [comparing, setComparing] = useState(false);
   const ready = useAssistantState((s) => s.phase === "ready");
-  const openPane = useHandler(facts.openPane);
-  const ask = useCallback(
-    (mode: AskMode) => {
-      assistant.setMode(mode);
-      openPane();
-    },
-    [assistant, openPane],
-  );
-  useAssistantCommands(ask, openPane);
+  useAssistantCommands(facts.ask, facts.openPane);
   useFollowNewScreen(facts);
   const marks = useProposalMarks(screens);
   const target = useKept(
     useMemo(() => targetOf(selected, screens, screenOf, pathOf), [selected, screens, screenOf, pathOf]),
-    sameTarget,
+    same,
+  );
+  const edited = useContents();
+  const { draft } = facts;
+  const data = useKept(
+    useMemo(() => dataOf(target, draft ?? [], edited), [target, draft, edited]),
+    same,
   );
   // A new screen is named by its page rather than by a widget.
   const { nodeAction } = facts;
@@ -189,12 +221,13 @@ export function useCanvasAssistant(facts: CanvasFacts): CanvasAssistant {
           pluginId={pluginId}
           editorSessionId={editorSessionId}
           target={target}
+          data={data}
           nodeAction={show}
           onCompare={compare}
         />
       </Suspense>
     ),
-    [appId, pluginId, editorSessionId, target, show, compare],
+    [appId, pluginId, editorSessionId, target, data, show, compare],
   );
   const over = (
     <>
@@ -206,5 +239,5 @@ export function useCanvasAssistant(facts: CanvasFacts): CanvasAssistant {
       )}
     </>
   );
-  return { pane, marks, over, ask };
+  return { pane, marks, over };
 }

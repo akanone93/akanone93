@@ -278,7 +278,8 @@ Select a page to add what its scaffold lacks from the chips on its frame — **A
 button** and **Drawer** — each as one undo step; **Show drawer** draws the drawer open over its scrim, and selecting anything inside a drawer opens it too.
 Showing a drawer changes only the canvas, never the page. **New screen** asks for its **Kind**: a **Page**, a
 **Dialog**, a **Bottom sheet** or a **Full-screen dialog**, each starting from a fitting layout; **From an AI prompt**
-has the screen made from a description instead ([working with AI](../ai.md)). While the canvas shows an AI proposal,
+has the screen made from a description instead ([working with AI](../ai.md)); the **New plugin** dialog of the app
+canvas has the same choice for a plugin's screens. While the canvas shows an AI proposal,
 editing and the screen actions wait until you accept or reject it. A dialog page is drawn
 as the device presents it — over the page that opens it, dimmed by a scrim, on Material 3's dialog card — and a bottom
 sheet page at the bottom of that page on its sheet; a full-screen dialog is drawn as a page. A link to a dialog or
@@ -516,7 +517,8 @@ closing the editor, or choosing another document, with text you have not applied
 
 Under **Editors** › **Logic**, **Flows** lists the plugin's named action graphs. **New flow** asks for its name and
 whether it holds steps other actions run (`callFlow`, whose step then offers it) or is a **Page guard**, which starts
-by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
+by letting signed-in users in and showing the page's fallback to everyone else. The sparkle beside **New flow** asks AI
+for a new one, and the one beside a flow for a change of it ([working with AI](../ai.md)). A flow opens in the action graph
 editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
 where it is used instead.
 

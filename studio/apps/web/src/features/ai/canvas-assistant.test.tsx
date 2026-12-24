@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { AiProposalStatus, AiStage } from "@plux/api";
+import { AiProposalStatus, AiStage, AiTask } from "@plux/api";
 import type { ScreenDocument } from "@plux/canvas";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { type AiFixture, type AiOutcome, bytes, change } from "../../test-ai.ts";
@@ -355,6 +355,87 @@ describe("[AI-010] asking on the canvas", () => {
     const dialog = await screen.findByRole("dialog", { name: "New screen" });
     fireEvent.click(within(dialog).getByRole("button", { name: "From an AI prompt" }));
     expect(await screen.findByRole("textbox", { name: "Describe the screen" })).toBeTruthy();
+  });
+
+  test("a plugin made to be described opens with the assistant asking for its screens, once", async () => {
+    const fx: AiFixture = { started: [], result: friendlier, outcome };
+    const { router } = renderApp(`${path}?ask=screens`, {
+      documents,
+      surface: canvas().factory,
+      ai: fx,
+      permissions: ["plugin.read", "plugin.edit"],
+    });
+    const field = await screen.findByRole("textbox", { name: "Describe the screens" }, { timeout: 5000 });
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("ask"));
+    fireEvent.change(field, { target: { value: "A shop" } });
+    fireEvent.click(await enabled("Create screens"));
+    await waitFor(() => expect(fx.started?.map((r) => [r.task, r.document])).toEqual([[AiTask.PLUGIN, ""]]));
+  });
+
+  /** The canvas with the flow pay and, on demand, with data sources in the plugin; the requests are recorded. */
+  async function withFlow(dataSources: object[] = []) {
+    const fx: AiFixture = { started: [], result: friendlier, outcome };
+    const manifest = { ...plugin("home"), name: "Shop", dataSources };
+    const pay = { kind: "actionGraph", id: "f1", key: "pay", steps: [{ id: "end", action: "stop" }] };
+    await open(fx, {
+      documents: [
+        { kind: "plugin", path: "plugin.json", json: manifest },
+        { kind: "page", path: "pages/home.page.json", json: home },
+        { kind: "actionGraph", path: "actions/pay.graph.json", json: pay },
+      ],
+    });
+    return { asked: () => fx.started?.map((r) => [r.task, r.document]) };
+  }
+  const prompt = (field: string, value: string) =>
+    fireEvent.change(screen.getByRole("textbox", { name: field }), { target: { value } });
+
+  /** Clicks a button of the list of flows; the assistant then takes the list's place in the inspector. */
+  async function inFlows(button: string) {
+    fireEvent.click(screen.getByRole("tab", { name: /^Editors/ }));
+    const logic = await screen.findByRole("region", { name: "Logic" });
+    fireEvent.click(within(logic).getByRole("button", { name: button }));
+  }
+
+  test("the list of flows leads to the assistant, to change one", async () => {
+    const { asked } = await withFlow();
+    await inFlows("Change flow pay with AI");
+    expect(await screen.findByText("Changes the flow pay.")).toBeTruthy();
+    prompt("Describe the change", "Ask first");
+    fireEvent.click(await enabled("Propose change"));
+    await waitFor(() => expect(asked()).toEqual([[AiTask.GRAPH, "actions/pay.graph.json"]]));
+  });
+
+  test("a new flow is asked for from the list, and in place of a change", async () => {
+    const { asked } = await withFlow();
+    const newFlow = () => screen.findByRole("textbox", { name: "Describe what the flow does" });
+    await inFlows("New flow with AI");
+    await newFlow();
+    await inFlows("Change flow pay with AI");
+    fireEvent.click(await screen.findByRole("button", { name: "Ask for a new flow instead" }));
+    await newFlow();
+    prompt("Describe what the flow does", "Pay, then say so");
+    fireEvent.click(await enabled("Create flow"));
+    await waitFor(() => expect(asked()).toEqual([[AiTask.GRAPH, ""]]));
+  });
+
+  test("the Data pane leads to the assistant, for mock data of the plugin's data sources", async () => {
+    const { asked } = await withFlow([{ id: "d1", name: "offers" }]);
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Data sources/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mock data with AI" }));
+    expect(await screen.findByText(/data sources of Shop/)).toBeTruthy();
+    prompt("Describe the data", "Eight teas");
+    fireEvent.click(await enabled("Create mock data"));
+    await waitFor(() => expect(asked()).toEqual([[AiTask.MOCK, "plugin.json"]]));
+  });
+
+  test("mock data cannot be asked for where there is no data source, and the form says so", async () => {
+    await open({});
+    await write("Mock data", "Describe the data", "Eight teas");
+    expect(screen.getByText(/There is no data source to fill/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create mock data" }).matches(":disabled, [aria-disabled=true]")).toBe(
+      true,
+    );
   });
 
   test("says which model answers, where the request goes and how much of the quota is used [AI-040] [AI-041]", async () => {

@@ -105,6 +105,7 @@ func TestTheMessages_AI_004(t *testing.T) {
 		with(prompts.Graph, "", "", 0),
 		with(prompts.Graph, "g1", "actionGraph", 0),
 		with(prompts.Mock, "p1", "page", 0),
+		with(prompts.Plugin, "", "", 1),
 		must(p.Request(prompts.Request{
 			Task: prompts.Page, Document: "p1", Kind: "page", Project: base.Project, Plugin: "shop", Locale: "en", Rounds: 4,
 			Earlier: []string{"Show the\n  orders", "Add a search"}, Prompt: "Make the header smaller",
@@ -123,6 +124,7 @@ func TestTheMessages_AI_004(t *testing.T) {
 		"an unknown task":                 {Task: "poem"},
 		"an edit of nothing":              {Task: prompts.Edit, Document: "p1"},
 		"example data without a document": {Task: prompts.Mock},
+		"pages of no plugin":              {Task: prompts.Plugin},
 	} {
 		if _, err := p.Request(r); err == nil {
 			t.Errorf("%s is refused", name)

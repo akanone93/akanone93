@@ -20373,6 +20373,7 @@ components:
         - AI_TASK_EDIT
         - AI_TASK_GRAPH
         - AI_TASK_MOCK
+        - AI_TASK_PLUGIN
       description: AiTask is what a person asks for.
     plux.v1.AiTaskAvailability:
       type: object

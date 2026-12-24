@@ -53,6 +53,15 @@ describe("[AI-005] what each change says", () => {
     });
   });
 
+  test("a document itself by what it is, since it has no widget type", () => {
+    const set = (file: string) => words(1, "setValue", { target: "x", path: "/description", file, after: "A" }).title;
+    expect(set("pages/a.page.json")).toBe("Set description of the screen");
+    expect(set("actions/pay.graph.json")).toBe("Set description of the flow");
+    expect(set("components/price.component.json")).toBe("Set description of the component");
+    expect(set("plugins/shop/plugin.json")).toBe("Set description of the plugin");
+    expect(set("app.json")).toBe("Set description of the app");
+  });
+
   test("an entry added, changed or removed, by its name", () => {
     const entry = { name: "email", path: "/state" };
     expect(words(1, "upsertEntry", { ...entry, after: {} }).title).toBe("Add email to state");

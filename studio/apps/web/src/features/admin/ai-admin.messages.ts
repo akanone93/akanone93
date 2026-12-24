@@ -354,6 +354,11 @@ export function aiAdminMessages(i18n: I18n) {
     taskNames: {
       every: i18n._({ id: "aiAdmin.taskEvery", message: "Everything else", comment: "Every task without a choice." }),
       page: i18n._({ id: "aiAdmin.taskPage", message: "New screens", comment: "A task of AI." }),
+      plugin: i18n._({
+        id: "aiAdmin.taskPlugin",
+        message: "Several screens at once",
+        comment: "A task of AI: the screens of a plugin with the way from one to the next.",
+      }),
       edit: i18n._({ id: "aiAdmin.taskEdit", message: "Changes to screens", comment: "A task of AI." }),
       graph: i18n._({ id: "aiAdmin.taskGraph", message: "Action flows", comment: "A task of AI." }),
       mock: i18n._({ id: "aiAdmin.taskMock", message: "Mock data", comment: "A task of AI." }),

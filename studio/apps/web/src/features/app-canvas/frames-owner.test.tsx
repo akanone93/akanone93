@@ -51,6 +51,7 @@ describe("[STU-034] D17 the owning-team picker", () => {
       <PluginDialogs
         dialogue={{ kind: "settings" }}
         messages={m}
+        fromPrompt="From an AI prompt"
         summary={s}
         taken={new Set()}
         selectedBoxes={[]}

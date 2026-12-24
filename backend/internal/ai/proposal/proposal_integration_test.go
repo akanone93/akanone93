@@ -5,6 +5,7 @@ package proposal_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
@@ -123,6 +124,65 @@ func TestARequestBecomesAnEditOfTheDraft_AI_005(t *testing.T) {
 	}
 }
 
+// The pages of a plugin that was just created come as one proposal: a page
+// that is new, the blank first page with its content, and the way between
+// them. Accepting it is one step of the history.
+//
+// Verifies: AI-005, AI-010.
+func TestAPluginGetsItsPages_AI_010(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	ctx := context.Background()
+	shop, err := w.docs.CreateStarterPlugin(ctx, w.Owner, w.App, "shop", "Shop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	blank := regexp.MustCompile(`shop/home: route shop\(\), still empty with the root (n\d+), entry page`)
+	w.says(func(_ *http.Request, body string) (int, string) {
+		root := blank.FindStringSubmatch(body)
+		if root == nil {
+			t.Error("the model must learn which page is still empty")
+			return http.StatusOK, question
+		}
+		return http.StatusOK, `{"kind":"final","summary":"Built the shop.","operations":[` +
+			`{"op":"createDocument","plugin":"shop","document":{"kind":"page","key":"product","route":"product","pageKind":"screen","title":"Product","params":[{"name":"name","type":"string","required":true,"mock":"Tea"}],"root":{"type":"Text","props":{"data":{"$expr":"params.name"}}}}},` +
+			`{"op":"insertNode","parent":"` + root[1] + `","slot":"body","node":{"type":"FilledButton","slots":{"child":{"type":"Text","props":{"data":"Tea"}}},"events":{"onPressed":{"steps":[{"id":"open","action":"navigate","input":{"route":"product","params":{"name":"Tea"}}}]}}}}]}`
+	})
+	ask := w.ask("Show our products, and one of them")
+	ask.PluginID, ask.Task = shop.ID, prompts.Plugin
+	p := w.run(w.start(ask).ID)
+	if p.Status != proposal.Ready || len(p.Changes) != 2 || p.Repairs != 0 || !strings.HasPrefix(p.PromptVersion, "plugin-") {
+		t.Fatalf("got %+v", p)
+	}
+	if _, _, err := w.docs.AcquireScopedLock(ctx, w.ada, w.App, shop.ID, tab, "", false); err != nil {
+		t.Fatal(err)
+	}
+	if done, err := w.svc.Apply(ctx, w.ada, p.ID, proposal.Decision{Session: tab, EditorSession: "studio-1", Step: "step-1"}); err != nil || done.Proposal.Status != proposal.Applied || len(done.Conflicts) != 0 {
+		t.Fatalf("applied: %+v, %v", done, err)
+	}
+	read := func(path string) (doc struct {
+		ID    string
+		Pages []string
+	},
+	) {
+		got, err := w.docs.GetDocument(ctx, w.ada, w.App, shop.ID, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(got.Content, &doc); err != nil {
+			t.Fatal(err)
+		}
+		return doc
+	}
+	product, home := read("plugins/shop/pages/product.page.json"), read("plugins/shop/pages/home.page.json")
+	if got := read("plugins/shop/plugin.json").Pages; !slices.Equal(got, []string{home.ID, product.ID}) {
+		t.Errorf("the plugin lists %q", got)
+	}
+	if n := w.count(`SELECT count(*) FROM snapshots WHERE proposal_id = $1`, storage.MustUUID(p.ID)); n != 1 {
+		t.Errorf("accepting is one step, not %d", n)
+	}
+}
+
 // Verifies: AI-005, AI-040, AI-044.
 func TestARequestIsCheckedBeforeItIsStored_AI_040(t *testing.T) {
 	t.Parallel()
@@ -156,6 +216,8 @@ func TestARequestIsCheckedBeforeItIsStored_AI_040(t *testing.T) {
 		"a selection that is none":       {w.ada, page(func(a *proposal.Ask) { a.Document, a.Nodes = account, []string{"n1"} }), plxerr.InvalidFormat},
 		"a plugin of another app":        {w.Owner, page(func(a *proposal.Ask) { a.AppID = other.ID }), plxerr.ResourceNotFound},
 		"an app that is not there":       {w.ada, page(func(a *proposal.Ask) { a.AppID = "nowhere" }), plxerr.ResourceNotFound},
+		"a plugin made from a page":      {w.ada, page(func(a *proposal.Ask) { a.Task, a.Document = prompts.Plugin, account }), plxerr.InvalidFormat},
+		"the pages of no plugin":         {w.Owner, page(func(a *proposal.Ask) { a.Task, a.PluginID = prompts.Plugin, "" }), plxerr.MissingProperty},
 		"a new page in no plugin at all": {w.Owner, page(func(a *proposal.Ask) { a.PluginID = "" }), plxerr.MissingProperty},
 	} {
 		t.Run(name, func(t *testing.T) {
