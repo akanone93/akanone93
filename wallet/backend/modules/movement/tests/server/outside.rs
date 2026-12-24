@@ -247,3 +247,14 @@ impl PinCheck for Outside {
         Box::pin(crate::pins::check(self, sealed))
     }
 }
+
+/// No stop order is in force in these tests.
+impl wallets::Stops for Silent {
+    fn holds<'t>(
+        &'t self,
+        _: &'t mut kit_db::Tx<'_>,
+        _: &'t wallets::About,
+    ) -> kit_db::Work<'t, Option<bool>, kit_db::DbError> {
+        Box::pin(async { Ok(Some(false)) })
+    }
+}

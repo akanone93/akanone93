@@ -11,9 +11,9 @@ use configuration::values::{Level, Pack, Rule, Setting, resolve};
 use serde_json::{Value, json};
 
 const PACK: &str = r#"{"packVersion":"t.1","groups":{"limits":[
- {"key":"limits.level1.dayMax","value":"50000","direction":"max","verified":"no"},
- {"key":"limits.level1.dayMax","value":"5000","direction":"max","appliesFrom":"2027-03-01"}],
- "services":[{"key":"services.forbidden","value":["cash_out"],"direction":"set"}]}}"#;
+ {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"50000","direction":"max","verified":"no"},
+ {"key":"limits.level1.dayMax","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":"5000","direction":"max","appliesFrom":"2027-03-01"}],
+ "services":[{"key":"services.forbidden","unit":"count","evidence":"defined","source":{"title":"t","section":"s"},"readOn":"2026-12-01","value":["cash_out"],"direction":"set"}]}}"#;
 
 fn set(entries: &[(&str, &str, Value)]) -> Documents {
     let one = |(k, n, v): &(&str, &str, Value)| (((*k).to_owned(), (*n).to_owned()), v.clone());
@@ -105,9 +105,10 @@ fn a_pack_with_an_unknown_key_or_a_wrong_direction_is_refused() {
         ("limits.level1.dayMax", "min"),
     ] {
         let text = format!(
-            r#"{{"packVersion":"t","groups":{{"g":[{{"key":"{key}","value":"1","direction":"{direction}"}}]}}}}"#
+            r#"{{"packVersion":"t","groups":{{"g":[{{"key":"{key}","unit":"count","evidence":"defined","source":{{"title":"t","section":"s"}},"readOn":"2026-12-01","value":"1","direction":"{direction}"}}]}}}}"#
         );
-        assert_eq!(Pack::read(text.as_bytes()).unwrap_err(), key);
+        let faults = Pack::read(text.as_bytes()).unwrap_err();
+        assert!(faults.iter().any(|f| f.contains(key)), "{faults:?}");
     }
 }
 

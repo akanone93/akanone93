@@ -13,14 +13,17 @@ mod contacts;
 mod interface;
 pub mod keys;
 mod lookup;
+mod merge;
 mod module;
 mod normal;
+mod phones;
 mod queries;
 mod register;
 mod seal;
+mod upkeep;
 
 pub use interface::*;
-pub use module::{Fault, Outbox, Parties, Settings};
+pub use module::{Fault, Outbox, Parties, PhoneProofs, Settings};
 
 use kit_contract::Code;
 use kit_db::Migration;
@@ -53,6 +56,8 @@ macro_rules! migration {
 pub const MIGRATIONS: &[Migration] = &[
     migration!(90, "0090_party"),
     migration!(91, "0091_party_functions"),
+    migration!(92, "0092_party_phones"),
+    migration!(93, "0093_party_merge"),
 ];
 
 /// Every query, for the check against the migrated database.

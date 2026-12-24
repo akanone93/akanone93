@@ -10,7 +10,8 @@ use kit_ids::PartyId;
 use crate::keys::{DataKey, KeyKind};
 use crate::module::row;
 use crate::queries::{
-    AddNames, AddOrganisation, CreateParty, IdentityNumber, LockParty, SetLevel, SetStatus,
+    AddNames, AddOrganisation, CreateParty, DetectDuplicates, IdentityNumber, LockParty, SetLevel,
+    SetStatus,
 };
 use crate::seal::seal;
 use crate::{
@@ -131,9 +132,10 @@ impl Parties {
             kind: request.kind,
         };
         self.tell(tx, party, PartyEvent::Created(created)).await?;
+        let found = tx.optional::<DetectDuplicates>((row(party),)).await?;
         Ok(CreateResponse {
             party_id: party,
-            suspected_duplicate: false,
+            suspected_duplicate: found.is_some_and(|(found,)| found == "true"),
         })
     }
 
@@ -388,6 +390,7 @@ impl Parties {
             }
             Some(("same", _)) => {}
             Some(("state", _)) => return Err(PartyError::StateNotAllowed.into()),
+            Some(("duplicate", _)) => return Err(PartyError::DuplicateUnderReview.into()),
             _ => return Err(PartyError::PartyNotFound.into()),
         }
         Ok(SetLevelResponse {

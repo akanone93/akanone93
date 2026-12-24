@@ -90,8 +90,9 @@ impl PartyApi for Parties {
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
         admitted: &Admitted<op::SetIdentityNumber>,
-        request: SetIdentityNumberRequest,
+        mut request: SetIdentityNumberRequest,
     ) -> Result<SetIdentityNumberResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
         let actor = admitted.principal().name();
         let done = self.set_identity_number_in(tx, &actor, &request).await;
         done.map_err(refusal)
@@ -101,8 +102,9 @@ impl PartyApi for Parties {
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &Admitted<op::AddContact>,
-        request: AddContactRequest,
+        mut request: AddContactRequest,
     ) -> Result<AddContactResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
         self.add_contact_in(tx, &request).await.map_err(refusal)
     }
 
@@ -110,8 +112,9 @@ impl PartyApi for Parties {
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
         admitted: &Admitted<op::SetLevel>,
-        request: SetLevelRequest,
+        mut request: SetLevelRequest,
     ) -> Result<SetLevelResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
         self.set_level_in(tx, admitted, &request)
             .await
             .map_err(refusal)
@@ -121,8 +124,9 @@ impl PartyApi for Parties {
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
         admitted: &Admitted<op::SetStatus>,
-        request: SetStatusRequest,
+        mut request: SetStatusRequest,
     ) -> Result<SetStatusResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
         self.set_status_in(tx, admitted, &request)
             .await
             .map_err(refusal)
@@ -168,12 +172,132 @@ impl PartyApi for Parties {
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &Admitted<op::Erase>,
-        request: EraseRequest,
+        mut request: EraseRequest,
     ) -> Result<EraseResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
         self.erase_in(tx, request.party_id).await.map_err(refusal)?;
         Ok(EraseResponse {
             state: PartyState::Erased,
         })
+    }
+
+    async fn check_right(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::CheckRight>,
+        request: CheckRightRequest,
+    ) -> Result<CheckRightResponse, Refusal<PartyError>> {
+        self.check_right_in(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn change_phone(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ChangePhone>,
+        mut request: ChangePhoneRequest,
+    ) -> Result<ChangePhoneResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
+        self.change_phone_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn cancel_phone_change(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CancelPhoneChange>,
+        mut request: CancelPhoneChangeRequest,
+    ) -> Result<CancelPhoneChangeResponse, Refusal<PartyError>> {
+        request.party_id = self.survivor(tx, request.party_id).await.map_err(refusal)?;
+        self.cancel_phone_change_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn claim_number(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ClaimNumber>,
+        mut request: ClaimNumberRequest,
+    ) -> Result<ClaimNumberResponse, Refusal<PartyError>> {
+        request.claimant_id = self
+            .survivor(tx, request.claimant_id)
+            .await
+            .map_err(refusal)?;
+        self.claim_number_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn confirm_number(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ConfirmNumber>,
+        mut request: ConfirmNumberRequest,
+    ) -> Result<ConfirmNumberResponse, Refusal<PartyError>> {
+        request.holder_id = self
+            .survivor(tx, request.holder_id)
+            .await
+            .map_err(refusal)?;
+        request.claimant_id = self
+            .survivor(tx, request.claimant_id)
+            .await
+            .map_err(refusal)?;
+        self.confirm_number_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn decide_number_claim(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::DecideNumberClaim>,
+        mut request: DecideNumberClaimRequest,
+    ) -> Result<DecideNumberClaimResponse, Refusal<PartyError>> {
+        request.holder_id = self
+            .survivor(tx, request.holder_id)
+            .await
+            .map_err(refusal)?;
+        request.claimant_id = self
+            .survivor(tx, request.claimant_id)
+            .await
+            .map_err(refusal)?;
+        self.decide_number_claim_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn merge(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Merge>,
+        request: MergeRequest,
+    ) -> Result<MergeResponse, Refusal<PartyError>> {
+        self.merge_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn decide_duplicate(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::DecideDuplicate>,
+        request: DecideDuplicateRequest,
+    ) -> Result<DecideDuplicateResponse, Refusal<PartyError>> {
+        self.decide_duplicate_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn report_death(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReportDeath>,
+        request: ReportDeathRequest,
+    ) -> Result<ReportDeathResponse, Refusal<PartyError>> {
+        self.report_death_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
     }
 
     later_reads! {
@@ -182,7 +306,6 @@ impl PartyApi for Parties {
         get_history(GetHistoryRequest) -> GetHistoryResponse = GetHistory;
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
         list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations;
-        check_right(CheckRightRequest) -> CheckRightResponse = CheckRight;
         match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts;
         export(ExportRequest) -> ExportResponse = Export;
         get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount;
@@ -192,19 +315,11 @@ impl PartyApi for Parties {
     later_writes! {
         update(UpdateRequest) -> UpdateResponse = Update;
         add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument;
-        change_phone(ChangePhoneRequest) -> ChangePhoneResponse = ChangePhone;
-        cancel_phone_change(CancelPhoneChangeRequest) -> CancelPhoneChangeResponse = CancelPhoneChange;
-        claim_number(ClaimNumberRequest) -> ClaimNumberResponse = ClaimNumber;
-        confirm_number(ConfirmNumberRequest) -> ConfirmNumberResponse = ConfirmNumber;
-        decide_number_claim(DecideNumberClaimRequest) -> DecideNumberClaimResponse = DecideNumberClaim;
         add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation;
         accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation;
         end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation;
         set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership;
         put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee;
-        merge(MergeRequest) -> MergeResponse = Merge;
-        decide_duplicate(DecideDuplicateRequest) -> DecideDuplicateResponse = DecideDuplicate;
-        report_death(ReportDeathRequest) -> ReportDeathResponse = ReportDeath;
         cancel_death(CancelDeathRequest) -> CancelDeathResponse = CancelDeath;
         put_external_account(PutExternalAccountRequest) -> PutExternalAccountResponse = PutExternalAccount;
         put_note(PutNoteRequest) -> PutNoteResponse = PutNote;

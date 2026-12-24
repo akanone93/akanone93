@@ -12,10 +12,10 @@ use kit_money::Currency;
 use ledger::{CloseAccountRequest, ModuleName, OpenAccountRequest};
 
 use crate::number::new_number;
-use crate::queries::{Answer, Open, SetAccount, SetSigning, SweepPending};
+use crate::queries::{Answer, Open, SetAccount, SetHolders, SetSigning, SweepPending};
 use crate::{
-    Fault, WalletClosed, WalletError, WalletEvent, WalletHolderRight, WalletKind, WalletOpened,
-    WalletPurpose, WalletSigning, Wallets,
+    About, Fault, WalletClosed, WalletError, WalletEvent, WalletHolderRight, WalletKind,
+    WalletOpened, WalletPurpose, WalletSigning, Wallets,
 };
 
 /// What the caller has checked before the opening (§15.1).
@@ -170,6 +170,12 @@ impl Wallets {
             return Err(Fault::invalid("signing"));
         }
         let holders = holders(opening)?;
+        let about = About {
+            party: Some(opening.owner.to_string()),
+            wallet: None,
+            class: Some(opening.kind.code().to_owned()),
+        };
+        self.not_stopped(tx, &about).await?;
         let waits = holders.states.iter().any(|state| state == "asked");
         let (id, new) = self.insert(tx, opening, &holders).await?;
         let wallet_id = WalletId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))?;
@@ -284,12 +290,13 @@ impl Wallets {
     ) -> Result<(), Fault> {
         let id = RowId::new(wallet.to_bytes());
         let age = i64::from(self.settings.pending_max_seconds);
+        self.wallet_not_stopped(tx, wallet).await?;
         let answer = tx
             .optional::<Answer>((id, &party.to_string(), accept, age))
             .await?;
         match answer.as_ref().map(|(word,)| word.as_str()) {
             Some("activated") => self.tell_opened(tx, wallet).await,
-            Some("waiting") => Ok(()),
+            Some("waiting" | "joined") => Ok(()),
             Some("closed") => {
                 let row = self.find(tx, id).await?;
                 let party = PartyId::parse(&row.owner).ok();
@@ -312,6 +319,7 @@ impl Wallets {
             let wallet = WalletId::from_bytes(*wallet.as_bytes());
             let wallet = wallet.map_err(|_| Fault::Damaged("id"))?;
             let account = account.ok_or(Fault::Damaged("account"))?;
+            self.wallet_not_stopped(tx, wallet).await?;
             let party = PartyId::parse(owner).ok();
             self.close_account_of(tx, wallet, party, account, "pending_expired")
                 .await?;
@@ -341,6 +349,62 @@ impl Wallets {
         self.tell(tx, wallet_id, WalletEvent::Closed(event)).await
     }
 
+    /// Changes the holders of a joint wallet beside its owner and who must approve, at the
+    /// state `etag` (`WAL-042`). An empty list leaves the holders as they are. A person who is
+    /// added holds nothing until this person has accepted.
+    ///
+    /// # Errors
+    /// `NotFound` for who is no holder; `ChangedMeanwhile`; `HolderApprovalMissing`;
+    /// `InvalidRequest` for holders that this wallet cannot have.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the fields of SetHolders and who"
+    )]
+    pub async fn set_holders(
+        &self,
+        tx: &mut Tx<'_>,
+        wallet: WalletId,
+        party: PartyId,
+        etag: i64,
+        holders: &[Proposed],
+        signing: WalletSigning,
+        approved_by: &[PartyId],
+    ) -> Result<(), Fault> {
+        // Guardians are named by relations that this module cannot prove.
+        if holders
+            .iter()
+            .any(|one| one.right != WalletHolderRight::JointHolder)
+        {
+            return Err(Fault::invalid("holders"));
+        }
+        self.wallet_not_stopped(tx, wallet).await?;
+        let parties: Vec<String> = holders.iter().map(|one| one.party_id.to_string()).collect();
+        let relations: Vec<Option<String>> = holders
+            .iter()
+            .map(|one| one.relation_id.map(|id| id.to_string()))
+            .collect();
+        let approvers: Vec<String> = approved_by.iter().map(ToString::to_string).collect();
+        let answer = tx
+            .optional::<SetHolders>((
+                RowId::new(wallet.to_bytes()),
+                &party.to_string(),
+                etag,
+                &parties,
+                &relations,
+                signing.code(),
+                &approvers,
+            ))
+            .await?;
+        match answer.as_ref().map(|(word,)| word.as_str()) {
+            Some("done") => Ok(()),
+            Some("approval") => Err(WalletError::HolderApprovalMissing.into()),
+            Some("changed") => Err(Fault::General(GeneralError::ChangedMeanwhile)),
+            Some("holders") => Err(Fault::invalid("holders")),
+            Some("not_found") => Err(Fault::not_found()),
+            _ => Err(Fault::Damaged("answer")),
+        }
+    }
+
     /// Changes who must approve a debit of a joint wallet: any one holder raises to `all`,
     /// lowering needs the confirmation of all (`WAL-042`).
     ///
@@ -359,6 +423,7 @@ impl Wallets {
         }
         let approvers: Vec<String> = approved_by.iter().map(ToString::to_string).collect();
         let id = RowId::new(wallet.to_bytes());
+        self.wallet_not_stopped(tx, wallet).await?;
         let answer = tx
             .optional::<SetSigning>((id, &party.to_string(), signing.code(), &approvers))
             .await?;

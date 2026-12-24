@@ -252,6 +252,32 @@ pub fn all_of(day: &str, pack: &Pack, all: &Documents) -> (Vec<Finding>, Vec<Bro
     (found, broken)
 }
 
+/// In `live` no country value counts that nobody has confirmed (CFG-034): each is listed.
+pub fn live(day: &str, pack: &Pack, found: &mut Vec<Finding>) {
+    for finding in found.iter_mut().filter(|f| f.code == "unverified") {
+        finding.failed = true;
+    }
+    for key in pack.unverified(day) {
+        let place = format!("pack.{key}");
+        found.push(Finding {
+            code: "unverified",
+            failed: true,
+            place,
+        });
+    }
+}
+
+/// Members of a release whose owner offers a trial and has handed in none for this content
+/// (CFG-031).
+pub fn untried(members: &[(String, String)], found: &mut Vec<Finding>) {
+    const TRIED: &[&str] = &["limits", "fees", "commission", "rates", "risk_rules"];
+    for (kind, name) in members {
+        if TRIED.contains(&kind.as_str()) {
+            fail(found, "trial_missing", kind, name, "trial");
+        }
+    }
+}
+
 /// What stops a stored snapshot from being used. A bound that a newer pack has moved does not:
 /// the stricter value applies instead (CFG-023).
 #[must_use]

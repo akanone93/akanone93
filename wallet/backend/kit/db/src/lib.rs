@@ -71,3 +71,9 @@ pub use shared::SharedText;
 pub use tokio_postgres::{Config, NoTls, config, types};
 pub use transaction::{FirstStep, Tx, Unless};
 pub use value::{At, Digest, RowId, Trace};
+
+/// Answers of the server as text, for the test database only.
+#[cfg(feature = "testing")]
+pub mod testing {
+    pub use tokio_postgres::{Error, SimpleQueryMessage};
+}

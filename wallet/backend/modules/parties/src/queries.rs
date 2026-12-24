@@ -45,6 +45,53 @@ kit_db::queries! {
         (RowId, &'a [u8], &'a [u8], &'a [u8], &'a [u8], i32) -> (Option<String>);
     /// Notes or lifts a legal hold.
     write LegalHold = "queries/legal_hold.sql": (RowId, bool) -> (Option<String>);
+    /// Which of these parties are erased.
+    read ErasedAmong = "queries/erased_among.sql": (&'a [RowId]) -> (RowId);
+    /// The state of a party.
+    read StateOf = "queries/state_of.sql": (RowId) -> (String);
+    /// Opens a claim of a number.
+    write OpenClaim = "queries/open_claim.sql":
+        (RowId, &'a [u8], &'a [u8], i64)
+        -> (String, Option<RowId>, Option<String>, Option<String>);
+    /// The holder answers a claim.
+    write ConfirmClaim = "queries/confirm_claim.sql": (RowId, RowId, bool, i64) -> (String);
+    /// Moves claims whose time or check has come.
+    write AdvanceClaims = "queries/advance_claims.sql": (i64) -> (Option<String>);
+    /// Gives or keeps a claimed number.
+    write DecideClaim = "queries/decide_claim.sql":
+        (RowId, RowId, bool, RowId, &'a [u8], &'a str, &'a str) -> (String);
+    /// The sealed number of a claim that waits for its decision.
+    read ClaimValue = "queries/claim_value.sql": (RowId, RowId) -> (Vec<u8>);
+    /// Begins the waiting time of a change of number.
+    write RequestChange = "queries/request_change.sql":
+        (RowId, RowId, &'a [u8], &'a [u8], i64) -> (String, Option<String>);
+    /// Cancels a change of number.
+    write CancelChange = "queries/cancel_change.sql": (RowId) -> (String);
+    /// Ends the waiting time of a change.
+    write CompleteChange = "queries/complete_change.sql": (RowId, RowId, &'a [u8]) -> (String);
+    /// A change whose waiting time has passed.
+    read DueChange = "queries/due_change.sql": () -> (RowId, RowId, Vec<u8>);
+    /// Opens a case for each person who may be the same.
+    write DetectDuplicates = "queries/detect_duplicates.sql": (RowId) -> (String);
+    /// Ends or returns a duplicate case.
+    write DecideDuplicate = "queries/decide_duplicate.sql":
+        (RowId, RowId, bool, &'a str, &'a str) -> (String);
+    /// Proposes a merge or finds it ready.
+    write MergeStep = "queries/merge_step.sql": (RowId, RowId, &'a str) -> (String);
+    /// Moves what belongs to the alias.
+    write MergeExecute = "queries/merge_execute.sql": (
+        RowId, RowId, &'a str, &'a str, &'a [RowId], &'a [RowId], &'a [Vec<u8>],
+        &'a [String], &'a [Vec<u8>]
+    ) -> (String);
+    /// Records a death.
+    write RecordDeath = "queries/record_death.sql":
+        (RowId, &'a str, &'a [u8]) -> (String, String);
+    /// The surviving party of an ID.
+    read Survivor = "queries/survivor.sql": (RowId) -> (RowId);
+    /// The contacts that a merge moves.
+    read MovableContacts = "queries/movable_contacts.sql": (RowId) -> (RowId, Vec<u8>);
+    /// The numbers of registers that a merge moves.
+    read MovableNumbers = "queries/movable_numbers.sql": (RowId, RowId) -> (String, Vec<u8>);
     /// Records a reading of personal data.
     write LogReading = "queries/log_reading.sql":
         (&'a [RowId], &'a str, &'a str, Option<&'a str>, &'a str, &'a [String]) -> (Option<String>);

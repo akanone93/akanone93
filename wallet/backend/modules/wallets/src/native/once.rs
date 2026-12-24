@@ -10,13 +10,14 @@
 use core::fmt::Write as _;
 
 use kit_contract::{Admitted, CommitWith, DbStore, Declared, Evidence, Halt, Refused, Wire};
-use kit_db::{Cause, Context, Digest, IdempotencyKey, Intention, Principal, Request};
+use kit_db::{Cause, Context, Digest, IdempotencyKey, Intention, Principal, Request, Tx};
 use kit_errors::{Failure, GeneralError, UnknownCode, Unresolved};
 use kit_ids::PartyId;
 use ledger::{Intent, ModuleName};
 
 use super::NativeProvider;
 use super::changes::Change;
+use crate::provider::{FirstPart, FirstStop};
 use crate::queries::Content;
 use crate::{Fault, WalletError};
 
@@ -39,9 +40,11 @@ impl<A: Wire> kit_db::Answer for Stored<A> {
 }
 
 /// Why nothing was stored.
-pub(super) enum Stop {
+pub(crate) enum Stop {
     Refused(Box<Refused>),
     Database(kit_db::DbError),
+    /// The first part has refused: the code, a line end and the bytes of the caller.
+    First(Vec<u8>),
 }
 
 impl From<kit_db::DbError> for Stop {
@@ -52,15 +55,18 @@ impl From<kit_db::DbError> for Stop {
 
 impl kit_db::Refusal for Stop {
     fn keep(&self) -> Option<Vec<u8>> {
-        None
+        match self {
+            Self::First(kept) => Some(kept.clone()),
+            Self::Refused(_) | Self::Database(_) => None,
+        }
     }
 
-    fn read(_: &[u8]) -> Option<Self> {
-        None
+    fn read(kept: &[u8]) -> Option<Self> {
+        Some(Self::First(kept.to_vec()))
     }
 }
 
-pub(super) fn stop(fault: Fault) -> Stop {
+pub(crate) fn stop(fault: Fault) -> Stop {
     let refused = match fault {
         Fault::Database(error) | Fault::Ledger(ledger::Fault::Database(error)) => {
             return Stop::Database(error);
@@ -73,8 +79,32 @@ pub(super) fn stop(fault: Fault) -> Stop {
     Stop::Refused(Box::new(refused))
 }
 
+/// The code and the bytes of the caller in a kept refusal of a first part.
+pub(crate) fn split(kept: &[u8]) -> Option<(&str, &[u8])> {
+    let end = kept.iter().position(|byte| *byte == b'\n')?;
+    let (code, rest) = kept.split_at_checked(end)?;
+    Some((core::str::from_utf8(code).ok()?, rest.get(1..)?))
+}
+
+async fn run_first<R, F>(tx: &mut Tx<'_>, first: &F, request: &R) -> Result<(), Stop>
+where
+    F: FirstPart<DbStore, R>,
+{
+    match first.run(tx, request).await {
+        Ok(()) => Ok(()),
+        Err(FirstStop::Database(error)) => Err(Stop::Database(error)),
+        Err(FirstStop::Refused(bytes)) => {
+            let code = first.refusal(&bytes).failure.code().to_string();
+            let mut kept = code.into_bytes();
+            kept.push(b'\n');
+            kept.extend(bytes);
+            Err(Stop::First(kept))
+        }
+    }
+}
+
 /// The failure for a fault of the database after which nothing was changed.
-pub(super) fn passed(error: kit_db::DbError) -> Failure {
+pub(crate) fn passed(error: kit_db::DbError) -> Failure {
     match error.general() {
         Some(general) => general.into(),
         None => Failure::internal(error),
@@ -98,19 +128,20 @@ fn ledger_key(key: &IdempotencyKey) -> Result<kit_contract::Code, GeneralError> 
 }
 
 impl NativeProvider {
-    /// Carries out a change once. The answer, the change and those of the caller become final
-    /// together.
-    pub(super) async fn change<O, C, W>(
+    /// Carries out a change once. The first part of the caller, the change, its answer and the
+    /// last part of the caller become final together.
+    pub(super) async fn change<O, C, F, W>(
         &self,
         ctx: &mut Context,
         admitted: &Admitted<O>,
         cause: Cause,
         request: C,
-        with: &W,
+        (first, with): (&F, &W),
     ) -> Result<C::Answer, Halt<WalletError>>
     where
         O: Declared,
         C: Change,
+        F: FirstPart<DbStore, C>,
         W: CommitWith<DbStore, C::Answer>,
     {
         let (mut own, key, intent) = self.prepared(ctx, admitted, &request).await?;
@@ -124,6 +155,7 @@ impl NativeProvider {
         let (request, intent) = (&request, &intent);
         let done = own.once_boxed(intention, cause, |tx| {
             Box::pin(async move {
+                run_first(tx, first, request).await?;
                 let answer = request
                     .carry(self, tx, intent, confirmed)
                     .await
@@ -137,6 +169,10 @@ impl NativeProvider {
         match done.await {
             Ok(once) => Ok(once.answer().0),
             Err(Stop::Refused(refused)) => Err(Halt::Passed(*refused)),
+            Err(Stop::First(kept)) => Err(Halt::Passed(match split(&kept) {
+                Some((_, bytes)) => first.refusal(bytes),
+                None => Failure::internal(Fault::Damaged("refusal")).into(),
+            })),
             Err(Stop::Database(error @ kit_db::DbError::OutcomeUnknown { .. })) => {
                 Err(match request.to_read() {
                     Some(read) => Halt::Unknown(
