@@ -18,6 +18,7 @@ mod life;
 mod release;
 mod signing;
 mod staff;
+mod transfer;
 
 use configuration::checks::Documents;
 use configuration::sign::Content;
@@ -227,6 +228,15 @@ fn module_with(reader: Arc<Reader>, staff: Arc<staff::Staff>) -> Configuration {
 
 fn pack() -> Pack {
     Pack::read(PACK.as_bytes()).unwrap()
+}
+
+/// The same pack with its value confirmed by a person.
+fn confirmed() -> Pack {
+    let text = PACK.replace(
+        r#""direction":"max""#,
+        r#""direction":"max","verifiedBy":"legal","verifiedOn":"2026-01-01""#,
+    );
+    Pack::read(text.as_bytes()).unwrap()
 }
 
 const INSTITUTION: &str =

@@ -21,6 +21,7 @@ pub mod keys;
 mod life;
 mod module;
 pub mod pack;
+mod package;
 mod preview;
 mod queries;
 mod reader;
@@ -31,6 +32,7 @@ pub mod sign;
 mod signing;
 mod snapshots;
 mod switch;
+mod transfer;
 mod validate;
 pub mod values;
 
@@ -70,6 +72,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0103_configuration_signatures",
         include_str!("../../../migrations/0103_configuration_signatures.sql"),
     ),
+    Migration::new(
+        104,
+        "0104_configuration_transfer",
+        include_str!("../../../migrations/0104_configuration_transfer.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -78,6 +85,7 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::LIFE,
     queries::ACTIVATION,
     queries::SIGNING,
+    queries::TRANSFER,
 ];
 
 use kit_contract::Code;

@@ -25,7 +25,7 @@ fn unreachable_staff() -> GeneralError {
     GeneralError::DependencyUnavailable { after }
 }
 
-async fn stored(tx: &mut Tx<'_>, release: RowId) -> Result<Release, Fault> {
+pub(crate) async fn stored(tx: &mut Tx<'_>, release: RowId) -> Result<Release, Fault> {
     let ids = [release];
     let facts = tx.all::<Sealed>((&ids,)).await?;
     let members = tx.all::<SealedMembers>((&ids,)).await?;
@@ -136,9 +136,24 @@ impl Configuration {
         let Some(staff) = staff.filter(|_| admitted.holds("wallet.config.edit")) else {
             return Err(Halt::from(Refusal::from(GeneralError::NotAllowed)));
         };
-        let release = row(request.release_id);
-        let tag = etag_number(&request.etag).map_err(Halt::from)?;
-        let (preparer, seen) = (staff.to_string(), request.etag);
+        let release = id(row(request.release_id)).map_err(Halt::from)?;
+        let release = self
+            .open_change(ctx, release, request.etag, &staff.to_string())
+            .await?;
+        Ok(crate::SubmitResponse { release })
+    }
+
+    /// Asks `staff` to open a change for a checked release and keeps its ID.
+    pub(crate) async fn open_change(
+        &self,
+        ctx: &mut Context,
+        release: kit_ids::ConfigVersionId,
+        seen: kit_contract::Token,
+        preparer: &str,
+    ) -> Result<crate::ConfigRelease, Halt<ConfigError>> {
+        let release = row(release);
+        let tag = etag_number(&seen).map_err(Halt::from)?;
+        let preparer = preparer.to_owned();
         let proposal: Result<Proposal, Fault> = ctx
             .transaction_boxed(Cause::operation("config.Submit"), move |tx| {
                 let (preparer, seen) = (preparer.clone(), seen.clone());
@@ -164,7 +179,7 @@ impl Configuration {
                 })
             })
             .await;
-        halt(done).map(|release| crate::SubmitResponse { release })
+        halt(done)
     }
 
     /// Takes what `staff` says of every open change: signatures that hold make a release
@@ -235,6 +250,22 @@ impl Configuration {
             let params = (release, change, &*s.signer, &*s.key_id, &*s.bytes, &*at);
             tx.optional::<Approve>(params).await?;
         }
-        advance(tx, release, None, "approved", None).await
+        let approved = advance(tx, release, None, "approved", None).await?;
+        // Going back needs no third step: it acts as soon as it may (CFG-052).
+        if approved && self.is_rollback(tx, release).await? {
+            let waited = signatures
+                .as_deref()
+                .and_then(|s| waited(self.reader.trust(), s));
+            let loosens = found.effect == ConfigEffect::Loosens;
+            let at = self
+                .clock
+                .now()
+                .unix_millis()
+                .max(found.not_before.map_or(i64::MAX, Instant::unix_millis))
+                .max(waited.filter(|_| loosens).unwrap_or(0));
+            let at = Instant::from_unix_millis(at).map_err(|_| Fault::Stopped(damaged(())))?;
+            advance(tx, release, None, "scheduled", Some(&at.to_string())).await?;
+        }
+        Ok(approved)
     }
 }

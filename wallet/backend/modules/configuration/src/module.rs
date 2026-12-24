@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use crate::checks::{self, Documents, Finding};
 use crate::queries::{
-    AddVersion, InForce, NewRelease, Newest, Release, Signatures, TouchRelease, Version,
+    AddVersion, InForce, NewRelease, Newest, Origin, Release, Signatures, TouchRelease, Version,
 };
 use crate::reader::Reader;
 use crate::schema::SCHEMA_VERSION;
@@ -186,19 +186,23 @@ fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
     if request.schema_version != SCHEMA_VERSION {
         return Err(invalid("schema_version"));
     }
-    if !json::is_name(request.name.as_str()) {
+    admit(request.kind.as_str(), request.name.as_str(), &value)?;
+    Ok(value)
+}
+
+/// A name and a document of a known kind that fits its schema and holds no secret.
+pub(crate) fn admit(kind: &str, name: &str, value: &Value) -> Result<(), Stop> {
+    if secret::holds_secret(value) {
+        return Err(ConfigError::SecretInDocument.into());
+    }
+    if !json::is_name(name) {
         return Err(invalid("name"));
     }
     let mut found = Vec::new();
-    checks::shape(
-        request.kind.as_str(),
-        request.name.as_str(),
-        &value,
-        &mut found,
-    );
+    checks::shape(kind, name, value, &mut found);
     match found.first() {
         Some(finding) => Err(invalid(&finding.place)),
-        None => Ok(value),
+        None => Ok(()),
     }
 }
 
@@ -288,6 +292,11 @@ impl Configuration {
             (None, None) => None,
         };
         if let Some(release) = release {
+            // What was promoted is not edited (CFG-051).
+            let origin = tx.optional::<Origin>((release,)).await.map_err(database)?;
+            if origin.is_some_and(|(source, _, _)| source.is_some()) {
+                return Err(ConfigError::VersionState.into());
+            }
             let Some(token) = &request.etag else {
                 return Err(GeneralError::ChangedMeanwhile.into());
             };
@@ -402,7 +411,14 @@ impl Configuration {
             .into_iter()
             .map(|row| crate::snapshots::signature(row).map(|(_, s)| s))
             .collect::<Result<_, _>>()?;
-        release(wanted, found.ok_or(GeneralError::NotFound)?, signatures)
+        let mut shown = release(wanted, found.ok_or(GeneralError::NotFound)?, signatures)?;
+        let origin = tx.optional::<Origin>((wanted,)).await.map_err(database)?;
+        if let Some((source, package, _)) = origin {
+            shown.source_environment = source.as_deref().map(code).transpose()?;
+            let package = package.map(|h| Hash::parse(&h).map_err(damaged));
+            shown.package_hash = package.transpose()?;
+        }
+        Ok(shown)
     }
 }
 

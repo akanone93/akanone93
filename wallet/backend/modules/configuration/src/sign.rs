@@ -200,11 +200,22 @@ pub fn signed(
     authors: &BTreeSet<&str>,
     signatures: &[Signature],
 ) -> bool {
+    signed_in(trust, trust.cell(), content, authors, signatures)
+}
+
+/// [`signed`] for the signatures of another cell of the same institution.
+pub(crate) fn signed_in(
+    trust: &dyn Trust,
+    cell: &Cell,
+    content: &Content,
+    authors: &BTreeSet<&str>,
+    signatures: &[Signature],
+) -> bool {
     let good: BTreeSet<&str> = signatures
         .iter()
         .filter(|s| !authors.contains(s.signer.as_str()))
         .filter(|s| {
-            let message = content.message(trust.cell(), &s.signer, s.signed_at);
+            let message = content.message(cell, &s.signer, s.signed_at);
             trust.verifies(&s.signer, &s.key_id, &message, &s.bytes)
         })
         .map(|s| s.signer.as_str())

@@ -102,3 +102,15 @@ kit_db::queries! {
     /// The features that are switched off.
     read SwitchedOff = "queries/off.sql": () -> (String);
 }
+kit_db::queries! {
+    module = "config", list = TRANSFER;
+    /// Where a release came from.
+    read Origin = "queries/origin.sql": (RowId) -> (Option<String>, Option<String>, bool);
+    /// The release that a key has made.
+    read Intent = "queries/intent.sql": (&'a str) -> (RowId, String);
+    /// Records once where a new draft came from.
+    write SetOrigin = "queries/set_origin.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, Option<&'a str>, bool) -> (i64);
+    /// The trial results of the documents of a release.
+    read Trials = "queries/trials.sql": (RowId) -> (String, String, Vec<u8>);
+}

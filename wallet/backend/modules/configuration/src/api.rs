@@ -149,6 +149,51 @@ impl ConfigApi for Configuration {
         self.watched(ctx, request).await
     }
 
+    async fn export(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Export>,
+        request: ExportRequest,
+    ) -> Result<ExportResponse, Refusal<ConfigError>> {
+        self.export_files(ctx, request).await
+    }
+
+    async fn compare_files(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::CompareFiles>,
+        request: CompareFilesRequest,
+    ) -> Result<CompareFilesResponse, Refusal<ConfigError>> {
+        self.compare(ctx, request).await
+    }
+
+    async fn import(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Import>,
+        request: ImportRequest,
+    ) -> Result<ImportResponse, Refusal<ConfigError>> {
+        self.import_files(tx, admitted, request).await
+    }
+
+    async fn promote(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Promote>,
+        request: PromoteRequest,
+    ) -> Result<PromoteResponse, Halt<ConfigError>> {
+        self.promote_package(ctx, admitted, request).await
+    }
+
+    async fn rollback(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Rollback>,
+        request: RollbackRequest,
+    ) -> Result<RollbackResponse, Halt<ConfigError>> {
+        self.roll_back(ctx, admitted, request).await
+    }
+
     fn get_effective(
         &self,
         _: &mut Context,
@@ -161,18 +206,13 @@ impl ConfigApi for Configuration {
     later! { Context, Refusal<ConfigError>, LATER.into();
         get_capabilities(GetCapabilities, GetCapabilitiesRequest) -> GetCapabilitiesResponse;
         get_brand(GetBrand, GetBrandRequest) -> GetBrandResponse;
-        export(Export, ExportRequest) -> ExportResponse;
-        compare_files(CompareFiles, CompareFilesRequest) -> CompareFilesResponse;
         get_institution(GetInstitution, GetInstitutionRequest) -> GetInstitutionResponse;
     }
     later! { <DbStore as Store>::Transaction<'_>, Refusal<ConfigError>, LATER.into();
-        import(Import, ImportRequest) -> ImportResponse;
         announce_maintenance(AnnounceMaintenance, AnnounceMaintenanceRequest) -> AnnounceMaintenanceResponse;
         end_maintenance(EndMaintenance, EndMaintenanceRequest) -> EndMaintenanceResponse;
     }
     later! { Context, Halt<ConfigError>, Halt::from(Refusal::from(LATER));
-        promote(Promote, PromoteRequest) -> PromoteResponse;
-        rollback(Rollback, RollbackRequest) -> RollbackResponse;
         set_institution_status(SetInstitutionStatus, SetInstitutionStatusRequest) -> SetInstitutionStatusResponse;
     }
 }
