@@ -12,8 +12,10 @@ mod approval;
 mod booking;
 mod content;
 pub mod definitions;
+mod ends;
 mod engine;
 mod events_out;
+mod holders;
 mod interface;
 mod mandate;
 mod ports;
@@ -26,6 +28,7 @@ mod state;
 mod stored;
 mod submit;
 
+pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
 pub use ports::{
@@ -75,6 +78,16 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         75,
         "0075_movement_state",
         include_str!("../../../migrations/0075_movement_state.sql"),
+    ),
+    kit_db::Migration::new(
+        76,
+        "0076_movement_ends",
+        include_str!("../../../migrations/0076_movement_ends.sql"),
+    ),
+    kit_db::Migration::new(
+        77,
+        "0077_movement_holders",
+        include_str!("../../../migrations/0077_movement_holders.sql"),
     ),
 ];
 

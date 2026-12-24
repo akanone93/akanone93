@@ -32,3 +32,16 @@ Waiting for the maintainer since task M1, because no document answers it:
 - `settlement.EndPayoutAccount`: the caller is a module (`merchants`, `agents`), the approval is
   `session`, which no module has. Who must confirm the end of a payout account? Refused until then.
 - May a guardian close the wallet of a child (`wallet.Close`), or only staff? Refused until then.
+- May another holder of a joint wallet with `signing` `all` read the payment that waits for them
+  (`movement.Get`, `List`)? `MOV-052` says that the second person sees the same content, the
+  operations answer the payer only. Refused until then, so the app cannot show it yet.
+- May `account_bank_link` stand in the list of changes that a person can confirm
+  (`wallet/proofs`, `content/declared.rs`)? The list is empty; without it no account is linked.
+
+Found while task M1 was checked, in files that it does not touch (for the lead):
+
+- `reqcheck` (workspace checks) names 22 places of the base: drafts under `areas/drafts` that no
+  gate compiles, the feature `testing` in `kit/testdb`, exceptions from a lint without a reason or
+  for a whole file in `guard`, `pin`, `configuration`, `consent`, `messages`, `risk`, `staff`.
+- `wallet-errors-check` stops at `docs/modules/connectors.md:688` (a code outside an error table);
+  `wallet-registers-check` finds `registers/settings/risk.json` out of date.

@@ -40,3 +40,13 @@ pub fn decode(text: &str) -> Option<Vec<u8>> {
     }
     Some(out)
 }
+
+/// The bytes as lower-case hexadecimal digits.
+#[must_use]
+pub fn hex(bytes: &[u8]) -> String {
+    let digit = |value: u8| char::from_digit(u32::from(value), 16).unwrap_or('0');
+    bytes
+        .iter()
+        .flat_map(|byte| [digit(byte >> 4), digit(byte & 0xf)])
+        .collect()
+}

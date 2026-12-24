@@ -9,15 +9,18 @@
 //! | `Configuration` | the snapshot of `configuration` with [`Tariffs`] as its `Compile` |
 //! | `Directory` | [`Receivers`], from `wallet.Get` and `party.GetMasked` |
 //! | `PinCheck` | [`SignInPins`], through `identity` to the PIN service |
+//! | `Ends` | [`SignInEnds`], from `identity.WatchEnded` |
 //!
 //! [`PinDesk`] is the `PinApi` of `identity` over the real PIN service.
 
 mod directory;
+mod ends;
 mod pins;
 mod rules;
 pub mod text;
 
 pub use directory::{Receivers, ReceiversParts};
+pub use ends::SignInEnds;
 pub use pins::{PinDesk, SignInPins};
 pub use rules::Tariffs;
 

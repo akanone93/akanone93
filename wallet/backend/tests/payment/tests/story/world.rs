@@ -23,10 +23,10 @@ use kit_ids::{
 use kit_money::Currency;
 use kit_testdb::TestDb;
 use ledger::{Chart, Ledger};
-use movement::{Engine, Parts, PinCheck, SealedPin};
+use movement::{Ends, EndsPage, Engine, NoAnswer, Parts, PinCheck, SealedPin};
 use parties::Parties;
 use parties::keys::LocalKeys;
-use payment::{PinDesk, Receivers, ReceiversParts, SignInPins, Tariffs};
+use payment::{PinDesk, Receivers, ReceiversParts, SignInEnds, SignInPins, Tariffs};
 use pricing_limits as pricing;
 use proofs::{Algorithm, Env, PinProof, Release};
 use wallets::{NativeProvider, NativeWallets, Wallets};
@@ -213,6 +213,7 @@ pub(crate) struct Core {
     facts_db: Database,
     configuration: Arc<Reader>,
     die_after_pin: Arc<AtomicBool>,
+    pub(crate) deaf: Arc<AtomicBool>,
 }
 
 /// The program that joins the modules. It keeps nothing that a new one would lack.
@@ -256,10 +257,34 @@ fn program(core: &Core) -> (Arc<Identity>, Arc<Receivers>, Engine) {
             die: core.die_after_pin.clone(),
         }),
         guard: Arc::new(Silent),
+        ends: Arc::new(Deafened {
+            inner: SignInEnds::new(
+                identity.clone(),
+                core.identity_db.clone(),
+                core.cell,
+                Arc::new(deadline),
+            ),
+            deaf: core.deaf.clone(),
+        }),
         clock,
         random,
     });
     (identity, receivers, engine)
+}
+
+/// The stream of ends, which the test can silence.
+struct Deafened {
+    inner: SignInEnds<Desk, Around>,
+    deaf: Arc<AtomicBool>,
+}
+
+impl Ends for Deafened {
+    fn since<'a>(&'a self, after: Option<&'a str>) -> Work<'a, EndsPage, NoAnswer> {
+        if self.deaf.load(Ordering::SeqCst) {
+            return Box::pin(async { Err(NoAnswer) });
+        }
+        self.inner.since(after)
+    }
 }
 
 impl World {
@@ -331,6 +356,7 @@ impl World {
             engine_db,
             configuration,
             die_after_pin: Arc::default(),
+            deaf: Arc::default(),
         };
         let (identity, receivers, engine) = program(&core);
         Self {
