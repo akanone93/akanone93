@@ -5,6 +5,7 @@
 
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Code, Declared, Hash, Language, PersonalText, Refusal};
+use kit_ids::PartyId;
 use kit_money::{Currency, Money};
 use messages::{
     MessageApi, MessageChannel::Email, MessageChannel::Push, MessageChannel::Sms, MessageError,
@@ -13,6 +14,19 @@ use messages::{
 
 use crate::intake::{happening, text};
 use crate::world::{World, rule};
+
+/// A party as the database writes it.
+pub(crate) fn uuid(party: PartyId) -> String {
+    let mut hex: String = party
+        .to_bytes()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    for at in [20, 16, 12, 8] {
+        hex.insert(at, '-');
+    }
+    hex
+}
 
 fn amount() -> MessageValue {
     MessageValue {
@@ -47,7 +61,7 @@ async fn a_locked_screen_shows_no_amount_and_an_sms_names_the_institution() {
         "en",
         "{money} received. Ref {reference}",
     );
-    let party = world.person();
+    let party = world.person().await;
     let mut event = happening("evt_1", party, "x");
     event.values.push(amount());
     let mut context = world.context();
@@ -179,10 +193,16 @@ async fn email_goes_out_only_from_a_domain_that_passed_its_check() {
         .add("e", rule("notice", MessageTopic::Service, &[Email]));
     world.book.text_of("notice", Email, "en", "News for you.");
     let mut context = world.context();
-    let mut event = happening("evt_1", world.person(), "x");
+    let mut event = happening("evt_1", world.person().await, "x");
     event.event = "e".into();
     let party = event.persons[0].1;
     world.change(party, |reach| reach.email = true);
+    let confirmed = format!(
+        "INSERT INTO message.email_state (party_id, address_hash, confirmed_at, tries_left) \
+         VALUES ('{}', '\\x00', now(), 0)",
+        uuid(party)
+    );
+    world.by_hand(&confirmed).unwrap();
     for (passed, sent) in [(None, 0), (Some(false), 0), (Some(true), 1)] {
         *world.mail.domain.lock().unwrap() = passed;
         world.module.check_domains(&mut context).await.unwrap();

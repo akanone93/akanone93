@@ -12,6 +12,7 @@
 mod codes;
 mod delivery;
 mod intake;
+mod prefs;
 mod texts;
 mod world;
 

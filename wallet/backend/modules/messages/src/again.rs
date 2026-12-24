@@ -6,11 +6,9 @@
 use kit_contract::{Admitted, Declared};
 use kit_db::{RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::PartyId;
 
 use crate::fault::Fault;
-use crate::ports::Standing;
-use crate::queries::{CountResends, FindResend, InsertResend, LockMessage};
+use crate::queries::{CountResends, Fact, FindResend, InsertResend, LockMessage};
 use crate::{
     MessageChannel, MessageDelivery, MessageDeliveryState, MessageError, MessageModule,
     MessageTopic, SendAgainRequest, SendAgainResponse, op,
@@ -65,12 +63,11 @@ impl MessageModule {
             }
             return Ok(answer(channel(&word)?, number));
         }
-        let party = PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::Damaged("party"))?;
-        // A read of another module inside the transaction is bounded by its own deadline.
-        let reach = self
-            .people
-            .reach(party)
-            .await
+        // What was last known: no other part is asked inside the transaction, and the
+        // hand-over checks again.
+        let (standing, sms, email) = tx
+            .optional::<Fact>((party,))
+            .await?
             .ok_or(MessageError::NoChannel)?;
         let timing = self.book.timing();
         let (count,) = tx
@@ -78,14 +75,14 @@ impl MessageModule {
             .await?
             .ok_or(Fault::Damaged("count"))?;
         if topic == MessageTopic::Offers.code()
-            || reach.standing != Standing::Active
+            || standing != "active"
             || count >= i64::from(timing.resend_limit)
         {
             return Err(MessageError::NotSentAgain.into());
         }
-        let by = if reach.sms {
+        let by = if sms {
             MessageChannel::Sms
-        } else if reach.email {
+        } else if email {
             MessageChannel::Email
         } else {
             return Err(MessageError::NoChannel.into());

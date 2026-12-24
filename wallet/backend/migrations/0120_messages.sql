@@ -40,6 +40,8 @@ CREATE TABLE message.delivery (
     state text NOT NULL DEFAULT 'queued' CHECK (state IN
         ('queued', 'handed_over', 'delivered', 'failed', 'expired', 'skipped')),
     fallback boolean NOT NULL DEFAULT false,
+    -- To the address before a change of it.
+    previous boolean NOT NULL DEFAULT false,
     resend boolean NOT NULL DEFAULT false,
     resend_key text UNIQUE,
     due_at timestamptz NOT NULL,

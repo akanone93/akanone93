@@ -198,8 +198,6 @@ pub struct Reach {
     pub standing: Standing,
     /// The language of the person.
     pub language: Language,
-    /// A push address is registered.
-    pub push: bool,
     /// A verified phone number exists.
     pub sms: bool,
     /// A confirmed email address exists.

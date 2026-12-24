@@ -15,7 +15,8 @@ use crate::content;
 use crate::fault::Fault;
 use crate::ports::{Happening, Reach, Rule, Standing, Step};
 use crate::queries::{
-    FailMessage, FindMessage, InsertDelivery, InsertMessage, InsertWithheld, QueueMessage, Settle,
+    FailMessage, FindMessage, InsertDelivery, InsertMessage, InsertWithheld, PutFact, QueueMessage,
+    Settle,
 };
 use crate::texts::Order;
 use crate::{MessageChannel, MessageError, MessageModule, MessageTopic, MessageValue, Storage};
@@ -61,6 +62,13 @@ struct Draft {
     steps: Vec<(Step, Duration)>,
     /// The language of the person, if a text in it is missing.
     untranslated: Option<Language>,
+    /// What was known of the person.
+    fact: (&'static str, bool, bool),
+    /// The end of the quiet hours, if they run.
+    quiet: Duration,
+    /// The person chose no outside channel.
+    switched_off: bool,
+    previous: (bool, bool),
 }
 
 /// What a wish came to.
@@ -93,17 +101,25 @@ fn barred(rule: &Rule, reach: &Reach) -> Option<(&'static str, MessageError)> {
     Some((reason, MessageError::NoChannel))
 }
 
-fn has(reach: &Reach, channel: MessageChannel) -> bool {
+/// The channels that can be used.
+#[derive(Clone, Copy)]
+struct Can {
+    push: bool,
+    sms: bool,
+    email: bool,
+}
+
+fn has(can: Can, channel: MessageChannel) -> bool {
     match channel {
-        MessageChannel::Push => reach.push,
-        MessageChannel::Sms | MessageChannel::Voice => reach.sms,
-        MessageChannel::Email => reach.email,
+        MessageChannel::Push => can.push,
+        MessageChannel::Sms | MessageChannel::Voice => can.sms,
+        MessageChannel::Email => can.email,
         MessageChannel::Inbox => false,
     }
 }
 
 /// The outside deliveries of a rule for this person, each with its wait.
-fn plan(rule: &Rule, reach: &Reach, wait: Duration) -> Vec<(Step, Duration)> {
+fn plan(rule: &Rule, can: Can, wait: Duration) -> Vec<(Step, Duration)> {
     let serious = matches!(rule.topic, MessageTopic::Security | MessageTopic::Money);
     let mut steps = rule.steps.clone();
     let names = |steps: &[Step], channel| steps.iter().any(|step| step.channel == channel);
@@ -117,11 +133,11 @@ fn plan(rule: &Rule, reach: &Reach, wait: Duration) -> Vec<(Step, Duration)> {
     }
     steps
         .into_iter()
-        .filter(|step| has(reach, step.channel))
+        .filter(|step| has(can, step.channel))
         .map(|mut step| {
             // Without a push there is nothing to wait for.
             step.after_push = pushed
-                && reach.push
+                && can.push
                 && !rule.critical
                 && step.channel != MessageChannel::Push
                 && (step.after_push || (serious && step.channel == MessageChannel::Sms));
@@ -184,7 +200,8 @@ impl MessageModule {
         rule: &Rule,
         wish: Wish<'_>,
     ) -> Result<Made, Fault> {
-        let draft = self.draft(rule, &wish).await;
+        let mut own = self.own(ctx, wish.party, rule.topic).await?;
+        let draft = self.draft(rule, &wish, &mut own).await;
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             let (draft, wish) = (&draft, &wish);
             Box::pin(async move {
@@ -204,13 +221,24 @@ impl MessageModule {
         &self,
         rule: &Rule,
         wish: &Wish<'_>,
+        own: &mut crate::gate::Own,
     ) -> Result<Draft, (&'static str, MessageError)> {
         let unknown = ("party_unknown", MessageError::NoChannel);
         let reach = self.people.reach(wish.party).await.ok_or(unknown)?;
         if let Some(barred) = barred(rule, &reach) {
             return Err(barred);
         }
-        let mut steps = plan(rule, &reach, self.book.timing().push_wait);
+        let (push, sms, email) = own.reach(rule, &reach);
+        let can = Can { push, sms, email };
+        let timing = self.book.timing();
+        let mut steps = plan(rule, can, timing.push_wait);
+        let offers = rule.topic == MessageTopic::Offers;
+        let by_sms = steps.iter().any(|(s, _)| s.channel == MessageChannel::Sms);
+        if offers && by_sms && self.budget_used(own) {
+            return Err(("budget_exhausted", MessageError::BudgetExhausted));
+        }
+        let chosen_off =
+            rule.steps.iter().all(|s| !own.wants(rule, s.channel)) || (offers && !own.marketing_on);
         // Voice only where a connector offers it (MSG-014).
         steps.retain(|(step, _)| {
             step.channel != MessageChannel::Voice || !self.of(step.channel).is_empty()
@@ -240,7 +268,7 @@ impl MessageModule {
                 channel,
                 values: wish.values,
                 own: Some(wish.party),
-                detail: false,
+                detail: own.detail,
                 code: None,
             };
             self.compose(&order).await.map_err(|error| {
@@ -265,6 +293,22 @@ impl MessageModule {
             values,
             steps,
             untranslated,
+            fact: (
+                crate::gate::standing(reach.standing),
+                reach.sms,
+                reach.email,
+            ),
+            quiet: crate::gate::quiet_wait(
+                rule.topic,
+                &reach,
+                timing.quiet,
+                self.clock.now().unix_millis(),
+            ),
+            switched_off: chosen_off && !rule.steps.is_empty(),
+            previous: (
+                rule.also_previous && reach.previous_sms,
+                rule.also_previous && reach.previous_email,
+            ),
         })
     }
 
@@ -297,24 +341,16 @@ impl MessageModule {
         if tx.run::<InsertMessage>(params).await? == 0 {
             return self.same(tx, wish, party, key).await;
         }
-        let expiry = self.book.timing().expiry(rule.topic);
-        for (step, wait) in &draft.steps {
-            let params = (
-                id,
-                step.channel.code(),
-                step.after_push,
-                seconds(*wait),
-                seconds(expiry),
-            );
-            tx.run::<InsertDelivery>(params).await?;
-        }
+        self.plan_deliveries(tx, id, rule, draft).await?;
+        let (standing, sms, email) = draft.fact;
+        tx.run::<PutFact>((party, standing, sms, email)).await?;
         if let Some(missing) = &draft.untranslated {
             let what = format!("{key}:{}", missing.as_str());
             alert(tx, "translation", &what, "translation_missing").await?;
         }
         tx.run::<QueueMessage>((id,)).await?;
         if draft.steps.is_empty() {
-            let reachable = rule.steps.is_empty();
+            let reachable = rule.steps.is_empty() || draft.switched_off;
             if reachable {
                 tx.optional::<Settle>((id,)).await?;
             } else {
@@ -322,6 +358,37 @@ impl MessageModule {
             }
         }
         Ok(new)
+    }
+
+    async fn plan_deliveries(
+        &self,
+        tx: &mut Tx<'_>,
+        id: RowId,
+        rule: &Rule,
+        draft: &Draft,
+    ) -> Result<(), Fault> {
+        let expiry = self.book.timing().expiry(rule.topic);
+        for (step, wait) in &draft.steps {
+            let wait = draft.quiet.saturating_add(*wait);
+            let channel = step.channel;
+            let both = match channel {
+                MessageChannel::Sms => draft.previous.0,
+                MessageChannel::Email => draft.previous.1,
+                _ => false,
+            };
+            for number in 1..=1_i32.saturating_add(i32::from(both)) {
+                let params = (
+                    id,
+                    channel.code(),
+                    step.after_push,
+                    seconds(wait),
+                    seconds(expiry.saturating_add(draft.quiet)),
+                    number,
+                );
+                tx.run::<InsertDelivery>(params).await?;
+            }
+        }
+        Ok(())
     }
 
     /// No outside channel can reach this person: the inbox copy stays, delivery failed.

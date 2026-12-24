@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, Language, PersonalText};
 use kit_db::Context;
-use kit_ids::{FixedClock, Instant, PartyId, SeededRandom};
+use kit_ids::{DeviceId, FixedClock, Instant, PartyId, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
@@ -152,7 +152,7 @@ impl Book for Texts {
             bulk_rate: 20,
             bulk_fail_percent: 20,
             email_code_tries: 5,
-            email_code_lifetime: Duration::from_secs(1800),
+            email_code_lifetime: Duration::from_mins(30),
             push_failures: 3,
             retention: None,
         }
@@ -283,19 +283,22 @@ impl World {
         .map(|(name, channel)| Arc::new(Line::new(name, channel)))
         .into();
         let mail = Arc::new(Line::new("mail-1", MessageChannel::Email));
-        let module = Arc::new(MessageModule::new(
-            book.clone(),
-            people.clone(),
-            Keys::new(&[1; 32], &[2; 32]).unwrap(),
-            providers
-                .iter()
-                .cloned()
-                .chain([mail.clone()])
-                .map(|p| -> Arc<dyn Provider> { p })
-                .collect(),
-            clock.clone(),
-            random.clone(),
-        ));
+        let module = Arc::new(
+            MessageModule::new(
+                book.clone(),
+                people.clone(),
+                Keys::new(&[1; 32], &[2; 32]).unwrap(),
+                providers
+                    .iter()
+                    .cloned()
+                    .chain([mail.clone()])
+                    .map(|p| -> Arc<dyn Provider> { p })
+                    .collect(),
+                clock.clone(),
+                random.clone(),
+            )
+            .with_counter(db.context("message", "stf_1")),
+        );
         Self {
             db,
             book,
@@ -309,15 +312,15 @@ impl World {
     }
 
     /// A customer with a push address and a phone number.
-    pub(crate) fn person(&self) -> PartyId {
+    pub(crate) async fn person(&self) -> PartyId {
         self.register(PartyId::new(&*self.clock, &*self.random))
+            .await
     }
 
-    pub(crate) fn register(&self, party: PartyId) -> PartyId {
+    pub(crate) async fn register(&self, party: PartyId) -> PartyId {
         let reach = Reach {
             standing: Standing::Active,
             language: Language::parse("en").unwrap(),
-            push: true,
             sms: true,
             email: false,
             marketing: false,
@@ -327,6 +330,13 @@ impl World {
             previous_email: false,
         };
         self.people.0.lock().unwrap().insert(party, reach);
+        let device = DeviceId::new(&*self.clock, &*self.random);
+        let token = PersonalText::new(format!("token-{party}"));
+        let mut context = self.context();
+        self.module
+            .add_push_address(&mut context, party, device, &token, "android")
+            .await
+            .unwrap();
         party
     }
 

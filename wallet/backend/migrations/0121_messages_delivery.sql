@@ -8,7 +8,7 @@
 CREATE FUNCTION message.claim(p_lease bigint) RETURNS TABLE (
     message_id uuid, channel text, number int, try int, claim int, was_called boolean,
     party_id uuid, template_key text, topic text, closure boolean, language text,
-    release text, sealed bytea, resend boolean)
+    release text, sealed bytea, resend boolean, previous boolean)
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 #variable_conflict use_column
 DECLARE
@@ -36,7 +36,8 @@ BEGIN
         due_at = transaction_timestamp() + make_interval(secs => p_lease)
     WHERE o.message_id = d.message_id AND o.channel = d.channel AND o.number = d.number;
     RETURN QUERY SELECT d.message_id, d.channel, d.number, d.try, d.claim + 1, d.called,
-        m.party_id, m.template_key, m.topic, m.closure, m.language, m.release, m.sealed, d.resend
+        m.party_id, m.template_key, m.topic, m.closure, m.language, m.release, m.sealed, d.resend,
+        d.previous
     FROM message.message m WHERE m.id = d.message_id;
 END $$;
 
@@ -51,10 +52,10 @@ BEGIN
     END IF;
     IF p_try < p_limit THEN
         INSERT INTO message.delivery (message_id, channel, number, try, resend, due_at,
-            expires_at)
+            expires_at, previous)
         SELECT d.message_id, d.channel, max(o.number) + 1, p_try, d.resend,
             transaction_timestamp() + make_interval(secs => p_pause * (2 ^ least(d.try, 6))),
-            d.expires_at
+            d.expires_at, d.previous
         FROM message.delivery o
         WHERE o.message_id = d.message_id AND o.channel = d.channel;
     ELSIF d.channel = 'push' THEN
@@ -91,7 +92,9 @@ BEGIN
             due_at = transaction_timestamp() + make_interval(secs => p_pause * (2 ^ d.asked))
         WHERE o.message_id = p_message AND o.channel = p_channel AND o.number = p_number;
         RETURN '';
-    ELSIF p_outcome IN ('party_deceased', 'party_erased', 'party_closed', 'unrenderable') THEN
+    ELSIF p_outcome IN ('party_deceased', 'party_erased', 'party_closed', 'unrenderable',
+            'no_consent', 'switched_off', 'offer_limit', 'budget_exhausted', 'no_address',
+            'email_unconfirmed') THEN
         UPDATE message.delivery o SET state = 'skipped', reason = p_outcome
         WHERE o.message_id = p_message AND o.channel = p_channel AND o.number = p_number;
     ELSE

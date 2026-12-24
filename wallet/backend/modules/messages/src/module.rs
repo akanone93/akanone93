@@ -14,6 +14,7 @@ use kit_db::Context;
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 use std::sync::Arc;
+use tokio::sync::Mutex;
 
 use crate::{
     ApproveCampaignRequest, ApproveCampaignResponse, Book, ConfirmEmailRequest,
@@ -40,6 +41,8 @@ pub struct MessageModule {
     pub(crate) providers: Vec<Arc<dyn Provider>>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    /// Connections for counts that a refusal must not take back.
+    pub(crate) counter: Option<Mutex<Context>>,
 }
 
 impl core::fmt::Debug for MessageModule {
@@ -66,7 +69,16 @@ impl MessageModule {
             providers,
             clock,
             random,
+            counter: None,
         }
+    }
+
+    /// With connections of its own for the tries of an email code; without them
+    /// `message.ConfirmEmail` is refused.
+    #[must_use]
+    pub fn with_counter(mut self, context: Context) -> Self {
+        self.counter = Some(Mutex::new(context));
+        self
     }
 }
 
@@ -158,6 +170,42 @@ macro_rules! operations {
                 Ok(self.test(admitted, &request).await?)
             }
 
+            async fn set_preferences(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SetPreferences>,
+                request: SetPreferencesRequest,
+            ) -> Result<SetPreferencesResponse, Refusal<MessageError>> {
+                Ok(self.choose(tx, admitted, &request).await?)
+            }
+
+            async fn register_push_address(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::RegisterPushAddress>,
+                request: RegisterPushAddressRequest,
+            ) -> Result<RegisterPushAddressResponse, Refusal<MessageError>> {
+                Ok(self.register(tx, admitted, &request).await?)
+            }
+
+            async fn confirm_email(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ConfirmEmail>,
+                request: ConfirmEmailRequest,
+            ) -> Result<ConfirmEmailResponse, Refusal<MessageError>> {
+                Ok(self.confirm(tx, admitted, &request).await?)
+            }
+
+            async fn get_preferences(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetPreferences>,
+                _: GetPreferencesRequest,
+            ) -> Result<GetPreferencesResponse, Refusal<MessageError>> {
+                Ok(self.preferences(ctx, admitted.principal().party()).await?)
+            }
+
             async fn send_again(
                 &self,
                 tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -176,10 +224,6 @@ operations! {
     writes mark_read(op::MarkRead, MarkReadRequest) -> MarkReadResponse;
     writes confirm_read(op::ConfirmRead, ConfirmReadRequest) -> ConfirmReadResponse;
     reads get_document(op::GetDocument, GetDocumentRequest) -> GetDocumentResponse;
-    reads get_preferences(op::GetPreferences, GetPreferencesRequest) -> GetPreferencesResponse;
-    writes set_preferences(op::SetPreferences, SetPreferencesRequest) -> SetPreferencesResponse;
-    writes register_push_address(op::RegisterPushAddress, RegisterPushAddressRequest) -> RegisterPushAddressResponse;
-    writes confirm_email(op::ConfirmEmail, ConfirmEmailRequest) -> ConfirmEmailResponse;
     reads get_status(op::GetStatus, GetStatusRequest) -> GetStatusResponse;
     reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
     writes prepare_campaign(op::PrepareCampaign, PrepareCampaignRequest) -> PrepareCampaignResponse;
