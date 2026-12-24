@@ -41,6 +41,12 @@ pub struct Home {
     pub watch: Part,
     /// The PIN service.
     pub pin: Part,
+    /// The identity of `identity`, which registers and ends keys of persons.
+    pub identity_part: String,
+    /// The identity of `parties`, which may report a changed phone number.
+    pub parties_part: String,
+    /// The identity of `staff`, which brings the staff key list.
+    pub staff_part: String,
     /// The custodians of the key ceremonies.
     pub custodians: Part,
     /// The connector programs by their registered names.

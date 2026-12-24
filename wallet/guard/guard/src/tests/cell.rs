@@ -61,6 +61,9 @@ impl Cell {
             engine: engine.part::<Instruction>(),
             watch: watch.part::<proofs::Cover>(),
             pin: pin.part::<PinProof>(),
+            identity_part: identity("identity"),
+            parties_part: identity("parties"),
+            staff_part: identity("staff"),
             custodians: Part {
                 identity: identity("custodians"),
                 keys: Keys::default(),

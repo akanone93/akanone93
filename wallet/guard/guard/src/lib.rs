@@ -36,11 +36,24 @@ pub use request::{
     Confirmation, ConfirmationMethod, EndedAttempt, Evidence, Item, PermitAnswer, PermitRequest,
     StaffSignature,
 };
-pub use service::{Clock, Guard, Operation, Record, Signed, Signer};
+pub use service::{
+    Clock, Enrolment, Guard, Operation, Record, ReleaseChange, Signed, Signer, lift_content,
+    policy_reference,
+};
 pub use staff::entries::{EntryKind, StaffEntry, Taking, take_ceremony};
 pub use staff::{Assigned, Credential, Right, StaffList, When};
 pub use table::Mode;
 
 /// The schema of the guard, in its order.
-pub const MIGRATIONS: &[(&str, &str)] =
-    &[("0001_guard", include_str!("../migrations/0001_guard.sql"))];
+pub const MIGRATIONS: &[(&str, &str)] = &[
+    ("0001_guard", include_str!("../migrations/0001_guard.sql")),
+    (
+        "0002_keys_and_staff",
+        include_str!("../migrations/0002_keys_and_staff.sql"),
+    ),
+    ("0003_policy", include_str!("../migrations/0003_policy.sql")),
+    (
+        "0004_lifts_and_releases",
+        include_str!("../migrations/0004_lifts_and_releases.sql"),
+    ),
+];

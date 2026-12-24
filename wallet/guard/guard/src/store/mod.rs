@@ -7,6 +7,7 @@
 pub(crate) mod books;
 pub(crate) mod record;
 pub(crate) mod registers;
+pub(crate) mod staff;
 pub(crate) mod watch;
 
 use tokio_postgres::types::ToSql;
@@ -77,4 +78,10 @@ pub(crate) async fn run<C: GenericClient>(
 ) -> Result<u64, Fault> {
     let statement = client.prepare(query).await?;
     Ok(client.execute(&statement, values).await?)
+}
+
+/// Takes the head of the chain for this transaction and gives the time of the last permit.
+pub(crate) async fn hold<C: GenericClient>(client: &C) -> Result<Instant, Fault> {
+    let row = maybe(client, "SELECT * FROM guard.lock_head()", &[]).await?;
+    instant(row.ok_or(Fault)?.try_get(0)?)
 }

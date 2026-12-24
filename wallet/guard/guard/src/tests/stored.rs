@@ -21,7 +21,7 @@ use crate::request::{Evidence, PermitRequest};
 use crate::service::{Clock, Guard, Signer};
 
 #[derive(Clone)]
-struct At(Arc<AtomicU64>);
+pub(super) struct At(pub(super) Arc<AtomicU64>);
 
 impl Clock for At {
     fn now(&self) -> Instant {
@@ -30,7 +30,7 @@ impl Clock for At {
 }
 
 /// The test key; without one the key service is away.
-struct TestKey(Text, Option<Peer>);
+pub(super) struct TestKey(Text, Option<Peer>);
 
 impl Signer for TestKey {
     fn key_id(&self) -> &Text {
@@ -42,16 +42,16 @@ impl Signer for TestKey {
     }
 }
 
-struct World {
-    cell: Cell,
-    db: Db,
-    phone: Phone,
-    at: At,
+pub(super) struct World {
+    pub(super) cell: Cell,
+    pub(super) db: Db,
+    pub(super) phone: Phone,
+    pub(super) at: At,
 }
 
 impl World {
     /// Person 1 with one phone, so much proven money, and no allowance beyond it.
-    async fn new(available: u64) -> Self {
+    pub(super) async fn new(available: u64) -> Self {
         let (db, phone) = (Db::new().await, Phone::new(1));
         for (pair, kind) in [(&phone.approval, "approval"), (&phone.device, "phone")] {
             let insert = "INSERT INTO guard.approval_key \
@@ -91,25 +91,25 @@ impl World {
         world
     }
 
-    fn home(&self) -> Home {
+    pub(super) fn home(&self) -> Home {
         self.cell.home.clone()
     }
 
-    fn guard(&self) -> Guard<TestKey, At> {
+    pub(super) fn guard(&self) -> Guard<TestKey, At> {
         let key = TestKey(text("guard-1"), Some(Peer::new("guard", 9)));
         let pool = pool(self.db.port, &self.db.name);
         Guard::new(pool, self.home(), key, self.at.clone())
     }
 
-    fn engine(&self) -> String {
+    pub(super) fn engine(&self) -> String {
         self.cell.home.engine.identity.clone()
     }
 
-    fn watch(&self) -> String {
+    pub(super) fn watch(&self) -> String {
         self.cell.home.watch.identity.clone()
     }
 
-    async fn cover(&self, n: u64, available: u64) {
+    pub(super) async fn cover(&self, n: u64, available: u64) {
         let body = Cover {
             n,
             permits: 0,
@@ -133,7 +133,7 @@ impl World {
     }
 
     /// The payment with instruction `n`, confirmed for quote `quoted`.
-    fn request(&self, n: u64, quoted: u64) -> PermitRequest {
+    pub(super) fn request(&self, n: u64, quoted: u64) -> PermitRequest {
         let confirmed = self.phone.confirm(&payment(), &quote(quoted));
         let mut request = asks(
             self.cell.instruction_no(n, |_| ()),
@@ -143,12 +143,12 @@ impl World {
         request
     }
 
-    async fn ask(&self, request: &PermitRequest) -> Result<String, GuardError> {
+    pub(super) async fn ask(&self, request: &PermitRequest) -> Result<String, GuardError> {
         let answer = self.guard().request_permit(&self.engine(), request).await;
         answer.map(|signed| signed.statement)
     }
 
-    async fn granted(&self) -> i64 {
+    pub(super) async fn granted(&self) -> i64 {
         let query = "SELECT count(*) FROM guard.permit WHERE result = 'granted'";
         self.db.count(query).await
     }
