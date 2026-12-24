@@ -13,9 +13,9 @@ use crate::passed::Passed;
 
 /// The table of used passes in every module. It comes after the migrations of the kit.
 pub const PASS_MIGRATION: Migration = Migration::new(
-    5,
-    "0005_passes",
-    include_str!("../migrations/0005_passes.sql"),
+    6,
+    "0006_passes",
+    include_str!("../migrations/0006_passes.sql"),
 );
 
 kit_db::shared_queries! {
