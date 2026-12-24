@@ -632,7 +632,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-041` | Beyond `identity.maxDevices`, a phone **MUST** be refused with `WLT-1371` until the person names the one it replaces, which **MUST** be removed in the transaction that trusts the new one, also when two finish at the same moment. | I, P, E | High | WIP |
 | `IDN-042` | `identity.ListDevices` **MUST** show every phone with name, model, city and country, first and last use. `identity.RemoveDevice` **MUST** end its sessions and keys, here and at the guard, also while it is offline. | E, I, S | High | WIP |
 | `IDN-043` | If the level in the assertion is below the need of an action, then the phone **MUST** become `limited`, actions with money **MUST** be refused with `WLT-0015`, and the reason with the ways out **MUST** stay visible. | S, E | High | SPEC |
-| `IDN-044` | A phone **MUST NOT** serve more than `identity.maxPersonsPerDevice` persons (`WLT-1373`), each with own keys. While more than one uses it, finger and face **MUST** be off: the phone does not say whose finger it checked. | S, E | High | SPEC |
+| `IDN-044` | A phone **MUST NOT** serve more than `identity.maxPersonsPerDevice` persons (`WLT-1373`), each with own keys. While more than one uses it, finger and face **MUST** be off: the phone does not say whose finger it checked. | S, E | High | WIP |
 
 ### 5.4 Sessions and roles
 
@@ -654,15 +654,15 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-070` | `identity.VerifyApproval` **MUST** go through the steps of §4.7 and check each signature and PIN proof itself, whether the request brings finished evidence or an envelope. A method that §16 does not name for the action **MUST** be refused with `WLT-1393`. | U, S, R | High | SPEC |
-| `IDN-071` | `approve+` **MUST** need two different proofs of §4.7. The same kind twice, or a second person without the right to decide, **MUST NOT** count. `WLT-1376` **MUST** name how another can be added. | U, P, S | High | SPEC |
-| `IDN-072` | If any check of §4.7 fails, then the module **MUST** refuse with `WLT-0012` without saying which one (`ARC-064`), change nothing, and tell the watch which one. | S, P | High | SPEC |
-| `IDN-073` | An approval **MUST** be used only once and end `identity.approvalLifetime` after it was opened, also when two requests arrive in the same millisecond: the second receives `WLT-1391`, a late one `WLT-1392`, a repeat with the same idempotency key the first answer. | P, I, F | High | SPEC |
-| `IDN-074` | `identity.PrepareApproval` **MUST** make the content only from the declaration of the operation with the function `content`, never from a text or value of the app that the operation does not check. An operation without a declaration **MUST** fail the build. | U, C, S | High | SPEC |
+| `IDN-070` | `identity.VerifyApproval` **MUST** go through the steps of §4.7 and check each signature and PIN proof itself, whether the request brings finished evidence or an envelope. A method that §16 does not name for the action **MUST** be refused with `WLT-1393`. | U, S, R | High | WIP |
+| `IDN-071` | `approve+` **MUST** need two different proofs of §4.7. The same kind twice, or a second person without the right to decide, **MUST NOT** count. `WLT-1376` **MUST** name how another can be added. | U, P, S | High | WIP |
+| `IDN-072` | If any check of §4.7 fails, then the module **MUST** refuse with `WLT-0012` without saying which one (`ARC-064`), change nothing, and tell the watch which one. | S, P | High | WIP |
+| `IDN-073` | An approval **MUST** be used only once and end `identity.approvalLifetime` after it was opened, also when two requests arrive in the same millisecond: the second receives `WLT-1391`, a late one `WLT-1392`, a repeat with the same idempotency key the first answer. | P, I, F | High | WIP |
+| `IDN-074` | `identity.PrepareApproval` **MUST** make the content only from the declaration of the operation with the function `content`, never from a text or value of the app that the operation does not check. An operation without a declaration **MUST** fail the build. | U, C, S | High | WIP |
 | `IDN-075` | While the cooling-off runs, a change of phone number and a higher own limit **MUST** be refused with `WLT-1395`, and the new phone **MUST NOT** count as `old_phone` or as the other phone of §4.7. | S, E | High | SPEC |
 | `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | SPEC |
-| `IDN-077` | The transaction that uses an approval **MUST** store its evidence twice, encrypted for the person and sealed to the proof key of the watch, and the answer **MUST** name its hash for the cause of the movement. If one copy cannot be made, then the approval **MUST NOT** be used. | I, F, S | High | SPEC |
-| `IDN-078` | `identity.GetEvidence` **MUST** answer only `engine` with the purpose `permit`, for the movement that used this approval and has not left yet. Each reading **MUST** be recorded; everything else is refused with `WLT-0005`. | S, I | High | SPEC |
+| `IDN-077` | The transaction that uses an approval **MUST** store its evidence twice, encrypted for the person and sealed to the proof key of the watch, and the answer **MUST** name its hash for the cause of the movement. If one copy cannot be made, then the approval **MUST NOT** be used. | I, F, S | High | WIP |
+| `IDN-078` | `identity.GetEvidence` **MUST** answer only `engine` with the purpose `permit`, for the movement that used this approval and has not left yet. Each reading **MUST** be recorded; everything else is refused with `WLT-0005`. | S, I | High | WIP |
 | `IDN-079` | An approval asked for in a browser **MUST** be answered only on a trusted phone of the same person, which **MUST** show the whole content with browser, city and time. The browser **MUST** learn only the state (`identity.GetApproval`), never evidence, method or phone. Several open questions of one browser session **MUST NOT** be answered with one confirmation. | S, E | High | SPEC |
 
 ### 5.6 Payer codes
@@ -995,6 +995,12 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | Without an answer of the guard a new phone gets its session; its keys count for no confirmation until the guard has entered them | A session confirms nothing (`IDN-027`) | Refuse the sign-in instead |
 | City and country of a phone stay empty | No part gives them yet; unknown stays unknown | Take them from the gateway |
 | The end of the keys of a removed phone is a job `identity.EndPhone` without a limit of attempts; `RemoveDevice` itself calls no other part | `IDN-042`: a phone that is offline or a part that does not answer must not lose the end | — |
+| `VerifyApproval` checks signature, release and content itself with the types of `wallet/proofs`, as `Evidence::verify` does | That function takes the typed facts, which only the acting part has | `wallet/proofs` offers the check against the bytes of a content |
+| No person counts as second person; `approve+` needs another kind of proof or another phone of the same person | No right of another person to decide is stored yet | Build the rights of second users, guardians and trusted persons |
+| `GetEvidence` answers the module `movement` for at most 24 h after the use, and no longer once `movement_closed` is called; the purpose `permit` is not part of a call | The module learns neither the purpose nor `not_after` | Events of `movement` and a purpose in the call |
+| The copy for the person is encrypted with a key derived from the secret of the module and the person; the copy for the watch is HPKE (DHKEM P-256, HKDF-SHA256, AES-256-GCM) with `info` `wallet evidence 1` and the approval ID | §2.5 names no form, and no key of a person can be erased yet | Keys of persons in `consent` |
+| A payment is not prepared from a browser, and no phone is asked about one: only the hash of its content is kept | §2.5 and the question to a phone, which has to show the content, disagree | Say in §2.5 where the content of such a question stands |
+| Without the signature of the other phone, kept by `VerifyApproval` under the operation `identity.AnswerApproval`, an allow is refused | The request of `AnswerApproval` carries no evidence | Add it to the request |
 | The platform names the physical phone of a key; a phone that it does not name is not counted, and one that has a name keeps it. The database never lets a phone serve more than 5 persons | `IDN-044` with `IDN-028`: the name can only take away | Require a name at registration |
 
 ## 15. Signals to risk and the watch

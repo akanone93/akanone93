@@ -256,7 +256,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             purpose: PinPurpose::Approve,
             proofs: handed_on(&given, &pending)?,
         };
-        let step = (session, "identity.CompleteSignIn");
+        let step = (session.to_bytes(), "identity.CompleteSignIn");
         let sent = self.with_pin(deadline, step, case, (&phone, sealed)).await;
         let sent = match sent {
             Ok(sent) => sent,

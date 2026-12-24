@@ -181,8 +181,13 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     purpose: PinPurpose::SignIn,
                     proofs: Vec::new(),
                 };
-                self.with_pin(deadline, (session, operation), case, (phone, sealed))
-                    .await?
+                self.with_pin(
+                    deadline,
+                    (session.to_bytes(), operation),
+                    case,
+                    (phone, sealed),
+                )
+                .await?
             }
         };
         if sent.device.as_str() != phone.device.to_string() {
@@ -235,7 +240,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     pub(crate) async fn with_pin(
         &self,
         deadline: Instant,
-        of: (SessionId, &'static str),
+        of: ([u8; 16], &'static str),
         case: Case,
         (phone, sealed): (&Phone, &IdentitySealedPin),
     ) -> Result<Sent, Fault> {
@@ -256,9 +261,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &phone.public)
             .verify(signed.as_bytes(), &signature)
             .map_err(|_| WRONG)?;
-        let proof = self
-            .check_pin(deadline, of, (case.purpose, case.proofs), (phone, sealed))
-            .await?;
+        let proof = self.check_pin(deadline, of, case, (phone, sealed)).await?;
         Ok(Sent {
             content,
             shown,
@@ -270,17 +273,19 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         })
     }
 
-    async fn check_pin(
+    pub(crate) async fn check_pin(
         &self,
         deadline: Instant,
-        (session, operation): (SessionId, &'static str),
-        (purpose, proofs): (PinPurpose, Vec<pin::PinProof>),
+        (id, operation): ([u8; 16], &'static str),
+        case: Case,
         (phone, sealed): (&Phone, &IdentitySealedPin),
     ) -> Result<String, Fault> {
+        let Case {
+            purpose, proofs, ..
+        } = case;
         let caller = Principal::module(self.trust.cell, Module::Identity, operation)
             .ok_or_else(Fault::damaged)?;
         // The same envelope of the same sign-in gets the stored answer of the PIN service.
-        let id = session.to_bytes();
         let envelope = sealed.envelope.as_str().as_bytes();
         let key = uuid(&self.secrets.hash("pin", &[&id, envelope])).ok_or_else(Fault::damaged)?;
         let call = Call::new(caller, deadline).with_key(key);

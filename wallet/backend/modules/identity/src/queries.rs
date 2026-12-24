@@ -47,6 +47,43 @@ kit_db::queries! {
     read PhoneKeys = "queries/phone_keys.sql": (RowId) -> (String, String);
     /// Names the physical phone, within the limit of persons.
     write BindPhone = "queries/bind_phone.sql": (RowId, &'a str, i32) -> (bool,);
+    /// Approvals and their evidence.
+    write AddApproval = "queries/add_approval.sql": (RowId, &'a str, &'a str, &'a str, RowId, &'a str,
+        Option<&'a str>, &'a [u8], Option<RowId>, At, i32) -> (RowId);
+    /// AddState, see its statement.
+    write AddState = "queries/add_state.sql": (RowId, &'a str) -> ();
+    /// FindApproval, see its statement.
+    read FindApproval = "queries/find_approval.sql": (&'a str) -> (RowId, String, String, RowId, String, Option<String>, Vec<u8>, Option<RowId>, At, bool, String);
+    /// ApprovalById, see its statement.
+    read ApprovalById = "queries/approval_by_id.sql": (RowId) -> (RowId, String, String, RowId, String, Option<String>, Vec<u8>, Option<RowId>, At, bool, String);
+    /// AddEvidence, see its statement.
+    write AddEvidence = "queries/add_evidence.sql": (RowId, &'a str, &'a str, Option<RowId>, Vec<String>, &'a str,
+        &'a [u8], &'a [u8], &'a [u8]) -> ();
+    /// UsedBy, see its statement.
+    read UsedBy = "queries/used_by.sql": (RowId) -> (String, String, Vec<String>, String, Vec<u8>);
+    /// AddProofOf, see its statement.
+    write AddProofOf = "queries/add_proof_of.sql": (RowId, RowId, &'a [u8]) -> ();
+    /// ProofsOf, see its statement.
+    read ProofsOf = "queries/proofs_of.sql": (RowId) -> (RowId, Vec<u8>);
+    /// AddQuestion, see its statement.
+    write AddQuestion = "queries/add_question.sql": (RowId, Option<RowId>, &'a str) -> ();
+    /// FindQuestion, see its statement.
+    read FindQuestion = "queries/find_question.sql": (RowId) -> (Option<RowId>,);
+    /// ListQuestions, see its statement.
+    read ListQuestions = "queries/list_questions.sql": (RowId, RowId, RowId, i64) -> (RowId, String, String, String,
+        String, String, At, At, bool);
+    /// AddRefused, see its statement.
+    write AddRefused = "queries/add_refused.sql": (RowId, &'a str, &'a str) -> ();
+    /// OpenEvidence, see its statement.
+    read OpenEvidence = "queries/open_evidence.sql": (RowId, RowId) -> (RowId, Vec<u8>);
+    /// AddReading, see its statement.
+    write AddReading = "queries/add_reading.sql": (RowId, RowId) -> ();
+    /// CloseEvidence, see its statement.
+    write CloseEvidence = "queries/close_evidence.sql": (RowId) -> ();
+    /// SignerPhone, see its statement.
+    read SignerPhone = "queries/signer_phone.sql": (&'a str, RowId) -> (RowId, bool, bool);
+    /// TrustedPhones, see its statement.
+    read TrustedPhones = "queries/trusted_phones.sql": (RowId) -> (RowId,);
     /// Counts an attempt in the present hour.
     write CountAttempt = "queries/count_attempt.sql": (&'a str, &'a [u8]) -> (i32);
     /// Voids the open code of a sign-in.
@@ -147,6 +184,24 @@ kit_db::queries! {
     /// What ended since a position.
     read EndedSince = "queries/ended_since.sql": (&'a str) -> (String, Option<RowId>, Option<String>, At, String);
 }
+
+/// An approval as it stands.
+pub(crate) type ApprovalRow = (
+    RowId,
+    String,
+    String,
+    RowId,
+    String,
+    Option<String>,
+    Vec<u8>,
+    Option<RowId>,
+    At,
+    bool,
+    String,
+);
+
+/// A question with its approval.
+pub(crate) type QuestionRow = (RowId, String, String, String, String, String, At, At, bool);
 
 /// A session as a person sees it.
 pub(crate) type SessionRow = (
