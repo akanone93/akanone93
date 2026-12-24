@@ -4,16 +4,14 @@
 //! The phones of a person as a list and their removal (`IDN-042`).
 
 use kit_class::Personal;
-use kit_contract::{Admitted, Call, Caller, Code, Halt, Module, PersonalText, Principal, Token};
+use kit_contract::{Admitted, Caller, Code, Halt, Module, PersonalText, Principal, Token};
 use kit_db::{At, Cause, Context, RowId};
 use kit_ids::{DeviceId, Instant, PartyId};
-use pin::{EndPhoneRequest, PinApi};
 
-use crate::complete::uuid;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::op;
 use crate::queries::{DeviceRow, DeviceView, FindAccess, ListDevices, LockAccess};
-use crate::queries::{LockDeviceAlone, RemovePhone, UsableKeys};
+use crate::queries::{LockDeviceAlone, RemovePhone};
 use crate::session::{Asking, Need, own_beside};
 use crate::tell::tell;
 use crate::{IdentityAccess, IdentityAccessState, IdentityActor, IdentityAssurance};
@@ -219,7 +217,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     }
 }
 
-impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
+impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     /// `identity.RemoveDevice`: the phone, its keys, sessions and open sign-ins end in one
     /// change. A person reaches only the own ones; a repeat changes nothing.
     ///
@@ -234,11 +232,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let by = By::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
         let target = request.device_id;
         let done = async {
-            let ended = self.remove(ctx, &by, target).await?;
-            if let Some((party, thumbprint)) = ended {
-                self.end_at_pin(admitted.deadline(), party, &thumbprint)
-                    .await;
-            }
+            self.remove(ctx, &by, target).await?;
             let current = match &by {
                 By::Person(asking) => asking.device,
                 By::Other(_) => None,
@@ -252,77 +246,44 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         Ok(RemoveDeviceResponse { device })
     }
 
-    /// Returns the person and the phone key, which the PIN service also has to forget.
-    async fn remove(
-        &self,
-        ctx: &mut Context,
-        by: &By,
-        target: DeviceId,
-    ) -> Result<Option<(PartyId, String)>, Fault> {
+    async fn remove(&self, ctx: &mut Context, by: &By, target: DeviceId) -> Result<(), Fault> {
         let phone = row(target.to_bytes());
         let idle = self.idle();
-        let (party, keys) = ctx
+        let party = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
                     let owner = rx.optional::<crate::queries::FindDevice>((phone,)).await?;
-                    Ok::<_, Fault>((owner, rx.all::<UsableKeys>((phone,)).await?))
+                    Ok::<_, Fault>(owner)
                 })
             })
             .await?;
         let foreign = || Fault::Refused(IdentityError::DeviceNotTrusted);
         let (owner, _) = party.ok_or_else(foreign)?;
-        let done = ctx
-            .transaction_boxed(Cause::operation("identity.RemoveDevice"), |tx| {
-                Box::pin(async move {
-                    let reason = match by {
-                        By::Person(asking) => {
-                            if owner != row(asking.party.to_bytes()) {
-                                return Err(foreign());
-                            }
-                            let need = (Need::Use, idle, &[][..]);
-                            if let Err(e) = own_beside(tx, asking, need, Some(phone)).await? {
-                                return Ok(Err(e));
-                            }
-                            "removed"
+        ctx.transaction_boxed(Cause::operation("identity.RemoveDevice"), |tx| {
+            Box::pin(async move {
+                let reason = match by {
+                    By::Person(asking) => {
+                        if owner != row(asking.party.to_bytes()) {
+                            return Err(foreign());
                         }
-                        By::Other(reason) => {
-                            tx.lock::<LockAccess>(&[owner]).await?;
-                            tx.lock::<LockDeviceAlone>(&[phone]).await?;
-                            reason
+                        let need = (Need::Use, idle, &[][..]);
+                        if let Err(e) = own_beside(tx, asking, need, Some(phone)).await? {
+                            return Ok(Err(e));
                         }
-                    };
-                    let done = tx.run::<RemovePhone>((phone, reason)).await?;
-                    tell(tx).await?;
-                    Ok::<_, Fault>(Ok(done))
-                })
+                        "removed"
+                    }
+                    By::Other(reason) => {
+                        tx.lock::<LockAccess>(&[owner]).await?;
+                        tx.lock::<LockDeviceAlone>(&[phone]).await?;
+                        reason
+                    }
+                };
+                tx.run::<RemovePhone>((phone, reason)).await?;
+                tell(tx).await?;
+                Ok::<_, Fault>(Ok(()))
             })
-            .await??;
-        let party = PartyId::from_bytes(*owner.as_bytes()).map_err(|_| Fault::damaged())?;
-        let key = keys.into_iter().find(|(kind, ..)| kind == "phone");
-        Ok(key.filter(|_| done > 0).map(|(.., key)| (party, key)))
-    }
-
-    /// Without an answer the key stays in the list of ends, which every part watches.
-    async fn end_at_pin(&self, deadline: Instant, party_id: PartyId, thumbprint: &str) {
-        let operation = "identity.RemoveDevice";
-        let Some(caller) = Principal::module(self.trust.cell, Module::Identity, operation) else {
-            return;
-        };
-        let hash = self.secrets.hash("end_phone", &[thumbprint.as_bytes()]);
-        let Some(key) = uuid(&hash) else {
-            return;
-        };
-        let call = Call::new(caller, deadline).with_key(key);
-        let (Ok(admitted), Ok(phone_key)) = (
-            Admitted::<pin::op::EndPhone>::check(&call),
-            Token::parse(thumbprint),
-        ) else {
-            return;
-        };
-        let request = EndPhoneRequest {
-            party_id,
-            phone_key,
-        };
-        let _ = self.pin.end_phone(&mut (), &admitted, request).await;
+        })
+        .await??;
+        Ok(())
     }
 }

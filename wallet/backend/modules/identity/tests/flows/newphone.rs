@@ -149,10 +149,27 @@ fn with_pins(world: World, joinings: &[&Joining]) -> World {
     let (service, keys) = pin_service();
     let script: Vec<String> = joinings
         .iter()
-        .map(|joining| sample(&world, &service, joining))
+        .flat_map(|joining| {
+            [
+                sample(&world, &service, joining),
+                end_sample(&world, joining),
+            ]
+        })
         .collect();
     let script = format!("[{}]", script.join(","));
     world.again(PinFake::new(&script).unwrap(), keys)
+}
+
+/// The PIN service forgets the phone.
+fn end_sample(world: &World, joining: &Joining) -> String {
+    let person = world.answers.person.lock().unwrap().clone();
+    let key = joining.keys.phone_key.thumbprint();
+    let device = joining.registered.device_id;
+    format!(
+        r#"{{ "name": "end {device}", "operation": "EndPhone", "caller": "system",
+        "request": {{"partyId": "{person}", "phoneKey": "{key}"}},
+        "answer": {{"phoneKey": "{key}"}} }}"#
+    )
 }
 
 fn sample(world: &World, service: &PhoneKey, joining: &Joining) -> String {
@@ -230,7 +247,7 @@ pub(crate) fn count(world: &World, what: &str) -> String {
     world.db.ask(&query)
 }
 
-async fn remove(world: &World, device: DeviceId) -> identity::RemoveDeviceResponse {
+pub(crate) async fn remove(world: &World, device: DeviceId) -> identity::RemoveDeviceResponse {
     let admitted = admitted::<op::RemoveDevice>(Caller::Staff).unwrap();
     let request = RemoveDeviceRequest { device_id: device };
     let mut context = world.context();

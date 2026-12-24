@@ -13,7 +13,7 @@ use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
 
 use crate::secrets::Secrets;
-use crate::{IdentityError, IdentityPinState};
+use crate::{IdentityError, IdentityLevel, IdentityPinState};
 
 /// The settings of identity.md §9 that the built operations use, at their defaults.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +30,10 @@ pub struct Settings {
     pub code_tries: u8,
     /// `identity.maxDevices`.
     pub max_devices: u8,
+    /// `identity.maxPersonsPerDevice`.
+    pub max_persons_per_device: u8,
+    /// `identity.approvalLifetime`.
+    pub approval_seconds: u32,
     /// `identity.coolingOff`.
     pub cooling_off_seconds: u32,
     /// `identity.simChangeWindow`.
@@ -51,6 +55,8 @@ impl Default for Settings {
             code_seconds: 5 * 60,
             code_tries: 3,
             max_devices: 3,
+            max_persons_per_device: 2,
+            approval_seconds: 2 * 60,
             cooling_off_seconds: 24 * 3600,
             sim_change_window: Duration::from_hours(7 * 24),
             sim_answer_needed: true,
@@ -73,7 +79,9 @@ pub struct Trust {
     /// The public keys of the PIN service.
     pub pin_keys: proofs::Keys,
     /// The approved releases.
-    pub releases: proofs::Releases,
+    pub releases: Vec<proofs::Release>,
+    /// The public proof key of the watch, to which evidence is sealed: a point on P-256.
+    pub watch_key: Vec<u8>,
 }
 
 /// What the SIM check of the operator said.
@@ -138,6 +146,24 @@ pub trait Outside: Send + Sync {
         device: DeviceId,
         enrolment: &[u8],
     ) -> impl Future<Output = Option<bool>> + Send;
+    /// The declaration of an operation (`ARC-036`): the content that its module makes from the
+    /// request with the function `content`, and its least level. `None` without a declaration.
+    fn declared(
+        &self,
+        operation: &str,
+        request: &[u8],
+        binding: &proofs::Binding,
+    ) -> impl Future<Output = Option<(proofs::Content, IdentityLevel)>> + Send;
+    /// `guard.EndKey`: whether the guard has ended the key.
+    fn end_key(
+        &self,
+        party: PartyId,
+        device: DeviceId,
+        thumbprint: &str,
+    ) -> impl Future<Output = Option<bool>> + Send;
+    /// The identifier that the platform asserts for the physical phone with this key. `None`
+    /// when it names none. It can only take away (`IDN-028`).
+    fn platform_device(&self, phone_key: &[u8]) -> impl Future<Output = Option<String>> + Send;
     /// The evidence that was stored with this approval of the person.
     fn approval_evidence(&self, id: ApprovalId) -> impl Future<Output = Option<Vec<u8>>> + Send;
 }
@@ -219,7 +245,13 @@ impl Fault {
             Self::Refused(error) => error.into(),
             Self::General(error) => error.into(),
             Self::Below(halted) => halted.into(),
-            Self::Database(error) => match (&error, RecordId::parse(&session.to_string())) {
+            Self::Database(error) => match (
+                {
+                    eprintln!("{error:?}");
+                    &error
+                },
+                RecordId::parse(&session.to_string()),
+            ) {
                 (DbError::OutcomeUnknown { .. }, Some(record)) => {
                     Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, record).into()
                 }

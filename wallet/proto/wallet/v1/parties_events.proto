@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the parties. The envelope is the same for every
+// event and stands in contracts/events.md. No event holds personal data.
+package wallet.v1;
+
+import "wallet/v1/parties.proto";
+
+// party.created: a party was made.
+message PartyCreated {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Kind.
+  PartyKind kind = 2;
+}
+
+// party.changed: fields changed.
+message PartyChanged {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Names of the fields. Type: code.
+  repeated string fields = 2;
+}
+
+// party.phoneChangeStarted: a change of number started.
+message PartyPhoneChangeStarted {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 2;
+}
+
+// party.phoneChanged: a change of number took effect.
+message PartyPhoneChanged {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // When it took effect. Type: instant.
+  string effective_at = 2;
+}
+
+// party.numberClaimed: a claim was opened.
+message PartyNumberClaimed {
+  // The holder. Type: pty_.
+  string holder_id = 1;
+  // The claimant. Type: pty_.
+  string claimant_id = 2;
+  // Deadline of the holder. Type: instant.
+  string deadline_at = 3;
+}
+
+// party.relationAdded: a relation became active.
+message PartyRelationAdded {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Kind.
+  PartyRelationKind kind = 2;
+  // Holder of the role, the first of the two. Type: entity.
+  string from_ref = 3;
+  // Towards whom, the second of the two. Type: entity.
+  string to_ref = 4;
+  // Reason. Type: code.
+  optional string reason_code = 5;
+}
+
+// party.relationEnded: a relation ended.
+message PartyRelationEnded {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Kind.
+  PartyRelationKind kind = 2;
+  // Holder of the role, the first of the two. Type: entity.
+  string from_ref = 3;
+  // Towards whom, the second of the two. Type: entity.
+  string to_ref = 4;
+  // Reason. Type: code.
+  optional string reason_code = 5;
+}
+
+// party.statusChanged: the state of a party or a relation changed.
+message PartyStatusChanged {
+  // Party or relation whose state changed. Type: entity.
+  string entity_id = 1;
+  // State before. Type: code.
+  string old_state = 2;
+  // State now. Type: code.
+  string new_state = 3;
+  // Reason. Type: code.
+  optional string reason_code = 4;
+}
+
+// party.levelChanged: the level changed.
+message PartyLevelChanged {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Level before.
+  PartyLevel old_level = 2;
+  // Level now.
+  PartyLevel new_level = 3;
+}
+
+// party.guardianshipEnding: notice before majority.
+message PartyGuardianshipEnding {
+  // The guardian relation. Type: rel_.
+  string relation_id = 1;
+  // The ward. Type: pty_.
+  string ward_id = 2;
+  // Day of majority. Type: calendar date.
+  string ends_on = 3;
+}
+
+// party.documentExpiring: an identity document expires soon.
+message PartyDocumentExpiring {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Type of the document. Type: code.
+  string document_type = 2;
+}
+
+// party.documentExpired: an expired document was not replaced in time.
+message PartyDocumentExpired {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Type of the document. Type: code.
+  string document_type = 2;
+}
+
+// party.merged: two parties became one.
+message PartyMerged {
+  // The alias. Type: pty_.
+  string alias_id = 1;
+  // The surviving party. Type: pty_.
+  string surviving_id = 2;
+}
+
+// party.erased: the data key was destroyed.
+message PartyErased {
+  // The party. Type: pty_.
+  string party_id = 1;
+}
