@@ -244,10 +244,10 @@ Each payment that crosses the border of the system leaves three traces: the move
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STL-001` | Each counterparty **MUST** have exactly one agreement in force for a currency. When a new version comes into force, the module **MUST** close the open batch first, so that every batch has one version. | U, I | High | SPEC |
+| `STL-001` | Each counterparty **MUST** have exactly one agreement in force for a currency. When a new version comes into force, the module **MUST** close the open batch first, so that every batch has one version. | U, I | High | WIP |
 | `STL-002` | If a document names an unknown counterparty, a schedule without a date in the next 35 days, a share outside its bounds or an account that is not registered, then the module **MUST** refuse it with `WLT-1256` and name the entry. | U, C | Medium | WIP |
-| `STL-003` | A payout account **MUST** be used only while it is `active` in the register of the guard. The module **MUST** hand over the confirmation of the owner unchanged, and **MUST NOT** take an account from an event, a file or a message. | S, I | High | SPEC |
-| `STL-004` | If no account is active, then batches **MUST** be built and wait as `approved` with their money in `2210`. A payout at once **MUST** be refused with `WLT-1252` or `WLT-1253`, with the merchant wallet as an alternative. | I, E | High | SPEC |
+| `STL-003` | A payout account **MUST** be used only while it is `active` in the register of the guard. The module **MUST** hand over the confirmation of the owner unchanged, and **MUST NOT** take an account from an event, a file or a message. | S, I | High | WIP |
+| `STL-004` | If no account is active, then batches **MUST** be built and wait as `approved` with their money in `2210`. A payout at once **MUST** be refused with `WLT-1252` or `WLT-1253`, with the merchant wallet as an alternative. | I, E | High | WIP |
 
 ### 5.2 Building a batch
 
@@ -260,7 +260,7 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `STL-014` | A chargeback **MUST** take the money of the merchant in this order: `2210`, `2220`, `2200`, and the rest as a debt on `1320` (`MOV-103`). The batch **MUST** show it together with the original payment. | P, I | High | SPEC |
 | `STL-015` | While a merchant or agent owes money on `1320`, each batch **MUST** first recover it with `debt_recovery`, at most to zero. A payout **MUST NOT** be below zero. | P, I | High | WIP |
 | `STL-016` | If the result is zero or below `minimum`, then the batch **MUST** become `carried`, and the amount **MUST** stand in the next batch. | U, I | Medium | WIP |
-| `STL-017` | A formal model of cut-off, payout, crash, repeat and unknown outcome **MUST** show that no line is paid twice or lost. | M, R | High | SPEC |
+| `STL-017` | A formal model of cut-off, payout, crash, repeat and unknown outcome **MUST** show that no line is paid twice or lost. | M, R | High | WIP |
 
 ### 5.3 Decision and payout
 
@@ -270,14 +270,14 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `STL-021` | Where §4.4 asks for people, the module **MUST** check both signatures, their rights and the second look itself (`STF-030`, `STF-033`, `SAF-043`). If one is missing, then the batch **MUST** stay `held`. | S, I | High | WIP |
 | `STL-022` | For one batch at most one payout **MUST** be under way. A new attempt **MUST** need the proof that the one before was not executed. | P, F, M | High | WIP |
 | `STL-023` | If the outcome of a payout is unknown, then the batch **MUST** stay `paying` with its hold. Neither a person nor the next batch **MUST** be able to pay the amount before `movement` has a clear result. | F, C | High | WIP |
-| `STL-024` | If a payout fails, then the money **MUST** stay with the merchant in `2210`, and `settlement.batchFailed` **MUST** name the reason and the next step. | F, E | High | SPEC |
-| `STL-025` | If the bank returns a payout that was completed, then the amount **MUST** be a line of the next batch, and the account **MUST NOT** be used again before its owner has confirmed it. | I, E | High | SPEC |
+| `STL-024` | If a payout fails, then the money **MUST** stay with the merchant in `2210`, and `settlement.batchFailed` **MUST** name the reason and the next step. | F, E | High | WIP |
+| `STL-025` | If the bank returns a payout that was completed, then the amount **MUST** be a line of the next batch, and the account **MUST NOT** be used again before its owner has confirmed it. | I, E | High | WIP |
 | `STL-026` | When `merchant.statusChanged` says `suspended`, the module **MUST** hold every batch that is not yet `paying`. Only two staff **MUST** be able to release it (`MER-085`). | F, S | High | WIP |
-| `STL-027` | `settlement.PreparePayOutNow` **MUST** show amount, charge, destination and arrival. `settlement.PayOutNow` **MUST** need the confirmation of exactly this content by the owner, and **MUST** close the open batch as `instant`. | E, S | High | SPEC |
+| `STL-027` | `settlement.PreparePayOutNow` **MUST** show amount, charge, destination and arrival. `settlement.PayOutNow` **MUST** need the confirmation of exactly this content by the owner, and **MUST** close the open batch as `instant`. | E, S | High | WIP |
 | `STL-028` | If payout at once is not agreed, the timing is `delayed`, `settlement.instantPerDay` is reached or the merchant is held, then the module **MUST** refuse with `WLT-1254` or `WLT-1255` and name the date of the next payout. | U, E | Medium | SPEC |
 | `STL-029` | If a cut-off and a payout at once, or two payouts at once, arrive at the same moment, then each line **MUST** be in one of both batches. The same key **MUST** return the same batch. | P, F | High | WIP |
-| `STL-030` | At the end of a contract the module **MUST** pay the unsettled money in a batch of the kind `closing`, and the reserve as soon as its last day has passed. | I, E | High | SPEC |
-| `STL-031` | Where an agent has agreed a ceiling for the float, the module **MUST** pay the part above it to the registered account at the end of each period, and **MUST NOT** take the float below the ceiling. | P, I | High | SPEC |
+| `STL-030` | At the end of a contract the module **MUST** pay the unsettled money in a batch of the kind `closing`, and the reserve as soon as its last day has passed. | I, E | High | WIP |
+| `STL-031` | Where an agent has agreed a ceiling for the float, the module **MUST** pay the part above it to the registered account at the end of each period, and **MUST NOT** take the float below the ceiling. | P, I | High | WIP |
 
 ### 5.4 Statements for merchants and agents
 
@@ -489,6 +489,13 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | A batch that differs books nothing, pays nothing and cannot be released or carried | `STL-012`; resolving it is `STL-082` | Exceptions step |
 | What a carried batch holds is taken by the batch that is closed next (`carried_into`), not fixed when a batch opens | A held batch can be carried after the next one is open | — |
 | The reserve is its share of the net payments, rounded half to even; a negative result is carried | Platform rounding; a payout is never below zero | — |
+| The first batch takes the first version of its agreement, each later one the version that came into force next | Lines posted before a new version stay under the old one, also when the first cut-off comes later (`STL-001`) | Decision record |
+| A payout at once must name the destination that was shown, also for the wallet | Only exactly that content was confirmed (`STL-027`) | Decision record |
+| A batch that the rule approved is held when its account is younger than the warning window, also after it has waited as in `STL-004/a` | Stricter than the example: a young account needs two staff | `settlement.warnings` |
+| The float up to the ceiling is kept apart and carried into the next batch; the interface counts it in `carriedOut`. A ceiling needs payment to an account; a `closing` batch keeps none | The sums of a batch stay complete (`STL-031`) | Agreement |
+| The first answer of `PayOutNow` is kept for its key, the batch as it then was | Two calls at one moment get one answer | Decision record |
+| A new account retries a failed payout; while the counterparty is suspended the batch is then `held` | A decision from before the suspension releases nothing (`STL-026`) | Decision record |
+
 
 ## 15. Reference tables
 
