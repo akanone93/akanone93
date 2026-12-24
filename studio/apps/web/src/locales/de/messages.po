@@ -1978,6 +1978,12 @@ msgstr "Abgebrochen"
 msgid "assets.budgetOver"
 msgstr "Über plugin.assetBytes: Das Veröffentlichen dieses Plugins schlägt fehl, bis es weniger oder kleinere Assets nutzt."
 
+#. Checkbox.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.unknownSwap"
+msgstr "Unbekannte SIM-Tausch-Antwort akzeptieren"
+
 #. Button that accepts the invitation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -3171,6 +3177,12 @@ msgstr "Eine frühere Version dieser Seite hat Symbole als Design-Tokens gespeic
 msgid "types.incompleteValues"
 msgstr "Eine Aufzählung braucht mindestens einen Wert, und jeder Wert einen Namen."
 
+#. Warning title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionWarningTitle"
+msgstr "Eine Ausnahme senkt das Sicherheitsprofil"
+
 #. Shown when the experiment key is not a valid name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -3615,11 +3627,23 @@ msgstr "Anwenden"
 msgid "admin.applyNow"
 msgstr "Sofort anwenden"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colApproval"
+msgstr "Genehmigung"
+
 #. Name of the approval publish step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.stepApproval"
 msgstr "Freigabe"
+
+#. Factor name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorInapp"
+msgstr "Bestätigung in der registrierten App"
 
 #. Heading.
 #. js-lingui-explicit-id
@@ -8267,6 +8291,12 @@ msgstr "Ende"
 msgid "publish.rollout.endAt"
 msgstr "Ende (leer: bei Abschluss)"
 
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.endDate"
+msgstr "Enddatum"
+
 #. Label of the end date field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -8939,6 +8969,12 @@ msgstr "Alles, was diesen Typ verwendet, übernimmt den neuen Namen."
 msgid "experiments.needControl"
 msgstr "Genau eine Variante muss die Kontrolle sein."
 
+#. Sidebar entry: USSD security exceptions.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navExceptions"
+msgstr "Ausnahmen"
+
 #. Checkbox that hides the widget from screen readers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -9047,6 +9083,12 @@ msgstr "Experimente in einer Ebene schließen sich gegenseitig aus: Ein Gerät n
 msgid "experiments.listCaption"
 msgstr "Experimente dieser Umgebung mit Zustand und Anteil der erreichten Nutzer."
 
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateExpired"
+msgstr "Abgelaufen"
+
 #. State of a request whose approval expired.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -9058,6 +9100,12 @@ msgstr "Abgelaufen"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.statusExpired"
 msgstr "Abgelaufen"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colExpires"
+msgstr "Läuft ab"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -9190,6 +9238,18 @@ msgstr "Auswahl in Komponente extrahieren"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.extract.title"
 msgstr "In Komponente extrahieren"
+
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colFactors"
+msgstr "Faktoren"
+
+#. Checkbox group.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorsGroup"
+msgstr "Faktoren, die eine Sitzung haben muss"
 
 #. Status.
 #. js-lingui-explicit-id
@@ -10204,11 +10264,23 @@ msgstr "Leitplanke ausgelöst"
 msgid "experiments.guardrails"
 msgstr "Leitplanken"
 
+#. Table column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colGuards"
+msgstr "Guards"
+
 #. Label of the action graphs run before the page opens; any of them can stop or redirect it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.guards"
 msgstr "Wächter"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.guards"
+msgstr "Guards, durch Kommas getrennt (leer für die ganze App)"
 
 #. Canvas tool that pans the canvas by dragging.
 #. js-lingui-explicit-id
@@ -10845,6 +10917,12 @@ msgstr "In App"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.restrictions.environment"
 msgstr "In Umgebung"
+
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateInForce"
+msgstr "In Kraft"
 
 #. Option: lost when the plugin closes.
 #. js-lingui-explicit-id
@@ -14231,6 +14309,12 @@ msgstr "Hier ist kein Ereignis deklariert"
 msgid "componentEvents.noEvents"
 msgstr "Noch keine Ereignisse."
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionsEmpty"
+msgstr "Für diese App und Umgebung wurde keine Ausnahme beantragt."
+
 #. Shown when no experiment matches.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -15839,6 +15923,12 @@ msgstr "Operationen, Schemas, URLs je Umgebung und der Mock dieser Quelle."
 msgid "ussd.proofOperator"
 msgstr "Bestätigung des Netzbetreibers"
 
+#. Factor name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorSim"
+msgstr "Betreibernummer mit SIM-Tausch-Prüfung"
+
 #. Field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -16690,6 +16780,12 @@ msgstr "Anheften"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.pin"
 msgstr "{name} anheften"
+
+#. Factor name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.factorPin"
+msgstr "Vom Institut geprüfte PIN"
 
 #. Tooltip of the pin button of an app that is pinned.
 #. js-lingui-explicit-id
@@ -17721,6 +17817,12 @@ msgstr "Wird gelesen…"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.ready"
 msgstr "Bereit"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.reason"
+msgstr "Begründung"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -18754,6 +18856,12 @@ msgstr "Berichte"
 msgid "auth.scene.bank-request"
 msgstr "Anfordern"
 
+#. Form heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.requestTitle"
+msgstr "Ausnahme beantragen"
+
 #. Button that asks the approvers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -18765,6 +18873,12 @@ msgstr "Freigabe anfordern"
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.request-edit"
 msgstr "Bearbeitung anfragen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.request"
+msgstr "Ausnahme beantragen"
 
 #. Column heading: when the request was made.
 #. js-lingui-explicit-id
@@ -19126,6 +19240,12 @@ msgstr "Aus Datei überarbeiten"
 msgid "library.revisions"
 msgstr "Revisionen"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionRevoke"
+msgstr "Widerrufen"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -19144,16 +19264,28 @@ msgstr "{name} widerrufen?"
 msgid "security.revoke"
 msgstr "Gerät sperren"
 
+#. Button that confirms.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeException"
+msgstr "Ausnahme widerrufen"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.revoke"
-msgstr "Laufzeit widerrufen"
+msgstr "Widerrufen"
 
 #. Runtime status.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.revoked"
+msgstr "Widerrufen"
+
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateRevoked"
 msgstr "Widerrufen"
 
 #. State of a revoked device.
@@ -24232,6 +24364,12 @@ msgstr "Der visuelle Vergleich wurde noch nicht angefordert."
 msgid "publish.err8062"
 msgstr "Der visuelle Vergleich ist für diesen Inhalt nicht fertig. Fordere ihn an und warte."
 
+#. Exception without guards.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.wholeApp"
+msgstr "Die ganze App"
+
 #. Shown when the app kill switch is set.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -25858,11 +25996,23 @@ msgstr "USSD"
 msgid "channels.filterUssd"
 msgstr "USSD"
 
+#. Warning text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionWarningBody"
+msgstr "USSD kann das Gerät nicht nachweisen. Der Netzbetreiber kann eine dort eingegebene PIN lesen, und eine getauschte SIM erhält die Sitzung. Beantragen Sie eine Ausnahme nur, wo sie nötig ist; eine andere Person muss sie genehmigen, und sie wird protokolliert."
+
 #. Card title
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
 msgid "channels.appTitle"
 msgstr "USSD-Kanal"
+
+#. Page title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionsTitle"
+msgstr "USSD-Ausnahmen"
 
 #. Switch
 #. js-lingui-explicit-id
@@ -26428,6 +26578,12 @@ msgstr "Wartet auf die Freigebenden. Du kannst Studio schließen; eine Benachric
 msgid "shell.project.queued"
 msgstr "Warten auf den Projektgenerator"
 
+#. Exception state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateRequested"
+msgstr "Wartet auf Genehmigung"
+
 #. Level label of a console line.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -26620,6 +26776,12 @@ msgstr "Beim Laden und Ändern"
 msgid "admin.colWhere"
 msgstr "Wo"
 
+#. Page description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionsCaption"
+msgstr "Wo eine App im Maximum-Profil trotzdem über USSD handeln darf und mit welchen Prüfungen."
+
 #. Label of the list that chooses how long the entry's value is kept.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -26697,6 +26859,12 @@ msgstr "Warum eine Person eine Berechtigung hat oder nicht, mit Nennung der Verg
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.explain.title"
 msgstr "Warum ist das nicht verfügbar?"
+
+#. Field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.exceptionRevokeReason"
+msgstr "Grund für den Widerruf"
 
 #. Column head: the reason the change needs a new store build.
 #. js-lingui-explicit-id

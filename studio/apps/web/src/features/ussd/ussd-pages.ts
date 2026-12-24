@@ -11,6 +11,7 @@ export function ussdPages(i18n: I18n) {
     { path: "", label: m.navCodes, permission: "ussd.view", installationOnly: false },
     { path: "/connections", label: m.navConnections, permission: "ussd.view", installationOnly: false },
     { path: "/settings", label: m.navSettings, permission: "ussd.view", installationOnly: false },
+    { path: "/exceptions", label: m.navExceptions, permission: "ussd.view", installationOnly: false },
     { path: "/runtimes", label: m.navRuntimes, permission: "ussd.runtimes.manage", installationOnly: true },
   ] as const;
 }

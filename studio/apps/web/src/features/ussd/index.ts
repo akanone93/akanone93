@@ -3,6 +3,7 @@
 
 export { ConnectionsPage } from "./connections-page.tsx";
 export { ShortCodeDecisionsPage } from "./decisions-page.tsx";
+export { ExceptionsPage } from "./exceptions-page.tsx";
 export { RoutesPage } from "./routes-page.tsx";
 export { RuntimesPage } from "./runtimes-page.tsx";
 export { ChannelSettingsPage } from "./settings-page.tsx";

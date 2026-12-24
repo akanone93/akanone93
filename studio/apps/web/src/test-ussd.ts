@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { create } from "@bufbuild/protobuf";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type createRouterTransport } from "@connectrpc/connect";
 import {
   GatewayProfileSchema,
@@ -15,6 +16,8 @@ import {
   ShortCodeState,
   UssdAdapterSchema,
   UssdAdapterService,
+  UssdExceptionSchema,
+  UssdIdentityService,
   UssdService,
 } from "@plux/api";
 
@@ -36,6 +39,7 @@ export interface UssdFixture {
   /** UpdateUssdAdapter waits for this approval request. */
   pendingApproval?: string;
   runtimes?: { id: string; name: string }[];
+  exceptions?: { id: string; state: string; factors: string[]; approval?: string }[];
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -149,6 +153,33 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
     },
     deleteUssdAdapter: (req) => {
       fx.sent?.push({ delete: req.id });
+      return {};
+    },
+  });
+  const exceptions = (fx.exceptions ?? []).map((e) =>
+    create(UssdExceptionSchema, {
+      id: e.id,
+      state: e.state,
+      factors: e.factors,
+      approvalRequestId: e.approval ?? "",
+    }),
+  );
+  service(UssdIdentityService, {
+    listUssdExceptions: () => ({ exceptions }),
+    requestUssdException: (req) => {
+      fx.sent?.push({
+        request: req.appId,
+        environment: req.environment,
+        factors: req.factors,
+        guards: req.guards,
+        unknown: req.acceptUnknownSimSwap,
+        reason: req.reason,
+        ends: req.expiresAt === undefined ? "" : timestampDate(req.expiresAt).toISOString(),
+      });
+      return { exception: create(UssdExceptionSchema, { approvalRequestId: "apr1" }) };
+    },
+    revokeUssdException: (req) => {
+      fx.sent?.push({ revoke: req.exceptionId, reason: req.reason });
       return {};
     },
   });

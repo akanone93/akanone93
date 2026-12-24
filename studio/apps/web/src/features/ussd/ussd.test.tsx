@@ -199,3 +199,48 @@ describe("server runtimes", () => {
     await screen.findByText("You do not have access", {}, slow);
   });
 });
+
+describe("exceptions", () => {
+  const perms = ["ussd.view", "ussd.exceptions.request"];
+
+  // Verifies: STU-142.
+  test("requests an exception with its factors and end date behind its own warning [STU-142]", async () => {
+    const sent: unknown[] = [];
+    open("/exceptions", { permissions: perms, ussd: { sent } });
+    await screen.findByText("No exception has been requested for this app and environment.", {}, slow);
+    expect(screen.getByText("An exception lowers the security profile")).toBeTruthy();
+    const submit = screen.getByRole("button", { name: "Request exception" });
+    expect(submit.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("checkbox", { name: "PIN verified by the institution" }));
+    type("Reason", "Balance on feature phones");
+    fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2027-03-01" } });
+    fireEvent.click(submit);
+    await screen.findByText("Open the approval request");
+    expect(sent).toEqual([
+      {
+        request: "app1",
+        environment: "production",
+        factors: ["pin"],
+        guards: [],
+        unknown: false,
+        reason: "Balance on feature phones",
+        ends: "2027-03-01T23:59:59.000Z",
+      },
+    ]);
+  });
+
+  // Verifies: STU-142.
+  test("shows state and approval, and revokes only with a reason [STU-142]", async () => {
+    const sent: unknown[] = [];
+    const exceptions = [{ id: "x1", state: "active", factors: ["sim"], approval: "apr1" }];
+    open("/exceptions", { permissions: perms, ussd: { sent, exceptions } });
+    await screen.findByText("In force", {}, slow);
+    expect(screen.getByRole("link", { name: "Open the approval request" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    const confirm = screen.getByRole("button", { name: "Revoke exception" });
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    type("Why it is revoked", "no longer needed");
+    fireEvent.click(confirm);
+    await waitFor(() => expect(sent).toEqual([{ revoke: "x1", reason: "no longer needed" }]));
+  });
+});
