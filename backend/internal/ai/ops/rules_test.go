@@ -304,7 +304,7 @@ func TestRefusalsTellTheModelWhatToDo_AI_003(t *testing.T) {
 		{`{"op":"insertNode","parent":"<a0>","slot":"child","node":{"type":"Text"}}`, `Column has no slot "child"; leave out "slot"`},
 		{`{"op":"insertNode","parent":"<a5>","slot":"child","node":{"type":"Text"}}`, `slot "child" holds a node already`},
 		{`{"op":"insertNode","parent":"<a7>","slot":"footer","node":{"type":"Text"}}`, `the component has no slot "footer"`},
-		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":"<a1>"}}`, "exists already; move or change it"},
+		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":"<a1>"}}`, "exists already; say it again with replaceNode"},
 		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Column","children":[{"id":"@x"},{"id":"@x"}]}}`, "@x names two entities"},
 		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":"header"}}`, `id: there is no "header"; use the alias of an existing entity, or @name`},
 		{`{"op":"insertNode","parent":"<a0>","node":{"type":"Text","id":7}}`, "id must be an alias, not 7"},
@@ -463,5 +463,54 @@ func TestProjectsIgnoreOtherFilesAndRefuseBrokenOnes_AI_004(t *testing.T) {
 	}
 	if d := f.base.ByID(id("1")); d == nil || d.Place.Kind != schema.KindApp {
 		t.Errorf("got %+v", d)
+	}
+}
+
+// Verifies: AI-003.
+func TestPlacesNameTheNearestEntity_AI_003(t *testing.T) {
+	t.Parallel()
+	f := shop(t)
+	f.must(t, f.on(`[{"op":"setValue","target":"<a5>","path":"/events/onPressed","value":{"steps":[{"id":"go","action":"navigate","input":{}}]}}]`))
+	p := f.editor.Project()
+	for pointer, want := range map[string]ops.Spot{
+		"/route":                      {Alias: f.on("<3>"), Path: "/route"},
+		"/state/1/default":            {Alias: f.on("<32>"), Path: "/default"},
+		"/root/children/1/children/0": {Alias: f.on("<a3>"), Type: "Text"},
+		"/root/children/1/children/0/props/da~1ta":       {Alias: f.on("<a3>"), Path: "/props/da~1ta", Type: "Text"},
+		"/root/children/2/events/onPressed/steps/0/next": {Alias: f.on("<a5>"), Path: "/events/onPressed/steps/0/next", Type: "FilledButton", Action: "navigate"},
+		"/root/children/9/props":                         {Alias: f.on("<a0>"), Path: "/children/9/props", Type: "Column"},
+	} {
+		if got := f.aliases.Locate(p, homeFile, pointer); got != want {
+			t.Errorf("%s: got %+v, want %+v", pointer, got, want)
+		}
+	}
+	if got := f.aliases.Locate(p, "theme.json", "/tokens"); got != (ops.Spot{Path: "/tokens"}) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+// Verifies: AI-003.
+//
+// A model that repairs its new page often says all of it again.
+func TestANewDocumentCanBeSaidAgain_AI_003(t *testing.T) {
+	t.Parallel()
+	page := func(alias, text string) string {
+		return `[{"op":"createDocument","plugin":"shop","document":{"kind":"page","id":"` + alias + `","key":"about","title":"About","pageKind":"screen","root":{"id":"@root","type":"Text","props":{"data":"` + text + `"}}}}]`
+	}
+	f := shop(t)
+	f.must(t, page("@about", "first"))
+	f.must(t, page("@about", "second"))
+	f.must(t, page("@other", "third"))
+	about := f.editor.Project().Document("plugins/shop/pages/about.page.json")
+	root, _ := about.Tree["root"].(map[string]any)
+	if props, _ := root["props"].(map[string]any); props["data"] != "third" {
+		t.Errorf("the page says %v", root)
+	}
+	pages, _ := f.editor.Project().Document(shopFile).Tree["pages"].([]any)
+	if len(pages) != 2 || pages[1] != about.ID() {
+		t.Errorf("the plugin lists %v, the new page is %s", pages, about.ID())
+	}
+	if problems := f.apply(t, `[{"op":"createDocument","plugin":"shop","document":{"kind":"page","key":"home","title":"Home","pageKind":"screen","root":{"type":"Text"}}}]`); len(problems) != 1 {
+		t.Errorf("a page that was there before must stay: %v", problems)
 	}
 }

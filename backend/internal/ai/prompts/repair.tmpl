@@ -1,0 +1,16 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: AGPL-3.0-only
+version: 1
+*/ -}}
+{{if .Broken}}Your answer could not be read: {{.Broken}}.
+{{if .Applied}}Its first {{.Applied}} operations were read and are applied; do not repeat them.
+{{end}}{{end}}{{if .Refused}}These operations were not applied; the others were:
+{{range .Refused}}- operation {{.Operation}}: {{.Message}}
+{{end}}{{end}}{{if .Findings}}{{if .Refused}}The project also has these errors now:{{else}}Your operations are applied, but the project has errors now:{{end}}
+{{range .Findings}}- {{.}}
+{{end}}{{if .More}}- and {{.More}} more
+{{end}}{{end}}{{if .Details}}
+{{.Details}}
+{{end}}
+Answer with a "final" that holds only the operations that {{if .Broken}}are still missing{{if or .Refused .Findings}}, and those that repair this{{end}}{{else}}repair this{{end}}. What is applied stays; change it with setValue or replaceNode on its alias or your @name. Repair the cause, and do not remove what the person asked for.

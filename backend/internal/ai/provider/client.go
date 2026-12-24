@@ -158,7 +158,8 @@ const (
 
 // Complete sends a conversation and returns the answer. onText receives the
 // text as it arrives; it may be nil. A call that failed before any text
-// arrived is repeated when the reason is likely to pass.
+// arrived is repeated when the reason is likely to pass; one that broke off
+// later returns what arrived together with the error.
 func (c *Client) Complete(ctx context.Context, req Request, onText func(string)) (Response, error) {
 	body, err := json.Marshal(wireRequest(req))
 	if err != nil {
@@ -168,10 +169,10 @@ func (c *Client) Complete(ctx context.Context, req Request, onText func(string))
 	for attempt := 1; ; attempt++ {
 		out, err := c.once(ctx, body, onText)
 		var failed *failure
+		if (err == nil || out.Text != "") && out.Usage.InputTokens == 0 && out.Usage.OutputTokens == 0 {
+			out.Usage = Usage{InputTokens: req.estimate(), OutputTokens: EstimateTokens(len(out.Text)), Estimated: true}
+		}
 		if err == nil {
-			if out.Usage.InputTokens == 0 && out.Usage.OutputTokens == 0 {
-				out.Usage = Usage{InputTokens: EstimateTokens(len(body)), OutputTokens: EstimateTokens(len(out.Text)), Estimated: true}
-			}
 			return out, nil
 		}
 		if !errors.As(err, &failed) || !failed.passing || out.Text != "" || attempt == maxAttempts || failed.after > longestWait {
@@ -320,6 +321,23 @@ const bytesPerToken = 3
 
 // EstimateTokens estimates the tokens of a text by its size.
 func EstimateTokens(size int) int { return (size + bytesPerToken - 1) / bytesPerToken }
+
+// tokensPerImage is what an image counts for in an estimate. Providers scale
+// images down, so their size in bytes says nothing.
+const tokensPerImage = 1_500
+
+// estimate estimates the tokens of a request.
+func (r Request) estimate() int {
+	size, images := 0, 0
+	for _, m := range r.Messages {
+		size += len(m.Text)
+		images += len(m.Images)
+	}
+	if r.Format == FormatStrict || r.Format == FormatSchema {
+		size += len(r.Schema)
+	}
+	return EstimateTokens(size) + images*tokensPerImage
+}
 
 // The JSON of a request.
 type (

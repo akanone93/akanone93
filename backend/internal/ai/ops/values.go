@@ -72,7 +72,7 @@ func splitPointer(pointer string) ([]string, error) {
 	}
 	steps := strings.Split(rest, "/")
 	for i, s := range steps {
-		steps[i] = strings.NewReplacer("~1", "/", "~0", "~").Replace(s)
+		steps[i] = unescape(s)
 	}
 	return steps, nil
 }
@@ -311,3 +311,6 @@ func defName(n *shape) string {
 
 // number returns a JSON number.
 func number(n int) json.Number { return json.Number(strconv.Itoa(n)) }
+
+// unescape reads one step of a JSON Pointer.
+func unescape(step string) string { return strings.NewReplacer("~1", "/", "~0", "~").Replace(step) }

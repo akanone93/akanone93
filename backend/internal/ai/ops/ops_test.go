@@ -6,7 +6,6 @@ package ops_test
 import (
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -17,6 +16,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/nightCode42/plux3/backend/internal/ai/aitest"
 	"github.com/nightCode42/plux3/backend/internal/ai/ops"
 	"github.com/nightCode42/plux3/backend/internal/schema/jcs"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -38,20 +38,7 @@ type fixture struct {
 // load reads a sample project.
 func load(t *testing.T, name string) *fixture {
 	t.Helper()
-	root := filepath.Join(samples, name)
-	files := map[string][]byte{}
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".json" {
-			return err
-		}
-		rel, _ := filepath.Rel(root, path)
-		files[filepath.ToSlash(rel)], err = os.ReadFile(path)
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return build(t, files)
+	return build(t, aitest.Sample(t, name))
 }
 
 // build makes a fixture of files.
@@ -82,7 +69,10 @@ func (f *fixture) apply(t *testing.T, operations string) []ops.Problem {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, operations)
 	}
-	list, _ := v.([]any)
+	list, ok := v.([]any)
+	if !ok {
+		t.Fatalf("not a list of operations: %s", operations)
+	}
 	problems, err := f.editor.Apply(list)
 	if err != nil {
 		t.Fatal(err)

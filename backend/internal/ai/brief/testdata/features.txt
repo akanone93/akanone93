@@ -1,0 +1,92 @@
+# The project
+App n1 "Feature Tour", written in en, starts at tasks
+## plugins
+n2 tasks "Tasks"; deviceApis: haptics; functions: tasks.archive as archive; nativeRoutes: settings; networkDomains: api.example.com
+## pages — opened by their route
+p1 tasks/detail: route task-detail(item: Item) → bool, dialog "Task"
+p2 tasks/list: route tasks(), screen "Tasks"
+p3 tasks/unavailable: route tasks-unavailable(), screen "Unavailable"
+## components — used as {"component":{"id":"c1"},"props":{…}}
+c2 tasks/row(item: Item)
+c1 badge(label: string, tone: Priority); slots: icon; events: onTap
+## graphs — an event uses one as {"$graph":"g1"}, a step with callFlow by its name
+g1 guard (only on p2)() → GuardResult
+g2 notify(message: string) → bool — Shows a message.
+## state
+app.visits: int, kept: persisted
+app.twice: int
+plugin.filter: Filter, kept: session
+plugin.selected: Item?
+## types
+Priority = "low" | "high"
+Item = { title: string; done: bool; priority: Priority; note: string? }
+Filter = "all" | "open"
+## data — read as data.<name>
+data.catalog: list<Item>, static
+data.tasks: list<Item>, static
+## collections — local database
+notes(id: string, text: string), primary key ["id"]
+drafts(id: string), primary key ["id"]
+## variables
+env.apiBaseUrl: string
+## flags
+flags.compact: bool
+flags.greeting: string
+## user
+user.email: string [sensitive]
+## events — sent to the host app with emitHostEvent
+taskCompleted(title: string, priority: Priority, note: string?) — A task was marked done.
+## native — what the host app brings
+action shareNote(text: string) → bool — Opens the host's share sheet.
+route settings(section: string) — Host settings.
+widget StoreMap(zoom: double); events: onPan(double) — The host's map.
+## tokens — used as {"$token":"color.primary"}
+color.onPrimary color "#FFFFFF"
+color.primary color "#5B3DF5", dark "#8B78FF"
+color.surface color "#FFFFFF", dark "#121218"
+radius.md dimension {"unit":"px","value":12}
+space.md dimension {"unit":"px","value":16}
+space.sm dimension {"unit":"px","value":8}
+type.headlineMedium typography {"fontFamily":"Inter","fontSize":{"unit":"px","value":28},"fontWeight":600,"lineHeight":1.25}
+## texts — used as {"$t":"t1"}
+t1 tour.title "Tasks"
+t2 tour.count "{count, plural, one {# task} other {# tasks}}" with args (count: int)
+t5 tour.add "Add"
+t3 tour.empty "Nothing to do"
+t6 tour.detail "Task"
+t4 tour.badge "New"
+## assets — used as {"$asset":"a1"}
+a1 logo image/png — Logo.
+# The document to edit: page p2 tasks/list
+{"kind":"page","id":"p2","key":"list","dataSources":[
+ {"kind":"static","id":"n3","name":"summary","type":"int","config":{"value":3},"mock":3}],"lifecycle":{"onInit":{"steps":[
+ {"id":"load","action":"refreshData","input":{"source":"tasks"}}]},"onResume":{"concurrency":"restart","steps":[
+ {"id":"count","action":"setState","input":{"path":"app.visits","value":{"$expr":"app.visits + 1"}}}]}},"pageKind":"screen","route":"tasks","routeOptions":{"guards":[
+ {"$graph":"g1"}],"transition":"fade"},"state":[
+ {"id":"n26","name":"items","type":"list<Item>","default":[
+  {"done":false,"priority":"high","title":"Plan"},
+  {"done":true,"note":null,"priority":"low","title":"Ship"}]},
+ {"id":"n27","name":"counts","type":"map<string,int>","default":{"done":1,"open":1}},
+ {"id":"n28","name":"priority","type":"Priority","default":"high"},
+ {"id":"n29","name":"draft","type":"string","persistence":"secure","sensitive":true}],"title":{"$t":"t1"},"root":{"id":"n4","type":"Scaffold","slots":{"appBar":{"id":"n5","type":"AppBar","slots":{"title":{"id":"n6","type":"Text","semantics":{"header":true,"label":{"$t":"t1"}},"props":{"data":{"$t":"t1"}}}}},"body":{"id":"n25","type":"Column","props":{"spacing":8},"children":[
+ {"id":"n7","type":"Padding","props":{"padding":{"all":8}},"slots":{"child":{"id":"n8","type":"Padding","props":{"padding":{"horizontal":4}},"slots":{"child":{"id":"n9","type":"Text","props":{"data":{"$expr":"\"Tasks \" + string(1 + 2)"}}}}}}},
+ {"id":"n10","type":"Text","responsive":{"expanded":{"maxLines":2,"textAlign":"end"},"medium":{"textAlign":"center"}},"props":{"data":{"$t":"t2","args":{"count":{"$expr":"size(page.items)"}}}}},
+ {"id":"n11","type":"If","props":{"condition":{"$expr":"size(page.items) > 0"}},"slots":{"else":{"id":"n12","type":"Text","props":{"data":{"$t":"t3"}}},"then":{"id":"n13","type":"ListView","props":{"items":{"$expr":"page.items"},"shrinkWrap":true},"slots":{"empty":{"id":"n14","type":"Text","props":{"data":{"$t":"t3"}}},"item":{"id":"n15","component":{"id":"c2"},"props":{"item":{"$expr":"item"}}}}}}},
+ {"id":"n16","type":"ForEach","props":{"items":["a","b"]},"slots":{"item":{"id":"n17","type":"Text","props":{"data":{"$expr":"item + string(index)"}}}}},
+ {"id":"n18","component":{"id":"c1"},"props":{"label":{"$t":"t4"}},"events":{"onTap":{"steps":[
+  {"id":"open","action":"navigate","input":{"params":{"section":"tasks"},"route":"settings"}}]}},"slots":{"icon":{"id":"n19","type":"Icon","props":{"icon":{"name":"star"}}}}},
+ {"id":"n20","type":"StoreMap","props":{"zoom":3},"events":{"onPan":{"steps":[
+  {"id":"keep","action":"setState","input":{"path":"page.draft","value":{"$expr":"string(event)"}}}]}}},
+ {"id":"n21","type":"Image","props":{"semanticLabel":"Logo","source":{"asset":{"$asset":"a1"}},"width":48}},
+ {"id":"n22","type":"Text","visible":{"$expr":"1 > 2"},"props":{"data":"hidden"}},
+ {"id":"n23","type":"FilledButton","testId":"add","events":{"onPressed":{"concurrency":"debounce:300","steps":[
+  {"id":"check","action":"condition","branches":{"else":"stop","then":"each"},"input":{"when":{"$expr":"size(page.items) < 10"}}},
+  {"id":"each","action":"forEach","branches":{"body":"log"},"input":{"items":{"$expr":"page.items"}},"next":"both"},
+  {"id":"log","action":"trackEvent","input":{"name":"task_seen","props":{"n":1,"title":{"$expr":"item.title + string(index)"}}}},
+  {"id":"both","action":"parallel","branches":{"save":"save","share":"share"},"input":{"lanes":["save","share"]},"next":"flow"},
+  {"id":"save","action":"dbInsert","input":{"collection":"notes","record":{"id":"n1","text":{"$expr":"flags.greeting"}}}},
+  {"id":"share","action":"shareNote","input":{"text":{"$expr":"env.apiBaseUrl"}}},
+  {"id":"flow","action":"callFlow","input":{"flow":"notify","input":{"message":{"$expr":"user.email"}}},"next":"archive"},
+  {"id":"archive","action":"invokeFunction","input":{"function":"archive"},"onError":"stop","onSuccess":"show","retry":{"backoffMs":100,"count":2,"jitter":true,"maxBackoffMs":1000,"on":["network","timeout"]},"timeoutMs":5000},
+  {"id":"show","action":"navigate","input":{"params":{"item":{"done":false,"priority":{"$expr":"page.priority"},"title":{"$expr":"steps.flow.output == true ? \"done\" : \"open\""}}},"route":"task-detail"}},
+  {"id":"stop","action":"stop"}]}},"slots":{"child":{"id":"n24","type":"Text","props":{"data":{"$t":"t5"}}}}}]}}}}

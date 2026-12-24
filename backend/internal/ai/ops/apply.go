@@ -158,11 +158,10 @@ var personal = []string{"a11yWaivers", "experiment", "control", "variants"}
 // component instance.
 func (e *Editor) check(n *shape, obj map[string]any) []string {
 	if n.def == defComponentRef {
-		if _, has := obj["version"]; !has {
-			id, _ := obj["id"].(string)
-			if c := e.project.ByID(id); c != nil && c.Tree["version"] != nil {
-				obj["version"] = c.Tree["version"]
-			}
+		// Only the current version of a component can be built (SCH-030).
+		id, _ := obj["id"].(string)
+		if c := e.project.ByID(id); c != nil && c.Tree["version"] != nil {
+			obj["version"] = c.Tree["version"]
 		}
 		return nil
 	}
@@ -198,7 +197,9 @@ func (e *Editor) nodeAt(field, alias string) (*Document, site, error) {
 	return nil, site{}, refusef("%s: %q is not a node", field, alias)
 }
 
-// createDocument adds a page, an action graph or a component.
+// createDocument adds a page, an action graph or a component. One that this
+// request created before is replaced: a model that repairs its page often
+// says all of it again.
 func (e *Editor) createDocument(op Operation) error {
 	kind, _ := op.Document["kind"].(string)
 	key, _ := op.Document["key"].(string)
@@ -214,7 +215,12 @@ func (e *Editor) createDocument(op Operation) error {
 	if err != nil {
 		return err
 	}
-	if err := e.unused(e.project.schemas.kinds[place.Kind], adopted, nil); err != nil {
+	earlier := e.project.docs[file]
+	var replaced any
+	if earlier != nil {
+		replaced = earlier.Tree
+	}
+	if err := e.unused(e.project.schemas.kinds[place.Kind], adopted, replaced); err != nil {
 		return err
 	}
 	tree, _ := adopted.(map[string]any)
@@ -222,7 +228,26 @@ func (e *Editor) createDocument(op Operation) error {
 	if place.Kind == schema.KindComponent {
 		tree["version"] = number(1)
 	}
+	if earlier != nil {
+		e.project.replace(earlier, tree)
+		return nil
+	}
 	return e.project.create(file, tree)
+}
+
+// replace puts a new tree in place of a document's, and its identifier in
+// the plugin's list of pages.
+func (p *Project) replace(d *Document, tree map[string]any) {
+	if manifest := p.docs[manifestPath(d.Place.Plugin)]; manifest != nil && d.Place.Kind == schema.KindPage {
+		pages, _ := manifest.Tree["pages"].([]any)
+		pages = slices.Clone(pages)
+		if i := slices.Index(pages, any(d.ID())); i >= 0 {
+			pages[i] = tree["id"]
+		}
+		manifest.Tree["pages"] = pages
+	}
+	d.Tree = tree
+	p.touched = d
 }
 
 // create adds a document, and a page also to its plugin's manifest, which
@@ -270,7 +295,7 @@ func (e *Editor) newPath(kind schema.DocumentKind, plugin, key string) (string, 
 	default:
 		return "", refusef(`the document's kind must be "page", "actionGraph" or "component", not %q`, kind)
 	}
-	if e.project.docs[file] != nil {
+	if e.base.docs[file] != nil {
 		return "", refusef("%s exists already; choose another key or change the existing document", file)
 	}
 	return file, nil
@@ -323,7 +348,7 @@ func (e *Editor) unused(n *shape, value, old any) error {
 		}
 		seen[id] = true
 		if f := e.project.entity(id); f != nil && !slices.Contains(replaced, id) {
-			return refusef("%s exists already; move or change it, and name new entities with @", e.aliases.Alias("n", id))
+			return refusef("%s exists already; say it again with replaceNode, move it with moveNode, and name new entities with @", e.aliases.Alias("n", id))
 		}
 	}
 	return nil

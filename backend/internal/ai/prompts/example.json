@@ -1,0 +1,9 @@
+{"kind":"final","summary":"Added a page that counts taps, with a button to start again.","operations":[
+{"op":"createDocument","plugin":"shop","document":{"kind":"page","key":"counter","route":"counter","pageKind":"screen","title":"Counter",
+"state":[{"name":"count","type":"int","default":0}],
+"root":{"type":"Scaffold","slots":{
+"appBar":{"type":"AppBar","slots":{"title":{"type":"Text","props":{"data":"Counter"}}}},
+"body":{"type":"SingleChildScrollView","props":{"padding":{"all":{"$token":"space.md"}}},"slots":{"child":{"type":"Column","props":{"crossAxisAlignment":"stretch"},"children":[
+{"type":"Text","props":{"data":{"$expr":"page.count == 1 ? \"1 tap\" : string(page.count) + \" taps\""}}},
+{"type":"FilledButton","events":{"onPressed":{"steps":[{"id":"add","action":"setState","input":{"path":"page.count","value":{"$expr":"page.count + 1"}}}]}},"slots":{"child":{"type":"Text","props":{"data":"Tap"}}}},
+{"type":"TextButton","visible":{"$expr":"page.count > 0"},"events":{"onPressed":{"steps":[{"id":"reset","action":"resetState","input":{"path":"page.count"},"next":"tell"},{"id":"tell","action":"showSnackbar","input":{"message":"Started again"}}]}},"slots":{"child":{"type":"Text","props":{"data":"Start again"}}}}]}}}}}}}]}
