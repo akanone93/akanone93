@@ -1272,7 +1272,11 @@ function placedResult(
   const paints =
     options.paint === undefined
       ? undefined
-      : paintTree(root as PaintNode | null | undefined, paintRects(rects, measures), options.paint);
+      : paintTree(
+          root as PaintNode | null | undefined,
+          paintRects(rects, measures),
+          options.locale === undefined ? options.paint : { ...options.paint, locale: options.locale },
+        );
   const backdrop = backdropFeet(view, rects);
   return screenResult(
     placedBoxes(rects, marks, measures, paints, rootId, backdrop),

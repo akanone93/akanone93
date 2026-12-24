@@ -184,6 +184,8 @@ export interface PaintTheme {
   readonly dimensions?: Readonly<Record<string, number>>;
   /** True in a right-to-left screen, where `start` and `end` insets swap. */
   readonly rtl?: boolean;
+  /** The preview's locale, which writes the numbers a widget draws itself (a chart's axis); the layout sets its own. */
+  readonly locale?: string;
 }
 
 type Obj = Record<string, unknown>;
