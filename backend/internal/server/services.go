@@ -73,6 +73,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/replay"
 	"github.com/nightCode42/plux3/backend/internal/rollout"
+	"github.com/nightCode42/plux3/backend/internal/runtimegateway"
 	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/scheduler"
 	"github.com/nightCode42/plux3/backend/internal/schema"
@@ -594,10 +595,12 @@ type serviceKit struct {
 	log         *audit.Log
 	approvals   *approval.Service
 	runnerLink  *runnerLink
+	// registered reads what the apps have registered for their text channels.
+	registered *registry.Reader
 }
 
-// newServiceKit builds the audit log, the identifier generator and the
-// approval engine the services share. The services get only the
+// newServiceKit builds the audit log, the identifier generator, the approval
+// engine and the reader of the registered identities that the services share. The services get only the
 // envelope-encryption half of the backend.
 func newServiceKit(cfg *config.Config, db *storage.DB, shared cache.Cache, set limits.Set, backend signing.Crypter, work WorkDeps) (*serviceKit, error) {
 	if db == nil || shared == nil {
@@ -616,9 +619,13 @@ func newServiceKit(cfg *config.Config, db *storage.DB, shared cache.Cache, set l
 	if err != nil {
 		return nil, fmt.Errorf("server: %w", err)
 	}
+	registered, err := registry.NewReader(db, nil)
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
 	return &serviceKit{
 		cfg: cfg, db: db, shared: shared, set: set, backend: backend, work: work,
-		tokenSigner: tokenSigner, gen: gen, log: log, approvals: approvals,
+		tokenSigner: tokenSigner, gen: gen, log: log, approvals: approvals, registered: registered,
 	}, nil
 }
 
@@ -714,10 +721,11 @@ func (k *serviceKit) buildRuntime(ctx context.Context, svc *Services) error {
 	if err != nil {
 		return err
 	}
+	registered := runtimegateway.Registered{Reader: k.registered}
 	svc.Gateway, err = buildGateway(gatewayDeps{
 		cfg: k.cfg, db: k.db, cache: k.shared, set: k.set, signer: k.tokenSigner, crypter: k.backend, ids: k.gen, audit: k.log, tenancy: svc.Tenancy,
 		devices: svc.Devices, configs: svc.SecurityConfig, trust: svc.DeviceTrust, metrics: k.work.Metrics, secretOf: secrets{t: svc.Tenancy},
-		identityHTTP: k.work.IdentityHTTP, functions: svc.Functions,
+		identityHTTP: k.work.IdentityHTTP, functions: svc.Functions, exceptions: registered, approvalKeys: registered,
 	})
 	if err != nil {
 		return err
