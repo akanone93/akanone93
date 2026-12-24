@@ -55,4 +55,55 @@ kit_db::queries! {
     write AddProof = "queries/add_proof.sql": (&'a [u8], RowId, &'a str) -> (String);
     /// The proofs that passed.
     read PassedProofs = "queries/passed_proofs.sql": (RowId) -> (String, At);
+    /// Stores a used confirmation, once.
+    write UseConfirmation = "queries/use_confirmation.sql": (&'a [u8], RowId) -> (RowId);
+    /// A session as its own requests are checked against it.
+    read OwnSession = "queries/own_session.sql":
+        (RowId, i32) -> (Option<RowId>, Option<RowId>, Option<String>, String, Option<String>,
+            Option<String>, bool, bool);
+    /// The sessions of a person that still count.
+    read LiveSessions = "queries/live_sessions.sql": (RowId) -> (RowId,);
+    /// Ends sessions.
+    write EndSessions = "queries/end_sessions.sql": (&'a [RowId], &'a str) -> ();
+    /// Locks the screen of a session.
+    write LockScreen = "queries/lock_screen.sql": (RowId) -> ();
+    /// Ends the lock of a screen.
+    write UnlockScreen = "queries/unlock_screen.sql": (RowId) -> ();
+    /// Counts the next token of a session.
+    write NoteToken = "queries/note_token.sql": (RowId) -> ();
+    /// One session.
+    read ViewSession = "queries/view_session.sql": (RowId) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
+        Option<String>, At, Option<At>, Option<At>, At, Option<At>);
+    /// The sessions of a person, newest first.
+    read ListedSessions = "queries/list_sessions.sql":
+        (RowId, Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
+        Option<String>, At, Option<At>, Option<At>, At, Option<At>);
+    /// Who a session belongs to.
+    read SessionOwner = "queries/session_owner.sql": (RowId) -> (Option<RowId>,);
+    /// The position from which a later reading misses nothing.
+    read EndPosition = "queries/end_position.sql": () -> (String,);
+    /// What ended in the last 10 min.
+    read EndedRecent = "queries/ended_recent.sql": () -> (String, Option<RowId>, Option<String>, At, String);
+    /// What ended since a position.
+    read EndedSince = "queries/ended_since.sql": (&'a str) -> (String, Option<RowId>, Option<String>, At, String);
 }
+
+/// A session as a person sees it.
+pub(crate) type SessionRow = (
+    RowId,
+    Option<RowId>,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    At,
+    Option<At>,
+    Option<At>,
+    At,
+    Option<At>,
+);
+
+/// One entry of the list of ends.
+pub(crate) type EndedRow = (String, Option<RowId>, Option<String>, At, String);

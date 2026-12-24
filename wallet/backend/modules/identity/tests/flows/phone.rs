@@ -95,7 +95,7 @@ pub(crate) fn content(session: SessionId, until: Instant) -> String {
 }
 
 /// The evidence of finger or face, signed with this key.
-fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> IdentityConfirmation {
+pub(crate) fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> IdentityConfirmation {
     let (content, shown) = (content(session, until), shown());
     let signed = SignedBytes::new(&cell(), content.as_bytes(), shown.as_bytes());
     let signature: [u8; 64] = key.sign(signed.as_bytes()).try_into().unwrap();

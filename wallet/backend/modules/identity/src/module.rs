@@ -22,6 +22,8 @@ pub struct Settings {
     pub sign_in_seconds: u32,
     /// `identity.sessionLifetime`.
     pub session_seconds: u32,
+    /// `identity.sessionIdle`.
+    pub idle_seconds: u32,
     /// `identity.smsCodeLifetime`.
     pub code_seconds: u32,
     /// `identity.smsCodeTries`.
@@ -41,6 +43,7 @@ impl Default for Settings {
         Self {
             sign_in_seconds: 30 * 60,
             session_seconds: 30 * 24 * 3600,
+            idle_seconds: 5 * 60,
             code_seconds: 5 * 60,
             code_tries: 3,
             sim_change_window: Duration::from_hours(7 * 24),

@@ -10,7 +10,7 @@ use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{
     Admitted, Base64, Call, Code, Halt, Module, NoStore, Principal, Token, UuidText,
 };
-use kit_db::{At, Cause, Context};
+use kit_db::{At, Cause, Context, RowId};
 use kit_ids::{DeviceId, Instant, PartyId, SessionId};
 use pin::{CheckPinRequest, PinApi, PinEnvelope, PinMaker, PinPhone, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Entry, Reference, SignedBytes, Word};
@@ -18,10 +18,10 @@ use proofs::{Binding, Channel, Enrolled, Entry, Reference, SignedBytes, Word};
 use crate::confirm::{Sent, enrolled};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::{ActivateSession, EndedKey, FindDevice, LockAccess};
-use crate::queries::{LockDevice, LockSession, UsableKeys};
+use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
 use crate::secrets::{base64, hex};
 use crate::sets::missing_kinds;
-use crate::sign_in::{Found, given};
+use crate::sign_in::given;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySealedPin};
 use crate::{IdentitySession, IdentitySessionState, IdentityToken, IdentityWay, op};
@@ -30,12 +30,14 @@ use crate::{IdentitySession, IdentitySessionState, IdentityToken, IdentityWay, o
 const TOKEN_LIFE: Duration = Duration::from_mins(5);
 
 /// What was confirmed on a known phone.
-struct Confirmed {
+pub(crate) struct Confirmed {
     party: PartyId,
     device: DeviceId,
     key: String,
-    way: IdentityWay,
+    pub(crate) way: IdentityWay,
     evidence: Vec<u8>,
+    /// Keyed hash of the confirmed content, which counts once.
+    pub(crate) used: [u8; 32],
 }
 
 const WRONG: Fault = Fault::Refused(IdentityError::ProofInvalid);
@@ -83,8 +85,17 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         }
         let confirmation = request.confirmation.as_ref();
         let confirmation = confirmation.ok_or(Fault::invalid("confirmation"))?;
+        let phone = self.phone(ctx, (found.party, found.device)).await?;
+        let binding = Binding {
+            reference: Reference::read(&session.to_string()).map_err(|_| Fault::damaged())?,
+            until: u64::try_from(found.expires_at.unix_millis())
+                .ok()
+                .and_then(|millis| proofs::Instant::from_millis(millis).ok())
+                .ok_or_else(Fault::damaged)?,
+        };
+        let of = (session, &binding, "identity.CompleteSignIn");
         let confirmed = self
-            .confirmed(ctx, deadline, (session, &found), confirmation)
+            .confirmed(ctx, deadline, of, (&phone, confirmation))
             .await?;
         if self.outside.allows(confirmed.party, session).await != Some(true) {
             return Err(IdentityError::RefusedByCheck.into());
@@ -104,9 +115,13 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     }
 
     /// The keys of a phone that may sign in now. Asked before anything else is compared.
-    async fn phone(&self, ctx: &mut Context, found: &Found) -> Result<Phone, Fault> {
+    pub(crate) async fn phone(
+        &self,
+        ctx: &mut Context,
+        of: (Option<RowId>, Option<RowId>),
+    ) -> Result<Phone, Fault> {
         let not_trusted = || Fault::Refused(IdentityError::DeviceNotTrusted);
-        let (Some(party), Some(id)) = (found.party, found.device) else {
+        let (Some(party), Some(id)) = of else {
             return Err(not_trusted());
         };
         let party = PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::damaged())?;
@@ -136,21 +151,13 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         })
     }
 
-    async fn confirmed(
+    pub(crate) async fn confirmed(
         &self,
         ctx: &mut Context,
         deadline: Instant,
-        (session, found): (SessionId, &Found),
-        confirmation: &IdentityConfirmation,
+        (session, binding, operation): (SessionId, &Binding, &'static str),
+        (phone, confirmation): (&Phone, &IdentityConfirmation),
     ) -> Result<Confirmed, Fault> {
-        let phone = self.phone(ctx, found).await?;
-        let binding = Binding {
-            reference: Reference::read(&session.to_string()).map_err(|_| Fault::damaged())?,
-            until: u64::try_from(found.expires_at.unix_millis())
-                .ok()
-                .and_then(|millis| proofs::Instant::from_millis(millis).ok())
-                .ok_or_else(Fault::damaged)?,
-        };
         let sent = match confirmation {
             IdentityConfirmation::Evidence(evidence) => {
                 let bytes = base64(evidence.as_str()).ok_or(WRONG)?;
@@ -160,11 +167,11 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 if sent.pin_proof.is_some() {
                     return Err(WRONG);
                 }
-                self.still_the_same_finger(ctx, &sent, &phone).await?;
+                self.still_the_same_finger(ctx, &sent, phone).await?;
                 sent
             }
             IdentityConfirmation::SealedPin(sealed) => {
-                self.with_pin(deadline, (session, &binding), &phone, sealed)
+                self.with_pin(deadline, (session, binding, operation), phone, sealed)
                     .await?
             }
         };
@@ -172,7 +179,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
             return Err(WRONG);
         }
         let now = self.now()?;
-        sent.check(Entry::SignIn, &binding, (&phone.person, &self.trust, now))?;
+        sent.check(Entry::SignIn, binding, (&phone.person, &self.trust, now))?;
         let way = if sent.pin_proof.is_some() {
             IdentityWay::Pin
         } else {
@@ -181,9 +188,10 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         Ok(Confirmed {
             party: phone.party,
             device: phone.device,
-            key: phone.thumbprint,
+            key: phone.thumbprint.clone(),
             way,
             evidence: sent.write().ok_or_else(Fault::damaged)?,
+            used: self.secrets.hash("confirmed", &[sent.content.as_bytes()]),
         })
     }
 
@@ -217,7 +225,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     async fn with_pin(
         &self,
         deadline: Instant,
-        (session, binding): (SessionId, &Binding),
+        (session, binding, operation): (SessionId, &Binding, &'static str),
         phone: &Phone,
         sealed: &IdentitySealedPin,
     ) -> Result<Sent, Fault> {
@@ -238,7 +246,9 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &phone.public)
             .verify(signed.as_bytes(), &signature)
             .map_err(|_| WRONG)?;
-        let proof = self.check_pin(deadline, session, phone, sealed).await?;
+        let proof = self
+            .check_pin(deadline, (session, operation), phone, sealed)
+            .await?;
         Ok(Sent {
             content,
             shown,
@@ -253,13 +263,12 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     async fn check_pin(
         &self,
         deadline: Instant,
-        session: SessionId,
+        (session, operation): (SessionId, &'static str),
         phone: &Phone,
         sealed: &IdentitySealedPin,
     ) -> Result<String, Fault> {
-        let caller =
-            Principal::module(self.trust.cell, Module::Identity, "identity.CompleteSignIn")
-                .ok_or_else(Fault::damaged)?;
+        let caller = Principal::module(self.trust.cell, Module::Identity, operation)
+            .ok_or_else(Fault::damaged)?;
         // The same envelope of the same sign-in gets the stored answer of the PIN service.
         let id = session.to_bytes();
         let envelope = sealed.envelope.as_str().as_bytes();
@@ -303,6 +312,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let seconds = i32::try_from(self.settings.session_seconds).unwrap_or(0);
         let way = confirmed.way.code();
         let (key, evidence) = (confirmed.key.as_str(), confirmed.evidence.as_slice());
+        let used = &confirmed.used[..];
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             Box::pin(async move {
                 let access = tx.lock::<LockAccess>(&[person]).await?;
@@ -317,6 +327,8 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     return Err(Fault::Refused(IdentityError::DeviceNotTrusted));
                 }
                 tx.lock::<LockSession>(&[id]).await?;
+                let once = tx.optional::<UseConfirmation>((used, id)).await?;
+                once.ok_or(WRONG)?;
                 let values = (id, way, key, evidence, seconds);
                 let row = tx.optional::<ActivateSession>(values).await?;
                 let (At(created), At(signed_in), At(expires)) =
@@ -329,12 +341,21 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
 }
 
 /// A trusted phone with what its confirmation is checked against.
-struct Phone {
+pub(crate) struct Phone {
     party: PartyId,
     device: DeviceId,
     person: Enrolled,
     public: Vec<u8>,
     thumbprint: String,
+}
+
+/// The end of a token that is made at this time.
+pub(crate) fn token_end(at: Instant) -> Result<Instant, Fault> {
+    i64::try_from(TOKEN_LIFE.as_millis())
+        .ok()
+        .and_then(|life| at.unix_millis().checked_add(life))
+        .and_then(|millis| Instant::from_unix_millis(millis).ok())
+        .ok_or_else(Fault::damaged)
 }
 
 fn uuid(hash: &[u8; 32]) -> Option<UuidText> {
@@ -357,11 +378,7 @@ fn answer(
     token: Base64,
     (at, (created_at, signed_in, expires_at)): (Instant, (Instant, Instant, Instant)),
 ) -> Result<CompleteSignInResponse, Fault> {
-    let until = i64::try_from(TOKEN_LIFE.as_millis())
-        .ok()
-        .and_then(|life| at.unix_millis().checked_add(life))
-        .and_then(|millis| Instant::from_unix_millis(millis).ok())
-        .ok_or_else(Fault::damaged)?;
+    let until = token_end(at)?;
     Ok(CompleteSignInResponse {
         session: IdentitySession {
             id: session,

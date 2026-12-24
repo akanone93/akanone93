@@ -17,10 +17,11 @@ use kit_ids::{ApprovalId, Clock, DeviceId, FixedClock, Instant, PartyId, SeededR
 use kit_testdb::TestDb;
 use pin_fake::PinFake;
 use proofs::{PersonKey, Release, Releases, Shown, Word};
+use tokio::sync::Notify;
 
 pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
-const CELL: &str = "cel_01jv000000e00800000000000c";
+pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
 /// What the parts outside answer, and what they were told.
 #[derive(Default)]
@@ -30,6 +31,15 @@ pub(crate) struct Answers {
     pub(crate) no_token: Mutex<bool>,
     pub(crate) codes: Mutex<Vec<String>>,
     pub(crate) tokens: AtomicUsize,
+    /// While set, a token waits between these two signals.
+    pub(crate) held: Mutex<Option<Arc<Held>>>,
+}
+
+/// The signals of a token that waits.
+#[derive(Default)]
+pub(crate) struct Held {
+    pub(crate) asked: Notify,
+    pub(crate) go: Notify,
 }
 
 pub(crate) struct Double(pub(crate) Arc<Answers>);
@@ -49,6 +59,11 @@ impl Outside for Double {
     }
 
     async fn token(&self, _: &TokenClaims) -> Option<Base64> {
+        let held = self.0.held.lock().unwrap().clone();
+        if let Some(held) = held {
+            held.asked.notify_one();
+            held.go.notified().await;
+        }
         if *self.0.no_token.lock().unwrap() {
             return None;
         }
@@ -98,8 +113,8 @@ pub(crate) struct World {
 fn build(
     pin: PinFake,
     pin_keys: proofs::Keys,
-    answers: &Arc<Answers>,
-    clock: &Arc<FixedClock>,
+    (answers, clock): (&Arc<Answers>, &Arc<FixedClock>),
+    settings: Settings,
 ) -> SignIn<PinFake, Double> {
     let release = Release {
         digest: Word::read("sha256:release-7").unwrap(),
@@ -117,9 +132,14 @@ fn build(
         (pin, Double(answers.clone())),
         Secrets::new(&[1; 32], &[2; 32]).unwrap(),
         trust,
-        Settings::default(),
+        settings,
         (clock.clone(), Arc::new(SeededRandom::new(7))),
     )
+}
+
+/// A request of a module that serves persons.
+pub(crate) fn module<O: Declared>() -> Admitted<O> {
+    admitted::<O>(Caller::System).unwrap()
 }
 
 pub(crate) fn public<O: Declared>() -> Admitted<O> {
@@ -144,7 +164,7 @@ impl World {
         let answers = Arc::new(Answers::default());
         *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
         *answers.risk.lock().unwrap() = Some(true);
-        let sign_in = build(pin, pin_keys, &answers, &clock);
+        let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());
         Self {
             db,
             database,
@@ -156,8 +176,24 @@ impl World {
 
     /// The same database and parts with another PIN service.
     pub(crate) fn again(self, pin: PinFake, pin_keys: proofs::Keys) -> Self {
-        let sign_in = build(pin, pin_keys, &self.answers, &self.clock);
+        let sign_in = build(
+            pin,
+            pin_keys,
+            (&self.answers, &self.clock),
+            Settings::default(),
+        );
         Self { sign_in, ..self }
+    }
+
+    /// The same sign-in with these settings.
+    pub(crate) fn settle(mut self, settings: Settings) -> Self {
+        self.sign_in = build(
+            PinFake::samples("").unwrap(),
+            proofs::Keys::new(Vec::new()).unwrap(),
+            (&self.answers, &self.clock),
+            settings,
+        );
+        self
     }
 
     pub(crate) fn context(&self) -> Context {

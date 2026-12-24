@@ -14,9 +14,11 @@ mod contract;
 mod errors;
 mod interface;
 mod keys;
+mod manage;
 mod module;
 mod queries;
 mod secrets;
+mod session;
 mod sets;
 mod sign_in;
 
@@ -41,6 +43,7 @@ macro_rules! migration {
 pub const MIGRATIONS: &[Migration] = &[
     migration!(80, "0080_identity_access"),
     migration!(81, "0081_identity_sessions"),
+    migration!(82, "0082_identity_renewal"),
 ];
 
 /// Every query of the module, for the check against the migrated database.
