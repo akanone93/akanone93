@@ -242,6 +242,9 @@ impl Parties {
             .await?;
         self.change_organisation(tx, &opened, request, &mut current, &mut changes)
             .await?;
+        if let Some(birth) = &request.date_of_birth {
+            self.move_guardian_end(tx, party, clear(birth)).await?;
+        }
         if !changes.fields.is_empty() {
             let actor = caller.name();
             self.keep_old(tx, &opened, &changes, source, &actor, &request.evidence)

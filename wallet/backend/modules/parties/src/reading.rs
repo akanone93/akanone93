@@ -39,10 +39,14 @@ pub(crate) struct Head {
     pub(crate) dob: Option<Vec<u8>>,
     gender: Option<Vec<u8>>,
     contact: Vec<u8>,
-    protected: Vec<u8>,
+    pub(crate) protected: Vec<u8>,
 }
 
 impl Head {
+    pub(crate) fn exact_birth(&self) -> bool {
+        self.precision.as_deref() == Some("day")
+    }
+
     pub(crate) fn language(&self) -> Option<&str> {
         self.language.as_deref()
     }

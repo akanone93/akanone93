@@ -197,6 +197,7 @@ impl Parties {
             _ => return Err(PartyError::PartyNotFound.into()),
         }
         self.forget_keys(party);
+        self.end_all(tx, party, "erased", false).await?;
         let event = PartyErased { party_id: party };
         self.tell(tx, party, PartyEvent::Erased(event)).await
     }

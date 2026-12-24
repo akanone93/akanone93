@@ -122,6 +122,54 @@ impl PartyApi for Parties {
             .map_err(refusal)
     }
 
+    async fn add_relation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AddRelation>,
+        request: AddRelationRequest,
+    ) -> Result<AddRelationResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.add_relation_in(tx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn accept_relation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AcceptRelation>,
+        request: AcceptRelationRequest,
+    ) -> Result<AcceptRelationResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.accept_relation_in(tx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn end_relation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndRelation>,
+        request: EndRelationRequest,
+    ) -> Result<EndRelationResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.end_relation_in(tx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn list_relations(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListRelations>,
+        request: ListRelationsRequest,
+    ) -> Result<ListRelationsResponse, Refusal<PartyError>> {
+        let principal = admitted.principal();
+        self.list_relations_in(ctx, principal, &request)
+            .await
+            .map_err(refusal)
+    }
+
     async fn create(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -347,7 +395,6 @@ impl PartyApi for Parties {
 
     later_reads! {
         list_cases(ListCasesRequest) -> ListCasesResponse = ListCases;
-        list_relations(ListRelationsRequest) -> ListRelationsResponse = ListRelations;
         match_contacts(MatchContactsRequest) -> MatchContactsResponse = MatchContacts;
         export(ExportRequest) -> ExportResponse = Export;
         get_external_account(GetExternalAccountRequest) -> GetExternalAccountResponse = GetExternalAccount;
@@ -356,9 +403,6 @@ impl PartyApi for Parties {
 
     later_writes! {
         add_document(AddDocumentRequest) -> AddDocumentResponse = AddDocument;
-        add_relation(AddRelationRequest) -> AddRelationResponse = AddRelation;
-        accept_relation(AcceptRelationRequest) -> AcceptRelationResponse = AcceptRelation;
-        end_relation(EndRelationRequest) -> EndRelationResponse = EndRelation;
         set_ownership(SetOwnershipRequest) -> SetOwnershipResponse = SetOwnership;
         put_nominee(PutNomineeRequest) -> PutNomineeResponse = PutNominee;
         cancel_death(CancelDeathRequest) -> CancelDeathResponse = CancelDeath;

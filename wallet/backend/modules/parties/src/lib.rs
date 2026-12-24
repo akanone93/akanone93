@@ -22,6 +22,7 @@ mod queries;
 mod reading;
 mod register;
 mod registry;
+mod relations;
 mod seal;
 mod update;
 mod upkeep;
@@ -64,6 +65,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(93, "0093_party_merge"),
     migration!(94, "0094_party_reading"),
     migration!(95, "0095_party_changes"),
+    migration!(96, "0096_party_relations"),
 ];
 
 /// Every query, for the check against the migrated database.

@@ -15,6 +15,7 @@ mod merge;
 mod phones;
 mod reading;
 mod register;
+mod relations;
 mod secrets;
 mod upkeep;
 mod world;

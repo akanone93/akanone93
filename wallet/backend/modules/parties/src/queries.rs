@@ -162,6 +162,47 @@ kit_db::queries! {
     read ReadHistory = "queries/read_history.sql": (RowId, Option<&'a str>, i64, i64) -> (
         i64, String, Option<Vec<u8>>, Option<String>, String, String, Option<Vec<u8>>
     );
+    /// Stores a relation.
+    write AddRelationRow = "queries/add_relation.sql": (
+        RowId, &'a str, RowId, &'a str, &'a str, Option<RowId>, &'a [String], &'a str,
+        Option<&'a str>, Option<&'a [u8]>, &'a str
+    ) -> (String);
+    /// Changes the state of a relation.
+    write MoveRelation = "queries/move_relation.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>) -> (String);
+    /// One relation.
+    read ReadRelation = "queries/read_relation.sql": (RowId) -> (
+        RowId, String, String, String, String, String, String, Option<String>,
+        Option<String>, bool
+    );
+    /// Whether a proposal is older than its lifetime.
+    read Lapsed = "queries/lapsed.sql": (RowId, i64, &'a str) -> (bool);
+    /// The relations of a party or an outlet.
+    read ListRelationRows = "queries/list_relations.sql": (&'a str, Option<&'a str>, RowId, i64)
+        -> (
+            RowId, String, String, String, String, String, String, Option<String>,
+            Option<String>, bool
+        );
+    /// The relation that gives a right now.
+    read CheckRightRow = "queries/check_right.sql":
+        (RowId, &'a str, &'a str, &'a str) -> (RowId, Option<String>);
+    /// Ends relations that lapsed or ran out.
+    write EndDue = "queries/end_due.sql":
+        (&'a str, i64) -> (RowId, String, String, String, String);
+    /// Ends every relation of a party.
+    write EndForParty = "queries/end_for_party.sql":
+        (RowId, &'a str, bool) -> (RowId, String, String, String, String);
+    /// The guardianships whose notice is due.
+    write GuardianNotices = "queries/guardian_notices.sql":
+        (&'a str, i32) -> (RowId, RowId, String);
+    /// The start of the birthday on which a ward comes of age.
+    read MajorityEnd = "queries/majority_end.sql": (&'a str, i32, &'a str) -> (String);
+    /// Moves the end of the guardianships of a ward.
+    write SetGuardianEnd = "queries/set_guardian_end.sql":
+        (RowId, &'a str) -> (Option<String>);
+    /// Keeps the report of a death by a nominee.
+    write ReportByNominee = "queries/report_death_by_nominee.sql":
+        (RowId, RowId, &'a [u8]) -> (String);
     /// The names of organisations.
     read OrganisationNames = "queries/organisation_names.sql": (&'a [RowId]) -> (RowId, Vec<u8>);
     /// Parties whose keys are wrapped with an older key of the institution.
