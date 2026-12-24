@@ -1087,5 +1087,10 @@ export function ussdMessages(i18n: I18n) {
         values: { count },
         comment: "Rule.",
       }),
+    eventsStopped: i18n._({
+      id: "ussd.eventsStopped",
+      message: "The events stopped.",
+      comment: "Failure of the live event list.",
+    }),
   };
 }

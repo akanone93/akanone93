@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, test } from "bun:test";
+import { Code } from "@connectrpc/connect";
 import { ShortCodeState } from "@plux/api";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
@@ -328,5 +329,70 @@ describe("push", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("Open the approval request");
     expect(sent).toEqual([{ version: 2, uses: [false, true, false], name: "Shop", start: "21:00" }]);
+  });
+});
+
+describe("removing", () => {
+  const perms = ["ussd.view", "ussd.manage"];
+
+  // Verifies: STU-147.
+  test("retires a key only after confirming [STU-147]", async () => {
+    const sent: unknown[] = [];
+    open("/delegates", { permissions: perms, ussd: { sent, delegates: [{ purpose: "auth", keys: ["k1"] }] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Retire" }, slow));
+    const dialog = await screen.findByRole("alertdialog", { name: "Retire key k1?" });
+    expect(sent).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Retire" }));
+    await waitFor(() => expect(sent).toEqual([{ retire: "k1" }]));
+  });
+
+  // Verifies: STU-147.
+  test("removes a delegate only after confirming, at the version read [STU-147]", async () => {
+    const sent: unknown[] = [];
+    open("/delegates", { permissions: perms, ussd: { sent, delegates: [{ purpose: "storage" }] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Remove delegate" }, slow));
+    const dialog = await screen.findByRole("alertdialog", { name: "Remove delegate" });
+    expect(sent).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(sent).toEqual([{ delete: "storage", version: 4 }]));
+  });
+});
+
+describe("refused and failed reads", () => {
+  const pages = [
+    ["/exceptions", "listUssdExceptions", "No exception has been requested for this app and environment.", "STU-142"],
+    ["/delegates", "getUssdDelegate", "Not configured yet.", "STU-147"],
+    ["/user-data", "listDocuments", "Switching moves no data", "STU-146"],
+    ["/sessions", "getUssdUsage", "Nothing was metered in this period.", "STU-150"],
+    ["/push", "getUssdPushSettings", "Rules in force", "STU-143"],
+  ] as const;
+  const permissions = ["ussd.view", "ussd.debug", "app.read", "analytics.read"];
+  const appDocuments = [{ kind: "app", path: "app.json", json: { key: "shop", channels: { ussd: {} } } }];
+
+  for (const [path, method, content, id] of pages) {
+    test(`${path} says that permission is missing [${id}]`, async () => {
+      const fail = { [method]: { code: Code.PermissionDenied, times: 99 } };
+      open(path, { permissions, appDocuments, ussd: { fail } });
+      await screen.findAllByText("You don't have access", {}, slow);
+      expect(screen.queryByText(content) === null).toBe(true);
+    });
+
+    test(`${path} loads after a failure once tried again [${id}]`, async () => {
+      // Two delegates are read at once, so both fail once.
+      const fail = { [method]: { code: Code.Internal, times: method === "getUssdDelegate" ? 2 : 1 } };
+      open(path, { permissions, appDocuments, ussd: { fail } });
+      const [again] = await screen.findAllByRole("button", { name: "Try again" }, slow);
+      fireEvent.click(again as HTMLElement);
+      expect((await screen.findAllByText(content, {}, slow)).length).toBeGreaterThan(0);
+    });
+  }
+
+  // Verifies: STU-150.
+  test("says why the live events stopped and starts them again [STU-150]", async () => {
+    const fail = { readUssdDebugEvents: { code: Code.Internal, times: 1 } };
+    open("/sessions", { permissions, ussd: { fail, events: ["menu shown"] } });
+    await screen.findByText("The events stopped.", {}, slow);
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    await screen.findByText("menu shown", {}, slow);
   });
 });

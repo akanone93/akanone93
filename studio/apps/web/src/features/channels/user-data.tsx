@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@plux/ui/components/alert";
 import { Spinner } from "@plux/ui/components/spinner";
 import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { Refusal } from "../../components/refusal.tsx";
 import { useDocumentValue } from "../designers/use-document.ts";
 import { EditorProvider } from "../editor/editor-provider.tsx";
 import { L10nSessionsProvider, useAppSession } from "../localisation/index.ts";
@@ -108,6 +109,9 @@ function Store({ appId }: { readonly appId: string }): ReactElement {
   const docs = useAppDocuments(appId);
   if (docs.isPending) {
     return <Spinner />;
+  }
+  if (docs.error !== null) {
+    return <Refusal error={docs.error} />;
   }
   return (
     <L10nSessionsProvider appId={appId} documents={docs.data}>

@@ -6,9 +6,10 @@ import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
 import { AnalyticsService, type DevEvent, UssdService } from "@plux/api";
 import { Button, Field, Input, Select } from "@plux/ui";
+import { Alert, AlertDescription, AlertTitle } from "@plux/ui/components/alert";
 import { type FormEvent, type ReactElement, useEffect, useState } from "react";
 import { DataTable, PageEmpty } from "../../components/page.tsx";
-import { Refusal } from "../../components/refusal.tsx";
+import { Refusal, reasonOf } from "../../components/refusal.tsx";
 import { useApp } from "../../lib/use-app.tsx";
 import { useCan, useOrgId, useRpc } from "../admin/use-admin.ts";
 import { Frame, type Run, useChange, useUssdQuery } from "./parts.tsx";
@@ -286,12 +287,14 @@ function Events({ target }: { readonly target: Target }): ReactElement {
     <section className="flex flex-col gap-2" aria-label={m.eventsTitle}>
       <h2 className="text-label font-medium">{m.eventsTitle}</h2>
       {failed !== null && (
-        <>
-          <Refusal error={failed} />
+        // Not the shared refusal: its retry runs queries again, and the polling is none.
+        <Alert variant="destructive" role="alert">
+          <AlertTitle>{m.eventsStopped}</AlertTitle>
+          {reasonOf(failed) !== "" && <AlertDescription>{reasonOf(failed)}</AlertDescription>}
           <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
             {m.reload}
           </Button>
-        </>
+        </Alert>
       )}
       <DataTable
         caption={m.eventsTitle}

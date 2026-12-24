@@ -23781,6 +23781,12 @@ msgstr "The environment's approval policies decide who must approve. If none app
 msgid "functions.assuranceDefault"
 msgstr "The environment's default"
 
+#. Failure of the live event list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.eventsStopped"
+msgstr "The events stopped."
+
 #. Shown when the wizard registered an experiment but could not write its project files.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts

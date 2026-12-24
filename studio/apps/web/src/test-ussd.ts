@@ -3,7 +3,7 @@
 
 import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { Code, ConnectError, type createRouterTransport } from "@connectrpc/connect";
+import { Code, ConnectError, type createRouterTransport, type Interceptor } from "@connectrpc/connect";
 import {
   GatewayProfileSchema,
   ServerRuntimeSchema,
@@ -50,11 +50,25 @@ export interface UssdFixture {
   testNumbers?: { id: string; label: string }[];
   /** SetUssdPushSettings waits for this approval request. */
   pushApproval?: string;
+  /** Methods, by their local name, that answer with this code for the next `times` calls. */
+  fail?: Record<string, { code: Code; times: number }>;
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
 
 type Register = Parameters<Parameters<typeof createRouterTransport>[0]>[0]["service"];
+
+/** Fails the calls that the fixture says to fail, whichever service they belong to. */
+export function ussdFailures(fx: UssdFixture): Interceptor {
+  return (next) => (req) => {
+    const failure = fx.fail?.[req.method.localName];
+    if (failure !== undefined && failure.times > 0) {
+      failure.times -= 1;
+      throw new ConnectError("the fake server refuses", failure.code);
+    }
+    return next(req);
+  };
+}
 
 /** The text channel services in memory. */
 export function ussdServices(service: Register, fx: UssdFixture): void {
@@ -246,6 +260,10 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
     },
     addInstitutionKey: (req) => {
       fx.sent?.push({ key: req.keyId, use: req.use, bytes: [...req.publicKey] });
+      return {};
+    },
+    deleteUssdDelegate: (req) => {
+      fx.sent?.push({ delete: req.purpose, version: Number(req.expectedVersion) });
       return {};
     },
     retireInstitutionKey: (req) => {
