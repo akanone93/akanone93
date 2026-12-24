@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the consents. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/consent.proto";
+
+// consent.given: a record was made.
+message ConsentGiven {
+  // The record. Type: cns_.
+  string record_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Purpose.
+  ConsentPurpose purpose = 3;
+  // Partner or connector. Type: code.
+  optional string receiver = 4;
+  // What may be used. Type: code.
+  repeated string scope = 5;
+  // Version of the text shown. Type: code.
+  string text_version = 6;
+}
+
+// consent.withdrawn: a consent was withdrawn.
+message ConsentWithdrawn {
+  // The record. Type: cns_.
+  string record_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Purpose.
+  ConsentPurpose purpose = 3;
+  // Partner or connector. Type: code.
+  optional string receiver = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+}
+
+// consent.expired: a consent has ended.
+message ConsentExpired {
+  // The record. Type: cns_.
+  string record_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Purpose.
+  ConsentPurpose purpose = 3;
+}
+
+// consent.privacyRequestReceived: a request was stored.
+message ConsentPrivacyRequestReceived {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Kind of request.
+  ConsentRequestType type = 3;
+  // Last instant to finish. Type: instant.
+  string deadline = 4;
+}
+
+// consent.privacyRequestFinished: finished or refused.
+message ConsentPrivacyRequestFinished {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Kind of request.
+  ConsentRequestType type = 3;
+  // Finished or refused.
+  ConsentRequestState state = 4;
+  // The result file. Type: token.
+  optional string file_ref = 5;
+}
+
+// consent.partRequested: a module must deliver or delete its part.
+message ConsentPartRequested {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Kind of request.
+  ConsentRequestType type = 3;
+}
+
+// consent.erasureStarted: a deletion was approved.
+message ConsentErasureStarted {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+}
+
+// consent.dataErased: erasure is complete.
+message ConsentDataErased {
+  // Person. Type: pty_.
+  string party_id = 1;
+  // Deletion certificate. Type: uuid.
+  string certificate_id = 2;
+}
+
+// consent.termsPublished: a version of terms started.
+message ConsentTermsPublished {
+  // The text. Type: code.
+  string text_id = 1;
+  // Its version. Type: code.
+  string version = 2;
+  // Notice or must accept.
+  ConsentTermsMode mode = 3;
+  // Last instant to accept. Type: instant.
+  optional string accept_by = 4;
+}

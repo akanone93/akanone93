@@ -2,6 +2,18 @@
   "operations": [
     {
       "acts": [
+        "document"
+      ],
+      "operation": "consent.Give"
+    },
+    {
+      "acts": [
+        "change:consent_account_deletion:code"
+      ],
+      "operation": "consent.StartPrivacyRequest"
+    },
+    {
+      "acts": [
         "change:identity_passkey:text"
       ],
       "operation": "identity.AddPasskey"

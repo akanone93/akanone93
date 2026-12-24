@@ -1,0 +1,260 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The operations. One that is not built answers `FeatureDisabled`: deletion of the account,
+//! holds, retention, the register and incidents.
+
+#![allow(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+
+use std::sync::Arc;
+
+use kit_contract::{Admitted, DbStore, Refusal, Store};
+use kit_db::{Cause, Context};
+use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
+
+use crate::fault::{Fault, refusal};
+use crate::ports::Ports;
+use crate::secrets::Secrets;
+#[cfg_attr(
+    not(test),
+    expect(
+        clippy::wildcard_imports,
+        reason = "every type of the interface is named by an operation"
+    )
+)]
+use crate::*;
+
+/// The module over its database.
+#[derive(Clone)]
+pub struct ConsentModule {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) ports: Arc<dyn Ports>,
+    pub(crate) secrets: Arc<Secrets>,
+}
+
+impl core::fmt::Debug for ConsentModule {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("ConsentModule")
+    }
+}
+
+impl ConsentModule {
+    /// The module with what it needs from the program.
+    #[must_use]
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        ports: Arc<dyn Ports>,
+        secrets: Secrets,
+    ) -> Self {
+        Self {
+            clock,
+            random,
+            ports,
+            secrets: Arc::new(secrets),
+        }
+    }
+}
+
+/// The cause of a change that a job of the module makes.
+pub(crate) fn cause(name: &'static str) -> Cause {
+    Cause::operation(name)
+}
+
+type Tx<'a> = <DbStore as Store>::Transaction<'a>;
+
+/// One changing operation: the first answer of its key, or the work.
+macro_rules! once {
+    ($module:expr, $tx:expr, $admitted:expr, $request:expr, $answer:ty, $work:block) => {{
+        let done = async {
+            let (key, first) = $module
+                .first_answer::<_, $answer>($tx, $admitted, &$request)
+                .await?;
+            if let Some(first) = first {
+                return Ok(first);
+            }
+            let answer: $answer = $work;
+            $module.keep_answer($tx, &key, &answer).await?;
+            Ok::<_, Fault>(answer)
+        };
+        done.await.map_err(refusal)
+    }};
+}
+
+macro_rules! unbuilt {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<ConsentError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled))
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Tx<'_>,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<ConsentError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled))
+        }
+    };
+}
+
+impl ConsentApi for ConsentModule {
+    type Store = DbStore;
+
+    async fn give(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::Give>,
+        request: GiveRequest,
+    ) -> Result<GiveResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, GiveResponse, {
+            let record = self.give_record(tx, admitted, &request).await?;
+            GiveResponse { record }
+        })
+    }
+
+    async fn withdraw(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::Withdraw>,
+        request: WithdrawRequest,
+    ) -> Result<WithdrawResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, WithdrawResponse, {
+            let record = self.withdraw_record(tx, admitted, &request).await?;
+            WithdrawResponse { record }
+        })
+    }
+
+    async fn check(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Check>,
+        request: CheckRequest,
+    ) -> Result<CheckResponse, Refusal<ConsentError>> {
+        self.allowed(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn list(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::List>,
+        request: ListRequest,
+    ) -> Result<ListResponse, Refusal<ConsentError>> {
+        self.own(admitted, request.party_id).map_err(refusal)?;
+        self.records(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn list_partner_access(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListPartnerAccess>,
+        request: ListPartnerAccessRequest,
+    ) -> Result<ListPartnerAccessResponse, Refusal<ConsentError>> {
+        self.own(admitted, request.party_id).map_err(refusal)?;
+        self.partners(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn report_use(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::ReportUse>,
+        request: ReportUseRequest,
+    ) -> Result<ReportUseResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, ReportUseResponse, {
+            let allowed = self.report(tx, &request).await?;
+            ReportUseResponse { allowed }
+        })
+    }
+
+    async fn start_privacy_request(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::StartPrivacyRequest>,
+        request: StartPrivacyRequestRequest,
+    ) -> Result<StartPrivacyRequestResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, StartPrivacyRequestResponse, {
+            let request = self.start(tx, admitted, &request).await?;
+            StartPrivacyRequestResponse { request }
+        })
+    }
+
+    async fn get_privacy_request(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetPrivacyRequest>,
+        request: GetPrivacyRequestRequest,
+    ) -> Result<GetPrivacyRequestResponse, Refusal<ConsentError>> {
+        let found = self.one(ctx, admitted, request.request_id.as_str()).await;
+        let request = found.map_err(refusal)?;
+        Ok(GetPrivacyRequestResponse { request })
+    }
+
+    async fn list_privacy_requests(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListPrivacyRequests>,
+        request: ListPrivacyRequestsRequest,
+    ) -> Result<ListPrivacyRequestsResponse, Refusal<ConsentError>> {
+        self.requests(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn cancel_privacy_request(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::CancelPrivacyRequest>,
+        request: CancelPrivacyRequestRequest,
+    ) -> Result<CancelPrivacyRequestResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, CancelPrivacyRequestResponse, {
+            let request = self.cancel(tx, admitted, &request).await?;
+            CancelPrivacyRequestResponse { request }
+        })
+    }
+
+    async fn decide_privacy_request(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::DecidePrivacyRequest>,
+        request: DecidePrivacyRequestRequest,
+    ) -> Result<DecidePrivacyRequestResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, DecidePrivacyRequestResponse, {
+            let request = self.decide(tx, admitted, &request).await?;
+            DecidePrivacyRequestResponse { request }
+        })
+    }
+
+    async fn submit_part(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::SubmitPart>,
+        request: SubmitPartRequest,
+    ) -> Result<SubmitPartResponse, Refusal<ConsentError>> {
+        once!(self, tx, admitted, request, SubmitPartResponse, {
+            self.submit(tx, admitted, &request).await?
+        })
+    }
+
+    unbuilt!(reads preview_deletion(op::PreviewDeletion, PreviewDeletionRequest) -> PreviewDeletionResponse);
+    unbuilt!(writes confirm_closed(op::ConfirmClosed, ConfirmClosedRequest) -> ConfirmClosedResponse);
+    unbuilt!(writes place_hold(op::PlaceHold, PlaceHoldRequest) -> PlaceHoldResponse);
+    unbuilt!(writes lift_hold(op::LiftHold, LiftHoldRequest) -> LiftHoldResponse);
+    unbuilt!(reads get_retention_report(op::GetRetentionReport, GetRetentionReportRequest) -> GetRetentionReportResponse);
+    unbuilt!(reads get_register(op::GetRegister, GetRegisterRequest) -> GetRegisterResponse);
+    unbuilt!(writes record_incident(op::RecordIncident, RecordIncidentRequest) -> RecordIncidentResponse);
+    unbuilt!(writes update_incident(op::UpdateIncident, UpdateIncidentRequest) -> UpdateIncidentResponse);
+    unbuilt!(reads list_affected(op::ListAffected, ListAffectedRequest) -> ListAffectedResponse);
+    unbuilt!(reads list_holds(op::ListHolds, ListHoldsRequest) -> ListHoldsResponse);
+    unbuilt!(reads list_incidents(op::ListIncidents, ListIncidentsRequest) -> ListIncidentsResponse);
+}

@@ -1,0 +1,197 @@
+{
+  "callers": [
+    {
+      "module": "messages",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "consent",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.Give",
+      "purpose": "Record acceptance or consent",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.Withdraw",
+      "purpose": "End a consent",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.Check",
+      "purpose": "May this use happen",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.List",
+      "purpose": "Records and pending terms",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.ReportUse",
+      "purpose": "Record the last use",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.SubmitPart",
+      "purpose": "A module delivers its part of a copy or deletion",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "messages",
+        "onboarding",
+        "lending",
+        "marketplace",
+        "insights",
+        "migration",
+        "consent"
+      ],
+      "operation": "consent.ConfirmClosed",
+      "purpose": "`onboarding` reports the relationship closed",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "consent.Give",
+    "consent.Withdraw",
+    "consent.Check",
+    "consent.List",
+    "consent.ListPartnerAccess",
+    "consent.ReportUse",
+    "consent.StartPrivacyRequest",
+    "consent.PreviewDeletion",
+    "consent.GetPrivacyRequest",
+    "consent.ListPrivacyRequests",
+    "consent.CancelPrivacyRequest",
+    "consent.DecidePrivacyRequest",
+    "consent.SubmitPart",
+    "consent.ConfirmClosed",
+    "consent.PlaceHold",
+    "consent.LiftHold",
+    "consent.GetRetentionReport",
+    "consent.GetRegister",
+    "consent.RecordIncident",
+    "consent.UpdateIncident",
+    "consent.ListAffected",
+    "consent.ListHolds",
+    "consent.ListIncidents"
+  ]
+}

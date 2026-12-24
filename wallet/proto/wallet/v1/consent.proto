@@ -1,0 +1,1110 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Consents, acceptance of terms, privacy requests, legal holds, retention, the
+// register of processing and data incidents. Every text field ends its comment
+// with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+
+// One record of what a person accepted or agreed to. No answer means no.
+service ConsentService {
+  // Records an acceptance or a consent, or returns the record already given.
+  rpc Give(ConsentServiceGiveRequest) returns (ConsentServiceGiveResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      steps: ["give_consent"]
+      effect: EFFECT_WRITES
+      act: ["document"]
+    };
+  }
+  // Ends a consent; an acceptance is refused.
+  rpc Withdraw(ConsentServiceWithdrawRequest) returns (ConsentServiceWithdrawResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.withdraw"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["withdraw_consent"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Whether a use of data may happen. No answer means no.
+  rpc Check(ConsentServiceCheckRequest) returns (ConsentServiceCheckResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Records of a person and the terms that are due, in pages.
+  rpc List(ConsentServiceListRequest) returns (ConsentServiceListResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Partners that may access data of a person.
+  rpc ListPartnerAccess(ConsentServiceListPartnerAccessRequest) returns (ConsentServiceListPartnerAccessResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Records the last use under a record.
+  rpc ReportUse(ConsentServiceReportUseRequest) returns (ConsentServiceReportUseResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["report_use"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Stores a privacy request.
+  rpc StartPrivacyRequest(ConsentServiceStartPrivacyRequestRequest) returns (ConsentServiceStartPrivacyRequestResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.request"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      steps: ["start_privacy_request"]
+      effect: EFFECT_WRITES
+      act: ["change:consent_account_deletion:code"]
+    };
+  }
+  // What a deletion removes at once, what is kept, by which law and until when.
+  rpc PreviewDeletion(ConsentServicePreviewDeletionRequest) returns (ConsentServicePreviewDeletionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // State and result of one privacy request.
+  rpc GetPrivacyRequest(ConsentServiceGetPrivacyRequestRequest) returns (ConsentServiceGetPrivacyRequestResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Privacy requests, in pages.
+  rpc ListPrivacyRequests(ConsentServiceListPrivacyRequestsRequest) returns (ConsentServiceListPrivacyRequestsResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Withdraws an own privacy request.
+  rpc CancelPrivacyRequest(ConsentServiceCancelPrivacyRequestRequest) returns (ConsentServiceCancelPrivacyRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["cancel_privacy_request"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Runs, refuses or corrects a privacy request.
+  rpc DecidePrivacyRequest(ConsentServiceDecidePrivacyRequestRequest) returns (ConsentServiceDecidePrivacyRequestResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.request"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      steps: ["decide_privacy_request"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Takes the part of one module for a copy or a deletion.
+  rpc SubmitPart(ConsentServiceSubmitPartRequest) returns (ConsentServiceSubmitPartResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["submit_part"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Takes the report that the relationship is closed.
+  rpc ConfirmClosed(ConsentServiceConfirmClosedRequest) returns (ConsentServiceConfirmClosedResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["confirm_closed"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Places a legal hold.
+  rpc PlaceHold(ConsentServicePlaceHoldRequest) returns (ConsentServicePlaceHoldResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.hold"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["place_hold"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Lifts a legal hold, as one of two.
+  rpc LiftHold(ConsentServiceLiftHoldRequest) returns (ConsentServiceLiftHoldResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.hold"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["lift_hold"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Retention runs with their counts, in pages.
+  rpc GetRetentionReport(ConsentServiceGetRetentionReportRequest) returns (ConsentServiceGetRetentionReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The register of processing, in pages.
+  rpc GetRegister(ConsentServiceGetRegisterRequest) returns (ConsentServiceGetRegisterResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Records a data incident.
+  rpc RecordIncident(ConsentServiceRecordIncidentRequest) returns (ConsentServiceRecordIncidentResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.incident"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["record_incident"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Changes a data incident.
+  rpc UpdateIncident(ConsentServiceUpdateIncidentRequest) returns (ConsentServiceUpdateIncidentResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.incident"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["update_incident"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // The persons concerned by a data incident, in pages.
+  rpc ListAffected(ConsentServiceListAffectedRequest) returns (ConsentServiceListAffectedResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.incident"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Legal holds with their review date, in pages.
+  rpc ListHolds(ConsentServiceListHoldsRequest) returns (ConsentServiceListHoldsResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Data incidents with state and deadline, in pages.
+  rpc ListIncidents(ConsentServiceListIncidentsRequest) returns (ConsentServiceListIncidentsResponse) {
+    option (declaration) = {
+      permission: ["wallet.consent.incident"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// What a record is.
+enum ConsentKind {
+  // Not given; refused.
+  CONSENT_KIND_UNSPECIFIED = 0;
+  // Acceptance of terms; a contract.
+  CONSENT_KIND_ACCEPTANCE = 1;
+  // Free and can be withdrawn.
+  CONSENT_KIND_CONSENT = 2;
+}
+
+// The purposes of consent.md §15.
+enum ConsentPurpose {
+  // Not given; refused.
+  CONSENT_PURPOSE_UNSPECIFIED = 0;
+  // terms.
+  CONSENT_PURPOSE_TERMS = 1;
+  // privacy_notice.
+  CONSENT_PURPOSE_PRIVACY_NOTICE = 2;
+  // marketing.
+  CONSENT_PURPOSE_MARKETING = 3;
+  // contacts_matching.
+  CONSENT_PURPOSE_CONTACTS_MATCHING = 4;
+  // bureau_request.
+  CONSENT_PURPOSE_BUREAU_REQUEST = 5;
+  // partner_share.
+  CONSENT_PURPOSE_PARTNER_SHARE = 6;
+  // insights.
+  CONSENT_PURPOSE_INSIGHTS = 7;
+  // credit_assessment.
+  CONSENT_PURPOSE_CREDIT_ASSESSMENT = 8;
+  // location.
+  CONSENT_PURPOSE_LOCATION = 9;
+  // biometric_check.
+  CONSENT_PURPOSE_BIOMETRIC_CHECK = 10;
+}
+
+// How a record was given.
+enum ConsentMethod {
+  // Not given; refused.
+  CONSENT_METHOD_UNSPECIFIED = 0;
+  // By an approval.
+  CONSENT_METHOD_APPROVAL = 1;
+  // By a tick.
+  CONSENT_METHOD_TICK = 2;
+  // With help of an agent.
+  CONSENT_METHOD_AGENT_ASSISTED = 3;
+}
+
+// The state of a record.
+enum ConsentState {
+  // Not given; refused.
+  CONSENT_STATE_UNSPECIFIED = 0;
+  // It counts.
+  CONSENT_STATE_GIVEN = 1;
+  // Withdrawn.
+  CONSENT_STATE_WITHDRAWN = 2;
+  // Its end has passed.
+  CONSENT_STATE_EXPIRED = 3;
+  // A newer record stands in its place.
+  CONSENT_STATE_REPLACED = 4;
+}
+
+// What a new version of terms asks.
+enum ConsentTermsMode {
+  // Not given; refused.
+  CONSENT_TERMS_MODE_UNSPECIFIED = 0;
+  // It is shown.
+  CONSENT_TERMS_MODE_NOTICE = 1;
+  // It must be accepted by a date.
+  CONSENT_TERMS_MODE_MUST_ACCEPT = 2;
+}
+
+// The kinds of privacy requests.
+enum ConsentRequestType {
+  // Not given; refused.
+  CONSENT_REQUEST_TYPE_UNSPECIFIED = 0;
+  // copy.
+  CONSENT_REQUEST_TYPE_COPY = 1;
+  // correction.
+  CONSENT_REQUEST_TYPE_CORRECTION = 2;
+  // deletion.
+  CONSENT_REQUEST_TYPE_DELETION = 3;
+  // restriction.
+  CONSENT_REQUEST_TYPE_RESTRICTION = 4;
+  // objection.
+  CONSENT_REQUEST_TYPE_OBJECTION = 5;
+  // portability.
+  CONSENT_REQUEST_TYPE_PORTABILITY = 6;
+}
+
+// The state of a privacy request.
+enum ConsentRequestState {
+  // Not given; refused.
+  CONSENT_REQUEST_STATE_UNSPECIFIED = 0;
+  // Stored.
+  CONSENT_REQUEST_STATE_RECEIVED = 1;
+  // The requester is proven.
+  CONSENT_REQUEST_STATE_IDENTITY_CONFIRMED = 2;
+  // Work has started.
+  CONSENT_REQUEST_STATE_RUNNING = 3;
+  // Something is awaited.
+  CONSENT_REQUEST_STATE_WAITING = 4;
+  // Done and delivered.
+  CONSENT_REQUEST_STATE_FINISHED = 5;
+  // Refused or withdrawn.
+  CONSENT_REQUEST_STATE_REFUSED = 6;
+}
+
+// The decision of staff on a request.
+enum ConsentRequestDecision {
+  // Not given; refused.
+  CONSENT_REQUEST_DECISION_UNSPECIFIED = 0;
+  // The work starts.
+  CONSENT_REQUEST_DECISION_RUN = 1;
+  // The request is refused.
+  CONSENT_REQUEST_DECISION_REFUSE = 2;
+  // The correction is made.
+  CONSENT_REQUEST_DECISION_CORRECT = 3;
+}
+
+// The result of a part.
+enum ConsentPartState {
+  // Not given; refused.
+  CONSENT_PART_STATE_UNSPECIFIED = 0;
+  // The part is there.
+  CONSENT_PART_STATE_DELIVERED = 1;
+  // The part has failed.
+  CONSENT_PART_STATE_FAILED = 2;
+}
+
+// The state of a legal hold.
+enum ConsentHoldState {
+  // Not given; refused.
+  CONSENT_HOLD_STATE_UNSPECIFIED = 0;
+  // It counts.
+  CONSENT_HOLD_STATE_ACTIVE = 1;
+  // Lifted for good.
+  CONSENT_HOLD_STATE_LIFTED = 2;
+}
+
+// The state of a retention run.
+enum ConsentRunState {
+  // Not given; refused.
+  CONSENT_RUN_STATE_UNSPECIFIED = 0;
+  // Under way.
+  CONSENT_RUN_STATE_RUNNING = 1;
+  // All categories done.
+  CONSENT_RUN_STATE_FINISHED = 2;
+  // At least one item failed.
+  CONSENT_RUN_STATE_FINISHED_WITH_FAILURES = 3;
+  // Nothing could be done.
+  CONSENT_RUN_STATE_FAILED = 4;
+}
+
+// Why data may be processed.
+enum ConsentLegalBasis {
+  // Not given; refused.
+  CONSENT_LEGAL_BASIS_UNSPECIFIED = 0;
+  // A contract.
+  CONSENT_LEGAL_BASIS_CONTRACT = 1;
+  // A law.
+  CONSENT_LEGAL_BASIS_LAW = 2;
+  // A consent.
+  CONSENT_LEGAL_BASIS_CONSENT = 3;
+  // A legitimate interest.
+  CONSENT_LEGAL_BASIS_LEGITIMATE_INTEREST = 4;
+}
+
+// The state of a data incident.
+enum ConsentIncidentState {
+  // Not given; refused.
+  CONSENT_INCIDENT_STATE_UNSPECIFIED = 0;
+  // Recorded.
+  CONSENT_INCIDENT_STATE_OPEN = 1;
+  // Persons, categories and measures are entered.
+  CONSENT_INCIDENT_STATE_ASSESSED = 2;
+  // The authority notice is recorded.
+  CONSENT_INCIDENT_STATE_NOTIFIED = 3;
+  // Closed for good.
+  CONSENT_INCIDENT_STATE_CLOSED = 4;
+}
+
+// One acceptance or consent.
+message ConsentRecord {
+  // The record. Type: cns_.
+  string id = 1;
+  // Person the data is about. Type: pty_.
+  string party_id = 2;
+  // The person or a guardian. Type: pty_.
+  string given_by = 3;
+  // Acceptance or consent.
+  ConsentKind kind = 4;
+  // Purpose.
+  ConsentPurpose purpose = 5;
+  // The text that was shown. Type: code.
+  string text_id = 6;
+  // Its version. Type: code.
+  string text_version = 7;
+  // Its language. Type: language.
+  string language = 8;
+  // How it was given.
+  ConsentMethod method = 9;
+  // Channel on which it was given. Type: code.
+  string channel = 10;
+  // Device. Type: dev_.
+  optional string device_id = 11;
+  // Partner or connector that receives data. Type: code.
+  optional string receiver = 12;
+  // What may be used. Type: code.
+  repeated string scope = 13;
+  // When it was given. Type: instant.
+  string given_at = 14;
+  // When it ends by itself. Type: instant.
+  optional string expires_at = 15;
+  // State.
+  ConsentState state = 16;
+  // When it ended. Type: instant.
+  optional string ended_at = 17;
+  // Why it ended. Type: code.
+  optional string end_reason = 18;
+  // Last reported use. Type: instant.
+  optional string last_used_at = 19;
+}
+
+// A version of terms that a person has to see or accept.
+message ConsentTermsRequirement {
+  // The text. Type: code.
+  string text_id = 1;
+  // Its version. Type: code.
+  string text_version = 2;
+  // Terms or privacy notice.
+  ConsentPurpose purpose = 3;
+  // Notice or must accept.
+  ConsentTermsMode mode = 4;
+  // Start. Type: instant.
+  string effective_from = 5;
+  // Last instant to accept, only for must accept. Type: instant.
+  optional string accept_by = 6;
+}
+
+// What one partner may access.
+message ConsentPartnerAccess {
+  // The partner. Type: code.
+  string receiver = 1;
+  // The record to withdraw to remove the access. Type: cns_.
+  string record_id = 2;
+  // What it may access. Type: code.
+  repeated string scope = 3;
+  // Since when. Type: instant.
+  string since = 4;
+  // Last use. Type: instant.
+  optional string last_used_at = 5;
+}
+
+// A privacy request.
+message ConsentPrivacyRequest {
+  // The request. Type: uuid.
+  string id = 1;
+  // Person the data is about. Type: pty_.
+  string party_id = 2;
+  // Who made it. Type: entity.
+  string requested_by = 3;
+  // Kind of request.
+  ConsentRequestType type = 4;
+  // What the requester wrote. Type: personal.
+  optional string details = 5;
+  // Purposes of a restriction or objection.
+  repeated ConsentPurpose purposes = 6;
+  // State.
+  ConsentRequestState state = 7;
+  // When the state began. Type: instant.
+  string state_since = 8;
+  // When it was received. Type: instant.
+  string received_at = 9;
+  // Last instant to finish. Type: instant.
+  string deadline_at = 10;
+  // Why it was refused. Type: code.
+  optional string refusal_code = 11;
+  // Reason of a refusal or a wait. Type: personal.
+  optional string reason = 12;
+  // The result file. Type: token.
+  optional string file_ref = 13;
+  // When the file is deleted. Type: instant.
+  optional string file_expires_at = 14;
+  // Deletion certificate. Type: uuid.
+  optional string certificate_id = 15;
+  // Version, to be sent with a decision. Type: token.
+  string etag = 16;
+}
+
+// Data that stays, and why.
+message ConsentKeptCategory {
+  // Retention category. Type: code.
+  string category = 1;
+  // The rule of the country pack that asks for it. Type: code.
+  string law = 2;
+  // Last day. Type: calendar date.
+  string until = 3;
+}
+
+// A legal hold.
+message ConsentHold {
+  // The hold. Type: uuid.
+  string id = 1;
+  // Party or case. Type: entity.
+  string subject_ref = 2;
+  // Categories covered; empty if all are. Type: code.
+  repeated string categories = 3;
+  // Whether everything is covered.
+  bool all_categories = 4;
+  // Why. Type: personal.
+  optional string reason = 5;
+  // Staff person who placed it. Type: stf_.
+  string placed_by = 6;
+  // When. Type: instant.
+  string placed_at = 7;
+  // Day of the review. Type: calendar date.
+  string review_on = 8;
+  // State.
+  ConsentHoldState state = 9;
+}
+
+// Counts of one category and module.
+message ConsentRetentionCount {
+  // Retention category. Type: code.
+  string category = 1;
+  // Module. Type: code.
+  string module = 2;
+  // Items found.
+  uint64 found = 3;
+  // Items acted on.
+  uint64 done = 4;
+  // Items kept by a hold.
+  uint64 held = 5;
+  // Items that failed.
+  uint64 failed = 6;
+}
+
+// One run of the retention job.
+message ConsentRetentionRun {
+  // The run. Type: uuid.
+  string id = 1;
+  // Start. Type: instant.
+  string started_at = 2;
+  // End. Type: instant.
+  optional string ended_at = 3;
+  // State.
+  ConsentRunState state = 4;
+  // Counts.
+  repeated ConsentRetentionCount counts = 5;
+}
+
+// One entry of the register of processing.
+message ConsentProcessingEntry {
+  // Field, partner or connector. Type: code.
+  string source = 1;
+  // Category of data. Type: code.
+  string category = 2;
+  // Purpose of processing. Type: code.
+  string purpose = 3;
+  // Legal basis.
+  ConsentLegalBasis legal_basis = 4;
+  // Who receives it. Type: code.
+  repeated string receivers = 5;
+  // Where it is kept. Type: country.
+  repeated string locations = 6;
+  // How long it is kept. Type: duration.
+  optional string period = 7;
+}
+
+// A data incident.
+message ConsentIncident {
+  // The incident. Type: uuid.
+  string id = 1;
+  // When it was found. Type: instant.
+  string found_at = 2;
+  // Categories of data. Type: code.
+  repeated string categories = 3;
+  // Number of persons concerned.
+  optional uint64 persons_count = 4;
+  // The list of persons. Type: token.
+  optional string affected_ref = 5;
+  // What happened. Type: personal.
+  optional string description = 6;
+  // What was done. Type: personal.
+  optional string measures = 7;
+  // Last instant for the authority notice. Type: instant.
+  string authority_deadline_at = 8;
+  // When the authority was told. Type: instant.
+  optional string authority_notified_at = 9;
+  // Text for the persons concerned. Type: code.
+  optional string customer_text_id = 10;
+  // State.
+  ConsentIncidentState state = 11;
+  // Version, to be sent with a change. Type: token.
+  string etag = 12;
+}
+
+// Request of Give.
+message ConsentServiceGiveRequest {
+  // Person the data is about. Type: pty_.
+  string party_id = 1;
+  // The one purpose.
+  ConsentPurpose purpose = 2;
+  // The text shown. Type: code.
+  string text_id = 3;
+  // The version shown. Type: code.
+  string text_version = 4;
+  // The language shown. Type: language.
+  string language = 5;
+  // How it is given.
+  ConsentMethod method = 6;
+  // Screen event or signed record, for a tick or with an agent. Type: personal.
+  optional string proof_ref = 7;
+  // The agent who helps. Type: agt_.
+  optional string agent_id = 8;
+  // Partner or connector. Type: code.
+  optional string receiver = 9;
+  // What may be used. Type: code.
+  repeated string scope = 10;
+}
+
+// Answer of Give.
+message ConsentServiceGiveResponse {
+  // The record that is given.
+  ConsentRecord record = 1;
+}
+
+// Request of Withdraw.
+message ConsentServiceWithdrawRequest {
+  // The record. Type: cns_.
+  string record_id = 1;
+  // Reason; needed from staff. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of Withdraw.
+message ConsentServiceWithdrawResponse {
+  // The withdrawn record.
+  ConsentRecord record = 1;
+}
+
+// Request of Check.
+message ConsentServiceCheckRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Purpose of the use.
+  ConsentPurpose purpose = 2;
+  // Who receives data. Type: code.
+  optional string receiver = 3;
+  // What is to be used. Type: code.
+  repeated string scope = 4;
+}
+
+// Answer of Check.
+message ConsentServiceCheckResponse {
+  // Whether the use may happen.
+  bool allowed = 1;
+  // The record that allows it, to be kept as proof. Type: cns_.
+  optional string record_id = 2;
+}
+
+// Request of List.
+message ConsentServiceListRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Only this purpose.
+  optional ConsentPurpose purpose = 2;
+  // Only this state.
+  optional ConsentState state = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of List.
+message ConsentServiceListResponse {
+  // The records of this page.
+  repeated ConsentRecord records = 1;
+  // Terms that are due.
+  repeated ConsentTermsRequirement pending_terms = 2;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 3;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 4;
+}
+
+// Request of ListPartnerAccess.
+message ConsentServiceListPartnerAccessRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListPartnerAccess.
+message ConsentServiceListPartnerAccessResponse {
+  // The partners of this page.
+  repeated ConsentPartnerAccess partners = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ReportUse.
+message ConsentServiceReportUseRequest {
+  // The record. Type: cns_.
+  string record_id = 1;
+  // When data was used. Type: instant.
+  string used_at = 2;
+}
+
+// Answer of ReportUse.
+message ConsentServiceReportUseResponse {
+  // Whether the record still allows the use.
+  bool allowed = 1;
+}
+
+// Request of StartPrivacyRequest.
+message ConsentServiceStartPrivacyRequestRequest {
+  // Person the data is about. Type: pty_.
+  string party_id = 1;
+  // Kind of request.
+  ConsentRequestType type = 2;
+  // What the requester wrote. Type: personal.
+  optional string details = 3;
+  // Purposes of a restriction or objection.
+  repeated ConsentPurpose purposes = 4;
+  // Reason; needed from staff. Type: code.
+  optional string reason_code = 5;
+}
+
+// Answer of StartPrivacyRequest.
+message ConsentServiceStartPrivacyRequestResponse {
+  // The stored request.
+  ConsentPrivacyRequest request = 1;
+}
+
+// Request of GetPrivacyRequest.
+message ConsentServiceGetPrivacyRequestRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+}
+
+// Answer of GetPrivacyRequest.
+message ConsentServiceGetPrivacyRequestResponse {
+  // The request.
+  ConsentPrivacyRequest request = 1;
+}
+
+// Request of ListPrivacyRequests.
+message ConsentServiceListPrivacyRequestsRequest {
+  // Only this person; for a customer always his own. Type: pty_.
+  optional string party_id = 1;
+  // Only this kind.
+  optional ConsentRequestType type = 2;
+  // Only this state.
+  optional ConsentRequestState state = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListPrivacyRequests.
+message ConsentServiceListPrivacyRequestsResponse {
+  // The requests of this page.
+  repeated ConsentPrivacyRequest requests = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of CancelPrivacyRequest.
+message ConsentServiceCancelPrivacyRequestRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+}
+
+// Answer of CancelPrivacyRequest.
+message ConsentServiceCancelPrivacyRequestResponse {
+  // The withdrawn request.
+  ConsentPrivacyRequest request = 1;
+}
+
+// Request of DecidePrivacyRequest.
+message ConsentServiceDecidePrivacyRequestRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Version that was seen. Type: token.
+  string etag = 2;
+  // The decision.
+  ConsentRequestDecision decision = 3;
+  // Why it is refused. Type: code.
+  optional string refusal_code = 4;
+  // Reason of the staff person. Type: personal.
+  string reason = 5;
+}
+
+// Answer of DecidePrivacyRequest.
+message ConsentServiceDecidePrivacyRequestResponse {
+  // The request after it.
+  ConsentPrivacyRequest request = 1;
+}
+
+// Request of SubmitPart.
+message ConsentServiceSubmitPartRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Module that delivers. Type: code.
+  string module = 2;
+  // Delivered or failed.
+  ConsentPartState state = 3;
+  // The delivered part. Type: token.
+  optional string part_ref = 4;
+  // Data that stays.
+  repeated ConsentKeptCategory kept = 5;
+}
+
+// Answer of SubmitPart.
+message ConsentServiceSubmitPartResponse {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Its state now.
+  ConsentRequestState state = 2;
+}
+
+// Request of ConfirmClosed.
+message ConsentServiceConfirmClosedRequest {
+  // Person whose relationship is closed. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of ConfirmClosed.
+message ConsentServiceConfirmClosedResponse {
+  // The deletion request that goes on, if there is one.
+  optional ConsentPrivacyRequest request = 1;
+}
+
+// Request of PlaceHold.
+message ConsentServicePlaceHoldRequest {
+  // Party or case. Type: entity.
+  string subject_ref = 1;
+  // Categories covered; empty if all are. Type: code.
+  repeated string categories = 2;
+  // Whether everything is covered.
+  bool all_categories = 3;
+  // Why. Type: personal.
+  string reason = 4;
+  // Day of the review. Type: calendar date.
+  string review_on = 5;
+}
+
+// Answer of PlaceHold.
+message ConsentServicePlaceHoldResponse {
+  // The hold.
+  ConsentHold hold = 1;
+}
+
+// Request of LiftHold.
+message ConsentServiceLiftHoldRequest {
+  // The hold. Type: uuid.
+  string hold_id = 1;
+  // Why. Type: personal.
+  string reason = 2;
+}
+
+// Answer of LiftHold.
+message ConsentServiceLiftHoldResponse {
+  // The lifted hold.
+  ConsentHold hold = 1;
+}
+
+// Request of GetRetentionReport.
+message ConsentServiceGetRetentionReportRequest {
+  // Only this run. Type: uuid.
+  optional string run_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of GetRetentionReport.
+message ConsentServiceGetRetentionReportResponse {
+  // The runs of this page.
+  repeated ConsentRetentionRun runs = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetRegister.
+message ConsentServiceGetRegisterRequest {
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of GetRegister.
+message ConsentServiceGetRegisterResponse {
+  // The entries of this page.
+  repeated ConsentProcessingEntry entries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of RecordIncident.
+message ConsentServiceRecordIncidentRequest {
+  // When it was found. Type: instant.
+  string found_at = 1;
+  // Categories of data. Type: code.
+  repeated string categories = 2;
+  // Number of persons concerned.
+  optional uint64 persons_count = 3;
+  // What happened. Type: personal.
+  string description = 4;
+  // What was done. Type: personal.
+  optional string measures = 5;
+  // Reason of the entry. Type: code.
+  string reason_code = 6;
+}
+
+// Answer of RecordIncident.
+message ConsentServiceRecordIncidentResponse {
+  // The incident.
+  ConsentIncident incident = 1;
+}
+
+// Request of UpdateIncident.
+message ConsentServiceUpdateIncidentRequest {
+  // The incident. Type: uuid.
+  string incident_id = 1;
+  // Version that was seen. Type: token.
+  string etag = 2;
+  // State it shall have.
+  ConsentIncidentState state = 3;
+  // Categories of data. Type: code.
+  repeated string categories = 4;
+  // Number of persons concerned.
+  optional uint64 persons_count = 5;
+  // What happened. Type: personal.
+  optional string description = 6;
+  // What was done. Type: personal.
+  optional string measures = 7;
+  // When the authority was told. Type: instant.
+  optional string authority_notified_at = 8;
+  // Text for the persons concerned. Type: code.
+  optional string customer_text_id = 9;
+  // Why no authority notice is needed. Type: personal.
+  optional string no_notice_reason = 10;
+  // Reason of the change. Type: code.
+  string reason_code = 11;
+}
+
+// Answer of UpdateIncident.
+message ConsentServiceUpdateIncidentResponse {
+  // The incident after it.
+  ConsentIncident incident = 1;
+}
+
+// Request of ListAffected.
+message ConsentServiceListAffectedRequest {
+  // The incident. Type: uuid.
+  string incident_id = 1;
+  // Reason of the reading. Type: code.
+  string reason_code = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListAffected.
+message ConsentServiceListAffectedResponse {
+  // The persons of this page. Type: pty_.
+  repeated string party_ids = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListHolds.
+message ConsentServiceListHoldsRequest {
+  // Only this party or case. Type: entity.
+  optional string subject_ref = 1;
+  // Only this state.
+  optional ConsentHoldState state = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListHolds.
+message ConsentServiceListHoldsResponse {
+  // The holds of this page.
+  repeated ConsentHold holds = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListIncidents.
+message ConsentServiceListIncidentsRequest {
+  // Only this state.
+  optional ConsentIncidentState state = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListIncidents.
+message ConsentServiceListIncidentsResponse {
+  // The incidents of this page.
+  repeated ConsentIncident incidents = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of PreviewDeletion.
+message ConsentServicePreviewDeletionRequest {
+  // Person. Type: pty_.
+  string party_id = 1;
+}
+
+// One category that a deletion keeps, before anything is deleted.
+message ConsentPreviewKept {
+  // The category of the retention rules. Type: code.
+  string category = 1;
+  // The law that requires it. Type: code.
+  string law = 2;
+  // Last day; absent while the start event has not happened. Type: calendar date.
+  optional string until = 3;
+}
+
+// Answer of PreviewDeletion.
+message ConsentServicePreviewDeletionResponse {
+  // Categories removed at once. Type: code.
+  repeated string deleted_at_once = 1;
+  // Categories kept, each with its law.
+  repeated ConsentPreviewKept kept = 2;
+}
