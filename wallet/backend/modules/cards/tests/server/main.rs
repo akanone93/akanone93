@@ -11,6 +11,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod controls;
 mod life;
 mod request;
 mod states;
