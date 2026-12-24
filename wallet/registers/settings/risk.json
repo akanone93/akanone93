@@ -383,6 +383,61 @@
       "setBy": [
         "Institution"
       ]
+    },
+    {
+      "bounds": "up to 1,048,576",
+      "change": "Restart",
+      "default": "262,144",
+      "keys": [
+        "risk.ruleSetMaxBytes"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "up to 2,000",
+      "change": "Restart",
+      "default": "500",
+      "keys": [
+        "risk.ruleMaxCount"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "up to 128",
+      "change": "Restart",
+      "default": "64",
+      "keys": [
+        "risk.ruleMaxConditions"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "up to 500",
+      "change": "Restart",
+      "default": "100",
+      "keys": [
+        "risk.ruleListMax"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "100–10,000",
+      "change": "Live",
+      "default": "1,000",
+      "keys": [
+        "risk.upkeepBatch"
+      ],
+      "setBy": [
+        "Installation"
+      ]
     }
   ]
 }
