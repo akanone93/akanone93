@@ -19,7 +19,10 @@ service MessageService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      steps: ["store_message", "hand_over_code"]
+      steps: [
+        "store_message",
+        "hand_over_code"
+      ]
       effect: EFFECT_ACTS
     };
   }
@@ -685,8 +688,7 @@ message MessageServiceGetDocumentResponse {
 }
 
 // Request of GetPreferences.
-message MessageServiceGetPreferencesRequest {
-}
+message MessageServiceGetPreferencesRequest {}
 
 // Answer of GetPreferences.
 message MessageServiceGetPreferencesResponse {
@@ -723,8 +725,7 @@ message MessageServiceRegisterPushAddressRequest {
 }
 
 // Answer of RegisterPushAddress.
-message MessageServiceRegisterPushAddressResponse {
-}
+message MessageServiceRegisterPushAddressResponse {}
 
 // Request of ReportShown.
 message MessageServiceReportShownRequest {
@@ -733,8 +734,7 @@ message MessageServiceReportShownRequest {
 }
 
 // Answer of ReportShown.
-message MessageServiceReportShownResponse {
-}
+message MessageServiceReportShownResponse {}
 
 // Request of ConfirmEmail.
 message MessageServiceConfirmEmailRequest {
@@ -765,8 +765,7 @@ message MessageServiceReportDeliveryRequest {
 }
 
 // Answer of ReportDelivery.
-message MessageServiceReportDeliveryResponse {
-}
+message MessageServiceReportDeliveryResponse {}
 
 // Request of GetStatus.
 message MessageServiceGetStatusRequest {

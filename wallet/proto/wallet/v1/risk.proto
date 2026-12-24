@@ -19,7 +19,11 @@ service RiskService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["score", "evaluate", "store_decision"]
+      steps: [
+        "score",
+        "evaluate",
+        "store_decision"
+      ]
     };
   }
   // Sets the own protection of a party; a looser one only with evidence.
@@ -53,7 +57,10 @@ service RiskService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["check_report", "restrict_amount"]
+      steps: [
+        "check_report",
+        "restrict_amount"
+      ]
     };
   }
   // Frees a kept amount at once, or prolongs it.
@@ -78,7 +85,10 @@ service RiskService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["screen", "store_screening"]
+      steps: [
+        "screen",
+        "store_screening"
+      ]
     };
   }
   // Rating of a party, its state and review date.
@@ -301,7 +311,10 @@ service RiskService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["run_trial", "put_trial"]
+      steps: [
+        "run_trial",
+        "put_trial"
+      ]
     };
   }
   // Starts the silent run of a checked version.
@@ -323,7 +336,10 @@ service RiskService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["end_silent_run", "put_trial"]
+      steps: [
+        "end_silent_run",
+        "put_trial"
+      ]
     };
   }
   // Report per rule.
@@ -1458,8 +1474,7 @@ message RiskServiceRecordWarningAnswerRequest {
 }
 
 // Answer of RecordWarningAnswer.
-message RiskServiceRecordWarningAnswerResponse {
-}
+message RiskServiceRecordWarningAnswerResponse {}
 
 // Request of KeepAmount.
 message RiskServiceKeepAmountRequest {
@@ -1692,8 +1707,7 @@ message RiskServiceLinkCasesRequest {
 }
 
 // Answer of LinkCases.
-message RiskServiceLinkCasesResponse {
-}
+message RiskServiceLinkCasesResponse {}
 
 // Request of AddEvidence.
 message RiskServiceAddEvidenceRequest {
@@ -1708,8 +1722,7 @@ message RiskServiceAddEvidenceRequest {
 }
 
 // Answer of AddEvidence.
-message RiskServiceAddEvidenceResponse {
-}
+message RiskServiceAddEvidenceResponse {}
 
 // Request of DecideCase.
 message RiskServiceDecideCaseRequest {
@@ -1770,8 +1783,7 @@ message RiskServiceCloseInformationRequestRequest {
 }
 
 // Answer of CloseInformationRequest.
-message RiskServiceCloseInformationRequestResponse {
-}
+message RiskServiceCloseInformationRequestResponse {}
 
 // Request of GetInformationRequest.
 message RiskServiceGetInformationRequestRequest {
@@ -2044,8 +2056,7 @@ message RiskServiceReceiveListUpdateRequest {
 }
 
 // Answer of ReceiveListUpdate.
-message RiskServiceReceiveListUpdateResponse {
-}
+message RiskServiceReceiveListUpdateResponse {}
 
 // Request of ReceiveScreeningResult.
 message RiskServiceReceiveScreeningResultRequest {
@@ -2058,5 +2069,4 @@ message RiskServiceReceiveScreeningResultRequest {
 }
 
 // Answer of ReceiveScreeningResult.
-message RiskServiceReceiveScreeningResultResponse {
-}
+message RiskServiceReceiveScreeningResultResponse {}
