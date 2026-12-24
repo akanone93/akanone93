@@ -1,0 +1,167 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of settlement. The envelope is the same for every event and
+// stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/settlement.proto";
+import "wallet/v1/types.proto";
+
+// settlement.batchClosed: a cut-off was made.
+message SettlementBatchClosed {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // Why it was closed.
+  SettlementBatchKind kind = 2;
+  // Counterparty. Type: code.
+  string counterparty = 3;
+  // Party behind it. Type: pty_.
+  optional string party_id = 4;
+  // Currency. Type: currency.
+  string currency = 5;
+  // Cut-off before; absent for the first batch. Type: instant.
+  optional string period_from = 6;
+  // This cut-off. Type: instant.
+  string period_to = 7;
+  // Payments.
+  Money gross = 8;
+  // Fees.
+  Money fees = 9;
+  // Taxes on the fees.
+  Money taxes = 10;
+  // Refunds.
+  Money refunds = 11;
+  // Chargebacks.
+  Money chargebacks = 12;
+  // What is to be paid.
+  Money payout = 13;
+  // What goes to the next batch.
+  Money carried_out = 14;
+}
+
+// settlement.batchHeld: a batch waits for people.
+message SettlementBatchHeld {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // Counterparty. Type: code.
+  string counterparty = 2;
+  // Party behind it. Type: pty_.
+  optional string party_id = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// settlement.batchPaid: the payout is completed; once for each batch.
+message SettlementBatchPaid {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // Counterparty. Type: code.
+  string counterparty = 2;
+  // Party behind it. Type: pty_.
+  optional string party_id = 3;
+  // What was paid.
+  Money amount = 4;
+  // Currency. Type: currency.
+  string currency = 5;
+  // Where it went.
+  SettlementPayTo pay_to = 6;
+  // The movement. Type: mov_.
+  string movement_id = 7;
+}
+
+// settlement.batchFailed: the payout failed or came back.
+message SettlementBatchFailed {
+  // The batch. Type: stb_.
+  string batch_id = 1;
+  // Counterparty. Type: code.
+  string counterparty = 2;
+  // Party behind it. Type: pty_.
+  optional string party_id = 3;
+  // What was not paid.
+  Money amount = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+  // What helps. Type: code.
+  string next_step = 6;
+}
+
+// settlement.payoutAccountChanged: an account was registered, became active or ended.
+message SettlementPayoutAccountChanged {
+  // Counterparty. Type: code.
+  string counterparty = 1;
+  // Party that owns the account. Type: pty_.
+  string party_id = 2;
+  // Entry in the register of the guard. Type: code.
+  string destination_id = 3;
+  // State now.
+  SettlementDestinationState state = 4;
+  // Time from which it can be used; absent when it has ended. Type: instant.
+  optional string usable_from = 5;
+}
+
+// settlement.positionChanged: a position became normal, warned or cut off.
+message SettlementPositionChanged {
+  // Counterparty. Type: code.
+  string counterparty = 1;
+  // Currency. Type: currency.
+  string currency = 2;
+  // State now.
+  SettlementPositionState state = 3;
+  // Exposure.
+  Money exposure = 4;
+  // Largest exposure.
+  Money cap = 5;
+}
+
+// settlement.reconciliationFinished: a run is finished.
+message SettlementReconciliationFinished {
+  // The run. Type: rec_.
+  string run_id = 1;
+  // Connector. Type: code.
+  string source = 2;
+  // Day. Type: business date.
+  string business_date = 3;
+  // Lines that are matched, for each currency.
+  repeated SettlementSum matched = 4;
+  // Lines without a result, for each currency.
+  repeated SettlementSum open = 5;
+  // Exceptions, for each currency.
+  repeated SettlementSum exceptions = 6;
+}
+
+// settlement.exceptionOpened: a difference was found.
+message SettlementExceptionOpened {
+  // The exception. Type: exc_.
+  string exception_id = 1;
+  // What was found.
+  SettlementExceptionKind kind = 2;
+  // Connector, or this module for a batch. Type: code.
+  string source = 3;
+  // Movement concerned. Type: mov_.
+  optional string movement_id = 4;
+  // Batch concerned. Type: stb_.
+  optional string batch_id = 5;
+  // Counterparty concerned. Type: code.
+  optional string counterparty = 6;
+  // Amount concerned.
+  Money amount = 7;
+  // Whether money left a customer without a completed payment.
+  bool customer_charged = 8;
+  // Deadline. Type: instant.
+  string due_at = 9;
+}
+
+// settlement.exceptionResolved: an exception has ended.
+message SettlementExceptionResolved {
+  // The exception. Type: exc_.
+  string exception_id = 1;
+  // What was found.
+  SettlementExceptionKind kind = 2;
+  // How it ended. Type: code.
+  string resolution = 3;
+  // Movements that resolve it. Type: mov_.
+  repeated string movement_ids = 4;
+}
