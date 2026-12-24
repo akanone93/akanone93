@@ -34,7 +34,7 @@ on one area per session ([studio-development §13.8](../docs/engineering/studio-
 | Area | Folders |
 |---|---|
 | Shell, sign-in, profile | `shell/`, `auth/`, `profile/`, `home/`, `notifications/` |
-| Canvas and editing | `app-canvas/`, `plugin-canvas/`, `editor/` (edit pipeline, undo, locks, conflicts), `history/`, `preview/`, `overlay/`, `panels/`, `problems/`, `safety/` |
+| Canvas and editing | `app-canvas/`, `plugin-canvas/`, `editor/` (edit pipeline, undo, locks, conflicts), `history/`, `preview/`, `overlay/`, `panels/`, `problems/`, `safety/`, `ai/` (the assistant: requests, proposals and their review; spec §23) |
 | Designers | `action-graph/`, `state-designer/`, `designers/` (data source, database schema, theme), `json-editor/`, `rust-editor/` |
 | Publishing | `publish/`, `releases/`, `approvals/` |
 | App areas | `functions/`, `data/`, `localisation/`, `design/`, `library/`, `analytics/` (usage, funnels, errors, replays), `experiments/` (experiments and flags), `tests/` (Plux Test), `devices/`, `simulator/` (USSD), `security/` |

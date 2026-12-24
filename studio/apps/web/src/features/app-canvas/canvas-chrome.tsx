@@ -177,7 +177,7 @@ export function CanvasToolbar({
       </ToggleGroup>
       <Separator orientation="vertical" className="mx-1 h-6" />
       <ToolButton icon="squares-four" label={m.newFrame} shortcut="F" disabled={selected === 0} onClick={onFrame} />
-      <ToolButton icon="sparkle" label={m.autoLayout} onClick={onArrange} />
+      <ToolButton icon="flow-arrow" label={m.autoLayout} onClick={onArrange} />
       <ToolButton icon="trash" label={m.trash} onClick={onTrash} />
       {preview !== undefined && (
         <>

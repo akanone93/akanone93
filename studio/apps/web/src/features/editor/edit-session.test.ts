@@ -5,8 +5,14 @@ import { describe, expect, test } from "bun:test";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { limitDefault } from "@plux/schema";
 import { classifySaveError } from "./document-transport.ts";
-import { type DocumentTransport, EditSession, type Scheduler, type ServerDocument } from "./edit-session.ts";
-import { applyPatch, type JsonPatchOp, type JsonValue } from "./json-patch.ts";
+import {
+  type DocumentTransport,
+  type EditRecord,
+  EditSession,
+  type Scheduler,
+  type ServerDocument,
+} from "./edit-session.ts";
+import { applyPatch, type JsonPatchOp, type JsonValue, toJsonPatch } from "./json-patch.ts";
 
 /** The test page's shape, for typed access inside edit recipes. */
 interface Page {
@@ -501,5 +507,44 @@ describe("[SRV-030] [STU-050] a creation that cannot reach the server (build log
     const { puts, upsert } = failing([Code.PermissionDenied]);
     expect(await upsert()).toBe(false);
     expect(puts).toHaveLength(1);
+  });
+});
+
+describe("[STU-069] a document written on the person's behalf", () => {
+  const written = (content: JsonValue): ServerDocument => ({ path, revision: 5n, content });
+
+  function receiving() {
+    const server = stubServer(base);
+    const clock = fakeClock();
+    const records: EditRecord[] = [];
+    const session = new EditSession({
+      transport: server.transport,
+      debounceMs,
+      maxReplays,
+      scheduler: clock.scheduler,
+      onEdit: (r) => records.push(r),
+    });
+    session.open(server.doc());
+    return { server, clock, records, session };
+  }
+
+  test("is shown and recorded as part of its step, and nothing is saved again [AI-005]", async () => {
+    const { server, clock, records, session } = receiving();
+    const after = { kind: "page", props: { padding: 8, title: "Sign in", color: "red" } };
+    session.receive(base, written(after), "step-1");
+    expect(session.store.getState().docs[path]).toMatchObject({ content: after, revision: 5n, waiting: 0 });
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ path, step: "step-1" });
+    // The way back is what undo sends.
+    expect(applyPatch(after, toJsonPatch(after, records[0]?.inversePatches ?? []))).toEqual(base);
+    clock.advance(debounceMs * 2);
+    await settle();
+    expect(server.calls).toEqual([]);
+  });
+
+  test("makes no step when it says what the document said before", () => {
+    const { records, session } = receiving();
+    session.receive(base, written(base), "step-1");
+    expect(records).toEqual([]);
   });
 });

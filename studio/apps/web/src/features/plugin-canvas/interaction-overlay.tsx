@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { type CSSProperties, memo, type ReactNode, useEffect, useRef } from "react";
+import type { ChangeMark } from "../ai/model.ts";
 import { useFollowView } from "../app-canvas/use-follow-view.ts";
 import type { NodeProblem } from "../problems/problem-nodes.ts";
 import { A11Y_TEXT_ZOOM, badgeAt, keepApart, type Label, tagAbove, tagBelow } from "./a11y-labels.ts";
@@ -13,6 +14,12 @@ import { cornersShown, tagClear } from "./overlay-layout.ts";
 import type { HandlerStep } from "./quick-actions.ts";
 import type { SizesOverlay } from "./responsive.ts";
 import type { CostsOverlay, CostWords, ScreenCost } from "./screen-costs.ts";
+
+/** What the overlay marks of an AI proposal's changes (AI-005): what happens to each node, and the words for it. */
+export interface ProposalOverlay {
+  readonly marks: ReadonlyMap<string, ChangeMark>;
+  readonly text: (mark: ChangeMark) => string;
+}
 
 /** What the overlay draws of component instances (PC-37). */
 export interface InstancesOverlay {
@@ -62,6 +69,8 @@ export interface OverlayNodes {
   readonly a11y?: A11yMarks;
   /** The Localisation view's marks, when it is on (PC-32), with their words. */
   readonly l10n?: L10nOverlay;
+  /** The widgets an AI proposal changes, while its changes are looked at (AI-005). */
+  readonly proposal?: ProposalOverlay;
   /** The Rows, Columns and other flexes cut at their box's edge, with the side, by node; always shown (build log row 423). */
   readonly cuts?: ReadonlyMap<string, { readonly side: "bottom" | "right"; readonly pixels: number }>;
   /** The Size classes view's marks, when it is on (PC-33). */
@@ -423,6 +432,38 @@ function L10nView({ view, nodes }: { view: View; nodes: OverlayNodes }): ReactNo
           </span>,
         ];
   });
+}
+
+/**
+ * The changes of an AI proposal (AI-005): each widget it adds, changes, moves or removes outlined and tagged. Tags that
+ * would cover another give way, and below `A11Y_TEXT_ZOOM` only the outlines stay, as in the Accessibility view.
+ */
+function ProposalView({ view, nodes }: { view: View; nodes: OverlayNodes }): ReactNode {
+  const p = nodes.proposal;
+  if (p === undefined) {
+    return null;
+  }
+  const placed = [...p.marks].flatMap(([id, mark]) => {
+    const b = nodes.boxOf(id);
+    return b === undefined ? [] : [{ id, mark, b, at: onScreen(b.r, b.t, view), text: p.text(mark) }];
+  });
+  const tags =
+    view.zoom < A11Y_TEXT_ZOOM
+      ? []
+      : keepApart(
+          placed.map((l) => ({ rect: tagAbove(l.at.x, l.at.y, l.text), mark: l })),
+          { width: window.innerWidth, height: window.innerHeight },
+        );
+  return [
+    ...placed.map((l) => (
+      <div key={`o${l.id}`} className="pc-outline" data-kind={`proposal-${l.mark}`} style={place(l.b, view)} />
+    )),
+    ...tags.map(({ mark: l }) => (
+      <span key={`t${l.id}`} className="pc-proposal-tag" data-kind={l.mark} style={point(l.b.r, l.b.t, view)}>
+        {l.text}
+      </span>
+    )),
+  ];
 }
 
 /** The thickness of a cut edge's band, in canvas pixels at every zoom. */
@@ -896,6 +937,7 @@ export const InteractionOverlay = memo(function InteractionOverlay(props: {
         )}
         <A11yView view={view} nodes={nodes} />
         <L10nView view={view} nodes={nodes} />
+        <ProposalView view={view} nodes={nodes} />
         <CutEdges view={view} nodes={nodes} />
         <SizesView view={view} nodes={nodes} />
         <ScreenCosts view={view} nodes={nodes} hover={hoverOf(state.hover, nodes)} selected={selected} />

@@ -109,6 +109,12 @@ msgstr "{brand}: {n, plural, one {# Überschreibung} other {# Überschreibungen}
 msgid "style.corner"
 msgstr "{c, select, topLeft {Oben Anfang} topRight {Oben Ende} bottomRight {Unten Ende} bottomLeft {Unten Anfang} other {Ecke}}"
 
+#. Heading over the list of proposed changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changes"
+msgstr "{count, plural, =0 {Keine Änderungen} one {Eine Änderung} other {# Änderungen}}"
+
 #. How many data sources the page declares.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -132,6 +138,12 @@ msgstr "{count, plural, =0 {Keine ungespeicherten Änderungen} one {# ungespeich
 #: apps/web/src/features/state-designer/state.messages.ts
 msgid "state.uses"
 msgstr "{count, plural, =0 {Nicht verwendet} one {# Mal verwendet} other {# Mal verwendet}}"
+
+#. Progress of a request: the changes arrive.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.writing"
+msgstr "{count, plural, =0 {Schreibt} one {Schreibt, bisher eine Änderung} other {Schreibt, bisher # Änderungen}}"
 
 #. Active devices on a layer of the home picture; devices is a compact number such as 184K.
 #. js-lingui-explicit-id
@@ -388,6 +400,12 @@ msgstr "{count, plural, one {# Widget ausgewählt} other {# Widgets ausgewählt}
 msgid "panel.multiTitle"
 msgstr "{count, plural, one {# Widget} other {# Widgets}}"
 
+#. Button that writes every proposed change to the draft.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.acceptAll"
+msgstr "{count, plural, one {Änderung annehmen} other {Alle # Änderungen annehmen}}"
+
 #. Title of the confirmation dialog of a bulk action.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -405,6 +423,18 @@ msgstr "{count, plural, one {# Plugin archivieren? Es bleibt in der App, als arc
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.bulk.archive"
 msgstr "{count, plural, one {# Plugin archivieren} other {# Plugins archivieren}}"
+
+#. Progress of a request: the model asks for the details of widgets, actions or parts of the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.reading"
+msgstr "{count, plural, one {Fragt nach einem Element} other {Fragt nach # Elementen}}"
+
+#. Under the prompt field: what the request is about.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetWidgets"
+msgstr "{count, plural, one {Ändert das ausgewählte Widget} other {Ändert die # ausgewählten Widgets}} auf {screen}."
 
 #. Button: copy each selected plugin under a numbered name and a new key.
 #. js-lingui-explicit-id
@@ -429,6 +459,36 @@ msgstr "{count, plural, one {Mitglied in # Organisation} other {Mitglied in # Or
 #: apps/web/src/features/editor/editor.messages.ts
 msgid "chip.offline-waiting"
 msgstr "{count, plural, one {Offline — # Änderung wartet} other {Offline — # Änderungen warten}}"
+
+#. Notice after a proposal was accepted that also changed a plugin that is not open.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.acceptedElsewhere"
+msgstr "{count, plural, one {Eine Änderung ist im Entwurf eines anderen Plugins. Dessen Verlauf nimmt sie zurück.} other {# Änderungen sind in den Entwürfen, einige in einem anderen Plugin. Der Verlauf jedes Plugins nimmt sie zurück.}}"
+
+#. Notice after the proposal was accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.accepted"
+msgstr "{count, plural, one {Eine Änderung ist im Entwurf. „Rückgängig“ nimmt sie zurück.} other {# Änderungen sind im Entwurf. „Rückgängig“ nimmt sie in einem Schritt zurück.}}"
+
+#. Notice after the proposal was accepted in part.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.leftOut"
+msgstr "{count, plural, one {Eine Änderung passte nicht mehr und wurde ausgelassen.} other {# Änderungen passten nicht mehr und wurden ausgelassen.}}"
+
+#. Note over the list of changes: the draft was edited after the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.conflicts"
+msgstr "{count, plural, one {Eine gewählte Änderung passt nicht mehr zum Entwurf und wird ausgelassen.} other {# gewählte Änderungen passen nicht mehr zum Entwurf und werden ausgelassen.}}"
+
+#. Progress of a request: the model corrects its answer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.repairing"
+msgstr "{count, plural, one {Behebt ein Problem} other {Behebt # Probleme}}, Versuch {attempt}"
 
 #. Button: bring the selected archived plugins back.
 #. js-lingui-explicit-id
@@ -891,6 +951,18 @@ msgstr "{mode, select, pristine {Unberührt} errors {Fehler} valid {Gültig} sub
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.valueOf"
 msgstr "Wert für {mode}"
+
+#. Under the prompt field: which model of the installation itself gets the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.answeredHere"
+msgstr "{model} antwortet, innerhalb dieser Installation."
+
+#. Under the prompt field: which model outside the installation gets the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.answeredBy"
+msgstr "{model} bei {provider} antwortet. Die Anfrage und die nötigen Teile der App werden dorthin gesendet."
 
 #. Text in a sample app screen drawn beside the sign-in form. {months} is a number.
 #. js-lingui-explicit-id
@@ -1450,6 +1522,12 @@ msgstr "{screen} gehört zu einem anderen Plugin. Ihre Änderungen hier sind ges
 msgid "preview.matrixTitle"
 msgstr "{screen} auf jedem Gerät"
 
+#. Alternative text of a drawn screen: its name, and Before or After.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.comparePicture"
+msgstr "{screen}, {side}"
+
 #. Under the plugin's name in the left dock: how many screens and widgets the plugin has.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -1648,6 +1726,12 @@ msgstr "{used} von {limit} Zeichen"
 msgid "channels.budgetUcs"
 msgstr "{used} von {limit} Zeichen (UCS-2)"
 
+#. Under the prompt field, once most of the person's requests of the hour are used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.quota"
+msgstr "{used} von {limit} Anfragen dieser Stunde sind verbraucht."
+
 #. State of the installation's enterprise licence.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -1677,6 +1761,12 @@ msgstr "{w} × {h} px"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.a11yTarget"
 msgstr "{w} × {h}, unter {min}"
+
+#. Under a proposed change: the value before and after.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.wasIs"
+msgstr "{was} → {is}"
 
 #. Problems list: the children of a Row, Column or Flex are larger than its box along its axis, so the canvas cuts them at the box's edge, where a debug build on a device paints yellow and black stripes. {widget} is the widget type (Column, Row); {pixels} is a whole number of logical pixels; {side} is bottom or right; {width} × {height} is the size of the device frame the canvas draws in, in logical pixels.
 #. js-lingui-explicit-id
@@ -1918,6 +2008,12 @@ msgstr "Eine Shell hat mindestens zwei Tabs: Erstellen Sie zuerst eine zweite Se
 msgid "appNavigation.shellsHelp"
 msgstr "Eine Shell zeigt Seiten als Tabs, jeder mit eigenem Rückweg. Die Aktion switchTab wählt einen über seinen Schlüssel."
 
+#. Example in the empty prompt field for a new screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.exampleScreen"
+msgstr "Ein Anmeldebildschirm mit E-Mail, Passwort und einem Link zum Zurücksetzen"
+
 #. Help over the events of a data source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -2014,6 +2110,12 @@ msgstr "Abgebrochen"
 msgid "assets.budgetOver"
 msgstr "Über plugin.assetBytes: Das Veröffentlichen dieses Plugins schlägt fehl, bis es weniger oder kleinere Assets nutzt."
 
+#. Button that writes the chosen changes to the draft.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.acceptSome"
+msgstr "{chosen} von {count} Änderungen annehmen"
+
 #. Checkbox.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -2031,6 +2133,12 @@ msgstr "Einladung annehmen"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.invite.title"
 msgstr "Einladung annehmen"
+
+#. State of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusApplied"
+msgstr "Angenommen"
 
 #. Shown when the explain-access request fails.
 #. js-lingui-explicit-id
@@ -2362,6 +2470,12 @@ msgstr "Hinzufügen"
 msgid "newApp.locales.add"
 msgstr "{name} hinzufügen"
 
+#. A proposed change: a named entry of a list such as the state or the parameters of a screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeAddEntry"
+msgstr "{name} zu {path} hinzufügen"
+
 #. Accessible name of the button that adds an action to the graph; name is the action.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -2379,6 +2493,12 @@ msgstr "{plugin} hinzufügen"
 #: apps/web/src/features/problems/problems.messages.ts
 msgid "problems.fix.listPlugin"
 msgstr "{plugin} zu app.json hinzufügen"
+
+#. A proposed change: a widget by its type in another by its type, such as Text and Column.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeInsert"
+msgstr "{type} in {parent} einfügen"
 
 #. Menu that adds a validator to a field.
 #. js-lingui-explicit-id
@@ -2985,6 +3105,36 @@ msgstr "Zur nächsten Stufe"
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.thumbAfter"
 msgstr "Nachher"
+
+#. The draft with the proposed changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.after"
+msgstr "Nachher"
+
+#. Label of the inspector's pane with the AI assistant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.tab"
+msgstr "KI"
+
+#. Button in the canvas's action bar, and command, that open the AI assistant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.open"
+msgstr "KI-Assistent"
+
+#. Title of the note that says why the person cannot use the assistant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.unavailable"
+msgstr "KI ist hier nicht verfügbar"
+
+#. Hint over the canvas while it shows proposed changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.previewing"
+msgstr "KI-Vorschau. Im Entwurf ist noch nichts davon."
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/notifications/notification-kinds.ts
@@ -3998,6 +4148,12 @@ msgstr "Bitten Sie eine Administratorin oder einen Administrator, eine App anzul
 msgid "chrome.noorg.body"
 msgstr "Bitten Sie eine Administratorin oder einen Administrator, Sie in eine Organisation einzuladen."
 
+#. Label of the field that asks for a change of the proposal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.refine"
+msgstr "Etwas anderes wünschen"
+
 #. Switch
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -4362,6 +4518,12 @@ msgstr "Basis-URL"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.thumbBefore"
+msgstr "Vorher"
+
+#. The draft without the proposed changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.before"
 msgstr "Vorher"
 
 #. Section of the inspector's properties: enabled, input rules, limits and events.
@@ -4938,6 +5100,18 @@ msgstr "Änderung"
 msgid "approvals.colChange"
 msgstr "Änderung"
 
+#. Choice: the assistant changes the open screen or the selected widgets.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.modeChange"
+msgstr "Ändern"
+
+#. A proposed change: a named entry of a list such as the state or the parameters of a screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeChangeEntry"
+msgstr "{name} in {path} ändern"
+
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -5010,6 +5184,12 @@ msgstr "Geändert"
 msgid "approvals.changeChanged"
 msgstr "Geändert"
 
+#. Mark on the canvas at a widget the AI changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.markChanged"
+msgstr "Geändert"
+
 #. Column heading: when a secret was last set.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -5020,6 +5200,12 @@ msgstr "Geändert"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.jsonDiff"
+msgstr "Geänderte Dokumente"
+
+#. Heading of the list of documents in the comparison.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareDocuments"
 msgstr "Geänderte Dokumente"
 
 #. Heading of the changes of a release.
@@ -5075,6 +5261,12 @@ msgstr "Änderungen auf Installationsebene, neueste zuerst."
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.themeLive"
 msgstr "Änderungen erscheinen beim Tippen auf der Leinwand."
+
+#. Under the prompt field: what the request is about.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetScreen"
+msgstr "Ändert den Bildschirm {screen}. Wählen Sie Widgets aus, um nur diese zu ändern."
 
 #. Caption under the inbox heading.
 #. js-lingui-explicit-id
@@ -5225,6 +5417,12 @@ msgstr "Graph wird geprüft …"
 #: apps/web/src/features/problems/problems.messages.ts
 msgid "problems.validating"
 msgstr "Das Plugin wird geprüft…"
+
+#. Progress of a request: the compiler checks the answer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.checking"
+msgstr "Prüft das Ergebnis"
 
 #. Shown while the validator checks an expression.
 #. js-lingui-explicit-id
@@ -5429,6 +5627,12 @@ msgstr "{name} leeren"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.clear"
 msgstr "{name} entfernen"
+
+#. A proposed change: a property by its name of a widget by its type goes back to its default.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeUnset"
+msgstr "{path} leeren: {type}"
 
 #. Button beside a text style preset that has fields changed over it (a colour, a size): back to the preset as the theme defines it.
 #. js-lingui-explicit-id
@@ -5700,6 +5904,12 @@ msgstr "Umgebungsvariablen schließen"
 msgid "actionGraph.close"
 msgstr "Aktionsgraph-Editor schließen"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareClose"
+msgstr "Vergleich schließen"
+
 #. Accessible name of the button that closes the data source designer.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -5951,6 +6161,12 @@ msgstr "Vergleichen"
 #: apps/web/src/features/history/history.messages.ts
 msgid "history.pickRow"
 msgstr "{when} vergleichen"
+
+#. Title of the full-screen comparison.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareTitle"
+msgstr "Vorschlag mit dem Entwurf vergleichen"
 
 #. Label of the choice between a fixed value and a parameter in a condition.
 #. js-lingui-explicit-id
@@ -6623,6 +6839,12 @@ msgstr "Bericht erstellen"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.createScim"
 msgstr "SCIM-Token erstellen"
+
+#. Button that sends the request for a new screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.create"
+msgstr "Bildschirm erstellen"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -7379,6 +7601,18 @@ msgstr "Plugin als veraltet markieren"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.docsDeprecated"
 msgstr "veraltet"
+
+#. Label of the prompt field for a change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.describeChange"
+msgstr "Beschreiben Sie die Änderung"
+
+#. Label of the prompt field for a new screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.describeScreen"
+msgstr "Beschreiben Sie den Bildschirm"
 
 #. Field label.
 #. js-lingui-explicit-id
@@ -8160,6 +8394,12 @@ msgstr "Jedes Segment braucht einen Schlüssel, und sein Wert muss gültiges JSO
 msgid "experiments.invalidValues"
 msgstr "Jede Variante braucht einen Wert vom Typ der Eigenschaft ({type})."
 
+#. Heading of the list of the person's requests for this plugin.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.earlier"
+msgstr "Frühere Anfragen"
+
 #. How elliptical a circle shape may become, from 0 (a circle) to 1.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -8322,6 +8562,12 @@ msgstr "Mock bearbeiten"
 msgid "approvals.editorCaption"
 msgstr "Bearbeiten Sie die Richtlinie und probieren Sie sie vor dem Speichern an einer Beispieländerung aus."
 
+#. Button after a request failed: puts its text back into the prompt field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.again"
+msgstr "Anfrage bearbeiten"
+
 #. Link to where app variables are edited.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -8339,6 +8585,12 @@ msgstr "Token {token} bearbeiten"
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.edit"
 msgstr "Typ {name} bearbeiten"
+
+#. Context menu entry of a widget or a screen: opens the assistant to change it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.editWithAi"
+msgstr "Mit KI bearbeiten"
 
 #. Shown while the inspector edits a size class's overrides (WGT-010).
 #. js-lingui-explicit-id
@@ -9311,6 +9563,12 @@ msgstr "Abgelaufen"
 msgid "approvals.statusExpired"
 msgstr "Abgelaufen"
 
+#. State of a request: its time is up.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusExpired"
+msgstr "Abgelaufen"
+
 #. Table column.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -9489,6 +9747,12 @@ msgstr "Fehlgeschlagen"
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.testsPassedNo"
+msgstr "Fehlgeschlagen"
+
+#. State of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusFailed"
 msgstr "Fehlgeschlagen"
 
 #. Visual diff failed.
@@ -10023,6 +10287,12 @@ msgstr "Aus einer Vorlage"
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
 msgid "newApp.source.ai"
+msgstr "Aus einem KI-Prompt"
+
+#. Choice in the dialog for a new screen: the assistant makes it from a description.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.fromPrompt"
 msgstr "Aus einem KI-Prompt"
 
 #. Caption of the first-run checklist; its steps are ticked by real events, never by hand.
@@ -10780,6 +11050,12 @@ msgstr "Hervorhebung auf dem Gerät."
 msgid "panels.semHint"
 msgstr "Hinweis"
 
+#. Heading of the warnings about the proposal, which do not stop it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.hints"
+msgstr "Hinweise der Prüfung"
+
 #. Button in the right panel that opens the history of the plugin.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -10947,6 +11223,12 @@ msgstr "Wie Studio aussieht und sich liest. Eine Änderung gilt sofort."
 #: apps/web/src/features/devices/compare.messages.ts
 msgid "compare.mode"
 msgstr "Wie vergleichen"
+
+#. Accessible name of the choice between pictures and JSON.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareView"
+msgstr "Art des Vergleichs"
 
 #. Shown when a person adds http or https as a custom link scheme.
 #. js-lingui-explicit-id
@@ -11584,6 +11866,12 @@ msgstr "Aussteller"
 msgid "admin.issuer"
 msgstr "Aussteller"
 
+#. Error in the assistant's pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.availabilityFailed"
+msgstr "Es ließ sich nicht prüfen, ob KI verfügbar ist."
+
 #. Shown in a create dialog when the server refused without giving a reason.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -11734,6 +12022,12 @@ msgstr "JSON"
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.modeJson"
+msgstr "JSON"
+
+#. Choice: compare the documents as JSON.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareJson"
 msgstr "JSON"
 
 #. Place of a value in the request.
@@ -12875,6 +13169,12 @@ msgstr "Wird geladen"
 msgid "experiments.loading"
 msgstr "Wird geladen"
 
+#. While the comparison is prepared.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareLoading"
+msgstr "Wird geladen"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -13192,6 +13492,12 @@ msgstr "Zum Einstiegsbildschirm machen"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.adaptiveNavigation"
 msgstr "Navigation anpassungsfähig machen"
+
+#. Example in the empty field that asks for a change of the proposal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.refineExample"
+msgstr "Mach die Kopfzeile kleiner"
 
 #. Link to the typography page of the design area, where the host fonts are managed.
 #. js-lingui-explicit-id
@@ -13667,6 +13973,12 @@ msgstr "{entry} nach oben"
 msgid "appCanvas.moveTo"
 msgstr "{name} verschieben nach …"
 
+#. A proposed change: a widget by its type into another by its type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeMove"
+msgstr "{type} nach {parent} verschieben"
+
 #. Button beside a screen in the Routes tab, e.g. 'Move Launch › Home to another plugin…' (with its links).
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -13726,6 +14038,12 @@ msgstr "In Plugin verschieben"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.moveSelection"
 msgstr "Verschieben nach …"
+
+#. Mark on the canvas at a widget the AI moves.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.markMoved"
+msgstr "Verschoben"
 
 #. Announcement after a step is moved with the keyboard; direction is the direction moved.
 #. js-lingui-explicit-id
@@ -14093,6 +14411,12 @@ msgstr "erfordert Step-up"
 msgid "cmd.disabled.reason"
 msgstr "Benötigt die Berechtigung {permission}"
 
+#. Badge of a change that is relevant for security: it is accepted only when the person chooses it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.decide"
+msgstr "Braucht Ihre Entscheidung"
+
 #. Drawer tab: network calls.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -14183,6 +14507,18 @@ msgstr "Neu"
 msgid "l10n.area.statusNew"
 msgstr "Neu"
 
+#. Mark on the canvas at a widget the AI adds.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.markAdded"
+msgstr "Neu"
+
+#. A proposed change: a named sequence of actions.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeFlow"
+msgstr "Neuer Aktionsablauf {name}"
+
 #. Button that opens the fields for a new API address.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -14195,11 +14531,23 @@ msgstr "Neue Basis-URL"
 msgid "devices.newCode"
 msgstr "Neuer Code"
 
+#. A proposed change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeComponent"
+msgstr "Neue Komponente {name}"
+
 #. Section heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.newConnection"
 msgstr "Neue Verbindung"
+
+#. A proposed change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeDocument"
+msgstr "Neues Dokument {name}"
 
 #. Field label.
 #. js-lingui-explicit-id
@@ -14338,6 +14686,18 @@ msgstr "Neuer Bildschirm"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.untitled"
 msgstr "Neuer Bildschirm"
+
+#. Choice: the assistant makes a new screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.modeCreate"
+msgstr "Neuer Bildschirm"
+
+#. A proposed change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changePage"
+msgstr "Neuer Bildschirm {name}"
 
 #. Heading of the form that creates a segment.
 #. js-lingui-explicit-id
@@ -14500,6 +14860,12 @@ msgstr "Noch keine Basis"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.noBrands"
 msgstr "Noch keine Marken-Overlays."
+
+#. In place of the comparison when every change is left out.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareNothing"
+msgstr "Keine Änderung ist ausgewählt"
 
 #. Status when the edited JSON equals the document.
 #. js-lingui-explicit-id
@@ -14777,6 +15143,12 @@ msgstr "Keine Limits vorhanden."
 msgid "functions.noLogs"
 msgstr "Keine Protokollzeilen."
 
+#. Under a change that cannot be applied; the reason comes from the server.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.conflict"
+msgstr "Passt nicht mehr: {reason}"
+
 #. The text's key has no message in the previewed locale and falls back (I18N-006).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/locale-tools.messages.ts
@@ -14794,6 +15166,12 @@ msgstr "Keine Migrationspläne."
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbPreviewClean"
 msgstr "Keine Migrationsprobleme: Geräte können ohne Datenverlust aktualisieren."
+
+#. Why the assistant cannot be used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.unavailableModel"
+msgstr "Dafür gibt es noch kein Modell. Eine Administratorin oder ein Administrator kann es unter Admin, KI auswählen."
 
 #. Shown when the inbox has no items.
 #. js-lingui-explicit-id
@@ -15509,6 +15887,12 @@ msgstr "Notiz: {note}"
 msgid "releases.colNotes"
 msgstr "Hinweise"
 
+#. A value that is not set, before or after a change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.nothing"
+msgstr "nichts"
+
 #. A lifecycle event has no handler.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -15875,6 +16259,12 @@ msgstr "Für sich allein"
 msgid "auth.scene.delivery-title"
 msgstr "Unterwegs"
 
+#. Label of the switch between the draft and the draft with the proposed changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.shown"
+msgstr "Auf der Canvas"
+
 #. Heading of the console's row of device controls: highlight, open a screen, screenshot.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -16222,6 +16612,12 @@ msgstr "Bereich öffnen"
 #: apps/web/src/features/profile/phones.messages.ts
 msgid "profile.phones.scan"
 msgstr "Öffnen Sie die Plux-Dev-App auf dem Telefon und scannen Sie diesen Code."
+
+#. Accessible name of an earlier request that still runs or waits for a decision.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.openRequest"
+msgstr "Anfrage öffnen: {prompt}"
 
 #. Button of the State tab that opens the full-screen state designer.
 #. js-lingui-explicit-id
@@ -17951,6 +18347,12 @@ msgstr "Eigenschaft"
 msgid "localeTools.prop"
 msgstr "Eigenschaft"
 
+#. Button that sends the request for a change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.change"
+msgstr "Änderung vorschlagen"
+
 #. Shown when the diff is empty.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
@@ -18532,6 +18934,12 @@ msgstr "Schwelle des Gates überschritten: {metrics}"
 msgid "approvals.reject"
 msgstr "Ablehnen"
 
+#. Button that closes the proposal without changing anything.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.reject"
+msgstr "Ablehnen"
+
 #. Verb in a decision line.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -18548,6 +18956,12 @@ msgstr "Abgelehnt"
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.statusRejected"
+msgstr "Abgelehnt"
+
+#. State of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusRejected"
 msgstr "Abgelehnt"
 
 #. Button that gives a code up.
@@ -18814,6 +19228,12 @@ msgstr "{name} entfernen"
 msgid "appCanvas.variables.remove"
 msgstr "{name} aus {environment} entfernen"
 
+#. A proposed change: a named entry of a list such as the state or the parameters of a screen.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeRemoveEntry"
+msgstr "{name} aus {path} entfernen"
+
 #. Question before an upstream, a value or the identity provider is removed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -18831,6 +19251,12 @@ msgstr "{plugin} aus app.json entfernen"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.removeToken"
 msgstr "{token} entfernen"
+
+#. A proposed change: a widget by its type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeRemove"
+msgstr "{type} entfernen"
 
 #. Button that removes the selected collection and lists it as dropped.
 #. js-lingui-explicit-id
@@ -19138,6 +19564,12 @@ msgstr "Entfernt"
 msgid "approvals.changeRemoved"
 msgstr "Entfernt"
 
+#. Mark on the canvas at a widget the AI removes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.markRemoved"
+msgstr "Entfernt"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -19282,6 +19714,12 @@ msgstr "ersetzen"
 msgid "links.replace"
 msgstr "Ersetzen"
 
+#. A proposed change: another widget takes the place of the one named by its type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeReplace"
+msgstr "{type} ersetzen"
+
 #. Button that puts the chosen starter template into the editor, replacing its text.
 #. js-lingui-explicit-id
 #: apps/web/src/features/rust-editor/rust-editor.messages.ts
@@ -19299,6 +19737,12 @@ msgstr "Bisheriges ersetzen"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.replace"
 msgstr "Ersetzen…"
+
+#. State of a request: a later one that refines it took its place.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusReplaced"
+msgstr "Ersetzt"
 
 #. Note
 #. js-lingui-explicit-id
@@ -20133,6 +20577,12 @@ msgstr "Läuft"
 msgid "experiments.stateRunning"
 msgstr "Läuft"
 
+#. State of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusRunning"
+msgstr "Läuft"
+
 #. Status in the Code tab while the tests of a function run.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -20655,6 +21105,12 @@ msgstr "Bildschirme"
 msgid "appCanvas.stat.screens"
 msgstr "Bildschirme"
 
+#. Choice: compare the drawn screens.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.comparePictures"
+msgstr "Bildschirme"
+
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -21045,6 +21501,12 @@ msgstr "Wähle eine Collection zum Bearbeiten."
 msgid "designers.dataSelect"
 msgstr "Wähle eine Datenquelle zum Bearbeiten."
 
+#. Under the prompt field when nothing is there to change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetNone"
+msgstr "Wählen Sie einen Bildschirm oder Widgets aus, die geändert werden sollen."
+
 #. Shown in the Page tab when nothing on a screen is selected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -21169,6 +21631,12 @@ msgstr "Senden"
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.scene.bank-send"
+msgstr "Senden"
+
+#. Button that asks for a change of the proposal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.send"
 msgstr "Senden"
 
 #. Label of the choice how an upload sends its file.
@@ -21368,6 +21836,12 @@ msgstr "Sitzungen pro Trichterschritt"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.colReached"
 msgstr "Erreichte Sitzungen"
+
+#. A proposed change: a property by its name, such as padding, of a widget by its type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.changeSet"
+msgstr "{path} setzen: {type}"
 
 #. Note
 #. js-lingui-explicit-id
@@ -21735,6 +22209,12 @@ msgstr "Auf jedem Gerät zeigen"
 msgid "panels.layerShow"
 msgstr "Auf der Canvas einblenden (Strg+Umschalt+H)"
 
+#. Accessible name of a change that can be shown on the canvas.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.showChange"
+msgstr "Auf der Canvas zeigen: {change}"
+
 #. Accessible name of the button that collapses and expands the sidebar.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -21829,6 +22309,12 @@ msgstr "Wird gezeigt, wenn ein Link, eine Benachrichtigung oder eine Aktion eine
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/compare.messages.ts
 msgid "compare.side"
+msgstr "Nebeneinander"
+
+#. Button that opens the comparison of before and after.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compare"
 msgstr "Nebeneinander"
 
 #. Heading of the sign-in page.
@@ -22130,6 +22616,12 @@ msgstr "Jemand anderes hält die App-Sperre, daher können die importierten Vari
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.lost.retake-failed"
 msgstr "Jemand anderes hält die Sperre jetzt."
+
+#. Why the changes were not accepted, after that sentence.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.locked"
+msgstr "Jemand anderes bearbeitet einen Entwurf, den der Vorschlag ändert. Versuchen Sie es erneut, sobald die Person fertig ist."
 
 #. Shown when the editor is read-only.
 #. js-lingui-explicit-id
@@ -22647,6 +23139,12 @@ msgstr "Schritte, ein Ereignisname pro Zeile"
 msgid "setupToDo.title"
 msgstr "Auf diesem Server noch einzurichten"
 
+#. Button that stops a running request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.stop"
+msgstr "Anhalten"
+
 #. Button that stops the experiment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -22664,6 +23162,12 @@ msgstr "Language-Server beenden"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.stateStopped"
 msgstr "Gestoppt"
+
+#. State of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusCancelled"
+msgstr "Angehalten"
 
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
@@ -23601,6 +24105,12 @@ msgstr "Die meistgenutzten Apps der Organisation, als Ebenen gestapelt."
 msgid "compare.title"
 msgstr "Arbeitsfläche und Gerät"
 
+#. Error; the reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failurePreview"
+msgstr "Die Canvas ließ sich nicht an die gewählten Änderungen anpassen."
+
 #. Problems list: the canvas failed to lay out a widget the way Flutter does and drew a placeholder or an approximation instead. {type} is the widget type (Column, AppBar); {reason} is the technical cause, in English.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -23624,6 +24134,12 @@ msgstr "Die Arbeitsfläche hat diesen Bildschirm nicht gezeichnet: Öffne ihn au
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.pxlDrawn"
 msgstr "Die Arbeitsfläche zeigt"
+
+#. Why a screen cannot be made, copied, moved or deleted now; Before is the name of a switch.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.decideFirst"
+msgstr "Die Canvas zeigt die Änderungen der KI. Nehmen Sie sie zuerst an oder lehnen Sie sie ab, oder schalten Sie auf „Vorher“."
 
 #. Below a state's editor: the selected widget is drawn in the state being edited.
 #. js-lingui-explicit-id
@@ -23696,6 +24212,12 @@ msgstr "Die Änderung wurde nicht gespeichert."
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.save-failed"
 msgstr "Die Änderungen konnten nicht gespeichert werden."
+
+#. Error; the reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failureAccept"
+msgstr "Die Änderungen wurden nicht angenommen, und der Entwurf ist unverändert."
 
 #. Shown when the WebAuthn check was cancelled or failed.
 #. js-lingui-explicit-id
@@ -23823,6 +24345,12 @@ msgstr "Die Verbindung und ihre Geheimnisse werden entfernt."
 msgid "rustEditor.closedFailed"
 msgstr "Die Verbindung zum Language-Server ist abgebrochen: {detail}"
 
+#. Progress of a request while Studio is offline.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.lost"
+msgstr "Die Verbindung ist abgebrochen. Die Anfrage läuft weiter, und Studio verbindet sich erneut."
+
 #. Problems list: names the device frame the canvas is drawn in when it is none of the presets, in a list of devices on which a Row or Column overflows. {width} × {height} is its size in logical pixels.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -23919,6 +24447,12 @@ msgstr "Das Gerät verliert sofort den Zugriff. Der Grund wird im Audit-Log fest
 msgid "devices.streamEnded"
 msgstr "Der Gerätestrom wurde beendet."
 
+#. Accessible name of the JSON comparison.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareDiff"
+msgstr "Das Dokument vor und nach dem Vorschlag"
+
 #. Help under the GraphQL document of a data source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -23966,6 +24500,12 @@ msgstr "Der Entwurf hat mehr Segmente, Bedingungen oder Messgrößen, als die Li
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.valid"
 msgstr "Der Entwurf ist gültig."
+
+#. Error in place of the list of requests.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.earlierFailed"
+msgstr "Die früheren Anfragen ließen sich nicht lesen."
 
 #. Explains what closing the Rust editor loses.
 #. js-lingui-explicit-id
@@ -24573,6 +25113,18 @@ msgstr "Das Projekt wurde am {when} erzeugt."
 msgid "releases.promoteAwaitsApproval"
 msgstr "Die Übertragung muss freigegeben werden. Unter Freigaben wurde eine Anfrage geöffnet; übertragen Sie erneut, sobald sie freigegeben ist."
 
+#. In place of an empty list of changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.nothingChanged"
+msgstr "Der Vorschlag ändert nichts. Beschreiben Sie die Anfrage mit anderen Worten."
+
+#. Error; the reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failureReject"
+msgstr "Der Vorschlag wurde nicht abgelehnt."
+
 #. Heading of the public scan result.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
@@ -24597,6 +25149,12 @@ msgstr "Die Release-Anfrage konnte nicht geladen werden."
 msgid "publish.startFailed"
 msgstr "Die Release-Anfrage konnte nicht geöffnet werden."
 
+#. Error; the reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failureWatch"
+msgstr "Die Anfrage ließ sich nicht öffnen."
+
 #. Shown when a device request fails.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -24608,6 +25166,18 @@ msgstr "Die Anfrage ist fehlgeschlagen. Versuche es erneut."
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.err8060"
 msgstr "Die Anfrage war bei einem anderen Schritt. Sie wurde neu geladen."
+
+#. Error; the reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failureStop"
+msgstr "Die Anfrage wurde nicht angehalten."
+
+#. Error; the reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failureStart"
+msgstr "Die Anfrage wurde nicht angenommen."
 
 #. Shown when the review failed.
 #. js-lingui-explicit-id
@@ -24650,6 +25220,12 @@ msgstr "Das Szenario braucht einen Namen."
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.collectionCaption"
 msgstr "Das Schema dieser Sammlung und was eine Migration vom letzten Release bewirkt."
+
+#. In a proposed change, in place of a widget's type: the screen itself. Reads 'Set title of the screen'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.thisScreen"
+msgstr "Bildschirm"
 
 #. Reason a screen cannot be deleted: another screen navigates to it.
 #. js-lingui-explicit-id
@@ -24746,6 +25322,12 @@ msgstr "Die Auswahl kann keine weiteren Knoten aufnehmen."
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.expose.none"
 msgstr "Die Auswahl enthält keinen Text zum Bereitstellen."
+
+#. Under the prompt field when the selection cannot be changed in one request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.targetScreens"
+msgstr "Die Auswahl liegt auf mehreren Bildschirmen. Wählen Sie Widgets eines einzigen Bildschirms aus."
 
 #. Shown in the Localisation tab when the selection has no translatable strings.
 #. js-lingui-explicit-id
@@ -25234,6 +25816,12 @@ msgstr "Noch keine App."
 msgid "designers.source.collectionNone"
 msgstr "Es gibt noch keine Collection. Fügen Sie im DB-Schema-Designer eine hinzu."
 
+#. Title of the note that says why a request ended without a proposal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.failed"
+msgstr "Es gibt keinen Vorschlag"
+
 #. Explains what a required shell update means.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -25269,6 +25857,12 @@ msgstr "Sie stehen erst nach dem Übernehmen im Dokument."
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.extraHelp"
 msgstr "Ein Import oder jemand hat sie als JSON geschrieben; sie bleiben, wie sie sind. Der Compiler lehnt Namen ab, die er nicht kennt."
+
+#. Progress of a request: the model has not answered yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.thinking"
+msgstr "Denkt nach"
 
 #. Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.
 #. js-lingui-explicit-id
@@ -25594,6 +26188,12 @@ msgstr "Dieser Link hängt nicht direkt an einem Widget-Ereignis und kann hier n
 msgid "refusal.step-up.body"
 msgstr "Dafür ist Ihr Sicherheitsschlüssel nötig, bestätigt in den letzten fünf Minuten. Bestätigen Sie mit Ihrem Passkey, um fortzufahren."
 
+#. Why the assistant cannot be used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.unavailableOff"
+msgstr "Diese Organisation nutzt keine KI. Eine Administratorin oder ein Administrator kann sie unter Admin, KI erlauben."
+
 #. Shown on the organisation home when it has no apps.
 #. js-lingui-explicit-id
 #: apps/web/src/features/home/home.messages.ts
@@ -25791,6 +26391,12 @@ msgstr "Dieser Bildschirm hat keine Spalte, Zeile oder andere Liste zum Einfüge
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.pendingSave"
 msgstr "Dieser Bildschirm hat ungespeicherte Änderungen. Warte, bis sie gespeichert sind, und versuche es dann erneut."
+
+#. In place of the picture before the change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.compareAbsent"
+msgstr "Dieser Bildschirm ist neu."
 
 #. Shown when the server embeds no sample apps.
 #. js-lingui-explicit-id
@@ -26217,6 +26823,12 @@ msgstr "Erneut versuchen"
 #: apps/web/src/components/refusal.messages.ts
 msgid "refusal.retry"
 msgstr "Erneut versuchen"
+
+#. Example in the empty prompt field for a change.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.exampleChange"
+msgstr "Mach daraus eine Liste von Karten mit Bildern"
 
 #. Explains a duplicate route name, with where to change it.
 #. js-lingui-explicit-id
@@ -27436,6 +28048,12 @@ msgstr "Warten auf"
 msgid "installation.jobWaiting"
 msgstr "Wartend"
 
+#. State of a request: waits for its turn.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusQueued"
+msgstr "Wartet"
+
 #. Short code state.
 #. js-lingui-explicit-id
 #: apps/web/src/features/ussd/ussd.messages.ts
@@ -27454,6 +28072,12 @@ msgstr "Wartet auf Freigabe"
 msgid "publish.approvalWaiting"
 msgstr "Wartet auf die Freigebenden. Du kannst Studio schließen; eine Benachrichtigung holt dich zurück."
 
+#. Progress of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.queued"
+msgstr "Wartet, bis sie an der Reihe ist"
+
 #. Progress: the project job is queued.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -27465,6 +28089,12 @@ msgstr "Warten auf den Projektgenerator"
 #: apps/web/src/features/ussd/ussd.messages.ts
 msgid "ussd.stateRequested"
 msgstr "Wartet auf Genehmigung"
+
+#. State of a request: its changes can be accepted or rejected.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.statusReady"
+msgstr "Wartet auf Ihre Entscheidung"
 
 #. Level label of a console line.
 #. js-lingui-explicit-id
@@ -27592,11 +28222,23 @@ msgstr "Was die App von jedem geltenden Limit verbraucht. Ab 80 Prozent erschein
 msgid "designers.source.mocksHelp"
 msgstr "Was die Zeichenfläche zeigt, wenn Sie diese Zustände ansehen. Apps bekommen sie nie."
 
+#. Accessible name of the choice between making a new screen and changing one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.mode"
+msgstr "Aufgabe"
+
 #. Accessible name of the select that chooses what happens to one missing item. {id} is its ID.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
 msgid "clipboard.actionFor"
 msgstr "Was mit {id} geschehen soll"
+
+#. Heading of the findings the model could not repair.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.problemsLeft"
+msgstr "Was noch falsch war"
 
 #. Warning text.
 #. js-lingui-explicit-id
@@ -27879,6 +28521,12 @@ msgstr "Einbetten in"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.command.wrap"
 msgstr "Auswahl in Spalte einbetten"
+
+#. Accessible name of an earlier request that has ended; choosing it copies its text to the prompt field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.reuseRequest"
+msgstr "Diese Anfrage erneut schreiben: {prompt}"
 
 #. Field help.
 #. js-lingui-explicit-id
@@ -28173,6 +28821,18 @@ msgstr "Ihr Name"
 #: apps/web/src/features/profile/profile.messages.ts
 msgid "profile.save-failed"
 msgstr "Ihre Einstellung konnte nicht gespeichert werden."
+
+#. Accessible name of the text the person asked for.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.request"
+msgstr "Ihre Anfrage"
+
+#. Why the assistant cannot be used; ai.use is the permission's name and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ai/ai.messages.ts
+msgid "ai.unavailablePermission"
+msgstr "Ihre Rolle umfasst keine KI in dieser App. Eine Administratorin oder ein Administrator kann die Berechtigung ai.use hinzufügen."
 
 #. Body of the 403 page.
 #. js-lingui-explicit-id

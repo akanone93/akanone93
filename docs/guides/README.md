@@ -17,6 +17,6 @@ the vocabulary the others use.
 
 The remaining guides in this directory cover single topics, such as [state](state.md),
 [actions](actions.md), [forms](forms.md), [functions](functions.md), [security](security.md) and
-the [setup of AI generation](ai-setup.md);
+[working with AI](ai.md) and the [setup of AI generation](ai-setup.md);
 the [CLI reference](../reference/cli.md) lists every command. Operating Studio's backend for
 frontend: the [BFF runbook](../operations/studio-bff.md).

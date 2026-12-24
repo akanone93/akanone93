@@ -305,10 +305,13 @@
 .pc-live-hint {
   position: absolute;
   inset-block-end: 4.75rem;
-  inset-inline-start: 50%;
-  translate: -50% 0;
+  /* In the middle, whichever way Studio reads. */
+  inset-inline: 0;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline: auto;
   z-index: 3;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
@@ -695,6 +698,60 @@
 .pc-l10n-tag[data-kind="literal"] {
   color: var(--foreground);
   background-color: var(--muted);
+}
+
+/*
+ * The changes of an AI proposal (AI-005): the box outlined in the mark's colour with a tag above its top right. What is
+ * new or changed is solid; what only moves is dashed, and what goes is the refusing colour, struck through.
+ */
+.pc-outline[data-kind^="proposal-"] {
+  --pc-proposal: var(--pc-select);
+  outline: 2px solid var(--pc-proposal);
+  outline-offset: 1px;
+  background-color: color-mix(in oklch, var(--pc-proposal) 6%, transparent);
+}
+
+.pc-outline[data-kind="proposal-added"] {
+  --pc-proposal: var(--pc-drop);
+}
+
+.pc-outline[data-kind="proposal-moved"] {
+  outline-style: dashed;
+}
+
+.pc-outline[data-kind="proposal-removed"] {
+  --pc-proposal: var(--pc-refused);
+}
+
+.pc-proposal-tag {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px));
+  translate: -100% calc(-100% - 2px);
+  color: var(--pc-select-ink);
+  background-color: var(--pc-select);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pc-proposal-tag[data-kind="added"] {
+  color: oklch(0.22 0.05 150);
+  background-color: var(--pc-drop);
+}
+
+.pc-proposal-tag[data-kind="removed"] {
+  color: oklch(0.22 0.05 27);
+  background-color: color-mix(in oklch, var(--pc-refused) 45%, white);
+  text-decoration: line-through;
+}
+
+/* Says that the canvas shows proposed changes for as long as it does; the Interact hint goes away by itself. */
+.pc-live-hint[data-kind="proposal"] {
+  animation: none;
 }
 
 /*

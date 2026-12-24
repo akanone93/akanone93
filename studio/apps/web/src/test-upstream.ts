@@ -89,6 +89,7 @@ import {
   orgAdmin,
   refuse as refuseAdmin,
 } from "./test-admin.ts";
+import { type AiFixture, aiServices } from "./test-ai.ts";
 import { type AppsGridFixture, createAppsGrid } from "./test-apps.ts";
 import { type ProjectsData, projectsHandlers } from "./test-projects.ts";
 import { type UssdFixture, ussdFailures, ussdServices } from "./test-ussd.ts";
@@ -357,6 +358,8 @@ export interface FunctionsFixture {
 export interface UpstreamData {
   /** The text channel pages (STU-139 to STU-145). */
   ussd?: UssdFixture;
+  /** The assistant (AI-005). */
+  ai?: AiFixture;
   /** What the server's check of the whole app (ValidateDraft without a plugin) reports (#258, #259). */
   appDiagnostics?: { code: string; severity: number; file: string; path: string; message: string }[];
   /** Project import and export, the sample apps, the shell settings and onboarding (STU-024, STU-015, GEN-004). */
@@ -1409,6 +1412,11 @@ export function createUpstream(state: UpstreamData) {
       service(LicenseService, licenseAdmin(admin));
       service(InstallationService, installationAdmin(admin));
       ussdServices(service, state.ussd ?? {});
+      // What accepting a proposal writes is there for the lists read afterwards.
+      aiServices(service, state.ai ?? {}, (pluginId, path, json) => {
+        const kind = (json as { kind?: string }).kind ?? "";
+        created.set(path, { pluginId, kind, path, json });
+      });
     },
     { transport: { interceptors: [ussdFailures(state.ussd ?? {})] } },
   );

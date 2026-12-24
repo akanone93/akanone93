@@ -50,6 +50,15 @@ export function useHandler<A extends readonly unknown[], R>(handler: (...args: A
   return useCallback((...args: A) => latest.current(...args), []);
 }
 
+/** `value`, or while `hold` is true the last one from before: what a passing state must not set off waits for its end. */
+export function useHeldWhile<T>(hold: boolean, value: T): T {
+  const held = useRef(value);
+  if (!hold) {
+    held.current = value;
+  }
+  return held.current;
+}
+
 /** An area's messages, made once per locale and catalogue rather than on every render. */
 export function useMessages<M>(messages: (i18n: I18n) => M): M {
   // Lingui's context is a new object each time the locale or its catalogue changes, while its `i18n` stays the same.
