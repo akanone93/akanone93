@@ -13,6 +13,8 @@ use kit_ids::{
 };
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
+
+use crate::keys::TestKey;
 use ledger::{
     Chart, Fault, GetBalanceRequest, Ledger, LedgerAccountPolicy, LedgerBalance, LedgerEvent,
     LedgerPosting, LedgerPostingLine, LedgerSide, ModuleName, OpenAccountRequest, Outbox,
@@ -98,7 +100,8 @@ impl World {
             random.clone(),
             Arc::new(Arc::new(settings)),
             Arc::new(Table),
-        );
+        )
+        .with_chain_key(Arc::new(TestKey::new("chain-1")));
         Self {
             db,
             database,
@@ -302,6 +305,15 @@ impl World {
                 WHERE h.account_id = b.account_id AND h.state = 'active')",
         );
         assert_eq!(wrong, "");
+    }
+
+    pub(crate) fn status(&self, account: LedgerAccountId) -> String {
+        let id = account.to_bytes();
+        let number = u128::from_be_bytes(id);
+        let id = format!("{number:032x}");
+        self.db.ask(&format!(
+            "SELECT status FROM ledger.account WHERE id = '{id}'"
+        ))
     }
 
     pub(crate) async fn overdraft_account(&self, limit: i64) -> LedgerAccountId {

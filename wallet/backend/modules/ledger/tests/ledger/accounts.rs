@@ -270,6 +270,9 @@ async fn no_column_can_hold_a_name_or_free_text() {
          FROM pg_class AS c JOIN pg_attribute AS a ON a.attrelid = c.oid AND a.attnum > 0
          WHERE c.relnamespace = 'ledger'::regnamespace AND c.relkind IN ('r', 'p')
             AND NOT c.relispartition AND a.atttypid = 'text'::regtype
+            -- Copies that the event tables of the kit keep of checked columns.
+            AND (c.relname, a.attname) NOT IN (('kit_deliveries', 'kind'),
+                ('kit_deliveries', 'subject'), ('kit_outbox', 'subject'))
             AND NOT EXISTS (SELECT FROM pg_constraint AS k WHERE k.conrelid = c.oid
                 AND k.contype = 'c' AND a.attnum = ANY (k.conkey)
                 AND pg_get_constraintdef(k.oid) ~ ('\\m' || a.attname || '\\M.*(~|ANY|=)'))",

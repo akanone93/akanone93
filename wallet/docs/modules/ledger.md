@@ -201,9 +201,9 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-060` | The proof **MUST** check: every journal balances; all accounts together sum to zero per currency; every balance equals the sum of its lines; every held total equals its active holds; no sequence has a gap; no account breaks its policy; the seal is unbroken. | P, I | High | SPEC |
-| `LED-061` | The proof **MUST** be written independently of the posting code and use only read rights. | S, R | High | SPEC |
-| `LED-062` | A partial proof over new data **MUST** run every `ledger.proofInterval`, and a full proof **MUST** run as part of every day closing. Neither **MUST** raise posting latency above its target. | I, L | High | SPEC |
+| `LED-060` | The proof **MUST** check: every journal balances; all accounts together sum to zero per currency; every balance equals the sum of its lines; every held total equals its active holds; no sequence has a gap; no account breaks its policy; the seal is unbroken. | P, I | High | WIP |
+| `LED-061` | The proof **MUST** be written independently of the posting code and use only read rights. | S, R | High | WIP |
+| `LED-062` | A partial proof over new data **MUST** run every `ledger.proofInterval`, and a full proof **MUST** run as part of every day closing. Neither **MUST** raise posting latency above its target. | I, L | High | WIP |
 | `LED-063` | If a proof finds a difference, then the ledger **MUST** block the accounts concerned, raise an alert of the highest level, keep the evidence, and change nothing else. Only a movement of the type `adjustment`, approved by two people, **MUST** be able to post to an account that a proof has blocked. | I, F | High | WIP |
 | `LED-064` | `walletctl ledger prove` **MUST** run the full proof on any copy of the database, including a restored backup, and print a signed result. | I | Medium | SPEC |
 
@@ -211,23 +211,23 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-070` | Every journal **MUST** be part of exactly one block within 10 s of posting. A block holds a hash over the complete content of its journals and lines and the hash of the block before it. | I, F | High | SPEC |
-| `LED-071` | Each block **MUST** be signed with the chain key of the ledger, held in the key service ([security](../security.md) §3.2, K-30). | S | High | SPEC |
-| `LED-072` | Every minute the ledger **MUST** hand the hash of its last block to the watch as a root statement ([proofs](../contracts/proofs.md) §12), so that it is kept in the archive and signed by a second place. | I, S | High | SPEC |
-| `LED-073` | A verification **MUST** find any changed, removed, added or reordered journal and name the first block concerned. | P, S | High | SPEC |
-| `LED-074` | If the key service or the watch is unavailable, then posting **MUST** continue, sealing and roots **MUST** catch up afterwards without a gap, and an alert **MUST** be raised after 15 min. | F | Medium | SPEC |
+| `LED-070` | Every journal **MUST** be part of exactly one block within 10 s of posting. A block holds a hash over the complete content of its journals and lines and the hash of the block before it. | I, F | High | WIP |
+| `LED-071` | Each block **MUST** be signed with the chain key of the ledger, held in the key service ([security](../security.md) §3.2, K-30). | S | High | WIP |
+| `LED-072` | Every minute the ledger **MUST** hand the hash of its last block to the watch as a root statement ([proofs](../contracts/proofs.md) §12), so that it is kept in the archive and signed by a second place. | I, S | High | WIP |
+| `LED-073` | A verification **MUST** find any changed, removed, added or reordered journal and name the first block concerned. | P, S | High | WIP |
+| `LED-074` | If the key service or the watch is unavailable, then posting **MUST** continue, sealing and roots **MUST** catch up afterwards without a gap, and an alert **MUST** be raised after 15 min. | F | Medium | WIP |
 
 ### 5.8 Business day
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-080` | Exactly one business day **MUST** be open per institution at any time. | M, I | High | SPEC |
-| `LED-081` | At `ledger.dayClosingTime` the ledger **MUST** open the next day first and then close the old one, without refusing or delaying a posting. | F, L | High | SPEC |
-| `LED-082` | A day **MUST** become `closed` only after the full proof has succeeded. If it fails, then the day stays in `closing` and an alert is raised; the next day continues normally. | I, F | High | SPEC |
-| `LED-083` | Closing **MUST** store the closing balance of every account that changed, the totals per account code and currency, and the number of journals. | I | High | SPEC |
-| `LED-084` | A closed day **MUST NOT** change. A correction **MUST** be posted on the open day with the earlier value date. | S, I | High | SPEC |
-| `LED-085` | After closing, the ledger **MUST** produce the day export: totals per account code, currency and side, with a control sum, for the general ledger of the bank. Producing it again **MUST** give the identical file. | U, I | High | SPEC |
-| `LED-086` | Days without a business day in the calendar **MUST** still be closed, so that every calendar day has a proof. | U | Medium | SPEC |
+| `LED-080` | Exactly one business day **MUST** be open per institution at any time. | M, I | High | WIP |
+| `LED-081` | At `ledger.dayClosingTime` the ledger **MUST** open the next day first and then close the old one, without refusing or delaying a posting. | F, L | High | WIP |
+| `LED-082` | A day **MUST** become `closed` only after the full proof has succeeded. If it fails, then the day stays in `closing` and an alert is raised; the next day continues normally. | I, F | High | WIP |
+| `LED-083` | Closing **MUST** store the closing balance of every account that changed, the totals per account code and currency, and the number of journals. | I | High | WIP |
+| `LED-084` | A closed day **MUST NOT** change. A correction **MUST** be posted on the open day with the earlier value date. | S, I | High | WIP |
+| `LED-085` | After closing, the ledger **MUST** produce the day export: totals per account code, currency and side, with a control sum, for the general ledger of the bank. Producing it again **MUST** give the identical file. | U, I | High | WIP |
+| `LED-086` | Days without a business day in the calendar **MUST** still be closed, so that every calendar day has a proof. | U | Medium | WIP |
 | `LED-087` | Closing a day with 10 million journals on RI-1 **MUST** take at most 15 min. | L | Medium | SPEC |
 
 ### 5.9 Keeping
@@ -347,6 +347,15 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 | Opening returns the account of the same owner, code and currency that is not closed; a closed one is never returned and a new one is opened (`LED-003`) | A closed account takes nothing, so an owner would never get another | Change `account_once` of the accounts migration |
 | The rule of a journal is written `<type>:<version>`, the version a whole number from 1; any other form is refused (`LED-020`) | A code allows no `@` | Change the check of the journal and of the posting function |
 | A journal of the kind `adjustment` needs a cause of the class `staff`, which is two signatures of staff, on every account (`LED-063`) | An adjustment moves money without a customer | Change the posting function |
+| The digest of a journal covers its row and its lines, with the positions that the roll-up gave; a block is sealed only after that (`LED-070`) | The content of a line of a busy account includes its position | Change `journal_text` and the version in the digest |
+| A broken seal blocks every account with a line in the wrong block, or in a journal outside the seal (`LED-063`) | The block does not tell which of its journals was changed | Keep a digest for each journal |
+| `RunProof` only starts a proof; a job of the ledger gives it its result, so the checks run in transactions that only read (`LED-061`) | A full proof does not fit into the time of a call | — |
+| A full proof checks everything, whatever days it names; its days say which closing it belongs to (`LED-062`) | "Everything" is the meaning of full | — |
+| A partial proof compares every balance with the last closing balance and the lines after it, and verifies the seal from the first block with a journal of its days | New data only, but a balance changed by hand is found (`LED-063/a`) | — |
+| The day whose proof failed is proven again after `ledger.proofInterval`; a proof that still waits is taken up again | Repeated full proofs every few seconds would not help and would raise the load | Change the job of closing |
+| Before a day is settled, `GetDay` and `ListDays` answer with the totals and number of the moment; `ExportDay` answers only for a closed day, else `InvalidRequest` | Zero would claim what is not known | — |
+| The control sum of the export is SHA-256 over the day and the lines `code, currency, debit, credit` in their order, each behind its length | The same day always gives the same sum | Change the version in the first line |
+| A difference of the seal names its block in the check as `seal_block:<number>` | The interface has no field for a block (`LED-073`) | Add the field to `LedgerDifference` |
 
 ## 15. Default chart of accounts
 

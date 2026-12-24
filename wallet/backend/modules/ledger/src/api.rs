@@ -3,11 +3,9 @@
 
 //! [`LedgerApi`] on [`Ledger`].
 //!
-//! Every change answers the same key of a caller and an operation with its first answer. The
-//! proofs and the closing of days are not carried out by this module yet; their operations are
-//! refused with `NotAllowed`.
+//! Every change answers the same key of a caller and an operation with its first answer.
+//! `RunProof` starts a proof; a job of the ledger gives it its result.
 
-use core::future::{Future, ready};
 use core::time::Duration;
 
 use kit_contract::{Admitted, Code, DbStore, Declared, Refusal, Store};
@@ -83,10 +81,6 @@ macro_rules! read {
             .await
             .map_err(refusal)
     };
-}
-
-fn not_built<T>() -> Result<T, Refusal<LedgerError>> {
-    Err(GeneralError::NotAllowed.into())
 }
 
 impl LedgerApi for Ledger {
@@ -286,48 +280,59 @@ impl LedgerApi for Ledger {
         })
     }
 
-    fn run_proof(
+    async fn run_proof(
         &self,
-        _: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::RunProof>,
-        _: RunProofRequest,
-    ) -> impl Future<Output = Result<RunProofResponse, Refusal<LedgerError>>> + Send {
-        ready(not_built())
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RunProof>,
+        request: RunProofRequest,
+    ) -> Result<RunProofResponse, Refusal<LedgerError>> {
+        once!(self, tx, admitted, request, {
+            let (from, to) = (request.from_date, request.to_date);
+            let number = self.start_proof(tx, request.kind, from, to).await?;
+            let proof = self.get_proof(&mut *tx, number).await?;
+            RunProofResponse { proof }
+        })
     }
 
-    fn get_proof(
+    async fn get_proof(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetProof>,
-        _: GetProofRequest,
-    ) -> impl Future<Output = Result<GetProofResponse, Refusal<LedgerError>>> + Send {
-        ready(not_built())
+        request: GetProofRequest,
+    ) -> Result<GetProofResponse, Refusal<LedgerError>> {
+        let number = request.number;
+        let proof = read!(self, ctx, |rx| self.get_proof(rx, number).await)?;
+        Ok(GetProofResponse { proof })
     }
 
-    fn get_day(
+    async fn get_day(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetDay>,
-        _: GetDayRequest,
-    ) -> impl Future<Output = Result<GetDayResponse, Refusal<LedgerError>>> + Send {
-        ready(not_built())
+        request: GetDayRequest,
+    ) -> Result<GetDayResponse, Refusal<LedgerError>> {
+        let day = request.business_date;
+        let day = read!(self, ctx, |rx| self.get_day(rx, day).await)?;
+        Ok(GetDayResponse { day })
     }
 
-    fn list_days(
+    async fn list_days(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::ListDays>,
-        _: ListDaysRequest,
-    ) -> impl Future<Output = Result<ListDaysResponse, Refusal<LedgerError>>> + Send {
-        ready(not_built())
+        request: ListDaysRequest,
+    ) -> Result<ListDaysResponse, Refusal<LedgerError>> {
+        let request = &request;
+        read!(self, ctx, |rx| self.list_days(rx, request).await)
     }
 
-    fn export_day(
+    async fn export_day(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::ExportDay>,
-        _: ExportDayRequest,
-    ) -> impl Future<Output = Result<ExportDayResponse, Refusal<LedgerError>>> + Send {
-        ready(not_built())
+        request: ExportDayRequest,
+    ) -> Result<ExportDayResponse, Refusal<LedgerError>> {
+        let day = request.business_date;
+        read!(self, ctx, |rx| self.export_day(rx, day).await)
     }
 }

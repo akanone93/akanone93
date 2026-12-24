@@ -9,10 +9,11 @@
 //! [`Ledger`] is the module: one function for each operation, below the interface. A function
 //! that takes a [`kit_db::Tx`] joins the transaction of its caller. A refusal stores nothing.
 //! What the rules of the ledger promise stands in the database, in the functions, constraints and
-//! triggers of the migrations `0010` to `0017`; this crate asks for it and explains the answer.
+//! triggers of the migrations `0010` to `0018`; this crate asks for it and explains the answer.
 
 mod accounts;
 mod api;
+mod chain;
 mod chart;
 mod days;
 mod fault;
@@ -20,29 +21,35 @@ mod forms;
 mod holds;
 mod intent;
 mod interface;
+mod jobs;
 mod lists;
 mod module;
 mod once;
 mod page;
 mod ports;
 mod posting;
+mod proof;
 mod queries;
 mod reading;
 mod refusal;
+mod seal;
 mod settings;
 mod source;
 mod stored;
 mod together;
 mod values;
 
+pub use chain::{ChainKey, ChainSignature, Pending, RootStatement, Unavailable, Watch};
 pub use chart::{Chart, ChartEntry, CodeTaken};
 pub use fault::Fault;
 pub use holds::{HoldAndBalance, HoldEnding, HoldPlacement, StoredHold};
 pub use intent::{Intent, ModuleName, NotAModule};
 pub use interface::*;
+pub use jobs::{Alarm, Duty};
 pub use lists::LinePage;
 pub use module::Ledger;
 pub use ports::{Configuration, Outbox};
+pub use seal::{SealDelay, SealReport};
 pub use settings::{OutOfBounds, Settings};
 pub use source::Source;
 pub use stored::{StoredJournal, StoredLine};
@@ -73,6 +80,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(15, "0015_ledger_proofs"),
     migration!(16, "0016_ledger_days"),
     migration!(17, "0017_ledger_requests"),
+    migration!(18, "0018_ledger_keeping"),
 ];
 
 /// Every query of the ledger, for the test that compares them with the database.

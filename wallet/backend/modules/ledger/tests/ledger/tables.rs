@@ -36,7 +36,8 @@ async fn no_role_of_a_part_can_write_a_table() {
     let world = World::new().await;
     let tables = world.db.ask(
         "SELECT string_agg(relname, ' ' ORDER BY relname) FROM pg_class
-         WHERE relnamespace = 'ledger'::regnamespace AND relkind IN ('r', 'p')",
+         WHERE relnamespace = 'ledger'::regnamespace AND relkind IN ('r', 'p')
+            AND relname NOT LIKE 'kit\\_%'",
     );
     assert!(tables.split(' ').count() > 15);
     for table in tables.split(' ') {
@@ -50,6 +51,8 @@ async fn no_role_of_a_part_can_write_a_table() {
     let rights = world.db.ask(
         "SELECT count(*) FROM pg_class AS c, pg_roles AS r, unnest('{INSERT,UPDATE,DELETE}'::text[])
          AS p WHERE c.relnamespace = 'ledger'::regnamespace AND c.relkind IN ('r', 'p')
+         -- The module writes its own events into the tables of the kit; nobody else does.
+         AND NOT (c.relname LIKE 'kit\\_%' AND r.rolname = 'ledger_write')
          AND r.rolname IN ('engine', 'ledger_write', 'ledger_read', 'wallet_part')
          AND has_table_privilege(r.oid, c.oid, p)",
     );

@@ -27,6 +27,7 @@ pub struct Settings {
     max_lines: u16,
     hold_max_lifetime: u32,
     value_date_window: u16,
+    proof_interval: u16,
 }
 
 impl Settings {
@@ -41,6 +42,7 @@ impl Settings {
             max_lines: 100,
             hold_max_lifetime: 30_u32.saturating_mul(DAY),
             value_date_window: 30,
+            proof_interval: 300,
         }
     }
 
@@ -73,6 +75,25 @@ impl Settings {
         within("ledger.valueDateWindow", days <= 400)?;
         self.value_date_window = days;
         Ok(self)
+    }
+
+    /// The same with another `ledger.proofInterval`, in seconds.
+    ///
+    /// # Errors
+    /// `OutOfBounds` outside 1 to 60 minutes.
+    pub fn with_proof_interval(mut self, seconds: u16) -> Result<Self, OutOfBounds> {
+        within(
+            "ledger.proofInterval",
+            (60..=HOUR).contains(&u32::from(seconds)),
+        )?;
+        self.proof_interval = seconds;
+        Ok(self)
+    }
+
+    /// `ledger.proofInterval` in seconds.
+    #[must_use]
+    pub const fn proof_interval(&self) -> u16 {
+        self.proof_interval
     }
 
     /// `ledger.chart`.

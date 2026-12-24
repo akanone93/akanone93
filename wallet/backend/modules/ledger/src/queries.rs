@@ -146,4 +146,85 @@ kit_db::queries! {
     /// Keeps the first answer of a key.
     write KeepAnswer = "queries/keep_answer.sql":
         (&'a str, &'a str, RowId, &'a str, &'a str) -> (String);
+    /// Journals that wait for the seal, oldest first, with what the seal covers.
+    read UnsealedContents = "queries/unsealed_contents.sql": (i64) -> (RowId, String);
+    /// The last block.
+    read ChainHead = "queries/chain_head.sql": () -> (i64, Vec<u8>);
+    /// The highest number of a block that is named anywhere.
+    read ChainLength = "queries/chain_length.sql": () -> (i64);
+    /// The root of one block.
+    read RootOfBlock = "queries/root_of_block.sql": (i64) -> (Vec<u8>);
+    /// Blocks in a range.
+    read Blocks = "queries/blocks.sql": (i64, i64) -> (
+        i64, RowId, RowId, i32, Vec<u8>, Vec<u8>, String, Vec<u8>
+    );
+    /// The journals of the blocks in a range.
+    read BlockContents = "queries/block_contents.sql":
+        (i64, i64) -> (i64, i32, RowId, Option<String>);
+    /// The first block whose root differs from the one that was written down for the watch.
+    read BrokenRoot = "queries/broken_root.sql": () -> (Option<i64>);
+    /// The block with this root.
+    read BlockOfRoot = "queries/block_of_root.sql": (&'a [u8]) -> (i64);
+    /// Journals that are neither sealed nor waiting for the seal.
+    read LooseJournals = "queries/loose_journals.sql": () -> (RowId);
+    /// The accounts of the journals of a block.
+    read AccountsOfBlock = "queries/accounts_of_block.sql": (i64) -> (RowId);
+    /// The accounts of journals.
+    read AccountsOfJournals = "queries/accounts_of_journals.sql":
+        (&'a [RowId]) -> (RowId, RowId);
+    /// The first block with a journal of this day or a later one.
+    read FirstBlockSince = "queries/first_block_since.sql": (&'a str) -> (Option<i64>);
+    /// Adds a block.
+    write AddBlock = "queries/add_block.sql":
+        (i64, &'a [u8], &'a [u8], &'a str, &'a [u8], &'a [RowId]) -> (String);
+    /// Writes down the present root.
+    write MakeRoot = "queries/make_root.sql": () -> (Option<i64>);
+    /// Roots that the watch has not got yet.
+    read WaitingRoots = "queries/waiting_roots.sql": () -> (i64, i64, Vec<u8>, Vec<u8>);
+    /// Notes that the watch has got a root.
+    write MarkHanded = "queries/mark_handed.sql": (i64) -> (i64);
+    /// Whether the seal or the roots are more than 15 minutes late.
+    read SealLag = "queries/seal_lag.sql": () -> (bool, bool);
+    /// Starts a proof.
+    write StartProof = "queries/start_proof.sql":
+        (&'a str, Option<&'a str>, Option<&'a str>) -> (Option<i64>);
+    /// A proof.
+    read FindProof = "queries/find_proof.sql":
+        (i64) -> (String, String, String, String, i64, Option<i64>);
+    /// What a proof has found.
+    read Differences = "queries/differences.sql": (i64) -> (
+        String, Option<i64>, Option<RowId>, Option<String>, Option<i64>, Option<i64>
+    );
+    /// Proofs that wait for their result.
+    read RunningProofs = "queries/running_proofs.sql": () -> (i64);
+    /// Takes a proof that waits for its result.
+    write TakeProof = "queries/take_proof.sql": (i64) -> (bool);
+    /// Stores the result of a proof and blocks the accounts concerned.
+    write FinishProof = "queries/finish_proof.sql": (
+        i64, &'a [&'a str], &'a [Option<RowId>], &'a [Option<RowId>], &'a [Option<i64>],
+        &'a [Option<&'a str>], &'a [Option<i64>], &'a [Option<i64>]
+    ) -> (RowId, String);
+    /// The checks of the books.
+    read CheckBooks = "queries/check_books.sql": (&'a str) -> (
+        String, Option<RowId>, Option<RowId>, Option<String>, Option<i64>, Option<i64>
+    );
+    /// Days that are to be closed.
+    read ClosingDays = "queries/closing_days.sql": (i64) -> (String, Option<i64>);
+    /// Writes the closing balances and totals of a day.
+    write SettleDay = "queries/settle_day.sql": (&'a str) -> (String);
+    /// Closes a proven day.
+    write CloseDay = "queries/close_day.sql": (&'a str) -> (String);
+    /// A business day as a caller sees it.
+    read DayView = "queries/day_view.sql": (&'a str) -> (String, String, i64, Option<String>);
+    /// Business days, oldest first.
+    read DaysUp = "queries/days_up.sql": (
+        Option<&'a str>, Option<&'a str>, Option<&'a str>, i64
+    ) -> (String, String, i64, Option<String>);
+    /// Business days, newest first.
+    read DaysDown = "queries/days_down.sql": (
+        Option<&'a str>, Option<&'a str>, Option<&'a str>, i64
+    ) -> (String, String, i64, Option<String>);
+    /// The totals of days per account code and currency.
+    read TotalsOfDays = "queries/totals_of_days.sql":
+        (&'a [&'a str]) -> (String, String, String, i64, i64);
 }

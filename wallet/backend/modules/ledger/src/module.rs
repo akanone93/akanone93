@@ -8,6 +8,7 @@ use std::sync::Arc;
 use kit_db::{RowId, Tx};
 use kit_ids::{Clock, Random};
 
+use crate::ChainKey;
 use crate::ports::{Configuration, Outbox};
 use crate::queries::LockAccounts;
 use crate::{Fault, LedgerEvent, Settings};
@@ -19,6 +20,7 @@ pub struct Ledger {
     pub(crate) random: Arc<dyn Random>,
     configuration: Arc<dyn Configuration>,
     outbox: Arc<dyn Outbox>,
+    pub(crate) key: Option<Arc<dyn ChainKey>>,
 }
 
 impl Ledger {
@@ -36,7 +38,16 @@ impl Ledger {
             random,
             configuration,
             outbox,
+            key: None,
         }
+    }
+
+    /// The same ledger with its chain key. Without it nothing is sealed, and no proof over
+    /// sealed journals ends.
+    #[must_use]
+    pub fn with_chain_key(mut self, key: Arc<dyn ChainKey>) -> Self {
+        self.key = Some(key);
+        self
     }
 
     pub(crate) fn settings(&self) -> Arc<Settings> {

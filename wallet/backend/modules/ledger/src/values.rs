@@ -4,7 +4,9 @@
 //! Values of the interface as the columns hold them, and back. What does not have its form when
 //! it is read is a damage, never a default.
 
-use kit_contract::{Code, EntityRef};
+use core::fmt::Write as _;
+
+use kit_contract::{Code, EntityRef, Hash};
 use kit_db::RowId;
 use kit_ids::{BusinessDate, HoldId, IdError, Instant, JournalId, LedgerAccountId, MovementId};
 use kit_money::{Currency, Money};
@@ -50,6 +52,15 @@ pub(crate) fn money(code: &str, minor_units: i64) -> Result<Money, Fault> {
 
 pub(crate) fn code(text: &str) -> Result<Code, Fault> {
     Code::parse(text).map_err(|_| Fault::Damaged("code"))
+}
+
+/// A digest as the interface writes it: 64 hexadecimal digits.
+pub(crate) fn hash(digest: &[u8]) -> Result<Hash, Fault> {
+    let mut text = String::new();
+    for byte in digest {
+        write!(text, "{byte:02x}").map_err(|_| Fault::Damaged("digest"))?;
+    }
+    Hash::parse(&text).map_err(|_| Fault::Damaged("digest"))
 }
 
 pub(crate) fn entity(text: &str) -> Result<EntityRef, Fault> {

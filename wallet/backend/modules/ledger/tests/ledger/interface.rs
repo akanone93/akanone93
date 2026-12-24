@@ -5,7 +5,10 @@
 //! is made with the functions of the ledger; then its IDs and times are set to those of the
 //! samples by the owner of the database.
 
-use core::future::Future;
+use core::time::Duration;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, Declared, Door, Halted, Operation, enter, leave};
@@ -19,7 +22,16 @@ use ledger::{
 };
 
 use crate::holds::intent;
-use crate::world::{World, code, module, settings};
+use crate::world::{World, code, date, module, settings};
+
+kit_db::queries! {
+    module = "ledger", list = COUNTS;
+    /// What a second effect of a repeat would add to.
+    read CountEffects = "tests/queries/count_effects.sql": () -> (i64);
+}
+
+/// How many situations of one kind are made at once.
+const AHEAD: usize = 4;
 
 const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
 const OPENED: &str = "2026-12-01T09:15:04.120Z";
@@ -88,8 +100,8 @@ fn rename(old: &str, new: &str) -> String {
     )
 }
 
-/// What makes the day before a closed one with the balance of the first account. A closing
-/// is not built, so the day has no proof.
+/// What makes the day before a closed one with the balance of the first account, without a
+/// proof, so that the first proof of a sample has the number 1.
 fn closed_day() -> String {
     format!(
         "ALTER TABLE ledger.day DROP CONSTRAINT day_closed_is_proven,
@@ -250,21 +262,45 @@ impl World {
                 uuid(&id)
             ));
         }
-        if given.is_empty() || given == "the day is closed" {
-            owner.push(closed_day());
+        match given {
+            "" => owner.push(closed_day()),
+            "the day is closed" => {
+                let mut context = world.context();
+                let left = world.ledger.close_days(&mut context, Duration::ZERO).await;
+                assert_eq!(left.unwrap(), Vec::new());
+            }
+            _ => {}
         }
         by_the_owner(&world, &owner);
+        if given == "a full proof has succeeded" {
+            world.full_proof_of("2026-12-01").await;
+        }
         world
     }
 
+    async fn full_proof_of(&self, day: &str) {
+        let number = self
+            .change("ledger.RunProof", async |ledger, tx| {
+                let day = Some(date(day));
+                ledger
+                    .start_proof(tx, ledger::LedgerProofKind::Full, day, day)
+                    .await
+            })
+            .await
+            .unwrap();
+        let mut context = self.context();
+        let proof = self.ledger.check_proof(&mut context, number).await;
+        assert_eq!(proof.unwrap().differences, Vec::new());
+    }
+
     /// What a second effect of a repeat would add to.
-    fn effects(&self) -> usize {
-        let count = self.db.ask(
-            "SELECT (SELECT count(*) FROM ledger.account) + (SELECT count(*) FROM ledger.journal)
-                + (SELECT count(*) FROM ledger.hold_change) + (SELECT count(*) FROM ledger.request)
-                + (SELECT count(*) FROM ledger.account_change)",
-        );
-        count.parse().unwrap()
+    async fn effects(&self) -> usize {
+        let count = self
+            .context()
+            .read_boxed(|rx| Box::pin(async move { rx.optional::<CountEffects>(()).await }))
+            .await
+            .unwrap();
+        usize::try_from(count.unwrap().0).unwrap()
     }
 }
 
@@ -289,17 +325,42 @@ impl Stop {
     }
 }
 
+/// Situations made ahead, by their description.
+type Ready = Arc<Mutex<BTreeMap<String, Vec<World>>>>;
+
+/// One situation in use. One that no change has reached goes back and serves the next case of
+/// its kind, so that the many cases that are refused at the door or only read share it.
 struct Real {
-    world: World,
+    world: Option<World>,
     before: usize,
+    changed: AtomicBool,
+    given: String,
+    ready: Ready,
+}
+
+impl Real {
+    fn world(&self) -> &World {
+        self.world.as_ref().unwrap()
+    }
+}
+
+impl Drop for Real {
+    fn drop(&mut self) {
+        let unchanged = !self.changed.load(Ordering::SeqCst);
+        if let Some(world) = self.world.take().filter(|_| unchanged) {
+            let mut ready = self.ready.lock().unwrap();
+            ready.entry(self.given.clone()).or_default().push(world);
+        }
+    }
 }
 
 macro_rules! writes {
     ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
         let (admitted, request) = enter::<op::$op>($call, $request)?;
         let name = <op::$op as Declared>::OPERATION.full_name;
-        let ledger = &$door.world.ledger;
-        let mut context = $door.world.context();
+        $door.changed.store(true, Ordering::SeqCst);
+        let ledger = &$door.world().ledger;
+        let mut context = $door.world().context();
         let answer = context
             .transaction_boxed(Cause::operation(name), |tx| {
                 let (admitted, request) = (&admitted, request.clone());
@@ -317,8 +378,8 @@ macro_rules! writes {
 macro_rules! reads {
     ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
         let (admitted, request) = enter::<op::$op>($call, $request)?;
-        let mut context = $door.world.context();
-        let answer = LedgerApi::$method(&$door.world.ledger, &mut context, &admitted, request)
+        let mut context = $door.world().context();
+        let answer = LedgerApi::$method(&$door.world().ledger, &mut context, &admitted, request)
             .await
             .map_err(|refusal| Halted::from(refusal.pass()))?;
         Ok(leave(&answer))
@@ -359,55 +420,60 @@ impl Door for Real {
     }
 }
 
-struct Database;
+/// Makes situations several at once.
+#[derive(Default)]
+struct Database {
+    ready: Ready,
+}
+
+impl Database {
+    fn take(&self, given: &str) -> Option<World> {
+        self.ready.lock().unwrap().get_mut(given)?.pop()
+    }
+
+    /// Makes several situations on threads of their own, since the changes of a situation
+    /// cannot move between threads. Keeps all but the one that is answered.
+    fn make(&self, given: &str) -> World {
+        let handle = tokio::runtime::Handle::current();
+        let mut made: Vec<World> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..AHEAD)
+                .map(|_| scope.spawn(|| handle.block_on(World::sample_situation(given))))
+                .collect();
+            threads.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        let first = made.pop().unwrap();
+        let mut ready = self.ready.lock().unwrap();
+        ready.entry(given.to_owned()).or_default().extend(made);
+        first
+    }
+}
 
 impl Bench for Database {
     type Door = Real;
 
-    fn stage(&self, given: &str) -> impl Future<Output = Real> + Send {
-        // The changes of a situation cannot move between threads, so they are made here.
-        let world = tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(World::sample_situation(given))
-        });
-        let before = world.effects();
-        core::future::ready(Real { world, before })
+    async fn stage(&self, given: &str) -> Real {
+        let world = self
+            .take(given)
+            .unwrap_or_else(|| tokio::task::block_in_place(|| self.make(given)));
+        let before = world.effects().await;
+        Real {
+            world: Some(world),
+            before,
+            changed: AtomicBool::new(false),
+            given: given.to_owned(),
+            ready: Arc::clone(&self.ready),
+        }
     }
 
-    fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {
-        core::future::ready(door.world.effects() - door.before)
+    async fn effects(&self, door: &Real) -> usize {
+        door.world().effects().await - door.before
     }
 }
-
-/// The operations of the proofs and of the closing of days, which are refused until they are
-/// built, with their samples.
-const NOT_BUILT: [&str; 11] = [
-    "ledger.RunProof",
-    "ledger.GetProof",
-    "ledger.GetDay",
-    "ledger.ListDays",
-    "ledger.ExportDay",
-    "a proof is started",
-    "a proof of new data is started",
-    "the result of a proof",
-    "a closed day",
-    "closed days",
-    "the export of a closed day",
-];
 
 // Verifies: LED-011, LED-013, LED-035.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_ledger_passes_the_checks_of_its_interface() {
-    let findings = Box::pin(ledger::suite::run(&Database)).await;
-    let (open, wrong): (Vec<_>, Vec<_>) = findings.into_iter().partition(|finding| {
-        let of = |name: &&str| finding.starts_with(&format!("{name}:"));
-        NOT_BUILT.iter().any(of)
-    });
-    assert_eq!(wrong, Vec::<String>::new());
-    // Each sample of a part that is not built is found, so that it cannot be forgotten here.
-    for name in &NOT_BUILT[5..] {
-        assert!(
-            open.iter().any(|finding| finding.starts_with(name)),
-            "{name}"
-        );
-    }
+    let bench = Database::default();
+    let findings = Box::pin(ledger::suite::run(&bench)).await;
+    assert_eq!(findings, Vec::<String>::new());
 }

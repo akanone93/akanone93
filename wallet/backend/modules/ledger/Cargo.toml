@@ -17,10 +17,12 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
+kit-jobs = { path = "../../kit/jobs" }
 kit-money = { path = "../../kit/money" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
