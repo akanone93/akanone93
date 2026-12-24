@@ -172,11 +172,11 @@ async fn sample<B: Bench>(
     }
     if let (Some(wanted), Err(Halted::Unknown(unresolved))) = (&case.unknown, &outcome) {
         let same = unresolved.code().to_string() == wanted.code
-            && unresolved.movement().to_string() == wanted.movement_id;
+            && wanted.to_read() == Some(unresolved.to_read());
         return if same {
             Ok(())
         } else {
-            Err("code or movement of the unknown result differ".to_owned())
+            Err("code, movement or record of the unknown result differ".to_owned())
         };
     }
     let wanted = match (&case.refusal, &case.unknown) {

@@ -6,6 +6,8 @@
 //! The file is a list of cases, or an object with `cases` and with `objects`: values by name.
 //! `{ "$": "a wallet", "state": "closed" }` stands for the object `a wallet` with another state.
 
+use kit_errors::{RecordId, ToRead};
+use kit_ids::MovementId;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -79,7 +81,22 @@ pub(crate) struct UnknownCase {
     /// `WLT-0011` or `WLT-1604`.
     pub(crate) code: String,
     /// The movement whose state tells later what happened.
-    pub(crate) movement_id: String,
+    #[serde(default)]
+    pub(crate) movement_id: Option<String>,
+    /// The record that tells it, for a step that belongs to no movement.
+    #[serde(default)]
+    pub(crate) record_id: Option<String>,
+}
+
+impl UnknownCase {
+    /// What has to be read; nothing unless the case names exactly one, in its right form.
+    pub(crate) fn to_read(&self) -> Option<ToRead> {
+        match (&self.movement_id, &self.record_id) {
+            (Some(movement), None) => MovementId::parse(movement).ok().map(ToRead::from),
+            (None, Some(record)) => RecordId::parse(record).map(ToRead::from),
+            _ => None,
+        }
+    }
 }
 
 /// Puts the named objects in the place of their references.

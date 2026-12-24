@@ -6,7 +6,7 @@
 use kit_ids::MovementId;
 use serde_json::{Map, Value as Json, json};
 
-use crate::{Advice, Code, Outward, Value, codes};
+use crate::{Advice, Code, Outward, RecordId, ToRead, Value, codes};
 
 fn written(value: Value) -> Json {
     match value {
@@ -43,8 +43,11 @@ impl Outward {
             Advice::After(seconds) => {
                 put("retry_after", json!(seconds));
             }
-            Advice::ReadState(movement) => {
+            Advice::ReadState(ToRead::Movement(movement)) => {
                 put("movement_id", json!(movement.to_string()));
+            }
+            Advice::ReadState(ToRead::Record(record)) => {
+                put("record_id", json!(record.to_string()));
             }
         }
         if let Some(next_step) = self.next_step() {
@@ -134,12 +137,20 @@ fn number_of(code: &str) -> Option<u16> {
 fn read_advice(fields: &Map<String, Json>) -> Option<Advice> {
     let after = fields.get("retry_after");
     let movement = fields.get("movement_id");
-    match (fields.get("retry")?.as_str()?, after, movement) {
-        ("no", None, None) => Some(Advice::No),
-        ("new_intention", None, None) => Some(Advice::NewIntention),
-        ("after", Some(seconds), None) => u32::try_from(seconds.as_u64()?).ok().map(Advice::After),
-        ("read_state", None, Some(id)) => {
-            MovementId::parse(id.as_str()?).ok().map(Advice::ReadState)
+    let record = fields.get("record_id");
+    match (fields.get("retry")?.as_str()?, after, movement, record) {
+        ("no", None, None, None) => Some(Advice::No),
+        ("new_intention", None, None, None) => Some(Advice::NewIntention),
+        ("after", Some(seconds), None, None) => {
+            u32::try_from(seconds.as_u64()?).ok().map(Advice::After)
+        }
+        ("read_state", None, Some(id), None) => {
+            let movement = MovementId::parse(id.as_str()?).ok()?;
+            Some(Advice::ReadState(movement.into()))
+        }
+        ("read_state", None, None, Some(id)) => {
+            let record = RecordId::parse(id.as_str()?)?;
+            Some(Advice::ReadState(record.into()))
         }
         _ => None,
     }

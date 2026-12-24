@@ -51,6 +51,14 @@ test('an unknown outcome names its movement', () => {
   expect(error.movement_id).toStartWith('mov_');
 });
 
+// Verifies: ARC-063.
+test('an unknown outcome outside a movement names its record', () => {
+  const error = read('unknown outcome of a record');
+  if (error.retry !== 'read_state') throw new Error('wrong advice');
+  expect(error.record_id).toStartWith('crd_');
+  expect(error.movement_id).toBeUndefined();
+});
+
 // Verifies: ARC-060.
 test('a code that is not registered does not compile and is not taken for a known one', () => {
   const error = read('code and field of a later release');

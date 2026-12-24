@@ -4,28 +4,99 @@
 //! The three results of a call to another system.
 
 use core::error::Error;
-use core::fmt;
+use core::fmt::{self, Write as _};
 
 use kit_ids::MovementId;
 
 use crate::{Code, Failure, UnknownCode};
 
-/// Money may have moved, and it is not known whether it did. The caller gets the movement and
-/// has to read its state. It is no `Error` and turns into no [`Failure`], so that it cannot
+/// The record of a step outside that belongs to no movement, for example a change of a card: the
+/// ID of an entity of any kind but a movement.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct RecordId {
+    prefix: [u8; 3],
+    // Every entity ID has the same body, so that of a movement holds and checks it.
+    body: MovementId,
+}
+
+impl RecordId {
+    /// Reads an ID of the form `abc_` and a lower-case `UUIDv7`. Nothing comes back for another
+    /// form and for the ID of a movement, which is named as a movement.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        let (prefix, body) = text.split_once('_')?;
+        let prefix: [u8; 3] = prefix.as_bytes().try_into().ok()?;
+        let formed = prefix.iter().all(u8::is_ascii_lowercase);
+        if !formed || prefix.as_slice() == MovementId::PREFIX.as_bytes() {
+            return None;
+        }
+        let body = MovementId::parse(&format!("{}_{body}", MovementId::PREFIX)).ok()?;
+        Some(Self { prefix, body })
+    }
+}
+
+impl fmt::Display for RecordId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.prefix
+            .iter()
+            .try_for_each(|letter| f.write_char(char::from(*letter)))?;
+        f.write_str(self.body.to_string().trim_start_matches(MovementId::PREFIX))
+    }
+}
+
+impl fmt::Debug for RecordId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
+/// What a caller has to read to learn what happened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToRead {
+    /// The state of this movement.
+    Movement(MovementId),
+    /// The record of a step that belongs to no movement.
+    Record(RecordId),
+}
+
+impl From<MovementId> for ToRead {
+    fn from(movement: MovementId) -> Self {
+        Self::Movement(movement)
+    }
+}
+
+impl From<RecordId> for ToRead {
+    fn from(record: RecordId) -> Self {
+        Self::Record(record)
+    }
+}
+
+impl fmt::Display for ToRead {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Movement(movement) => fmt::Display::fmt(movement, f),
+            Self::Record(record) => fmt::Display::fmt(record, f),
+        }
+    }
+}
+
+/// An effect outside may have happened, money may have moved, and it is not known whether it
+/// did. The caller gets the movement, or the record of a step that belongs to none, and has to
+/// read its state. It is no `Error` and turns into no [`Failure`], so that it cannot
 /// leave a program as a refusal; [`crate::Outward::unresolved`] is its only way out.
 pub struct Unresolved {
     code: UnknownCode,
-    movement: MovementId,
+    to_read: ToRead,
     cause: Option<Box<dyn Error + Send + Sync + 'static>>,
 }
 
 impl Unresolved {
-    /// The unknown outcome of this movement.
+    /// The unknown outcome of this movement or record.
     #[must_use]
-    pub fn new(code: UnknownCode, movement: MovementId) -> Self {
+    pub fn new(code: UnknownCode, to_read: impl Into<ToRead>) -> Self {
         Self {
             code,
-            movement,
+            to_read: to_read.into(),
             cause: None,
         }
     }
@@ -43,10 +114,10 @@ impl Unresolved {
         self.code.code()
     }
 
-    /// The movement whose state must be read.
+    /// The movement or record that must be read.
     #[must_use]
-    pub fn movement(&self) -> MovementId {
-        self.movement
+    pub fn to_read(&self) -> ToRead {
+        self.to_read
     }
 
     /// The cause, for the log only.
@@ -61,7 +132,7 @@ impl fmt::Debug for Unresolved {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Unresolved")
             .field("code", &format_args!("{}", self.code()))
-            .field("movement", &format_args!("{}", self.movement))
+            .field("to_read", &format_args!("{}", self.to_read))
             .finish_non_exhaustive()
     }
 }
