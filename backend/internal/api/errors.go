@@ -96,6 +96,7 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.ReplayCacheUnavailable:       connect.CodeUnavailable,
 	plxerr.UserTokenInvalid:             connect.CodeUnauthenticated,
 	plxerr.SMSNotAllowed:                connect.CodePermissionDenied,
+	plxerr.PushNotAllowed:               connect.CodePermissionDenied,
 	plxerr.SMSTemplateInvalid:           connect.CodeInvalidArgument,
 	plxerr.AdapterCapabilityMissing:     connect.CodeFailedPrecondition,
 	plxerr.CertificatePinMismatch:       connect.CodeUnavailable,
