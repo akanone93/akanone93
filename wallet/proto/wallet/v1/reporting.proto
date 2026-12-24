@@ -25,7 +25,11 @@ service ReportService {
   // Starts a report.
   rpc RequestReport(ReportServiceRequestReportRequest) returns (ReportServiceRequestReportResponse) {
     option (declaration) = {
-      permission: ["wallet.report.view", "wallet.report.finance", "wallet.report.personal"]
+      permission: [
+        "wallet.report.view",
+        "wallet.report.finance",
+        "wallet.report.personal"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -68,7 +72,10 @@ service ReportService {
   // The calendar of returns.
   rpc ListObligations(ReportServiceListObligationsRequest) returns (ReportServiceListObligationsResponse) {
     option (declaration) = {
-      permission: ["wallet.report.regulatory.prepare", "wallet.report.regulatory.approve"]
+      permission: [
+        "wallet.report.regulatory.prepare",
+        "wallet.report.regulatory.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -78,7 +85,11 @@ service ReportService {
   // One submission with its checks.
   rpc GetSubmission(ReportServiceGetSubmissionRequest) returns (ReportServiceGetSubmissionResponse) {
     option (declaration) = {
-      permission: ["wallet.report.regulatory.prepare", "wallet.report.regulatory.approve", "wallet.report.suspicious"]
+      permission: [
+        "wallet.report.regulatory.prepare",
+        "wallet.report.regulatory.approve",
+        "wallet.report.suspicious"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -115,7 +126,11 @@ service ReportService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["mark_sending", "send", "store_receipt"]
+      steps: [
+        "mark_sending",
+        "send",
+        "store_receipt"
+      ]
     };
   }
   // A suspicious-activity report from a case.
