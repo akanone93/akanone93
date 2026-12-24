@@ -68,7 +68,7 @@ fn id_of<T, E>(id: RowId, make: fn([u8; 16]) -> Result<T, E>) -> Result<T, Fault
     make(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))
 }
 
-fn hash_of(bytes: [u8; 32]) -> Result<Hash, Fault> {
+pub(crate) fn hash_of(bytes: [u8; 32]) -> Result<Hash, Fault> {
     Hash::parse(&hex(bytes)).map_err(|_| Fault::Damaged("hash"))
 }
 

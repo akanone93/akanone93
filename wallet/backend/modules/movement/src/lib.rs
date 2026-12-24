@@ -9,6 +9,7 @@
 
 mod api;
 mod approval;
+mod booking;
 mod content;
 pub mod definitions;
 mod engine;

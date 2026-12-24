@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use kit_contract::{Confirmation, Refused};
 use kit_db::{DbError, Tx, Work};
 use kit_errors::GeneralError;
-use kit_ids::{Instant, LedgerAccountId, MandateId, PartyId, WalletId};
+use kit_ids::{Instant, MandateId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use ledger::LedgerEvent;
 use movement::{
@@ -110,7 +110,7 @@ impl Screening for Outside {
 
 /// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
 #[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
-pub(crate) fn rules(fee: i64, daily: i64, accounts: [LedgerAccountId; 2]) -> [Rules; 2] {
+pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
     let tax = pricing::Tax {
         code: pcode("service"),
         place: pricing::PlaceMark::Home,
@@ -208,8 +208,6 @@ pub(crate) fn rules(fee: i64, daily: i64, accounts: [LedgerAccountId; 2]) -> [Ru
         packs: Arc::new(packs),
         limits: Arc::new(limits),
         rates: pricing::ReferenceRates::default(),
-        fee_account: accounts[0],
-        tax_account: accounts[1],
         approve_plus_from: None,
         quote_lifetime_ms: 120_000,
         duplicate_window_ms: 600_000,

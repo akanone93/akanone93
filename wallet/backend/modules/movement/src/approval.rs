@@ -187,7 +187,7 @@ impl Engine {
         }
         if decision.approval.is_some() {
             self.point()?;
-            self.carry_out(ctx, decision.movement, cause)
+            self.carry_out(ctx, decision.movement, cause, None)
                 .await
                 .map_err(|fault| Fault::Unsettled(decision.movement, Box::new(fault)))?;
         }

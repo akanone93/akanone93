@@ -238,6 +238,7 @@ async fn a_mandate_pays_within_what_was_confirmed_and_nothing_after_its_end() {
     let week = Instant::from_unix_millis(done[0].created_at.unix_millis() + 7 * 86_400_000);
     let week = week.unwrap();
     world.clock.set(week);
+    world.turn_day("2026-03-17").await;
     let paid = done
         .iter()
         .find(|m| m.state == MovementState::Completed)

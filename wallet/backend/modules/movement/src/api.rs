@@ -47,7 +47,7 @@ fn refusal(fault: Fault) -> Refusal<MovementError> {
         Fault::Wallet(Wallet::Ledger(ledger::Fault::Refused(error))) => Refused::of(error),
         Fault::Pricing(PricingError::Refused(error)) => Refused::from(Failure::from(error)),
         Fault::Database(error) => failed(error),
-        Fault::Pin(refused) => *refused,
+        Fault::Pin(refused) | Fault::Booking(refused) => *refused,
         other => Failure::internal(other).into(),
     };
     Refusal::Passed(passed)

@@ -8,6 +8,7 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use kit_contract::{DbStore, Halt, Refused, Store};
+use kit_db::{Digest, ProofClass};
 use kit_errors::GeneralError;
 use tokio::sync::Notify;
 use tokio::task::JoinSet;
@@ -40,9 +41,14 @@ struct Limit {
     /// Never ends after it has counted, once it has said so.
     halts: bool,
     reached: Notify,
+    proof: Option<(ProofClass, Digest)>,
 }
 
 impl FirstPart<DbStore, PostRequest> for Limit {
+    fn proof(&self) -> Option<(ProofClass, Digest)> {
+        self.proof
+    }
+
     async fn run(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -188,4 +194,36 @@ async fn a_stop_after_the_first_part_leaves_nothing_and_it_holds_no_wallet() {
     let goes = Limit::default();
     assert!(limited(&world, 3, request, &goes).await.is_ok());
     assert!(state(&world).starts_with("1 "));
+}
+
+/// The proofs in the causes of the journals, the oldest first.
+fn proofs(world: &World) -> String {
+    world.db.ask(
+        "SELECT string_agg(coalesce(c.proof_class || ':' || encode(c.proof_hash, 'hex'), '-'), ' '
+             ORDER BY j.posted_at, j.id) FROM ledger.journal AS j
+         JOIN kit.causes AS c ON c.id = j.cause_id WHERE c.op = 'wallet.Post'",
+    )
+}
+
+// Verifies: MOV-110, WAL-023.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_proof_of_the_first_part_stands_in_the_history_of_the_booking() {
+    let (world, first, second) = counted_world(1).await;
+    let limit = Limit {
+        proof: Some((ProofClass::Person, Digest::new([0xab; 32]))),
+        ..Limit::default()
+    };
+    let request = transfer(&world, first.clone(), second.clone(), 10);
+    assert!(limited(&world, 3, request, &limit).await.is_ok());
+    let wanted = format!("- - person:{}", "ab".repeat(32));
+    assert_eq!(proofs(&world).trim(), wanted);
+    // A proof does not help what the first part refuses: nothing is booked, and nothing
+    // carries the proof.
+    let refused = transfer(&world, first, second, 10);
+    let before = state(&world);
+    let code = code_of(limited(&world, 4, refused.clone(), &limit).await);
+    assert_eq!(code, "WLT-0005");
+    assert_eq!(code_of(limited(&world, 4, refused, &limit).await), code);
+    assert_eq!(state(&world), before);
+    assert_eq!(proofs(&world).trim(), wanted);
 }
