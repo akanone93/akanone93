@@ -26,7 +26,6 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textchan/textchantest"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
-	"github.com/nightCode42/plux3/backend/internal/textrun"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/sim"
 	"github.com/nightCode42/plux3/backend/internal/ussd/release"
@@ -227,18 +226,9 @@ func newRig(t testing.TB, change ...func(*sessions.Options)) *rig {
 	}
 	var ids atomic.Int64
 	for range 2 {
-		x, err := textrun.New(textrun.Options{
-			Releases: r.releases,
-			Service: func(ctx context.Context, app, environment string) (textrun.Service, error) {
-				return textrun.Service{Ref: release.Ref{Organization: "org", App: app, Environment: environment, Channel: "production"}, Region: sessions.Region(ctx)}, nil
-			},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
 		registry := prometheus.NewRegistry()
 		o := sessions.Options{
-			Routes: r.routes, Executor: x, Cache: r.cache, Keys: keys{}, IndexKey: bytes.Repeat([]byte{7}, 32), Limits: limits.Defaults(),
+			Routes: r.routes, Releases: r.releases, Cache: r.cache, Keys: keys{}, IndexKey: bytes.Repeat([]byte{7}, 32), Limits: limits.Defaults(),
 			Parts: sessions.Parts{NewID: func() string { return fmt.Sprintf("id-%d", ids.Add(1)) }},
 			Log:   slog.New(slog.NewTextHandler(r.log, &slog.HandlerOptions{Level: slog.LevelDebug})), Registerer: registry,
 		}

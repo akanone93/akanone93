@@ -7,12 +7,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
+	"github.com/nightCode42/plux3/backend/internal/ussd/upstream"
 )
 
 // Profiles keeps the language and the consent of a person (USSD-018,
@@ -23,11 +27,19 @@ type Profiles interface {
 	Save(ctx context.Context, s Step, p textrt.Profile) error
 }
 
-// Upstream reaches the customers' APIs and functions through the gateway
-// (CHN-019, CHN-025).
-type Upstream interface {
-	Call(ctx context.Context, s Step, c textrt.Call) (textrt.Response, error)
-	Invoke(ctx context.Context, s Step, i textrt.Invocation) (json.RawMessage, error)
+// People knows who calls and what the institution says about them (USSD-020).
+type People interface {
+	// Open returns the person of a step under the rules of its release.
+	// Challenges opens the challenge of a transaction they approve.
+	Open(ctx context.Context, s Step, c session.Challenges) (*session.Identity, error)
+}
+
+// Calls reach the customers' APIs and functions through the gateway for one
+// session (CHN-019, CHN-025); upstream.Host implements it.
+type Calls interface {
+	Call(ctx context.Context, c textrt.Call) (textrt.Response, error)
+	Invoke(ctx context.Context, i textrt.Invocation) (json.RawMessage, error)
+	session.Challenges
 }
 
 // Messages sends SMS (CHN-027).
@@ -48,8 +60,10 @@ type Telemetry interface {
 // call to a part that is not there is refused with PLX-8033, so a process
 // without it still shows every page that does not need it.
 type Parts struct {
-	Profiles  Profiles
-	Upstream  Upstream
+	Profiles Profiles
+	People   People
+	// Upstream returns what makes the calls of a session.
+	Upstream  func(s upstream.Session) (Calls, error)
 	Messages  Messages
 	Telemetry Telemetry
 	// Stores returns the user-data store of the person (CHN-015).
@@ -73,7 +87,9 @@ func notAvailable(what string) error {
 // hosts makes the host of each step from the parts.
 type hosts struct {
 	parts Parts
+	index index
 	now   func() time.Time
+	log   *slog.Logger
 }
 
 // Host returns the host of one step.
@@ -82,17 +98,15 @@ func (h hosts) Host(ctx context.Context, s textchan.Scope) (textrt.Host, error) 
 	if !ok {
 		return nil, errors.New("sessions: a step without its caller")
 	}
-	step := c.step
-	step.Scope = s
-	return &host{parts: h.parts, step: step, now: h.now, profile: c.profile}, nil
+	c.within(s)
+	return &host{hosts: h, caller: c}, nil
 }
 
 // host is what one step reaches.
 type host struct {
-	parts   Parts
-	step    Step
-	now     func() time.Time
-	profile *profile
+	hosts
+
+	caller *caller
 }
 
 var (
@@ -101,22 +115,51 @@ var (
 )
 
 // Profile returns what the person chose before.
-func (h *host) Profile() textrt.ProfileStore { return h.profile }
+func (h *host) Profile() textrt.ProfileStore { return h }
 
-// Call passes a request on to the gateway.
-func (h *host) Call(ctx context.Context, c textrt.Call) (textrt.Response, error) {
+// calls returns what makes the calls of the session.
+func (h *host) calls() (Calls, error) {
 	if h.parts.Upstream == nil {
-		return textrt.Response{}, notAvailable("calls")
+		return nil, notAvailable("calls")
 	}
-	return h.parts.Upstream.Call(ctx, h.step, c) //nolint:wrapcheck // a domain error
+	s := h.caller.at()
+	x := upstream.Session{ID: s.Session, AppID: s.App, EnvironmentID: s.Environment, Channel: registry.ChannelUSSD}
+	if h.parts.People != nil {
+		x.Evidence = h.evidence
+	}
+	return h.parts.Upstream(x)
+}
+
+// Call passes a request on to the gateway. A transaction the gateway refused
+// did not happen, so it does not count for the person's day (USSD-025).
+func (h *host) Call(ctx context.Context, c textrt.Call) (textrt.Response, error) {
+	calls, err := h.calls()
+	if err != nil {
+		return textrt.Response{}, err
+	}
+	out, err := calls.Call(ctx, c)
+	if code, refused := plxerr.CodeOf(err); refused && c.Approval != nil && refusal(code) {
+		h.withdraw(ctx, c.Approval.ChallengeID)
+	}
+	return out, err //nolint:wrapcheck // a domain error
+}
+
+// Challenge opens the challenge of a transaction for the person's identity.
+func (h *host) Challenge(ctx context.Context, t textrt.Transaction) (string, error) {
+	calls, err := h.calls()
+	if err != nil {
+		return "", err
+	}
+	return calls.Challenge(ctx, t) //nolint:wrapcheck // a domain error
 }
 
 // Invoke passes a call of a function on.
 func (h *host) Invoke(ctx context.Context, i textrt.Invocation) (json.RawMessage, error) {
-	if h.parts.Upstream == nil {
-		return nil, notAvailable("functions")
+	calls, err := h.calls()
+	if err != nil {
+		return nil, err
 	}
-	return h.parts.Upstream.Invoke(ctx, h.step, i) //nolint:wrapcheck // a domain error
+	return calls.Invoke(ctx, i) //nolint:wrapcheck // a domain error
 }
 
 // Store returns the user data of the person.
@@ -127,23 +170,13 @@ func (h *host) SendSMS(ctx context.Context, m textrt.TemplateSMS) error {
 	if h.parts.Messages == nil {
 		return notAvailable("SMS")
 	}
-	return h.parts.Messages.SendTemplate(ctx, h.step, m) //nolint:wrapcheck // a domain error
-}
-
-// VerifyPIN is refused: this process knows no institution.
-func (*host) VerifyPIN(context.Context, string) (textrt.Identity, error) {
-	return textrt.Identity{}, notAvailable("sign-in")
-}
-
-// Approve is refused as VerifyPIN is.
-func (*host) Approve(context.Context, textrt.Transaction, string) (textrt.Approval, error) {
-	return textrt.Approval{}, notAvailable("approvals")
+	return h.parts.Messages.SendTemplate(ctx, h.caller.at(), m) //nolint:wrapcheck // a domain error
 }
 
 // Emit records an event.
 func (h *host) Emit(ctx context.Context, e textrt.Event) {
 	if h.parts.Telemetry != nil {
-		h.parts.Telemetry.Emit(ctx, h.step, e)
+		h.parts.Telemetry.Emit(ctx, h.caller.at(), e)
 	}
 }
 
@@ -167,7 +200,11 @@ func (s *store) opened(ctx context.Context) (textrt.Store, error) {
 	if s.host.parts.Stores == nil {
 		return nil, notAvailable("user data")
 	}
-	open, err := s.host.parts.Stores(ctx, s.host.step)
+	step, err := s.host.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	open, err := s.host.parts.Stores(ctx, step)
 	if err != nil {
 		return nil, err
 	}
@@ -220,10 +257,13 @@ type results struct {
 // Send sends the text of a screen to the caller.
 func (r results) Send(ctx context.Context, result textchan.Result) error {
 	c, ok := callerOf(ctx)
-	if !ok || c.step.Number == "" {
+	if !ok {
+		return errors.New("sessions: a result without its caller")
+	}
+	step := c.at()
+	if step.Number == "" {
 		return errors.New("sessions: the number of the person is not known")
 	}
-	step := c.step
 	step.Organization, step.App, step.Environment = result.Organization, result.App, result.Environment
 	if r.parts.Messages == nil {
 		return notAvailable("SMS")

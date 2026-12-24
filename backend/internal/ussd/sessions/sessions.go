@@ -16,6 +16,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 	"github.com/nightCode42/plux3/backend/internal/textchan"
+	"github.com/nightCode42/plux3/backend/internal/textrun"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
 	"github.com/nightCode42/plux3/backend/internal/ussd/render"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
@@ -52,8 +53,9 @@ type Reports interface {
 // Options is what a Handler works with. All but Connection, Reports, Now,
 // Log and Registerer are required.
 type Options struct {
-	Routes   Routes
-	Executor textchan.Executor
+	Routes Routes
+	// Releases are what the apps serve; release.Releases implements it.
+	Releases textrun.Releases
 	// Cache is shared by all instances of the deployment.
 	Cache textchan.Cache
 	Keys  Keys
@@ -90,8 +92,8 @@ var _ adapter.Handler = (*Handler)(nil)
 
 // New returns a handler.
 func New(o Options) (*Handler, error) {
-	if o.Routes == nil || o.Executor == nil || o.Cache == nil || o.Keys == nil || o.Limits.IsZero() || len(o.IndexKey) != indexKeySize {
-		return nil, errors.New("sessions: routes, an executor, a cache, keys, an index key and limits are required")
+	if o.Routes == nil || o.Releases == nil || o.Cache == nil || o.Keys == nil || o.Limits.IsZero() || len(o.IndexKey) != indexKeySize {
+		return nil, errors.New("sessions: routes, releases, a cache, keys, an index key and limits are required")
 	}
 	if err := o.Parts.check(); err != nil {
 		return nil, err
@@ -116,17 +118,21 @@ func New(o Options) (*Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	x, err := newIndex(o.Cache, o.IndexKey, time.Duration(o.Limits.Get(limits.UssdSessionLifetime))*time.Millisecond)
+	if err != nil {
+		return nil, err
+	}
+	executor, err := newOpening(o)
+	if err != nil {
+		return nil, err
+	}
 	channel := render.New(ussd)
 	engine, err := textchan.New(textchan.Options{
-		Channel: channel, Executor: o.Executor, Cache: o.Cache, Keys: o.Keys, Hosts: hosts{o.Parts, o.Now},
+		Channel: channel, Executor: executor, Cache: o.Cache, Keys: o.Keys, Hosts: hosts{o.Parts, x, o.Now, o.Log},
 		Results: results{o.Parts}, Limits: o.Limits, Now: o.Now, Log: o.Log, Registerer: o.Registerer,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("sessions: %w", err)
-	}
-	x, err := newIndex(o.Cache, o.IndexKey, time.Duration(o.Limits.Get(limits.UssdSessionLifetime))*time.Millisecond)
-	if err != nil {
-		return nil, err
 	}
 	return &Handler{
 		o: o, engine: engine, channel: channel, metrics: m, log: o.Log, index: x,

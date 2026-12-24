@@ -199,6 +199,35 @@ func (i *Identity) approvedInApp(ctx context.Context, a Action) (bool, error) {
 	return ok, nil
 }
 
+// Reliance returns the exception a call of this session can rely on at the
+// gateway, which checks it again: one that covers the whole app, the first whose
+// factors are verified, or else the first of all, so that the gateway can say what
+// is missing. It is empty when there is none. An exception that asks for the SIM has
+// the operator asked.
+func (i *Identity) Reliance(ctx context.Context) (string, error) {
+	all, err := i.exceptions(ctx)
+	if err != nil {
+		return "", err
+	}
+	first := ""
+	for _, e := range all {
+		if len(e.Guards) > 0 || !e.covers(Subject{}, i.scope.Channel, i.deps.Now()) {
+			continue
+		}
+		lacks, err := i.lacking(ctx, e, demand{})
+		if err != nil {
+			return "", err
+		}
+		if len(lacks) == 0 {
+			return e.ID, nil
+		}
+		if first == "" {
+			first = e.ID
+		}
+	}
+	return first, nil
+}
+
 // use audits the first use of an exception in the session. What cannot be recorded
 // is not allowed.
 func (i *Identity) use(ctx context.Context, e Exception, s Subject) error {

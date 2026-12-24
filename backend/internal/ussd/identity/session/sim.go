@@ -58,6 +58,16 @@ func (i *Identity) simSatisfies(ctx context.Context, e Exception) bool {
 	return a.clean(i.deps.Now(), i.rules.block)
 }
 
+// SIMUnknown says that the operator was asked in this session and gives no
+// answer. It is false when nobody asked yet and when the query failed: an
+// exception that accepts an unknown answer must not cover a question that was
+// not put (USSD-026).
+func (i *Identity) SIMUnknown() bool {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return i.state.SIM != nil && !i.state.SIM.Known
+}
+
 func simSwapped() error {
 	return plxerr.New(plxerr.SIMRecentlySwapped, "the SIM of the number changed within the block window")
 }

@@ -78,13 +78,25 @@ func (v *visit) begin(ctx context.Context, known *entry) (textchan.Text, string)
 	if target.Kind != routing.KindApp {
 		return v.refuse(notice(noticeUnknownCode, ""), ""), outcomeUnknownCode
 	}
-	next := &entry{App: target.App, Code: e.ShortCode, Dial: dial, Number: e.MSISDN}
-	if known != nil && known.App != target.App {
+	if known == nil {
+		known = &entry{App: target.App, Code: e.ShortCode, Dial: dial, Number: e.MSISDN}
+		created, err := h.index.create(ctx, v.name, known)
+		if err != nil {
+			return v.fail(ctx, "", err)
+		}
+		if !created {
+			// The same dial is being answered by another instance, which has
+			// found out more than this one.
+			if known, err = h.index.load(ctx, v.name); err != nil || known == nil {
+				return v.fail(ctx, "", err)
+			}
+		}
+	}
+	if known.App != target.App {
 		// The route changed between the two deliveries.
 		target = routing.Target{Kind: routing.KindApp, App: known.App}
-		next = known
 	}
-	return v.open(ctx, next, target)
+	return v.open(ctx, known, target)
 }
 
 // open begins the session with an app.
@@ -101,16 +113,14 @@ func (v *visit) open(ctx context.Context, next *entry, target routing.Target) (t
 		h.logFailure(ctx, "the profile of a person could not be read", v.event, err)
 	}
 	if text, paused, err := v.paused(ctx, next.App, profile.Locale); err != nil || paused {
+		h.index.remove(ctx, v.name)
 		if err != nil {
 			return v.fail(ctx, profile.Locale, err)
 		}
 		return text, outcomePaused
 	}
-	if err := h.index.save(ctx, v.name, next); err != nil {
-		return v.fail(ctx, profile.Locale, err)
-	}
 	c := v.contact(ctx, textchan.Begin, next, who)
-	c.Start = textchan.StartOptions{Plugin: target.Plugin, Page: target.Route, Rest: target.Rest, Locale: profile.Locale, Subject: who.hash}
+	c.Start = textchan.StartOptions{Plugin: target.Plugin, Page: target.Route, Rest: target.Rest, Locale: profile.Locale, Subject: who.at().Person}
 	return v.handle(ctx, c)
 }
 
@@ -161,12 +171,15 @@ func (v *visit) end(ctx context.Context, known *entry) {
 	h.index.remove(ctx, v.name)
 }
 
+// session is the name the engine has for the session.
+func (v *visit) session() string { return v.event.Adapter + "/" + v.event.Session }
+
 // contact is the event as the engine takes it.
 func (v *visit) contact(ctx context.Context, kind textchan.Kind, known *entry, who *caller) textchan.Contact {
 	c := textchan.Contact{
-		Kind: kind, Session: v.event.Adapter + "/" + v.event.Session,
+		Kind: kind, Session: v.session(),
 		Organization: known.App.Organization, App: known.App.App, Environment: known.App.Environment,
-		Person: who.hash, Sequence: v.event.Sequence, Budget: v.budget,
+		Person: who.at().Person, Sequence: v.event.Sequence, Budget: v.budget,
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		c.Deadline = deadline

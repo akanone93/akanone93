@@ -9,6 +9,9 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/textchan"
 	"github.com/nightCode42/plux3/backend/internal/textrt"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/session"
+	"github.com/nightCode42/plux3/backend/internal/ussd/release"
 )
 
 // Step is one step of a session, for the parts that serve it.
@@ -24,6 +27,11 @@ type Step struct {
 	Adapter, Network string
 	// Region is the country of the short code, or empty.
 	Region string
+	// User is the institution's identifier of the person, for the user-data
+	// store; empty when it does not know them.
+	User string
+	// Serving is the release the step runs on; nil before it was found.
+	Serving *release.Serving
 }
 
 // String keeps the person out of every formatted value (SEC-092).
@@ -36,10 +44,32 @@ func (s Step) GoString() string { return s.String() }
 // engine, which knows the person by their hash only: what the engine keeps
 // must not hold a number.
 type caller struct {
-	step Step
-	hash string
 	// profile is read once for a dial.
 	profile *profile
+
+	mu   sync.Mutex
+	step Step
+	// identity is the person under the rules of a release, once somebody
+	// asked for them.
+	identity *session.Identity
+	rules    *release.Serving
+	// entry is the place of the session in the index, under name.
+	entry *entry
+	name  string
+}
+
+// at returns the step as it is now.
+func (c *caller) at() Step {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.step
+}
+
+// within puts in what the engine knows of the step.
+func (c *caller) within(s textchan.Scope) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.step.Scope = s
 }
 
 type callerKey struct{}
@@ -51,33 +81,24 @@ func callerOf(ctx context.Context) (*caller, bool) {
 	return c, ok
 }
 
-// Region returns the country of the short code of the session that ctx
-// belongs to, for the rollouts of its app; empty when it is not known.
-func Region(ctx context.Context) string {
-	if c, ok := callerOf(ctx); ok {
-		return c.step.Region
-	}
-	return ""
-}
-
 // person names the caller by the hash their app has for them (USSD-038).
 func (v *visit) person(ctx context.Context, known *entry) (context.Context, *caller, error) {
 	app := known.App
-	c := &caller{step: Step{
+	step := Step{
 		Scope:  textchan.Scope{Organization: app.Organization, App: app.App, Environment: app.Environment},
 		Number: v.event.MSISDN, Adapter: v.event.Adapter, Network: v.event.Network, Region: v.connection.Region,
-	}}
-	if c.step.Number == "" {
-		c.step.Number = known.Number
 	}
-	if c.step.Number != "" {
-		hash, err := v.handler.o.Keys.NumberHash(ctx, app.Organization, app.App, c.step.Number)
+	if step.Number == "" {
+		step.Number = known.Number
+	}
+	if step.Number != "" {
+		hash, err := v.handler.o.Keys.NumberHash(ctx, app.Organization, app.App, step.Number)
 		if err != nil {
 			return ctx, nil, err //nolint:wrapcheck // logged by its code
 		}
-		c.hash, c.step.Person = hash, hash
+		step.Person = hash
 	}
-	c.profile = &profile{store: v.handler.o.Parts.Profiles, step: c.step}
+	c := &caller{step: step, entry: known, name: v.name, profile: &profile{store: v.handler.o.Parts.Profiles, step: step}}
 	return context.WithValue(ctx, callerKey{}, c), c, nil
 }
 
@@ -95,33 +116,39 @@ type profile struct {
 // load reads the profile the first time it is asked for. Without a store, and
 // for a caller without a number, nobody has chosen anything.
 func (p *profile) load(ctx context.Context) (textrt.Profile, error) {
-	if p.store == nil || p.step.Person == "" {
-		return textrt.Profile{}, nil
-	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if !p.loaded {
+	if !p.loaded && p.kept() {
 		p.value, p.err = p.store.Load(ctx, p.step)
-		p.loaded = true
 	}
+	p.loaded = true
 	return p.value, p.err
 }
 
-// Load returns the profile for the runtime.
-func (p *profile) Load(ctx context.Context) (textrt.Profile, error) { return p.load(ctx) }
+// kept says whether there is a place for what the person chooses.
+func (p *profile) kept() bool { return p.store != nil && p.step.Person != "" }
 
-// Save keeps what the person has chosen now.
-func (p *profile) Save(ctx context.Context, next textrt.Profile) error {
-	if p.store == nil || p.step.Person == "" {
-		return nil
+// told takes over what the institution knows of the person's consent: it
+// keeps their answer for every channel.
+func (p *profile) told(c delegate.Consent) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if answer := consentOf(c); answer != textrt.ConsentUnknown {
+		p.value.Consent, p.loaded = answer, true
 	}
+}
+
+// save keeps what the person has chosen now.
+func (p *profile) save(ctx context.Context, next textrt.Profile) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.loaded && p.err == nil && p.value == next {
 		return nil
 	}
-	if err := p.store.Save(ctx, p.step, next); err != nil {
-		return err //nolint:wrapcheck // the store names itself
+	if p.kept() {
+		if err := p.store.Save(ctx, p.step, next); err != nil {
+			return err //nolint:wrapcheck // the store names itself
+		}
 	}
 	p.value, p.err, p.loaded = next, nil, true
 	return nil

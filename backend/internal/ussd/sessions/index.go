@@ -47,6 +47,9 @@ type entry struct {
 	// report the end of a session, and the person is then to be told what was
 	// left unfinished (USSD-019). It is why an entry is sealed.
 	Number string `json:"number,omitempty"`
+	// Person is what was found out about the caller, sealed with a key of the
+	// app by their identity.
+	Person []byte `json:"person,omitempty"`
 }
 
 // String keeps the number out of every formatted value (SEC-092).
@@ -128,18 +131,40 @@ func (x index) load(ctx context.Context, name string) (*entry, error) {
 
 // save stores an entry for another lifetime of the session.
 func (x index) save(ctx context.Context, name string, e *entry) error {
-	plain, err := json.Marshal(e)
+	sealed, err := x.sealed(name, e)
 	if err != nil {
-		return unavailable(err, "the app of the session has no JSON form")
+		return err
 	}
-	nonce := make([]byte, x.seal.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return unavailable(err, "the entry of the session could not be sealed")
-	}
-	if err := x.cache.Set(ctx, name, x.seal.Seal(nonce, nonce, plain, []byte(name)), x.lifetime); err != nil {
+	if err := x.cache.Set(ctx, name, sealed, x.lifetime); err != nil {
 		return unavailable(err, "the app of the session could not be kept")
 	}
 	return nil
+}
+
+// create stores the entry of a new session. It is false when there is one:
+// the same dial is being answered elsewhere.
+func (x index) create(ctx context.Context, name string, e *entry) (bool, error) {
+	sealed, err := x.sealed(name, e)
+	if err != nil {
+		return false, err
+	}
+	ok, err := x.cache.CompareAndSwap(ctx, name, nil, sealed, x.lifetime)
+	if err != nil {
+		return false, unavailable(err, "the app of the session could not be kept")
+	}
+	return ok, nil
+}
+
+func (x index) sealed(name string, e *entry) ([]byte, error) {
+	plain, err := json.Marshal(e)
+	if err != nil {
+		return nil, unavailable(err, "the app of the session has no JSON form")
+	}
+	nonce := make([]byte, x.seal.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, unavailable(err, "the entry of the session could not be sealed")
+	}
+	return x.seal.Seal(nonce, nonce, plain, []byte(name)), nil
 }
 
 // remove forgets a session. One that stays ends with its lifetime.

@@ -16,14 +16,15 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/textrt"
 )
 
-// documents are a bank with two plugins. An identifier is written as "@" and
+// documents are a bank with three plugins. An identifier is written as "@" and
 // a number.
 var documents = map[string]string{
 	"app.json": `{"id": "@500", "key": "bank", "kind": "app", "name": "Bank", "schemaVersion": "1.0.0", "defaultLocale": "en", "supportedLocales": LOCALES,
-		"minRuntimeVersion": "0.6.0", "entryRoute": "balance", "plugins": ["wallet", "loans"], "icon": {"monogram": {"background": "#0B6E4F", "text": "B"}},
-		"channels": {"ussd": {"title": "Abay Bank"}},
+		"minRuntimeVersion": "0.6.0", "entryRoute": "balance", "plugins": ["wallet", "loans", "vault"], "icon": {"monogram": {"background": "#0B6E4F", "text": "B"}},
+		"channels": {"ussd": {"title": "Abay Bank", "userData": "plux", CHANNEL"riskLimits": [{"dataSource": "payments", "operation": "pay", "currency": "ETB", "maxAmount": "500", "maxAmountUnverifiedSim": "50", "perDay": 2}]}},
+		"variables": [{"name": "api", "type": "string"}], "userContext": [{"name": "tier", "type": "int?"}],
 		"securityProfile": "standard", "sync": {"activation": "atSafePoint", "startup": {"mode": "useCacheThenSync"}}, "theme": "01f0c450-6c00-7000-8000-000000000502",
-		"environments": [{"key": "production", "name": "Production"}]}`,
+		"environments": [{"key": "production", "name": "Production", "values": {"api": "https://api.example.com"}}]}`,
 	"plugins/wallet/plugin.json": `{"id": "@10", "key": "wallet", "kind": "plugin", "name": "Wallet", "schemaVersion": "1.0.0", "team": "t",
 		"icon": {"monogram": {"text": "W", "background": "#101010"}}, "entryPage": "@11", "pages": ["@11", "@12"], "channels": {"ussd": {"enabled": true, "label": "My money"}}}`,
 	"plugins/wallet/pages/balance.page.json": `{"id": "@11", "key": "balance", "kind": "page", "pageKind": "screen", "route": "balance", "schemaVersion": "1.0.0", "title": "Balance",
@@ -44,6 +45,38 @@ var documents = map[string]string{
 		"icon": {"monogram": {"text": "L", "background": "#101010"}}, "entryPage": "@21", "pages": ["@21"], "channels": {"ussd": {"enabled": true}}}`,
 	"plugins/loans/pages/loans.page.json": `{"id": "@21", "key": "loans", "kind": "page", "pageKind": "screen", "route": "loans", "schemaVersion": "1.0.0", "title": "Loans",
 		"root": {"id": "@210", "type": "Text", "props": {"data": "No loans"}}}`,
+	// The vault needs what a person can do only after signing in.
+	"plugins/vault/plugin.json": `{"id": "@30", "key": "vault", "kind": "plugin", "name": "Vault", "schemaVersion": "1.0.0", "team": "t",
+		"icon": {"monogram": {"text": "V", "background": "#101010"}}, "entryPage": "@31", "pages": ["@31"], "channels": {"ussd": {"enabled": true}},
+		"capabilities": {"messaging": ["sms"], "networkDomains": ["api.example.com"]},
+		"types": [{"name": "Payment", "fields": [{"name": "amount", "type": "string"}, {"name": "currency", "type": "string"}, {"name": "payee", "type": "string"}]},
+			{"name": "Receipt", "fields": [{"name": "ref", "type": "string"}]}],
+		"dataSources": [{"id": "@32", "name": "payments", "kind": "rest", "type": "Receipt", "mock": {"ref": "x"}, "route": "plux",
+			"transaction": {"amount": "/amount", "currency": "/currency", "payee": "/payee"},
+			"config": {"baseUrl": "api", "path": "/last", "auth": true, "operations": {"pay": {"method": "POST", "path": "/pay", "input": "Payment", "output": "Receipt"}}}}],
+		"smsTemplates": [{"id": "@33", "key": "receipt", "params": [{"id": "@34", "name": "ref", "type": "string", "required": true}], "text": {"$expr": "\"Receipt \" + params.ref"}}]}`,
+	"plugins/vault/pages/vault.page.json": `{"id": "@31", "key": "vault", "kind": "page", "pageKind": "screen", "route": "vault", "schemaVersion": "1.0.0", "title": "Vault",
+		"state": [{"id": "@319", "name": "said", "type": "string", "default": "nothing"}],
+		"root": {"id": "@320", "type": "Column", "children": [
+			{"id": "@321", "type": "Text", "props": {"data": {"$expr": "\"Tier \" + string(user.tier ?? 0) + \", \" + page.said"}}},
+			{"id": "@322", "type": "FilledButton", "slots": {"child": {"id": "@323", "type": "Text", "props": {"data": "Sign in"}}}, "events": {"onPressed": {"steps": [
+				{"id": "prove", "action": "biometricAuth", "input": {"reason": "To open the vault"}, "branches": {"success": "say", "failure": "left"}, "onError": "left"},
+				{"id": "say", "action": "setState", "input": {"path": "page.said", "value": "signed in"}},
+				{"id": "left", "action": "setState", "input": {"path": "page.said", "value": "not signed in"}}]}}},
+			{"id": "@324", "type": "FilledButton", "slots": {"child": {"id": "@325", "type": "Text", "props": {"data": "Pay"}}}, "events": {"onPressed": {"steps": [
+				{"id": "pay", "action": "apiCall", "input": {"operation": "payments.pay", "input": {"amount": "5.00", "currency": "ETB", "payee": "Plux"}}, "onSuccess": "say", "onError": "left"},
+				{"id": "say", "action": "setState", "input": {"path": "page.said", "value": {"$expr": "\"paid \" + steps.pay.output.ref"}}},
+				{"id": "left", "action": "setState", "input": {"path": "page.said", "value": "not paid"}}]}}},
+			{"id": "@326", "type": "FilledButton", "slots": {"child": {"id": "@327", "type": "Text", "props": {"data": "Keep"}}}, "events": {"onPressed": {"steps": [
+				{"id": "keep", "action": "kvSet", "input": {"key": "last", "value": "kept"}, "onSuccess": "read", "onError": "left"},
+				{"id": "read", "action": "kvGet", "input": {"key": "last"}, "onSuccess": "say", "onError": "left"},
+				{"id": "say", "action": "setState", "input": {"path": "page.said", "value": {"$expr": "steps.read.output ?? \"gone\""}}},
+				{"id": "left", "action": "setState", "input": {"path": "page.said", "value": "not kept"}}]}}},
+			{"id": "@328", "type": "FilledButton", "slots": {"child": {"id": "@329", "type": "Text", "props": {"data": "Text me"}}}, "events": {"onPressed": {"steps": [
+				{"id": "sms", "action": "sendSms", "input": {"template": "receipt", "params": {"ref": "r-1"}}, "onSuccess": "say", "onError": "left"},
+				{"id": "say", "action": "setState", "input": {"path": "page.said", "value": "sent"}},
+				{"id": "left", "action": "setState", "input": {"path": "page.said", "value": "not sent"}}]}}}
+		]}}`,
 }
 
 var identifier = regexp.MustCompile(`"@(\d+)"`)
@@ -55,6 +88,9 @@ type fixture struct {
 	locales string
 	// balance is the text of the first page.
 	balance string
+	// channel are more settings of the app on the channel, each followed by a
+	// comma.
+	channel string
 }
 
 func (f fixture) release(t testing.TB) *textrt.Release {
@@ -69,7 +105,7 @@ func (f fixture) release(t testing.TB) *textrt.Release {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fill := strings.NewReplacer("LOCALES", f.locales, "BALANCE", f.balance)
+	fill := strings.NewReplacer("LOCALES", f.locales, "BALANCE", f.balance, "CHANNEL", f.channel)
 	project := fstest.MapFS{"theme.json": {Data: theme}}
 	for name, text := range documents {
 		project[name] = &fstest.MapFile{Data: []byte(identifier.ReplaceAllStringFunc(fill.Replace(text), func(m string) string {
