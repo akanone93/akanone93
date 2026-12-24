@@ -233,6 +233,8 @@ enum PinListKind {
   PIN_LIST_KIND_STOP = 4;
   // A setting of the PIN.
   PIN_LIST_KIND_SETTING = 5;
+  // The list of a key ceremony, statement wallet-staff-keys, which brings the first staff keys.
+  PIN_LIST_KIND_STAFF_KEY_LIST = 6;
 }
 
 // What an entry does.
@@ -283,6 +285,12 @@ message PinEntries {
   PinEnvelope second = 2;
   // The present PIN; only for a change.
   optional PinEnvelope present = 3;
+  // Where the first envelope was made.
+  PinMaker first_maker = 4;
+  // Where the second envelope was made.
+  PinMaker second_maker = 5;
+  // Where the envelope with the present PIN was made; given with present.
+  optional PinMaker present_maker = 6;
 }
 
 // One proof that the service checks itself.
@@ -304,6 +312,9 @@ message PinListEntry {
   string content = 3;
   // Its signatures. Type: base64.
   repeated string signatures = 4;
+  // For the list of a key ceremony the statement of the second custodian; content is that of
+  // the first. Absent for every other list. Type: base64.
+  optional string co_signed = 5;
 }
 
 // Request of GetNumber.
@@ -353,9 +364,9 @@ message PinServiceCheckPinResponse {
 message PinServiceSetPinRequest {
   // The person. Type: pty_.
   string party_id = 1;
-  // Where the envelopes were made.
-  PinMaker maker = 2;
-  // The entries.
+  reserved 2;
+  reserved "maker";
+  // The entries, each with the statement of its maker.
   PinEntries entries = 3;
   // The recovery to which the proofs belong. Type: apr_.
   optional string approval_id = 4;
