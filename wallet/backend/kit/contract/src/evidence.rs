@@ -201,6 +201,38 @@ impl ActingFor {
     }
 }
 
+/// A confirmation that a module has kept with its own record, to hand it on to the part that
+/// asks who has confirmed. It is no [`Approved`] and no [`Evidence`]: it meets no demand for an
+/// approval.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct KeptApproval {
+    /// Who has confirmed.
+    pub party: PartyId,
+    /// The approval.
+    pub approval: ApprovalId,
+    /// Hash of the content that the person has confirmed.
+    pub content: [u8; 32],
+}
+
+impl fmt::Debug for KeptApproval {
+    /// Shows the kind only.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("KeptApproval(..)")
+    }
+}
+
+/// Whether these are confirmations of different persons, with different approvals, of one
+/// content.
+pub(crate) fn distinct_of_one_content(all: &[KeptApproval]) -> bool {
+    let parties: BTreeSet<PartyId> = all.iter().map(|one| one.party).collect();
+    let approvals: BTreeSet<ApprovalId> = all.iter().map(|one| one.approval).collect();
+    let content = all.first().map(|one| one.content);
+    !all.is_empty()
+        && all.iter().all(|one| Some(one.content) == content)
+        && parties.len() == all.len()
+        && approvals.len() == all.len()
+}
+
 /// Everything that a caller has shown for one request.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Evidence {

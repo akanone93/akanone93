@@ -18,9 +18,10 @@ use kit_ids::{ApprovalId, DeviceId, MovementId, PartyId, SessionId, WalletId};
 use kit_money::Money;
 use ledger::{LedgerPosting, LedgerSide, ModuleName};
 use movement::{
-    ApproveWithPinRequest, ListRequest, Movement, MovementAmountMode, MovementApi,
-    MovementEndpoint, MovementEndpointKind, MovementError, MovementEvidence,
-    MovementEvidenceMethod, MovementQuote, MovementShown, QuoteRequest, op,
+    ApproveWithPinRequest, DecideApprovalRequest, ListRequest, Movement, MovementAmountMode,
+    MovementApi, MovementDecision, MovementEndpoint, MovementEndpointKind, MovementError,
+    MovementEvidence, MovementEvidenceMethod, MovementQuote, MovementShown, MovementWaiting,
+    QuoteRequest, op,
 };
 use proofs::PinPurpose;
 use wallets::{Line, Place};
@@ -287,6 +288,25 @@ impl Customer {
         let request = ready.request.clone();
         let answer = MovementApi::approve_with_pin(&world.engine, &mut ctx, &asked, request).await;
         answer.map(|answer| answer.movement)
+    }
+
+    /// `movement.DecideApproval`: confirms what the payer has submitted, as a second holder.
+    pub(crate) async fn confirm(&self, world: &World, of: &Ready, movement: &Movement) -> Movement {
+        let mut mine = of.clone();
+        mine.approval = ApprovalId::new(&kit_ids::SystemClock, &kit_ids::SystemRandom);
+        let hash: String = hex(digest(&SHA256, &mine.content).as_ref());
+        let act = mine.request.evidence.content.act.as_str().to_owned();
+        let approval = Some((&mine, Hash::parse(&hash).unwrap(), act.as_str()));
+        let asked = self.admitted::<op::DecideApproval>(world, approval, world.key());
+        let request = DecideApprovalRequest {
+            waiting: MovementWaiting::MovementId(movement.movement_id),
+            decision: MovementDecision::Approve,
+            evidence: Vec::new(),
+            wallet_id: None,
+        };
+        let mut ctx = world.context(&world.engine_db, "movement");
+        let answer = MovementApi::decide_approval(&world.engine, &mut ctx, &asked, request).await;
+        answer.unwrap().movement.unwrap()
     }
 
     /// The history of the person, the newest first.

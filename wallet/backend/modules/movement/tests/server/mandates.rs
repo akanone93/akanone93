@@ -121,7 +121,7 @@ async fn put(world: &World, asked: Asked<'_>) -> Result<MovementMandate, Fault> 
     Ok(answer.mandate)
 }
 
-async fn mandate(world: &World, payer: &Person, to: &Person, most: i64) -> MandateId {
+pub(crate) async fn mandate(world: &World, payer: &Person, to: &Person, most: i64) -> MandateId {
     let id = MandateId::new(&*world.clock, &*world.random);
     let asked = Asked {
         id,
@@ -137,7 +137,7 @@ async fn mandate(world: &World, payer: &Person, to: &Person, most: i64) -> Manda
     id
 }
 
-async fn quote(
+pub(crate) async fn quote(
     world: &World,
     (id, execution): (MandateId, u32),
     (from, to): (&Person, &Person),
@@ -168,7 +168,7 @@ async fn quote(
     Ok(answer.quote)
 }
 
-async fn pay(
+pub(crate) async fn pay(
     world: &World,
     (id, execution): (MandateId, u32),
     quote: &MovementQuote,

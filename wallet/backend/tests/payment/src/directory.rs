@@ -19,7 +19,10 @@ use parties::{
     PartyValueKind,
 };
 use pricing_limits as pricing;
-use wallets::{GetRequest, ListRequest, NativeWallets, Wallet, WalletApi, WalletKind};
+use wallets::{
+    GetRequest, ListRequest, NativeWallets, Wallet, WalletApi, WalletHolder, WalletHolderRight,
+    WalletHolderState, WalletKind, WalletSigning,
+};
 
 use crate::context;
 
@@ -133,7 +136,11 @@ impl Receivers {
         }
     }
 
-    async fn facts(&self, wallet: Wallet) -> Result<Option<WalletFacts>, DbError> {
+    async fn facts(
+        &self,
+        wallet: Wallet,
+        holders: Vec<WalletHolder>,
+    ) -> Result<Option<WalletFacts>, DbError> {
         let Some(owner) = wallet
             .party_id
             .filter(|_| wallet.kind == WalletKind::Customer)
@@ -159,7 +166,12 @@ impl Receivers {
         let name = party
             .display_name
             .map(|name| name.reveal_for(&Payee).clone());
+        let holders = holders.into_iter().filter(|holder| {
+            holder.state == WalletHolderState::Active && holder.right != WalletHolderRight::Guardian
+        });
         Ok(Some(WalletFacts {
+            holders: holders.map(|holder| holder.party_id).collect(),
+            all_sign: wallet.signing == WalletSigning::All,
             owner,
             number: wallet.number.as_str().to_owned(),
             name: name.unwrap_or_default(),
@@ -179,7 +191,7 @@ impl Receivers {
         let mut ctx = context(&self.parts.engine, "movement").ok_or(DbError::Unavailable)?;
         let request = GetRequest { wallet_id: wallet };
         match self.parts.wallets.get(&mut ctx, &admitted, request).await {
-            Ok(found) if found.wallet.id == wallet => self.facts(found.wallet).await,
+            Ok(found) if found.wallet.id == wallet => self.facts(found.wallet, found.holders).await,
             Err(Refusal::Passed(refused)) if is_unknown(&refused) => Ok(None),
             // Another wallet than asked, or not known, which is not the same as not there.
             _ => Err(DbError::Unavailable),

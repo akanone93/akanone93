@@ -9,7 +9,7 @@ use kit_errors::{Failure, GeneralError};
 use movement::{Movement, MovementError, MovementQuote, MovementState};
 
 use crate::customer::{Customer, Ready, code_of};
-use crate::join::restrict;
+use crate::join::{open_joint, restrict};
 use crate::load::all;
 use crate::world::World;
 
@@ -271,4 +271,27 @@ async fn a_stored_payment_of_a_payer_who_has_ended_since_pays_nothing() {
     assert_eq!(booked(&world), funding);
     let all = [(&alice, FUNDS), (&bob, 0), (&carol, FUNDS), (&dora, FUNDS)];
     world.assert_consistent(&all).await;
+}
+
+// Verifies: WAL-041, MOV-052. Example: WAL-041/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_joint_wallet_is_read_as_it_is_and_pays_with_both_confirmations() {
+    let (world, alice, bob) = pair(DAILY).await;
+    let carol = Customer::join(&world, "Gamma", "418265").await;
+    let mut joint = alice.clone();
+    joint.wallet = open_joint(&world, alice.party, bob.party).await;
+    joint.fund(&world, FUNDS).await;
+    let quote = joint.quote_to(&world, carol.wallet, 1_000).await.unwrap();
+    assert_eq!(
+        quote.second_person.as_ref().map(|one| one.approvers),
+        Some(1)
+    );
+    let request = joint.approve(&world, &quote, joint.pin).await.unwrap();
+    let waiting = joint.submit(&world, &request).await.unwrap();
+    assert_eq!(waiting.state, MovementState::AwaitingApproval);
+    assert_eq!(carol.available(&world).await, 0);
+    let done = bob.confirm(&world, &request, &waiting).await;
+    assert_eq!(done.state, MovementState::Completed);
+    assert_eq!(carol.available(&world).await, 1_000);
+    assert_eq!(world.count("movement.approval"), 1);
 }

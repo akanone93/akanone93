@@ -154,14 +154,18 @@ async fn guarded(world: &World, who: &Person, to: &Person, units: i64) -> Moveme
         .unwrap()
 }
 
-struct Decides<'a> {
-    who: &'a Person,
-    decision: MovementDecision,
+pub(crate) struct Decides<'a> {
+    pub(crate) who: &'a Person,
+    pub(crate) decision: MovementDecision,
     /// The content that was approved, and the ID of the approval.
-    approval: Option<(&'a MovementQuote, ApprovalId)>,
+    pub(crate) approval: Option<(&'a MovementQuote, ApprovalId)>,
 }
 
-async fn decide(world: &World, movement: &Movement, asked: Decides<'_>) -> Result<Movement, Fault> {
+pub(crate) async fn decide(
+    world: &World,
+    movement: &Movement,
+    asked: Decides<'_>,
+) -> Result<Movement, Fault> {
     #[expect(
         clippy::disallowed_methods,
         reason = "the test stands for the request layer"
@@ -203,7 +207,7 @@ async fn decide(world: &World, movement: &Movement, asked: Decides<'_>) -> Resul
     Ok(answer.movement.unwrap())
 }
 
-fn yes<'a>(world: &World, who: &'a Person, quote: &'a MovementQuote) -> Decides<'a> {
+pub(crate) fn yes<'a>(world: &World, who: &'a Person, quote: &'a MovementQuote) -> Decides<'a> {
     let id = ApprovalId::new(&*world.clock, &*world.random);
     Decides {
         who,
@@ -212,7 +216,7 @@ fn yes<'a>(world: &World, who: &'a Person, quote: &'a MovementQuote) -> Decides<
     }
 }
 
-fn invalid(answer: &Result<Movement, Fault>) -> bool {
+pub(crate) fn invalid(answer: &Result<Movement, Fault>) -> bool {
     matches!(answer, Err(Fault::Refused(MovementError::ApprovalInvalid)))
 }
 

@@ -14,7 +14,9 @@ use kit_ids::{DeviceId, PartyId, SessionId, WalletId};
 use parties::{PartyApi, PartyState};
 use payment::text::decode;
 use proofs::PinPurpose;
-use wallets::{Evidence, Opening, WalletKind, WalletPurpose};
+use wallets::{
+    Evidence, Opening, Proposed, WalletHolderRight, WalletKind, WalletPurpose, WalletSigning,
+};
 
 use crate::phone::{Key, b64, envelope, first_pin, sealed};
 use crate::world::{World, code, etb, hex};
@@ -226,6 +228,45 @@ pub(crate) async fn open_wallet(world: &World, party: PartyId) -> WalletId {
         .context(&world.engine_db, "movement")
         .transaction(Cause::operation("wallet.Test"), async |tx| {
             world.wallets.open(tx, &opening).await
+        })
+        .await
+        .unwrap();
+    opened.wallet_id
+}
+
+/// A wallet of two persons of which both have to confirm a debit.
+pub(crate) async fn open_joint(world: &World, owner: PartyId, other: PartyId) -> WalletId {
+    let opening = Opening {
+        key: world.key(),
+        kind: WalletKind::Customer,
+        purpose: WalletPurpose::Joint,
+        currency: etb(),
+        owner: EntityRef::parse(&owner.to_string()).unwrap(),
+        signing: Some(WalletSigning::All),
+        holders: vec![Proposed {
+            party_id: other,
+            right: WalletHolderRight::JointHolder,
+            relation_id: None,
+        }],
+        evidence: Evidence {
+            class: code("confirmation"),
+            hash: [7; 32],
+            confirmed_by: Some(owner),
+        },
+    };
+    let mut context = world.context(&world.engine_db, "movement");
+    let opened = context
+        .transaction(Cause::operation("wallet.Test"), async |tx| {
+            world.wallets.open(tx, &opening).await
+        })
+        .await
+        .unwrap();
+    context
+        .transaction(Cause::operation("wallet.Test"), async |tx| {
+            world
+                .wallets
+                .answer_invitation(tx, opened.wallet_id, other, true)
+                .await
         })
         .await
         .unwrap();

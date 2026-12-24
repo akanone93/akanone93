@@ -15,6 +15,7 @@ pub mod definitions;
 mod ends;
 mod engine;
 mod events_out;
+mod holders;
 mod interface;
 mod mandate;
 mod ports;
@@ -82,6 +83,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         76,
         "0076_movement_ends",
         include_str!("../../../migrations/0076_movement_ends.sql"),
+    ),
+    kit_db::Migration::new(
+        77,
+        "0077_movement_holders",
+        include_str!("../../../migrations/0077_movement_holders.sql"),
     ),
 ];
 

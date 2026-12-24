@@ -251,6 +251,8 @@ impl World {
             owner: party,
             number: format!("1000000000{nth:02}"),
             name: format!("Payee \"{nth}\""),
+            holders: vec![party],
+            all_sign: false,
             limits: pricing::LimitSide {
                 facts,
                 places,
