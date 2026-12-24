@@ -1,0 +1,16 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000021",
+  "key": "loans",
+  "kind": "page",
+  "pageKind": "screen",
+  "route": "loans",
+  "schemaVersion": "1.0.0",
+  "title": "Loans",
+  "root": {
+    "id": "01f0c450-6c00-7000-8000-000000000210",
+    "type": "Text",
+    "props": {
+      "data": "You have no loan"
+    }
+  }
+}

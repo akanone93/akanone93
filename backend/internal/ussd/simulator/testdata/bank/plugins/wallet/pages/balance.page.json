@@ -1,0 +1,80 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000011",
+  "key": "balance",
+  "kind": "page",
+  "pageKind": "screen",
+  "route": "balance",
+  "schemaVersion": "1.0.0",
+  "title": "Balance",
+  "root": {
+    "id": "01f0c450-6c00-7000-8000-000000000110",
+    "type": "Column",
+    "children": [
+      {
+        "id": "01f0c450-6c00-7000-8000-000000000111",
+        "type": "Icon",
+        "props": {
+          "icon": {
+            "name": "waving_hand"
+          },
+          "semanticLabel": "A bank"
+        }
+      },
+      {
+        "id": "01f0c450-6c00-7000-8000-000000000112",
+        "type": "Text",
+        "props": {
+          "data": {
+            "$expr": "\"You have \" + (data.balance.value ?? \"nothing\")"
+          }
+        }
+      },
+      {
+        "id": "01f0c450-6c00-7000-8000-000000000113",
+        "type": "Text",
+        "props": {
+          "data": "Only in the app"
+        },
+        "channels": {
+          "ussd": {
+            "hide": true
+          }
+        }
+      },
+      {
+        "id": "01f0c450-6c00-7000-8000-000000000114",
+        "type": "QrCodeView",
+        "props": {
+          "data": "bank",
+          "semanticLabel": "The code of your account"
+        }
+      },
+      {
+        "id": "01f0c450-6c00-7000-8000-000000000115",
+        "type": "FilledButton",
+        "slots": {
+          "child": {
+            "id": "01f0c450-6c00-7000-8000-000000000116",
+            "type": "Text",
+            "props": {
+              "data": "Send"
+            }
+          }
+        },
+        "events": {
+          "onPressed": {
+            "steps": [
+              {
+                "id": "go",
+                "action": "navigate",
+                "input": {
+                  "route": "send"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

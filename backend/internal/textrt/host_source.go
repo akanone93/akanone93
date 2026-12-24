@@ -13,8 +13,8 @@ import (
 )
 
 // sourceSpec is the configuration of a data source (DAT-001), read as a
-// device reads it. What concerns the cache, the outbox and the mocks of a
-// device has no part here: a text session asks for each value once.
+// device reads it. What concerns the cache and the outbox of a device has no
+// part here: a text session asks for each value once.
 type sourceSpec struct {
 	model *sourceModel
 	owner *ownerModel
@@ -32,6 +32,10 @@ type sourceSpec struct {
 	static      pxl.Value
 	database    *databaseSpec
 	function    string
+	// mock is the design-time value of a development bundle, which only a
+	// MockHost shows (DAT-080).
+	mock   pxl.Value
+	mocked bool
 	// reads are the paths the request reads, and waits the names of the
 	// sources it or the transform reads.
 	reads [][]string
@@ -161,6 +165,9 @@ func readSource(m *sourceModel, owner *ownerModel) *sourceSpec {
 	s.requestSpec = c.request(methodGet, false)
 	s.responseType, s.function, s.static = c.text("responseType"), c.text("function"), c["value"]
 	s.direct = c.text("route") == "direct"
+	if mocks, ok := c.object("mocks"); ok {
+		s.mock, s.mocked = mocks["success"]
+	}
 	level := c.text("requiresAssurance")
 	s.assured = level != "" && level != "AL0"
 	if ops, ok := c.object("operations"); ok {
