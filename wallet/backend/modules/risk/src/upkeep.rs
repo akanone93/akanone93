@@ -36,6 +36,7 @@ impl RiskModule {
         self.rate_due(ctx).await.map_err(refusal)?;
         self.monitor(ctx).await.map_err(refusal)?;
         self.follow_suspicions(ctx).await.map_err(refusal)?;
+        self.tend_cases(ctx).await.map_err(refusal)?;
         Ok(())
     }
 

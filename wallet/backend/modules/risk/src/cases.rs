@@ -81,7 +81,12 @@ pub(crate) async fn held(
         parties: &[],
         seconds: settings.cases.deadline("held_movement"),
     };
-    open(tx, settings, new).await
+    let case = open(tx, settings, new).await?;
+    let row = RowId::new(case.to_bytes());
+    let by = case.to_string();
+    tx.run::<crate::queries::AddEvidenceRow>((row, "movement", movement, &by))
+        .await?;
+    Ok(case)
 }
 
 /// `risk.caseClosed`, in the transaction of the decision.

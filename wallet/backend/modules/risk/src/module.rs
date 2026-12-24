@@ -352,6 +352,71 @@ macro_rules! operations {
                 self.suspicion_reports(ctx, admitted, request).await.map_err(refusal)
             }
 
+            async fn open_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::OpenCase>,
+                request: OpenCaseRequest,
+            ) -> Result<OpenCaseResponse, Refusal<RiskError>> {
+                self.open_case_now(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn list_cases(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListCases>,
+                request: ListCasesRequest,
+            ) -> Result<ListCasesResponse, Refusal<RiskError>> {
+                self.list(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_case(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetCase>,
+                request: GetCaseRequest,
+            ) -> Result<GetCaseResponse, Refusal<RiskError>> {
+                self.case_of_id(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn return_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReturnCase>,
+                request: ReturnCaseRequest,
+            ) -> Result<ReturnCaseResponse, Refusal<RiskError>> {
+                self.return_case_now(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn link_cases(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::LinkCases>,
+                request: LinkCasesRequest,
+            ) -> Result<LinkCasesResponse, Refusal<RiskError>> {
+                self.link(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn add_evidence(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AddEvidence>,
+                request: AddEvidenceRequest,
+            ) -> Result<AddEvidenceResponse, Refusal<RiskError>> {
+                self.add_to_case(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn put_staff_link(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PutStaffLink>,
+                request: PutStaffLinkRequest,
+            ) -> Result<PutStaffLinkResponse, Refusal<RiskError>> {
+                self.put_link(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn list_staff_links(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListStaffLinks>,
+                request: ListStaffLinksRequest,
+            ) -> Result<ListStaffLinksResponse, Refusal<RiskError>> {
+                self.links(ctx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -360,17 +425,9 @@ macro_rules! operations {
 operations! {
     acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
     acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
-    writes open_case(op::OpenCase, OpenCaseRequest) -> OpenCaseResponse;
-    reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
-    reads get_case(op::GetCase, GetCaseRequest) -> GetCaseResponse;
-    writes return_case(op::ReturnCase, ReturnCaseRequest) -> ReturnCaseResponse;
-    writes link_cases(op::LinkCases, LinkCasesRequest) -> LinkCasesResponse;
-    writes add_evidence(op::AddEvidence, AddEvidenceRequest) -> AddEvidenceResponse;
     writes request_information(op::RequestInformation, RequestInformationRequest) -> RequestInformationResponse;
     writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
     reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
     writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
     reads get_rule_quality(op::GetRuleQuality, GetRuleQualityRequest) -> GetRuleQualityResponse;
-    writes put_staff_link(op::PutStaffLink, PutStaffLinkRequest) -> PutStaffLinkResponse;
-    reads list_staff_links(op::ListStaffLinks, ListStaffLinksRequest) -> ListStaffLinksResponse;
 }

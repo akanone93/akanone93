@@ -439,6 +439,33 @@ pub trait Ports: Send + Sync {
         Box::pin(core::future::ready(false))
     }
 
+    /// Keeps a text in the vault and returns its reference; nothing where it cannot.
+    fn keep_text<'a>(
+        &'a self,
+        _owner: &'a str,
+        _text: &'a kit_contract::PersonalText,
+    ) -> Later<'a, Option<String>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// Checks the content of a file and keeps it; nothing where it is not taken (`WLT-1710`).
+    fn keep_file<'a>(
+        &'a self,
+        _owner: &'a str,
+        _file: &'a crate::RiskFilePart,
+    ) -> Later<'a, Option<String>> {
+        Box::pin(core::future::ready(None))
+    }
+
+    /// One part of a kept file.
+    fn read_file<'a>(
+        &'a self,
+        _reference: &'a str,
+        _position: u32,
+    ) -> Later<'a, Option<crate::RiskFilePart>> {
+        Box::pin(core::future::ready(None))
+    }
+
     /// `party.SetStatus` to `restricted` (`RSK-066`). Whether it is done.
     fn restrict_party<'a>(&'a self, _party: &'a str) -> Later<'a, bool> {
         Box::pin(core::future::ready(false))

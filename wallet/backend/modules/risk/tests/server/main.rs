@@ -10,6 +10,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod cases;
 mod decisions;
 mod faults;
 mod lists;

@@ -546,14 +546,14 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-090` | When the answer for a movement is `hold`, the module **MUST** open a case in the same transaction, with kind, queue, evidence and deadline. | I, F | High | SPEC |
-| `RSK-091` | If two members of staff, or a member of staff and the deadline, decide a case at the same time, then exactly one **MUST** succeed. The other **MUST** receive `WLT-0006`, and only one event **MUST** be sent. | P, I, F | High | SPEC |
-| `RSK-092` | A member of staff **MUST NOT** claim, propose or decide a case about themselves, about a relation, or about an act that they prepared; the attempt **MUST** be refused with `WLT-1705`. A case about themselves **MUST NOT** be visible to them. | S, I | High | SPEC |
+| `RSK-090` | When the answer for a movement is `hold`, the module **MUST** open a case in the same transaction, with kind, queue, evidence and deadline. | I, F | High | WIP |
+| `RSK-091` | If two members of staff, or a member of staff and the deadline, decide a case at the same time, then exactly one **MUST** succeed. The other **MUST** receive `WLT-0006`, and only one event **MUST** be sent. | P, I, F | High | WIP |
+| `RSK-092` | A member of staff **MUST NOT** claim, propose or decide a case about themselves, about a relation, or about an act that they prepared; the attempt **MUST** be refused with `WLT-1705`. A case about themselves **MUST NOT** be visible to them. | S, I | High | WIP |
 | `RSK-093` | When a held movement is released or rejected, the module **MUST** announce `risk.movementReleased` or `risk.movementRejected` in the transaction of the decision. A release above `risk.releaseLimit` **MUST** need two staff signatures, which the module checks itself (`STF-030`). | I, S | High | SPEC |
 | `RSK-094` | A release **MUST** cover only this movement, unchanged, and the reasons known when it was given. If a block entry, a match or a stop has been added since, then the new check **MUST** refuse or hold again. | I, S | High | SPEC |
 | `RSK-095` | If `risk.reviewDeadline` passes without a decision, then the held movement **MUST** be rejected, and the customer is told with the neutral text. An incoming payment held by a screening **MUST** stay held, and its case **MUST** go to the team leader. | F, E | High | SPEC |
 | `RSK-096` | When staff ask the customer for documents or an explanation, the request **MUST** arrive in the inbox in neutral words, and the answer **MUST** become evidence. The deadline of the case **MUST** stand still meanwhile, for at most `risk.informationTime` in total. | E, I | Medium | SPEC |
-| `RSK-097` | A decided case and its evidence **MUST NOT** change. New information **MUST** open a new case that is linked to the old one. | M, S | High | SPEC |
+| `RSK-097` | A decided case and its evidence **MUST NOT** change. New information **MUST** open a new case that is linked to the old one. | M, S | High | WIP |
 | `RSK-098` | `risk.KeepAmount` **MUST** act only for an open report of `trust` that carries the confirmation of the person, and only if every condition of [trust](trust.md) §4.6 holds in the data of this module and of `movement`; otherwise `WLT-1712`. It **MUST** set a restriction of the side `amount` with an end of at most `trust.keepTime`. | S, P, I | High | SPEC |
 | `RSK-099` | A kept amount **MUST** be free again at its end by itself. Only two staff **MUST** be able to prolong it, with the case and a reason, and `risk.ReleaseAmount` **MUST** free it at once when the case ends without `confirmed`. | F, S, I | High | SPEC |
 
@@ -793,6 +793,9 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A rule "refuses every act of a kind" if it names no type and its condition holds for every value that its tests tell apart; one with more than 10,000 such combinations is taken as one that does | A check that can be computed and sees the rule itself | — |
 | Without an adopted release there is no decision (`WLT-1700`); rules enter only as a release with two signatures that each instance checks | Settings can never carry rules | — |
 | A payment to an external account or another country needs a clear screening of this movement and payee; a script without a transliteration counts as alike; every known list must be fresh and searched in its current version | `RSK-062`: what cannot be compared is never clean | — |
+| Cases of kind `aml` and `insider` are in no list and are not read, returned, linked or added to | These operations carry no right of those kinds; deny | Permissions of the operations |
+| `risk.OpenCase` opens a fraud case or a customer report only; a report of a customer needs the deadline of `trust` | Every other kind is opened by what it is about or needs a right the operation cannot read | — |
+| Text and files of a case are kept by ports that refuse until the vault and file store are joined | No personal content lies in this schema | — |
 | `risk.GetSuspicionReport` answers staff only; no module reads or takes over a report, so none is handed over | Which module may is not decided | Decision on the callers |
 | `risk.GetPartyRating` never shows the factor of behaviour, and its points leave it out | It tells of cases of money laundering, and the operation cannot read `wallet.risk.aml` | Permissions of the operation |
 | A public function `former` counts as one; a person raises a rating alone, and whoever raised it takes no part in accepting or lowering it | The stricter reading of `RSK-071` and `risk.SetRating` | — |

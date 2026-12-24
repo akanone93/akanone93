@@ -135,4 +135,16 @@ kit_db::queries! {
     write RestrictDone = "queries/restrict_done.sql": (&'a str) -> ();
     write AssignNew = "queries/assign_new.sql": (RowId, &'a str) -> ();
     write Follows = "queries/follows.sql": (RowId, RowId) -> ();
+    read ListCaseRows = "queries/list_case_rows.sql": (&'a str, &'a [String], Option<&'a str>, Option<&'a str>, Option<RowId>, i64) -> (RowId, String, String, Option<String>, String, Option<String>, i32, At);
+    read ViewCase = "queries/view_case.sql": (RowId, &'a str) -> (String, String, Option<String>, String, Option<String>, Option<String>, i32, At);
+    read ViewMore = "queries/view_more.sql": (RowId) -> (Vec<String>, Option<String>, Option<At>, Option<At>, Option<String>, Vec<String>, Option<String>);
+    read EvidenceOf = "queries/evidence_of.sql": (RowId) -> (String, String, String, At);
+    read LinksOf = "queries/links_of.sql": (RowId) -> (RowId, String);
+    write AddEvidenceRow = "queries/add_evidence_row.sql": (RowId, &'a str, &'a str, &'a str) -> ();
+    write AddLink = "queries/add_link.sql": (RowId, RowId, &'a str) -> ();
+    read PreviousCase = "queries/previous_case.sql": (&'a str, &'a str) -> (RowId);
+    write GiveBack = "queries/give_back.sql": (i32) -> ();
+    write RaiseOverdue = "queries/raise_overdue.sql": () -> ();
+    write PutLink = "queries/put_link.sql": (&'a str, &'a str, &'a [String], &'a str, &'a str) -> ();
+    read StaffLinks = "queries/staff_links.sql": (Option<&'a str>, Option<&'a str>, i64) -> (String, String, Vec<String>);
 }

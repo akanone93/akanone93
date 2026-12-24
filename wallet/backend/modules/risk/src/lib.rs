@@ -6,6 +6,8 @@
 //! Other modules see [`RiskApi`], its types and [`RiskError`]. The operations stand in
 //! `docs/modules/risk.md`.
 
+mod case_view;
+mod case_work;
 mod cases;
 mod condition;
 mod decide;
@@ -90,6 +92,11 @@ pub const MIGRATIONS: &[Migration] = &[
         145,
         "0145_risk_rating",
         include_str!("../../../migrations/0145_risk_rating.sql"),
+    ),
+    Migration::new(
+        146,
+        "0146_risk_cases",
+        include_str!("../../../migrations/0146_risk_cases.sql"),
     ),
 ];
 
