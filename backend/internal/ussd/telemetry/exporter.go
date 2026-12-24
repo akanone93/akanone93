@@ -396,8 +396,8 @@ func (r *Recorder) Error(code, plugin, route string, fatal bool) {
 	}}})
 }
 
-// Kill switches and flags that were applied are reported as on a device
-// (CHN-024).
+// ControlApplied records that kill switches and flags were applied, as a
+// device does (CHN-024).
 func (r *Recorder) ControlApplied(version int64, outcome string) {
 	if r.count(textmeter.Counts{}) {
 		r.record("control_applied", necessary, "", "", map[string]any{"version": version, "outcome": outcome})

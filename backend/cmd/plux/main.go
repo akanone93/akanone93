@@ -60,7 +60,7 @@ Commands:
   tokens      revoke an access token
   notifications  inbox, subscriptions and channels for events
   webhooks    outbound webhooks (Standard Webhooks)
-  ussd        codes | adapters | runtimes | simulate of the USSD channel
+  ussd        codes, adapters, simulate, debug and more of the USSD channel
   rollout     create | show | pause | resume | abort | list staged rollouts with health gates
   flags       list | get | set | delete an environment's feature flags
   experiment  create | start | stop | results | holdout | promote experiments

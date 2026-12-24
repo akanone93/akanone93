@@ -135,7 +135,7 @@ func (m *Meter) Flush(ctx context.Context) error {
 		}
 	}
 	m.pending = left
-	return first
+	return first //nolint:wrapcheck // wrapped where it was made
 }
 
 // Run flushes every interval until ctx ends, and once more then. failed is

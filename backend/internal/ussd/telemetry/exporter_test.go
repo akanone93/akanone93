@@ -100,10 +100,12 @@ func play(r *Recorder) {
 	r.End()
 }
 
-func session(required, granted bool) Session {
+// session is a session of a person who has not granted consent, in an app
+// that asks for it or not.
+func session(required bool) Session {
 	return Session{
 		Organization: "o", App: "a", Environment: "e", ID: "s1", UserHash: "hash", Locale: "am",
-		ConsentRequired: required, Consent: func() bool { return granted },
+		ConsentRequired: required, Consent: func() bool { return false },
 	}
 }
 
@@ -112,7 +114,7 @@ func TestNoNumberPINOrTypedTextIsKept_CHN_022_USSD_038(t *testing.T) {
 	t.Parallel()
 	w, e := setup(t)
 	w.until["hash"] = w.now.Add(time.Hour)
-	play(e.Session(session(false, false)))
+	play(e.Session(session(false)))
 	if err := e.Flush(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +136,7 @@ func TestNoNumberPINOrTypedTextIsKept_CHN_022_USSD_038(t *testing.T) {
 func TestEventWithoutConsentIsNotStored_SEC_161(t *testing.T) {
 	t.Parallel()
 	w, e := setup(t)
-	play(e.Session(session(true, false)))
+	play(e.Session(session(true)))
 	if err := e.Flush(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +161,7 @@ func TestDevStreamEndsWithTheAllowlist_USSD_038(t *testing.T) {
 	w, e := setup(t)
 	w.until["hash"] = w.now.Add(time.Hour)
 	w.now = w.now.Add(time.Hour)
-	play(e.Session(session(false, false)))
+	play(e.Session(session(false)))
 	if err := e.Flush(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +174,7 @@ func TestDevStreamEndsWithTheAllowlist_USSD_038(t *testing.T) {
 func TestPausedSessionIsNotRecorded_CHN_024(t *testing.T) {
 	t.Parallel()
 	w, e := setup(t)
-	s := session(false, false)
+	s := session(false)
 	s.Paused = true
 	play(e.Session(s))
 	if err := e.Flush(context.Background()); err != nil {
@@ -187,7 +189,7 @@ func TestPausedSessionIsNotRecorded_CHN_024(t *testing.T) {
 func TestFullBufferDropsAndCounts_CHN_022(t *testing.T) {
 	t.Parallel()
 	_, e := setup(t)
-	r := e.Session(session(false, false))
+	r := e.Session(session(false))
 	for range queueSize {
 		r.Screen("p", "r")
 	}

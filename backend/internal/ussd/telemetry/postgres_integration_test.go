@@ -48,7 +48,7 @@ func TestStoredSessionIsRolledUpMeteredAndFollowed_CHN_022_CHN_030_USSD_038(t *t
 	}
 	owner := f.Owner
 	owner.SecondFactor = true
-	owner.Identity = owner.Identity.WithStepUp(0)
+	owner.Identity = owner.WithStepUp(0)
 	var env string
 	err = f.DB.InTx(ctx, storage.Tenant{OrganizationID: f.Org}, func(ctx context.Context, tx pgx.Tx) error {
 		return tx.QueryRow(ctx, "SELECT key FROM environments WHERE id = $1", f.Env).Scan(&env)
