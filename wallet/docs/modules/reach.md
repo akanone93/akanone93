@@ -138,23 +138,23 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-050` | USSD **MUST** run the same plugins and operations as the app, shown by the platform as text menus in the order of §15; no behaviour of money **MUST** exist only on USSD. | E, C | High | SPEC |
-| `RCH-051` | Every page **MUST** be at most 182 characters in GSM-7 or 70 in UCS-2 including navigation, with at most 6 choices; the check **MUST** test each text in every language with the longest values, also the pages that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5), before a release is approved, and fail with `WLT-2470`. | U, P | Medium | SPEC |
-| `RCH-052` | Numbers of choices **MUST** stay stable between releases; `0` goes back, `00` to the start and `98` shows more; a removed choice leaves its number unused for 180 days. | U | Medium | SPEC |
-| `RCH-053` | The first input of send, pay, cash, balance, airtime and block a card **MUST** be reachable with at most 3 choices from the start menu. | U | Low | SPEC |
-| `RCH-054` | A page **MUST** be answered within `reach.ussdPageTime`; if the outcome is not known then, the page **MUST** end the session saying that the result follows by SMS, and `messages` **MUST** send it. | L, F | High | SPEC |
-| `RCH-055` | The token of a USSD session **MUST** end after `reach.ussdSessionLimit`; a page near the limit **MUST** tell the customer how to continue. | F | Medium | SPEC |
-| `RCH-056` | If a session is interrupted and the same number returns within `reach.ussdResume`, the menu **MUST** offer to continue from the step before the PIN, with a fresh quote and without private pages opened before; later it **MUST** start anew. | E, F | High | SPEC |
-| `RCH-057` | If the interruption was after the PIN, then the menu **MUST NOT** ask the PIN again for the same movement; it **MUST** show the result of the movement, which `messages` also sends by SMS. | F, I | High | SPEC |
-| `RCH-058` | If the network delivers one input twice, then the same page **MUST** come and at most one movement **MUST** exist; the idempotency key of a call on USSD **MUST** be made from session and step. | P, F | High | SPEC |
-| `RCH-059` | Every page that asks for a PIN **MUST** be a page with a content of the cell that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5). A payment, a payer code, a change and a loan offer **MUST** be confirmed on such a page, with the PIN as the last input. Result and SMS **MUST** carry the reference. | E, S | High | SPEC |
-| `RCH-060` | A direct code **MUST** only fill amount and receiver and lead to the confirmation page. A code with a PIN or with wrong parts **MUST** open the start menu with a note, and nothing of it **MUST** be stored or done. | S, E | High | SPEC |
-| `RCH-061` | Before the PIN, a page **MUST NOT** show a name in full, a balance, a history or an identity number; masked names of payees, the number or account to which the person is about to pay, and the last four digits of a card are the only personal data allowed there. The PIN of a private page **MUST** open private pages for the rest of that session only and **MUST NOT** count as approval of any payment or change. | S | High | SPEC |
-| `RCH-062` | When `identity` reports a wrong PIN, the page **MUST** show the attempts left and, when the PIN is locked, end the session with the way to recover. Neither plugin nor platform **MUST** count attempts itself. | S, E | High | SPEC |
-| `RCH-063` | A PIN **MUST NOT** be stored, logged, put in the state of the session or repeated on a page. | S | High | SPEC |
-| `RCH-064` | Where the country pack sets `ussd.channelAllowed` false or requires `ussd.optInRequired` and the customer has not opted in, `reach.CheckUssdAccess` **MUST** refuse with `WLT-2473`, `identity.StartUssdSession` **MUST** open no session, and the page **MUST** show how to opt in; the limits of channel `ussd` in `pricing` **MUST** apply. | E, S | High | SPEC |
-| `RCH-065` | Where the operator charges for a session, the first page **MUST** say the cost; where the operator allows sessions without credit, the menu **MUST** work for a prepaid line without credit. | E, R | Medium | SPEC |
-| `RCH-066` | A simulator **MUST** run every path of §15 against the plugins, the gateway of `PLT-090` and the cell, with network loss, delay and duplicate input, in CI. | C, F | Medium | SPEC |
+| `RCH-050` | USSD **MUST** run the same plugins and operations as the app, shown by the platform as text menus in the order of §15; no behaviour of money **MUST** exist only on USSD. | E, C | High | WIP |
+| `RCH-051` | Every page **MUST** be at most 182 characters in GSM-7 or 70 in UCS-2 including navigation, with at most 6 choices; the check **MUST** test each text in every language with the longest values, also the pages that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5), before a release is approved, and fail with `WLT-2470`. | U, P | Medium | WIP |
+| `RCH-052` | Numbers of choices **MUST** stay stable between releases; `0` goes back, `00` to the start and `98` shows more; a removed choice leaves its number unused for 180 days. | U | Medium | WIP |
+| `RCH-053` | The first input of send, pay, cash, balance, airtime and block a card **MUST** be reachable with at most 3 choices from the start menu. | U | Low | WIP |
+| `RCH-054` | A page **MUST** be answered within `reach.ussdPageTime`; if the outcome is not known then, the page **MUST** end the session saying that the result follows by SMS, and `messages` **MUST** send it. | L, F | High | WIP |
+| `RCH-055` | The token of a USSD session **MUST** end after `reach.ussdSessionLimit`; a page near the limit **MUST** tell the customer how to continue. | F | Medium | WIP |
+| `RCH-056` | If a session is interrupted and the same number returns within `reach.ussdResume`, the menu **MUST** offer to continue from the step before the PIN, with a fresh quote and without private pages opened before; later it **MUST** start anew. | E, F | High | WIP |
+| `RCH-057` | If the interruption was after the PIN, then the menu **MUST NOT** ask the PIN again for the same movement; it **MUST** show the result of the movement, which `messages` also sends by SMS. | F, I | High | WIP |
+| `RCH-058` | If the network delivers one input twice, then the same page **MUST** come and at most one movement **MUST** exist; the idempotency key of a call on USSD **MUST** be made from session and step. | P, F | High | WIP |
+| `RCH-059` | Every page that asks for a PIN **MUST** be a page with a content of the cell that the USSD gateway writes ([proofs](../contracts/proofs.md) §2.5). A payment, a payer code, a change and a loan offer **MUST** be confirmed on such a page, with the PIN as the last input. Result and SMS **MUST** carry the reference. | E, S | High | WIP |
+| `RCH-060` | A direct code **MUST** only fill amount and receiver and lead to the confirmation page. A code with a PIN or with wrong parts **MUST** open the start menu with a note, and nothing of it **MUST** be stored or done. | S, E | High | WIP |
+| `RCH-061` | Before the PIN, a page **MUST NOT** show a name in full, a balance, a history or an identity number; masked names of payees, the number or account to which the person is about to pay, and the last four digits of a card are the only personal data allowed there. The PIN of a private page **MUST** open private pages for the rest of that session only and **MUST NOT** count as approval of any payment or change. | S | High | WIP |
+| `RCH-062` | When `identity` reports a wrong PIN, the page **MUST** show the attempts left and, when the PIN is locked, end the session with the way to recover. Neither plugin nor platform **MUST** count attempts itself. | S, E | High | WIP |
+| `RCH-063` | A PIN **MUST NOT** be stored, logged, put in the state of the session or repeated on a page. | S | High | WIP |
+| `RCH-064` | Where the country pack sets `ussd.channelAllowed` false or requires `ussd.optInRequired` and the customer has not opted in, `reach.CheckUssdAccess` **MUST** refuse with `WLT-2473`, `identity.StartUssdSession` **MUST** open no session, and the page **MUST** show how to opt in; the limits of channel `ussd` in `pricing` **MUST** apply. | E, S | High | WIP |
+| `RCH-065` | Where the operator charges for a session, the first page **MUST** say the cost; where the operator allows sessions without credit, the menu **MUST** work for a prepaid line without credit. | E, R | Medium | WIP |
+| `RCH-066` | A simulator **MUST** run every path of §15 against the plugins, the gateway of `PLT-090` and the cell, with network loss, delay and duplicate input, in CI. | C, F | Medium | WIP |
 
 ### 5.7 Islamic finance
 
@@ -296,6 +296,14 @@ Languages, releases of the plugins with their text packs and length preview, Isl
 | Kind `islamic` is a document of `configuration` | Approval and history are needed | Add it to the list of kinds |
 | Preferences are kept here, the language by `parties` | One store for personal data | — |
 | No own store of texts, menus and sessions | The platform has them for every plugin; a second one could say something else | [ADR W-0019](../adr/w-0019-functions-of-the-platform.md) |
+| No menu text holds a word for a PIN; the example `1 Change PIN` of `1.98.5` has other words in the text packs, and the check of a release refuses a page that has one | A page without a content that holds such a word is not sent ([proofs](../contracts/proofs.md) §2.5) | Give that menu page a content of the cell |
+| A line or label of a menu with a control or direction character, a run of spaces or a wide space is refused | A name of another person would forge a choice | `RCH-051` |
+| The check of a release puts the note for a session near its end on every menu page and the cost line on every first page; "near" is the last 30 s. A page with a content carries no note | Any page can be the one near the limit; the gateway writes content pages from the content alone | `RCH-055`, [proofs](../contracts/proofs.md) §2.5 |
+| The key of a step is a UUID of version 8 from the SHA-256 of session and step | The same input makes the same key | `RCH-058` |
+| A broken session is offered only to the same person with an unchanged SIM and number; unknown counts as changed | A new owner of a number gets nothing of the old one | `RCH-056` |
+| The platform notes what the PIN is given for before the call that carries the envelope; after a break it shows that result, or says that it follows by SMS, and asks no PIN again | A break between PIN and answer must not make a second movement | `RCH-057` |
+| A direct code is `*service*1*phone*whole amount#`; every other form opens the menu with a note | Only what is known is filled in | `RCH-060` |
+| The choice `off` refuses USSD also where no opt-in is needed; settings that cannot be told and a session limit outside its bounds refuse | What is not known is not allowed | `RCH-064` |
 
 ## 15. USSD pages
 
