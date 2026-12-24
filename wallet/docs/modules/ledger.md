@@ -341,6 +341,9 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 | The seal is made in blocks after posting | A chain over single journals would force all postings into one line | Settings of block size do not exist on purpose; change by decision record |
 | The business day changes at midnight unless configured otherwise | Payments run at all hours; most reports use calendar days | `ledger.dayClosingTime` |
 | Income and expenses of the institution are recorded here in summary accounts | The bank's general ledger stays the official book and receives the day export | — |
+| Opening returns the account of the same owner, code and currency that is not closed; a closed one is never returned and a new one is opened (`LED-003`) | A closed account takes nothing, so an owner would never get another | Change `account_once` of the accounts migration |
+| The rule of a journal is written `<type>:<version>`, the version a whole number from 1; any other form is refused (`LED-020`) | A code allows no `@` | Change the check of the journal and of the posting function |
+| A journal of the kind `adjustment` needs a cause of the class `staff`, which is two signatures of staff, on every account (`LED-063`) | An adjustment moves money without a customer | Change the posting function |
 
 ## 15. Default chart of accounts
 
