@@ -203,25 +203,25 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-001` | When a principal asks for a quote, the engine **MUST** return all charges, the total, the received amount, the rate, the expected arrival, the approval level and the warnings of §2.1, or the first refusal that applies. | U, C, E | High | SPEC |
-| `MOV-002` | A quote **MUST** be fixed: charges, rate and total stay valid until `expires_at`, whatever changes in configuration meanwhile. | I | High | SPEC |
-| `MOV-003` | A quote **MUST** be usable once, only by the same party, role, device and session, and only until it expires; otherwise `WLT-1102`. | S, I | High | SPEC |
-| `MOV-004` | A quote **MUST NOT** reserve money, change a counter or contact an external system other than for the payee check and the rate. | I | Medium | SPEC |
-| `MOV-005` | If a movement with the same source, destination and amount was submitted within `movement.duplicateWindow`, then the quote **MUST** carry the warning `possible_duplicate`, and submission **MUST** require `confirm_duplicate`. | I, E | Medium | SPEC |
+| `MOV-001` | When a principal asks for a quote, the engine **MUST** return all charges, the total, the received amount, the rate, the expected arrival, the approval level and the warnings of §2.1, or the first refusal that applies. | U, C, E | High | WIP |
+| `MOV-002` | A quote **MUST** be fixed: charges, rate and total stay valid until `expires_at`, whatever changes in configuration meanwhile. | I | High | WIP |
+| `MOV-003` | A quote **MUST** be usable once, only by the same party, role, device and session, and only until it expires; otherwise `WLT-1102`. | S, I | High | WIP |
+| `MOV-004` | A quote **MUST NOT** reserve money, change a counter or contact an external system other than for the payee check and the rate. | I | Medium | WIP |
+| `MOV-005` | If a movement with the same source, destination and amount was submitted within `movement.duplicateWindow`, then the quote **MUST** carry the warning `possible_duplicate`, and submission **MUST** require `confirm_duplicate`. | I, E | Medium | WIP |
 | `MOV-006` | Where the movement cannot be executed today because of a cut-off time or holiday, the quote **MUST** say so and give the date of execution. | U, E | Medium | SPEC |
 
 ### 5.2 Submission
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-010` | Submission **MUST** need a valid quote, an idempotency key and, where the quote says so, the evidence of a confirmation of exactly this quote. | S, I | High | SPEC |
-| `MOV-011` | When the same principal submits the same key again, the engine **MUST** return the first movement in its present state, at any time, for ever. | P, I, F | High | SPEC |
-| `MOV-012` | The movement **MUST** be stored in the state `received` before any check with an effect or any external call is made. | F | High | SPEC |
-| `MOV-013` | Checks **MUST** run in this order: feature and channel; state of parties and endpoints; approval; limits; screening and risk; funds. The first refusal ends the movement with its reason. | U, I | High | SPEC |
-| `MOV-014` | If a check cannot run, then the movement **MUST** be refused or held as `whenDecisionMissing` says. It **MUST NOT** continue. | F | High | SPEC |
-| `MOV-015` | An internal movement **MUST** go from `authorised` to `completed` in the same database transaction as its journal, its limit counters and its events. | I, F | High | SPEC |
-| `MOV-016` | Every change of state **MUST** follow §3. Any other change **MUST** be impossible, also for staff and for migrations. | M, I | High | SPEC |
-| `MOV-017` | A movement in a final state **MUST NOT** change its state, amount, parties or reason. | M, S | High | SPEC |
+| `MOV-010` | Submission **MUST** need a valid quote, an idempotency key and, where the quote says so, the evidence of a confirmation of exactly this quote. | S, I | High | WIP |
+| `MOV-011` | When the same principal submits the same key again, the engine **MUST** return the first movement in its present state, at any time, for ever. | P, I, F | High | WIP |
+| `MOV-012` | The movement **MUST** be stored in the state `received` before any check with an effect or any external call is made. | F | High | WIP |
+| `MOV-013` | Checks **MUST** run in this order: feature and channel; state of parties and endpoints; approval; limits; screening and risk; funds. The first refusal ends the movement with its reason. | U, I | High | WIP |
+| `MOV-014` | If a check cannot run, then the movement **MUST** be refused or held as `whenDecisionMissing` says. It **MUST NOT** continue. | F | High | WIP |
+| `MOV-015` | An internal movement **MUST** go from `authorised` to `completed` in the same database transaction as its journal, its limit counters and its events. | I, F | High | WIP |
+| `MOV-016` | Every change of state **MUST** follow §3. Any other change **MUST** be impossible, also for staff and for migrations. | M, I | High | WIP |
+| `MOV-017` | A movement in a final state **MUST NOT** change its state, amount, parties or reason. | M, S | High | WIP |
 | `MOV-018` | The answer to a submission **MUST** be given at once with the present state when the final state is not reached within `movement.submitWait`. The final state then arrives by event. | E, F | Medium | SPEC |
 
 ### 5.3 Two-step types and unavoidable bookings
@@ -278,7 +278,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | SPEC |
-| `MOV-051` | The engine **MUST** write the content again from the movement it is about to authorise and have `identity` compare it with the evidence: signature or PIN proof, person, method for the level, every byte of the content, not used before. | S, P | High | SPEC |
+| `MOV-051` | The engine **MUST** write the content again from the movement it is about to authorise and have `identity` compare it with the evidence: signature or PIN proof, person, method for the level, every byte of the content, not used before. | S, P | High | WIP |
 | `MOV-052` | When a second person must approve, that person **MUST** see the same content, **MUST** differ from the initiator, and the approval **MUST** be recorded with both. | S, E | High | SPEC |
 | `MOV-054` | A need for a second person handed over with the quote **MUST** be added to what the definition asks and **MUST NOT** be removed or lowered later. Where a company rule set it, the engine **MUST** accept the decision only from `business`, which checks who decided. | S, I | High | SPEC |
 | `MOV-053` | A movement started by a schedule, by automatic payment or by a permission to a partner **MUST** name its mandate and the number of the execution, and **MUST** stay within amount, payee, rhythm, number and end of the mandate the person confirmed ([proofs](../contracts/proofs.md) §5). | S, I | High | SPEC |
@@ -291,7 +291,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-110` | Every movement **MUST** have one proof class that its definition permits, and **MUST** name the hash of its proof in the cause of the transaction that authorises it. A definition without a class **MUST** be refused. | U, I | High | SPEC |
+| `MOV-110` | Every movement **MUST** have one proof class that its definition permits, and **MUST** name the hash of its proof in the cause of the transaction that authorises it. A definition without a class **MUST** be refused. | U, I | High | WIP |
 | `MOV-111` | Where money leaves, the engine **MUST** sign exactly one instruction for each exit concerned, ask the guard for a permit with the evidence, and hand the request to the connector only together with both. In connected mode this includes every posting in the bank's wallet system ([guard](guard.md) §4.9). | I, S | High | SPEC |
 | `MOV-112` | If the guard refuses, then the engine **MUST** release the hold and end the movement as `failed` with `WLT-1120`. It **MUST NOT** ask again with the same confirmation. | I, S | High | SPEC |
 | `MOV-113` | While guard, gate or exit are closed, the movement **MUST** stay `authorised` with its hold, the customer **MUST** see that it will be sent later and **MUST** be able to cancel. When `not_after` passes before anything was sent or posted with the hold, it **MUST** end as `failed` with `WLT-1113`. | F, E | High | SPEC |
@@ -306,9 +306,9 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-060` | At any time at most one task **MUST** work on a movement. A task that has lost its claim **MUST NOT** be able to store a result. | F | High | SPEC |
-| `MOV-061` | After a crash at any point, the engine **MUST** continue from the last recorded step within 30 s, and the result **MUST** be the same as without the crash. | F | High | SPEC |
-| `MOV-062` | A test **MUST** stop the process at every step boundary of every flow and check the final state, the ledger and the messages sent. | F | High | SPEC |
+| `MOV-060` | At any time at most one task **MUST** work on a movement. A task that has lost its claim **MUST NOT** be able to store a result. | F | High | WIP |
+| `MOV-061` | After a crash at any point, the engine **MUST** continue from the last recorded step within 30 s, and the result **MUST** be the same as without the crash. | F | High | WIP |
+| `MOV-062` | A test **MUST** stop the process at every step boundary of every flow and check the final state, the ledger and the messages sent. | F | High | WIP |
 | `MOV-063` | Every movement **MUST** reach a final state or be visible in a staff queue. A daily check **MUST** list any movement that is neither. | I | High | SPEC |
 | `MOV-064` | The engine **MUST** support flows with a simulated clock, so that time-outs of days can be tested in seconds. | U | Low | SPEC |
 
@@ -316,7 +316,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-070` | A definition **MUST** be refused unless it fits the schema, every posting balances for all amounts, every account code exists, and its examples give the stated journals. | P, U | High | SPEC |
+| `MOV-070` | A definition **MUST** be refused unless it fits the schema, every posting balances for all amounts, every account code exists, and its examples give the stated journals. | P, U | High | WIP |
 | `MOV-071` | A movement **MUST** use the definition version of its quote to the end, also when a new version becomes active. | I | High | SPEC |
 | `MOV-072` | All types of §15 **MUST** be delivered as definitions with examples. | U | High | SPEC |
 | `MOV-073` | An institution **MUST** be able to switch a type off, restrict roles, channels and endpoints, and raise approval levels. It **MUST NOT** be able to change postings of a delivered type. | I, S | High | SPEC |
@@ -481,6 +481,14 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | An unknown outcome keeps the money reserved, however long it takes | Releasing it could pay twice | — |
 | No event broker and no workflow product | PostgreSQL with recorded steps is enough and can be tested completely | [ADR W-0002](../adr/w-0002-modular-monolith-roles.md) |
 | A refusal by the guard ends the movement | The person has confirmed one payment; what the guard refuses is either a fault or an attack, and neither gets better by asking again | — |
+| The engine carries out `own_transfer` and `p2p_transfer` for a customer in the app only; every other type, caller, channel, amount mode with another received amount, second person, service step, mandate, parent and structured reference is refused with `WLT-1101` or as a malformed request | Refusing what is not built is safer than a part of its rules | Build the rules of the type, then open it |
+| A payment between wallets places no hold: the journal is posted in the transaction that authorises it, and the ledger takes the money from what is available | The ledger locks accounts in one order, so a hold and its capture cannot stand in one transaction; nothing can come between them | A change of the ledger that places and captures in one call |
+| A submission without the approval of exactly the content of its quote stores nothing and is refused with `WLT-1114`; the content is written again and compared when the movement is authorised | A wrong approval must not use up the quote or the key | — |
+| The proof hash of a movement is the hash of the approved content | The request layer hands on no hash of the whole evidence | Hand it on, then store it |
+| A second equal payment counts every movement with the same source, destination and amount in the window, also a refused one | Asking once more costs the customer one confirmation; a missed duplicate costs money | Count only movements that moved money |
+| A restriction of the receiver of a payment to another person is found when it is posted, not at the quote | Wallets offer no check of a wallet of somebody else | A check of the receiver in wallets |
+| A fee rule with a free allowance is refused | Nobody counts the free movements yet, and a guessed count would misprice | A count in pricing |
+| A limit that asks to hold a payment, and a screening that does not clear it, refuse it | There is no queue of staff yet | Build `held` |
 
 ## 15. Movement types
 

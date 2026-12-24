@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The function `content` of proofs.md §2.1 for one payment in the app: the bytes that a person
+//! confirms, in the canonical form of RFC 8785. The same facts give the same bytes.
+
+use core::fmt::Write as _;
+
+use kit_contract::{EntityRef, PersonalText};
+use kit_ids::Instant;
+use kit_money::Money;
+
+use crate::engine::Fault;
+use crate::quote::code;
+use crate::{MovementContent, MovementContentRow};
+
+/// The facts of one payment as the person confirms them.
+pub(crate) struct Payment<'a> {
+    pub(crate) act: &'static str,
+    pub(crate) quote: &'a str,
+    pub(crate) until: &'a str,
+    pub(crate) amount: Money,
+    pub(crate) to_account: &'a str,
+    pub(crate) to_name: &'a str,
+    pub(crate) charges: Money,
+    pub(crate) total: Money,
+}
+
+/// One row: key, type and value.
+pub(crate) type Row = (&'static str, &'static str, String);
+
+fn value(money: Money) -> String {
+    format!("{} {}", money.to_decimal_text(), money.currency().code())
+}
+
+/// Whether a text may be shown as a name: 1 to 200 characters without control characters, line
+/// breaks or characters that change the direction of writing.
+pub(crate) fn is_name(text: &str) -> bool {
+    (1..=200).contains(&text.chars().count())
+        && !text.chars().any(|c| {
+            c.is_control()
+                || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}' | '\u{2029}'
+                    | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        })
+}
+
+/// The rows of the act, in the order in which they are shown.
+pub(crate) fn rows(payment: &Payment<'_>) -> [Row; 6] {
+    [
+        ("amount", "amount", value(payment.amount)),
+        ("to_account", "account", payment.to_account.to_owned()),
+        ("to_name", "name", payment.to_name.to_owned()),
+        ("name_check", "code", "not_checked".to_owned()),
+        ("charges", "amount", value(payment.charges)),
+        ("total", "amount", value(payment.total)),
+    ]
+}
+
+fn text(into: &mut String, value: &str) {
+    into.push('"');
+    for c in value.chars() {
+        match c {
+            '"' => into.push_str("\\\""),
+            '\\' => into.push_str("\\\\"),
+            '\u{8}' => into.push_str("\\b"),
+            '\t' => into.push_str("\\t"),
+            '\n' => into.push_str("\\n"),
+            '\u{c}' => into.push_str("\\f"),
+            '\r' => into.push_str("\\r"),
+            // Writing into a String does not fail.
+            c if u32::from(c) < 0x20 => drop(write!(into, "\\u{:04x}", u32::from(c))),
+            c => into.push(c),
+        }
+    }
+    into.push('"');
+}
+
+/// The canonical bytes: members and the members of each row sorted by their names.
+pub(crate) fn canonical(payment: &Payment<'_>) -> String {
+    let mut out = String::from("{\"act\":");
+    text(&mut out, payment.act);
+    out.push_str(",\"ref\":");
+    text(&mut out, payment.quote);
+    out.push_str(",\"rows\":[");
+    for (place, (key, kind, value)) in rows(payment).iter().enumerate() {
+        if place > 0 {
+            out.push(',');
+        }
+        out.push_str("{\"key\":");
+        text(&mut out, key);
+        out.push_str(",\"type\":");
+        text(&mut out, kind);
+        out.push_str(",\"value\":");
+        text(&mut out, value);
+        out.push('}');
+    }
+    out.push_str("],\"until\":");
+    text(&mut out, payment.until);
+    out.push_str(",\"v\":\"1\"}");
+    out
+}
+
+/// The content as a message.
+pub(crate) fn object(payment: &Payment<'_>, until: Instant) -> Result<MovementContent, Fault> {
+    let rows = rows(payment)
+        .into_iter()
+        .map(|(key, kind, value)| {
+            Ok(MovementContentRow {
+                key: code(key)?,
+                r#type: code(kind)?,
+                value: PersonalText::new(value),
+            })
+        })
+        .collect::<Result<_, Fault>>()?;
+    Ok(MovementContent {
+        v: code("1")?,
+        act: code(payment.act)?,
+        rows,
+        r#ref: EntityRef::parse(payment.quote).map_err(|_| Fault::Damaged("ref"))?,
+        hash: None,
+        until,
+    })
+}

@@ -1,0 +1,232 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The movement types between wallets (movement.md §15.1) as data that is checked: proof
+//! classes and exit of proofs.md §13.2, the lines of the journal and the states.
+
+use ledger::LedgerSide::{self, Credit, Debit};
+
+use crate::MovementProofClass::{self, Company, Mandate, Person, Rule};
+use crate::MovementState;
+
+/// Whose account a line of a journal stands on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Party {
+    /// The wallet that pays.
+    Source,
+    /// The wallet that receives.
+    Destination,
+    /// An account of the institution with this code.
+    Institution,
+}
+
+/// The amount of a line, by the names of movement.md §4.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Amount {
+    /// `A`.
+    Amount,
+    /// What arrives.
+    Received,
+    /// What leaves the source.
+    Total,
+    /// `F`.
+    Fee,
+    /// `T`.
+    Tax,
+    /// `M`.
+    Margin,
+    /// `A - M`.
+    AmountLessMargin,
+}
+
+/// One line of a journal.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Posting {
+    /// Code of the chart of accounts.
+    pub account: &'static str,
+    /// Whose account.
+    pub party: Party,
+    /// Debit or credit.
+    pub side: LedgerSide,
+    /// Which amount.
+    pub amount: Amount,
+}
+
+/// How a movement of a type runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flow {
+    /// Completed in the transaction that authorises it.
+    Internal,
+    /// Reserved first, completed by a second step.
+    TwoStep,
+}
+
+/// One delivered movement type.
+#[derive(Clone, Copy, Debug)]
+pub struct Definition {
+    /// Code of the type.
+    pub name: &'static str,
+    /// Version of this definition.
+    pub version: u32,
+    /// How it runs.
+    pub flow: Flow,
+    /// The permitted proof classes.
+    pub proof: &'static [MovementProofClass],
+    /// The way on which the money leaves the institution.
+    pub exit: Option<&'static str>,
+    /// The journal of a completed movement.
+    pub postings: &'static [Posting],
+    /// The journal of the reservation of a two-step type that books it.
+    pub reserve: &'static [Posting],
+}
+
+const fn line(account: &'static str, party: Party, side: LedgerSide, amount: Amount) -> Posting {
+    Posting {
+        account,
+        party,
+        side,
+        amount,
+    }
+}
+
+const fn internal(
+    name: &'static str,
+    proof: &'static [MovementProofClass],
+    postings: &'static [Posting],
+) -> Definition {
+    Definition {
+        name,
+        version: 1,
+        flow: Flow::Internal,
+        proof,
+        exit: None,
+        postings,
+        reserve: &[],
+    }
+}
+
+use Amount as A;
+use Party::{Destination, Institution, Source};
+
+const FEE: Posting = line("4000", Institution, Credit, A::Fee);
+const TAX: Posting = line("2500", Institution, Credit, A::Tax);
+
+/// The types of movement.md §15.1.
+pub const DEFINITIONS: &[Definition] = &[
+    internal(
+        "own_transfer",
+        &[Person, Mandate],
+        &[
+            line("2000", Source, Debit, A::Amount),
+            line("2000", Destination, Credit, A::Amount),
+        ],
+    ),
+    internal(
+        "p2p_transfer",
+        &[Person, Company, Mandate],
+        &[
+            line("2000", Source, Debit, A::Total),
+            line("2000", Destination, Credit, A::Received),
+            FEE,
+            TAX,
+        ],
+    ),
+    Definition {
+        name: "claim_transfer",
+        version: 1,
+        flow: Flow::TwoStep,
+        proof: &[Person],
+        exit: None,
+        postings: &[
+            line("2050", Institution, Debit, A::Amount),
+            line("2000", Destination, Credit, A::Amount),
+        ],
+        reserve: &[
+            line("2000", Source, Debit, A::Total),
+            line("2050", Institution, Credit, A::Amount),
+            FEE,
+            TAX,
+        ],
+    },
+    internal(
+        "fx_conversion",
+        &[Person, Mandate],
+        &[
+            line("2000", Source, Debit, A::Amount),
+            line("1400", Institution, Credit, A::AmountLessMargin),
+            line("4100", Institution, Credit, A::Margin),
+            line("1400", Institution, Debit, A::Received),
+            line("2000", Destination, Credit, A::Received),
+        ],
+    ),
+    internal(
+        "fee",
+        &[Rule],
+        &[line("2000", Source, Debit, A::Total), FEE, TAX],
+    ),
+    internal(
+        "debt_recovery",
+        &[Rule],
+        &[
+            line("2000", Source, Debit, A::Amount),
+            line("1320", Institution, Credit, A::Amount),
+        ],
+    ),
+    internal(
+        "currency_replacement",
+        &[Rule],
+        &[
+            line("2000", Source, Debit, A::Amount),
+            line("1400", Institution, Credit, A::Amount),
+            line("1400", Institution, Debit, A::Received),
+            line("2000", Destination, Credit, A::Received),
+        ],
+    ),
+    internal(
+        "dormancy_transfer",
+        &[Rule],
+        &[
+            line("2000", Source, Debit, A::Amount),
+            line("2600", Institution, Credit, A::Amount),
+        ],
+    ),
+];
+
+/// The definition of a type, if it is delivered.
+#[must_use]
+pub fn definition(name: &str) -> Option<&'static Definition> {
+    DEFINITIONS.iter().find(|known| known.name == name)
+}
+
+impl Flow {
+    /// The states that a movement of this flow can be in.
+    #[must_use]
+    pub const fn states(self) -> &'static [MovementState] {
+        use MovementState as S;
+        match self {
+            Self::Internal => &[
+                S::Received,
+                S::Checking,
+                S::AwaitingApproval,
+                S::Held,
+                S::Authorised,
+                S::Completed,
+                S::Refused,
+                S::Failed,
+                S::Cancelled,
+                S::Expired,
+            ],
+            Self::TwoStep => &[
+                S::Received,
+                S::Checking,
+                S::AwaitingApproval,
+                S::Held,
+                S::Authorised,
+                S::Completed,
+                S::Refused,
+                S::Cancelled,
+                S::Expired,
+            ],
+        }
+    }
+}

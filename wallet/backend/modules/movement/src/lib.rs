@@ -7,14 +7,48 @@
 //! of operations are generated from `docs/modules/movement.md` and
 //! `proto/wallet/v1/movement.proto`.
 
+mod content;
+pub mod definitions;
+mod engine;
+mod events_out;
 mod interface;
+mod ports;
+mod process;
+mod queries;
+mod quote;
+mod stored;
+mod submit;
 
+pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
+pub use ports::{Configuration, Directory, Rules, Screened, Screening, WalletFacts};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
 use kit_ids::{Instant, MovementReference};
 use kit_money::Money;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "movement"
+);
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[kit_db::Migration] = &[
+    kit_db::Migration::new(
+        70,
+        "0070_movement",
+        include_str!("../../../migrations/0070_movement.sql"),
+    ),
+    kit_db::Migration::new(
+        71,
+        "0071_movement_functions",
+        include_str!("../../../migrations/0071_movement_functions.sql"),
+    ),
+];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
