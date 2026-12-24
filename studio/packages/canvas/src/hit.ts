@@ -11,12 +11,13 @@
  *
  * Results are topmost first: higher `z`, then later insertion, as drawn. An
  * item inside a frame is clipped to the frame's rectangle; a link is hit near
- * its path, not anywhere in its bounding box.
+ * its path, and a turned item (STU-005) inside its turned box, not anywhere
+ * in their bounding boxes. A rectangle query goes by a turned item's bounds.
  */
 
-import { intersects, makeRect, type Rect, setRect } from "./geometry.ts";
+import { intersects, makeRect, type Rect, setRect, turnPoint, undoTurn } from "./geometry.ts";
 import type { ItemSpec, LinkSpec, Point, SceneOp } from "./protocol.ts";
-import { boundsOf, moveSpec } from "./scene.ts";
+import { boundsOf, moveSpec, turnOf, uprightBoundsOf } from "./scene.ts";
 
 /** The default bucket size in world units. */
 export const HIT_CELL = 256;
@@ -245,6 +246,19 @@ export class HitIndex {
     return !(rect.l <= this.clip.r && this.clip.l <= rect.r && rect.t <= this.clip.b && this.clip.t <= rect.b);
   }
 
+  /** Whether (`x`, `y`) lies within `tolerance` of the shape `spec` is drawn as: near a link, in a turned box. */
+  private covers(spec: ItemSpec, x: number, y: number, tolerance: number): boolean {
+    if (spec.kind === "link") {
+      return nearLink(spec, x, y, tolerance);
+    }
+    const turn = turnOf(spec);
+    const shape = turn === undefined ? shapeOf(spec, this.shape) : uprightBoundsOf(spec, this.shape);
+    const [px, py] = turn === undefined ? [x, y] : turnPoint(undoTurn(turn), x, y);
+    return (
+      px >= shape.l - tolerance && px <= shape.r + tolerance && py >= shape.t - tolerance && py <= shape.b + tolerance
+    );
+  }
+
   private candidates(rect: Rect): Entry[] {
     const found = new Set<Entry>();
     const [x0, y0, x1, y1] = this.range(rect);
@@ -269,19 +283,8 @@ export class HitIndex {
     const probe = setRect(this.probe, x - tolerance, y - tolerance, x + tolerance, y + tolerance);
     const out: string[] = [];
     for (const entry of this.candidates(probe)) {
-      const spec = entry.spec;
-      if (spec.kind === "link") {
-        if (!nearLink(spec, x, y, tolerance)) {
-          continue;
-        }
-      } else {
-        const shape = shapeOf(spec, this.shape);
-        if (x < shape.l - tolerance || x > shape.r + tolerance || y < shape.t - tolerance || y > shape.b + tolerance) {
-          continue;
-        }
-      }
-      if (!this.clipped(entry, setRect(this.probe, x, y, x, y))) {
-        out.push(spec.id);
+      if (this.covers(entry.spec, x, y, tolerance) && !this.clipped(entry, setRect(this.probe, x, y, x, y))) {
+        out.push(entry.spec.id);
       }
     }
     return out;

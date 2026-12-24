@@ -11,6 +11,7 @@
 
 import { shadowsForElevation } from "../flutter/shadows.ts";
 import type { ColorRole, ColorScheme } from "../material-color/scheme.ts";
+import type { Turn } from "../paint-space.ts";
 import type { PaintText, PlacedGlyph } from "./fields.ts";
 import type { TypeRole, TypeSpec } from "./text-style.ts";
 
@@ -27,6 +28,8 @@ export interface Rect {
   readonly h: number;
   /** The text scale the text in it was measured at, when not 1 (A11Y-005): the laid-out paragraph's own. */
   readonly textScale?: number;
+  /** The turn a rotation above the widget draws it under; the painters draw it upright, as Flutter's do. */
+  readonly turn?: Turn;
 }
 
 /** A gradient's colours and stops along a line from `from` to `to` (linear), or round a centre (radial, sweep). */
@@ -63,7 +66,7 @@ export type BorderPaint =
       readonly left?: SidePaint;
     };
 
-/** A shape descendants are clipped to. */
+/** A shape descendants are clipped to, under the turn of the widget that clips them. */
 export interface PaintClip extends Rect {
   readonly radii?: Radii;
   readonly oval?: boolean;

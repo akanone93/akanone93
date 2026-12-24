@@ -74,6 +74,76 @@ describe("[STU-005] paint transforms on the canvas", () => {
     expect(boxesOf("AnimatedScale", { scale: 1.5 }, icon)("i").paint?.icon?.size).toBe(30);
   });
 
+  /** Where the canvas draws a point of a box's own space: through the box's turn. */
+  const seen = (box: Placed, x: number, y: number): readonly [number, number] => {
+    const [a, b, c, d, tx, ty] = box.turn ?? [1, 0, 0, 1, 0, 0];
+    return [a * x + c * y + tx, b * x + d * y + ty];
+  };
+  const near = (at: readonly [number, number], x: number, y: number): void => {
+    expect(at[0]).toBeCloseTo(x, 6);
+    expect(at[1]).toBeCloseTo(y, 6);
+  };
+
+  test("a rotated Transform keeps its child's upright box and turns it, its text with it", () => {
+    const at = boxesOf("Transform", { angle: 0.5 });
+    // The box as it was laid out; its middle (180, 320) stays, its corners go round it clockwise.
+    expect(at("c")).toMatchObject({ x: 130, y: 300, w: 100, h: 40 });
+    near(seen(at("c"), 180, 320), 180, 320);
+    const [cos, sin] = [Math.cos(0.5), Math.sin(0.5)];
+    near(seen(at("c"), 130, 300), 180 - 50 * cos + 20 * sin, 320 - 50 * sin - 20 * cos);
+    near(seen(at("c"), 230, 300), 180 + 50 * cos + 20 * sin, 320 + 50 * sin - 20 * cos);
+    expect(at("x").turn).toEqual(at("c").turn as NonNullable<Placed["turn"]>);
+    // The Transform itself takes its upright place, as in Flutter.
+    expect(at("n").turn).toBeUndefined();
+    expect(at("n")).toMatchObject({ x: 130, y: 300, w: 100, h: 40 });
+    expect(boxesOf("Transform", { angle: 0 })("c").turn).toBeUndefined();
+    expect(boxesOf("Transform", { angle: 2 * Math.PI })("c").turn).toBeUndefined();
+  });
+
+  test("a rotation scales with its Transform once: the turn holds the scale, the text keeps its size", () => {
+    const at = boxesOf("Transform", { angle: Math.PI / 2, scale: 2, offset: { dx: 10, dy: 0 } });
+    expect(at("c")).toMatchObject({ x: 130, y: 300, w: 100, h: 40 });
+    near(seen(at("c"), 130, 300), 190 + 40, 320 - 100);
+    expect([at("x").textScale, at("x").textStyle?.letterSpacing]).toEqual([undefined, 1]);
+    // A scale inside a rotation is laid on the upright box, as anywhere.
+    const inner: WidgetNode = { id: "s", type: "Transform", props: { scale: 2 }, slots: { child: text } };
+    const scaled = boxesOf("Transform", { angle: Math.PI / 2 }, inner)("x");
+    expect([scaled.textScale, scaled.turn === undefined]).toEqual([2, false]);
+  });
+
+  test("a rotation inside a rotation adds up", () => {
+    const inner: WidgetNode = { id: "t", type: "Transform", props: { angle: 0.25 }, slots: { child: text } };
+    const box = boxesOf("Transform", { angle: 0.5 }, inner)("x");
+    expect(Math.atan2(box.turn?.[1] ?? 0, box.turn?.[0] ?? 0)).toBeCloseTo(0.75, 6);
+  });
+
+  test("flipX and flipY mirror about the middle, whatever the alignment", () => {
+    const across = boxesOf("Transform", { flipX: true, alignment: "topLeft" })("x");
+    near(seen(across, 130, 300), 230, 300);
+    const down = boxesOf("Transform", { flipY: true })("c");
+    near(seen(down, 130, 300), 130, 340);
+    expect(boxesOf("Transform", { flipX: false })("c").turn).toBeUndefined();
+  });
+
+  test("an AnimatedRotation is drawn turned to its end, about its alignment", () => {
+    near(seen(boxesOf("AnimatedRotation", { turns: 0.25 })("c"), 130, 300), 200, 270);
+    near(seen(boxesOf("AnimatedRotation", { turns: 0.25, alignment: "topLeft" })("c"), 230, 300), 130, 400);
+  });
+
+  test("the clip a turned widget puts on its children turns with it; one from above it does not", () => {
+    const clipped = (type: string, props: Record<string, unknown>, id: string): WidgetNode => ({
+      id,
+      type,
+      props,
+      slots: { child: text },
+    });
+    const inside = boxesOf("Transform", { angle: 0.5 }, clipped("ClipRRect", { borderRadius: 4 }, "k"))("x");
+    expect(inside.paint?.clips.map((c) => c.turn)).toEqual([inside.turn]);
+    const outside = boxesOf("ClipRRect", { borderRadius: 4 }, clipped("Transform", { angle: 0.5 }, "t"))("x");
+    expect(outside.turn).toBeDefined();
+    expect(outside.paint?.clips.map((c) => c.turn)).toEqual([undefined]);
+  });
+
   test("a FittedBox draws its text as large as it fits it", () => {
     const fitted: WidgetNode = { id: "f", type: "FittedBox", slots: { child: text } };
     const at = boxesOf("Transform", {}, fitted)("x");

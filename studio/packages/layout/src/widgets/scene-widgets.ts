@@ -158,8 +158,8 @@ function animated(props: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * `Transform`: the document's `offset`, `angle` and `scale`/`scaleX`/`scaleY`, as the scene's translate, rotate and
- * scale, about the middle unless it says otherwise, as the runtime's builder has it.
+ * `Transform`: the document's `offset`, `angle`, `scale`/`scaleX`/`scaleY` and `flipX`/`flipY`, as the scene's
+ * translate, rotate, scale and flip, about the middle unless it says otherwise, as the runtime's builder has it.
  */
 function transformProps(props: Record<string, unknown>): Record<string, unknown> {
   const offset = isRecord(props["offset"]) ? props["offset"] : {};
@@ -169,6 +169,7 @@ function transformProps(props: Record<string, unknown>): Record<string, unknown>
     translate: [offset["dx"] ?? 0, offset["dy"] ?? 0],
     rotate: props["angle"] ?? 0,
     scale: [(props["scaleX"] ?? scale) as number, (props["scaleY"] ?? scale) as number],
+    flip: [props["flipX"] === true, props["flipY"] === true],
     alignment: props["alignment"] ?? "center",
     ...origin,
   };
@@ -961,6 +962,13 @@ const animatedSlide: WidgetBuilder = (node, ctx) => {
   });
 };
 
+/** `AnimatedRotation`: its `child` where it ends, turned by `turns` whole turns about its alignment. */
+const animatedRotation = sceneBuilder((node) => {
+  const { turns, alignment } = node.props ?? {};
+  const angle = typeof turns === "number" ? turns * 2 * Math.PI : 0;
+  return { ...node, type: "Transform", props: { angle, ...(alignment === undefined ? {} : { alignment }) } };
+});
+
 /** The builders of the types the scene builder builds; merged into the default registry. */
 export const sceneWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]> = [
   ...[...boxTypes, ...scrollTypes, ...compositeTypes].map((type): readonly [string, WidgetBuilder] => [
@@ -969,6 +977,7 @@ export const sceneWidgetBuilders: ReadonlyArray<readonly [string, WidgetBuilder]
   ]),
   ...sliverTypes.map((type): readonly [string, WidgetBuilder] => [type, sceneBuilder(inViewport)]),
   ["AnimatedScale", sceneBuilder((node) => ({ ...node, type: "Transform" }))],
+  ["AnimatedRotation", animatedRotation],
   ["AnimatedSlide", animatedSlide],
   ["NavigationRail", navigationRail],
 ];

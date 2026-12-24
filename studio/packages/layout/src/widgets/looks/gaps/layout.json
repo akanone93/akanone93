@@ -6,7 +6,7 @@
   "AnimatedOpacity": [],
   "AnimatedPadding": [],
   "AnimatedPositioned": [],
-  "AnimatedRotation": ["turns", "alignment"],
+  "AnimatedRotation": [],
   "AnimatedScale": [],
   "AnimatedSize": ["alignment", "clipBehavior"],
   "AnimatedSlide": [],
@@ -141,6 +141,6 @@
   "Stack": ["textDirection", "clipBehavior"],
   "Table": ["columnWidths", "defaultColumnWidth", "textDirection", "defaultVerticalAlignment", "textBaseline"],
   "Timeline": ["timeline", "autoplay", "repeat"],
-  "Transform": ["flipX", "flipY"],
+  "Transform": [],
   "Wrap": ["textDirection", "clipBehavior"]
 }

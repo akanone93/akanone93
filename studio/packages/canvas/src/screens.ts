@@ -25,6 +25,7 @@ import {
   type WidgetNode,
 } from "@plux/layout";
 import { chromeItems } from "./chrome.ts";
+import { makeRect, moveTurn, turnBounds, turnPoint, undoTurn } from "./geometry.ts";
 import type {
   ClipSpec,
   DeviceChromeSpec,
@@ -38,8 +39,9 @@ import type {
   ScreenStyle,
   SidesSpec,
   TextRunSpec,
+  TurnSpec,
 } from "./protocol.ts";
-import { moveSpec } from "./scene.ts";
+import { boundsOf, moveSpec } from "./scene.ts";
 
 /** The style a screen's items are made with: the plugin's, with the foot of this screen's frame (ADR-0111). */
 interface FramedStyle extends ScreenStyle {
@@ -124,6 +126,11 @@ export const PAINT_SUFFIX = "#paint";
 const PAINT_Z = 2;
 const FOREGROUND_Z = 5000;
 
+/** A turn on the screen as one in the world; none stays none. */
+function turnIn(s: ScreenDocument, turn: TurnSpec | undefined): { turn?: TurnSpec } {
+  return turn === undefined ? {} : { turn: moveTurn(turn, s.x, s.y) };
+}
+
 function clipsOf(s: ScreenDocument, paint: NodePaint): { clips?: ClipSpec[] } {
   return paint.clips.length === 0
     ? {}
@@ -135,6 +142,7 @@ function clipsOf(s: ScreenDocument, paint: NodePaint): { clips?: ClipSpec[] } {
           h: c.h,
           ...(c.radii === undefined ? {} : { radii: c.radii }),
           ...(c.oval === true ? { oval: true } : {}),
+          ...turnIn(s, c.turn),
         })),
       };
 }
@@ -145,7 +153,7 @@ function textClipsOf(s: ScreenDocument, b: Placed, paint: NodePaint): { clips?: 
   if (b.textStyle?.softWrap !== false || b.textStyle.overflow === "visible") {
     return own;
   }
-  return { clips: [...(own.clips ?? []), { x: s.x + b.x, y: s.y + b.y, w: b.w, h: b.h }] };
+  return { clips: [...(own.clips ?? []), { x: s.x + b.x, y: s.y + b.y, w: b.w, h: b.h, ...turnIn(s, b.turn) }] };
 }
 
 function sidesOf(border: Extract<BorderPaint, { kind: "sides" }>): SidesSpec {
@@ -460,7 +468,10 @@ function partItems(
         ? {}
         : {
             overflow: "clip",
-            clips: [...(fade.clips ?? []), { x: s.x + t.cut.x, y: s.y + t.cut.y, w: t.cut.w, h: t.cut.h }],
+            clips: [
+              ...(fade.clips ?? []),
+              { x: s.x + t.cut.x, y: s.y + t.cut.y, w: t.cut.w, h: t.cut.h, ...turnIn(s, b.turn) },
+            ],
           }),
       z,
       ...frame,
@@ -657,10 +668,30 @@ function screenItems(
   const radius = style.chrome?.radius ?? DEFAULT_FRAME_RADIUS;
   const corners = { x: s.x, y: s.y, w: width, h: style.frameHeight, r: radius };
   for (const b of boxes) {
-    const made = boxItems(s, b, paints, style, glyphs);
+    const made = boxItems(s, b, paints, style, glyphs).map((item) => turnedItem(item, turnIn(s, b.turn).turn));
     items.push(...made.map((item) => inCorners(item, corners)), ...ghostItems(s, paintOfItems(b, paints), made));
   }
   return items;
+}
+
+/**
+ * An item of a widget under `turn` (STU-005): a box or a text is drawn under it, as is all it draws itself with; a line
+ * goes from where the turn takes its start to where it takes its end, as wide as the turn scales it.
+ */
+function turnedItem(item: ItemSpec, turn: TurnSpec | undefined): ItemSpec {
+  if (turn === undefined || item.kind === "frame") {
+    return item;
+  }
+  if (item.kind !== "link") {
+    return { ...item, turn };
+  }
+  const [a, b, c, d] = turn;
+  const at = ({ x, y }: { readonly x: number; readonly y: number }) => {
+    const [tx, ty] = turnPoint(turn, x, y);
+    return { x: tx, y: ty };
+  };
+  const width = item.stroke.width * Math.sqrt(Math.abs(a * d - b * c));
+  return { ...item, from: at(item.from), to: at(item.to), stroke: { ...item.stroke, width } };
 }
 
 /** The scene id of a mark at the side of a grown screen's frame, where the device's view ends (ADR-0111). */
@@ -737,14 +768,16 @@ function emptyWrapperItems(s: ScreenDocument, boxes: readonly Placed[], style: F
     if (b.w >= EMPTY_WRAPPER_MIN && b.h >= EMPTY_WRAPPER_MIN) {
       return [];
     }
+    // The outline is a mark of the canvas, not the widget's: it stays upright, where a turned wrapper is seen.
+    const at = turnBounds(makeRect(b.x, b.y, b.x + b.w, b.y + b.h), b.turn);
     return [
       {
         kind: "rect",
         id: `${s.id}/${b.id}#empty`,
-        x: s.x + b.x,
-        y: s.y + b.y,
-        w: Math.max(b.w, EMPTY_WRAPPER_MIN),
-        h: Math.max(b.h, EMPTY_WRAPPER_MIN),
+        x: s.x + at.l,
+        y: s.y + at.t,
+        w: Math.max(at.r - at.l, EMPTY_WRAPPER_MIN),
+        h: Math.max(at.b - at.t, EMPTY_WRAPPER_MIN),
         radius: 4,
         stroke: { color: style.boxStroke, width: 1, dash: 4 },
         // Over the widget's own paint and its ancestors', so the outline is what a click finds there.
@@ -763,10 +796,11 @@ function inCorners(item: ItemSpec, f: { x: number; y: number; w: number; h: numb
   if (item.kind !== "rect" || item.frame === undefined || f.r <= 0) {
     return item;
   }
-  const left = item.x < f.x + f.r;
-  const right = item.x + item.w > f.x + f.w - f.r;
-  const top = item.y < f.y + f.r;
-  const bottom = item.y + item.h > f.y + f.h - f.r;
+  const box = item.turn === undefined ? undefined : boundsOf(item, makeRect(0, 0, 0, 0));
+  const left = (box?.l ?? item.x) < f.x + f.r;
+  const right = (box?.r ?? item.x + item.w) > f.x + f.w - f.r;
+  const top = (box?.t ?? item.y) < f.y + f.r;
+  const bottom = (box?.b ?? item.y + item.h) > f.y + f.h - f.r;
   if (!((left || right) && (top || bottom))) {
     return item;
   }
@@ -824,9 +858,10 @@ function ghostItems(s: ScreenDocument, paint: NodePaint | undefined, made: reado
   if (ghost === undefined || clip === undefined) {
     return [];
   }
+  const list = turnIn(s, clip.turn);
   const bands = ghostBands(clip, ghost).map((b) => ({
     opacity: b.opacity,
-    rect: { x: s.x + b.rect.x, y: s.y + b.rect.y, w: b.rect.w, h: b.rect.h },
+    rect: { x: s.x + b.rect.x, y: s.y + b.rect.y, w: b.rect.w, h: b.rect.h, ...list },
   }));
   return made.flatMap((item) => {
     // An item clipped as its widget's paint says, one clip for each: the list's clip is at the same place. A text cut
@@ -839,7 +874,10 @@ function ghostItems(s: ScreenDocument, paint: NodePaint | undefined, made: reado
     // Only what reaches into the region is copied: the items wholly inside the list draw nothing there.
     // A text's height is its lines at its size: as many as it may wrap to, else one.
     const h = item.kind === "rect" ? item.h : item.size * (item.height ?? 1.5) * (item.maxLines ?? 1);
-    const reaches = (b: Rect) => item.x < b.x + b.w && item.x + item.w > b.x && item.y < b.y + b.h && item.y + h > b.y;
+    // The region is in the list's own upright coordinates: an item turned inside the list is looked at in those.
+    const own = turnBounds(makeRect(item.x, item.y, item.x + item.w, item.y + h), item.turn);
+    const box = turnBounds(own, list.turn === undefined ? undefined : undoTurn(list.turn));
+    const reaches = (b: Rect) => box.l < b.x + b.w && box.r > b.x && box.t < b.y + b.h && box.b > b.y;
     return bands.flatMap((band, k): ItemSpec[] =>
       reaches(band.rect)
         ? [
