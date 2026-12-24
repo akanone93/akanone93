@@ -7,13 +7,20 @@
 //! table of operations are generated from `docs/modules/identity.md` and
 //! `proto/wallet/v1/identity.proto`.
 
+mod codes;
+mod confirm;
 mod contract;
 mod errors;
 mod interface;
+mod keys;
+mod module;
 mod queries;
+mod secrets;
 
 pub use errors::IdentityError;
 pub use interface::*;
+pub use module::{Outside, Settings, SignIn, Sim, TokenClaims, Trust};
+pub use secrets::Secrets;
 
 use kit_db::Migration;
 
