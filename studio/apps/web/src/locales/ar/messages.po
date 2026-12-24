@@ -1606,6 +1606,12 @@ msgstr "{type, select, Text {نص} FilledButton {زر} Icon {أيقونة} Sized
 msgid "pluginCanvas.oneSelected"
 msgstr "تم تحديد {type}"
 
+#. What a USSD screen takes of its room.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.screenRoom"
+msgstr "{used} من {allowed} حرفًا"
+
 #. Beside the meter; encoding is GSM 7-bit or Unicode.
 #. js-lingui-explicit-id
 #: apps/web/src/features/simulator/simulator.messages.ts
@@ -10552,6 +10558,12 @@ msgstr "الرئيسية"
 msgid "channels.homeMenu"
 msgstr "القائمة الرئيسية"
 
+#. The screens of a text channel that belong to no page of the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelMenu"
+msgstr "القائمة الرئيسية"
+
 #. Field
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -15317,6 +15329,12 @@ msgstr "أعلمني: {name}"
 msgid "shell.col.current"
 msgstr "الآن"
 
+#. Column: the screens of the release people have.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNow"
+msgstr "الآن"
+
 #. Option of the list of target steps that leaves the port unconnected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -20061,6 +20079,12 @@ msgstr "الشاشات بترتيب التنقل"
 msgid "panel.overviewScreens"
 msgstr "شاشات الإضافة"
 
+#. Heading of the comparison of what people see on a text channel, such as USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelHeading"
+msgstr "الشاشات على {channel}"
+
 #. Accessible name of the mini-map of a plugin's screens; the value lists the screen titles.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -23943,6 +23967,12 @@ msgstr "تعذّر حفظ الموضع الجديد للشاشة. عادت إل�
 msgid "pluginCanvas.failed"
 msgstr "تعذر تحميل الشاشات."
 
+#. The comparison of a text channel's screens failed with a Plux error code.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelProblem"
+msgstr "تعذّر إنشاء الشاشات: {code}."
+
 #. Error when the step-up cannot start.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -24436,6 +24466,12 @@ msgstr "السمات"
 msgid "design.themesTitle"
 msgstr "السمات وطبقات العلامة"
 
+#. The comparison of a text channel's screens stopped at a limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelTruncated"
+msgstr "هناك شاشات أكثر من هذه."
+
 #. Shown when the plugin has no snapshots.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -24826,6 +24862,12 @@ msgstr "تعذّر تحميل هذه الصفحة"
 msgid "chrome.notfound.body"
 msgstr "هذه الصفحة غير موجودة أو لا يمكنك رؤيتها."
 
+#. A version of the app has no such page on the text channel.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.noScreens"
+msgstr "هذه الصفحة غير موجودة على القناة."
+
 #. Body of the licence page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -24950,6 +24992,12 @@ msgstr "لا يجوز لهذه الإضافة استدعاء أي دالة."
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.colCandidate"
+msgstr "هذا الإصدار"
+
+#. Column: the screens of the release under review.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNew"
 msgstr "هذا الإصدار"
 
 #. Error PLX-8061.
@@ -25538,6 +25586,12 @@ msgstr "إلغاء الأرشفة"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.diffSame"
+msgstr "دون تغيير"
+
+#. No change in a release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.changeNone"
 msgstr "دون تغيير"
 
 #. Command title.

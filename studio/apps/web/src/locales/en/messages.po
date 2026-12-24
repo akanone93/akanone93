@@ -1606,6 +1606,12 @@ msgstr "{type, select, Text {Text} FilledButton {Button} Icon {Icon} SizedBox {S
 msgid "pluginCanvas.oneSelected"
 msgstr "{type} selected"
 
+#. What a USSD screen takes of its room.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.screenRoom"
+msgstr "{used} of {allowed} characters"
+
 #. Beside the meter; encoding is GSM 7-bit or Unicode.
 #. js-lingui-explicit-id
 #: apps/web/src/features/simulator/simulator.messages.ts
@@ -10552,6 +10558,12 @@ msgstr "Home"
 msgid "channels.homeMenu"
 msgstr "Home menu"
 
+#. The screens of a text channel that belong to no page of the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelMenu"
+msgstr "Home menu"
+
 #. Field
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -15317,6 +15329,12 @@ msgstr "Notify me: {name}"
 msgid "shell.col.current"
 msgstr "Now"
 
+#. Column: the screens of the release people have.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNow"
+msgstr "Now"
+
 #. Option of the list of target steps that leaves the port unconnected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -20061,6 +20079,12 @@ msgstr "Screens in navigation order"
 msgid "panel.overviewScreens"
 msgstr "Screens of the plugin"
 
+#. Heading of the comparison of what people see on a text channel, such as USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelHeading"
+msgstr "Screens on {channel}"
+
 #. Accessible name of the mini-map of a plugin's screens; the value lists the screen titles.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -23943,6 +23967,12 @@ msgstr "The screen's new place could not be saved. It is back where it was."
 msgid "pluginCanvas.failed"
 msgstr "The screens could not be loaded."
 
+#. The comparison of a text channel's screens failed with a Plux error code.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelProblem"
+msgstr "The screens could not be made: {code}."
+
 #. Error when the step-up cannot start.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -24436,6 +24466,12 @@ msgstr "Themes"
 msgid "design.themesTitle"
 msgstr "Themes and brand overlays"
 
+#. The comparison of a text channel's screens stopped at a limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelTruncated"
+msgstr "There are more screens than these."
+
 #. Shown when the plugin has no snapshots.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -24826,6 +24862,12 @@ msgstr "This page could not be loaded"
 msgid "chrome.notfound.body"
 msgstr "This page does not exist or you cannot see it."
 
+#. A version of the app has no such page on the text channel.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.noScreens"
+msgstr "This page is not on the channel."
+
 #. Body of the licence page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -24950,6 +24992,12 @@ msgstr "This plugin may call no function."
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.colCandidate"
+msgstr "This release"
+
+#. Column: the screens of the release under review.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNew"
 msgstr "This release"
 
 #. Error PLX-8061.
@@ -25538,6 +25586,12 @@ msgstr "Unarchive"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.diffSame"
+msgstr "Unchanged"
+
+#. No change in a release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.changeNone"
 msgstr "Unchanged"
 
 #. Command title.

@@ -103,7 +103,8 @@ reviews** and **Policies**. The **App** filter's **All apps** shows the organisa
 and those of every app you can read, newest first. Open a request for its summary, the policies that apply, its risk, the
 changes (for a promotion, each page, action or translation added, removed or changed; for a release
 request, each part with its version, bundle hash and acknowledged warnings), the reports, the golden-image differences and the audit records, then **Approve** or
-**Reject** with a comment. You need the permission to decide approvals, and nobody decides a change
+**Reject** with a comment. For an app on USSD the page also shows **Screens on USSD**: the screens reached
+from the home menu, page by page, as they are **Now** and in **This release**, with what changed marked. You need the permission to decide approvals, and nobody decides a change
 they asked for or made: Studio says so on your own requests, which **Requested by me** lists. A **Policy** names the resources, environments, actions and approvers and
 lets you try it against a sample change before saving. **Break-glass reviews** list emergency
 actions taken without prior approval, each with its justification and review due date; review them

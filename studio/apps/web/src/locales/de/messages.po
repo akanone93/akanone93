@@ -1606,6 +1606,12 @@ msgstr "{type, select, Text {Text} FilledButton {Schaltfläche} Icon {Symbol} Si
 msgid "pluginCanvas.oneSelected"
 msgstr "{type} ausgewählt"
 
+#. What a USSD screen takes of its room.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.screenRoom"
+msgstr "{used} von {allowed} Zeichen"
+
 #. Beside the meter; encoding is GSM 7-bit or Unicode.
 #. js-lingui-explicit-id
 #: apps/web/src/features/simulator/simulator.messages.ts
@@ -10552,6 +10558,12 @@ msgstr "Start"
 msgid "channels.homeMenu"
 msgstr "Startmenü"
 
+#. The screens of a text channel that belong to no page of the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelMenu"
+msgstr "Startmenü"
+
 #. Field
 #. js-lingui-explicit-id
 #: apps/web/src/features/channels/channels.messages.ts
@@ -15317,6 +15329,12 @@ msgstr "Benachrichtigen: {name}"
 msgid "shell.col.current"
 msgstr "Jetzt"
 
+#. Column: the screens of the release people have.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNow"
+msgstr "Jetzt"
+
 #. Option of the list of target steps that leaves the port unconnected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -20061,6 +20079,12 @@ msgstr "Bildschirme in Navigationsreihenfolge"
 msgid "panel.overviewScreens"
 msgstr "Bildschirme des Plugins"
 
+#. Heading of the comparison of what people see on a text channel, such as USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelHeading"
+msgstr "Bildschirme auf {channel}"
+
 #. Accessible name of the mini-map of a plugin's screens; the value lists the screen titles.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -23943,6 +23967,12 @@ msgstr "Die neue Position des Bildschirms konnte nicht gespeichert werden. Er st
 msgid "pluginCanvas.failed"
 msgstr "Die Bildschirme konnten nicht geladen werden."
 
+#. The comparison of a text channel's screens failed with a Plux error code.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelProblem"
+msgstr "Die Bildschirme konnten nicht erzeugt werden: {code}."
+
 #. Error when the step-up cannot start.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -24436,6 +24466,12 @@ msgstr "Themes"
 msgid "design.themesTitle"
 msgstr "Themes und Marken-Overlays"
 
+#. The comparison of a text channel's screens stopped at a limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.channelTruncated"
+msgstr "Es gibt mehr Bildschirme als diese."
+
 #. Shown when the plugin has no snapshots.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -24826,6 +24862,12 @@ msgstr "Diese Seite konnte nicht geladen werden"
 msgid "chrome.notfound.body"
 msgstr "Diese Seite existiert nicht oder Sie dürfen sie nicht sehen."
 
+#. A version of the app has no such page on the text channel.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.noScreens"
+msgstr "Diese Seite gibt es auf dem Kanal nicht."
+
 #. Body of the licence page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -24951,6 +24993,12 @@ msgstr "Dieses Plugin darf keine Funktion aufrufen."
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.colCandidate"
 msgstr "Dieses Release"
+
+#. Column: the screens of the release under review.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.versionNew"
+msgstr "Diese Version"
 
 #. Error PLX-8061.
 #. js-lingui-explicit-id
@@ -25538,6 +25586,12 @@ msgstr "Dearchivieren"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.diffSame"
+msgstr "Unverändert"
+
+#. No change in a release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.changeNone"
 msgstr "Unverändert"
 
 #. Command title.
