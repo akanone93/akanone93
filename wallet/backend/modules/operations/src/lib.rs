@@ -9,6 +9,7 @@
 mod access;
 mod action;
 mod audit;
+mod decide;
 mod entry;
 mod fault;
 mod interface;
@@ -20,6 +21,7 @@ mod queue;
 mod search;
 mod sensitive;
 mod view;
+mod work;
 
 pub use interface::*;
 pub use module::OpsModule;
@@ -60,6 +62,11 @@ pub const MIGRATIONS: &[Migration] = &[
         284,
         "0284_operations_actions",
         include_str!("../../../migrations/0284_operations_actions.sql"),
+    ),
+    Migration::new(
+        285,
+        "0285_operations_work",
+        include_str!("../../../migrations/0285_operations_work.sql"),
     ),
 ];
 

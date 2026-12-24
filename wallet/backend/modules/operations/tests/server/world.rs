@@ -150,6 +150,15 @@ impl Peers for Others {
         Ok(())
     }
 
+    async fn queues_for(&self, _: &Principal, person: StaffId) -> Result<Vec<QueueKind>, Down> {
+        // The third person works on no queue.
+        Ok(if person.to_string() == THIRD {
+            Vec::new()
+        } else {
+            vec![QueueKind::HeldMovements]
+        })
+    }
+
     fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
         3600
     }

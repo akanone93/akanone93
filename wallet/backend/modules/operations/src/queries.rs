@@ -28,7 +28,20 @@ kit_db::queries! {
     write MoveAction = "queries/move_action.sql":
         (RowId, &'a str, &'a str, Option<&'a str>, Option<&'a str>) -> ();
     read ClaimedItem = "queries/claimed_item.sql":
-        (&'a str, &'a str) -> (String, Option<String>, String, String);
+        (&'a str, &'a str, i64) -> (String, Option<String>, String, String);
+    read ListItems = "queries/list_items.sql":
+        (&'a [String], i32, Option<&'a str>, Option<&'a str>) ->
+        (String, String, Option<String>, i16, String, i64, String,
+            Option<String>, Option<i64>, String, i64, String);
+    read ItemRow = "queries/item_row.sql":
+        (&'a str, i64) -> (String, String, Option<String>, String, String, Option<String>, i64,
+            bool);
+    write SetItem = "queries/set_item.sql":
+        (&'a str, &'a str, Option<&'a str>, Option<&'a str>, i64) -> ();
+    write AddComment = "queries/add_comment.sql": (&'a str, &'a str, &'a str) -> ();
+    write AddLink = "queries/add_link.sql": (&'a str, &'a str) -> ();
+    read Comments = "queries/comments.sql": (&'a str) -> (String);
+    read Links = "queries/links.sql": (&'a str) -> (String);
     write WriteAudit = "queries/write_audit.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a [String], &'a str,
             Option<&'a str>, &'a str, &'a str) -> ();

@@ -235,6 +235,69 @@ macro_rules! operations {
                 self.approve(context, admitted, request).await.map_err(halt)
             }
 
+            async fn release_item(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReleaseItem>,
+                request: ReleaseItemRequest,
+            ) -> Result<ReleaseItemResponse, Refusal<OpsError>> {
+                self.release(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn hand_over_item(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::HandOverItem>,
+                request: HandOverItemRequest,
+            ) -> Result<HandOverItemResponse, Refusal<OpsError>> {
+                self.hand_over(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn escalate_item(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::EscalateItem>,
+                request: EscalateItemRequest,
+            ) -> Result<EscalateItemResponse, Refusal<OpsError>> {
+                self.escalate(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn comment_item(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::CommentItem>,
+                request: CommentItemRequest,
+            ) -> Result<CommentItemResponse, Refusal<OpsError>> {
+                self.comment(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn link_items(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::LinkItems>,
+                request: LinkItemsRequest,
+            ) -> Result<LinkItemsResponse, Refusal<OpsError>> {
+                self.link(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn list_queue(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::ListQueue>,
+                request: ListQueueRequest,
+            ) -> Result<ListQueueResponse, Refusal<OpsError>> {
+                self.list(context, admitted, request).await.map_err(refusal)
+            }
+
+            async fn get_item(
+                &self,
+                context: &mut Context,
+                admitted: &Admitted<op::GetItem>,
+                request: GetItemRequest,
+            ) -> Result<GetItemResponse, Refusal<OpsError>> {
+                self.get(context, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -242,14 +305,7 @@ macro_rules! operations {
 
 operations! {
     writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    reads list_queue(op::ListQueue, ListQueueRequest) -> ListQueueResponse;
-    reads get_item(op::GetItem, GetItemRequest) -> GetItemResponse;
     reads get_queue_stats(op::GetQueueStats, GetQueueStatsRequest) -> GetQueueStatsResponse;
-    writes release_item(op::ReleaseItem, ReleaseItemRequest) -> ReleaseItemResponse;
-    writes hand_over_item(op::HandOverItem, HandOverItemRequest) -> HandOverItemResponse;
-    writes escalate_item(op::EscalateItem, EscalateItemRequest) -> EscalateItemResponse;
-    writes comment_item(op::CommentItem, CommentItemRequest) -> CommentItemResponse;
-    writes link_items(op::LinkItems, LinkItemsRequest) -> LinkItemsResponse;
     acts decide_item(op::DecideItem, DecideItemRequest) -> DecideItemResponse;
     acts approve_decision(op::ApproveDecision, ApproveDecisionRequest) -> ApproveDecisionResponse;
     writes return_item(op::ReturnItem, ReturnItemRequest) -> ReturnItemResponse;

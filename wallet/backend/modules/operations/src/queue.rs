@@ -49,6 +49,11 @@ fn owner(kind: QueueKind) -> Module {
     }
 }
 
+pub(crate) fn amber_percent<P: Peers>(peers: &P) -> Result<i32, Fault> {
+    let amber = peers.deadline_amber_percent().clamp(AMBER.0, AMBER.1);
+    i32::try_from(amber).map_err(|_| DAMAGED)
+}
+
 fn caller(pass: &Principal) -> Result<Module, Fault> {
     let module = pass.calling_module();
     module.ok_or(Fault::General(GeneralError::NotAllowed))
@@ -160,9 +165,12 @@ fn state(word: &str) -> Result<OpsItemState, Fault> {
     })
 }
 
-async fn read<P: Peers>(peers: &P, context: &mut Context, id: &str) -> Result<OpsItem, Fault> {
-    let amber = peers.deadline_amber_percent().clamp(AMBER.0, AMBER.1);
-    let amber = i32::try_from(amber).map_err(|_| DAMAGED)?;
+pub(crate) async fn read<P: Peers>(
+    peers: &P,
+    context: &mut Context,
+    id: &str,
+) -> Result<OpsItem, Fault> {
+    let amber = amber_percent(peers)?;
     let owned = id.to_owned();
     let row = context
         .read_boxed(|rx| {
@@ -171,6 +179,25 @@ async fn read<P: Peers>(peers: &P, context: &mut Context, id: &str) -> Result<Op
         })
         .await?;
     let row = row.ok_or(Fault::General(GeneralError::NotFound))?;
+    item_of(id, row)
+}
+
+pub(crate) type ItemColumns = (
+    String,
+    String,
+    Option<String>,
+    i16,
+    String,
+    i64,
+    String,
+    Option<String>,
+    Option<i64>,
+    String,
+    i64,
+);
+
+/// The item as the interface shows it.
+pub(crate) fn item_of(id: &str, row: ItemColumns) -> Result<OpsItem, Fault> {
     let (kind, subject, party, priority, reason, deadline, word, by, at, colour, etag) = row;
     let instant = |millis| Instant::from_unix_millis(millis).map_err(|_| DAMAGED);
     Ok(OpsItem {

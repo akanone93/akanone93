@@ -204,6 +204,14 @@ pub trait Peers: Send + Sync {
         call: ActionCall<'_>,
     ) -> impl Future<Output = Result<(), ActFault>> + Send;
 
+    /// The queues whose kind and skills match another member of staff, who is to be
+    /// handed an item.
+    fn queues_for(
+        &self,
+        pass: &Principal,
+        person: StaffId,
+    ) -> impl Future<Output = Result<Vec<QueueKind>, Down>> + Send;
+
     /// `ops.queueDeadlines`, in seconds from now, for an item that names none.
     fn queue_deadline_seconds(&self, kind: QueueKind) -> u32;
 

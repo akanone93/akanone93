@@ -17,6 +17,7 @@ mod queue;
 mod rights;
 mod search;
 mod view;
+mod work;
 mod world;
 
 use kit_db::{check_queries, unused_files};

@@ -144,11 +144,12 @@ impl<P: Peers> OpsModule<P> {
             }
             (None, Some(item)) => {
                 let (id, staff) = (item.as_str().to_owned(), person.to_string());
+                let idle = self.idle_seconds();
                 let found = context
                     .read_boxed(|rx| {
                         let (id, staff) = (id.clone(), staff.clone());
                         Box::pin(async move {
-                            let row = rx.optional::<ClaimedItem>((&id, &staff)).await?;
+                            let row = rx.optional::<ClaimedItem>((&id, &staff, idle)).await?;
                             Ok::<_, Fault>(row)
                         })
                     })
