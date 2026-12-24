@@ -8,19 +8,22 @@ use core::time::Duration;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use kit_contract::{Code, Language};
+use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
 use kit_db::Context;
-use kit_ids::{FixedClock, Instant, PartyId, SeededRandom};
+use kit_ids::{DeviceId, FixedClock, Instant, PartyId, SeededRandom};
+use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
-    Answer, Book, Keys, Kind, MessageCategory, MessageChannel, MessageModule, MessageTopic, Parcel,
-    People, Provider, Reach, Rule, Standing, Step, Timing, Waiting,
+    Answer, Audience, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
+    MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing,
+    Step, Timing, Waiting,
 };
 
 pub(crate) struct Texts {
     pub(crate) rules: Mutex<Vec<(String, Rule)>>,
     pub(crate) stored: Mutex<BTreeMap<(String, &'static str, String), String>>,
     pub(crate) expiry: Mutex<Option<Duration>>,
+    pub(crate) budget: Mutex<Option<Money>>,
 }
 
 pub(crate) fn rule(key: &str, topic: MessageTopic, channels: &[MessageChannel]) -> Rule {
@@ -46,6 +49,9 @@ pub(crate) fn rule(key: &str, topic: MessageTopic, channels: &[MessageChannel]) 
             ("reference".into(), Kind::Text),
             ("note".into(), Kind::Text),
         ],
+        choice: Choice::Any,
+        cash: false,
+        also_previous: false,
     }
 }
 
@@ -91,8 +97,17 @@ impl Book for Texts {
         found.map(|(_, rule)| rule.clone())
     }
 
+    fn all_rules(&self) -> Vec<Rule> {
+        let rules = self.rules.lock().unwrap();
+        rules.iter().map(|(_, rule)| rule.clone()).collect()
+    }
+
+    fn institution(&self) -> String {
+        "The Institution".into()
+    }
+
     fn release(&self) -> String {
-        "release-1".into()
+        "a".repeat(64)
     }
 
     fn default_language(&self) -> Language {
@@ -107,7 +122,13 @@ impl Book for Texts {
         language: &Language,
     ) -> Option<String> {
         let at = (key.to_owned(), channel.code(), language.as_str().to_owned());
-        self.stored.lock().unwrap().get(&at).cloned()
+        let added = match key {
+            "code_warning" => Some("Never give this code to anybody."),
+            "open_app" => Some("Open the app to read it."),
+            _ => None,
+        };
+        let stored = self.stored.lock().unwrap().get(&at).cloned();
+        stored.or_else(|| added.map(str::to_owned))
     }
 
     fn timing(&self) -> Timing {
@@ -124,6 +145,17 @@ impl Book for Texts {
             provider_timeout: Duration::from_millis(200),
             retry_pause: Duration::from_secs(5),
             tries: 2,
+            max_sms_parts: 3,
+            sms_part_cost: Some(Money::new(Currency::parse("XAF").unwrap(), 20)),
+            sms_budget: *self.budget.lock().unwrap(),
+            offers_per_day: 2,
+            quiet: (21 * 60, 8 * 60),
+            bulk_rate: 20,
+            bulk_fail_percent: 20,
+            email_code_tries: 5,
+            email_code_lifetime: Duration::from_mins(30),
+            push_failures: 3,
+            retention: None,
         }
     }
 }
@@ -140,6 +172,11 @@ impl People for Persons {
     fn name<'a>(&'a self, _: PartyId, _: &'a Language) -> Waiting<'a, Option<String>> {
         Box::pin(async { Some("A. Person".to_owned()) })
     }
+
+    fn staff_phone<'a>(&'a self, number: &'a PersonalText) -> Waiting<'a, Option<bool>> {
+        let staff = number.reveal_for(&Test).starts_with("+999000111");
+        Box::pin(async move { Some(staff) })
+    }
 }
 
 /// A provider that answers as the test says, and accepts where it says nothing.
@@ -149,6 +186,7 @@ pub(crate) struct Line {
     /// Answers to hand-overs; nothing means that no answer ever comes.
     pub(crate) sends: Mutex<VecDeque<Option<Answer>>>,
     pub(crate) states: Mutex<VecDeque<Answer>>,
+    pub(crate) domain: Mutex<Option<bool>>,
     /// What was handed over: key and text.
     pub(crate) taken: Mutex<Vec<(String, String)>>,
 }
@@ -168,6 +206,7 @@ impl Line {
             channel,
             sends: Mutex::default(),
             states: Mutex::default(),
+            domain: Mutex::default(),
             taken: Mutex::default(),
         }
     }
@@ -184,6 +223,11 @@ impl Provider for Line {
 
     fn channel(&self) -> MessageChannel {
         self.channel
+    }
+
+    fn domain_authenticated(&self) -> Waiting<'_, Option<bool>> {
+        let passed = *self.domain.lock().unwrap();
+        Box::pin(async move { passed })
     }
 
     fn send<'a>(&'a self, parcel: &'a Parcel) -> Waiting<'a, Answer> {
@@ -207,13 +251,50 @@ impl Provider for Line {
     }
 }
 
+/// The object storage: the hash of each file that exists.
+#[derive(Default)]
+pub(crate) struct Files(pub(crate) Mutex<BTreeMap<String, char>>);
+
+impl Documents for Files {
+    fn facts<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<FileFacts>> {
+        let found = self.0.lock().unwrap().get(document).copied();
+        let facts = found.map(|digit| FileFacts {
+            hash: Hash::parse(&digit.to_string().repeat(64)).unwrap(),
+            signed: true,
+            valid_from: Instant::from_unix_millis(1_800_000_000_000).unwrap(),
+            valid_until: None,
+        });
+        Box::pin(async move { facts })
+    }
+
+    fn link<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<WebAddress>> {
+        let address = WebAddress::parse(&format!("https://files.example/{document}")).ok();
+        Box::pin(async move { address })
+    }
+}
+
+/// The audience: everybody listed, for the one known criterion.
+#[derive(Default)]
+pub(crate) struct Listed(pub(crate) Mutex<Vec<PartyId>>);
+
+impl Audience for Listed {
+    fn select<'a>(&'a self, criteria: &'a [(String, String)]) -> Waiting<'a, Option<Vec<PartyId>>> {
+        let known = criteria.iter().all(|(name, _)| name == "segment");
+        let all = self.0.lock().unwrap().clone();
+        Box::pin(async move { known.then_some(all) })
+    }
+}
+
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) book: Arc<Texts>,
     pub(crate) people: Arc<Persons>,
     pub(crate) module: Arc<MessageModule>,
+    pub(crate) files: Arc<Files>,
+    pub(crate) audience: Arc<Listed>,
     /// `push-1`, `sms-1` and `sms-2`.
     pub(crate) providers: Vec<Arc<Line>>,
+    pub(crate) mail: Arc<Line>,
     clock: Arc<FixedClock>,
     random: Arc<SeededRandom>,
 }
@@ -225,6 +306,7 @@ impl World {
             rules: Mutex::default(),
             stored: Mutex::default(),
             expiry: Mutex::default(),
+            budget: Mutex::default(),
         });
         let people = Arc::new(Persons::default());
         let start = Instant::from_unix_millis(1_800_000_000_000).unwrap();
@@ -237,44 +319,67 @@ impl World {
         ]
         .map(|(name, channel)| Arc::new(Line::new(name, channel)))
         .into();
-        let module = Arc::new(MessageModule::new(
-            book.clone(),
-            people.clone(),
-            Keys::new(&[1; 32], &[2; 32]).unwrap(),
-            providers
-                .iter()
-                .cloned()
-                .map(|p| -> Arc<dyn Provider> { p })
-                .collect(),
-            clock.clone(),
-            random.clone(),
-        ));
+        let mail = Arc::new(Line::new("mail-1", MessageChannel::Email));
+        let files = Arc::new(Files::default());
+        let audience = Arc::new(Listed::default());
+        let module = Arc::new(
+            MessageModule::new(
+                book.clone(),
+                people.clone(),
+                Keys::new(&[1; 32], &[2; 32]).unwrap(),
+                providers
+                    .iter()
+                    .cloned()
+                    .chain([mail.clone()])
+                    .map(|p| -> Arc<dyn Provider> { p })
+                    .collect(),
+                clock.clone(),
+                random.clone(),
+            )
+            .with_audience(audience.clone())
+            .with_documents(files.clone())
+            .with_counter(db.context("message", "stf_1")),
+        );
         Self {
             db,
             book,
             people,
             module,
+            files,
+            audience,
             providers,
+            mail,
             clock,
             random,
         }
     }
 
     /// A customer with a push address and a phone number.
-    pub(crate) fn person(&self) -> PartyId {
+    pub(crate) async fn person(&self) -> PartyId {
         self.register(PartyId::new(&*self.clock, &*self.random))
+            .await
     }
 
-    pub(crate) fn register(&self, party: PartyId) -> PartyId {
+    pub(crate) async fn register(&self, party: PartyId) -> PartyId {
         let reach = Reach {
             standing: Standing::Active,
             language: Language::parse("en").unwrap(),
-            push: true,
             sms: true,
             email: false,
             marketing: false,
+            utc_offset_minutes: 0,
+            quiet: None,
+            previous_sms: false,
+            previous_email: false,
         };
         self.people.0.lock().unwrap().insert(party, reach);
+        let device = DeviceId::new(&*self.clock, &*self.random);
+        let token = PersonalText::new(format!("token-{party}"));
+        let mut context = self.context();
+        self.module
+            .add_push_address(&mut context, party, device, &token, "android")
+            .await
+            .unwrap();
         party
     }
 

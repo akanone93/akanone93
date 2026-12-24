@@ -24,7 +24,7 @@ async fn one(channels: &[messages::MessageChannel]) -> (World, PartyId, MessageI
         "movement.completed",
         rule("money_sent", MessageTopic::Money, channels),
     );
-    let party = world.person();
+    let party = world.person().await;
     let id = more(&world, "evt_1", party).await;
     (world, party, id)
 }
@@ -64,7 +64,10 @@ async fn an_sms_follows_a_push_that_is_not_shown() {
     world.pass_time();
     tokio::join!(world.deliver(), world.deliver());
     assert_eq!((push.sent(), sms.sent()), (1, 1));
-    assert_eq!(sms.taken.lock().unwrap()[0].1, "Note paid. Ref 1234567890");
+    assert_eq!(
+        sms.taken.lock().unwrap()[0].1,
+        "The Institution: Note paid. Ref 1234567890"
+    );
     report(&world, "sms-1", "rsms-1-1", MessageDeliveryState::Delivered).await;
     assert_eq!(state(&world), "delivered");
 }
@@ -99,8 +102,8 @@ async fn a_shown_push_needs_no_sms_and_only_the_owner_can_say_so() {
         rule("money_sent", MessageTopic::Money, &[Push]),
     );
     let party = viewer().principal().party().unwrap();
-    world.register(party);
-    let foreign = more(&world, "evt_0", world.person()).await;
+    world.register(party).await;
+    let foreign = more(&world, "evt_0", world.person().await).await;
     let id = more(&world, "evt_1", party).await;
     world.deliver().await;
     assert!(format!("{:?}", shown(&world, foreign).await).contains("0004"));
@@ -238,7 +241,7 @@ async fn an_old_message_stays_in_the_inbox_and_goes_out_no_more() {
         "movement.completed",
         rule("money_sent", MessageTopic::Money, &[Sms]),
     );
-    more(&world, "evt_1", world.person()).await;
+    more(&world, "evt_1", world.person().await).await;
     world.deliver().await;
     assert_eq!(world.providers[1].sent(), 0);
     assert_eq!(state(&world), "expired");
@@ -272,7 +275,7 @@ async fn critical_goes_on_both_at_once_voice_needs_a_connector_and_the_dead_get_
     let mut critical = rule("new_sign_in", MessageTopic::Security, &[Push, Voice]);
     critical.critical = true;
     world.book.add("movement.completed", critical);
-    let (first, second) = (world.person(), world.person());
+    let (first, second) = (world.person().await, world.person().await);
     more(&world, "evt_1", first).await;
     assert_eq!(
         world.count("delivery WHERE due_at <= now() AND NOT fallback"),
@@ -294,7 +297,7 @@ async fn many_security_messages_are_all_handed_over() {
         "movement.completed",
         rule("alert", MessageTopic::Security, &[Sms]),
     );
-    let party = world.person();
+    let party = world.person().await;
     for number in 0..20 {
         more(&world, &format!("evt_{number}"), party).await;
     }

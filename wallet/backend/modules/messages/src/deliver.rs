@@ -7,16 +7,18 @@
 
 use core::time::Duration;
 use std::sync::Arc;
+use tokio::sync::Mutex;
 
 use kit_contract::{Code, Language, PersonalText};
 use kit_db::{Cause, Context, RowId};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::{Step, Stopping, repeat_until};
 
-use crate::content;
 use crate::fault::Fault;
-use crate::ports::{Answer, Parcel, Provider, Standing};
-use crate::queries::{Claim, Claimed, Expire, Outcome};
+use crate::gate::{Own, local_seconds};
+use crate::ports::{Answer, Parcel, Provider, Reach, Rule, Standing};
+use crate::queries::{Claim, Claimed, Expire, Outcome, TakeOffer};
+use crate::texts::Order;
 use crate::{MessageChannel, MessageModule, MessageTopic, tell};
 
 /// Between two looks for work.
@@ -32,6 +34,10 @@ pub(crate) const CHANNELS: [MessageChannel; 4] = [
 ];
 
 /// A claimed delivery with its values read.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one column of the delivery"
+)]
 struct Held {
     id: RowId,
     message: MessageId,
@@ -48,6 +54,7 @@ struct Held {
     release: String,
     sealed: Vec<u8>,
     resend: bool,
+    previous: bool,
 }
 
 /// What became of one try.
@@ -57,6 +64,7 @@ struct Tried {
     reference: String,
     hash: Vec<u8>,
     providers: usize,
+    sms_parts: u32,
 }
 
 fn read(row: Claimed) -> Option<Held> {
@@ -75,6 +83,7 @@ fn read(row: Claimed) -> Option<Held> {
         release,
         sealed,
         resend,
+        previous,
     ) = row;
     let topics = [
         MessageTopic::Security,
@@ -98,6 +107,7 @@ fn read(row: Claimed) -> Option<Held> {
         release,
         sealed,
         resend,
+        previous,
     })
 }
 
@@ -151,14 +161,112 @@ impl MessageModule {
             .await?;
         let Some(row) = row else { return Ok(false) };
         let held = read(row).ok_or(Fault::Damaged("delivery"))?;
-        if let Some(tried) = self.attempt(&held).await? {
+        if let Some(tried) = self.attempt(ctx, &held).await? {
             self.note(ctx, &held, &tried).await?;
         }
         Ok(true)
     }
 
-    /// Nothing while the person is unknown: the delivery then waits for its lease to end.
-    async fn attempt(&self, held: &Held) -> Result<Option<Tried>, Fault> {
+    /// Why nothing is handed over now.
+    fn barred(&self, held: &Held, rule: &Rule, reach: &Reach, own: &Own) -> Option<&'static str> {
+        let serious = matches!(held.topic, MessageTopic::Security | MessageTopic::Money);
+        let offers = held.topic == MessageTopic::Offers;
+        let (push, sms, _) = own.reach(rule, reach);
+        let wanted = held.resend || own.wants(rule, held.channel);
+        Some(match reach.standing {
+            Standing::Deceased => "party_deceased",
+            Standing::Erased => "party_erased",
+            Standing::Closed if !(serious && held.closure) => "party_closed",
+            _ if offers && !reach.marketing => "no_consent",
+            _ if !wanted || (offers && !own.marketing_on) => "switched_off",
+            _ => match held.channel {
+                MessageChannel::Push if !push => "no_address",
+                MessageChannel::Sms | MessageChannel::Voice
+                    if !(sms || (held.previous && reach.previous_sms) || held.resend) =>
+                {
+                    "no_address"
+                }
+                MessageChannel::Sms if offers && self.budget_used(own) => "budget_exhausted",
+                MessageChannel::Email if !held.previous && !own.email_confirmed => {
+                    "email_unconfirmed"
+                }
+                _ => return None,
+            },
+        })
+    }
+
+    /// Whether this offer is still one of the number of the day.
+    async fn within_offers(
+        &self,
+        ctx: &mut Context,
+        held: &Held,
+        reach: &Reach,
+    ) -> Result<bool, Fault> {
+        let party = RowId::new(held.party.to_bytes());
+        let day = local_seconds(reach, self.clock.now().unix_millis());
+        let limit = i32::try_from(self.book.timing().offers_per_day).unwrap_or(0);
+        let id = held.id;
+        ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
+            Box::pin(async move {
+                let taken = tx.optional::<TakeOffer>((party, day, id, limit)).await?;
+                Ok::<_, Fault>(taken == Some((true,)))
+            })
+        })
+        .await
+    }
+
+    /// The parcel, or why there is none. Nothing while the person is unknown: the delivery
+    /// then waits for its lease to end.
+    async fn prepare(
+        &self,
+        ctx: &mut Context,
+        held: &Held,
+        provider: &Arc<dyn Provider>,
+        key: String,
+    ) -> Result<Option<Result<(Parcel, Option<RowId>), &'static str>>, Fault> {
+        // A campaign that was paused after the claim hands nothing over.
+        if !self.live(ctx, held.id).await? {
+            return Ok(None);
+        }
+        let Some(reach) = self.people.reach(held.party).await else {
+            return Ok(None);
+        };
+        self.remember(ctx, held.party, &reach).await?;
+        let Some(rule) = self.book.rule_of(held.key.as_str()) else {
+            return Ok(Some(Err("unrenderable")));
+        };
+        let own = self.own(ctx, held.party, held.topic).await?;
+        if let Some(reason) = self.barred(held, &rule, &reach, &own) {
+            return Ok(Some(Err(reason)));
+        }
+        let Some(text) = self.text_of(held, &rule, own.detail).await? else {
+            return Ok(Some(Err("unrenderable")));
+        };
+        if held.channel == MessageChannel::Email && !self.domain_ok(ctx, provider).await? {
+            return Ok(Some(Err("domain_not_authenticated")));
+        }
+        if held.topic == MessageTopic::Offers && !self.within_offers(ctx, held, &reach).await? {
+            return Ok(Some(Err("offer_limit")));
+        }
+        let mut parcel = Parcel {
+            key,
+            party: Some(held.party),
+            number: None,
+            text: PersonalText::new(text),
+            again: held.resend,
+            push_token: None,
+            previous: held.previous,
+            cash: rule.cash,
+        };
+        let mut device = None;
+        if let (MessageChannel::Push, Some((id, sealed))) = (held.channel, &own.push) {
+            parcel.push_token = Some(PersonalText::new(self.token_of(*id, sealed)?));
+            device = Some(*id);
+        }
+        Ok(Some(Ok((parcel, device))))
+    }
+
+    async fn attempt(&self, ctx: &mut Context, held: &Held) -> Result<Option<Tried>, Fault> {
         let providers = self.of(held.channel);
         let mut tried = Tried {
             outcome: "refused",
@@ -166,6 +274,7 @@ impl MessageModule {
             reference: String::new(),
             hash: Vec::new(),
             providers: providers.len(),
+            sms_parts: 0,
         };
         let per_provider = self.book.timing().tries.max(1);
         let index = held.attempt.checked_div(per_provider).unwrap_or(0);
@@ -174,57 +283,58 @@ impl MessageModule {
         };
         provider.name().clone_into(&mut tried.provider);
         let key = format!("{}:{}:{}", held.message, held.channel.code(), held.number);
+        let mut device = None;
         // What was handed to the provider before is asked about, whoever the person is now.
         let answer = if held.called {
             self.bounded(provider.status(&key)).await
         } else {
-            let Some(reach) = self.people.reach(held.party).await else {
-                return Ok(None);
+            let (parcel, to) = match self.prepare(ctx, held, provider, key).await? {
+                None => return Ok(None),
+                Some(Err(reason)) => {
+                    tried.outcome = reason;
+                    return Ok(Some(tried));
+                }
+                Some(Ok(ready)) => ready,
             };
-            let serious = matches!(held.topic, MessageTopic::Security | MessageTopic::Money);
-            tried.outcome = match reach.standing {
-                Standing::Deceased => "party_deceased",
-                Standing::Erased => "party_erased",
-                Standing::Closed if !(serious && held.closure) => "party_closed",
-                _ => "unrenderable",
-            };
-            if tried.outcome != "unrenderable" {
-                return Ok(Some(tried));
-            }
-            let Some(text) = self.text_of(held).await? else {
-                return Ok(Some(tried));
-            };
+            device = to;
+            let text = crate::seal::text(&parcel.text);
             tried.hash = self.keys.hash("rendered", &[&text]);
-            let parcel = Parcel {
-                key,
-                party: Some(held.party),
-                number: None,
-                text: PersonalText::new(text),
-                again: held.resend,
-            };
+            if held.channel == MessageChannel::Sms {
+                tried.sms_parts = crate::content::sms_parts(&text);
+            }
             self.bounded(provider.send(&parcel)).await
         };
         tried.outcome = word(&answer);
-        if let Answer::Accepted(reference) = answer {
-            reference.as_str().clone_into(&mut tried.reference);
+        match answer {
+            Answer::Accepted(reference) => reference.as_str().clone_into(&mut tried.reference),
+            Answer::Refused => {
+                if let Some(device) = device {
+                    self.push_failed(ctx, device).await?;
+                }
+            }
+            _ => {}
         }
         Ok(Some(tried))
     }
 
-    async fn text_of(&self, held: &Held) -> Result<Option<String>, Fault> {
+    async fn text_of(
+        &self,
+        held: &Held,
+        rule: &Rule,
+        detail: bool,
+    ) -> Result<Option<String>, Fault> {
         let values = self.keys.open(held.id, &held.sealed)?;
-        let rule = self.book.rule_of(held.key.as_str());
-        let template = self.book.text(
-            &held.release,
-            held.key.as_str(),
-            held.channel,
-            &held.language,
-        );
-        let (Some(rule), Some(template)) = (rule, template) else {
-            return Ok(None);
+        let order = Order {
+            rule,
+            release: &held.release,
+            language: &held.language,
+            channel: held.channel,
+            values: &values,
+            own: Some(held.party),
+            detail,
+            code: None,
         };
-        let filled = self.fill(&rule, &template, &values, &held.language).await;
-        Ok(filled.and_then(|filled| content::render(&template, held.channel, &filled)))
+        Ok(self.compose(&order).await.ok())
     }
 
     async fn note(&self, ctx: &mut Context, held: &Held, tried: &Tried) -> Result<(), Fault> {
@@ -250,10 +360,12 @@ impl MessageModule {
                 let done = tx.optional::<Outcome>(params).await?;
                 let (word,) = done.ok_or(Fault::Damaged("outcome"))?;
                 if tried.outcome == "accepted" {
+                    self.count_cost(tx, tried.sms_parts).await?;
                     let what = (held.topic, held.channel);
                     tell::sent(tx, held.message, held.party, held.key.clone(), what).await?;
                 }
                 tell::ended(tx, held.message, held.channel, &word).await?;
+                self.watch_campaign(tx, held.id).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -269,9 +381,17 @@ impl MessageModule {
         trouble: impl Fn(&kit_contract::Refusal<crate::MessageError>) + Send + Sync,
     ) {
         let (module, context, trouble) = (&self, &context, &trouble);
+        let checked = Mutex::new(None);
+        let checked = &checked;
         repeat_until(stopping, PAUSE, || {
             let mut ctx = context();
             async move {
+                if let Err(fault) = module.daily(&mut ctx, checked).await {
+                    trouble(&fault);
+                }
+                if let Err(fault) = module.work_campaigns(&mut ctx).await {
+                    trouble(&fault);
+                }
                 for _ in 0..PAGE {
                     match module.deliver_next(&mut ctx).await {
                         Ok(true) => {}

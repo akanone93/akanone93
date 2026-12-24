@@ -27,10 +27,6 @@ impl MessageModule {
         let key = admitted.key().ok_or_else(|| invalid("key"))?;
         let module = admitted.principal().calling_module();
         let module = module.ok_or(Fault::General(GeneralError::NotAllowed))?;
-        if !request.document_refs.is_empty() {
-            // Documents are built later; a message must not silently lose one.
-            return Err(invalid("document_refs"));
-        }
         let rule = self
             .book
             .rule_of(request.template_key.as_str())
@@ -50,6 +46,8 @@ impl MessageModule {
             subject,
             happened: now.unix_millis(),
             values: &request.values,
+            documents: &[],
+            campaign: None,
         };
         // A repeat gets its first answer, whatever has changed since.
         let row = RowId::new(party.to_bytes());
@@ -70,6 +68,12 @@ impl MessageModule {
                 message_id: Some(id),
             });
         }
+        let files = self.files(&request.document_refs).await?;
+        let documents: Vec<_> = request.document_refs.iter().cloned().zip(files).collect();
+        let wish = Wish {
+            documents: &documents,
+            ..wish
+        };
         match self.make(ctx, &rule, wish).await? {
             Made::Message(id) => Ok(SendResponse {
                 message_id: Some(id),

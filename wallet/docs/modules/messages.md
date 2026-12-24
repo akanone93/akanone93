@@ -189,56 +189,56 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-020` | A push text **MUST NOT** contain an amount, a name or an account on the locked screen unless the person switched `message.lockScreenDetail` on. | S, E | High | SPEC |
-| `MSG-021` | An SMS **MUST NOT** contain a link and **MUST NOT** ask for a PIN, password or code; it **MUST** carry the institution's name and, for a movement, its reference. | U, S | High | SPEC |
-| `MSG-022` | If a template contains a link in an SMS, or a request for a PIN, password or code in any channel, then its check **MUST** fail with `WLT-2263`. | U | High | SPEC |
-| `MSG-023` | A message with a one-time code **MUST** say what the code is for and that nobody may ask for it. A code **MUST NOT** be stored in any table, log or inbox. | S, U | High | SPEC |
-| `MSG-024` | An email **MUST NOT** contain personal data beyond the name of the person; it **MUST** say to open the app. | U, S | High | SPEC |
-| `MSG-025` | If the domain of the sender lacks valid SPF, DKIM or DMARC records at set-up or in the daily check, then email **MUST NOT** be sent from it (`WLT-2262`) and staff **MUST** be alerted. | I, F | Medium | SPEC |
+| `MSG-020` | A push text **MUST NOT** contain an amount, a name or an account on the locked screen unless the person switched `message.lockScreenDetail` on. | S, E | High | WIP |
+| `MSG-021` | An SMS **MUST NOT** contain a link and **MUST NOT** ask for a PIN, password or code; it **MUST** carry the institution's name and, for a movement, its reference. | U, S | High | WIP |
+| `MSG-022` | If a template contains a link in an SMS, or a request for a PIN, password or code in any channel, then its check **MUST** fail with `WLT-2263`. | U | High | WIP |
+| `MSG-023` | A message with a one-time code **MUST** say what the code is for and that nobody may ask for it. A code **MUST NOT** be stored in any table, log or inbox. | S, U | High | WIP |
+| `MSG-024` | An email **MUST NOT** contain personal data beyond the name of the person; it **MUST** say to open the app. | U, S | High | WIP |
+| `MSG-025` | If the domain of the sender lacks valid SPF, DKIM or DMARC records at set-up or in the daily check, then email **MUST NOT** be sent from it (`WLT-2262`) and staff **MUST** be alerted. | I, F | Medium | WIP |
 
 ### 5.4 Templates
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-030` | A template **MUST** exist per language and channel with typed placeholders (`money`, `date`, `masked_account`, `party_name`, `text`), formatted by the language. The module **MUST** take it only from the text pack of an approved release (`RCH-083`), and a change of `message_rules` **MUST** be approved by a second person through the life cycle of `config.PutDraft`. | U, C | Medium | SPEC |
-| `MSG-031` | The check of a text pack before the approval of its release **MUST** count characters with the longest values: GSM-7 160 for one part and 153 per part of several, UCS-2 70 and 67. It **MUST** warn about several parts and give the cost, and fail above `message.maxSmsParts`. | U, P | Low | SPEC |
-| `MSG-032` | If a translation is missing, then the module **MUST** use the first language of the institution and raise an alert. The check of a text pack **MUST** refuse a release in which the text of a rule in force is missing. | U | Medium | SPEC |
-| `MSG-033` | Staff **MUST** be able to preview a template with sample values and send a test only to a phone registered for a staff member; any other number **MUST** be refused with `WLT-2261`. | S, E | Medium | SPEC |
-| `MSG-034` | The result of a movement made on USSD **MUST** be sent by SMS at once, with amount, state and reference, whatever the person has chosen for other channels. For `cash_out` the SMS to an outlet on USSD **MUST** carry the reference that the page of the outlet shows, and go out with the permit under the sender name registered for cash (`GRD-077`). | I, E, S | High | SPEC |
+| `MSG-030` | A template **MUST** exist per language and channel with typed placeholders (`money`, `date`, `masked_account`, `party_name`, `text`), formatted by the language. The module **MUST** take it only from the text pack of an approved release (`RCH-083`), and a change of `message_rules` **MUST** be approved by a second person through the life cycle of `config.PutDraft`. | U, C | Medium | WIP |
+| `MSG-031` | The check of a text pack before the approval of its release **MUST** count characters with the longest values: GSM-7 160 for one part and 153 per part of several, UCS-2 70 and 67. It **MUST** warn about several parts and give the cost, and fail above `message.maxSmsParts`. | U, P | Low | WIP |
+| `MSG-032` | If a translation is missing, then the module **MUST** use the first language of the institution and raise an alert. The check of a text pack **MUST** refuse a release in which the text of a rule in force is missing. | U | Medium | WIP |
+| `MSG-033` | Staff **MUST** be able to preview a template with sample values and send a test only to a phone registered for a staff member; any other number **MUST** be refused with `WLT-2261`. | S, E | Medium | WIP |
+| `MSG-034` | The result of a movement made on USSD **MUST** be sent by SMS at once, with amount, state and reference, whatever the person has chosen for other channels. For `cash_out` the SMS to an outlet on USSD **MUST** carry the reference that the page of the outlet shows, and go out with the permit under the sender name registered for cash (`GRD-077`). | I, E, S | High | WIP |
 
 ### 5.5 Preferences, addresses and limits
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-040` | A person **MUST** be able to choose channels per topic. If the choice would switch off `security`, or all channels of `money` for outgoing payments, then the module **MUST** refuse it with `WLT-2254`. The inbox **MUST NOT** be switched off. | U, E | High | SPEC |
-| `MSG-041` | If `offers` are requested without a current consent `marketing`, then the module **MUST NOT** send them and record `WLT-2255`. Withdrawal **MUST** take effect for messages not yet handed over. | I | High | SPEC |
-| `MSG-042` | When a phone number or email address changes, the module **MUST** send a `security` notice to the old and the new address where both exist. | I, S | High | SPEC |
-| `MSG-043` | An email address **MUST** be used only after it was confirmed with a code. After `message.emailCodeTries` wrong entries or `message.emailCodeLifetime` the code **MUST** be void (`WLT-2256`). | U, S | Medium | SPEC |
-| `MSG-044` | A push address **MUST** belong to one device and person; registering it for another person **MUST** remove the first. It **MUST** be removed when the session ends or the device is removed, and after `message.pushFailures` permanent errors. | I, S | High | SPEC |
-| `MSG-045` | During quiet hours in the person's time zone, `service` and `offers` messages **MUST** be delivered to the inbox at once and by other channels only after the quiet hours. | U, F | Low | SPEC |
-| `MSG-046` | If a person has received `message.offersPerDay` offers on a day, then further offers **MUST** be skipped on outside channels. | U | Low | SPEC |
+| `MSG-040` | A person **MUST** be able to choose channels per topic. If the choice would switch off `security`, or all channels of `money` for outgoing payments, then the module **MUST** refuse it with `WLT-2254`. The inbox **MUST NOT** be switched off. | U, E | High | WIP |
+| `MSG-041` | If `offers` are requested without a current consent `marketing`, then the module **MUST NOT** send them and record `WLT-2255`. Withdrawal **MUST** take effect for messages not yet handed over. | I | High | WIP |
+| `MSG-042` | When a phone number or email address changes, the module **MUST** send a `security` notice to the old and the new address where both exist. | I, S | High | WIP |
+| `MSG-043` | An email address **MUST** be used only after it was confirmed with a code. After `message.emailCodeTries` wrong entries or `message.emailCodeLifetime` the code **MUST** be void (`WLT-2256`). | U, S | Medium | WIP |
+| `MSG-044` | A push address **MUST** belong to one device and person; registering it for another person **MUST** remove the first. It **MUST** be removed when the session ends or the device is removed, and after `message.pushFailures` permanent errors. | I, S | High | WIP |
+| `MSG-045` | During quiet hours in the person's time zone, `service` and `offers` messages **MUST** be delivered to the inbox at once and by other channels only after the quiet hours. | U, F | Low | WIP |
+| `MSG-046` | If a person has received `message.offersPerDay` offers on a day, then further offers **MUST** be skipped on outside channels. | U | Low | WIP |
 | `MSG-047` | If more codes are requested for one number than `message.codeLimit` allows, then the module **MUST** refuse with `WLT-2253` and the time from which one is possible, whatever party or device asks, with the same answer for registered and unknown numbers. | S, P | High | WIP |
 | `MSG-048` | A code for a number that has no party **MUST** be handed to the provider within the request; the number **MUST NOT** be stored. If every provider fails, then the answer **MUST** be `WLT-2258`. | S, F | High | WIP |
-| `MSG-049` | When the SMS cost of the month reaches 80% and 100% of `message.smsBudget`, the module **MUST** alert staff. At 100% it **MUST** stop bulk and `offers` by SMS (`WLT-2260`) and **MUST NOT** stop `security` or `money`. | I, F | Medium | SPEC |
+| `MSG-049` | When the SMS cost of the month reaches 80% and 100% of `message.smsBudget`, the module **MUST** alert staff. At 100% it **MUST** stop bulk and `offers` by SMS (`WLT-2260`) and **MUST NOT** stop `security` or `money`. | I, F | Medium | WIP |
 
 ### 5.6 Inbox and documents
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-050` | The inbox **MUST** give list, unread count, categories and search, newest first, only to its own person; another person's message **MUST** be answered with `WLT-0004`. | S, C | High | SPEC |
-| `MSG-051` | Messages and documents **MUST** be kept as long as `consent.retention` says and **MUST** remain after a change of phone or number. After erasure of the party they **MUST** be removed as that rule says. | I | High | SPEC |
-| `MSG-052` | A document **MUST** be given as a signed PDF with date and validity, after checking its hash. If the file is missing or the hash differs, then the module **MUST** answer `WLT-2257` and alert staff. | I, S | High | SPEC |
-| `MSG-053` | For a secure letter the module **MUST** record time and device of first opening and of the confirmation of reading, once, with `message.MarkRead`, which the app calls when it shows the letter. Staff **MUST** see whether it was read and **MUST NOT** mark it read. | I, S | Medium | SPEC |
+| `MSG-050` | The inbox **MUST** give list, unread count, categories and search, newest first, only to its own person; another person's message **MUST** be answered with `WLT-0004`. | S, C | High | WIP |
+| `MSG-051` | Messages and documents **MUST** be kept as long as `consent.retention` says and **MUST** remain after a change of phone or number. After erasure of the party they **MUST** be removed as that rule says. | I | High | WIP |
+| `MSG-052` | A document **MUST** be given as a signed PDF with date and validity, after checking its hash. If the file is missing or the hash differs, then the module **MUST** answer `WLT-2257` and alert staff. | I, S | High | WIP |
+| `MSG-053` | For a secure letter the module **MUST** record time and device of first opening and of the confirmation of reading, once, with `message.MarkRead`, which the app calls when it shows the letter. Staff **MUST** see whether it was read and **MUST NOT** mark it read. | I, S | Medium | WIP |
 
 ### 5.7 Bulk messages
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MSG-060` | A campaign **MUST** show the number of recipients and the estimated cost by criteria before anything is sent. | I | Medium | SPEC |
-| `MSG-061` | A campaign **MUST** be sent to 1% first and then **MUST** need approval by a second person before the rest; without it, it **MUST NOT** continue. | E, S | Medium | SPEC |
-| `MSG-062` | Bulk messages **MUST** be limited to `message.bulkRate` and **MUST** give way to `security` and `money` messages, so that `MSG-013` still holds. | L | Medium | SPEC |
-| `MSG-063` | Stop **MUST** take effect within 10 s; messages not handed over **MUST** be skipped and the report **MUST** give sent, delivered, failed and skipped. | I, F | Medium | SPEC |
-| `MSG-064` | If more than `message.bulkFailShare` of the handed-over messages of a campaign fail, then it **MUST** pause and alert staff. | F | Low | SPEC |
+| `MSG-060` | A campaign **MUST** show the number of recipients and the estimated cost by criteria before anything is sent. | I | Medium | WIP |
+| `MSG-061` | A campaign **MUST** be sent to 1% first and then **MUST** need approval by a second person before the rest; without it, it **MUST NOT** continue. | E, S | Medium | WIP |
+| `MSG-062` | Bulk messages **MUST** be limited to `message.bulkRate` and **MUST** give way to `security` and `money` messages, so that `MSG-013` still holds. | L | Medium | WIP |
+| `MSG-063` | Stop **MUST** take effect within 10 s; messages not handed over **MUST** be skipped and the report **MUST** give sent, delivered, failed and skipped. | I, F | Medium | WIP |
+| `MSG-064` | If more than `message.bulkFailShare` of the handed-over messages of a campaign fail, then it **MUST** pause and alert staff. | F | Low | WIP |
 
 ## 6. Operations
 
@@ -388,6 +388,16 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 | A connector reports only on deliveries of the provider with its own name; a report of anything else is answered and ignored; only the app makes a push delivered | A connector may be hostile | `MSG-017` |
 | An unclear answer is asked about three times before the next provider gets the text | A duplicate is worse than a wait | `MSG-016` |
 | `message.SendAgain` asks the party module inside its transaction; that port must answer within the deadline of the call | The operation is declared `writes` | `message.SendAgain` |
+| The check of a text pack is `check_texts`; a request for a secret is found by English words (`PIN`, `password`, `code` with an asking verb and no negation before it) | Other languages cannot be checked by words; the approval by a second person covers them | `MSG-022` |
+| The module adds the institution's name to an SMS that lacks it, the sentence `code_warning` to an SMS with a code and `open_app` to an email, each a text of the pack; without it nothing is sent | What a text must say cannot be verified in every language | `MSG-021`, `MSG-023`, `MSG-024` |
+| An email shows only dates and the recipient's own name; a push with amounts is the separate text `<key>.detail` and used only with lock screen detail on | Stricter reading | `MSG-020`, `MSG-024` |
+| No email without a passed domain check of the last 25 hours | Unknown stays unknown | `MSG-025` |
+| Without a price of an SMS part a set budget counts as used for offers, and no campaign is prepared | An unknown cost is not zero | `MSG-049`, `MSG-060` |
+| Push addresses are the module's own table; `message.SendAgain` uses what was last known of a party and the hand-over checks again | No other part is asked inside a transaction | `message.SendAgain` |
+| A change-of-address notice is a second delivery to the address before; the connector knows both | The module holds no address | `MSG-042` |
+| A try of an email code is counted on connections of its own | A refusal rolls the operation back | `MSG-043` |
+| Removal empties the values and hides the message; keys, hashes and states stay | Proof of what was sent | `MSG-051` |
+| A campaign takes only a rule of topic `offers` without placeholders; its audience is read by the worker, not by `PrepareCampaign`; the trial is one percent rounded up | Consent, quiet hours and the daily number then hold for every bulk message | `MSG-060`, `MSG-061` |
 
 ## 15. Delivered rules
 

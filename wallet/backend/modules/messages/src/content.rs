@@ -19,6 +19,8 @@ pub(crate) struct Filled {
     pub(crate) name: String,
     pub(crate) kind: Kind,
     pub(crate) text: String,
+    /// The value names the person the message goes to.
+    pub(crate) own: bool,
 }
 
 fn hidden(c: char) -> bool {
@@ -80,8 +82,26 @@ fn masked(text: &str) -> bool {
             .all(|c| c.is_ascii_digit() || " -*•xX".contains(c))
 }
 
-fn money(amount: Money) -> String {
-    format!("{} {}", amount.currency().code(), amount.to_decimal_text())
+/// Languages that write a decimal comma and the day first.
+fn comma(language: &str) -> bool {
+    let primary = language.split('-').next().unwrap_or(language);
+    ["de", "es", "fr", "it", "pt"].contains(&primary)
+}
+
+fn money(amount: Money, language: &str) -> String {
+    let mut number = amount.to_decimal_text();
+    if comma(language) {
+        number = number.replace('.', ",");
+    }
+    format!("{} {number}", amount.currency().code())
+}
+
+fn date(date: &str, language: &str) -> String {
+    let mut parts = date.split('-');
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(year), Some(month), Some(day)) if comma(language) => format!("{day}/{month}/{year}"),
+        _ => date.to_owned(),
+    }
 }
 
 /// The value of one placeholder of the rule; nothing if it is missing, twice there, of
@@ -91,6 +111,7 @@ pub(crate) fn filled(
     kind: Kind,
     values: &[MessageValue],
     party: Option<&str>,
+    language: &str,
 ) -> Option<Filled> {
     let mut found = values.iter().filter(|value| value.name.as_str() == name);
     let (value, None) = (found.next()?, found.next()) else {
@@ -108,8 +129,8 @@ pub(crate) fn filled(
     }
     let secret = ["code", "pin", "password", "otp"].contains(&name);
     let text = match kind {
-        Kind::Money => money(value.money?),
-        Kind::Date => value.date?.to_string(),
+        Kind::Money => money(value.money?, language),
+        Kind::Date => date(&value.date?.to_string(), language),
         Kind::MaskedAccount => {
             Some(crate::seal::text(value.masked_account.as_ref()?)).filter(|text| masked(text))?
         }
@@ -124,17 +145,27 @@ pub(crate) fn filled(
         name: name.to_owned(),
         kind,
         text,
+        own: false,
     })
 }
 
-/// What must not stand on a locked screen or in an email.
-fn private(channel: MessageChannel, kind: Kind) -> bool {
+/// Whether a value may stand in a text of this channel. `detail` is the choice of the person
+/// to see amounts on the locked screen. An email holds no more of a person than the own name.
+pub(crate) fn may_show(channel: MessageChannel, value: &Filled, detail: bool) -> bool {
     match channel {
         MessageChannel::Push => {
-            matches!(kind, Kind::Money | Kind::MaskedAccount | Kind::PartyName)
+            detail
+                || !matches!(
+                    value.kind,
+                    Kind::Money | Kind::MaskedAccount | Kind::PartyName
+                )
         }
-        MessageChannel::Email => matches!(kind, Kind::Money | Kind::MaskedAccount),
-        _ => false,
+        MessageChannel::Email => match value.kind {
+            Kind::Date => true,
+            Kind::PartyName => value.own,
+            _ => false,
+        },
+        _ => true,
     }
 }
 
@@ -157,14 +188,19 @@ pub(crate) fn names(template: &str) -> Option<Vec<&str>> {
 }
 
 /// The text with every place filled; nothing if one would stay empty or show what it must not.
-pub(crate) fn render(template: &str, channel: MessageChannel, values: &[Filled]) -> Option<String> {
+pub(crate) fn render(
+    template: &str,
+    channel: MessageChannel,
+    values: &[Filled],
+    detail: bool,
+) -> Option<String> {
     names(template)?;
     let mut parts = template.split('{');
     let mut text = parts.next()?.to_owned();
     for part in parts {
         let (name, rest) = part.split_once('}')?;
         let value = values.iter().find(|value| value.name == name)?;
-        if private(channel, value.kind) {
+        if !may_show(channel, value, detail) {
             return None;
         }
         text.push_str(&value.text);
@@ -177,4 +213,76 @@ pub(crate) fn render(template: &str, channel: MessageChannel, values: &[Filled])
 pub(crate) fn kind_of(rule: &Rule, name: &str) -> Option<Kind> {
     let mut all = rule.placeholders.iter();
     all.find(|(known, _)| known == name).map(|(_, kind)| *kind)
+}
+
+const SECRETS: [&str; 6] = ["pin", "password", "passcode", "code", "otp", "secret"];
+const ASKS: [&str; 12] = [
+    "send", "reply", "enter", "give", "tell", "share", "confirm", "type", "call", "provide",
+    "submit", "forward",
+];
+
+/// Whether a sentence asks the person for a PIN, password or code.
+fn asks_for_secret(sentence: &str) -> bool {
+    let words: Vec<&str> = sentence
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|word| !word.is_empty())
+        .collect();
+    let secret = words.iter().any(|word| SECRETS.contains(word));
+    let negated = |before: &[&str]| {
+        before
+            .iter()
+            .rev()
+            .take(2)
+            .any(|word| ["never", "not", "don't", "nobody"].contains(word))
+    };
+    secret
+        && words
+            .iter()
+            .enumerate()
+            .any(|(at, word)| ASKS.contains(word) && !words.get(..at).is_some_and(negated))
+}
+
+/// A template that holds no link in an SMS and asks for no secret anywhere.
+pub(crate) fn safe_template(channel: MessageChannel, template: &str) -> bool {
+    let lower = template.to_lowercase();
+    let link = ["://", "www.", "mailto:", "tel:"]
+        .iter()
+        .any(|mark| lower.contains(mark))
+        || lower.split_whitespace().any(domain);
+    let sms = matches!(channel, MessageChannel::Sms | MessageChannel::Voice);
+    (!sms || !link) && !lower.split(['.', '!', '?', ';', '\n']).any(asks_for_secret)
+}
+
+/// The characters of GSM 03.38; those of the extension table count twice.
+const GSM: &str = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡\
+    ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+
+/// The number of SMS parts of a text: GSM-7 160 in one and 153 each of several, UCS-2 70 and 67.
+pub(crate) fn sms_parts(text: &str) -> u32 {
+    let gsm: Option<usize> = text
+        .chars()
+        .map(|c| match c {
+            '^' | '{' | '}' | '\\' | '[' | '~' | ']' | '|' | '€' => Some(2),
+            _ => GSM.contains(c).then_some(1),
+        })
+        .sum();
+    let (length, one, each) = match gsm {
+        Some(length) => (length, 160, 153_usize),
+        None => (text.encode_utf16().count(), 70, 67),
+    };
+    let parts = if length <= one {
+        1
+    } else {
+        length.div_ceil(each)
+    };
+    u32::try_from(parts).unwrap_or(u32::MAX)
+}
+
+/// Bytes as lower case hex.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .flat_map(|byte| [byte >> 4, byte & 15])
+        .filter_map(|nibble| char::from_digit(u32::from(nibble), 16))
+        .collect()
 }

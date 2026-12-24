@@ -61,7 +61,11 @@ impl Keys {
 
     pub(crate) fn seal(&self, id: RowId, values: &[MessageValue]) -> Result<Vec<u8>, Fault> {
         let written: Vec<Value> = values.iter().map(Wire::write).collect();
-        let mut sealed = Value::from(written).to_string().into_bytes();
+        self.seal_bytes(id, Value::from(written).to_string().into_bytes())
+    }
+
+    /// Seals for one row: what is moved to another row does not open.
+    pub(crate) fn seal_bytes(&self, id: RowId, mut sealed: Vec<u8>) -> Result<Vec<u8>, Fault> {
         let aad = Aad::from(*id.as_bytes());
         let nonce = self
             .seal
@@ -72,8 +76,8 @@ impl Keys {
         Ok(stored)
     }
 
-    pub(crate) fn open(&self, id: RowId, stored: &[u8]) -> Result<Vec<MessageValue>, Fault> {
-        let damaged = || Fault::Damaged("values");
+    pub(crate) fn open_bytes(&self, id: RowId, stored: &[u8]) -> Result<Vec<u8>, Fault> {
+        let damaged = || Fault::Damaged("sealed");
         let (nonce, sealed) = stored.split_at_checked(NONCE_LEN).ok_or_else(damaged)?;
         let nonce = Nonce::try_assume_unique_for_key(nonce).map_err(|_| damaged())?;
         let mut text = sealed.to_vec();
@@ -82,7 +86,13 @@ impl Keys {
             .seal
             .open_in_place(nonce, aad, &mut text)
             .map_err(|_| damaged())?;
-        let value: Value = serde_json::from_slice(plain).map_err(|_| damaged())?;
+        Ok(plain.to_vec())
+    }
+
+    pub(crate) fn open(&self, id: RowId, stored: &[u8]) -> Result<Vec<MessageValue>, Fault> {
+        let damaged = || Fault::Damaged("values");
+        let plain = self.open_bytes(id, stored)?;
+        let value: Value = serde_json::from_slice(&plain).map_err(|_| damaged())?;
         Vec::<MessageValue>::accept(value).map_err(|_| damaged())
     }
 }

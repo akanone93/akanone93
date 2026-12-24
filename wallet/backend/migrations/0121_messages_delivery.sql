@@ -8,7 +8,7 @@
 CREATE FUNCTION message.claim(p_lease bigint) RETURNS TABLE (
     message_id uuid, channel text, number int, try int, claim int, was_called boolean,
     party_id uuid, template_key text, topic text, closure boolean, language text,
-    release text, sealed bytea, resend boolean)
+    release text, sealed bytea, resend boolean, previous boolean)
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 #variable_conflict use_column
 DECLARE
@@ -18,6 +18,9 @@ BEGIN
     FROM message.delivery o JOIN message.message m ON m.id = o.message_id
     WHERE o.state = 'queued' AND o.due_at <= transaction_timestamp()
         AND o.expires_at > transaction_timestamp()
+        -- Nothing of a campaign that is paused, stopped or not released goes out.
+        AND (m.campaign_id IS NULL OR EXISTS (SELECT FROM message.campaign c
+            WHERE c.id = m.campaign_id AND c.state IN ('trial', 'running')))
         -- In the order of the events of one person and subject, on each channel.
         AND NOT EXISTS (
             SELECT FROM message.message e JOIN message.delivery w ON w.message_id = e.id
@@ -26,7 +29,8 @@ BEGIN
                 AND w.state = 'queued' AND NOT w.resend
                 AND w.expires_at > transaction_timestamp()
                 AND (NOT w.fallback OR w.called OR w.due_at <= transaction_timestamp()))
-    ORDER BY array_position(ARRAY['security', 'money', 'service', 'offers'], m.topic),
+    -- Bulk gives way to everything else.
+    ORDER BY m.campaign_id IS NOT NULL, array_position(ARRAY['security', 'money', 'service', 'offers'], m.topic),
         o.due_at, m.happened, m.id
     LIMIT 1 FOR UPDATE OF o SKIP LOCKED;
     IF NOT FOUND THEN
@@ -36,7 +40,8 @@ BEGIN
         due_at = transaction_timestamp() + make_interval(secs => p_lease)
     WHERE o.message_id = d.message_id AND o.channel = d.channel AND o.number = d.number;
     RETURN QUERY SELECT d.message_id, d.channel, d.number, d.try, d.claim + 1, d.called,
-        m.party_id, m.template_key, m.topic, m.closure, m.language, m.release, m.sealed, d.resend
+        m.party_id, m.template_key, m.topic, m.closure, m.language, m.release, m.sealed, d.resend,
+        d.previous
     FROM message.message m WHERE m.id = d.message_id;
 END $$;
 
@@ -51,10 +56,10 @@ BEGIN
     END IF;
     IF p_try < p_limit THEN
         INSERT INTO message.delivery (message_id, channel, number, try, resend, due_at,
-            expires_at)
+            expires_at, previous)
         SELECT d.message_id, d.channel, max(o.number) + 1, p_try, d.resend,
             transaction_timestamp() + make_interval(secs => p_pause * (2 ^ least(d.try, 6))),
-            d.expires_at
+            d.expires_at, d.previous
         FROM message.delivery o
         WHERE o.message_id = d.message_id AND o.channel = d.channel;
     ELSIF d.channel = 'push' THEN
@@ -91,7 +96,9 @@ BEGIN
             due_at = transaction_timestamp() + make_interval(secs => p_pause * (2 ^ d.asked))
         WHERE o.message_id = p_message AND o.channel = p_channel AND o.number = p_number;
         RETURN '';
-    ELSIF p_outcome IN ('party_deceased', 'party_erased', 'party_closed', 'unrenderable') THEN
+    ELSIF p_outcome IN ('party_deceased', 'party_erased', 'party_closed', 'unrenderable',
+            'no_consent', 'switched_off', 'offer_limit', 'budget_exhausted', 'no_address',
+            'email_unconfirmed') THEN
         UPDATE message.delivery o SET state = 'skipped', reason = p_outcome
         WHERE o.message_id = p_message AND o.channel = p_channel AND o.number = p_number;
     ELSE
@@ -99,7 +106,7 @@ BEGIN
             provider = p_provider
         WHERE o.message_id = p_message AND o.channel = p_channel AND o.number = p_number;
         -- A provider that refuses, or that stays unclear, is left for the next one.
-        v_next := CASE WHEN p_outcome IN ('refused', 'unclear')
+        v_next := CASE WHEN p_outcome IN ('refused', 'unclear', 'domain_not_authenticated')
             THEN (d.try / p_tries + 1) * p_tries ELSE d.try + 1 END;
         PERFORM message.next_attempt(d, v_next, p_tries * p_providers, p_pause);
     END IF;

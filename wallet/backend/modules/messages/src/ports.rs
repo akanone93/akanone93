@@ -9,8 +9,9 @@ use core::future::Future;
 use core::pin::Pin;
 use core::time::Duration;
 
-use kit_contract::{Code, Language, PersonalText};
+use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
 use kit_ids::{Instant, PartyId};
+use kit_money::Money;
 
 use crate::{MessageCategory, MessageChannel, MessageTopic, MessageValue};
 
@@ -43,6 +44,10 @@ pub struct Step {
 
 /// One row of the active rules.
 #[derive(Clone, Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one independent fact"
+)]
 pub struct Rule {
     /// The key of the text.
     pub template_key: Code,
@@ -62,6 +67,23 @@ pub struct Rule {
     pub closure: bool,
     /// Every placeholder that the text may use.
     pub placeholders: Vec<(String, Kind)>,
+    /// What the person may choose (column "Off" of the rules).
+    pub choice: Choice,
+    /// The SMS goes out under the sender name for cash, with its permit (`GRD-077`).
+    pub cash: bool,
+    /// The notice also goes to the address before the change.
+    pub also_previous: bool,
+}
+
+/// Whether a person can switch off the outside channels of a rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Choice {
+    /// No: preferences do not apply.
+    Fixed,
+    /// Yes.
+    Any,
+    /// Only to one channel.
+    One,
 }
 
 /// Times that come from the settings.
@@ -89,6 +111,28 @@ pub struct Timing {
     pub retry_pause: Duration,
     /// Attempts with one provider before the next one.
     pub tries: u32,
+    /// `message.maxSmsParts`.
+    pub max_sms_parts: u32,
+    /// What one SMS part costs; nothing if it is not known.
+    pub sms_part_cost: Option<Money>,
+    /// `message.smsBudget` of a month; nothing for none.
+    pub sms_budget: Option<Money>,
+    /// `message.offersPerDay`.
+    pub offers_per_day: u32,
+    /// `message.quietHours` as minutes after local midnight: from, to.
+    pub quiet: (u16, u16),
+    /// `message.bulkRate` per second.
+    pub bulk_rate: u32,
+    /// `message.bulkFailShare` in percent.
+    pub bulk_fail_percent: u32,
+    /// `message.emailCodeTries`.
+    pub email_code_tries: u32,
+    /// `message.emailCodeLifetime`.
+    pub email_code_lifetime: Duration,
+    /// `message.pushFailures`.
+    pub push_failures: u32,
+    /// `consent.retention` of messages; nothing keeps them.
+    pub retention: Option<Duration>,
 }
 
 impl Timing {
@@ -112,6 +156,10 @@ pub trait Book: Send + Sync {
     fn rule_of(&self, template_key: &str) -> Option<Rule>;
     /// The digest of the approved release.
     fn release(&self) -> String;
+    /// Every rule in force.
+    fn all_rules(&self) -> Vec<Rule>;
+    /// The name of the institution.
+    fn institution(&self) -> String;
     /// The first language of the institution.
     fn default_language(&self) -> Language;
     /// The text `message.<key>.<channel>` of a release.
@@ -150,14 +198,20 @@ pub struct Reach {
     pub standing: Standing,
     /// The language of the person.
     pub language: Language,
-    /// A push address is registered.
-    pub push: bool,
     /// A verified phone number exists.
     pub sms: bool,
     /// A confirmed email address exists.
     pub email: bool,
     /// The consent `marketing` is current.
     pub marketing: bool,
+    /// The offset of the person's time zone from UTC in minutes.
+    pub utc_offset_minutes: i16,
+    /// Quiet hours of the person, if other than the setting.
+    pub quiet: Option<(u16, u16)>,
+    /// A phone number before the last change exists.
+    pub previous_sms: bool,
+    /// An email address before the last change exists.
+    pub previous_email: bool,
 }
 
 /// What other modules know of a party.
@@ -166,6 +220,35 @@ pub trait People: Send + Sync {
     fn reach(&self, party: PartyId) -> Waiting<'_, Option<Reach>>;
     /// The name that is shown.
     fn name<'a>(&'a self, party: PartyId, language: &'a Language) -> Waiting<'a, Option<String>>;
+    /// Whether the number is a phone registered for a staff member.
+    fn staff_phone<'a>(&'a self, number: &'a PersonalText) -> Waiting<'a, Option<bool>>;
+}
+
+/// What the object storage says of a file.
+#[derive(Clone, Debug)]
+pub struct FileFacts {
+    /// The hash of the file as it is stored now.
+    pub hash: Hash,
+    /// The file is a PDF with a signature that verifies.
+    pub signed: bool,
+    /// The date of the document.
+    pub valid_from: Instant,
+    /// Until when it is valid.
+    pub valid_until: Option<Instant>,
+}
+
+/// The files of documents.
+pub trait Documents: Send + Sync {
+    /// Nothing for a missing file.
+    fn facts<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<FileFacts>>;
+    /// A short lived address of the file.
+    fn link<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<WebAddress>>;
+}
+
+/// The audience of bulk messages.
+pub trait Audience: Send + Sync {
+    /// The persons of the criteria; nothing for a criterion that is not known.
+    fn select<'a>(&'a self, criteria: &'a [(String, String)]) -> Waiting<'a, Option<Vec<PartyId>>>;
 }
 
 /// An event of another module as the rules see it.
@@ -203,6 +286,12 @@ pub struct Parcel {
     pub text: PersonalText,
     /// Staff send the message again.
     pub again: bool,
+    /// The push address of a push.
+    pub push_token: Option<PersonalText>,
+    /// To the address before the change.
+    pub previous: bool,
+    /// Under the sender name for cash (`GRD-077`).
+    pub cash: bool,
 }
 
 impl fmt::Debug for Parcel {
@@ -234,4 +323,9 @@ pub trait Provider: Send + Sync {
     fn send<'a>(&'a self, parcel: &'a Parcel) -> Waiting<'a, Answer>;
     /// Asks for the state of an earlier hand-over (`GetStatus`).
     fn status<'a>(&'a self, key: &'a str) -> Waiting<'a, Answer>;
+    /// Whether the domain of the sender has valid SPF, DKIM and DMARC records; nothing if that
+    /// is not known.
+    fn domain_authenticated(&self) -> Waiting<'_, Option<bool>> {
+        Box::pin(async { None })
+    }
 }

@@ -45,10 +45,10 @@ async fn an_event_twice_makes_one_message_for_each_person() {
         "movement.completed",
         rule("money_sent", MessageTopic::Money, &[Push]),
     );
-    let (first, second) = (world.person(), world.person());
+    let (first, second) = (world.person().await, world.person().await);
     let mut event = happening("evt_1", first, "paid");
     event.persons.push(("owner".into(), second));
-    event.persons.push(("other".into(), world.person()));
+    event.persons.push(("other".into(), world.person().await));
     let (mut a, mut b) = (world.context(), world.context());
     let (one, two) = tokio::join!(
         world.module.take_event(&mut a, &event),
@@ -80,7 +80,7 @@ async fn a_hostile_or_missing_value_makes_no_text_and_is_reported() {
         "movement.completed",
         rule("money_sent", MessageTopic::Money, &[Sms]),
     );
-    let party = world.person();
+    let party = world.person().await;
     let hostile = [
         "<b>x</b>",
         "see https://a.test",
@@ -143,7 +143,7 @@ async fn a_missing_text_is_reported_and_another_language_falls_back() {
         .lock()
         .unwrap()
         .push(("movement.completed".into(), bare));
-    let party = world.person();
+    let party = world.person().await;
     let event = happening("evt_1", party, "ok");
     let refused = world
         .module
@@ -180,7 +180,7 @@ async fn closed_and_dead_parties_and_parties_without_push() {
         "movement.completed",
         rule("money_sent", MessageTopic::Money, &[Push]),
     );
-    let party = world.person();
+    let party = world.person().await;
     world.change(party, |reach| reach.standing = Standing::Closed);
     let sent = world
         .module
@@ -210,8 +210,8 @@ async fn closed_and_dead_parties_and_parties_without_push() {
         );
     }
     assert_eq!(world.count("withheld WHERE reason LIKE 'party_%'"), "3");
-    let other = world.person();
-    world.change(other, |reach| reach.push = false);
+    let other = world.person().await;
+    world.by_hand("DELETE FROM message.push_address").unwrap();
     world
         .module
         .take_event(&mut context, &happening("evt_9", other, "x"))
@@ -243,7 +243,7 @@ async fn a_repeated_request_and_a_message_sent_again() {
     world
         .book
         .add("none", rule("notice", MessageTopic::Service, &[Sms, Email]));
-    let party = world.person();
+    let party = world.person().await;
     let ask = Ask::new(op::Send::OPERATION, Caller::System).unwrap();
     let call = ask
         .from_module(kit_contract::Module::Identity)
@@ -332,7 +332,7 @@ async fn the_database_refuses_changes_that_are_not_drawn() {
         "movement.completed",
         rule("money_sent", MessageTopic::Money, &[Sms]),
     );
-    let party = world.person();
+    let party = world.person().await;
     world
         .module
         .take_event(&mut context, &happening("evt_1", party, "x"))

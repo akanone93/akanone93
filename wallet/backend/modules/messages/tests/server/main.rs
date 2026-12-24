@@ -9,9 +9,13 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod bulk;
 mod codes;
 mod delivery;
+mod inbox;
 mod intake;
+mod prefs;
+mod texts;
 mod world;
 
 use kit_db::{check_queries, unused_files};

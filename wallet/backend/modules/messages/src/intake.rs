@@ -6,20 +6,51 @@
 
 use core::time::Duration;
 
-use kit_contract::{Code, Language, Wire};
-use kit_db::{Cause, Context, Reason, RowId, Tx};
+use kit_contract::{Code, Hash, Language, Token, Wire};
+use kit_db::{At, Cause, Context, Reason, RowId, Tx};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::Plan;
 
-use crate::content::{self, Filled};
+use crate::content;
 use crate::fault::Fault;
-use crate::ports::{Happening, Kind, Reach, Rule, Standing, Step};
+use crate::ports::{FileFacts, Happening, Reach, Rule, Standing, Step};
 use crate::queries::{
-    FailMessage, FindMessage, InsertDelivery, InsertMessage, InsertWithheld, QueueMessage, Settle,
+    FailMessage, FindMessage, InsertDelivery, InsertDocument, InsertMessage, InsertWithheld,
+    PutFact, QueueMessage, Settle,
 };
+use crate::texts::Order;
 use crate::{MessageChannel, MessageError, MessageModule, MessageTopic, MessageValue, Storage};
 
 const WITHHELD: Plan = Plan::new("messages.Withheld");
+
+/// The bytes of a hash that is written in hex.
+fn unhex(hash: &Hash) -> Option<Vec<u8>> {
+    let text = hash.to_string();
+    let pairs = text.as_bytes().chunks(2);
+    pairs
+        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok())
+        .collect()
+}
+
+/// Tells staff of a fault once for each thing it is about.
+pub(crate) async fn alert(
+    tx: &mut Tx<'_>,
+    about: &str,
+    what: &str,
+    reason: &'static str,
+) -> Result<(), Fault> {
+    let entry = format!("{about}:{what}");
+    kit_jobs::report(
+        tx,
+        Storage,
+        &WITHHELD,
+        entry,
+        what.as_bytes(),
+        Reason::new(reason),
+    )
+    .await?;
+    Ok(())
+}
 
 /// One message that is asked for.
 pub(crate) struct Wish<'a> {
@@ -30,6 +61,10 @@ pub(crate) struct Wish<'a> {
     pub(crate) subject: &'a str,
     pub(crate) happened: i64,
     pub(crate) values: &'a [MessageValue],
+    /// The documents of the message, as they are stored now.
+    pub(crate) documents: &'a [(Token, FileFacts)],
+    /// The campaign of a bulk message and the release that was approved.
+    pub(crate) campaign: Option<(RowId, &'a str)>,
 }
 
 /// A message that is ready to be stored.
@@ -38,6 +73,15 @@ struct Draft {
     release: String,
     values: Vec<MessageValue>,
     steps: Vec<(Step, Duration)>,
+    /// The language of the person, if a text in it is missing.
+    untranslated: Option<Language>,
+    /// What was known of the person.
+    fact: (&'static str, bool, bool),
+    /// The end of the quiet hours, if they run.
+    quiet: Duration,
+    /// The person chose no outside channel.
+    switched_off: bool,
+    previous: (bool, bool),
 }
 
 /// What a wish came to.
@@ -70,17 +114,25 @@ fn barred(rule: &Rule, reach: &Reach) -> Option<(&'static str, MessageError)> {
     Some((reason, MessageError::NoChannel))
 }
 
-fn has(reach: &Reach, channel: MessageChannel) -> bool {
+/// The channels that can be used.
+#[derive(Clone, Copy)]
+struct Can {
+    push: bool,
+    sms: bool,
+    email: bool,
+}
+
+fn has(can: Can, channel: MessageChannel) -> bool {
     match channel {
-        MessageChannel::Push => reach.push,
-        MessageChannel::Sms | MessageChannel::Voice => reach.sms,
-        MessageChannel::Email => reach.email,
+        MessageChannel::Push => can.push,
+        MessageChannel::Sms | MessageChannel::Voice => can.sms,
+        MessageChannel::Email => can.email,
         MessageChannel::Inbox => false,
     }
 }
 
 /// The outside deliveries of a rule for this person, each with its wait.
-fn plan(rule: &Rule, reach: &Reach, wait: Duration) -> Vec<(Step, Duration)> {
+fn plan(rule: &Rule, can: Can, wait: Duration) -> Vec<(Step, Duration)> {
     let serious = matches!(rule.topic, MessageTopic::Security | MessageTopic::Money);
     let mut steps = rule.steps.clone();
     let names = |steps: &[Step], channel| steps.iter().any(|step| step.channel == channel);
@@ -94,11 +146,11 @@ fn plan(rule: &Rule, reach: &Reach, wait: Duration) -> Vec<(Step, Duration)> {
     }
     steps
         .into_iter()
-        .filter(|step| has(reach, step.channel))
+        .filter(|step| has(can, step.channel))
         .map(|mut step| {
             // Without a push there is nothing to wait for.
             step.after_push = pushed
-                && reach.push
+                && can.push
                 && !rule.critical
                 && step.channel != MessageChannel::Push
                 && (step.after_push || (serious && step.channel == MessageChannel::Sms));
@@ -139,6 +191,8 @@ impl MessageModule {
                     subject: &happening.subject,
                     happened: happening.at.unix_millis(),
                     values: &happening.values,
+                    documents: &[],
+                    campaign: None,
                 };
                 match self.make(ctx, &rule, wish).await? {
                     Made::Message(id) => made.push(id),
@@ -161,7 +215,8 @@ impl MessageModule {
         rule: &Rule,
         wish: Wish<'_>,
     ) -> Result<Made, Fault> {
-        let draft = self.draft(rule, &wish).await;
+        let mut own = self.own(ctx, wish.party, rule.topic).await?;
+        let draft = self.draft(rule, &wish, &mut own).await;
         ctx.transaction_boxed(Cause::operation("message.Send"), |tx| {
             let (draft, wish) = (&draft, &wish);
             Box::pin(async move {
@@ -181,45 +236,70 @@ impl MessageModule {
         &self,
         rule: &Rule,
         wish: &Wish<'_>,
+        own: &mut crate::gate::Own,
     ) -> Result<Draft, (&'static str, MessageError)> {
         let unknown = ("party_unknown", MessageError::NoChannel);
         let reach = self.people.reach(wish.party).await.ok_or(unknown)?;
         if let Some(barred) = barred(rule, &reach) {
             return Err(barred);
         }
-        let mut steps = plan(rule, &reach, self.book.timing().push_wait);
+        let (push, sms, email) = own.reach(rule, &reach);
+        let can = Can { push, sms, email };
+        let timing = self.book.timing();
+        let mut steps = plan(rule, can, timing.push_wait);
+        let offers = rule.topic == MessageTopic::Offers;
+        let by_sms = steps.iter().any(|(s, _)| s.channel == MessageChannel::Sms);
+        if offers && by_sms && self.budget_used(own) {
+            return Err(("budget_exhausted", MessageError::BudgetExhausted));
+        }
+        let chosen_off =
+            rule.steps.iter().all(|s| !own.wants(rule, s.channel)) || (offers && !own.marketing_on);
         // Voice only where a connector offers it (MSG-014).
         steps.retain(|(step, _)| {
             step.channel != MessageChannel::Voice || !self.of(step.channel).is_empty()
         });
-        let release = self.book.release();
+        let release = wish
+            .campaign
+            .map_or_else(|| self.book.release(), |(_, release)| release.to_owned());
         let mut channels: Vec<_> = steps.iter().map(|(step, _)| step.channel).collect();
         if channels.is_empty() {
             channels.push(MessageChannel::Inbox);
         }
         let key = rule.template_key.as_str();
-        let mut language = reach.language;
+        let mut language = reach.language.clone();
         let complete = |language: &Language| {
             let mut all = channels.iter();
             all.all(|channel| self.book.text(&release, key, *channel, language).is_some())
         };
+        let mut untranslated = None;
         if !complete(&language) {
+            untranslated = Some(language);
             language = self.book.default_language();
         }
         let mut values = Vec::new();
         for channel in channels {
-            let text = self
-                .book
-                .text(&release, key, channel, &language)
-                .ok_or(("template_unknown", MessageError::TemplateUnknown))?;
-            let invalid = ("placeholder_invalid", MessageError::PlaceholderInvalid);
-            let filled = self
-                .fill(rule, &text, wish.values, &language)
-                .await
-                .ok_or(invalid.clone())?;
-            content::render(&text, channel, &filled).ok_or(invalid)?;
+            let order = Order {
+                rule,
+                release: &release,
+                language: &language,
+                channel,
+                values: wish.values,
+                own: Some(wish.party),
+                detail: own.detail,
+                code: None,
+            };
+            self.compose(&order).await.map_err(|error| {
+                let reason = match error {
+                    MessageError::TemplateUnknown => "template_unknown",
+                    MessageError::UnsafeText => "unsafe_text",
+                    _ => "placeholder_invalid",
+                };
+                (reason, error)
+            })?;
+            let text = self.book.text(&release, key, channel, &language);
+            let names = text.as_deref().and_then(content::names).unwrap_or_default();
             for value in wish.values {
-                if filled.iter().any(|f| f.name == value.name.as_str()) && !values.contains(value) {
+                if names.contains(&value.name.as_str()) && !values.contains(value) {
                     values.push(value.clone());
                 }
             }
@@ -229,28 +309,24 @@ impl MessageModule {
             release,
             values,
             steps,
+            untranslated,
+            fact: (
+                crate::gate::standing(reach.standing),
+                reach.sms,
+                reach.email,
+            ),
+            quiet: crate::gate::quiet_wait(
+                rule.topic,
+                &reach,
+                timing.quiet,
+                self.clock.now().unix_millis(),
+            ),
+            switched_off: chosen_off && !rule.steps.is_empty(),
+            previous: (
+                rule.also_previous && reach.previous_sms,
+                rule.also_previous && reach.previous_email,
+            ),
         })
-    }
-
-    /// The values of the places of a template.
-    pub(crate) async fn fill(
-        &self,
-        rule: &Rule,
-        template: &str,
-        values: &[MessageValue],
-        language: &Language,
-    ) -> Option<Vec<Filled>> {
-        let mut filled = Vec::new();
-        for name in content::names(template)? {
-            let kind = content::kind_of(rule, name)?;
-            let mut party = None;
-            if kind == Kind::PartyName {
-                let value = values.iter().find(|v| v.name.as_str() == name)?;
-                party = self.people.name(value.party_id?, language).await;
-            }
-            filled.push(content::filled(name, kind, values, party.as_deref())?);
-        }
-        Some(filled)
     }
 
     async fn store(
@@ -278,24 +354,35 @@ impl MessageModule {
             &*draft.release,
             &*sealed,
             wish.happened,
+            seconds(self.book.timing().expiry(rule.topic)),
+            wish.campaign.map(|(campaign, _)| campaign),
         );
         if tx.run::<InsertMessage>(params).await? == 0 {
             return self.same(tx, wish, party, key).await;
         }
-        let expiry = self.book.timing().expiry(rule.topic);
-        for (step, wait) in &draft.steps {
+        self.plan_deliveries(tx, id, rule, draft).await?;
+        // At most ten.
+        for (number, (reference, facts)) in (1_i32..).zip(wish.documents) {
+            let hash = unhex(&facts.hash).ok_or(Fault::Damaged("hash"))?;
             let params = (
                 id,
-                step.channel.code(),
-                step.after_push,
-                seconds(*wait),
-                seconds(expiry),
+                number,
+                reference.as_str(),
+                &hash[..],
+                At(facts.valid_from),
+                facts.valid_until.map(At),
             );
-            tx.run::<InsertDelivery>(params).await?;
+            tx.run::<InsertDocument>(params).await?;
+        }
+        let (standing, sms, email) = draft.fact;
+        tx.run::<PutFact>((party, standing, sms, email)).await?;
+        if let Some(missing) = &draft.untranslated {
+            let what = format!("{key}:{}", missing.as_str());
+            alert(tx, "translation", &what, "translation_missing").await?;
         }
         tx.run::<QueueMessage>((id,)).await?;
         if draft.steps.is_empty() {
-            let reachable = rule.steps.is_empty();
+            let reachable = rule.steps.is_empty() || draft.switched_off;
             if reachable {
                 tx.optional::<Settle>((id,)).await?;
             } else {
@@ -303,6 +390,37 @@ impl MessageModule {
             }
         }
         Ok(new)
+    }
+
+    async fn plan_deliveries(
+        &self,
+        tx: &mut Tx<'_>,
+        id: RowId,
+        rule: &Rule,
+        draft: &Draft,
+    ) -> Result<(), Fault> {
+        let expiry = self.book.timing().expiry(rule.topic);
+        for (step, wait) in &draft.steps {
+            let wait = draft.quiet.saturating_add(*wait);
+            let channel = step.channel;
+            let both = match channel {
+                MessageChannel::Sms => draft.previous.0,
+                MessageChannel::Email => draft.previous.1,
+                _ => false,
+            };
+            for number in 1..=1_i32.saturating_add(i32::from(both)) {
+                let params = (
+                    id,
+                    channel.code(),
+                    step.after_push,
+                    seconds(wait),
+                    seconds(expiry.saturating_add(draft.quiet)),
+                    number,
+                );
+                tx.run::<InsertDelivery>(params).await?;
+            }
+        }
+        Ok(())
     }
 
     /// No outside channel can reach this person: the inbox copy stays, delivery failed.
@@ -346,12 +464,13 @@ impl MessageModule {
         tx.run::<InsertWithheld>(params).await?;
         if matches!(
             reason,
-            "template_unknown" | "placeholder_invalid" | "party_unknown"
+            "template_unknown" | "placeholder_invalid" | "party_unknown" | "unsafe_text"
         ) {
             let entry = format!("{}:{}:{}", wish.origin, wish.party, key.as_str());
             let reason = match reason {
                 "template_unknown" => Reason::new("template_unknown"),
                 "placeholder_invalid" => Reason::new("placeholder_invalid"),
+                "unsafe_text" => Reason::new("unsafe_text"),
                 _ => Reason::new("party_unknown"),
             };
             let what = key.write().to_string();
