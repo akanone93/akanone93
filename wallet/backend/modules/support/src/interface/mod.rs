@@ -84,7 +84,7 @@ kit_contract::interface! {
         /// Staff register a call to a customer before they make it.
         writes VerifyCaller(operations::VERIFY_CALLER) fn verify_caller(VerifyCallerRequest) -> VerifyCallerResponse;
         /// Marks a caller as proven, once.
-        writes CheckCallCode(operations::CHECK_CALL_CODE) fn check_call_code(CheckCallCodeRequest) -> CheckCallCodeResponse;
+        acts CheckCallCode(operations::CHECK_CALL_CODE) fn check_call_code(CheckCallCodeRequest) -> CheckCallCodeResponse;
         /// Asks the customer to confirm in the app who is on the phone.
         writes AskCallConfirmation(operations::ASK_CALL_CONFIRMATION) fn ask_call_confirmation(AskCallConfirmationRequest) -> AskCallConfirmationResponse;
         /// Releases the written answer with reason and root cause.

@@ -7,6 +7,7 @@
 //! `docs/modules/support.md`.
 
 mod assistant;
+mod calls;
 mod content;
 mod convo;
 mod desk;
@@ -32,7 +33,8 @@ pub use desk::DeskUpdate;
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
 pub use ports::{
-    Alert, Article, DeskMessage, Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
+    Alert, Article, CallbackWanted, DeskMessage, Finding, Ports, Settings, StaffView, Team,
+    Unjoined, Verdict,
 };
 pub use seal::Keys;
 pub use secrets::SecretWords;
@@ -56,6 +58,11 @@ pub const MIGRATIONS: &[Migration] = &[
         271,
         "0271_support_assistant",
         include_str!("../../../migrations/0271_support_assistant.sql"),
+    ),
+    Migration::new(
+        272,
+        "0272_support_calls",
+        include_str!("../../../migrations/0272_support_calls.sql"),
     ),
 ];
 

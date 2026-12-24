@@ -269,11 +269,11 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-030` | When a signed-in customer starts a call, `support.StartCall` **MUST** return the institution's number and a one-time code valid for `support.callCodeLifetime`; `support.CheckCallCode` **MUST** mark the caller as proven once only. | E, S | High | SPEC |
-| `SUP-031` | If a call code is wrong, used or expired, then the module **MUST** refuse with `WLT-2305` and record the attempt; after 3 wrong codes on one staff session it **MUST** raise an alert. | S | High | SPEC |
-| `SUP-032` | Staff **MUST** be able to ask the customer for a confirmation in the app; the sheet **MUST** say that it only identifies the caller and moves no money, and needs `identity.PrepareApproval`; without an answer within `support.confirmLifetime` it **MUST** become `expired`. | E, S | High | SPEC |
-| `SUP-033` | When staff call a customer, they **MUST** register the call with `support.VerifyCaller` first, and the app **MUST** show "The institution is calling" only while such a call is open, at most `support.outgoingCallLifetime`; if none is open the app **MUST** say that the institution is not calling and offer the fraud report. | E, S | High | SPEC |
-| `SUP-034` | A customer **MUST** be able to ask for a call back within opening hours; a second open request **MUST** replace the first; a request not served by its end **MUST** become `missed`, be raised in priority and the customer told. | E | Low | SPEC |
+| `SUP-030` | When a signed-in customer starts a call, `support.StartCall` **MUST** return the institution's number and a one-time code valid for `support.callCodeLifetime`; `support.CheckCallCode` **MUST** mark the caller as proven once only. | E, S | High | WIP |
+| `SUP-031` | If a call code is wrong, used or expired, then the module **MUST** refuse with `WLT-2305` and record the attempt; after 3 wrong codes on one staff session it **MUST** raise an alert. | S | High | WIP |
+| `SUP-032` | Staff **MUST** be able to ask the customer for a confirmation in the app; the sheet **MUST** say that it only identifies the caller and moves no money, and needs `identity.PrepareApproval`; without an answer within `support.confirmLifetime` it **MUST** become `expired`. | E, S | High | WIP |
+| `SUP-033` | When staff call a customer, they **MUST** register the call with `support.VerifyCaller` first, and the app **MUST** show "The institution is calling" only while such a call is open, at most `support.outgoingCallLifetime`; if none is open the app **MUST** say that the institution is not calling and offer the fraud report. | E, S | High | WIP |
+| `SUP-034` | A customer **MUST** be able to ask for a call back within opening hours; a second open request **MUST** replace the first; a request not served by its end **MUST** become `missed`, be raised in priority and the customer told. | E | Low | WIP |
 
 ### 5.5 Complaints
 
@@ -503,6 +503,9 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | `SendMessage` carries `ask_person` and `not_helped`; a mark counts only for the automatic answer that stands last | `SUP-026` needs both and no operation took them | The interface of `SendMessage` |
 | Only an assistant that runs at the institution is asked; an answer of low confidence, with a link, address, ID, long number, request for a secret or a source that was not given is discarded | The stricter reading: texts are not yet stripped for a supplier | Placeholders as `connector-types.md` §25 |
 | The words for a PIN or code come from the text pack for each language; where they are not known every number of three digits of a customer is removed and no text of staff or assistant is taken | What cannot be read is not known | Name the words in the text pack |
+| `CheckCallCode` acts instead of writes; wrong codes are counted for each member of staff over 24 hours | A refused code must be recorded, and no session of staff is told to a module | The interface of `CheckCallCode` |
+| A checked code opens the call for `support.outgoingCallLifetime`; only the member of staff who checked or registered it asks for a confirmation in that time; a new `StartCall` ends the earlier code | The stricter reading: a confirmation needs a call | A new row with the end of a call |
+| A call back needs both ends of its window within opening hours of the first team; registering a call to the person marks the request `done` | No operation ends a request | An operation for it |
 
 ## 15. Dispute kinds
 

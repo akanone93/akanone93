@@ -18,6 +18,7 @@
 mod assistant;
 mod calls;
 mod interface;
+mod phone;
 mod staff;
 mod tables;
 mod talk;

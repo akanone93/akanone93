@@ -76,6 +76,24 @@ kit_db::queries! {
     read FindTicket = "queries/find_ticket.sql": (&'a str) -> (RowId, String);
     write NoteUpdate = "queries/note_update.sql": (RowId, &'a str, i64) -> ();
     write AdvanceDesk = "queries/advance_desk.sql": (RowId, i64) -> ();
+    write StartCall = "queries/start_call.sql": (RowId, RowId, &'a str, &'a [u8], i64) -> (Option<At>);
+    write UseCode = "queries/use_code.sql": (&'a [u8], &'a str, i64) -> (RowId, RowId);
+    write NoteAttempt = "queries/note_attempt.sql": (RowId, &'a str) -> ();
+    read WrongCodes = "queries/wrong_codes.sql": () -> (String, i64);
+    write CodesAlerted = "queries/codes_alerted.sql": (&'a str,) -> ();
+    write RegisterCall = "queries/register_call.sql": (RowId, RowId, &'a str, &'a str, i64) -> (At);
+    write ServeCallback = "queries/serve_callback.sql": (RowId) -> ();
+    read OpenCall = "queries/open_call.sql": (RowId, &'a str) -> (RowId);
+    write AskConfirmation = "queries/ask_confirmation.sql": (RowId, &'a str, RowId, i64) -> (At);
+    write AnswerConfirmation = "queries/answer_confirmation.sql": (RowId, RowId, &'a str, RowId) -> ();
+    read ConfirmationOf = "queries/confirmation_of.sql": (RowId, RowId) -> (String, bool);
+    read Calling = "queries/calling.sql": (RowId) -> (Option<At>);
+    read Asked = "queries/asked.sql": (RowId) -> (RowId);
+    write ExpireConfirmations = "queries/expire_confirmations.sql": () -> ();
+    write RequestCallback = "queries/request_callback.sql": (RowId, RowId, At, At, &'a str) -> (String);
+    write MissCallbacks = "queries/miss_callbacks.sql": (At) -> (RowId, RowId);
+    read UnqueuedCallbacks = "queries/unqueued_callbacks.sql": () -> (RowId, RowId, At, At, String);
+    write CallbacksQueued = "queries/callbacks_queued.sql": (&'a [RowId]) -> ();
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,

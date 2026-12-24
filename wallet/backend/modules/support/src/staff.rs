@@ -30,7 +30,7 @@ impl<P: Ports> SupportModule<P> {
     }
 
     /// Only a clear "no" lets staff near a conversation of this party.
-    async fn not_conflicted(&self, staff: StaffId, party: RowId) -> Result<(), Fault> {
+    pub(crate) async fn not_conflicted(&self, staff: StaffId, party: RowId) -> Result<(), Fault> {
         let party = PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::Damaged("party"))?;
         match self.ports.conflicted(staff, party).await {
             Some(false) => Ok(()),

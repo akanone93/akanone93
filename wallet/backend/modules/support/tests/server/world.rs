@@ -15,8 +15,9 @@ use kit_db::Context;
 use kit_ids::{ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, StaffId};
 use kit_testdb::TestDb;
 use support::{
-    Alert, Article, AssistantAnswer, AssistantQuestion, Confidence, DeskMessage, Finding, Keys,
-    Ports, SecretWords, Settings, StaffView, SupportError, SupportModule, Team, Verdict,
+    Alert, Article, AssistantAnswer, AssistantQuestion, CallbackWanted, Confidence, DeskMessage,
+    Finding, Keys, Ports, SecretWords, Settings, StaffView, SupportError, SupportModule, Team,
+    Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -44,6 +45,7 @@ pub(crate) struct State {
     pub(crate) assistant: Option<Said>,
     /// Sources of the last question.
     pub(crate) asked: Vec<String>,
+    pub(crate) callbacks: Vec<String>,
     pub(crate) view: StaffView,
     /// Nothing while the scanner does not answer.
     pub(crate) scan: Option<Verdicts>,
@@ -88,6 +90,10 @@ fn settings() -> Settings {
         teams: vec![team("general"), team("cards"), team("payments")],
         assistant: false,
         assistant_timeout: Duration::from_secs(10),
+        call_number: Some(Token::parse("8199").unwrap()),
+        call_code_lifetime: Duration::from_mins(5),
+        confirm_lifetime: Duration::from_mins(2),
+        outgoing_call_lifetime: Duration::from_mins(15),
         open_conversations: 3,
         conversation_idle: hours(72),
         conversation_reopen: hours(72),
@@ -155,6 +161,10 @@ impl Ports for Stub {
             used_sources: vec![s.source],
             confidence: s.confidence,
         }))
+    }
+    fn queue_callback(&self, callback: CallbackWanted) -> impl Future<Output = Option<()>> + Send {
+        self.state().callbacks.push(callback.request.to_string());
+        ready(Some(()))
     }
     fn articles(&self, _: &Language) -> impl Future<Output = Option<Vec<Article>>> + Send {
         ready(Some(vec![
@@ -374,6 +384,7 @@ impl World {
             at_institution: Some(true),
             assistant: None,
             asked: Vec::new(),
+            callbacks: Vec::new(),
             view: StaffView {
                 teams: vec![code("general")],
                 views: Vec::new(),
