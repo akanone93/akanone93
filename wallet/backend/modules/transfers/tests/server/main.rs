@@ -8,6 +8,7 @@
 mod abroad;
 mod check;
 mod claims;
+mod closing;
 mod database;
 mod engine;
 mod interface;

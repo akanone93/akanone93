@@ -106,5 +106,7 @@ queries! {
     write RemitReported = "queries/remit_report.sql": (&'a str, Option<&'a str>, Option<i64>, Option<&'a str>, &'a str) -> (String);
     write RemitCancel = "queries/remit_cancel.sql": (&'a str, Option<&'a str>) -> (String);
     read RemitView = "queries/remit_view.sql": (&'a str,) -> (String, String);
+    read Obligations = "queries/obligations.sql": (&'a str,) -> (String);
+    write CloseParty = "queries/close_party.sql": (&'a str, &'a str) -> (bool);
     write SetFindableOf = "queries/set_findable.sql": (&'a str, &'a str) -> ();
 }

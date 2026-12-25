@@ -11,6 +11,7 @@ mod abroad_ports;
 mod answers;
 mod check;
 mod claims;
+mod closing;
 mod fault;
 mod interface;
 mod load;
@@ -81,6 +82,11 @@ pub const MIGRATIONS: &[Migration] = &[
         205,
         "0205_transfers_abroad",
         include_str!("../../../migrations/0205_transfers_abroad.sql"),
+    ),
+    Migration::new(
+        206,
+        "0206_transfers_closing",
+        include_str!("../../../migrations/0206_transfers_closing.sql"),
     ),
 ];
 
