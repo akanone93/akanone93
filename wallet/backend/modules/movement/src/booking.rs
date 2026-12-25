@@ -24,12 +24,14 @@ use wallets::provider::{
 };
 
 use crate::definitions::{Amount, Definition, Party, definition};
-use crate::engine::{Fault, outbound};
+use crate::engine::{Fault, outbound, row};
 use crate::process::{reason, registered};
+use crate::queries::LockMovement;
 use crate::quote::code;
+use crate::sending::JOB;
 use crate::stored::{Stored, hash_of, wallet as wallet_id};
 use crate::submit::bytes;
-use crate::{Engine, MovementError};
+use crate::{Engine, MovementError, MovementState};
 
 /// How long the call of the provider may still be worked on.
 const CALL_MS: i64 = 60_000;
@@ -275,6 +277,7 @@ const CAPTURE: u8 = 0x50;
 const RELEASE: u8 = 0x60;
 pub(crate) const REQUEST: u8 = 0x40;
 const CANCEL: u8 = 0x10;
+const PROLONG: u8 = 0x20;
 
 /// The key of one step of a movement: its ID with the step in the place of the version of the
 /// ID, so that a step happens at most once and no key is the ID of another movement.
@@ -447,6 +450,49 @@ impl Engine {
             (_, kit_contract::Halted::Refused(refused)) => Err(Fault::Booking(Box::new(refused))),
             (_, kit_contract::Halted::Unknown(_)) => Err(Fault::Unresolved),
         }
+    }
+
+    /// Moves the end of the hold of an open movement past now, in steps of `step` from its
+    /// deadline, so that the same moment is asked once (`MOV-029`).
+    pub(crate) async fn prolong(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+        deadline_ms: i64,
+        step: Option<i64>,
+    ) -> Result<(), Fault> {
+        let (Some(step), Some(hold)) = (step.filter(|step| *step > 0), stored.movement.hold_id)
+        else {
+            return Ok(());
+        };
+        let passed = self.now().saturating_sub(deadline_ms).max(0);
+        let steps = passed.checked_div(step).unwrap_or(0).saturating_add(1);
+        let until = deadline_ms.saturating_add(steps.saturating_mul(step));
+        let until = Instant::from_unix_millis(until).map_err(|_| Fault::Damaged("instant"))?;
+        let admitted = self.call_of(stored, None, Vec::new(), PROLONG)?;
+        let id = stored.movement.movement_id;
+        let (admitted, provider) = (&admitted, &self.parts.provider);
+        ctx.transaction_boxed(Cause::job(JOB), |tx| {
+            Box::pin(async move {
+                let states = tx.lock::<LockMovement>(&[row(id.to_bytes())]).await?;
+                let open = states.iter().any(|(state,)| {
+                    let state = state.as_deref().and_then(MovementState::of);
+                    matches!(
+                        state,
+                        Some(
+                            MovementState::Authorised
+                                | MovementState::Dispatched
+                                | MovementState::Pending
+                        )
+                    )
+                });
+                if open {
+                    provider.prolong_hold(tx, admitted, hold, until).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     /// The same content at every call for a movement, as its key asks for.

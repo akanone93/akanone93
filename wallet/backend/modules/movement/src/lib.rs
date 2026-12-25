@@ -19,6 +19,7 @@ mod events_out;
 mod holders;
 mod interface;
 mod mandate;
+mod open_outcomes;
 mod outbound;
 mod ports;
 mod price;
@@ -36,6 +37,7 @@ mod submit;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
+pub use open_outcomes::{Contradiction, Exceptions, Unknown};
 pub use outbound::{
     Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
     SendRules, Silence,

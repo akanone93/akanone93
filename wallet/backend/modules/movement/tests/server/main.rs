@@ -21,6 +21,7 @@ mod joint;
 mod kill;
 mod mandates;
 mod model;
+mod open_outcomes;
 mod outside;
 mod pins;
 mod reads;

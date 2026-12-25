@@ -495,6 +495,7 @@ impl Engine {
             }
         }
         first = first.or(Box::pin(self.send_due(ctx, page)).await.err());
+        first = first.or(self.tell_exceptions(ctx, page).await.err());
         first.map_or(Ok(done), Err)
     }
 }

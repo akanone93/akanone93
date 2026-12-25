@@ -109,14 +109,19 @@ impl Engine {
             return Ok(());
         }
         let verdict = way.sent.as_ref().and_then(|sent| sent.verdict);
+        let mut prolonged = Ok(());
         if now >= way.deadline_ms && verdict.is_none() {
             self.warn(ctx, id, "deadline").await?;
+            // The hold never ends by time, so a failure here stops no other step.
+            let step = self.send_rules(&stored).map(|rules| rules.deadline_ms);
+            prolonged = self.prolong(ctx, &stored, way.deadline_ms, step).await;
         }
-        match (state, &way.sent) {
+        let went = match (state, &way.sent) {
             (MovementState::Authorised, _) => self.depart(ctx, &stored).await,
             (_, None) => Err(Fault::Damaged("request")),
             (_, Some(sent)) => self.follow(ctx, &stored, sent).await,
-        }
+        };
+        went.and(prolonged)
     }
 
     pub(crate) async fn where_is(

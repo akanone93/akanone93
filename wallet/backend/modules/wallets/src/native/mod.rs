@@ -8,6 +8,7 @@
 
 mod changes;
 pub(crate) mod once;
+mod prolong;
 mod reading;
 
 use core::future::{Future, ready};

@@ -170,6 +170,33 @@ RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
     ON CONFLICT (movement_id, kind) DO NOTHING;
 $$;
 
+-- MOV-026: an answer that speaks against the stored verdict is kept, and whether
+-- `settlement` has opened its exception.
+CREATE TABLE movement.contradiction (
+    movement_id uuid NOT NULL REFERENCES movement.sent (movement_id),
+    proof bytea NOT NULL CHECK (octet_length(proof) = 32),
+    carried_out boolean NOT NULL,
+    source text NOT NULL,
+    at_ms bigint NOT NULL,
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (movement_id, proof)
+);
+SELECT kit.keep('movement.contradiction', 'history');
+
+CREATE TABLE movement.exception (
+    movement_id uuid PRIMARY KEY REFERENCES movement.sent (movement_id),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('movement.exception', 'history');
+
+CREATE FUNCTION movement.excepted(p_movement uuid) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    INSERT INTO movement.exception (movement_id)
+    SELECT p_movement WHERE EXISTS (
+        SELECT FROM movement.contradiction AS c WHERE c.movement_id = p_movement)
+    ON CONFLICT (movement_id) DO NOTHING;
+$$;
+
 -- What an answer of the external system means (MOV-022, MOV-024, MOV-026, MOV-027). The first
 -- clear one is kept for ever. p_class: done, refused, accepted, unknown, not_known. Answers
 -- done, refused, waiting, repeat, contradiction, ignored (not of this request) or none.
@@ -201,6 +228,9 @@ BEGIN
             OR (p_class IN ('refused', 'not_known') AND v.done)
         THEN
             PERFORM movement.raise_alert(p_movement, 'contradiction', p_now);
+            INSERT INTO movement.contradiction (movement_id, proof, carried_out, source, at_ms)
+            VALUES (p_movement, p_proof, p_class = 'done', p_source, p_now)
+            ON CONFLICT (movement_id, proof) DO NOTHING;
             RETURN 'contradiction';
         END IF;
         RETURN 'repeat';
@@ -255,14 +285,15 @@ END;
 $$;
 
 REVOKE INSERT, UPDATE, DELETE ON movement.sent, movement.enquiry,
-    movement.deadline, movement.verdict, movement.alert FROM movement_write;
+    movement.deadline, movement.verdict, movement.alert, movement.contradiction,
+    movement.exception FROM movement_write;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA movement FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION
     movement.leaves(text),
     movement.note_hold(uuid, uuid, bigint), movement.send(uuid[], text, text, bigint[]),
     movement.raise_alert(uuid, text, bigint),
     movement.answer(uuid, text, text, text, uuid, bigint, text, text, bytea, bigint),
-    movement.enquired(uuid, bigint),
+    movement.enquired(uuid, bigint), movement.excepted(uuid),
     movement.resolve(uuid, boolean, bytea, text, text[], text, bigint, bigint)
     TO movement_write;
 GRANT EXECUTE ON FUNCTION movement.leaves(text) TO movement_read;

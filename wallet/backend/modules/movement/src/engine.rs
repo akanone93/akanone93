@@ -114,6 +114,7 @@ pub struct Parts {
 pub struct Engine {
     pub(crate) parts: Parts,
     pub(crate) outbound: Option<crate::Outbound>,
+    pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
     #[cfg(feature = "crash")]
     pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
 }
@@ -125,6 +126,7 @@ impl Engine {
         Self {
             parts,
             outbound: None,
+            exceptions: None,
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),
         }
@@ -134,6 +136,13 @@ impl Engine {
     #[must_use]
     pub fn with_outbound(mut self, outbound: crate::Outbound) -> Self {
         self.outbound = Some(outbound);
+        self
+    }
+
+    /// The same engine that opens reconciliation exceptions (`MOV-026`).
+    #[must_use]
+    pub fn with_exceptions(mut self, exceptions: Arc<dyn crate::Exceptions>) -> Self {
+        self.exceptions = Some(exceptions);
         self
     }
 
