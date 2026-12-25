@@ -752,10 +752,10 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-050` | Every flow that moves money or changes a person, a right or a key **MUST** register its step boundaries through one function. A step that writes or sends without a registered boundary **MUST** fail the build. | U | High | SPEC |
-| `VER-051` | When the process is stopped at a boundary, the outcome after the restart **MUST** be one that is possible without a stop, every invariant of §5.3 **MUST** hold, and every outside effect **MUST** exist once. | F | High | SPEC |
-| `VER-052` | The nightly run and the release run **MUST** stop the process at 100% of the registered boundaries. A boundary without a run **MUST** fail them. | F | High | SPEC |
-| `VER-053` | Each boundary **MUST** also be run with a second stop during recovery and with the loss of the database, the guard, the connector and the key service in place of the stop. | F | High | SPEC |
+| `VER-050` | Every flow that moves money or changes a person, a right or a key **MUST** register its step boundaries through one function. A step that writes or sends without a registered boundary **MUST** fail the build. | U | High | WIP |
+| `VER-051` | When the process is stopped at a boundary, the outcome after the restart **MUST** be one that is possible without a stop, every invariant of §5.3 **MUST** hold, and every outside effect **MUST** exist once. | F | High | WIP |
+| `VER-052` | The nightly run and the release run **MUST** stop the process at 100% of the registered boundaries. A boundary without a run **MUST** fail them. | F | High | WIP |
+| `VER-053` | Each boundary **MUST** also be run with a second stop during recovery and with the loss of the database, the guard, the connector and the key service in place of the stop. | F | High | WIP |
 | `VER-054` | The simulated cell of §6.2 **MUST** play at least 10,000 days each night and 100,000 before a release, with new seeds, without breaking an invariant of §5.3. | F, M | High | SPEC |
 | `VER-055` | Every program **MUST** be able to run inside the simulated cell without a change of its code; whatever cannot **MUST** be listed with a reason and tested in §8. | U, F | Medium | SPEC |
 
@@ -904,3 +904,5 @@ Every week `cargo mutants` changes the code of the crates named in `QLT-050` in 
 | The simulated cell plays with a store in memory | 10,000 days in a night are impossible with a real database; what depends on it is tested apart | Decision record |
 | Formal models only for seven subjects | They cost time and pay where order and repetition decide about money or evidence | Add a row to §5.5 |
 | Checks and what they check have different authors | An error in the understanding of one session would otherwise pass on both sides | — |
+| The check for step boundaries knows a write or a send by the form of the call; each needs a `step_boundary` before it, after the one before | It reads the sources without building them; a call of a new form adds its form | Edit `tools/crash/src/scan.rs` |
+| The list of calls without a boundary is held with its length; a list that no longer fits the sources fails | So it can only be shortened by building, and any lengthening is seen in review | — |
