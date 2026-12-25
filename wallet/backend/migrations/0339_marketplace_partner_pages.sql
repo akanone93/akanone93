@@ -80,7 +80,9 @@ CREATE TABLE market.partner_call (
     cause_id uuid NOT NULL,
     PRIMARY KEY (fingerprint, signed_at, request_key)
 );
-SELECT kit.keep('market.partner_call', 'history');
+CREATE INDEX partner_call_time ON market.partner_call (signed_at);
+SELECT kit.keep('market.partner_call', 'passing');
+REVOKE UPDATE, DELETE ON market.partner_call FROM market_write;
 
 -- Takes a call whose signature holds: in time by the clock of the database, under a key that
 -- still lives, and never twice.
@@ -108,6 +110,23 @@ BEGIN
     END IF;
     RETURN partner;
 END;
+$$;
+
+-- Deletes calls that can no longer be repeated: none is taken that was signed more than
+-- 900 seconds ago, and what is deleted is an hour old.
+CREATE FUNCTION market.forget_calls(p_limit bigint) RETURNS bigint
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH old AS MATERIALIZED (
+        SELECT c.fingerprint, c.signed_at, c.request_key FROM market.partner_call AS c
+        WHERE c.signed_at < transaction_timestamp() - interval '1 hour'
+        ORDER BY c.signed_at LIMIT greatest(coalesce(p_limit, 0), 0) FOR UPDATE SKIP LOCKED
+    ), gone AS (
+        DELETE FROM market.partner_call AS c USING old AS o
+        WHERE c.fingerprint = o.fingerprint AND c.signed_at = o.signed_at
+            AND c.request_key = o.request_key
+        RETURNING 1
+    )
+    SELECT count(*) FROM gone;
 $$;
 
 -- What a person still has here (MKT-122).
@@ -156,7 +175,8 @@ GRANT EXECUTE ON FUNCTION
     market.add_key(text, text, text, text),
     market.take_call(text, timestamptz, text, integer),
     market.closure_obligations(text),
-    market.forfeit_points(text, text[])
+    market.forfeit_points(text, text[]),
+    market.forget_calls(bigint)
     TO market_write;
 GRANT EXECUTE ON FUNCTION market.closure_obligations(text) TO market_read;
 

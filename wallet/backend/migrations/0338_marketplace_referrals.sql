@@ -287,6 +287,23 @@ BEGIN
 END;
 $$;
 
+-- Gives the second side the whole chain of a first use, but for the link named.
+CREATE FUNCTION market.mirror_chain(p_first text, p_but text) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH RECURSIVE chain (link, source, currency, amount, depth) AS (
+        SELECT l.link_movement, l.source_movement, l.currency, l.amount, 1
+        FROM market.source_link AS l WHERE l.source_movement = p_first
+        UNION ALL
+        SELECT l.link_movement, l.source_movement, l.currency, l.amount, c.depth + 1
+        FROM chain AS c JOIN market.source_link AS l ON l.source_movement = c.link
+        WHERE c.depth < 8
+    )
+    INSERT INTO market.source_link (link_movement, source_movement, currency, amount)
+    SELECT market.mirror(c.link), market.mirror(c.source), c.currency, c.amount
+    FROM chain AS c WHERE c.link IS DISTINCT FROM p_but
+    ON CONFLICT (link_movement) DO NOTHING;
+$$;
+
 -- The first real use (MKT-113): enough money, in time, to somebody who is not the referrer.
 CREATE FUNCTION market.qualify_referral(p_referee text, p_payee text, p_movement text,
     p_amount bigint, p_currency text, p_min bigint, p_min_currency text, p_days integer,
@@ -310,11 +327,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(7385, hashtext(p_movement));
     UPDATE market.referral AS x SET state = 'qualified', movement_id = p_movement,
         amount = p_amount, currency = p_currency WHERE x.id = r.id;
-    INSERT INTO market.source_link (link_movement, source_movement, currency, amount)
-    SELECT market.mirror(l.link_movement), market.mirror(l.source_movement), l.currency,
-        l.amount
-    FROM market.source_link AS l WHERE l.source_movement = p_movement
-    ON CONFLICT (link_movement) DO NOTHING;
+    PERFORM market.mirror_chain(p_movement, NULL);
 END;
 $$;
 
@@ -322,8 +335,11 @@ $$;
 CREATE FUNCTION market.link_mirror(p_source text, p_link text, p_amount bigint,
     p_currency text, p_take text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    v_first text := market.chain_start(p_source);
 BEGIN
-    IF EXISTS (SELECT 1 FROM market.referral AS x WHERE x.movement_id = p_source) THEN
+    IF EXISTS (SELECT 1 FROM market.referral AS x WHERE x.movement_id = v_first) THEN
+        PERFORM market.mirror_chain(v_first, p_link);
         PERFORM market.link_source(market.mirror(p_source), market.mirror(p_link), p_amount,
             p_currency, p_take);
     END IF;

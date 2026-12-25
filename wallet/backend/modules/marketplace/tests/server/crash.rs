@@ -496,3 +496,56 @@ async fn a_closure_and_the_end_of_a_partner_survive_a_crash_at_every_step() {
         || (SELECT count(*) FROM market.payment_request WHERE state = 'open')";
     job_survives(start, run, effects, "ended 1 0").await;
 }
+
+// Verifies: MKT-070, MKT-121.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_cleaning_of_calls_and_a_cut_of_offers_survive_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        let (print, partner) = ("ab".repeat(32), id("ptn", "0a"));
+        world.seed(
+            "market.partner_key",
+            &format!(
+                "INSERT INTO market.partner_key (fingerprint, partner_id, environment, cause_id)
+                 VALUES ('{print}', '{partner}', 'live', gen_random_uuid())"
+            ),
+        );
+        world.seed(
+            "market.partner_call",
+            &format!(
+                "INSERT INTO market.partner_call (fingerprint, signed_at, request_key, cause_id)
+                 VALUES ('{print}', transaction_timestamp() - interval '2 hours', 'k',
+                     gen_random_uuid())"
+            ),
+        );
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            world.module.forget_calls(&mut context).await.unwrap();
+        })
+    };
+    let effects = "SELECT count(*) FROM market.partner_call";
+    job_survives(start, run, effects, "0").await;
+
+    let start = async || {
+        let world = World::new().await;
+        world.offer_row("0z");
+        world.seed("market.offer", "UPDATE market.offer SET partner_id = NULL");
+        world.seed(
+            "market.offer",
+            "INSERT INTO market.offer SELECT (jsonb_populate_record(o, jsonb_build_object('id',
+                'ofr_01jv000000e00800000000b' || lpad(n::text, 3, '0')))).*
+             FROM market.offer AS o, generate_series(1, 200) AS n",
+        );
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            world.completes(&crate::offers::completed(1, 1_000)).await;
+        })
+    };
+    let effects = "SELECT count(*) FROM market.benefit";
+    job_survives(start, run, effects, "200").await;
+}

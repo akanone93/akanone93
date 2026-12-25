@@ -40,6 +40,7 @@ const FUNCTIONS: &[(&str, &str)] = &[
         "once, only from paying, only a known answer",
     ),
     ("finish_take", "once, only a known answer"),
+    ("forget_calls", "only calls an hour old, which none takes"),
     ("forfeit_points", "the program says who leaves"),
     ("gate", "reads whether a mini app serves"),
     (

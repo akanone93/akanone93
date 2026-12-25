@@ -12,7 +12,7 @@ use kit_ids::{Instant, PartnerId};
 
 use crate::module::{is_staff, one_row};
 use crate::once::Once;
-use crate::queries::{AddKey, EndKey, KeysOf, PublicKey, TakeCall};
+use crate::queries::{AddKey, EndKey, ForgetCalls, KeysOf, PublicKey, TakeCall};
 use crate::{Fault, MarketError, MarketModule, RotateKeyRequest, RotateKeyResponse, op};
 
 /// Seconds by which the clock of a partner may differ.
@@ -99,6 +99,27 @@ impl MarketModule {
             .await?;
         let partner = row.and_then(|row| row.0).ok_or_else(refused)?;
         PartnerId::parse(&partner).map_err(|_| Fault::Damaged("partner"))
+    }
+
+    /// Deletes the signed calls that can no longer be repeated, at most a batch in one run;
+    /// returns how many.
+    ///
+    /// # Errors
+    /// Those of the database.
+    pub async fn forget_calls(&self, ctx: &mut Context) -> Result<usize, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "market.forgetCalls",
+            "delete",
+            Moment::BeforeChange,
+        ));
+        let row = ctx
+            .transaction_boxed(Cause::job("market.forgetCalls"), |tx| {
+                Box::pin(
+                    async move { Ok::<_, Fault>(tx.optional::<ForgetCalls>((10_000,)).await?) },
+                )
+            })
+            .await?;
+        Ok(row.map_or(0, |row| usize::try_from(row.0).unwrap_or(usize::MAX)))
     }
 
     /// Adds a key, ends a key, or both. A new one needs `approve+` of two persons of the

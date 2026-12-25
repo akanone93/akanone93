@@ -226,8 +226,13 @@ queries! {
         (Option<&'a str>, i64) -> (String, String);
     read OfferReport = "queries/offer_report.sql":
         (&'a str,) -> (String,);
+    read AnyOffer = "queries/any_offer.sql":
+        (&'a str, &'a str, &'a str) -> (bool,);
     read MatchingOffers = "queries/matching_offers.sql":
-        (&'a str, &'a str) -> (String, String);
+        (&'a str, &'a str, &'a str, i64, &'a str, Option<&'a str>, &'a [&'a str], &'a [&'a str])
+            -> (String, String);
+    write ForgetCalls = "queries/forget_calls.sql":
+        (i64,) -> (i64,);
     write GrantBenefits = "queries/grant_benefits.sql":
         (&'a [&'a str], &'a [&'a str], &'a str, &'a str, &'a str, i64, &'a str, i64, &'a str,
             Option<&'a str>, &'a [&'a str], &'a [&'a str]) -> (String, String);
@@ -239,7 +244,7 @@ queries! {
     write StartRewards = "queries/start_rewards.sql":
         (i64,) -> (String, String, String, Option<String>, String, i64);
     write FinishReward = "queries/finish_reward.sql":
-        (&'a str, bool, i64, &'a str) -> (String, String, String, String, i64, i64, bool);
+        (&'a str, bool, i64, &'a str) -> (String, String, String, String, i64, i64, bool, i64);
     write FinishTake = "queries/finish_take.sql":
         (&'a str, bool) -> (i64,);
     write StartTakes = "queries/start_takes.sql":

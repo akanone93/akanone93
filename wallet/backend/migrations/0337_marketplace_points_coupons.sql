@@ -391,7 +391,9 @@ BEGIN
         INSERT INTO market.benefit (offer_id, source_movement, party_id, shop_id, source_amount,
             source_currency, original, value, state, due_at, reward_movement)
         SELECT o.id, r.movement_id, u.party_id, p.shop_id, r.amount - r.discount, r.currency,
-            u.discount, u.discount, 'pending', date_trunc('milliseconds',
+            u.discount, market.left_of(u.discount, r.movement_id, r.amount - r.discount),
+            CASE WHEN market.left_of(u.discount, r.movement_id, r.amount - r.discount) = 0
+                THEN 'cancelled' ELSE 'pending' END, date_trunc('milliseconds',
                 transaction_timestamp()) + make_interval(days => o.hold_days), p_reward
         FROM market.partner AS p WHERE p.id = r.partner_id;
     END IF;
