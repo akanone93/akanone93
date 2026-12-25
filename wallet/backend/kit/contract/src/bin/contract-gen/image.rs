@@ -25,6 +25,8 @@ pub(crate) struct Method {
     pub(crate) about: String,
     /// Permissions of staff and rights of other persons; one of them opens the operation.
     pub(crate) permissions: Vec<String>,
+    /// Permissions and rights that only widen the answer.
+    pub(crate) widens: Vec<String>,
     pub(crate) feature: String,
     pub(crate) assurance: Assurance,
     pub(crate) approval: Signed,
@@ -66,6 +68,10 @@ fn method(source: &Source, place: usize, value: &Value) -> Result<Method, String
         let words = list(declaration, member).iter().filter_map(Value::as_str);
         words.map(str::to_owned).collect()
     };
+    let widens = words("widens");
+    if widens.iter().any(String::is_empty) {
+        return Err(fault("leave widens out where nothing widens"));
+    }
     let feature = declaration.get("feature").and_then(Value::as_str);
     let permissions = words("permission");
     if permissions.iter().any(String::is_empty) {
@@ -75,6 +81,7 @@ fn method(source: &Source, place: usize, value: &Value) -> Result<Method, String
         name: name.to_owned(),
         about: source.about(&[6, 0, 2, place])?,
         permissions,
+        widens,
         feature: feature
             .ok_or(fault("the declaration lacks feature"))?
             .to_owned(),

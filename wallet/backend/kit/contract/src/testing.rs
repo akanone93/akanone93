@@ -60,6 +60,7 @@ pub struct Ask {
     connector: String,
     another: bool,
     only: Option<&'static str>,
+    wider: Option<&'static str>,
     less: Option<Less>,
 }
 
@@ -84,6 +85,7 @@ impl Ask {
             connector: connector.to_owned(),
             another: false,
             only: None,
+            wider: None,
             less: None,
         }
     }
@@ -104,6 +106,7 @@ impl Ask {
             connector: "sample".to_owned(),
             another: false,
             only: None,
+            wider: None,
             less: None,
         }
     }
@@ -126,6 +129,14 @@ impl Ask {
     #[must_use]
     pub const fn holding(mut self, name: &'static str) -> Self {
         self.only = Some(name);
+        self
+    }
+
+    /// The same session with this permission or right besides, whether or not the declaration
+    /// names it.
+    #[must_use]
+    pub const fn holding_also(mut self, name: &'static str) -> Self {
+        self.wider = Some(name);
         self
     }
 
@@ -246,7 +257,8 @@ impl Ask {
 
     fn signed(&self) -> Option<Signed> {
         let person = if self.another { OTHER_STAFF } else { STAFF };
-        let granted = self.held(self.operation.of_staff());
+        let mut granted = self.held(self.operation.of_staff());
+        granted.extend(self.wider.and_then(|name| Code::parse(name).ok()));
         let mut signed = Signed::proven(StaffId::parse(person).ok()?, granted);
         if self.approval.contains(&Approval::FourEyes) {
             signed = signed.proven_twice(StaffId::parse(SECOND_STAFF).ok()?)?;
@@ -258,7 +270,8 @@ impl Ask {
     }
 
     fn acting_for(&self) -> Option<ActingFor> {
-        let rights = self.held(self.operation.of_others());
+        let mut rights = self.held(self.operation.of_others());
+        rights.extend(self.wider.and_then(|name| Code::parse(name).ok()));
         Some(ActingFor::proven(EntityRef::parse(COMPANY).ok()?, rights))
     }
 
