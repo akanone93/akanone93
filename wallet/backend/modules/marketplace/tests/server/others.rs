@@ -9,7 +9,9 @@ use std::sync::{Mutex, MutexGuard};
 use kit_contract::shared::queue::QueueItem;
 use kit_contract::{Code, Hash, PersonalText, Refused, Token};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{Instant, MandateId, MiniAppId, OfferId, PartnerId, PartyId, QuoteId, ShopId};
+use kit_ids::{
+    Instant, MandateId, MiniAppId, MovementId, OfferId, PartnerId, PartyId, QuoteId, ShopId,
+};
 use kit_money::Money;
 use marketplace::{
     Alert, Company, Consents, MarketAutomaticCheck, MarketProfile, MarketScope, Notice, Notices,
@@ -62,6 +64,10 @@ pub(crate) struct Said {
     pub(crate) rate: Option<PointRate>,
     pub(crate) reports: Vec<(Money, Money)>,
     pub(crate) rewards: Vec<RewardAsk>,
+    /// The fees that `movement` knows, by movement and payer.
+    pub(crate) fees: BTreeMap<(MovementId, PartyId), Money>,
+    /// The marketing channel does not answer.
+    pub(crate) market_down: bool,
 }
 
 pub(crate) struct Others(Mutex<Said>);
@@ -99,6 +105,8 @@ impl Others {
             rate: None,
             reports: Vec::new(),
             rewards: Vec::new(),
+            fees: BTreeMap::new(),
+            market_down: false,
         }))
     }
 
@@ -264,6 +272,10 @@ impl Engine for Others {
         done(Sent::Accepted)
     }
 
+    fn fee_of(&self, movement: MovementId, payer: PartyId) -> Work<'_, Option<Money>, Unavailable> {
+        done(self.said().fees.get(&(movement, payer)).copied())
+    }
+
     fn put_mandate<'a>(&'a self, _: &'a MandateAsk) -> Work<'a, (), Unavailable> {
         done(())
     }
@@ -319,6 +331,9 @@ impl Campaigns for Others {
     }
 
     fn market(&self, person: PartyId, offer: OfferId) -> Work<'_, (), Unavailable> {
+        if self.said().market_down {
+            return Box::pin(core::future::ready(Err(Unavailable)));
+        }
         self.said().marketed.push((person, offer));
         done(())
     }

@@ -387,7 +387,7 @@ The mini app never receives the result from the host as proof; it asks its own s
 |---|---|---|---|---|
 | `MKT-080` | Points **MUST** be held in the ledger in the points currency on account codes `2700` and `2710`; earned points **MUST** be booked only when confirmed, after `market.benefitHold`, by a `points_earn` movement. | I, P | High | WIP |
 | `MKT-081` | Points **MUST** expire first in first out after `market.pointsLifetime`, booked as a `points_redeem` movement without money part, with a notice `market.expiryNotice` before. | I, P | High | WIP |
-| `MKT-082` | A customer **MUST** be able to redeem open points for money on the own wallet, a fee or a partner coupon with `market.RedeemPoints`, at the rate shown, at least `market.minRedeem`. | E | Medium | SPEC |
+| `MKT-082` | A customer **MUST** be able to redeem open points for money on the own wallet, a fee or a partner coupon with `market.RedeemPoints`, at the rate shown, at least `market.minRedeem`. | E | Medium | WIP |
 | `MKT-083` | If the points are not enough, then the redemption **MUST** be refused with `WLT-2220`; two redemptions at the same moment **MUST NOT** spend a point twice. | P, I | High | WIP |
 | `MKT-084` | The balance of points **MUST NOT** be negative. If a refund takes points already spent, then the module **MUST** record the rest as debt and deduct it from later earnings. | P, I | High | WIP |
 | `MKT-085` | The module **MUST** give a statement of points with each earning, redemption, expiry and deduction. The module **MUST** report the value of open and pending points at the redemption rate to `reporting` per day. | I, E | Medium | WIP |
@@ -632,7 +632,11 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | No operation resumes a paused offer, so it stays paused; a scheduled one cannot be paused | No operation and approval is declared for a restart; §3.5 has no such step for a scheduled offer | Add an operation |
 | A refusal by `movement` is the known end of a benefit: it is cancelled, its budget freed and staff alerted | A budget is never held for something that cannot happen | — |
 | No offer may answer to a movement that benefits or refunds make | A benefit must not earn a benefit | — |
-| `market.RedeemPoints` gives money on the own wallet only | The request has no field for a fee or a partner coupon (`MKT-082`) | Extend the request |
+| `market.RedeemPoints` has an added `target`: the own wallet, the fee of a completed movement of the person, or a partner coupon; the approval covers the request with it | `MKT-082` | — |
+| Points pay at most the fee that `movement` states, once, and not one that a free fee offer repays | No fee is given back twice | The trait `Engine` |
+| A coupon bought with points is a single code of a partner-borne offer with a fixed value equal to the value of the points at the rate shown; it works once the points are booked, and coupons not yet used keep their budget | At the rate shown, no more and no less | — |
+| A redemption without an answer is asked again by `market.payBenefits` with the same movement, the longest untried first | No points are held because a customer does not repeat | — |
+| A marketing message is tried three times, each after a new `consent.Check`; one that arrives without an answer may be sent again | §9 declares no setting | `marketing_tries` |
 | A refund after a cashback or free fee was paid takes nothing back; booked points are taken back | `MKT-074` ends with the hold; `MKT-084` is for points | — |
 | A discount of the institution is owed to the shop of the partner after `market.benefitHold`, less what was given back | A refund must not leave the discount with the partner | — |
 | A failed payment frees a coupon use; a later refund does not give it back | Stricter reading of `MKT-093` | — |

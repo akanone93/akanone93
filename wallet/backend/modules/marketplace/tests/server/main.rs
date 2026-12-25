@@ -26,6 +26,7 @@ mod payments;
 mod points;
 mod seeds;
 mod stops;
+mod targets;
 mod world;
 
 use kit_db::{check_queries, unused_files};

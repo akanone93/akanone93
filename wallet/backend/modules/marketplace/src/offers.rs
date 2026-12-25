@@ -317,16 +317,8 @@ impl MarketModule {
                 })
             })
             .await?;
-        for (party,) in claimed {
-            let party = PartyId::parse(&party).map_err(|_| Fault::Damaged("party"))?;
-            self.boundaries.step_boundary(Boundary::new(
-                "market.announceOffer",
-                "send",
-                Moment::BeforeSending,
-            ));
-            if self.outside.may_market(party).await == Ok(true) {
-                self.outside.market(party, offer).await?;
-            }
+        if !claimed.is_empty() {
+            self.send_marketing(ctx).await?;
         }
         Ok(persons.last().copied())
     }

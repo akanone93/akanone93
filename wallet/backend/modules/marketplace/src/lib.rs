@@ -37,6 +37,7 @@ mod settings;
 mod sheet;
 mod standing;
 mod stop;
+mod sweep;
 mod test_area;
 
 pub use campaigns::{
@@ -104,6 +105,11 @@ pub const MIGRATIONS: &[Migration] = &[
         337,
         "0337_marketplace_points_coupons",
         include_str!("../../../migrations/0337_marketplace_points_coupons.sql"),
+    ),
+    Migration::new(
+        338,
+        "0338_marketplace_referrals",
+        include_str!("../../../migrations/0338_marketplace_referrals.sql"),
     ),
 ];
 

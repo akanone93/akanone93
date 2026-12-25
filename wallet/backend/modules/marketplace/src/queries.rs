@@ -234,11 +234,33 @@ queries! {
         (&'a str, bool, i64, &'a str) -> (String, String, String, String, i64, i64, bool);
     write FinishTake = "queries/finish_take.sql":
         (&'a str, bool) -> (i64,);
-    read OpenTakes = "queries/open_takes.sql":
+    write StartTakes = "queries/start_takes.sql":
         (i64,) -> (String, String, String, i64);
+    write StartRedemptions = "queries/start_redemptions.sql":
+        (i64,) -> (String, String, String, i64, String, i64, String, Option<String>);
+    write RedemptionAnswered = "queries/redemption_answered.sql":
+        (&'a str,) -> (i64,);
+    write StartMarketing = "queries/start_marketing.sql":
+        (i64, i64) -> (String, String, bool);
+    write EndMarketing = "queries/end_marketing.sql":
+        (&'a str, &'a str, &'a str) -> ();
     write RedeemPointsOf = "queries/redeem_points.sql":
-        (&'a str, &'a str, &'a str, &'a str, i64, i64, &'a str, i64, &'a str)
-            -> (String, Option<String>, Option<i64>, Option<String>);
+        (
+            &'a str,
+            &'a str,
+            &'a str,
+            &'a str,
+            i64,
+            i64,
+            &'a str,
+            i64,
+            &'a str,
+            &'a str,
+            Option<&'a str>,
+            Option<i64>,
+            Option<&'a str>,
+            Option<&'a str>,
+        ) -> (String, Option<String>, Option<i64>, Option<String>);
     write FinishRedemption = "queries/finish_redemption.sql":
         (&'a str, bool, &'a str) -> (String, i64);
     write ExpirePoints = "queries/expire_points.sql":

@@ -1603,6 +1603,24 @@ message MarketServiceGetPointsResponse {
 message MarketServiceRedeemPointsRequest {
   // Points.
   int64 points = 1;
+  // What the points pay for; absent means money on the own wallet.
+  optional MarketRedeemTarget target = 2;
+  // The completed movement whose fee is paid, for the target fee. Type: mov_.
+  optional string fee_movement_id = 3;
+  // The offer of the partner whose coupon is taken, for the target coupon. Type: ofr_.
+  optional string offer_id = 4;
+}
+
+// What points pay for.
+enum MarketRedeemTarget {
+  // Not given; refused.
+  MARKET_REDEEM_TARGET_UNSPECIFIED = 0;
+  // Money on the own wallet.
+  MARKET_REDEEM_TARGET_WALLET = 1;
+  // A fee that was paid.
+  MARKET_REDEEM_TARGET_FEE = 2;
+  // A coupon of a partner.
+  MARKET_REDEEM_TARGET_COUPON = 3;
 }
 
 // Answer of RedeemPoints.

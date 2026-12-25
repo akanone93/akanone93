@@ -62,6 +62,8 @@ pub struct Settings {
     pub min_redeem: u32,
     /// `market.couponAttempts`.
     pub coupon_attempts: u32,
+    /// How often a marketing message is tried before it is given up.
+    pub marketing_tries: u32,
     /// The points currency of the institution.
     pub points_currency: Currency,
 }
@@ -95,6 +97,7 @@ impl Settings {
             expiry_notice_days: 30,
             min_redeem: 100,
             coupon_attempts: 5,
+            marketing_tries: 3,
             points_currency,
         }
     }
@@ -159,6 +162,7 @@ impl Settings {
             ),
             (within(self.min_redeem, 1, 100_000), "market.minRedeem"),
             (within(self.coupon_attempts, 3, 20), "market.couponAttempts"),
+            (within(self.marketing_tries, 1, 10), "market.marketingTries"),
         ];
         match checks.iter().find(|(fits, _)| !fits) {
             Some((_, key)) => Err(key),

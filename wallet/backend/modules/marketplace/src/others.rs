@@ -190,6 +190,9 @@ pub trait Engine: Send + Sync {
     fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable>;
     /// A `promotion_credit`, `points_earn` or `points_redeem` (`MKT-075`, `MKT-081`).
     fn reward<'a>(&'a self, ask: &'a RewardAsk) -> Work<'a, Sent, Unavailable>;
+    /// The fee that the person paid on this completed movement; nothing if the movement is
+    /// not completed, has no fee or is not the person's.
+    fn fee_of(&self, movement: MovementId, payer: PartyId) -> Work<'_, Option<Money>, Unavailable>;
     /// `movement.PutMandate`.
     fn put_mandate<'a>(&'a self, mandate: &'a MandateAsk) -> Work<'a, (), Unavailable>;
     /// `movement.EndMandate`; no charge of it is taken afterwards.

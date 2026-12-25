@@ -167,6 +167,15 @@ kit_contract::codes! {
         /// Year.
         Year = "MARKET_PERIOD_YEAR", "year";
     }
+    /// What points pay for.
+    pub enum MarketRedeemTarget {
+        /// Money on the own wallet.
+        Wallet = "MARKET_REDEEM_TARGET_WALLET", "wallet";
+        /// A fee that was paid.
+        Fee = "MARKET_REDEEM_TARGET_FEE", "fee";
+        /// A coupon of a partner.
+        Coupon = "MARKET_REDEEM_TARGET_COUPON", "coupon";
+    }
 }
 
 kit_contract::message! {
@@ -1001,6 +1010,12 @@ kit_contract::message! {
     pub struct RedeemPointsRequest {
         /// Points.
         points: i64,
+        /// What the points pay for; absent means money on the own wallet.
+        target: Option<super::MarketRedeemTarget>,
+        /// The completed movement whose fee is paid, for the target fee.
+        fee_movement_id: Option<kit_ids::MovementId>,
+        /// The offer of the partner whose coupon is taken, for the target coupon.
+        offer_id: Option<kit_ids::OfferId>,
     }
     /// Answer of `RedeemPoints`.
     pub struct RedeemPointsResponse {
