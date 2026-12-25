@@ -8,8 +8,9 @@ use core::time::Duration;
 use std::sync::Arc;
 
 use kit_contract::PersonalNote;
-use kit_db::{Cause, Context, RowId};
+use kit_db::{At, Cause, Context, RowId};
 use kit_ids::CaseId;
+use kit_money::Money;
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 
@@ -17,6 +18,7 @@ use crate::fault::Fault;
 use crate::module::{TrustModule, party_of};
 use crate::ports::Ports;
 use crate::queries::{ClaimReportDue, ClaimReportSteps, KeepCase, LockReports, StepResult};
+use crate::report_keep::{amount_of, keep_ask, record_money};
 use crate::report_ports::{ReportAction, ReportDone, ReportOrder};
 use crate::report_view::{Loaded, movement_id, report_id};
 use crate::steps::PAGE;
@@ -30,10 +32,11 @@ const RUN: &str = "trust.RunReportSteps";
 pub(crate) type Claimed = (RowId, i32, String, RowId);
 
 /// What was found for a step.
-struct Found {
-    state: &'static str,
-    reason: Option<String>,
-    reference: Option<String>,
+pub(crate) struct Found {
+    pub(crate) state: &'static str,
+    pub(crate) reason: Option<String>,
+    pub(crate) reference: Option<String>,
+    pub(crate) kept: Option<(RowId, Money, At)>,
 }
 
 fn key(claim: &Claimed) -> Result<String, Fault> {
@@ -83,6 +86,16 @@ impl<P: Ports> TrustModule<P> {
             found.7
         };
         let joined = loaded.joined.iter().filter(|j| j.0 == *report);
+        let kept = loaded
+            .kept
+            .iter()
+            .find(|k| k.0 == *report && k.1 == *target);
+        // A kept amount whose time is over is only looked at: staff may have prolonged it.
+        let holds = found.4 == "open" || found.5.as_deref() == Some("confirmed");
+        let action = match (action, kept) {
+            (ReportAction::Release, Some(k)) if holds && k.2 == "kept" => ReportAction::KeptEnded,
+            _ => action,
+        };
         Ok(Some(ReportOrder {
             action,
             key: key(claim)?,
@@ -100,6 +113,11 @@ impl<P: Ports> TrustModule<P> {
                 ReportAction::Evidence => self.written(loaded, *report, Some(*target)),
                 _ => None,
             },
+            amount: payment.map(|p| amount_of(p.3, &p.4)).transpose()?,
+            keep: kept
+                .filter(|_| action == ReportAction::Keep)
+                .map(keep_ask)
+                .transpose()?,
         }))
     }
 
@@ -124,6 +142,7 @@ impl<P: Ports> TrustModule<P> {
             state,
             reason,
             reference: None,
+            kept: None,
         }))
     }
 
@@ -203,7 +222,9 @@ impl<P: Ports> TrustModule<P> {
                     reason,
                     reference,
                 );
-                tx.run::<StepResult>(params).await?;
+                if tx.run::<StepResult>(params).await? == 1 {
+                    record_money(tx, (report, step, target), found).await?;
+                }
                 if let Some(case) = case {
                     let case = RowId::new(case.to_bytes());
                     tx.run::<KeepCase>((report, case_no, case)).await?;
@@ -217,7 +238,21 @@ impl<P: Ports> TrustModule<P> {
 
 /// The state that an answer gives a step; an answer that does not fit the step is none.
 fn reached(step: &str, answer: &ReportDone) -> Option<Found> {
+    let mut kept = None;
     let (state, reason, reference) = match answer {
+        ReportDone::Kept {
+            restriction,
+            amount,
+            ends_at,
+        } if step == "keep" => {
+            let digits: String = restriction.as_str().chars().filter(|c| *c != '-').collect();
+            let id = u128::from_str_radix(&digits, 16).ok()?;
+            kept = Some((RowId::new(id.to_be_bytes()), *amount, At(*ends_at)));
+            ("done", None, None)
+        }
+        // `keep` is done only by what was kept, and nothing else knows such an answer.
+        ReportDone::Kept { .. } => return None,
+        ReportDone::Done | ReportDone::Referenced(_) if step == "keep" => return None,
         // A case is opened only when its ID is known.
         ReportDone::Referenced(made) if step == "case" => {
             CaseId::parse(&made.to_string()).ok()?;
@@ -232,5 +267,6 @@ fn reached(step: &str, answer: &ReportDone) -> Option<Found> {
         state,
         reason,
         reference,
+        kept,
     })
 }

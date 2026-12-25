@@ -181,7 +181,7 @@ kit_db::queries! {
     read ReportRows = "queries/report_rows.sql": (&'a [RowId]) ->
         (RowId, i64, RowId, String, String, Option<String>, i32, Option<RowId>, At, At, bool);
     read ReportPayments = "queries/report_payments.sql": (&'a [RowId]) ->
-        (RowId, RowId, Option<RowId>);
+        (RowId, RowId, Option<RowId>, i64, String);
     read ReportSteps = "queries/report_steps.sql": (&'a [RowId]) ->
         (RowId, i32, String, RowId, String, Option<String>, Option<String>, At);
     read ReportFacts = "queries/report_facts.sql": (&'a [RowId]) -> (RowId, RowId, String, Vec<u8>);
@@ -193,4 +193,24 @@ kit_db::queries! {
     read WithdrawnBy = "queries/withdrawn_by.sql": (RowId) -> (Option<String>);
     write FreePayments = "queries/free_payments.sql": (RowId) -> ();
     write EndPending = "queries/end_pending.sql": (RowId) -> ();
+    write AskKeep = "queries/ask_keep.sql":
+        (RowId, &'a [RowId], RowId, &'a str, &'a str, Option<RowId>, RowId, i32, i32, i32) ->
+        (RowId);
+    write RecordKept = "queries/record_kept.sql":
+        (RowId, RowId, i64, &'a str, RowId, At) -> (RowId);
+    write ReleaseKept = "queries/release_kept.sql": (RowId, RowId) ->
+        (RowId, Option<i64>, Option<String>, Option<At>);
+    read ReportKept = "queries/report_kept.sql": (&'a [RowId]) ->
+        (RowId, RowId, String, RowId, String, String, Option<RowId>, RowId, RowId);
+    write RearmRelease = "queries/rearm_release.sql": (RowId, RowId) -> ();
+    write ReleaseHeld = "queries/release_held.sql": (RowId) -> ();
+    take ReleaseOver = "queries/release_over.sql": (i64) -> (RowId, RowId);
+    write ArmKeeps = "queries/arm_keeps.sql": (RowId, &'a [RowId]) -> ();
+    write EndKeepStep = "queries/end_keep_step.sql": (RowId, RowId) -> ();
+    write ArmReleases = "queries/arm_releases.sql": (&'a [RowId], &'a [RowId]) -> ();
+    write EndKeeping = "queries/end_keeping.sql": (RowId, &'a str) -> ();
+    write DecideReport = "queries/decide_report.sql": (RowId, RowId, &'a str) -> ();
+    write NoteDecision = "queries/note_decision.sql": (RowId) -> ();
+    take ClaimClosing = "queries/claim_closing.sql": (i64) -> (RowId);
+    write CloseReport = "queries/close_report.sql": (RowId) -> ();
 }

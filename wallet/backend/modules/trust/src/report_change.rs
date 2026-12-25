@@ -5,19 +5,22 @@
 
 use std::sync::Arc;
 
-use kit_contract::Admitted;
+use kit_contract::{Admitted, Evidence};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_errors::GeneralError;
 use kit_ids::PartyId;
 
+use crate::change::{Given, spend};
 use crate::fault::Fault;
 use crate::module::{TrustModule, row};
 use crate::once::Once;
 use crate::ports::Ports;
 use crate::queries::{
-    EndPending, FreePayments, InsertFact, JoinReports, LockReports, OthersReport, ReopenReport,
-    ReportPayments, ReportRows, Withdraw, WithdrawnBy,
+    EndPending, FreePayments, InsertFact, JoinReports, LockReports, OthersReport, ReleaseHeld,
+    ReopenReport, ReportKept, ReportPayments, ReportRows, Withdraw, WithdrawnBy,
 };
 use crate::report::{AT_ONCE, Payment, keep_payments, keep_steps, seconds};
+use crate::report_keep::{Keep, ask_keep};
 use crate::report_plan::{WHOLE, of_payments, step};
 use crate::view::coded;
 use crate::{
@@ -36,6 +39,7 @@ struct Facts {
     payments: Vec<Payment>,
     sealed: Option<Vec<u8>>,
     deadline: i64,
+    keep: Keep,
 }
 
 /// Adds the facts to an open report, or opens it again within 30 days of its decision.
@@ -80,6 +84,9 @@ async fn add(tx: &mut Tx<'_>, keys: &crate::Keys, facts: &Facts) -> Result<(), F
         steps.push(step("evidence", &mark, "repeating", None));
     }
     keep_steps(tx, id, &steps).await?;
+    // Keeping may be asked later, also for a payment that the report names already.
+    let asked: Vec<Payment> = facts.payments.iter().chain(&fresh).cloned().collect();
+    ask_keep(tx, id, &asked, &facts.keep).await?;
     if !fresh.is_empty() {
         tx.run::<JoinReports>((id,)).await?;
     }
@@ -87,7 +94,12 @@ async fn add(tx: &mut Tx<'_>, keys: &crate::Keys, facts: &Facts) -> Result<(), F
 }
 
 /// Takes the report back, frees its payments and tells `risk`.
-async fn take_back(tx: &mut Tx<'_>, id: RowId, request: &str) -> Result<(), Fault> {
+async fn take_back(
+    tx: &mut Tx<'_>,
+    id: RowId,
+    request: &str,
+    given: Option<&Given>,
+) -> Result<(), Fault> {
     tx.lock::<LockReports>(&[id]).await?;
     let by = tx.optional::<WithdrawnBy>((id,)).await?;
     if by.and_then(|(by,)| by).as_deref() == Some(request) {
@@ -102,9 +114,18 @@ async fn take_back(tx: &mut Tx<'_>, id: RowId, request: &str) -> Result<(), Faul
     if others.is_none_or(|(others,)| others) {
         return Err(TrustError::ReportInWork.into());
     }
+    let kept = tx.all::<ReportKept>((&[id][..],)).await?;
+    if kept
+        .iter()
+        .any(|k| matches!(k.2.as_str(), "asked" | "kept"))
+    {
+        let given = given.ok_or(Fault::General(GeneralError::ApprovalRequired))?;
+        spend(tx, given, "report_withdraw").await?;
+    }
     tx.run::<Withdraw>((id, request)).await?;
     tx.run::<FreePayments>((id,)).await?;
     tx.run::<EndPending>((id,)).await?;
+    tx.run::<ReleaseHeld>((id,)).await?;
     keep_steps(tx, id, &[step("withdraw_case", &WHOLE, "repeating", None)]).await
 }
 
@@ -116,9 +137,6 @@ impl<P: Ports> TrustModule<P> {
         request: AddToReportRequest,
     ) -> Result<AddToReportResponse, Fault> {
         let principal = admitted.principal();
-        if request.keep_amount {
-            return Err(Fault::General(kit_errors::GeneralError::FeatureDisabled));
-        }
         let loaded = self.own_report(ctx, principal, request.report_id).await?;
         let found = loaded.rows.first().ok_or_else(Fault::not_found)?;
         let (id, party) = (found.0, crate::module::party_of(found.2)?);
@@ -128,6 +146,8 @@ impl<P: Ports> TrustModule<P> {
         }
         let done = async {
             let name = once.name();
+            let keep = self.keep_wanted(admitted, &request, request.keep_amount);
+            let keep = keep.await?;
             let facts = Facts {
                 report: id,
                 party,
@@ -135,7 +155,14 @@ impl<P: Ports> TrustModule<P> {
                 request: name,
                 payments: self.payments_of(ctx, party, &request.movement_ids).await?,
                 deadline: seconds(self.report_settings().await.deadline)?,
+                keep,
             };
+            let mut facts = facts;
+            // Asking later to keep concerns every payment of the report.
+            if request.keep_amount && facts.payments.is_empty() {
+                let named = loaded.movements(id)?;
+                facts.payments = self.payments_of(ctx, party, &named).await?;
+            }
             if facts.sealed.is_none() && facts.payments.is_empty() {
                 return Err(Fault::invalid("note"));
             }
@@ -172,9 +199,14 @@ impl<P: Ports> TrustModule<P> {
         }
         let done = async {
             let name = once.name();
+            // Only an approval can give up a kept amount; a session alone gives none.
+            let given = match principal.evidence() {
+                Evidence::Approval(..) => Some(self.confirmation(admitted, &request).await?),
+                _ => None,
+            };
             ctx.transaction_boxed(Cause::operation(WITHDRAW), |tx| {
-                let name = &name;
-                Box::pin(async move { take_back(tx, id, name).await })
+                let (name, given) = (&name, given.as_ref());
+                Box::pin(async move { take_back(tx, id, name, given).await })
             })
             .await?;
             let limit = self.timing.step.min(AT_ONCE);

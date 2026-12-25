@@ -23,6 +23,8 @@ mod queries;
 mod relations;
 mod report;
 mod report_change;
+mod report_end;
+mod report_keep;
 mod report_plan;
 mod report_ports;
 mod report_run;
@@ -44,7 +46,8 @@ pub use ports::{
     Settings, SignedOrder, StepDone, StepOrder, Unjoined, WarningRecord,
 };
 pub use report_ports::{
-    PaymentFacts, Receiver, ReportAction, ReportDone, ReportOrder, ReportPorts, ReportSettings,
+    KeepAsk, KeepRules, PaymentFacts, Receiver, ReportAction, ReportDone, ReportOrder, ReportPorts,
+    ReportSettings,
 };
 pub use secrets::Keys;
 pub use sweep::SweepFailed;
@@ -86,6 +89,11 @@ pub const MIGRATIONS: &[Migration] = &[
         294,
         "0294_trust_reports",
         include_str!("../../../migrations/0294_trust_reports.sql"),
+    ),
+    Migration::new(
+        295,
+        "0295_trust_kept",
+        include_str!("../../../migrations/0295_trust_kept.sql"),
     ),
 ];
 

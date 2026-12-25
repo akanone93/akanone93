@@ -20,6 +20,8 @@ mod overview;
 mod people;
 mod protect;
 mod report;
+mod report_attacks;
+mod report_keep;
 mod stop;
 mod stub;
 mod trusted;

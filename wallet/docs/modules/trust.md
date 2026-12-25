@@ -306,12 +306,12 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | WIP |
 | `TRS-054` | The person **MUST** receive a number, the time of the next answer and what is being done, at once in the app and as a message. Every step and the result **MUST** be told. | E | High | SPEC |
 | `TRS-055` | The page **MUST** state that the return of the money is not certain and **MUST NOT** ask for a PIN, code or payment in connection with a report. | E, R | High | SPEC |
-| `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | SPEC |
-| `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | SPEC |
-| `TRS-058` | When a case ends as `false_report`, a kept amount **MUST** be free within 1 min and the receiver told. After two such results in 12 months, reports of this person **MUST NOT** keep amounts any more; they **MUST** still be worked on. | I, E | High | SPEC |
+| `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | WIP |
+| `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | WIP |
+| `TRS-058` | When a case ends as `false_report`, a kept amount **MUST** be free within 1 min and the receiver told. After two such results in 12 months, reports of this person **MUST NOT** keep amounts any more; they **MUST** still be worked on. | I, E | High | WIP |
 | `TRS-059` | If two or more persons report the same receiver within 7 days, then the module **MUST** join the cases, raise their priority and tell the fraud desk at once. | I | High | WIP |
 | `TRS-060` | A member of staff who enters a report for a caller **MUST** first prove the caller with `support`; without proof only the emergency stop and a report without payments **MUST** be possible. | S, E | High | WIP |
-| `TRS-061` | When the result is `confirmed`, the module **MUST** block the payee for this person, offer new secrets where the kind was `secret_told`, and publish `trust.fraudReportDecided`, so that `risk` counts it. | I, E | Medium | SPEC |
+| `TRS-061` | When the result is `confirmed`, the module **MUST** block the payee for this person, offer new secrets where the kind was `secret_told`, and publish `trust.fraudReportDecided`, so that `risk` counts it. | I, E | Medium | WIP |
 
 ### 5.6 Notices and hints
 
@@ -528,6 +528,10 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | A withdrawal ends neither the emergency stop nor what was already sent; steps not yet done are dropped | The document names no way to take them back | §3.3 |
 | For a caller who is not proved, staff get the stop and the case; no other step acts | `TRS-060` | `TRS-060` |
 | Staff read and enter no report whose reporter or receiver is themselves or a relative | The receiver never learns who reported | `TRS-057` |
+| An amount is kept only for the kinds `not_me` and `tricked`, and not for a report that staff entered | §17 names the kept amount for these two; staff have no confirmation of the person | §17 |
+| Where keeping is off or `identity` does not answer, the report is taken, nothing is kept and the step says why | A report is urgent; unknown is never a yes | `TRS-056` |
+| Withdrawing a report that keeps an amount needs `approve` | §6 names `approve` for keeping; giving it up is as strong | `trust.WithdrawReport` |
+| At its end a kept amount is marked free only when `risk` says that it holds nothing | Staff may have prolonged it | `TRS-056` |
 
 ## 15. Hints of the phone
 

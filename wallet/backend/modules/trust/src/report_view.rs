@@ -12,8 +12,8 @@ use crate::fault::Fault;
 use crate::module::{TrustModule, party_of, row};
 use crate::ports::Ports;
 use crate::queries::{
-    JoinedReports, PartyReports, ReportCases, ReportFacts, ReportPayments, ReportRow, ReportRows,
-    ReportSteps,
+    JoinedReports, PartyReports, ReportCases, ReportFacts, ReportKept, ReportPayments, ReportRow,
+    ReportRows, ReportSteps,
 };
 use crate::view::coded;
 use crate::{
@@ -36,16 +36,30 @@ pub(crate) type StepRow = (
     At,
 );
 
+/// The columns of `queries/report_kept.sql`.
+pub(crate) type KeptRow = (
+    RowId,
+    RowId,
+    String,
+    RowId,
+    String,
+    String,
+    Option<RowId>,
+    RowId,
+    RowId,
+);
+
 /// Some reports with all that hangs on them.
 #[derive(Default)]
 pub(crate) struct Loaded {
     pub(crate) rows: Vec<ReportRow>,
-    pub(crate) payments: Vec<(RowId, RowId, Option<RowId>)>,
+    pub(crate) payments: Vec<(RowId, RowId, Option<RowId>, i64, String)>,
     pub(crate) steps: Vec<StepRow>,
     pub(crate) facts: Vec<(RowId, RowId, String, Vec<u8>)>,
     pub(crate) joined: Vec<(RowId, RowId)>,
     /// The cases that were decided before, oldest first.
     pub(crate) cases: Vec<(RowId, RowId)>,
+    pub(crate) kept: Vec<KeptRow>,
 }
 
 pub(crate) fn report_id(id: RowId) -> Result<FraudReportId, Fault> {
@@ -91,7 +105,7 @@ fn step_view(found: &StepRow) -> Result<TrustReportStep, Fault> {
     let code = |word: &str| Code::parse(word).map_err(|_| Fault::Damaged("code"));
     let about_payment = matches!(
         step.as_str(),
-        "dispute" | "recall" | "notice" | "payee_block"
+        "dispute" | "recall" | "notice" | "payee_block" | "keep" | "release"
     );
     let target_id = match reference {
         Some(text) => Some(EntityRef::parse(text).map_err(|_| Fault::Damaged("reference"))?),
@@ -121,6 +135,7 @@ impl<P: Ports> TrustModule<P> {
                     facts: rx.all::<ReportFacts>((ids,)).await?,
                     joined: rx.all::<JoinedReports>((ids,)).await?,
                     cases: rx.all::<ReportCases>((ids,)).await?,
+                    kept: rx.all::<ReportKept>((ids,)).await?,
                 })
             })
         })

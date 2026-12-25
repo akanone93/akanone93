@@ -6,10 +6,11 @@
 use core::future::{Future, ready};
 use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use kit_contract::{EntityRef, Language, Principal, Token};
-use kit_ids::{DeviceId, MovementId, PartyId, QuoteId, StaffId};
+use kit_contract::{EntityRef, Language, Principal, Token, UuidText};
+use kit_ids::{DeviceId, FraudReportId, Instant, MovementId, PartyId, QuoteId, StaffId};
 use kit_money::Currency;
 use tokio::sync::{Barrier, Notify};
 use trust::{
@@ -77,6 +78,8 @@ pub(crate) struct Stub {
     pub(crate) state: Mutex<State>,
     pub(crate) paused: Notify,
     pub(crate) release: Notify,
+    /// The end that `risk` gives a kept amount: a little less than a day from now.
+    pub(crate) day_from_now: AtomicI64,
 }
 
 impl Stub {
@@ -139,6 +142,7 @@ impl Stub {
             state: Mutex::new(state),
             paused: Notify::new(),
             release: Notify::new(),
+            day_from_now: AtomicI64::new(0),
         }
     }
 
@@ -173,6 +177,9 @@ pub(crate) struct Reports {
     /// Steps that get no answer; `all` for every one.
     pub(crate) silent: BTreeSet<&'static str>,
     pub(crate) proved: Option<bool>,
+    /// What `risk` answers to keeping; `None` keeps what was asked for, for a day.
+    pub(crate) kept: Option<ReportDone>,
+    pub(crate) ended: Option<bool>,
     /// The parties that the member of staff is related to; `None` where nobody knows.
     pub(crate) related: Option<BTreeSet<PartyId>>,
 }
@@ -185,6 +192,8 @@ impl Default for Reports {
             acts: Vec::new(),
             silent: BTreeSet::new(),
             proved: Some(true),
+            kept: None,
+            ended: Some(true),
             related: Some(BTreeSet::new()),
         }
     }
@@ -209,17 +218,28 @@ impl ReportPorts for Stub {
         ready(all.map(|all| all.get(&id).cloned()))
     }
     fn act(&self, order: &ReportOrder) -> impl Future<Output = Option<ReportDone>> + Send {
+        let kept;
         let answered = {
             let mut state = self.state();
             state.reports.acts.push(order.clone());
+            kept = state.reports.kept.clone();
             let silent = &state.reports.silent;
             !silent.contains("all") && !silent.contains(order.action.step())
         };
         ready(answered.then(|| match order.action {
             ReportAction::Case => ReportDone::Referenced(made("cas", &order.key)),
             ReportAction::Dispute => ReportDone::Referenced(made("dsp", &order.key)),
+            ReportAction::Keep => kept.unwrap_or_else(|| ReportDone::Kept {
+                restriction: UuidText::parse("00000000-0000-4000-8000-000000000077").unwrap(),
+                amount: order.amount.unwrap(),
+                ends_at:
+                    Instant::from_unix_millis(self.day_from_now.load(Ordering::SeqCst)).unwrap(),
+            }),
             _ => ReportDone::Done,
         }))
+    }
+    fn ended(&self, _: FraudReportId) -> impl Future<Output = Option<bool>> + Send {
+        ready(self.state().reports.ended)
     }
     fn caller_proved(&self, _: StaffId, _: PartyId) -> impl Future<Output = Option<bool>> + Send {
         ready(self.state().reports.proved)

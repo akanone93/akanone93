@@ -23,6 +23,7 @@ use crate::queries::{
     InsertFact, InsertPayments, InsertReport, InsertReportSteps, JoinReports, LockReceiver, Now,
     ReportByRequest,
 };
+use crate::report_keep::{Keep, ask_keep};
 use crate::report_plan::{WHOLE, step, steps, stops};
 use crate::report_ports::{PaymentFacts, Receiver, ReportSettings};
 use crate::report_view::report_id;
@@ -66,6 +67,8 @@ pub(crate) struct NewReport {
     /// For a stop by staff: the source and how many it may ask in an hour (`TRS-081`).
     pub(crate) source: Option<(Vec<u8>, u32)>,
     pub(crate) deadline: i64,
+    /// The person asked to keep what is still at the receiver.
+    pub(crate) keep: Keep,
 }
 
 /// What was saved: the report, and whether a stop is to be run.
@@ -115,9 +118,17 @@ pub(crate) async fn keep_payments(
         .iter()
         .map(|(movement, facts)| {
             let receiver = facts.receiver.as_ref();
-            let payee = match receiver {
-                Some(Receiver::Inside { party, .. }) => Some(id(party.to_bytes())),
-                _ => None,
+            let (payee, wallet, person, first) = match receiver {
+                Some(Receiver::Inside {
+                    party,
+                    wallet,
+                    person,
+                    first,
+                }) => {
+                    let wallet = id(wallet.to_bytes());
+                    (Some(id(party.to_bytes())), Some(wallet), *person, *first)
+                }
+                _ => (None, None, false, false),
             };
             json!({
                 "movement": id(*movement.as_bytes()),
@@ -127,6 +138,10 @@ pub(crate) async fn keep_payments(
                 "outside": matches!(receiver, Some(Receiver::Outside(_))),
                 "receiver": receiver_mac(keys, receiver).map(|mac| hex(&mac)),
                 "payee": payee,
+                "completed_at": facts.completed_at.map(|at| at.to_string()),
+                "wallet": wallet,
+                "person": person,
+                "first": first,
             })
         })
         .collect();
@@ -195,6 +210,7 @@ async fn create(tx: &mut Tx<'_>, keys: &crate::Keys, new: &NewReport) -> Result<
         }
     }
     keep_steps(tx, id, &all).await?;
+    ask_keep(tx, id, &new.payments, &new.keep).await?;
     tx.run::<JoinReports>((id,)).await?;
     opened(tx, id, new).await?;
     Ok(saved)
@@ -352,16 +368,14 @@ impl<P: Ports> TrustModule<P> {
     ) -> Result<ReportFraudResponse, Fault> {
         let principal = admitted.principal();
         let (party, by) = self.whose(principal, None).await?;
-        if request.keep_amount {
-            // Nothing is kept yet: asking for it is refused, not silently left out.
-            return Err(Fault::General(kit_errors::GeneralError::FeatureDisabled));
-        }
         let once = Once::of(&self.keys, admitted, &request, &party.to_string())?;
         if let Some(first) = self.claim(ctx, &once, REPORT).await? {
             return Ok(first);
         }
         let done = async {
             let name = once.name();
+            let keep = self.keep_wanted(admitted, &request, request.keep_amount);
+            let keep = keep.await?;
             let (stop, _) = self.report_stop(principal, by, request.kind).await;
             let person = principal.party().unwrap_or(party);
             let new = NewReport {
@@ -380,6 +394,7 @@ impl<P: Ports> TrustModule<P> {
                 stop,
                 source: None,
                 deadline: seconds(self.report_settings().await.deadline)?,
+                keep,
             };
             let report = self.open(ctx, new).await?;
             Ok(ReportFraudResponse { report })
@@ -435,6 +450,7 @@ impl<P: Ports> TrustModule<P> {
                 stop,
                 source: Some((mac, most)),
                 deadline: seconds(self.report_settings().await.deadline)?,
+                keep: Keep::No,
             };
             let report = self.open(ctx, new).await?;
             Ok(ReportForResponse { report })

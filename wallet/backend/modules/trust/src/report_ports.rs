@@ -7,8 +7,11 @@
 use core::future::{Future, ready};
 use core::time::Duration;
 
-use kit_contract::{Code, EntityRef, PersonalNote};
-use kit_ids::{CaseId, FraudReportId, Instant, MovementId, PartyId, StaffId, WalletId};
+use kit_contract::{Code, EntityRef, PersonalNote, UuidText};
+use kit_ids::{
+    ApprovalId, CaseId, DeviceId, FraudReportId, Instant, MovementId, PartyId, SessionId, StaffId,
+    WalletId,
+};
 use kit_money::Money;
 
 use crate::TrustReportKind;
@@ -20,6 +23,36 @@ pub struct ReportSettings {
     pub window: Duration,
     /// `trust.reportDeadline`.
     pub deadline: Duration,
+    /// Present only while `trust.keepAtReceiver` is on.
+    pub keep: Option<KeepRules>,
+}
+
+/// The released settings under which an amount is kept at a receiver.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeepRules {
+    /// `trust.keepWindow`.
+    pub window: Duration,
+    /// `trust.keepTime`.
+    pub time: Duration,
+    /// `trust.keepPerReporter`.
+    pub per_reporter: u32,
+}
+
+/// What `risk` needs to keep an amount; it checks the conditions for itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeepAsk {
+    /// The wallet of the receiver.
+    pub wallet: WalletId,
+    /// The confirmation of the person with `approve`.
+    pub approval: ApprovalId,
+    /// Hash of the content that the person saw.
+    pub content: String,
+    /// The request that was confirmed, handed on unchanged.
+    pub request: String,
+    /// The phone.
+    pub device: Option<DeviceId>,
+    /// The session.
+    pub session: SessionId,
 }
 
 impl Default for ReportSettings {
@@ -28,6 +61,7 @@ impl Default for ReportSettings {
         Self {
             window: Duration::from_hours(400 * 24),
             deadline: Duration::from_hours(2),
+            keep: None,
         }
     }
 }
@@ -92,6 +126,12 @@ pub enum ReportAction {
     PhoneBlock,
     /// The receiver of this payment is blocked for further payments of the person.
     PayeeBlock,
+    /// `risk` keeps what is still there of one payment, at most its amount.
+    Keep,
+    /// `risk` frees what it keeps of one payment, at once.
+    Release,
+    /// The time is over: done only where `risk` keeps nothing of the payment any more.
+    KeptEnded,
 }
 
 impl ReportAction {
@@ -110,6 +150,8 @@ impl ReportAction {
             Self::PayerCode => "payer_code",
             Self::PhoneBlock => "phone_block",
             Self::PayeeBlock => "payee_block",
+            Self::Keep => "keep",
+            Self::Release | Self::KeptEnded => "release",
         }
     }
 
@@ -126,6 +168,8 @@ impl ReportAction {
             Self::PayerCode,
             Self::PhoneBlock,
             Self::PayeeBlock,
+            Self::Keep,
+            Self::Release,
         ]
         .into_iter()
         .find(|action| action.step() == step)
@@ -159,6 +203,10 @@ pub struct ReportOrder {
     pub joined: Vec<FraudReportId>,
     /// What the person wrote, for the case alone.
     pub text: Option<PersonalNote>,
+    /// The amount of the payment, for keeping it.
+    pub amount: Option<Money>,
+    /// For keeping.
+    pub keep: Option<KeepAsk>,
 }
 
 /// The answer to an order that was carried out.
@@ -170,6 +218,15 @@ pub enum ReportDone {
     Referenced(EntityRef),
     /// It cannot be done, and why; never an answer for a case.
     NotPossible(Code),
+    /// `risk` keeps this much until then.
+    Kept {
+        /// The restriction of the wallet.
+        restriction: UuidText,
+        /// How much, at most the payment.
+        amount: Money,
+        /// When it is free again by itself.
+        ends_at: Instant,
+    },
 }
 
 /// Every question and order of reports. Nothing here answers by itself.
@@ -188,6 +245,10 @@ pub trait ReportPorts: Send + Sync + 'static {
     }
     /// Whether `support` has proved the caller to be this party for this member of staff.
     fn caller_proved(&self, _: StaffId, _: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// Whether the money, disputes and recalls of the report have an end.
+    fn ended(&self, _: FraudReportId) -> impl Future<Output = Option<bool>> + Send {
         ready(None)
     }
     /// Whether the member of staff is this party or a relative of it.
