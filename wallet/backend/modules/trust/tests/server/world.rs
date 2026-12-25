@@ -4,11 +4,9 @@
 //! A database of its own for each test, the module over it, and parts that answer as told.
 
 use core::fmt::Write as _;
-use core::future::{Future, ready};
 use core::time::Duration;
-use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use kit_contract::{
     Admitted, Approved, Assurance, Base64, Call, Caller, Channel, Code, Declared, Device, Halt,
@@ -19,11 +17,9 @@ use kit_ids::{
     ApprovalId, CellId, DeviceId, Instant, PartyId, SeededRandom, SessionId, StaffId, StopOrderId,
 };
 use kit_testdb::TestDb;
-use tokio::sync::{Barrier, Notify};
-use trust::{
-    Attention, Enforcer, Keys, LiftContent, LiftProof, PhoneStanding, Ports, ServiceLevel,
-    Settings, SignedOrder, StepDone, StepOrder, Timing, TrustModule, TrustPointCode, TrustStep,
-};
+use trust::{Keys, LiftProof, SignedOrder, Timing, TrustModule};
+
+pub(crate) use crate::stub::{ADULT, Stub};
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const OTHER: &str = "pty_01jv000000e00800000000000g";
@@ -32,39 +28,6 @@ pub(crate) const PHONE_2: &str = "dev_01m8qedc00e008000000000002";
 pub(crate) const STAFF: &str = "stf_01jv000000e00800000000000b";
 pub(crate) const SECOND: &str = "stf_01jv000000e00800000000000h";
 pub(crate) const NUMBER: &str = "+251911000000";
-
-/// What the other parts answer.
-pub(crate) struct State {
-    pub(crate) settings: Option<Settings>,
-    pub(crate) level: Option<ServiceLevel>,
-    pub(crate) signed_by: Option<PartyId>,
-    pub(crate) source: Option<String>,
-    pub(crate) standing: Option<PhoneStanding>,
-    pub(crate) face: Option<bool>,
-    pub(crate) confirms: Option<bool>,
-    pub(crate) asked: Vec<LiftContent>,
-    /// Steps that get no answer, for every party or for one.
-    pub(crate) silent: BTreeSet<(Option<PartyId>, &'static str)>,
-    pub(crate) answers: BTreeMap<&'static str, StepDone>,
-    /// What happened, in order: the steps sent and the lifts handed over.
-    pub(crate) log: Vec<String>,
-    pub(crate) orders: Vec<StepOrder>,
-    pub(crate) risk: Option<bool>,
-    pub(crate) watch: Option<bool>,
-    pub(crate) proofs: Vec<(Enforcer, LiftProof)>,
-    /// While set, a lift waits for `release`.
-    pub(crate) pause: bool,
-    pub(crate) floods: Vec<String>,
-    pub(crate) points: BTreeMap<&'static str, Option<Attention>>,
-    /// Payments and exits answer only when both calls are under way.
-    pub(crate) together: Option<Arc<Barrier>>,
-}
-
-pub(crate) struct Stub {
-    state: Mutex<State>,
-    pub(crate) paused: Notify,
-    pub(crate) release: Notify,
-}
 
 /// Bytes as the database reads them.
 pub(crate) fn hex(bytes: &[u8]) -> String {
@@ -88,166 +51,6 @@ pub(crate) fn order() -> SignedOrder {
 
 pub(crate) fn at(text: &str) -> Instant {
     Instant::parse(text).unwrap()
-}
-
-impl Stub {
-    fn new() -> Self {
-        let long_ago = PhoneStanding {
-            registered_at: at("2020-01-01T00:00:00.000Z"),
-            cooling_off: false,
-            quiet: false,
-        };
-        let state = State {
-            settings: Some(Settings::default()),
-            level: Some(ServiceLevel::Normal),
-            signed_by: Some(party(PERSON)),
-            source: Some("198.51.100.7".to_owned()),
-            standing: Some(long_ago),
-            face: Some(true),
-            confirms: Some(true),
-            asked: Vec::new(),
-            silent: BTreeSet::new(),
-            answers: BTreeMap::new(),
-            log: Vec::new(),
-            orders: Vec::new(),
-            risk: Some(true),
-            watch: Some(true),
-            proofs: Vec::new(),
-            pause: false,
-            floods: Vec::new(),
-            points: BTreeMap::new(),
-            together: None,
-        };
-        Self {
-            state: Mutex::new(state),
-            paused: Notify::new(),
-            release: Notify::new(),
-        }
-    }
-
-    /// Every part answers as at the start.
-    pub(crate) fn restore(&self) {
-        let fresh = Self::new().state.into_inner();
-        *self.state() = fresh.unwrap_or_else(PoisonError::into_inner);
-    }
-
-    /// The owner of this point says that it needs attention.
-    pub(crate) fn need(&self, point: &'static str) {
-        let attention = Attention {
-            needed: true,
-            since: None,
-            reference: None,
-        };
-        self.state().points.insert(point, Some(attention));
-    }
-
-    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-impl Ports for Stub {
-    fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
-        ready(self.state().settings)
-    }
-    fn service_level(&self) -> impl Future<Output = Option<ServiceLevel>> + Send {
-        ready(self.state().level)
-    }
-    fn signed_by(&self, _: &Principal) -> impl Future<Output = Option<PartyId>> + Send {
-        ready(self.state().signed_by)
-    }
-    fn source_of(&self, _: &Principal) -> impl Future<Output = Option<String>> + Send {
-        ready(self.state().source.clone())
-    }
-    fn party_of_number(&self, number: &str) -> impl Future<Output = Option<PartyId>> + Send {
-        ready((number == NUMBER).then(|| party(PERSON)))
-    }
-    fn party_of_identity(
-        &self,
-        number: &str,
-        born: &str,
-        suffix: &str,
-    ) -> impl Future<Output = Option<PartyId>> + Send {
-        ready((number == NUMBER && born == "1990-01-02" && suffix == "4711").then(|| party(PERSON)))
-    }
-    fn phone_standing(
-        &self,
-        _: PartyId,
-        _: DeviceId,
-    ) -> impl Future<Output = Option<PhoneStanding>> + Send {
-        ready(self.state().standing)
-    }
-    fn face_checked(&self, _: PartyId, _: &str) -> impl Future<Output = Option<bool>> + Send {
-        ready(self.state().face)
-    }
-    fn confirms_lift(&self, ask: &LiftContent) -> impl Future<Output = Option<bool>> + Send {
-        ready({
-            let mut state = self.state();
-            state.asked.push(ask.clone());
-            state.confirms
-        })
-    }
-    async fn carry_out(&self, step: &StepOrder) -> Option<StepDone> {
-        let name = step.step.code();
-        let (silent, answer, together) = {
-            let mut state = self.state();
-            state.log.push(name.to_owned());
-            state.orders.push(step.clone());
-            let silent = state.silent.contains(&(None, name))
-                || state.silent.contains(&(Some(step.party), name));
-            let answer = state.answers.get(name).cloned();
-            (silent, answer, state.together.clone())
-        };
-        let ordered = matches!(step.step, TrustStep::Payments | TrustStep::Exits);
-        if let Some(together) = together.filter(|_| ordered) {
-            together.wait().await;
-        }
-        if silent {
-            return core::future::pending().await;
-        }
-        Some(answer.unwrap_or_else(|| match step.step {
-            TrustStep::Exits => StepDone::Ordered(order()),
-            _ => StepDone::Done,
-        }))
-    }
-    async fn lift(&self, enforcer: Enforcer, proof: &LiftProof) -> Option<bool> {
-        let pause = {
-            let mut state = self.state();
-            state.log.push(format!("lift {enforcer:?}"));
-            state.proofs.push((enforcer, proof.clone()));
-            state.pause && enforcer == Enforcer::Risk
-        };
-        if pause {
-            self.paused.notify_one();
-            self.release.notified().await;
-        }
-        let state = self.state();
-        match enforcer {
-            Enforcer::Risk => state.risk,
-            Enforcer::Watch => state.watch,
-        }
-    }
-    async fn report_flood(&self, source: &str) {
-        self.state().floods.push(source.to_owned());
-    }
-    async fn attention(
-        &self,
-        _: PartyId,
-        _: Option<DeviceId>,
-        point: TrustPointCode,
-    ) -> Option<Attention> {
-        let found = self.state().points.get(point.code()).cloned();
-        match found {
-            Some(Some(attention)) => Some(attention),
-            // A part that never answers.
-            Some(None) => core::future::pending().await,
-            None => Some(Attention {
-                needed: false,
-                since: None,
-                reference: None,
-            }),
-        }
-    }
 }
 
 /// Who asks and what they have shown.
@@ -408,7 +211,10 @@ impl World {
 
     /// Every table of the module as it was at the start.
     pub(crate) fn reset(&self) {
-        const TABLES: [&str; 8] = [
+        const TABLES: [&str; 11] = [
+            "choice",
+            "trusted_person",
+            "proof_given",
             "protection",
             "stop_step",
             "stop_code",

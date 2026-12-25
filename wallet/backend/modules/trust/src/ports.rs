@@ -9,8 +9,12 @@ use core::time::Duration;
 
 use kit_contract::{Approval, Base64, EntityRef, Principal, Strength};
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, SessionId, StaffId, StopOrderId};
+use kit_money::{Currency, Money};
 
-use crate::{TrustLiftWay, TrustPointCode, TrustStep, TrustStopBy, TrustStopReason};
+use crate::{
+    TrustAlso, TrustFirstPayment, TrustLiftWay, TrustPointCode, TrustStep, TrustStopBy,
+    TrustStopReason,
+};
 
 /// The released settings of the module (trust.md §9) that the emergency stop reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,6 +180,81 @@ pub struct Attention {
     pub reference: Option<EntityRef>,
 }
 
+/// The released settings of the protections and trusted persons (trust.md §9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Protective {
+    /// `trust.loosenWait`.
+    pub loosen_wait: Duration,
+    /// `trust.trustedMinLevel`.
+    pub trusted_min_level: u8,
+    /// `trust.trustedFor`.
+    pub trusted_for: u8,
+    /// The currency of the institution.
+    pub currency: Currency,
+}
+
+/// What the register of parties says about somebody who is to be a trusted person.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PartyStanding {
+    /// A person, not a company or another organisation.
+    pub person: bool,
+    /// The verified level.
+    pub level: u8,
+    /// Not of age.
+    pub minor: bool,
+    /// Restricted, closed or reported dead.
+    pub restricted: bool,
+}
+
+/// The question whether a confirmation was given over exactly this change.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChangeContent {
+    /// The confirmation.
+    pub approval: ApprovalId,
+    /// Hash of the content that the person saw.
+    pub content: String,
+    /// Who confirmed.
+    pub person: PartyId,
+    /// The operation.
+    pub operation: &'static str,
+    /// The request as written.
+    pub request: String,
+}
+
+/// The evidence of a looser choice, handed on unchanged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChangeProof {
+    /// The confirmation.
+    pub approval: ApprovalId,
+    /// Hash of the content that the person saw.
+    pub content: String,
+    /// The request that was confirmed.
+    pub request: String,
+    /// The phone.
+    pub device: Option<DeviceId>,
+    /// The session.
+    pub session: SessionId,
+}
+
+/// The protection of a person as `risk` is to hold it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProtectionOrder {
+    /// The person.
+    pub party: PartyId,
+    /// One trusted person in whose scope payments wait.
+    pub trusted: Option<PartyId>,
+    /// The lowest amount of all scopes.
+    pub above: Option<Money>,
+    /// All kinds of all scopes.
+    pub also: Vec<TrustAlso>,
+    /// The choice for first payments.
+    pub first_payment: TrustFirstPayment,
+    /// For `wait`.
+    pub wait: Option<Duration>,
+    /// The latest confirmations of looser choices.
+    pub proofs: Vec<ChangeProof>,
+}
+
 /// Every question and order to another part. An absent answer is never a yes.
 pub trait Ports: Send + Sync + 'static {
     /// The released settings.
@@ -236,6 +315,27 @@ pub trait Ports: Send + Sync + 'static {
     /// Tells `risk` that one source asked for more stops than allowed.
     fn report_flood(&self, _: &str) -> impl Future<Output = ()> + Send {
         ready(())
+    }
+    /// The released settings of the protections.
+    fn protective(&self) -> impl Future<Output = Option<Protective>> + Send {
+        ready(None)
+    }
+    /// The waiting time for first payments that the institution sets for this customer; zero
+    /// where it sets none.
+    fn first_payment_floor(&self, _: PartyId) -> impl Future<Output = Option<Duration>> + Send {
+        ready(None)
+    }
+    /// The standing of a party.
+    fn party_standing(&self, _: PartyId) -> impl Future<Output = Option<PartyStanding>> + Send {
+        ready(None)
+    }
+    /// Whether the confirmation was given over exactly this change.
+    fn confirms_change(&self, _: &ChangeContent) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// Hands the protection of a person to `risk`: true when it holds it.
+    fn protect(&self, _: &ProtectionOrder) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
     }
     /// What the owner of a point of the overview says.
     fn attention(

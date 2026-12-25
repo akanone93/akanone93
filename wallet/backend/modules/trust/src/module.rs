@@ -10,7 +10,7 @@ use std::sync::Arc;
 use kit_contract::shared::closure::{self, ClosureParticipant};
 use kit_contract::{Admitted, Caller, DbStore, Halt, NoError, Principal, Refusal, Store};
 use kit_db::{Context, RowId};
-use kit_errors::GeneralError;
+use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
 use kit_ids::{PartyId, Random};
 use tokio::time::timeout;
 
@@ -243,8 +243,61 @@ impl<P: Ports> TrustApi for TrustModule<P> {
         Ok(self.end_code(ctx, admitted, request).await?)
     }
 
+    async fn get_protection(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetProtection>,
+        request: GetProtectionRequest,
+    ) -> Result<GetProtectionResponse, Refusal<TrustError>> {
+        Ok(self.get_protections(ctx, admitted, request).await?)
+    }
+
+    async fn set_protection(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetProtection>,
+        request: SetProtectionRequest,
+    ) -> Result<SetProtectionResponse, Halt<TrustError>> {
+        unsettled(self.set_choice(ctx, admitted, request).await?)
+    }
+
+    async fn invite_trusted_person(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::InviteTrustedPerson>,
+        request: InviteTrustedPersonRequest,
+    ) -> Result<InviteTrustedPersonResponse, Halt<TrustError>> {
+        unsettled(self.invite_trusted(ctx, admitted, request).await?)
+    }
+
+    async fn remove_trusted_person(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RemoveTrustedPerson>,
+        request: RemoveTrustedPersonRequest,
+    ) -> Result<RemoveTrustedPersonResponse, Halt<TrustError>> {
+        Ok(self.remove_trusted(ctx, admitted, request).await?)
+    }
+
+    async fn answer_invitation(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerInvitation>,
+        request: AnswerInvitationRequest,
+    ) -> Result<AnswerInvitationResponse, Halt<TrustError>> {
+        Ok(self.answer_invite(ctx, admitted, request).await?)
+    }
+
+    async fn resign(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Resign>,
+        request: ResignRequest,
+    ) -> Result<ResignResponse, Halt<TrustError>> {
+        Ok(self.resign_trusted(ctx, admitted, request).await?)
+    }
+
     unbuilt_reads! {
-        get_protection(op::GetProtection, GetProtectionRequest) -> GetProtectionResponse;
         get_warning(op::GetWarning, GetWarningRequest) -> GetWarningResponse;
         get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
         list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
@@ -253,14 +306,6 @@ impl<P: Ports> TrustApi for TrustModule<P> {
     }
 
     unbuilt! {
-        set_protection(op::SetProtection, SetProtectionRequest) -> SetProtectionResponse;
-        invite_trusted_person(op::InviteTrustedPerson, InviteTrustedPersonRequest)
-            -> InviteTrustedPersonResponse;
-        remove_trusted_person(op::RemoveTrustedPerson, RemoveTrustedPersonRequest)
-            -> RemoveTrustedPersonResponse;
-        answer_invitation(op::AnswerInvitation, AnswerInvitationRequest)
-            -> AnswerInvitationResponse;
-        resign(op::Resign, ResignRequest) -> ResignResponse;
         answer_warning(op::AnswerWarning, AnswerWarningRequest) -> AnswerWarningResponse;
         report_fraud(op::ReportFraud, ReportFraudRequest) -> ReportFraudResponse;
         add_to_report(op::AddToReport, AddToReportRequest) -> AddToReportResponse;
@@ -285,6 +330,16 @@ impl<P: Ports> TrustApi for TrustModule<P> {
     ) -> Result<EndFraudNoticeResponse, Refusal<TrustError>> {
         Err(Refusal::from(GeneralError::FeatureDisabled))
     }
+}
+
+/// A change that `risk` has not taken yet is unknown: it is kept and repeated.
+fn unsettled<A>((answer, party): (A, Option<PartyId>)) -> Result<A, Halt<TrustError>> {
+    let Some(party) = party else {
+        return Ok(answer);
+    };
+    let read = RecordId::parse(&party.to_string()).ok_or(Fault::Damaged("record"))?;
+    let unknown = Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, ToRead::from(read));
+    Err(Halt::Unknown(unknown))
 }
 
 /// `TRS-085` needs the reports of a later order, so both are refused: a closure never goes on

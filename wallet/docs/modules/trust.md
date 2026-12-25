@@ -274,8 +274,8 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-030` | A stricter choice **MUST** act at once with `session`. A looser one **MUST** need `approve+`, act after `trust.loosenWait`, be told to every known address and to the trusted person, and be withdrawable until then. | U, I, E | High | SPEC |
-| `TRS-031` | A person **MUST** be able to name up to two trusted persons. Each **MUST** be another verified person of at least the level `trust.trustedMinLevel`, accept on the own phone, and serve at most `trust.trustedFor` persons; otherwise `WLT-2410`. | I, S | High | SPEC |
+| `TRS-030` | A stricter choice **MUST** act at once with `session`. A looser one **MUST** need `approve+`, act after `trust.loosenWait`, be told to every known address and to the trusted person, and be withdrawable until then. | U, I, E | High | WIP |
+| `TRS-031` | A person **MUST** be able to name up to two trusted persons. Each **MUST** be another verified person of at least the level `trust.trustedMinLevel`, accept on the own phone, and serve at most `trust.trustedFor` persons; otherwise `WLT-2410`. | I, S | High | WIP |
 | `TRS-032` | Where a payment needs a trusted person, `movement` **MUST** wait for the confirmation of one of them for at most `trust.trustedAnswerTime` and then let it expire. The person who pays **MUST NOT** be able to confirm in this role, also not after a change of role. | I, S, F | High | SPEC |
 | `TRS-033` | The trusted person **MUST** see the name of the person who pays, amount, payee, warnings and time, and nothing else: no balance, no history, no other payment. | S, E | High | SPEC |
 | `TRS-034` | When the trusted person declines, the person **MUST** read "declined by the trusted person" and the note, and a payment with the same payee within 24 h **MUST** need the confirmation again. | E | Medium | SPEC |
@@ -511,6 +511,12 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | A repeat of `CreateStopCode` answers without the code | The code is shown once | `TRS-016` |
 | A phone that may not lift may neither make nor end a stop code | Both remove a protection | `TRS-019` |
 | Steps are not sent any more after the stop has ended | A late step would stop a person who was let go | `TRS-011` |
+| A trusted person is a person of the level, of age and not restricted; no answer of the register is a refusal | `TRS-031` names the level; the stricter reading for minors | `TRS-031` |
+| Invitations count to the two of a person; only accepted ones count to `trust.trustedFor` | Else anybody could use up the places of another | `trust.trustedFor` |
+| One looser choice for first payments waits at a time (`WLT-2413`); choosing the present or a stricter one withdraws it | A second request must not move the first | `trust.SetProtection` |
+| The scope of a trusted person who resigned stays until a new one asks no less, or the person releases it with `approve+` and `trust.loosenWait` | `TRS-035`: the scope stays | `TRS-035` |
+| Every confirmation of a change is checked by `identity` over the request and used once | The list of change subjects in proofs has no `trust_*` | proofs §10 |
+| A guardian chooses no protection and names no trusted person for a ward | The document does not say so: refused | `trust.SetProtection` |
 
 ## 15. Hints of the phone
 

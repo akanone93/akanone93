@@ -13,6 +13,9 @@ use crate::ports::Ports;
 use crate::queries::DueLifts;
 use crate::steps::{PAGE, Which};
 
+/// How many rows of each kind one run takes up.
+pub(crate) const PAGE_SIZE: i64 = 50;
+
 /// A run of the sweep that could not do all of its work; the rest is done by the next one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SweepFailed;
@@ -80,7 +83,12 @@ impl<P: Ports> TrustModule<P> {
         for (party,) in &due {
             failed |= self.run_lift(ctx, *party).await.is_err();
         }
-        let taken = steps.unwrap_or(0).saturating_add(due.len());
+        let protections = self.run_protections(ctx).await;
+        failed |= protections.is_err();
+        let taken = steps
+            .unwrap_or(0)
+            .saturating_add(due.len())
+            .saturating_add(protections.unwrap_or(0));
         (!failed).then_some(taken).ok_or(SweepFailed)
     }
 }

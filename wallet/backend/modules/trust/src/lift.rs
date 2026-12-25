@@ -55,7 +55,7 @@ fn strength(strength: Strength) -> &'static str {
 }
 
 /// The session and confirmation of the person who asks.
-fn confirmed(
+pub(crate) fn confirmed(
     principal: &Principal,
 ) -> Result<(SessionId, PartyId, &kit_contract::Approved), Fault> {
     match principal.evidence() {
