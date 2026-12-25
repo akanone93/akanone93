@@ -1,0 +1,18 @@
+@w /home/user/wt/w6-04b
+# ORDER: business: Files: upload and check; Files: execution, and salaries; Interface for company software (W6-04.6, W6-04.7, W6-04.13). Side A
+Worktree /home/user/wt/w6-04b, branch work/w6-04b, workspace folder wallet/backend.
+OWNS: wallet/proto/wallet/v1/business*.proto, wallet/backend/modules/business, wallet/backend/fakes/business-fake, registers and samples of this module, migrations 0344 and 0345, wallet/docs/modules/business.md (status, "Decisions taken here"), wallet/notes/w6-04b.md.
+DO all, one commit each:
+1. Files: upload and check (BUS-030..039).
+2. Files: execution, and salaries (BUS-040..052, QLT-010).
+3. Interface for company software (BUS-100..102).
+Three helpers build this module at the same time: put your code in NEW files (src, queries, tests/server), and touch lib.rs, module.rs, server.rs, queries.rs, tests/server/main.rs and interface.rs, cases.json and business.md with the fewest lines. The interface, the base (who may do what, ports, once, sealed values, audit) and the users exist: use them, never write a second check of rights. Remove your operations from the list of later ones in the interface test. Rows of §14 go to its end.
+The helper of part 2 builds orders and votes (`create_order`, `requirement`, `decide`) at the same time. Begin with upload, check and correction; when execution needs orders, merge the branch work/w6-04 (local) and use its functions; do not write your own.
+A file is untrusted input from an attacker: size, number of lines, length of a cell, encoding and depth are bound by settings before parsing; pain001 without entities, external references or nesting beyond the schema. No new library: use what w-0013-dependencies.md allows, otherwise a small strict reader of your own that refuses what it does not know. A cell that begins a formula is written out harmlessly. The upload itself is never stored; it is deleted when the check ends.
+The total approved is the total sent: hash, number, sum and fees are held by the database; each line leads to at most one movement, with a key fixed in the line before the call. A line whose answer does not come stays `sending`/`pending` and is asked again, never sent anew with another key.
+What other modules answer comes through traits of ports with a stand-in in the tests; the real side refuses until it is joined, and an absent answer is never a yes. Never change another module.
+Every change has one answer for each key and `step_boundary` before every commit and every call outside (RULES, STOPS); one test stops each flow of several steps at every boundary and repeats it.
+Personal data only as vault references, masked values and keyed hashes, as section 2 says; never in a log, error, Debug or event. Work fast: a whole part (SQL, code, tests) before its first run; no exploring beyond this file.
+ATTACK in the tests: the same file twice, a line twice, a line changed after the approval, repeated failed lines while the first still runs, a stop at the same moment as the start of a line, totals that overflow, a crash after each step of the execution, a salary file read by a user without `company.salary.view` or by staff, a technical user beyond its rights, amount or addresses, or after its end.
+@note wallet/notes/w6-04.md
+@pack modules/business.md --sec 2.6,2.8,3.4,1,2.3,4.1,4.2,7,8,9,10,14 --req BUS-030..039,BUS-040..052,BUS-100..102 --ops business.UploadFile,business.CheckFile,business.CorrectLine,business.ListFiles,business.GetFile,business.SubmitFile,business.StopFile,business.RepeatFailedLines,business.CreateTechnicalUser,business.RevokeTechnicalUser,business.ListTechnicalUsers,business.ApiCreatePayment,business.ApiUploadFile,business.ApiGetStatus

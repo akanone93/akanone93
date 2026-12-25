@@ -1,0 +1,18 @@
+@w /home/user/wt/w6-04
+# ORDER: business: Approval rules; Changes of rules and rights; Orders; Suppliers (W6-04.3, W6-04.4, W6-04.5, W6-04.8). Side A
+Worktree /home/user/wt/w6-04, branch work/w6-04, workspace folder wallet/backend.
+OWNS: wallet/proto/wallet/v1/business*.proto, wallet/backend/modules/business, wallet/backend/fakes/business-fake, registers and samples of this module, migrations 0342 and 0343, wallet/docs/modules/business.md (status, "Decisions taken here"), wallet/notes/w6-04.md.
+DO all, one commit each:
+1. Approval rules (BUS-010..014, BUS-016, BUS-017).
+2. Changes of rules and rights (BUS-015, BUS-018, BUS-019, BUS-025).
+3. Orders (BUS-020..024, BUS-026..029).
+4. Suppliers (BUS-060..063).
+Three helpers build this module at the same time: put your code in NEW files (src, queries, tests/server), and touch lib.rs, module.rs, server.rs, queries.rs, tests/server/main.rs and interface.rs, cases.json and business.md with the fewest lines. The interface, the base (who may do what, ports, once, sealed values, audit) and the users exist: use them, never write a second check of rights. Remove your operations from the list of later ones in the interface test. Rows of §14 go to its end.
+The files of the next part need orders and votes of the kind `file`: offer `create_order`, `requirement` and `decide` for every kind, and hand the end of an order to the part that owns its content. FIRST commit the tables and these functions, as fast as possible.
+Rules are combined by maximum (§4.2) and fixed in the order when it enters `waiting`; a vote counts for one content hash, one person, one group, never for the creator (as the rows say) and is counted by the database. The evidence of all approvers goes to `movement` unchanged; this module never declares an order approved to `movement` without it. No answer from `movement` leaves the order as it was.
+What other modules answer comes through traits of ports with a stand-in in the tests; the real side refuses until it is joined, and an absent answer is never a yes. Never change another module.
+Every change has one answer for each key and `step_boundary` before every commit and every call outside (RULES, STOPS); one test stops each flow of several steps at every boundary and repeats it.
+Personal data only as vault references, masked values and keyed hashes, as section 2 says; never in a log, error, Debug or event. Work fast: a whole part (SQL, code, tests) before its first run; no exploring beyond this file.
+ATTACK in the tests: the creator approves the own order, one person votes twice or as two persons by substitution, a vote for an older content, votes at the same moment as a withdrawal or the end, group order broken, a user removed or suspended between vote and decision, a rule lowered by one administrator or while an order waits, a rule changed during the wait by the same person twice, a supplier used before its waiting time or with changed account, an order of another company, an answer of `movement` that never comes, the module role writing a vote, a requirement or a state past the guards.
+@note wallet/notes/w6-04.md
+@pack modules/business.md --sec 2.4,2.5,2.6,2.7,2.9,3.3,3.5,1,2.3,4.1,4.2,7,8,9,10,14 --req BUS-010..014,BUS-016,BUS-017,BUS-015,BUS-018,BUS-019,BUS-025,BUS-020..024,BUS-026..029,BUS-060..063 --ops business.SetSubstitute,business.SetOptions,business.TryRules,business.SetRules,business.DecideChange,business.WithdrawChange,business.ListChanges,business.PreparePayment,business.ListWaiting,business.ListOrders,business.GetOrder,business.DecideApproval,business.WithdrawOrder,business.AddComment,business.ListSuppliers,business.AddSupplier,business.ChangeSupplier,business.RemoveSupplier,business.ConfirmSupplier
