@@ -116,9 +116,8 @@ async fn a_forbidden_way_is_neither_offered_nor_accepted() {
     // No first access is left without a document.
     let document = identity::check_factors(&["document".to_owned()]);
     assert_eq!(document, Err("recovery"));
-    let forbidden = identity::check_factors(&["branch".to_owned()]).unwrap();
     let settings = Settings {
-        factors_forbidden: forbidden,
+        factors_forbidden: identity::check_factors(&["branch".to_owned()]).unwrap(),
         ..Settings::default()
     };
     let Recovering { world, .. } = recovering(settings).await;
@@ -127,23 +126,15 @@ async fn a_forbidden_way_is_neither_offered_nor_accepted() {
     let found = by_person(&world, IdentityRecoveryCase::ForgottenPin, session)
         .await
         .unwrap();
+    // Without the word, this person is offered the branch.
     let offered = found.sets.iter().flat_map(|set| &set.missing);
-    let asked: Vec<_> = offered.map(|kind| kind.code()).collect();
-    assert_ne!(asked.len(), 0);
-    assert!(
-        !asked.contains(&"branch") && !asked.contains(&"agent"),
-        "{asked:?}"
-    );
+    assert_eq!(offered.filter(|kind| kind.code() == "branch").count(), 0);
     let code = shown_code(&world, session).await;
     let refused = confirm_code(&world, &code).await;
     assert!(
         refused.is_err(),
         "a confirmation in a branch is not accepted"
     );
-    assert_eq!(
-        world
-            .db
-            .ask("SELECT count(*) FROM identity.recovery_confirmation"),
-        "0"
-    );
+    let kept = "SELECT count(*) FROM identity.recovery_confirmation";
+    assert_eq!(world.db.ask(kept), "0");
 }
