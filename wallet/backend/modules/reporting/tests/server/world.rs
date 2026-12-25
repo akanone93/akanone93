@@ -13,13 +13,13 @@ use kit_contract::{
 };
 use kit_db::{Context, DbError};
 use kit_errors::GeneralError;
-use kit_ids::{BusinessDate, CellId, Instant, PartyId, StaffId};
+use kit_ids::{BusinessDate, CellId, Instant, PartyId, ReportId, StaffId};
 use kit_ids::{FixedClock, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use reporting::{
-    Alert, Alerts, Answer, Books, Configuration, Delivery, Fact, FileKey, Files, Outside,
-    ReportError, ReportModule, Residence, Sent, Settings, Staff, Total, Unavailable,
+    Alert, Alerts, Answer, Books, Cases, Configuration, Delivery, Fact, FileKey, Files, Outside,
+    ReportError, ReportModule, Residence, Sent, Settings, Staff, Suspicion, Total, Unavailable,
 };
 
 /// 2026-12-01T09:15:04.120Z
@@ -125,6 +125,10 @@ pub(crate) struct Fakes {
     pub(crate) extra: Mutex<Vec<Total>>,
     pub(crate) residence: Mutex<Vec<Residence>>,
     pub(crate) areas: Mutex<Vec<String>>,
+    /// Cases with an approved report of suspicion.
+    pub(crate) suspicions: Mutex<Vec<String>>,
+    pub(crate) concerned: Mutex<Vec<String>>,
+    pub(crate) taken: Mutex<Vec<(String, ReportId)>>,
     pub(crate) rights: Mutex<Vec<(String, String)>>,
     pub(crate) export_refused: Mutex<bool>,
     pub(crate) exports: Mutex<Vec<u64>>,
@@ -202,7 +206,29 @@ impl Books for Fakes {
     }
 }
 
+impl Cases for Fakes {
+    fn suspicion<'a>(&'a self, case_id: &'a str) -> Answer<'a, Option<Suspicion>> {
+        let known = locked(&self.suspicions).iter().any(|c| c == case_id);
+        answer(Ok(known.then(|| Suspicion {
+            party_ids: vec![PartyId::parse(PARTY).unwrap()],
+            movement_ids: vec!["mov_01jv000000e00800000000000a".to_owned()],
+            grounds: vec!["structuring".to_owned()],
+            reasoning: PersonalText::new("many amounts below the limit".to_owned()),
+            due_at: Instant::from_unix_millis(NOW + 5 * DAY_MILLIS).unwrap(),
+        })))
+    }
+
+    fn taken<'a>(&'a self, case_id: &'a str, report: ReportId) -> Answer<'a, ()> {
+        locked(&self.taken).push((case_id.to_owned(), report));
+        answer(Ok(()))
+    }
+}
+
 impl Staff for Fakes {
+    fn concerns<'a>(&'a self, staff: StaffId, _: &'a [PartyId]) -> Answer<'a, bool> {
+        answer(Ok(locked(&self.concerned).contains(&staff.to_string())))
+    }
+
     fn areas(&self, _: StaffId) -> Answer<'_, Vec<String>> {
         answer(Ok(locked(&self.areas).clone()))
     }
@@ -290,6 +316,7 @@ impl World {
             random: Arc::new(SeededRandom::new(7)),
             configuration: fakes.clone(),
             books: fakes.clone(),
+            cases: fakes.clone(),
             staff: fakes.clone(),
             files: fakes.clone(),
             delivery: fakes.clone(),

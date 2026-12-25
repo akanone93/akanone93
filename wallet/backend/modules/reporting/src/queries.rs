@@ -89,6 +89,21 @@ kit_db::queries! {
     write Receipt = "queries/receipt.sql": (RowId, &'a str, i64) -> ();
     write NotSent = "queries/not_sent.sql": (RowId) -> ();
     write MarkAlerted = "queries/mark_alerted.sql": (RowId) -> ();
+    write TakeNumber = "queries/take_number.sql": (i32) -> (i32);
+    write InsertSar = "queries/insert_sar.sql":
+        (RowId, &'a str, i32, i32, &'a str, &'a Vec<String>, i64, &'a Vec<u8>, &'a Vec<u8>,
+         &'a str, &'a Vec<u8>, i64) -> ();
+    read GetSar = "queries/get_sar.sql": (RowId) -> (String);
+    read UnsentSar = "queries/unsent_sar.sql": (Option<RowId>) -> (String);
+    lock(30) LockSar = "queries/lock_sar.sql": (&'a [RowId]) -> (RowId);
+    write ApproveSar = "queries/approve_sar.sql": (RowId, &'a str) -> ();
+    write StartSar = "queries/start_sar.sql": (RowId, i64, &'a str) -> ();
+    write ReceiveSar = "queries/receive_sar.sql": (RowId, &'a str, i64) -> ();
+    write SarNotSent = "queries/sar_not_sent.sql": (RowId) -> ();
+    write SarAlerted = "queries/sar_alerted.sql": (RowId) -> ();
+    read SarContent = "queries/sar_content.sql": (RowId) -> (Vec<u8>);
+    read UntoldSar = "queries/untold_sar.sql": () -> (RowId, String);
+    write SarTold = "queries/sar_told.sql": (RowId) -> ();
     write Overdue = "queries/overdue.sql": (i64) -> (RowId, String, i64);
     write Remind = "queries/remind.sql": (i64) -> (String);
 }

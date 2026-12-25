@@ -10,6 +10,7 @@ use core::pin::Pin;
 use core::time::Duration;
 use std::sync::Arc;
 
+use kit_contract::PersonalText;
 use kit_ids::{BusinessDate, Instant, PartyId, ReportId, StaffId};
 use kit_money::Money;
 
@@ -166,10 +167,35 @@ pub trait Books: Send + Sync {
     fn residence(&self, day: BusinessDate) -> Answer<'_, Vec<Residence>>;
 }
 
+/// What `risk` prepared about a case and a second person of the group approved. It has no
+/// `Debug`: nothing of it goes into a log.
+pub struct Suspicion {
+    /// The persons.
+    pub party_ids: Vec<PartyId>,
+    /// The movements.
+    pub movement_ids: Vec<String>,
+    /// The grounds as codes.
+    pub grounds: Vec<String>,
+    /// The reasoning.
+    pub reasoning: PersonalText,
+    /// By when the authority must have it.
+    pub due_at: Instant,
+}
+
+/// The cases of `risk`.
+pub trait Cases: Send + Sync {
+    /// The approved report of suspicion of a case; none for any other case or ID.
+    fn suspicion<'a>(&'a self, case_id: &'a str) -> Answer<'a, Option<Suspicion>>;
+    /// Says that the report of a case was taken under this ID. Saying it again is no fault.
+    fn taken<'a>(&'a self, case_id: &'a str, report: ReportId) -> Answer<'a, ()>;
+}
+
 /// What is known of a member of staff beyond the proof of the request.
 pub trait Staff: Send + Sync {
     /// The areas of the person, for `confidential` reports of the own area.
     fn areas(&self, staff: StaffId) -> Answer<'_, Vec<String>>;
+    /// Whether the person is one of these parties or related to one of them (`staff_link`).
+    fn concerns<'a>(&'a self, staff: StaffId, parties: &'a [PartyId]) -> Answer<'a, bool>;
     /// Whether the person holds the permission now.
     fn holds<'a>(&'a self, staff: StaffId, permission: &'a str) -> Answer<'a, bool>;
     /// Counts an export of personal data and says whether PTY-043 allows it.
@@ -224,6 +250,9 @@ pub enum Alert {
     Overdue(String),
     /// A return has no receipt after `report.sendAlertAfter`.
     NoReceipt(String),
+    /// To the authorised group only: a report of suspicion has no receipt after
+    /// `report.sendAlertAfter`. It names nothing.
+    GroupNoReceipt,
     /// A read model differs from its owner.
     DataDiffers {
         /// Data set.

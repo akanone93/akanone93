@@ -24,6 +24,7 @@ mod rights;
 mod runs;
 mod seal;
 mod submit;
+mod suspicious;
 mod views;
 mod worker;
 
@@ -35,8 +36,8 @@ pub use jobs::Pass;
 pub use model::Fault;
 pub use module::{Outside, ReportModule};
 pub use ports::{
-    Alert, Alerts, Answer, Books, CheckRule, Configuration, Delivery, Due, Files, Obligation,
-    Residence, RuleTest, Scheduled, Sent, Settings, Staff, Unavailable,
+    Alert, Alerts, Answer, Books, Cases, CheckRule, Configuration, Delivery, Due, Files,
+    Obligation, Residence, RuleTest, Scheduled, Sent, Settings, Staff, Suspicion, Unavailable,
 };
 pub use readmodel::{Applied, Fact, Total, age, apply, totals};
 pub use seal::FileKey;
@@ -80,6 +81,11 @@ pub const MIGRATIONS: &[Migration] = &[
         316,
         "0316_reporting_jobs",
         include_str!("../../../migrations/0316_reporting_jobs.sql"),
+    ),
+    Migration::new(
+        317,
+        "0317_reporting_suspicious",
+        include_str!("../../../migrations/0317_reporting_suspicious.sql"),
     ),
 ];
 

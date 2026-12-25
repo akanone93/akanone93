@@ -18,6 +18,7 @@ mod read_model;
 mod returns;
 mod runs;
 mod states;
+mod suspicious;
 mod world;
 
 use kit_db::{check_queries, unused_files};

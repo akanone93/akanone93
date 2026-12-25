@@ -18,14 +18,14 @@ use kit_ids::{Clock, Random};
 use crate::model::refusal;
 use crate::{
     Alerts, ApproveSubmissionRequest, ApproveSubmissionResponse, Books, CancelReportRequest,
-    CancelReportResponse, Configuration, Delivery, DownloadReportRequest, DownloadReportResponse,
-    FileKey, Files, GetFiguresRequest, GetFiguresResponse, GetReportRequest, GetReportResponse,
-    GetSubmissionRequest, GetSubmissionResponse, ListDeliveriesRequest, ListDeliveriesResponse,
-    ListObligationsRequest, ListObligationsResponse, ListReportsRequest, ListReportsResponse,
-    PrepareSubmissionRequest, PrepareSubmissionResponse, PrepareSuspiciousReportRequest,
-    PrepareSuspiciousReportResponse, RepeatDeliveryRequest, RepeatDeliveryResponse, ReportApi,
-    ReportError, RequestReportRequest, RequestReportResponse, Settings, Staff, SubmitReportRequest,
-    SubmitReportResponse, op,
+    CancelReportResponse, Cases, Configuration, Delivery, DownloadReportRequest,
+    DownloadReportResponse, FileKey, Files, GetFiguresRequest, GetFiguresResponse,
+    GetReportRequest, GetReportResponse, GetSubmissionRequest, GetSubmissionResponse,
+    ListDeliveriesRequest, ListDeliveriesResponse, ListObligationsRequest, ListObligationsResponse,
+    ListReportsRequest, ListReportsResponse, PrepareSubmissionRequest, PrepareSubmissionResponse,
+    PrepareSuspiciousReportRequest, PrepareSuspiciousReportResponse, RepeatDeliveryRequest,
+    RepeatDeliveryResponse, ReportApi, ReportError, RequestReportRequest, RequestReportResponse,
+    Settings, Staff, SubmitReportRequest, SubmitReportResponse, op,
 };
 
 /// What the module is built with.
@@ -38,6 +38,8 @@ pub struct Outside {
     pub configuration: Arc<dyn Configuration>,
     /// The owner modules of the data.
     pub books: Arc<dyn Books>,
+    /// The cases of `risk`.
+    pub cases: Arc<dyn Cases>,
     /// Members of staff.
     pub staff: Arc<dyn Staff>,
     /// Object storage.
@@ -187,11 +189,13 @@ impl ReportApi for ReportModule {
 
     async fn prepare_suspicious_report(
         &self,
-        _: &mut Tx<'_>,
-        _: &Admitted<op::PrepareSuspiciousReport>,
-        _: PrepareSuspiciousReportRequest,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::PrepareSuspiciousReport>,
+        request: PrepareSuspiciousReportRequest,
     ) -> Result<PrepareSuspiciousReportResponse, Refusal<ReportError>> {
-        Err(GeneralError::FeatureDisabled.into())
+        self.prepare_suspicious(tx, admitted, request)
+            .await
+            .map_err(refusal)
     }
 
     async fn repeat_delivery(

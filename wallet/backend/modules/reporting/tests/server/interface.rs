@@ -169,6 +169,11 @@ async fn situation(given: &str) -> World {
             let mut open = world.fakes.open_days.lock().unwrap();
             open.push("2026-11-30".to_owned());
         }
+        "approved suspicions" => {
+            let mut cases = world.fakes.suspicions.lock().unwrap();
+            cases.push("cas_01m8qedc00e008000000000001".to_owned());
+            cases.push("cas_01m8qedc00e008000000000002".to_owned());
+        }
         "a queued run" => statements = run(0, false, later),
         "two queued runs" => statements = [run(0, false, later), run(1, false, later)].concat(),
         "a ready run" => statements = run(0, true, later),
@@ -218,7 +223,8 @@ fn written(world: &World) -> u64 {
         "SELECT (SELECT coalesce(sum(revision), 0) FROM report.run)
              + (SELECT count(*) FROM report.run)
              + (SELECT coalesce(sum(revision), 0) FROM report.submission)
-             + (SELECT count(*) FROM report.download)",
+             + (SELECT count(*) FROM report.download)
+             + (SELECT count(*) FROM report.sar)",
     )
 }
 
@@ -311,8 +317,7 @@ impl Bench for Database {
 }
 #[tokio::test(flavor = "multi_thread")]
 async fn the_real_module_passes_the_suite_for_the_operations_of_its_steps() {
-    const LATER: [&str; 5] = [
-        "PrepareSuspiciousReport",
+    const LATER: [&str; 4] = [
         "RepeatDelivery",
         "ListDeliveries",
         "GetFigures",

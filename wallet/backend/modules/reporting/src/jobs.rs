@@ -59,6 +59,8 @@ impl ReportModule {
         pass.note("watch", outcome);
         let outcome = self.resend(context).await;
         pass.note("resend", outcome);
+        let outcome = self.tell_cases(context).await;
+        pass.note("tell_cases", outcome);
         let outcome = self.night(context).await;
         pass.note("night", outcome);
         let outcome = self.expire(context).await;
