@@ -8,10 +8,12 @@ use std::sync::Arc;
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Declared, UuidText};
 use kit_db::Context;
+use kit_ids::CalendarDate;
 use kit_testdb::TestDb;
 use reach::format::Formats;
 use reach::{
-    Configuration, LanguageEntry, ReachCalendar, ReachDirection, ReachModule, UssdSettings,
+    BoardApproval, Configuration, LanguageEntry, Offering, ReachCalendar, ReachContractType,
+    ReachDirection, ReachModule, UssdSettings, WindowProduct, WindowSettings,
 };
 
 pub(crate) const PERSON: &str = kit_contract::testing::PERSON;
@@ -21,6 +23,22 @@ pub(crate) const PERSON: &str = kit_contract::testing::PERSON;
 pub(crate) struct Settings {
     pub(crate) ussd: Option<UssdSettings>,
     pub(crate) languages: Vec<LanguageEntry>,
+    pub(crate) window: WindowSettings,
+}
+
+pub(crate) fn product(code: &str, contract: ReachContractType) -> WindowProduct {
+    let day = |text: &str| CalendarDate::parse(text).unwrap();
+    WindowProduct {
+        code: code.to_owned(),
+        contract,
+        window: "islamic".to_owned(),
+        approval: Some(BoardApproval {
+            reference: "doc_1".to_owned(),
+            date: day("2026-01-01"),
+            expiry: day("2027-01-01"),
+        }),
+        blocked_categories: vec!["alcohol".to_owned()],
+    }
 }
 
 pub(crate) fn language(code: &str) -> LanguageEntry {
@@ -45,6 +63,12 @@ impl Settings {
                 session_limit_seconds: 120,
             }),
             languages: vec![language("en")],
+            window: WindowSettings {
+                offering: Offering::Window,
+                products: vec![product("keep", ReachContractType::Safekeeping)],
+                categories: vec!["food".to_owned(), "alcohol".to_owned()],
+                today: CalendarDate::parse("2026-12-25").unwrap(),
+            },
         }
     }
 }
@@ -56,6 +80,10 @@ impl Configuration for Settings {
 
     fn languages(&self) -> Option<Vec<LanguageEntry>> {
         Some(self.languages.clone())
+    }
+
+    fn window(&self) -> Option<WindowSettings> {
+        Some(self.window.clone())
     }
 }
 

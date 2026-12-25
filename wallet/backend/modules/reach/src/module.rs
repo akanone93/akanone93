@@ -30,7 +30,7 @@ use crate::{languages, preferences};
 
 /// The module over its database.
 pub struct ReachModule {
-    configuration: Arc<dyn Configuration>,
+    pub(crate) configuration: Arc<dyn Configuration>,
 }
 
 impl ReachModule {

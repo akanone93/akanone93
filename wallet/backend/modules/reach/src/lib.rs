@@ -23,10 +23,14 @@ mod settings;
 mod tell;
 pub mod texts;
 pub mod ussd;
+pub mod window;
 
 pub use interface::*;
 pub use module::ReachModule;
-pub use settings::{Configuration, LanguageEntry, UssdSettings};
+pub use settings::{
+    BoardApproval, Configuration, LanguageEntry, Offering, UssdSettings, WindowProduct,
+    WindowSettings,
+};
 
 use kit_db::Migration;
 use kit_errors::codes::reach::Reach as Codes;
@@ -58,10 +62,19 @@ pub const MIGRATIONS: &[Migration] = &[
         "0323_reach_texts",
         include_str!("../../../migrations/0323_reach_texts.sql"),
     ),
+    Migration::new(
+        324,
+        "0324_reach_contracts",
+        include_str!("../../../migrations/0324_reach_contracts.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::TEXT_QUERIES];
+pub const QUERIES: &[&[kit_db::Checked]] = &[
+    queries::ALL,
+    queries::TEXT_QUERIES,
+    queries::CONTRACT_QUERIES,
+];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

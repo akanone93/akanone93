@@ -16,6 +16,7 @@
 mod access;
 mod breaks;
 mod calendars;
+mod contracts;
 mod gateway;
 mod languages;
 mod line;

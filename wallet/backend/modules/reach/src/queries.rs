@@ -32,3 +32,22 @@ kit_db::queries! {
     /// Notes that a person was told of a language; no row where they were told before.
     write NoteNotice = "queries/note_notice.sql": (RowId, &'a str) -> ();
 }
+kit_db::queries! {
+    module = "reach", list = CONTRACT_QUERIES;
+    /// Fixes the price of a sale; nothing where it is fixed already.
+    write AddSale = "queries/add_sale.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();
+    /// Product, currency and price of a sale.
+    read ReadSale = "queries/read_sale.sql": (RowId) -> (String, String, i64);
+    /// Books a late amount for charity; nothing where the charge is booked.
+    write AddLate = "queries/add_late.sql": (RowId, RowId, &'a str, i64) -> ();
+    /// Sale, currency and amount of a late amount.
+    read ReadLate = "queries/read_late.sql": (RowId) -> (RowId, String, i64);
+    /// The expected profit of a period.
+    write AddProfit = "queries/add_profit.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i64) -> ();
+    /// The actual profit of a period, once.
+    write SetProfit = "queries/set_profit.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    /// Expected and actual profit of a period.
+    read ReadProfit = "queries/read_profit.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (i64, Option<i64>);
+}
