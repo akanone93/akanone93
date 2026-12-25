@@ -100,5 +100,8 @@ queries! {
     write RemoveAllSaved = "queries/remove_all_saved.sql": (&'a str) -> ();
     write InsertShop = "queries/insert_shop.sql": (RowId, &'a str, &'a str, &'a str, Option<&'a str>, &'a str, bool, Digest, i64, &'a str, i64, Option<&'a str>, &'a str, &'a str) -> ();
     read ShopHeld = "queries/shop_held.sql": (RowId, &'a str) -> (Option<String>, Option<String>, i64, i64);
+    write MarkUssd = "queries/mark_ussd.sql": (RowId) -> ();
+    read UntoldResults = "queries/untold_results.sql": (i64) -> (RowId, String, String);
+    write ResultTold = "queries/result_told.sql": (RowId) -> ();
     lock(1) LockKey = "queries/lock_key.sql": (&'a [RowId]) -> (RowId);
 }

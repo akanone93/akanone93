@@ -5,7 +5,9 @@
 //! single-use code of two customers.
 
 use kit_contract::Caller;
-use kit_contract::{Admitted, Wire};
+use std::sync::atomic::Ordering;
+
+use kit_contract::{Admitted, Channel, Wire};
 use kit_ids::MovementId;
 use payments::{
     ListPurchasesRequest, MovementNews, MovementSeen, PaymentApi, PrepareMerchantRequest,
@@ -222,4 +224,36 @@ async fn a_single_use_code_is_held_by_one_customer() {
         shop_id, code_id, single_use, sha256('x'), numbered, partial, amount, currency, \
         'qte_01m8qedc00e008000000009999', quote_expires_at, false, false FROM payment.purchase";
     assert!(world.by_hand(copy).is_err());
+}
+
+// Verifies: PMT-071.
+// Example: PMT-071/a.
+#[tokio::test]
+async fn a_payment_over_ussd_is_told_by_message_once_it_ended() {
+    let world = World::new().await;
+    leads(&world, "12345", shop(false, Some(500)));
+    let admitted = world.person::<op::PrepareMerchant>(Channel::Ussd, None);
+    let request = asked("12345", &json!({}));
+    let prepared = send(&world, &admitted, request).await.unwrap();
+    let mut ctx = world.context();
+    let results = |world: &World| world.stub.set(|s| s.results.clone());
+    // The session ends before approval: nothing was paid and nothing is told.
+    world.module.collect_payments(&mut ctx, 10).await.unwrap();
+    assert_eq!(results(&world), []);
+    let seen = MovementSeen {
+        quote_id: prepared.quote.quote_id,
+        movement_id: MovementId::parse("mov_01m8qedc00e008000000000001").unwrap(),
+        movement_type: "merchant_payment".to_owned(),
+        amount: money(500),
+        source_party: None,
+        news: MovementNews::Completed,
+    };
+    world.module.movement_event(&mut ctx, seen).await.unwrap();
+    world.stub.mute.store(true, Ordering::Relaxed);
+    world.module.collect_payments(&mut ctx, 10).await.unwrap();
+    world.stub.mute.store(false, Ordering::Relaxed);
+    world.module.collect_payments(&mut ctx, 10).await.unwrap();
+    world.module.collect_payments(&mut ctx, 10).await.unwrap();
+    let told = results(&world);
+    assert_eq!(told, [(prepared.purchase_id.as_str().to_owned(), true)]);
 }

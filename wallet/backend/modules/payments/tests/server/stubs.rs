@@ -47,6 +47,8 @@ pub(crate) struct Says {
     /// What was sent: `(number, token)`.
     pub(crate) sent: Vec<(String, String)>,
     pub(crate) late: Vec<String>,
+    /// Results that were sent: the purchase and whether it was paid.
+    pub(crate) results: Vec<(String, bool)>,
     pub(crate) alerts: Vec<&'static str>,
     pub(crate) asks: Vec<QuoteAsk>,
     pub(crate) quotes: BTreeMap<[u8; 16], u32>,
@@ -361,6 +363,20 @@ impl Messages for Stub {
             return Err(Down);
         }
         self.set(|s| s.sent.push((number.to_owned(), token.to_owned())));
+        Ok(())
+    }
+
+    async fn payment_result(
+        &self,
+        _: &str,
+        purchase_id: &str,
+        paid: bool,
+        _: [u8; 16],
+    ) -> Answered<()> {
+        if self.mute.load(Ordering::Relaxed) {
+            return Err(Down);
+        }
+        self.set(|s| s.results.push((purchase_id.to_owned(), paid)));
         Ok(())
     }
 

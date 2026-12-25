@@ -415,6 +415,14 @@ pub trait Messages: Send + Sync {
         token: &str,
         key: [u8; 16],
     ) -> impl Future<Output = Answered<()>> + Send;
+    /// Tells the customer by message what became of a payment made over USSD.
+    fn payment_result(
+        &self,
+        party: &str,
+        purchase_id: &str,
+        paid: bool,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
     /// Tells the customer that the token is late.
     fn token_late(
         &self,

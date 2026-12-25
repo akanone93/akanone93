@@ -71,22 +71,30 @@ impl World {
         reason = "a test stands in for the program that checks the signatures"
     )]
     pub(crate) fn approved<O: Declared>(&self, approval: u32, act: &str) -> Admitted<O> {
-        let party = PartyId::parse(PERSON).unwrap();
-        let digest = Hash::parse(&"0".repeat(64)).unwrap();
-        let id = SessionId::parse("ses_01jv000000e00800000000000e").unwrap();
-        let session = Session::proven(id, party, digest.clone());
         let approval = format!("apr_01jv000000e0080000000{approval:05}");
         let approval = ApprovalId::parse(&approval).unwrap();
         let act = Code::parse(act).unwrap();
+        let digest = Hash::parse(&"0".repeat(64)).unwrap();
         let approved = Approved::proven(approval, Strength::Approve, act, digest);
+        self.person(Channel::App, Some(approved))
+    }
+
+    /// A call of the customer over this channel.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a test stands in for the program that checks the signatures"
+    )]
+    pub(crate) fn person<O: Declared>(
+        &self,
+        channel: Channel,
+        approved: Option<Approved>,
+    ) -> Admitted<O> {
+        let party = PartyId::parse(PERSON).unwrap();
+        let digest = Hash::parse(&"0".repeat(64)).unwrap();
+        let id = SessionId::parse("ses_01jv000000e00800000000000e").unwrap();
+        let session = Session::proven(id, party, digest);
         let cell = CellId::parse("cel_01jv000000e00800000000000c").unwrap();
-        let principal = Principal::person(
-            cell,
-            Channel::App,
-            Caller::Customer,
-            session,
-            Some(approved),
-        );
+        let principal = Principal::person(cell, channel, Caller::Customer, session, approved);
         let device = Device {
             id: DeviceId::parse("dev_01jv000000e00800000000000d").unwrap(),
             assurance: Assurance::Al3,

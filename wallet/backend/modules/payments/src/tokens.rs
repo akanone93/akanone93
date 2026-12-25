@@ -18,8 +18,8 @@ use crate::module::{PaymentModule, customer};
 use crate::once::{Once, answer};
 use crate::ports::{BillerPayment, Down, IssuedToken, Outside, Rules};
 use crate::queries::{
-    CountResend, MarkSent, MarkTold, MissingToken, NextAsk, PurgeTokens, ReadyToken, SealedOf,
-    StoreRefs, TakeDue, TokenOf, Unsent, Untold,
+    CountResend, MarkSent, MarkTold, MissingToken, NextAsk, PurgeTokens, ReadyToken, ResultTold,
+    SealedOf, StoreRefs, TakeDue, TokenOf, Unsent, Untold, UntoldResults,
 };
 use crate::records::{row, uuid};
 use crate::{
@@ -150,6 +150,7 @@ impl<O: Outside> PaymentModule<O> {
             self.collect_one(ctx, Due::read(row)?).await?;
         }
         self.send_waiting(ctx, limit).await?;
+        self.send_results(ctx, limit).await?;
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move { Ok::<_, Fault>(tx.run::<PurgeTokens>((limit,)).await?) })
         })
@@ -356,6 +357,31 @@ impl<O: Outside> PaymentModule<O> {
             if told.await.is_ok() {
                 ctx.transaction_boxed(Cause::operation(NAME), |tx| {
                     Box::pin(async move { Ok::<_, Fault>(tx.run::<MarkTold>((id,)).await?) })
+                })
+                .await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The results of payments over USSD that have ended, each once (PMT-071). A message that
+    /// cannot be sent is tried at the next call.
+    async fn send_results(&self, ctx: &mut Context, limit: i64) -> Result<(), Fault> {
+        let waiting = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<UntoldResults>((limit,)).await?) })
+            })
+            .await?;
+        for (id, party, state) in waiting {
+            let purchase = uuid(*id.as_bytes())?;
+            let key = self.keys.short("result", &[id.as_bytes()]);
+            let paid = state == "succeeded";
+            let sent = self
+                .outside
+                .payment_result(&party, purchase.as_str(), paid, key);
+            if sent.await.is_ok() {
+                ctx.transaction_boxed(Cause::operation(NAME), |tx| {
+                    Box::pin(async move { Ok::<_, Fault>(tx.run::<ResultTold>((id,)).await?) })
                 })
                 .await?;
             }

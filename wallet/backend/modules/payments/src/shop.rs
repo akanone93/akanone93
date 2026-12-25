@@ -15,7 +15,7 @@ use crate::fault::{Fault, invalid};
 use crate::module::{PaymentModule, Reading, customer};
 use crate::once::Once;
 use crate::ports::{Outside, QuoteAsk, Resolved, Rules, Shop};
-use crate::queries::{InsertShop, ShopHeld};
+use crate::queries::{InsertShop, MarkUssd, ShopHeld};
 use crate::records::{row, uuid};
 use crate::{
     PaymentError, PaymentKind, PaymentQuote, PaymentShopWarning, PrepareMerchantRequest,
@@ -327,6 +327,7 @@ impl<O: Outside> PaymentModule<O> {
         let ask = Self::shop_ask(held, request, purchase.as_str());
         let quote = self.quote_of(admitted, once, &ask).await?;
         let (id, quoted, plan) = (purchase.as_str(), &quote, &plan);
+        let ussd = crate::pay::over_ussd(admitted);
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
                 if once.claim(tx).await?.is_some() {
@@ -353,6 +354,9 @@ impl<O: Outside> PaymentModule<O> {
                     expires.as_str(),
                 );
                 tx.run::<InsertShop>(params).await?;
+                if ussd {
+                    tx.run::<MarkUssd>((row(id)?,)).await?;
+                }
                 once.keep(tx, id).await?;
                 Ok::<_, Fault>(())
             })

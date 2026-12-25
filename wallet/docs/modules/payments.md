@@ -333,7 +333,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PMT-070` | USSD **MUST** offer: bill by biller code, saved billers, airtime, data, merchant by till number and the last token again, with the same checks and confirmations. | E | Medium | SPEC |
-| `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | SPEC |
+| `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | WIP |
 
 ### 5.9 Direct debits
 
@@ -535,3 +535,5 @@ Billers, their state and service level, catalogue documents, purchases and token
 | A shop payment without the confirmation answers `WLT-1861` and no name | An error holds no name; no operation names a shop before the preparation | Specify one |
 | A single-use code is held by one prepared payment until that ends | Two must not pay it | `PMT-065` |
 | The tip is at most the price, whatever `payment.tipMax` says; a tip of zero is none | The bound of the setting is 100% | — |
+| Every payment prepared over USSD is told by message once it completed or failed; a token is sent by message over every channel | Whether the session still stands is not known here | `PMT-071` |
+| Over USSD a biller is found by its `ussd_code` as the search text of `payment.ListBillers` | The menus are not of this module | `PMT-070` |

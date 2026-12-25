@@ -35,9 +35,11 @@ fn page(
         .filter(|b| after.is_none_or(|a| b.biller_id.to_string().as_str() > a))
         .filter(|b| {
             query.is_none_or(|q| {
-                b.names
-                    .iter()
-                    .any(|n| found(q, n.text.reveal_for(&Reading)))
+                // Over USSD a biller is chosen by its code (PMT-070).
+                b.ussd_code.as_ref().is_some_and(|code| code.as_str() == q)
+                    || b.names
+                        .iter()
+                        .any(|n| found(q, n.text.reveal_for(&Reading)))
             })
         })
         .take(size.saturating_add(1))
