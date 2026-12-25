@@ -180,7 +180,7 @@ The answer to a way without proof is always "The request was received", so that 
 
 | Way | Needed | Acts |
 |---|---|---|
-| Undo | The phone that set the stop, `approve` | At once, within `trust.undoTime` |
+| Undo | The phone that set the stop, `approve+` | At once, within `trust.undoTime` |
 | Own phone | `approve+` on a phone that was registered before the stop and is not in its cooling-off | After `trust.liftWait` |
 | Own phone with face | As before, and a face check of `identity` | At once |
 | Branch or agent of the class for identity checks | Check in person, then two staff signatures (`S2`) | At once |
@@ -342,7 +342,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.GetSecurityOverview`, `PutOffPoint` | `customer`, `business` | Points that need attention; put one off | `session` |
 | `trust.SetEmergencyStop` | `customer`, `business`, `agent`, `staff` | Start a stop | `none`, `permission+reason` |
 | `trust.GetEmergencyStop` | `customer`, `business`, `staff` | State, steps, signed order | `session`, `permission` |
-| `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve` for the undo |
+| `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve+` for the undo |
 | `trust.LiftEmergencyStop` | `customer`, `business`, `staff` | Lift | `approve+`, `four-eyes+reason` |
 | `trust.CreateStopCode` | `customer` | New stop code, shown once | `approve` |
 | `trust.EndStopCode` | `customer` | End the stop code | `session` |
@@ -503,7 +503,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Hints only make things stricter | A phone under foreign control can lie | `TRS-076` |
 | Every lift passes through `lifting`, the immediate ones too, and ends only with the yes of `risk` and of `watch`; a refusal returns to `active` and sends `payments` and `exits` again | One way to `none`, checked by the database | `TRS-017` |
 | While a call of a lift may still arrive (twice the step limit), no `payments` or `exits` counts as done | A late lift must not undo a new stop | `TRS-012` |
-| The phone that set a stop can take it back also when it set it without sign-in; the undo asks for `approve` | `TRS-014` lets it stop without sign-in | `TRS-019` |
+| The phone that set a stop can take it back also when it set it without sign-in; the undo asks for `approve+` | `TRS-014` lets it stop without sign-in | `TRS-019` |
 | `keep` never ends a stop; only `undo` does | Keeping must work without sign-in | `TRS-018` |
 | A guardian does not lift with an own phone | The document does not say so: refused | `trust.LiftEmergencyStop` |
 | Without settings a stop uses the defaults and a lift is refused; at an unknown service level a lift is refused | Unknown is never a yes | `TRS-084` |
@@ -516,7 +516,10 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | One looser choice for first payments waits at a time (`WLT-2413`); choosing the present or a stricter one withdraws it | A second request must not move the first | `trust.SetProtection` |
 | The scope of a trusted person who resigned stays until a new one asks no less, or the person releases it with `approve+` and `trust.loosenWait` | `TRS-035`: the scope stays | `TRS-035` |
 | Every confirmation of a change is checked by `identity` over the request and used once | The list of change subjects in proofs has no `trust_*` | proofs §10 |
-| A guardian chooses no protection and names no trusted person for a ward | The document does not say so: refused | `trust.SetProtection` |
+| A guardian chooses for a ward only what is as strict or stricter for first payments, and names no trusted person | ADR W-0022: stricter protections yes; a confirmation by the guardian shows no wish of the ward to be looser | `trust.SetProtection` |
+| The signed evidence of staff stands with the request layer; `trust` hands on who signed, and the program adds the signatures for `risk` and the watch to check | A module is given no signatures | `LiftProof` |
+| `movement` asks `trust` whether a payment waits, is held or is free, and records the confirmation of the trusted person there, once, over the same amount, payee and kinds, within `trust.trustedAnswerTime` | ADR W-0022 (typed function); `TRS-032` | `trusted_rule`, `confirm_payment` |
+| Amounts in another currency than that of the scope need the confirmation, and a confirmation counts only while its relation lives and the trusted person has no stop | Unknown is never less strict | `trusted_rule` |
 | A warning that the module does not know refuses the whole answer of `GetWarning` | It could not be shown, and leaving it out would hide it | `trust.GetWarning` |
 | Where `trust.warningPause` is not known it is 60 s; an answer in a language that is not active is refused | Unknown never makes the way shorter; a text that does not exist was not read | `TRS-041`, `TRS-046` |
 | An answer is final; the same answer is handed to `risk` again until it has taken it, and counts only then | `TRS-042`, `TRS-043` | `trust.AnswerWarning` |

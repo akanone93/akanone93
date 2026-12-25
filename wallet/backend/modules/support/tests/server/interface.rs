@@ -18,7 +18,8 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 42] = [
+const BUILT: [&str; 43] = [
+    "ReleaseCallCheck",
     "ReopenComplaint",
     "ListOwnCases",
     "OpenComplaint",
@@ -215,6 +216,9 @@ impl Door for Real {
             "WatchNotice" => writes!(self, call, request, WatchNotice, watch_notice),
             "GetMeasures" => reads!(self, call, request, GetMeasures, get_measures),
             "MarkQuality" => writes!(self, call, request, MarkQuality, mark_quality),
+            "ReleaseCallCheck" => {
+                writes!(self, call, request, ReleaseCallCheck, release_call_check)
+            }
             "PublishNotice" => writes!(self, call, request, PublishNotice, publish_notice),
             "EndNotice" => writes!(self, call, request, EndNotice, end_notice),
             other => panic!("no operation {other}"),
@@ -267,6 +271,11 @@ impl Bench for Stage {
         match given {
             "a second request" => notice(&world, '3'),
             "a language is missing" => world.stub.state().languages = vec!["en", "am"],
+            "a member of staff is blocked" => world.set(
+                "code_block",
+                "INSERT INTO support.code_block (staff, cause_id)
+                 VALUES ('stf_01jv000000e00800000000000h', gen_random_uuid())",
+            ),
             "the conversation is solved" => world.set(
                 "conversation",
                 &format!(

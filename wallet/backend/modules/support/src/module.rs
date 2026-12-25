@@ -35,14 +35,15 @@ use crate::{
     OpenComplaintRequest, OpenComplaintResponse, OpenDisputeRequest, OpenDisputeResponse, Ports,
     PublishNoticeRequest, PublishNoticeResponse, RateArticleRequest, RateArticleResponse,
     RecordRootCauseRequest, RecordRootCauseResponse, RegisterComplaintRequest,
-    RegisterComplaintResponse, ReopenComplaintRequest, ReopenComplaintResponse,
-    ReplyConversationRequest, ReplyConversationResponse, RequestCallbackRequest,
-    RequestCallbackResponse, SearchHelpRequest, SearchHelpResponse, SendMessageRequest,
-    SendMessageResponse, SolveConversationRequest, SolveConversationResponse, StartCallRequest,
-    StartCallResponse, StartConversationRequest, StartConversationResponse, SupportApi,
-    SupportError, UploadFileRequest, UploadFileResponse, VerifyCallerRequest, VerifyCallerResponse,
-    WatchNoticeRequest, WatchNoticeResponse, WithdrawComplaintRequest, WithdrawComplaintResponse,
-    WithdrawDisputeRequest, WithdrawDisputeResponse, op,
+    RegisterComplaintResponse, ReleaseCallCheckRequest, ReleaseCallCheckResponse,
+    ReopenComplaintRequest, ReopenComplaintResponse, ReplyConversationRequest,
+    ReplyConversationResponse, RequestCallbackRequest, RequestCallbackResponse, SearchHelpRequest,
+    SearchHelpResponse, SendMessageRequest, SendMessageResponse, SolveConversationRequest,
+    SolveConversationResponse, StartCallRequest, StartCallResponse, StartConversationRequest,
+    StartConversationResponse, SupportApi, SupportError, UploadFileRequest, UploadFileResponse,
+    VerifyCallerRequest, VerifyCallerResponse, WatchNoticeRequest, WatchNoticeResponse,
+    WithdrawComplaintRequest, WithdrawComplaintResponse, WithdrawDisputeRequest,
+    WithdrawDisputeResponse, op,
 };
 
 /// How long a change that the module makes on its own may take.
@@ -359,6 +360,15 @@ impl<P: Ports> SupportApi for SupportModule<P> {
         request: EndNoticeRequest,
     ) -> Result<EndNoticeResponse, Refusal<SupportError>> {
         Ok(self.end_notice_now(tx, admitted, request).await?)
+    }
+
+    async fn release_call_check(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReleaseCallCheck>,
+        request: ReleaseCallCheckRequest,
+    ) -> Result<ReleaseCallCheckResponse, Refusal<SupportError>> {
+        Ok(self.release_call_check_now(tx, admitted, request).await?)
     }
 
     async fn open_complaint(

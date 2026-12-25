@@ -6,7 +6,7 @@
 use core::fmt::Write as _;
 use kit_flow::{Boundary, Moment};
 
-use kit_contract::{Admitted, Code, PersonalNote, Principal};
+use kit_contract::{Admitted, Code, Module, PersonalNote, Principal};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_ids::{DisputeId, Instant, MovementId, MovementReference, PartyId};
 use kit_money::Money;
@@ -123,7 +123,7 @@ impl<P: Ports> SupportModule<P> {
         }
         let settings = self.settings().await?;
         let principal: &Principal = admitted.principal();
-        let (owner, party) = mine(principal)?;
+        let (owner, party) = opened_for(principal, request.party_id)?;
         let found = self
             .ports
             .disputed_movement(&owner, request.movement_id)
@@ -180,7 +180,8 @@ impl<P: Ports> SupportModule<P> {
         let disputes = &settings.disputes;
         let amount = opening.movement.amount;
         // `liability.creditDays`: a payment not authorised, or an error of the institution.
-        let ruled = matches!(rule.kind.as_str(), "not_me" | "failed_but_charged");
+        let ruled = matches!(rule.kind.as_str(), "not_me" | "failed_but_charged")
+            || disputes.institution_errors.contains(&rule.kind);
         let credit = match (disputes.credit_days, disputes.credit_max) {
             (Some(days), Some(max)) if ruled && same_currency(max, amount) => {
                 let ask = match days.checked_sub(2) {
@@ -415,6 +416,16 @@ impl<P: Ports> SupportModule<P> {
         let answer = WithdrawDisputeResponse { dispute };
         once.keep_about(&self.keys, tx, id, &answer).await?;
         Ok(answer)
+    }
+}
+
+/// Whose dispute is opened: the own one of a caller, and for `trust`, which names nobody by
+/// a session, the person it names (ADR W-0022). A name from anybody else is refused.
+fn opened_for(principal: &Principal, named: Option<PartyId>) -> Result<(String, PartyId), Fault> {
+    match (principal.calling_module(), named) {
+        (Some(Module::Trust), Some(party)) => Ok((party.to_string(), party)),
+        (None, None) => mine(principal),
+        _ => Err(Fault::invalid("partyId")),
     }
 }
 

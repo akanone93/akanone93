@@ -314,3 +314,48 @@ async fn a_credit_is_taken_back_after_a_notice_when_the_dispute_is_refused() {
     assert_eq!(world.told_of("credit_taken_back"), 1);
     assert_eq!(world.stub.state().dispute.booked.len(), 2);
 }
+
+// Verifies: SUP-070, SUP-068, SUP-065.
+#[tokio::test]
+async fn an_appeal_takes_back_what_it_no_longer_grants_by_a_second_movement() {
+    let world = World::new().await;
+    let id = world.deciding("twice").await;
+    world
+        .settle(signed(CLERK, true, 1), id, "reversal", 5000)
+        .await
+        .unwrap();
+    world.work().await;
+    assert_eq!(world.money(), "reversal 1 5000 done t");
+    let early = "INSERT INTO support.dispute_money (dispute_id, act, round, amount)
+        SELECT id, 'take_back_result', 1, 5000 FROM support.dispute";
+    let why = world.refusal(early);
+    assert!(why.contains("only what an appeal took away"), "{why}");
+    let anew = "UPDATE support.case_step SET actor = 'stf_gone'
+        WHERE step IN ('decided', 'approved')";
+    // Round 2: the other side appeals and nothing is left of the result.
+    world.appeal(STRANGER, 2, id).await.unwrap();
+    world.set("case_step", anew);
+    world
+        .settle(signed(CLERK, true, 3), id, "refused", 0)
+        .await
+        .unwrap();
+    let more = "INSERT INTO support.dispute_money (dispute_id, act, round, amount)
+        SELECT id, 'take_back_result', 2, 5001 FROM support.dispute";
+    let why = world.refusal(more);
+    assert!(why.contains("only what an appeal took away"), "{why}");
+    world.work().await;
+    world.work().await;
+    let taken = "reversal 1 5000 done t,take_back_result 2 5000 done t";
+    assert_eq!(world.money(), taken);
+    assert_eq!(world.told_of("result_taken_back"), 1);
+    // Round 3: the customer appeals and gets a part again, by a third movement.
+    world.appeal(CUSTOMER, 4, id).await.unwrap();
+    world.set("case_step", anew);
+    world
+        .settle(signed(CLERK, true, 5), id, "reversal", 2000)
+        .await
+        .unwrap();
+    world.work().await;
+    assert_eq!(world.money(), format!("{taken},reversal 3 2000 done t"));
+    assert_eq!(world.stub.state().dispute.booked.len(), 3);
+}

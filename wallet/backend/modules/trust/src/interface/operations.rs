@@ -98,8 +98,8 @@ pub(super) const KEEP_STOP: Operation = Operation {
     full_name: "trust.KeepStop",
     effect: Effect::Acts,
     access: &[
-        Access::new(Caller::Customer, &[Approval::None]).heavier(&[Heavier { needs: &[Approval::Approve], when: "for the undo" }]),
-        Access::new(Caller::Business, &[Approval::None]).heavier(&[Heavier { needs: &[Approval::Approve], when: "for the undo" }]),
+        Access::new(Caller::Customer, &[Approval::None]).heavier(&[Heavier { needs: &[Approval::ApprovePlus], when: "for the undo" }]),
+        Access::new(Caller::Business, &[Approval::None]).heavier(&[Heavier { needs: &[Approval::ApprovePlus], when: "for the undo" }]),
     ],
     permissions: &[],
     feature: "",

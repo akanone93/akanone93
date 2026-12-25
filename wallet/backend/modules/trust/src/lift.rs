@@ -160,7 +160,7 @@ impl<P: Ports> TrustModule<P> {
         let principal = admitted.principal();
         if request.undo {
             // Without any sign-in the answer is the same: the undo needs an approval.
-            let approve = admitted.demand(&[Approval::Approve]);
+            let approve = admitted.demand(&[Approval::ApprovePlus]);
             approve.map_err(|_| Fault::General(GeneralError::ApprovalRequired))?;
         }
         let (party, _) = self.whose(principal, request.party_id).await?;
@@ -228,6 +228,10 @@ impl<P: Ports> TrustModule<P> {
             return Err(TrustError::UndoOver.into());
         }
         let (session, person, approved) = confirmed(principal)?;
+        // A thief with the unlocked phone must not take the stop back (ADR W-0022).
+        if approved.strength() != Strength::ApprovePlus {
+            return Err(Fault::General(GeneralError::ApprovalRequired));
+        }
         self.phone_stands(person, device, found.stopped_at).await?;
         let lift = Begin {
             party,
@@ -245,7 +249,7 @@ impl<P: Ports> TrustModule<P> {
             face: None,
             staff: None,
         };
-        self.gives(content(&lift, &found, Approval::Approve)?)
+        self.gives(content(&lift, &found, Approval::ApprovePlus)?)
             .await?;
         self.start(ctx, (KEEP, once), lift).await
     }

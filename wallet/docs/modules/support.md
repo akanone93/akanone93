@@ -351,6 +351,7 @@ sequenceDiagram
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |
 | `support.ReplyConversation`, `HandOver`, `MarkQuality` | `staff` | Work conversations | `permission` |
 | `support.VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` | `staff` | Calls | `permission` |
+| `support.ReleaseCallCheck` | `staff` | Lift the refusal after five wrong call codes, never the own one | `permission+reason` |
 | `support.AnswerComplaint`, `Escalate`, `RecordRootCause` | `staff` | Work complaints | `permission+reason` |
 | `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
 | `support.PublishNotice` | `staff` | Service state | `permission` |
@@ -428,7 +429,7 @@ sequenceDiagram
 | `wallet.support.complaints` | Register, work and answer complaints | `support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause` |
 | `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute` |
 | `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute` |
-| `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality` |
+| `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality`, `ReleaseCallCheck` |
 | `wallet.support.content` | Edit articles, templates, categories | Drafts of `help` |
 | `wallet.support.notices` | Publish service notices | `support.PublishNotice`, `EndNotice` |
 
@@ -522,11 +523,13 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | `movement` says which kinds fit a movement; `not_delivered` is refused to a customer with `WLT-2320` | §15: the system opens it; the document maps no movement types to kinds | A table of kinds by movement type |
 | No dispute of any kind is opened while the outcome of the movement is unknown | The stricter reading of `SUP-071` and `WLT-2323` | — |
 | Offers of §15 (emergency stop, freeze, block) are shown by the app; the module carries out the report, the hold, the watch, the asking and the freeze of a kept card (answer `card_kept` = `yes`) | `SUP-064` says offer or carry out; only those are steps of other parts | — |
-| An error of the institution in `SUP-091` is the kind `failed_but_charged` | The only kind that names one; widening it needs a decision | Maintainer |
+| Errors of the institution in `SUP-091` are `failed_but_charged` and the kinds that the country pack lists | ADR W-0022 | `institution_errors` |
+| After five wrong call codes within 24 hours `support.CheckCallCode` refuses this member of staff, also with a right code, until a team lead has looked with `support.ReleaseCallCheck`; counting starts anew then | ADR W-0022; the database counts and refuses | `support.code_block` |
+| `partyId` of `OpenDispute` counts for `trust` alone and is refused from everybody else; `trust` must give it | ADR W-0022 | — |
 | The period of `liability.creditDays` counts business days from the opening, and creditMax and customerMax are kept as they stood then | A setting changed later moves no date | — |
 | The other side of a dispute sees its own ID as the party, only its own words and no evidence; its own deadline comes with the question | `SUP-066`: never more customer data than it holds | — |
 | A second person is asked above `support.fourEyesAmount` of the disputed amount, not only of the result | The stricter reading of `SUP-067`: one person refuses no large claim | Maintainer |
-| Each side appeals once; an appeal is decided only while nothing is left unanswered by the owner, and never for less than was paid | `SUP-070`, `SUP-068`: no second route, and this module takes nothing back | A way to take back a paid result |
+| Each side appeals once; an appeal is decided only while nothing is left unanswered by the owner. Where it grants less than was paid, the difference is taken back by a second movement by rule, after the customer was told; the first movement stays | ADR W-0022, `SUP-065`, `SUP-068` | `take_back_result` |
 | A `wrong_receiver` reversal is decided only when the receiver accepted | §15 names consent or order; no operation records an order | An operation that records an order |
 | One system dispute exists for each movement and kind, and none is added while another of the movement is open; a card dispute then follows the open one | `SUP-061` and repeated events | — |
 | A dispute about cash at an agent stays in collecting until approval, both devices, both reports and the float entry are there; past its longest time staff get what exists, with an item `evidence_incomplete` | `SUP-073`, `SUP-075`: unknown is never complete, and no claim is stuck | Maintainer |

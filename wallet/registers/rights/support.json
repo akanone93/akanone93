@@ -57,9 +57,10 @@
       "name": "wallet.support.lead",
       "operations": [
         "support.Escalate",
-        "support.MarkQuality"
+        "support.MarkQuality",
+        "support.ReleaseCallCheck"
       ],
-      "text": "`support.Escalate`, `MarkQuality`"
+      "text": "`support.Escalate`, `MarkQuality`, `ReleaseCallCheck`"
     },
     {
       "allows": "Edit articles, templates, categories",

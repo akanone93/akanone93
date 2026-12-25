@@ -205,14 +205,16 @@ async fn choose(
 }
 
 impl<P: Ports> TrustModule<P> {
-    /// The own party, or the company the caller manages. A guardian does not choose.
+    /// The own party, the company the caller manages, or a ward of the caller; and whether
+    /// the caller may choose a looser protection, which a guardian may not (ADR W-0022).
     async fn chooser(
         &self,
         admitted: &Admitted<op::SetProtection>,
         named: Option<PartyId>,
-    ) -> Result<PartyId, Fault> {
+    ) -> Result<(PartyId, bool), Fault> {
         match self.whose(admitted.principal(), named).await? {
-            (party, TrustStopBy::Person | TrustStopBy::Company) => Ok(party),
+            (party, TrustStopBy::Person | TrustStopBy::Company) => Ok((party, true)),
+            (party, TrustStopBy::Guardian) => Ok((party, false)),
             _ => Err(Fault::General(GeneralError::NotAllowed)),
         }
     }
@@ -251,12 +253,16 @@ impl<P: Ports> TrustModule<P> {
         ctx: &mut Context,
         admitted: &Admitted<op::SetProtection>,
         request: &SetProtectionRequest,
-        party: PartyId,
+        (party, may_loosen): (PartyId, bool),
         once: &Once,
     ) -> Result<SetProtectionResponse, Fault> {
         let new = wanted(request)?;
         let old = self.chosen_now(ctx, party).await?;
-        let loosening = if new.strictness() < old.now.strictness() {
+        let looser = new.strictness() < old.now.strictness();
+        if looser && !may_loosen {
+            return Err(Fault::General(GeneralError::NotAllowed));
+        }
+        let loosening = if looser {
             Some(self.loosening(ctx, admitted, request, party, new).await?)
         } else {
             None
@@ -297,13 +303,14 @@ impl<P: Ports> TrustModule<P> {
         admitted: &Admitted<op::SetProtection>,
         request: SetProtectionRequest,
     ) -> Result<(SetProtectionResponse, Option<PartyId>), Fault> {
-        let party = self.chooser(admitted, request.party_id).await?;
+        let chooser = self.chooser(admitted, request.party_id).await?;
+        let party = chooser.0;
         let (once, first) = self.keyed(ctx, admitted, &request, party).await?;
         let answer = if let Some(first) = first {
             first
         } else {
             let done = self
-                .apply_choice(ctx, admitted, &request, party, &once)
+                .apply_choice(ctx, admitted, &request, chooser, &once)
                 .await;
             self.free_refused(ctx, &once, SET, done).await?
         };

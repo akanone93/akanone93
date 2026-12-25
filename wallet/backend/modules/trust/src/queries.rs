@@ -115,6 +115,10 @@ kit_db::queries! {
     take DueReleases = "queries/due_releases.sql": (i64) -> (RowId, RowId, RowId);
     take DueInvitations = "queries/due_invitations.sql": (i64) -> (RowId, RowId, RowId);
     write ExpireOwn = "queries/expire_own.sql": (RowId) -> (RowId, RowId, RowId);
+    read PaymentWait = "queries/payment_wait.sql": (RowId) ->
+        (RowId, Vec<u8>, At, bool, Option<RowId>, Option<RowId>, Option<RowId>);
+    write BeginWait = "queries/begin_wait.sql": (RowId, RowId, &'a [u8], i64) -> (At);
+    write ConfirmWait = "queries/confirm_wait.sql": (RowId, RowId, RowId, RowId) -> ();
     read Now = "queries/now.sql": () -> (At);
 }
 

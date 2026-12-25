@@ -261,3 +261,52 @@ impl World {
         )
     }
 }
+
+impl World {
+    async fn release(&self, who: (kit_contract::Caller, bool), key: u8, staff: &str) -> Released {
+        let asked = json!({ "staffId": staff, "reasonCode": "spoken_to" });
+        let asked = request::<op::ReleaseCallCheck>(&asked);
+        crate::world::write!(self, ReleaseCallCheck, release_call_check, who, key, asked).map(drop)
+    }
+}
+
+type Released = crate::world::Result<()>;
+
+// Verifies: SUP-031.
+#[tokio::test(flavor = "multi_thread")]
+async fn five_wrong_codes_refuse_until_a_lead_has_looked_also_on_two_connections() {
+    let world = World::new().await;
+    let code = world.start_call(1, "cards").await.unwrap().call_code;
+    let code = code.as_str().to_owned();
+    let wrong = if code == "000000" { "000001" } else { "000000" };
+    for key in 2..6 {
+        own(world.check(key, wrong).await, SupportError::CallCodeInvalid);
+    }
+    let (a, b) = tokio::join!(world.check(6, wrong), world.check(7, wrong));
+    let shown = [a, b].map(|r| format!("{:?}", r.unwrap_err()));
+    assert_ne!(shown[0], shown[1], "one guesses, one waits: {shown:?}");
+    let recorded = "SELECT count(*) FROM support.call_attempt";
+    assert_eq!(world.db.ask(recorded), "5");
+    let blocked = general(GeneralError::NotAllowed);
+    // The right code proves nothing for this member of staff, also by a direct write.
+    refused(world.check(8, &code).await, &blocked);
+    let by_hand = "UPDATE support.call SET used_at = now(), open_until = now(),
+        staff_id = (SELECT staff FROM support.code_block)";
+    let why = world.refusal(by_hand);
+    assert!(why.contains("waits for a team lead"), "{why}");
+    let looked = "UPDATE support.code_block SET looked_by = staff, looked_at = now(),
+        reason = 'x'";
+    let why = world.refusal(looked);
+    assert!(why.contains("23514"), "{why}");
+
+    let waiting = world.db.ask("SELECT staff FROM support.code_block");
+    refused(world.release(CLERK, 9, &waiting).await, &blocked);
+    world.release(CLERK_TWO, 10, &waiting).await.unwrap();
+    not_found(world.release(CLERK_TWO, 11, &waiting).await);
+    world.check(12, &code).await.unwrap();
+    // The count starts anew.
+    for key in 13..17 {
+        own(world.check(key, wrong).await, SupportError::CallCodeInvalid);
+    }
+    assert_eq!(world.db.ask("SELECT count(*) FROM support.code_block"), "1");
+}

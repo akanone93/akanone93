@@ -41,10 +41,7 @@ async fn a_new_cooling_or_quiet_phone_neither_lifts_nor_takes_back() {
     ] {
         world.stub.state().standing = standing;
         assert_eq!(world.lift(OWNER.plus(1)).await.unwrap_err(), refusal);
-        assert_eq!(
-            world.keep(OWNER.approving(2), true).await.unwrap_err(),
-            refusal
-        );
+        assert_eq!(world.keep(OWNER.plus(2), true).await.unwrap_err(), refusal);
         assert_eq!(world.state(), "active");
     }
     assert_eq!(lifts(&world), 0);
@@ -234,12 +231,15 @@ async fn only_the_phone_that_set_the_stop_takes_it_back_and_only_in_time() {
     let world = World::new().await;
     world.stop().await;
     assert_eq!(world.keep(OWNER, true).await.unwrap_err(), "WLT-0012");
-    let other = OWNER.on(PHONE_2).approving(1);
+    let other = OWNER.on(PHONE_2).plus(1);
+    // A finger on the phone is not enough (ADR W-0022).
+    let weak = world.keep(OWNER.approving(9), true).await.unwrap_err();
+    assert_eq!(weak, "WLT-0012");
     assert_eq!(world.keep(other, true).await.unwrap_err(), "WLT-2402");
     // Keeping never ends a stop, whatever is shown with it.
     let kept = world.keep(OWNER.approving(2), false).await.unwrap();
     assert_eq!(kept.state, TrustStopState::Active);
-    let back = world.keep(OWNER.approving(3), true).await.unwrap();
+    let back = world.keep(OWNER.plus(3), true).await.unwrap();
     assert_eq!(back.state, TrustStopState::None);
     assert!(
         world
@@ -257,7 +257,7 @@ async fn only_the_phone_that_set_the_stop_takes_it_back_and_only_in_time() {
         "UPDATE trust.protection SET undo_until = now() - interval '1 s'",
     );
     assert_eq!(
-        world.keep(OWNER.approving(4), true).await.unwrap_err(),
+        world.keep(OWNER.plus(4), true).await.unwrap_err(),
         "WLT-2402"
     );
     assert_eq!(world.state(), "active");

@@ -12,6 +12,7 @@
 
 mod abuse;
 mod calls;
+mod confirm;
 mod database;
 mod helper;
 mod interface;

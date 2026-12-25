@@ -78,6 +78,8 @@ kit_db::queries! {
     write AdvanceDesk = "queries/advance_desk.sql": (RowId, i64) -> ();
     write StartCall = "queries/start_call.sql": (RowId, RowId, &'a str, &'a [u8], i64) -> (Option<At>);
     write UseCode = "queries/use_code.sql": (&'a [u8], &'a str, i64) -> (RowId, RowId);
+    write GuessesBlocked = "queries/guesses_blocked.sql": (&'a str) -> (Option<bool>,);
+    write LookAtBlock = "queries/look_at_block.sql": (&'a str, &'a str, &'a str) -> ();
     write NoteAttempt = "queries/note_attempt.sql": (RowId, &'a str) -> ();
     read WrongCodes = "queries/wrong_codes.sql": () -> (String, i64);
     write CodesAlerted = "queries/codes_alerted.sql": (&'a str,) -> ();

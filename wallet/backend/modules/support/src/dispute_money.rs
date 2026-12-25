@@ -157,14 +157,21 @@ impl<P: Ports> SupportModule<P> {
         let dispute = DisputeRow::read(document)?;
         let act = Act::of(act).ok_or(Fault::Damaged("act"))?;
         let (id, round) = (dispute.row()?, *round);
-        let back = matches!(act, Act::TakeBackProvisional | Act::TakeBackCredit);
+        let back = matches!(
+            act,
+            Act::TakeBackProvisional | Act::TakeBackCredit | Act::TakeBackResult
+        );
         // A credit is taken back only after the customer was told (SUP-065).
         if back && !told {
             let notice = DisputeNotice {
                 dispute: dispute.id()?,
                 party: dispute.party()?,
-                code: kit_contract::Code::parse("credit_taken_back")
-                    .map_err(|_| Fault::Damaged("code"))?,
+                code: kit_contract::Code::parse(if act == Act::TakeBackResult {
+                    "result_taken_back"
+                } else {
+                    "credit_taken_back"
+                })
+                .map_err(|_| Fault::Damaged("code"))?,
                 number: dispute.word("number")?.to_owned(),
                 due_at: dispute.moment("due_ms")?,
                 authority: None,

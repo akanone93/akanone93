@@ -870,3 +870,22 @@ pub(super) const END_NOTICE: Operation = Operation {
     part: "",
     takes_id: true,
 };
+
+/// `support.ReleaseCallCheck`.
+#[rustfmt::skip]
+pub(super) const RELEASE_CALL_CHECK: Operation = Operation {
+    name: "ReleaseCallCheck",
+    full_name: "support.ReleaseCallCheck",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.lead"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["release_call_check"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};

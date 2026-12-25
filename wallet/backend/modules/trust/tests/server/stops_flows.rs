@@ -190,7 +190,7 @@ async fn an_undo_that_is_interrupted_anywhere_ends_the_stop_once() {
             party_id: None,
             undo: true,
         };
-        ask!(world, KeepStop, keep_stop, OWNER.approving(2), 3, request);
+        ask!(world, KeepStop, keep_stop, OWNER.plus(2), 3, request);
         resume(world).await;
     };
     let reached = at_every_boundary(stopped, work, end).await;

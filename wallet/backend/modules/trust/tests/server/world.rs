@@ -218,7 +218,8 @@ impl World {
 
     /// Every table of the module as it was at the start.
     pub(crate) fn reset(&self) {
-        const TABLES: [&str; 21] = [
+        const TABLES: [&str; 22] = [
+            "payment_wait",
             "kept_amount",
             "fraud_report",
             "report_payment",

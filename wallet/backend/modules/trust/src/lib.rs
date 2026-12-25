@@ -9,6 +9,7 @@
 mod change;
 mod closing;
 mod code;
+mod confirm;
 mod fault;
 mod helper;
 mod interface;
@@ -40,6 +41,7 @@ mod trusted;
 mod view;
 mod warning;
 
+pub use confirm::{Payment, TrustedRule};
 pub use interface::*;
 pub use module::{Timing, TrustModule};
 pub use ports::{
@@ -106,6 +108,16 @@ pub const MIGRATIONS: &[Migration] = &[
         390,
         "0390_trust_lift_begun",
         include_str!("../../../migrations/0390_trust_lift_begun.sql"),
+    ),
+    Migration::new(
+        391,
+        "0391_trust_strength",
+        include_str!("../../../migrations/0391_trust_strength.sql"),
+    ),
+    Migration::new(
+        392,
+        "0392_trust_payment_wait",
+        include_str!("../../../migrations/0392_trust_payment_wait.sql"),
     ),
 ];
 

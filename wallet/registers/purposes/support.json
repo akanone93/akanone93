@@ -64,6 +64,7 @@
     "support.VerifyCaller",
     "support.CheckCallCode",
     "support.AskCallConfirmation",
+    "support.ReleaseCallCheck",
     "support.AnswerComplaint",
     "support.Escalate",
     "support.RecordRootCause",

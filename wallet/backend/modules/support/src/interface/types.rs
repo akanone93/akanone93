@@ -747,6 +747,8 @@ kit_contract::message! {
         answers: Vec<super::SupportDisputeAnswer> [20],
         /// The own words.
         note: Option<kit_contract::PersonalNote>,
+        /// The person, for `trust` alone.
+        party_id: Option<kit_ids::PartyId>,
     }
     /// Answer of `OpenDispute`.
     pub struct OpenDisputeResponse {
@@ -998,5 +1000,17 @@ kit_contract::message! {
     pub struct EndNoticeResponse {
         /// Over.
         state: super::SupportNoticeState,
+    }
+    /// Request of `ReleaseCallCheck`.
+    pub struct ReleaseCallCheckRequest {
+        /// The member of staff.
+        staff_id: kit_ids::StaffId,
+        /// Why.
+        reason_code: kit_contract::Code,
+    }
+    /// Answer of `ReleaseCallCheck`.
+    pub struct ReleaseCallCheckResponse {
+        /// The member of staff, who may check codes again.
+        staff_id: kit_ids::StaffId,
     }
 }

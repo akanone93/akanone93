@@ -99,5 +99,7 @@ kit_contract::interface! {
         writes PublishNotice(operations::PUBLISH_NOTICE) fn publish_notice(PublishNoticeRequest) -> PublishNoticeResponse;
         /// Ends a notice.
         writes EndNotice(operations::END_NOTICE) fn end_notice(EndNoticeRequest) -> EndNoticeResponse;
+        /// A team lead has looked: the member of staff may check call codes again.
+        writes ReleaseCallCheck(operations::RELEASE_CALL_CHECK) fn release_call_check(ReleaseCallCheckRequest) -> ReleaseCallCheckResponse;
     }
 }

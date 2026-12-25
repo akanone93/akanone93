@@ -51,4 +51,5 @@ kit_contract::fake! {
         writes DecideDispute fn decide_dispute(DecideDisputeRequest) -> DecideDisputeResponse;
         writes PublishNotice fn publish_notice(PublishNoticeRequest) -> PublishNoticeResponse;
         writes EndNotice fn end_notice(EndNoticeRequest) -> EndNoticeResponse;
+        writes ReleaseCallCheck fn release_call_check(ReleaseCallCheckRequest) -> ReleaseCallCheckResponse;
 }

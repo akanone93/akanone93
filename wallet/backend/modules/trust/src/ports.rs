@@ -30,6 +30,8 @@ pub struct Settings {
     pub stop_code_tries: u32,
     /// `trust.stopsPerNetwork`.
     pub stops_per_network: u32,
+    /// `trust.trustedAnswerTime`, at most 72 h.
+    pub trusted_answer_time: Duration,
 }
 
 impl Default for Settings {
@@ -41,6 +43,7 @@ impl Default for Settings {
             stop_cancel_age: Duration::from_hours(24),
             stop_code_tries: 5,
             stops_per_network: 5,
+            trusted_answer_time: Duration::from_hours(24),
         }
     }
 }

@@ -411,7 +411,10 @@ service SupportService {
   // Sets the result; above the limit and for not_me a second person approves.
   rpc DecideDispute(SupportServiceDecideDisputeRequest) returns (SupportServiceDecideDisputeResponse) {
     option (declaration) = {
-      permission: ["wallet.support.disputes", "wallet.support.approve"]
+      permission: [
+        "wallet.support.disputes",
+        "wallet.support.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -439,6 +442,17 @@ service SupportService {
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_WRITES
       steps: ["end_notice"]
+    };
+  }
+  // A team lead has looked: the member of staff may check call codes again.
+  rpc ReleaseCallCheck(SupportServiceReleaseCallCheckRequest) returns (SupportServiceReleaseCallCheckResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.lead"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["release_call_check"]
     };
   }
 }
@@ -954,8 +968,7 @@ message SupportServiceRateArticleRequest {
 }
 
 // Answer of RateArticle.
-message SupportServiceRateArticleResponse {
-}
+message SupportServiceRateArticleResponse {}
 
 // Request of WatchNotice.
 message SupportServiceWatchNoticeRequest {
@@ -964,8 +977,7 @@ message SupportServiceWatchNoticeRequest {
 }
 
 // Answer of WatchNotice.
-message SupportServiceWatchNoticeResponse {
-}
+message SupportServiceWatchNoticeResponse {}
 
 // Request of StartConversation.
 message SupportServiceStartConversationRequest {
@@ -1114,8 +1126,7 @@ message SupportServiceRequestCallbackResponse {
 }
 
 // Request of GetCallState.
-message SupportServiceGetCallStateRequest {
-}
+message SupportServiceGetCallStateRequest {}
 
 // Answer of GetCallState.
 message SupportServiceGetCallStateResponse {
@@ -1291,6 +1302,8 @@ message SupportServiceOpenDisputeRequest {
   repeated SupportDisputeAnswer answers = 3;
   // The own words. Type: personal text.
   optional string note = 4;
+  // The person, for `trust` alone. Type: pty_.
+  optional string party_id = 5;
 }
 
 // Answer of OpenDispute.
@@ -1577,4 +1590,18 @@ message SupportServiceEndNoticeRequest {
 message SupportServiceEndNoticeResponse {
   // Over.
   SupportNoticeState state = 1;
+}
+
+// Request of ReleaseCallCheck.
+message SupportServiceReleaseCallCheckRequest {
+  // The member of staff. Type: stf_.
+  string staff_id = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of ReleaseCallCheck.
+message SupportServiceReleaseCallCheckResponse {
+  // The member of staff, who may check codes again. Type: stf_.
+  string staff_id = 1;
 }
