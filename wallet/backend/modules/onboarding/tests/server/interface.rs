@@ -133,7 +133,7 @@ impl Door for Real {
 
     async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
         let call = &with_device(call, &self.given);
-        let answer = self.carry(call, operation, request).await;
+        let answer = Box::pin(self.carry(call, operation, request)).await;
         if let Some(staged) = self.staged.get() {
             let now = counted(&self.world).saturating_sub(staged.before);
             let mut effects = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
