@@ -224,16 +224,23 @@ impl Door for Real {
 
 /// Every situation has a database of its own. They are made ahead beside the test, because one
 /// after the other they take most of its time.
-struct Stage(tokio::sync::Mutex<tokio::sync::mpsc::Receiver<World>>);
+struct Stage {
+    ready: tokio::sync::Mutex<tokio::sync::mpsc::Receiver<World>>,
+    _makers: kit_jobs::Tasks,
+}
 
 impl Stage {
     fn new() -> Self {
+        let mut makers = kit_jobs::Tasks::new();
         let (ahead, ready) = tokio::sync::mpsc::channel(3);
         for _ in 0..3 {
             let ahead = ahead.clone();
-            tokio::spawn(async move { while ahead.send(World::new().await).await.is_ok() {} });
+            makers.start(async move { while ahead.send(World::new().await).await.is_ok() {} });
         }
-        Self(tokio::sync::Mutex::new(ready))
+        Self {
+            ready: tokio::sync::Mutex::new(ready),
+            _makers: makers,
+        }
     }
 }
 
@@ -241,7 +248,7 @@ impl Bench for Stage {
     type Door = Real;
 
     async fn stage(&self, given: &str) -> Real {
-        let world = self.0.lock().await.recv().await.unwrap();
+        let world = self.ready.lock().await.recv().await.unwrap();
         world.conversation('1', PERSON);
         world.conversation('2', OTHER);
         // The first conversation was answered after 600 s: the median of its team.
