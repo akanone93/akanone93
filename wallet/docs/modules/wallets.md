@@ -385,13 +385,13 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | SPEC |
-| `WAL-071` | An estate **MUST** be paid only after documents and shares were entered and a second person has signed. If the shares do not add up to the whole, then the module **MUST** refuse with `WLT-1063`. | S, P | High | SPEC |
-| `WAL-072` | If the payment of a share fails, then its money **MUST** stay in `2600` without effect on the other shares. Another receiver **MUST** need new signatures. | F, S | High | SPEC |
+| `WAL-071` | An estate **MUST** be paid only after documents and shares were entered and a second person has signed. If the shares do not add up to the whole, then the module **MUST** refuse with `WLT-1063`. | S, P | High | WIP |
+| `WAL-072` | If the payment of a share fails, then its money **MUST** stay in `2600` without effect on the other shares. Another receiver **MUST** need new signatures. | F, S | High | WIP |
 | `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | WIP |
 | `WAL-081` | If money arrives while a wallet is being closed, then either the money **MUST** be booked and the closing refused, or the wallet closed and the money refused. | P, F | High | WIP |
-| `WAL-082` | As a `ClosureParticipant` the module **MUST** list balances, holds, orders, joint wallets and unclaimed money, and **MUST** close all wallets of the party, also when the call is repeated after a crash. | I, F | High | SPEC |
-| `WAL-083` | A closed wallet **MUST** stay readable for its owner and for staff until its retention ends. Money returned to it (`MOV-045`) **MUST** become an item of §2.7. | I | High | SPEC |
-| `WAL-090` | In the levels `tightened` and `safe` of the cell, balances and entries **MUST** stay readable. In `safe` the module **MUST** refuse to open, lift, reactivate and close with `WLT-0017`, and **MUST** still accept a restriction. | F, S | High | SPEC |
+| `WAL-082` | As a `ClosureParticipant` the module **MUST** list balances, holds, orders, joint wallets and unclaimed money, and **MUST** close all wallets of the party, also when the call is repeated after a crash. | I, F | High | WIP |
+| `WAL-083` | A closed wallet **MUST** stay readable for its owner and for staff until its retention ends. Money returned to it (`MOV-045`) **MUST** become an item of §2.7. | I | High | WIP |
+| `WAL-090` | In the levels `tightened` and `safe` of the cell, balances and entries **MUST** stay readable. In `safe` the module **MUST** refuse to open, lift, reactivate and close with `WLT-0017`, and **MUST** still accept a restriction. | F, S | High | WIP |
 
 ### 5.8 Replacement of a currency
 
@@ -607,3 +607,6 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | As a `ClosureParticipant` the module closes all wallets of the party in one transaction, or none. Anything listed but money keeps all of them open: a hold, a block of risk, order or party, a joint wallet with another holder, a place as holder or guardian, a use of another module and unclaimed money; money left is `WLT-1010` | `WAL-082` and `ONB-071` allow no rest behind | — |
 | Money returned to a closed wallet becomes an item only for a wallet of a person and only with a journal of the named movement that credits `2600` once and is no `dormancy_transfer` | An item names a person; the journal proves the amount | An item for other owners in §2.7 |
 | The level of the cell is read through `Levels`; not connected or no answer counts as `safe`. In `safe` also an invitation is not answered and pending wallets are not closed by time | `WAL-090`, the stricter reading | `Wallets::with_levels` |
+| A replacement is carried wallet by wallet: the successor has the same owner, holders and activity date, and one booking through `1400` with a rate as a fraction of minor units. The terms are fixed once. The currency, the day and the rate come from the host (`fix_replacement`) | A wallet keeps its currency for life (`wallet_one`); a repeat finds the conversion | A staff operation with approval |
+| A wallet with a restriction, a hold, dormancy, a person who has died, or that still waits is not carried; it is answered `Held`. From the day on no wallet is opened in the old currency | A binding cannot move to another amount by guess | Rules for each binding in §2.11 |
+| What remains of the rounding is proven (`replacement_proof`) and not booked to `5400` | What stands on `1400` in two currencies is closed by the treasury side | A movement of `treasury` |
