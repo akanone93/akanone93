@@ -353,7 +353,7 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `settlement.PreparePayOutNow` | `merchant`, `business`, `agent`, `system` | Amount, charge, destination and arrival | `session` |
 | `settlement.PayOutNow` | `merchant`, `business`, `agent`, `system`, `staff` | Close the open batch and pay it at once | `approve`, `four-eyes+reason` |
 | `settlement.SetPayoutAccount` | `system` (`merchants`, `agents`) | Hand a confirmed account to the register of the guard | `approve` |
-| `settlement.EndPayoutAccount` | `system` (`merchants`, `agents`) | End a payout account | `session` for `system` |
+| `settlement.EndPayoutAccount` | `system` (`merchants`, `agents`) | End a payout account | `session` of `merchant.EndPayoutAccount`, `agent.EndPayoutAccount` for `system` |
 | `settlement.ApproveBatch` | `staff` | Release held batches, or carry them to the next one | `four-eyes+reason` |
 | `settlement.HoldBatch` | `staff` | Stop a batch before its payout | `permission+reason` |
 | `settlement.ListPositions`, `GetPosition` | `system`, `staff` | Exposure, cap, state and proposals; the agreement in force | `none`, `permission` |
@@ -484,7 +484,7 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | Equal amount and date alone are a weak match | Equal amounts on one day are frequent | `settlement.autoMatchMax` |
 | Agents are paid the float above a ceiling | Float is money paid in advance; `agents` pays the commission itself | Agreement |
 | The cap covers the refill days and one day more | Money of a day arrives after the refill days, while the next day already runs | `settlement.refillDays` |
-| Rows of operations: `settlement.EndPayoutAccount` has the approval `session` written as `session` for `system`, the only way the generator reads it; no module has a session, so the operation stays refused, and it answers `FeatureDisabled` | Refused until the maintainer decides its approval | Maintainer: approval of the row |
+| `settlement.EndPayoutAccount` takes the pass of `merchant.EndPayoutAccount` or `agent.EndPayoutAccount` only; every older account of the counterparty then waits for a new confirmation; a company owner needs `shop.owner` | W-0021 point 1; stricter reading | — |
 | The console of a signer is not in the evidence: `staff` is asked (`may_decide`) with the total and whether it is above `staff.moneyStep`; no answer keeps the batch `held` | Stricter reading | `staff` states the second look |
 | A batch that differs books nothing, pays nothing and cannot be released or carried | `STL-012`; resolving it is `STL-082` | Exceptions step |
 | What a carried batch holds is taken by the batch that is closed next (`carried_into`), not fixed when a batch opens | A held batch can be carried after the next one is open | — |

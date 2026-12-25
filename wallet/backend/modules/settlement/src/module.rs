@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use kit_contract::{Code, Wire};
 use kit_db::{Cause, Context, Tx};
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 use kit_money::{Currency, Money};
 
@@ -40,6 +41,7 @@ pub struct SettlementModule<O> {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) outside: Arc<O>,
     pub(crate) stops: Stops,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl<O> Clone for SettlementModule<O> {
@@ -49,6 +51,7 @@ impl<O> Clone for SettlementModule<O> {
             random: Arc::clone(&self.random),
             outside: Arc::clone(&self.outside),
             stops: self.stops.clone(),
+            boundaries: self.boundaries.clone(),
         }
     }
 }
@@ -164,6 +167,7 @@ impl<O: Outside> SettlementModule<O> {
             random,
             outside,
             stops: Stops::default(),
+            boundaries: Boundaries::default(),
         }
     }
 }
