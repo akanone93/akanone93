@@ -279,27 +279,22 @@ impl<P: Peers> OpsModule<P> {
         if found.5 != request.change_id.to_string() {
             return Err(Fault::Own(OpsError::ProposalStale));
         }
+        // Whoever starts or resumes the work may touch every line, whatever the state.
+        let all = context
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<BulkRows>((id,)).await?) })
+            })
+            .await?;
+        let parties = all
+            .iter()
+            .map(|(_, _, party)| PartyId::parse(party).map_err(|_| DAMAGED))
+            .collect::<Result<Vec<_>, _>>()?;
+        if parties.len() != usize::try_from(found.4).unwrap_or(0) {
+            return Err(DAMAGED);
+        }
+        self.every_line_open(context, principal, person, &parties)
+            .await?;
         if found.6 == "prepared" {
-            let rows = context
-                .read_boxed(|rx| {
-                    Box::pin(async move { Ok::<_, Fault>(rx.all::<PendingRows>((id,)).await?) })
-                })
-                .await?;
-            // Every line, not only the first ones: the parties are read in one list.
-            let all = context
-                .read_boxed(|rx| {
-                    Box::pin(async move { Ok::<_, Fault>(rx.all::<BulkRows>((id,)).await?) })
-                })
-                .await?;
-            let parties = all
-                .iter()
-                .map(|(_, _, party)| PartyId::parse(party).map_err(|_| DAMAGED))
-                .collect::<Result<Vec<_>, _>>()?;
-            if rows.is_empty() || parties.len() != usize::try_from(found.4).unwrap_or(0) {
-                return Err(DAMAGED);
-            }
-            self.every_line_open(context, principal, person, &parties)
-                .await?;
             let entry = self
                 .entry(principal, APPROVE, Some(&role))
                 .subject(&request.bulk_id)

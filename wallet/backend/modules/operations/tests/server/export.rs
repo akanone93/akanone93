@@ -187,6 +187,14 @@ async fn a_bulk_action_is_checked_whole_and_applies_each_row_once() {
         .approve_bulk(&mut context, &admitted, request)
         .await;
     assert_eq!(answer.unwrap().bulk.done, 0);
+    // The linked person cannot resume the approved work either.
+    let (admitted, request) = approve(OTHER);
+    let resumed = world
+        .module
+        .approve_bulk(&mut context, &admitted, request)
+        .await;
+    assert!(resumed.is_err(), "resumed with a closed line");
+    assert_eq!(world.others.asked.lock().unwrap().len(), 1);
     world.module.tick(&mut context).await.unwrap();
     world.module.tick(&mut context).await.unwrap();
     let asked = world.others.asked.lock().unwrap().clone();
