@@ -11,6 +11,7 @@
     reason = "a test may stop at a broken answer, and reads answers and counts plainly"
 )]
 
+mod access;
 mod apps;
 mod crash;
 mod database;

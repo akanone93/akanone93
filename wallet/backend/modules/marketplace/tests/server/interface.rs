@@ -143,6 +143,21 @@ async fn situation(given: &str) -> World {
     }
     let world = World::new().await;
     match given {
+        "an access" => {
+            world.granted();
+            world.granted_to_another();
+        }
+        "a deletion is asked" => {
+            world.granted();
+            world.seed(
+                "market.access",
+                "UPDATE market.access SET deletion_state = 'told',
+                 deletion_asked_at = transaction_timestamp(),
+                 deletion_due_at = transaction_timestamp() + interval '30 days'",
+            );
+            world.granted_to_another();
+        }
+        "WLT-2205" => world.seed("market.version", "UPDATE market.version SET scopes = '{}'"),
         "a draft" => world.add_version("0a", 2, "draft", &art('b')),
         "a version in the test area" => world.add_version("0a", 2, "testing", &art('b')),
         "a reviewed version" => world.add_version("0a", 2, "approved", &art('b')),
@@ -194,23 +209,18 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 27] = [
+const LATER: [&str; 21] = [
     "ApproveMandate",
     "CancelPayment",
     "ChargeMandate",
-    "ConfirmDeletion",
     "CreateReferral",
     "EndMandate",
-    "ExchangeCode",
     "GetHealth",
     "GetOfferReport",
     "GetPaymentState",
     "GetPoints",
-    "GetProfile",
     "GetStatement",
-    "ListAccess",
     "ListAllOffers",
-    "ListDataRequests",
     "ListMiniApps",
     "ListOffers",
     "ListPayments",
@@ -220,7 +230,6 @@ const LATER: [&str; 27] = [
     "RedeemPoints",
     "RefundPayment",
     "RequestPayment",
-    "RequestScopes",
     "RotateKey",
 ];
 

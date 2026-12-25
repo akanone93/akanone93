@@ -6,17 +6,21 @@
 //! Other modules see [`MarketApi`], its types and [`MarketError`]. The operations stand in
 //! `docs/modules/marketplace.md`.
 
+mod access;
 mod address;
 mod apps;
 mod fault;
 mod interface;
 mod module;
+mod notices;
 mod once;
+mod others;
 mod partners;
 mod ports;
 mod queries;
 mod review;
 mod rollout;
+mod server;
 mod settings;
 mod standing;
 mod stop;
@@ -25,6 +29,7 @@ mod test_area;
 pub use fault::Fault;
 pub use interface::*;
 pub use module::MarketModule;
+pub use others::{Consents, Notice, Notices, People};
 pub use ports::{Alert, Company, Organisation, Outside, Standing, Submitted, Unavailable};
 pub use settings::{Settings, Thresholds};
 pub use stop::HealthReport;
@@ -53,6 +58,11 @@ pub const MIGRATIONS: &[Migration] = &[
         332,
         "0332_marketplace_test_health",
         include_str!("../../../migrations/0332_marketplace_test_health.sql"),
+    ),
+    Migration::new(
+        333,
+        "0333_marketplace_access",
+        include_str!("../../../migrations/0333_marketplace_access.sql"),
     ),
 ];
 

@@ -56,6 +56,8 @@ pub struct MarketModule {
     pub(crate) outside: Arc<dyn Outside>,
     pub(crate) company: Arc<dyn Company>,
     pub(crate) boundaries: Boundaries,
+    /// Of this running program only: the codes of `RequestScopes` are made with it.
+    pub(crate) secret: Arc<str>,
 }
 
 impl MarketModule {
@@ -71,7 +73,11 @@ impl MarketModule {
         company: Arc<dyn Company>,
     ) -> Result<Self, &'static str> {
         settings.check()?;
+        let mut secret = [0; 32];
+        random.fill(&mut secret);
+        let secret = secret.iter().map(|byte| format!("{byte:02x}"));
         Ok(Self {
+            secret: secret.collect::<String>().into(),
             clock,
             random,
             settings: Arc::new(settings),
@@ -370,12 +376,62 @@ impl MarketApi for MarketModule {
         done.map_err(|fault| halt(fault, &record))
     }
 
+    async fn request_scopes(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RequestScopes>,
+        request: RequestScopesRequest,
+    ) -> Result<RequestScopesResponse, Halt<MarketError>> {
+        let done = self.scopes(ctx, admitted, &request).await;
+        done.map_err(|fault| halt(fault, ""))
+    }
+    async fn exchange_code(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ExchangeCode>,
+        request: ExchangeCodeRequest,
+    ) -> Result<ExchangeCodeResponse, Halt<MarketError>> {
+        let done = self.exchange(ctx, admitted, &request).await;
+        done.map_err(|fault| halt(fault, ""))
+    }
+    async fn get_profile(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetProfile>,
+        request: GetProfileRequest,
+    ) -> Result<GetProfileResponse, Halt<MarketError>> {
+        let done = self.profile(ctx, admitted, &request).await;
+        done.map_err(|fault| halt(fault, ""))
+    }
+    async fn confirm_deletion(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ConfirmDeletion>,
+        request: ConfirmDeletionRequest,
+    ) -> Result<ConfirmDeletionResponse, Refusal<MarketError>> {
+        self.deleted(tx, admitted, &request).await.map_err(refusal)
+    }
+    async fn list_access(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListAccess>,
+        request: ListAccessRequest,
+    ) -> Result<ListAccessResponse, Refusal<MarketError>> {
+        self.accesses(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+    async fn list_data_requests(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListDataRequests>,
+        request: ListDataRequestsRequest,
+    ) -> Result<ListDataRequestsResponse, Refusal<MarketError>> {
+        self.data_requests(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
     unbuilt!(reads list_mini_apps(op::ListMiniApps, ListMiniAppsRequest) -> ListMiniAppsResponse);
-    unbuilt!(acts request_scopes(op::RequestScopes, RequestScopesRequest) -> RequestScopesResponse);
-    unbuilt!(acts exchange_code(op::ExchangeCode, ExchangeCodeRequest) -> ExchangeCodeResponse);
-    unbuilt!(acts get_profile(op::GetProfile, GetProfileRequest) -> GetProfileResponse);
-    unbuilt!(writes confirm_deletion(op::ConfirmDeletion, ConfirmDeletionRequest) -> ConfirmDeletionResponse);
-    unbuilt!(reads list_access(op::ListAccess, ListAccessRequest) -> ListAccessResponse);
     unbuilt!(writes request_payment(op::RequestPayment, RequestPaymentRequest) -> RequestPaymentResponse);
     unbuilt!(reads get_payment_state(op::GetPaymentState, GetPaymentStateRequest) -> GetPaymentStateResponse);
     unbuilt!(writes cancel_payment(op::CancelPayment, CancelPaymentRequest) -> CancelPaymentResponse);
@@ -384,7 +440,6 @@ impl MarketApi for MarketModule {
     unbuilt!(acts approve_mandate(op::ApproveMandate, ApproveMandateRequest) -> ApproveMandateResponse);
     unbuilt!(acts charge_mandate(op::ChargeMandate, ChargeMandateRequest) -> ChargeMandateResponse);
     unbuilt!(reads list_payments(op::ListPayments, ListPaymentsRequest) -> ListPaymentsResponse);
-    unbuilt!(reads list_data_requests(op::ListDataRequests, ListDataRequestsRequest) -> ListDataRequestsResponse);
     unbuilt!(acts end_mandate(op::EndMandate, EndMandateRequest) -> EndMandateResponse);
     unbuilt!(reads list_offers(op::ListOffers, ListOffersRequest) -> ListOffersResponse);
     unbuilt!(acts put_offer(op::PutOffer, PutOfferRequest) -> PutOfferResponse);

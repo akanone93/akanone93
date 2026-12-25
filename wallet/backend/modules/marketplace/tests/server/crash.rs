@@ -37,7 +37,8 @@ async fn survives(
 ) {
     let kind = match name {
         "ApplyAsPartner" | "SubmitVersion" => partner_side(name),
-        "OpenMiniApp" => Caller::Customer,
+        "OpenMiniApp" | "RequestScopes" => Caller::Customer,
+        "ExchangeCode" => Caller::Partner,
         _ => Caller::Staff,
     };
     let mut died = 0;
@@ -117,4 +118,20 @@ async fn a_decision_survives_a_crash_at_every_step() {
         "limits": { "perPayment": money, "perDay": money, "perMandate": money } });
     let effects = "SELECT count(*) FROM market.partner WHERE state = 'active'";
     survives(start, "DecidePartner", request, effects).await;
+}
+
+// Verifies: MKT-030, MKT-033.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_code_and_its_exchange_survive_a_crash_at_every_step() {
+    let request = json!({ "miniAppId": id("mna", "0a"), "versionNumber": 1,
+        "scopes": ["MARKET_SCOPE_NAME"] });
+    let effects = "SELECT count(*) FROM market.access_code";
+    survives(World::new, "RequestScopes", request, effects).await;
+    let start = async || {
+        let world = World::new().await;
+        world.granted();
+        world
+    };
+    let effects = "SELECT count(*) FROM market.access_code WHERE used_at IS NOT NULL";
+    survives(start, "ExchangeCode", json!({ "code": "tok-1" }), effects).await;
 }

@@ -127,4 +127,36 @@ queries! {
         (&'a str, &'a str, i64, i64, i64) -> ();
     read Window = "queries/window.sql":
         (&'a str, i64) -> (i64, i64, i64);
+    read PartnerOfCaller = "queries/partner_of_caller.sql":
+        (&'a str,) -> (String, String);
+    read CodeContent = "queries/code_content.sql":
+        (&'a str, &'a str, &'a str) -> (bool,);
+    write MakeCode = "queries/make_code.sql":
+        (&'a str, &'a str, i64, &'a [&'a str], &'a [&'a str], &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>, Option<String>);
+    read PeekCode = "queries/peek_code.sql":
+        (&'a str, &'a str) -> (String, Vec<String>);
+    write UseCode = "queries/use_code.sql":
+        (&'a str, &'a str) -> (String, Option<String>, Option<String>, Option<Vec<String>>, Option<String>);
+    read AccessOfNumber = "queries/access_of_number.sql":
+        (&'a str, &'a str) -> (String,);
+    read SharedScopes = "queries/shared_scopes.sql":
+        (&'a str, &'a str) -> (String,);
+    write LockShared = "queries/lock_shared.sql":
+        (&'a str, &'a str) -> (String,);
+    write EndAccess = "queries/end_access.sql":
+        (&'a str, &'a str, Option<&'a str>, &'a [&'a str], i64) -> (String, String);
+    write ConfirmDeletionOf = "queries/confirm_deletion.sql":
+        (&'a str, &'a str) -> (String,);
+    write OverdueDeletions = "queries/overdue_deletions.sql":
+        (i64,) -> (String,);
+    write AddNotice = "queries/add_notice.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> ();
+    read WaitingNotices = "queries/waiting_notices.sql":
+        (i64, i64) -> (String, String, String, String, bool);
+    write CloseNotice = "queries/close_notice.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> ();
+    read ListAccessOf = "queries/list_access.sql":
+        (&'a str,) -> (String,);
+    read DataRequests = "queries/data_requests.sql":
+        (&'a str, Option<&'a str>, i64) -> (String, String);
 }
