@@ -7,6 +7,7 @@ use core::future::poll_fn;
 use core::task::Poll;
 use core::time::Duration;
 use kit_flow::{Boundary, Moment};
+use std::collections::BTreeSet;
 
 use kit_contract::Admitted;
 use kit_db::{Context, RowId, Tx};
@@ -17,7 +18,9 @@ use crate::fault::{Fault, read};
 use crate::hold::staff;
 use crate::jobs::alert;
 use crate::module::{ConsentModule, cause};
-use crate::queries::{Claim, CloseRun, ListRuns, OpenRun, Rules, SetRule, Settle};
+use crate::queries::{
+    Claim, CloseRun, HoldGate, HoldItems, ListRuns, OpenRun, Rules, SetRule, Settle,
+};
 use crate::reads::{page, token};
 use crate::{
     Action, Answer, CATEGORIES, ConsentRetentionRun, GetRetentionReportRequest,
@@ -252,17 +255,45 @@ impl ConsentModule {
                 return Ok(());
             }
             "[]".clone_into(&mut items);
-            let calls = due
-                .iter()
-                .map(|item| holders.act(part.module, part.category, part.action, item))
-                .collect();
-            let answers = together(calls).await;
-            let (mut done, mut failed) = (Vec::new(), Vec::new());
-            for (item, ok) in due.iter().zip(answers) {
-                if ok { &mut done } else { &mut failed }.push(item.clone());
-            }
+            let (done, failed) = self.act_on(ctx, holders, part, &due).await?;
             self.settle(ctx, part, &done, &failed).await?;
         }
+    }
+
+    /// Makes the calls of a claim. A hold that is placed meanwhile waits until they are made,
+    /// and one that was placed before stops the call for what it covers (`CNS-063`).
+    async fn act_on(
+        &self,
+        ctx: &mut Context,
+        holders: &dyn Holders,
+        part: &Part<'_>,
+        due: &[String],
+    ) -> Result<(Vec<String>, Vec<String>), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.retention",
+            "act_on 1",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(cause("consent.Retention"), |tx| {
+            Box::pin(async move {
+                tx.optional::<HoldGate>(()).await?;
+                let params = (part.run, part.category, part.module, due);
+                let held = tx.all::<HoldItems>(params).await?;
+                let held: BTreeSet<String> = held.into_iter().map(|(item,)| item).collect();
+                let free: Vec<&String> = due.iter().filter(|i| !held.contains(*i)).collect();
+                let calls = free
+                    .iter()
+                    .map(|item| holders.act(part.module, part.category, part.action, item))
+                    .collect();
+                let answers = together(calls).await;
+                let (mut done, mut failed) = (Vec::new(), Vec::new());
+                for (item, ok) in free.into_iter().zip(answers) {
+                    if ok { &mut done } else { &mut failed }.push(item.clone());
+                }
+                Ok::<_, Fault>((done, failed))
+            })
+        })
+        .await
     }
 
     /// The next items that no hold covers now, at most `consent.retentionClaim` of them.

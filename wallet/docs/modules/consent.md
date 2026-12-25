@@ -441,6 +441,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| Each call of a deletion or of a retention claim is made in a transaction that holds the lock of the holds shared; `consent.PlaceHold` answers only when the running calls are made, and each next call reads the holds anew (`CNS-063`) | Nothing under a hold may be deleted after its answer | Looking at the holds only when a claim is taken |
 | Acceptance and consent are one table with a `kind` | Same proof and history; different rules by kind | — |
 | A passed `must_accept` date blocks only new money actions | A customer must still reach own money and rights | `CNS-031` |
 | The module asks other modules by events and `consent.SubmitPart` | The module may call only `parties` | Module map |

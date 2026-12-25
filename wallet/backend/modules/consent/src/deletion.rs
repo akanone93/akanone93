@@ -19,8 +19,8 @@ use crate::module::{ConsentModule, cause};
 use crate::once::row_of;
 use crate::privacy::Stored;
 use crate::queries::{
-    AccountClosed, AddDeletion, Certify, CloseAccountRow, Covered, EndParty, HeldCases, KeepList,
-    LockRequest, NoteUnneeded, OpenDeletion, Preview, PutStep, StepsDone, TakeDeletions,
+    AccountClosed, AddDeletion, Certify, CloseAccountRow, Covered, EndParty, HeldCases, HoldGate,
+    KeepList, LockRequest, NoteUnneeded, OpenDeletion, Preview, PutStep, StepsDone, TakeDeletions,
 };
 use crate::{
     CATEGORIES, ConsentDataErased, ConsentErasureStarted, ConsentError, ConsentEvent,
@@ -200,33 +200,43 @@ impl ConsentModule {
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(cause("consent.Erase"), |tx| {
-            Box::pin(async move {
-                let party = work.party.to_string();
-                if tx.optional::<Covered>((&party,)).await? != Some((false,)) {
-                    return Ok(None);
-                }
-                // CNS-063: a hold on a case covers those whom the case concerns, known or not.
-                let cases = tx.all::<HeldCases>(()).await?;
-                let cases: Vec<String> = cases.into_iter().map(|(case,)| case).collect();
-                let free = cases.is_empty()
-                    || (cases.len() <= CASES
-                        && self.ports.cases_concern(work.party, &cases) == Some(false));
-                if !free {
-                    return Ok(None);
-                }
-                let rules = tx.all::<KeepList>(()).await?;
-                if rules.len() != CATEGORIES.len() {
-                    return Ok(None);
-                }
-                let done = tx.all::<StepsDone>((&work.request,)).await?;
-                let keep = rules.into_iter().filter(|(_, kept)| *kept);
-                Ok::<_, Fault>(Some((
-                    done.into_iter().collect(),
-                    keep.map(|(category, _)| category).collect(),
-                )))
-            })
+            Box::pin(self.ready_in(tx, work))
         })
         .await
+    }
+
+    async fn ready_in(
+        &self,
+        tx: &mut Tx<'_>,
+        work: &Work,
+    ) -> Result<Option<(BTreeSet<(String, String)>, Vec<String>)>, Fault> {
+        // CNS-051: money, a loan or a dispute, known or not, stops the deletion.
+        if self.ports.open_matters(work.party) != Some(false) {
+            return Ok(None);
+        }
+        let party = work.party.to_string();
+        if tx.optional::<Covered>((&party,)).await? != Some((false,)) {
+            return Ok(None);
+        }
+        // CNS-063: a hold on a case covers those whom the case concerns, known or not.
+        let cases = tx.all::<HeldCases>(()).await?;
+        let cases: Vec<String> = cases.into_iter().map(|(case,)| case).collect();
+        let free = cases.is_empty()
+            || (cases.len() <= CASES
+                && self.ports.cases_concern(work.party, &cases) == Some(false));
+        if !free {
+            return Ok(None);
+        }
+        let rules = tx.all::<KeepList>(()).await?;
+        if rules.len() != CATEGORIES.len() {
+            return Ok(None);
+        }
+        let done = tx.all::<StepsDone>((&work.request,)).await?;
+        let keep = rules.into_iter().filter(|(_, kept)| *kept);
+        Ok::<_, Fault>(Some((
+            done.into_iter().collect(),
+            keep.map(|(category, _)| category).collect(),
+        )))
     }
 
     async fn erase_one(
@@ -235,7 +245,7 @@ impl ConsentModule {
         holders: &dyn Holders,
         work: &Work,
     ) -> Result<(), Fault> {
-        let Some((done, mut keep)) = self.ready(ctx, work).await? else {
+        let Some((done, _)) = self.ready(ctx, work).await? else {
             return Ok(());
         };
         let end = work.stage == "end";
@@ -245,7 +255,6 @@ impl ConsentModule {
             .collect();
         let mut steps: Vec<(&str, String)> = Vec::new();
         if end {
-            keep.clear();
             steps.push(("party", "parties".to_owned()));
             steps.push(("media", "messages".to_owned()));
         }
@@ -256,21 +265,10 @@ impl ConsentModule {
             if done.contains(&(step.to_owned(), module.clone())) {
                 continue;
             }
-            // A hold or a dispute may have come while another module was deleting, and another
-            // program may have done this step: both are read anew.
-            let Some((now_done, _)) = self.ready(ctx, work).await? else {
+            let Some(ok) = self.step(ctx, holders, work, (step, &module)).await? else {
                 return Ok(());
             };
-            if now_done.contains(&(step.to_owned(), module.clone())) {
-                continue;
-            }
-            let ok = match step {
-                "party" => holders.erase_party(work.party).await,
-                "media" => holders.delete_media(work.party).await,
-                _ => holders.delete_party(&module, work.party, &keep).await,
-            };
             complete &= ok;
-            self.step_done(ctx, work, step, &module, ok).await?;
         }
         if complete {
             self.conclude(ctx, work).await?;
@@ -278,29 +276,47 @@ impl ConsentModule {
         Ok(())
     }
 
-    async fn step_done(
+    /// One step, in one transaction with its call. A hold or a dispute may have come while
+    /// another module was deleting, and another program may have done this step: both are read
+    /// anew, and a hold that is placed during the call waits until it is made (`CNS-063`).
+    /// Nothing if the deletion has to stop here; else whether the step is done.
+    async fn step(
         &self,
         ctx: &mut Context,
+        holders: &dyn Holders,
         work: &Work,
-        step: &str,
-        module: &str,
-        ok: bool,
-    ) -> Result<(), Fault> {
+        (step, module): (&str, &str),
+    ) -> Result<Option<bool>, Fault> {
         self.boundaries.step_boundary(Boundary::new(
             "consent.deletion",
-            "step_done 1",
+            "step 1",
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(cause("consent.Erase"), |tx| {
             Box::pin(async move {
+                tx.optional::<HoldGate>(()).await?;
+                let Some((done, mut keep)) = self.ready_in(tx, work).await? else {
+                    return Ok::<_, Fault>(None);
+                };
+                if done.contains(&(step.to_owned(), module.to_owned())) {
+                    return Ok(Some(true));
+                }
+                if work.stage == "end" {
+                    keep.clear();
+                }
+                let ok = match step {
+                    "party" => holders.erase_party(work.party).await,
+                    "media" => holders.delete_media(work.party).await,
+                    _ => holders.delete_party(module, work.party, &keep).await,
+                };
                 let state = if ok { "done" } else { "failed" };
-                let params = (&*work.request, step, module, state);
-                tx.run::<PutStep>(params).await?;
+                tx.run::<PutStep>((&*work.request, step, module, state))
+                    .await?;
                 if !ok {
                     // CNS-053: staff are told and no certificate is made.
                     alert(tx, "erasure_failed", &work.request).await?;
                 }
-                Ok::<_, Fault>(())
+                Ok(Some(ok))
             })
         })
         .await

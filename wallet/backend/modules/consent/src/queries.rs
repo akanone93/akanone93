@@ -59,6 +59,10 @@ kit_db::queries! {
     write SetRule = "queries/set_rule.sql": (&'a str, Option<i32>, Option<&'a str>, Option<&'a str>, Option<&'a str>, i32) -> ();
     read Rules = "queries/rules.sql": () -> (String, String, String);
     write OpenRun = "queries/open_run.sql": (RowId, i64) -> (String, String);
+    /// Waits for a hold that is being placed and keeps a new one waiting (`CNS-063`).
+    read HoldGate = "queries/hold_gate.sql": () -> (bool,);
+    /// Marks the items that a hold covers by now.
+    write HoldItems = "queries/hold_items.sql": (&'a str, &'a str, &'a str, &'a [String]) -> (String,);
     write Claim = "queries/claim.sql": (&'a str, &'a str, &'a str, &'a str, i64, i32) -> (String);
     write Settle = "queries/settle.sql": (&'a str, &'a str, &'a str, &'a [String], &'a str) -> ();
     write CloseRun = "queries/close_run.sql": (&'a str, bool) -> (String);
