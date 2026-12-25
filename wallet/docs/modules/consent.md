@@ -468,6 +468,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | The nightly job takes on at most `consent.retentionClaim` items (default 10, 1 to 100) after each look at the holds and calls for all of them at once; no call follows a hold placed before the look | A hold stops what is not yet acted on, without a query for each item | `Settings::retention_claim` |
 | Where data lies (`SCR-162`) is not decided here: the module only refuses connector places outside `consent.dataLocations` and tells staff of ending permits | The residency table and the writing parts are elsewhere | security §6.4 |
 | A retention run belongs to one program for five minutes without a sign of life; then another goes on | A stopped run is finished | `consent` settings |
+| A call of a deletion or of a retention claim that has not answered after 5 s is dropped and counts as not done: it is noted as `failed` and made again later. The module that was called ends its own work within the same time, so that nothing is removed after the answer of a hold | A hold must not wait for a module that does not answer | `CNS-063` |
 | A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |
 | The keyed hash of a request and the sealed answer are kept for a repeated key | Requests and answers hold what a person wrote | `once.rs` |
 

@@ -68,6 +68,15 @@ async fn together(mut calls: Vec<Answer<'_, bool>>) -> Vec<bool> {
     answers.into_iter().map(Option::unwrap_or_default).collect()
 }
 
+/// How long a call may run that is made under the lock of the holds. A hold waits for it.
+const CALL_TIME: Duration = Duration::from_secs(5);
+
+/// The answer of a call made under the lock of the holds. A call without an answer in time is
+/// dropped and counts as not done, so that no hold waits longer (`CNS-063`).
+pub(crate) async fn bounded(call: Answer<'_, bool>) -> bool {
+    tokio::time::timeout(CALL_TIME, call).await.unwrap_or(false)
+}
+
 /// Whether a rule keeps the legal minimum and names what is needed for one (CNS-065).
 fn allowed(rule: &RetentionRule) -> bool {
     CATEGORIES.contains(&rule.category.as_str())
@@ -283,7 +292,11 @@ impl ConsentModule {
                 let free: Vec<&String> = due.iter().filter(|i| !held.contains(*i)).collect();
                 let calls = free
                     .iter()
-                    .map(|item| holders.act(part.module, part.category, part.action, item))
+                    .map(|item| {
+                        let call = holders.act(part.module, part.category, part.action, item);
+                        let call: Answer<'_, bool> = Box::pin(bounded(call));
+                        call
+                    })
                     .collect();
                 let answers = together(calls).await;
                 let (mut done, mut failed) = (Vec::new(), Vec::new());

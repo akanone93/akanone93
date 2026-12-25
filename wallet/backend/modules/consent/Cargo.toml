@@ -27,10 +27,11 @@ kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["time"] }
 
 [dev-dependencies]
 kit-flow = { path = "../../kit/flow", features = ["crash"] }
 consent = { path = ".", features = ["suite"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-testdb = { path = "../../kit/testdb" }
-tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }

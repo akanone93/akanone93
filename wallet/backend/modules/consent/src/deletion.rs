@@ -22,6 +22,7 @@ use crate::queries::{
     AccountClosed, AddDeletion, Certify, CloseAccountRow, Covered, EndParty, HeldCases, HoldGate,
     KeepList, LockRequest, NoteUnneeded, OpenDeletion, Preview, PutStep, StepsDone, TakeDeletions,
 };
+use crate::retention::bounded;
 use crate::{
     CATEGORIES, ConsentDataErased, ConsentErasureStarted, ConsentError, ConsentEvent,
     ConsentPrivacyRequest, Holders, PreviewDeletionResponse,
@@ -304,11 +305,12 @@ impl ConsentModule {
                 if work.stage == "end" {
                     keep.clear();
                 }
-                let ok = match step {
-                    "party" => holders.erase_party(work.party).await,
-                    "media" => holders.delete_media(work.party).await,
-                    _ => holders.delete_party(module, work.party, &keep).await,
+                let call = match step {
+                    "party" => holders.erase_party(work.party),
+                    "media" => holders.delete_media(work.party),
+                    _ => holders.delete_party(module, work.party, &keep),
                 };
+                let ok = bounded(call).await;
                 let state = if ok { "done" } else { "failed" };
                 tx.run::<PutStep>((&*work.request, step, module, state))
                     .await?;
