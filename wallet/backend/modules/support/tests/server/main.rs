@@ -26,6 +26,7 @@ mod notices;
 mod phone;
 mod records;
 mod staff;
+mod system;
 mod tables;
 mod talk;
 mod world;

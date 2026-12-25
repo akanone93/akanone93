@@ -63,8 +63,21 @@ pub struct DisputedMovement {
     pub other_party: Option<PartyId>,
     /// The outcome is still unknown.
     pub pending: bool,
+    /// Cash was handed over at an agent.
+    pub at_agent: bool,
     /// When the person reported the loss of the phone or card, if before now.
     pub reported_at: Option<Instant>,
+}
+
+/// A movement that an event names, with whose it is.
+#[derive(Clone, Debug)]
+pub struct SystemMovement {
+    /// Whose money.
+    pub party: PartyId,
+    /// The movement.
+    pub movement: DisputedMovement,
+    /// The money left the customer, and nothing was completed, delivered or released.
+    pub unpaid: bool,
 }
 
 /// One piece of evidence, held where it came from; only its reference is kept here.
@@ -222,6 +235,14 @@ pub trait DisputePorts: Send + Sync + 'static {
         _owner: &str,
         _movement: MovementId,
     ) -> impl Future<Output = Option<Option<DisputedMovement>>> + Send {
+        ready(None)
+    }
+
+    /// The movement that an event names; `Some(None)` if there is none.
+    fn event_movement(
+        &self,
+        _movement: MovementId,
+    ) -> impl Future<Output = Option<Option<SystemMovement>>> + Send {
         ready(None)
     }
 

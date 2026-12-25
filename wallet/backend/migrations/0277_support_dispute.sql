@@ -42,6 +42,8 @@ CREATE TABLE support.dispute (
     -- The most the customer bears for the time of the report (SUP-092).
     borne_max bigint CHECK (borne_max >= 0),
     after_report boolean NOT NULL,
+    -- Cash at an agent: the records of both sides are needed (SUP-073).
+    at_agent boolean NOT NULL,
     provisional_max bigint CHECK (provisional_max > 0),
     provisional_due_at timestamptz,
     round integer NOT NULL,
@@ -63,6 +65,10 @@ CREATE TABLE support.dispute (
     provisional_alerted_at timestamptz,
     closed_at timestamptz,
     queue_item text NOT NULL CHECK (queue_item <> ''),
+    -- What the system prepares for staff to approve (SUP-071).
+    prepared_result text CHECK (prepared_result = 'reversal'),
+    -- The dispute of `cards` that this one follows (SUP-074).
+    card_dispute_ref text CHECK (char_length(card_dispute_ref) BETWEEN 1 AND 100),
     step_by text NOT NULL CHECK (step_by <> ''),
     step_reason text,
     cause_id uuid NOT NULL,
@@ -100,6 +106,9 @@ CREATE TABLE support.dispute (
 -- One movement has one dispute that is not closed (SUP-061).
 CREATE UNIQUE INDEX dispute_open ON support.dispute (movement_id) WHERE state <> 'closed';
 CREATE UNIQUE INDEX dispute_number ON support.dispute (number);
+-- An event that comes again opens nothing again (SUP-071, 072, 074).
+CREATE UNIQUE INDEX dispute_system ON support.dispute (movement_id, kind) WHERE source = 'system';
+CREATE UNIQUE INDEX dispute_card ON support.dispute (card_dispute_ref);
 CREATE INDEX dispute_movement ON support.dispute (movement_id);
 CREATE INDEX dispute_owner ON support.dispute (owner, id DESC);
 CREATE INDEX dispute_other ON support.dispute (other_party_id, id DESC);
@@ -207,15 +216,20 @@ BEGIN
             NEW.other_party_id, NEW.source, NEW.kind, NEW.answers, NEW.amount, NEW.currency,
             NEW.movement_at, NEW.window_days, NEW.longest_days, NEW.business_days, NEW.opened_at,
             NEW.created_at, NEW.due_at, NEW.other_time, NEW.credit_ask_at, NEW.credit_due_at, NEW.credit_max,
-            NEW.borne_max, NEW.after_report, NEW.provisional_max, NEW.provisional_due_at)
+            NEW.borne_max, NEW.after_report, NEW.at_agent, NEW.provisional_max, NEW.provisional_due_at)
         IS DISTINCT FROM
         (OLD.id, OLD.number, OLD.owner, OLD.party_id, OLD.opened_by, OLD.movement_id,
             OLD.other_party_id, OLD.source, OLD.kind, OLD.answers, OLD.amount, OLD.currency,
             OLD.movement_at, OLD.window_days, OLD.longest_days, OLD.business_days, OLD.opened_at,
             OLD.created_at, OLD.due_at, OLD.other_time, OLD.credit_ask_at, OLD.credit_due_at, OLD.credit_max,
-            OLD.borne_max, OLD.after_report, OLD.provisional_max, OLD.provisional_due_at) THEN
+            OLD.borne_max, OLD.after_report, OLD.at_agent, OLD.provisional_max, OLD.provisional_due_at) THEN
         RAISE EXCEPTION 'what a dispute was opened with and its dates stay'
             USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.prepared_result IS DISTINCT FROM OLD.prepared_result
+        OR (OLD.card_dispute_ref IS NOT NULL
+            AND NEW.card_dispute_ref IS DISTINCT FROM OLD.card_dispute_ref) THEN
+        RAISE EXCEPTION 'what was prepared and the card dispute stay' USING ERRCODE = 'WC003';
     END IF;
     IF (OLD.new_due_at IS NOT NULL AND NEW.new_due_at IS DISTINCT FROM OLD.new_due_at)
         OR (OLD.overdue_at IS NOT NULL AND NEW.overdue_at IS DISTINCT FROM OLD.overdue_at)
@@ -408,9 +422,20 @@ BEGIN
     v := jsonb_populate_record(NULL::support.dispute, p_row);
     PERFORM pg_advisory_xact_lock(7502, hashtext(v.party_id::text));
     PERFORM pg_advisory_xact_lock(7503, hashtext(v.movement_id::text));
+    IF EXISTS (SELECT 1 FROM support.dispute AS d
+            WHERE d.card_dispute_ref = v.card_dispute_ref)
+        OR (v.source = 'system' AND EXISTS (SELECT 1 FROM support.dispute AS d
+            WHERE d.movement_id = v.movement_id AND d.kind = v.kind AND d.source = 'system')) THEN
+        outcome := 'had';
+        RETURN;
+    END IF;
     SELECT d.number INTO open_number FROM support.dispute AS d
         WHERE d.movement_id = v.movement_id AND d.state <> 'closed';
     IF FOUND THEN
+        -- The card dispute follows the one that is open: one movement has one.
+        UPDATE support.dispute SET card_dispute_ref = v.card_dispute_ref
+            WHERE movement_id = v.movement_id AND state <> 'closed'
+                AND card_dispute_ref IS NULL AND v.card_dispute_ref IS NOT NULL;
         outcome := 'open';
         RETURN;
     END IF;

@@ -38,6 +38,7 @@ mod secrets;
 mod staff;
 mod state;
 mod sweeps;
+mod system;
 mod tell;
 mod upload;
 mod view;
@@ -48,7 +49,7 @@ pub use compensation::{Adjustment, AdjustmentAnswer, Compensation};
 pub use desk::DeskUpdate;
 pub use dispute_ports::{
     Act, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence, KindRule,
-    OtherSideQuestion, Protection, Remedy, RemedyAnswer,
+    OtherSideQuestion, Protection, Remedy, RemedyAnswer, SystemMovement,
 };
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};

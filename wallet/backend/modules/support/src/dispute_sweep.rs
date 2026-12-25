@@ -38,6 +38,7 @@ impl<P: Ports> SupportModule<P> {
     pub async fn dispute_sweep(&self, ctx: &mut Context) -> Result<(), SweepFailed> {
         self.collect_evidence(ctx).await?;
         self.watch_dates(ctx).await?;
+        self.raise_overdue(ctx).await?;
         self.watch_credits(ctx).await?;
         self.move_money(ctx).await?;
         self.deliver_disputes(ctx).await?;
@@ -61,6 +62,11 @@ impl<P: Ports> SupportModule<P> {
             let Some(found) = found else {
                 continue;
             };
+            // SUP-073: without the records of both sides it waits, until its time has passed.
+            let complete = both_sides(&row, &found)?;
+            if !complete && row.text("overdue_at").is_none() {
+                continue;
+            }
             let id = row.row()?;
             let waits = row.other_party()?.is_some() && row.text("other_time").is_some();
             let next = if waits {
@@ -76,6 +82,10 @@ impl<P: Ports> SupportModule<P> {
                         return Ok(());
                     }
                     tx.run::<AddEvidence>((id, &*items)).await?;
+                    if !complete {
+                        tx.run::<QueueDispute>((id, "queue", "evidence_incomplete", "high"))
+                            .await?;
+                    }
                     if next == "waiting_other_side" {
                         tx.run::<QueueDispute>((id, "other_side", "asked", "normal"))
                             .await?;
@@ -281,6 +291,28 @@ impl<P: Ports> SupportModule<P> {
         })
         .await
     }
+}
+
+/// The records that a dispute about cash at an agent must hold (SUP-073).
+const BOTH_SIDES: [&str; 6] = [
+    "approval",
+    "customer_device",
+    "agent_device",
+    "customer_report",
+    "agent_report",
+    "float_entry",
+];
+
+fn both_sides(row: &DisputeRow, found: &[Evidence]) -> Result<bool, Fault> {
+    let agent = match row.word("kind")? {
+        "no_cash_from_agent" | "cash_wrong_at_agent" => true,
+        "wrong_amount" => row.flag("at_agent") == Some(true),
+        _ => false,
+    };
+    Ok(!agent
+        || BOTH_SIDES
+            .iter()
+            .all(|k| found.iter().any(|e| e.kind.as_str() == *k)))
 }
 
 fn written(found: &[Evidence]) -> String {

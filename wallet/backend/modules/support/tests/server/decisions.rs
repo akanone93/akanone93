@@ -82,7 +82,12 @@ impl World {
         made.dispute_id
     }
 
-    fn money(&self) -> String {
+    pub(crate) fn told_of(&self, code: &str) -> usize {
+        let notices = self.stub.state().dispute.notices.clone();
+        notices.iter().filter(|n| n.code.as_str() == code).count()
+    }
+
+    pub(crate) fn money(&self) -> String {
         self.number(
             "SELECT coalesce(string_agg(concat_ws(' ', act, round, amount, state,
                  confirmed_at IS NOT NULL), ',' ORDER BY asked_at, act), '')
@@ -209,9 +214,7 @@ async fn a_result_is_carried_out_once_and_closes_only_when_completed() {
         world.work().await;
     }
     assert_eq!(world.money(), "reversal 1 5000 asked f");
-    let told = world.stub.state().dispute.notices.clone();
-    assert_eq!(told.len(), 1);
-    assert_eq!(told[0].code.as_str(), "payment_delayed");
+    assert_eq!(world.told_of("payment_delayed"), 1);
     let other = "INSERT INTO support.dispute_money (dispute_id, act, round, amount)
         SELECT id, 'refund', 1, 5000 FROM support.dispute";
     let why = world.refusal(other);
@@ -308,7 +311,6 @@ async fn a_credit_is_taken_back_after_a_notice_when_the_dispute_is_refused() {
         world.money(),
         "dispute_credit 0 3000 done t,take_back_credit 0 3000 done t"
     );
-    let notices = world.stub.state().dispute.notices.clone();
-    assert_eq!(notices[0].code.as_str(), "credit_taken_back");
+    assert_eq!(world.told_of("credit_taken_back"), 1);
     assert_eq!(world.stub.state().dispute.booked.len(), 2);
 }

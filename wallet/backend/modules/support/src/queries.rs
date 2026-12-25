@@ -221,6 +221,10 @@ kit_db::queries! {
     write Decide = "queries/decide.sql":
         (RowId, &'a str, i64, &'a str, &'a str, Option<&'a str>, Option<i64>, i64, At) -> ();
     write RaiseExecution = "queries/raise_execution.sql": () -> ();
+    write TokenDelivered = "queries/token_delivered.sql": (RowId) -> ();
+    write CardChanged = "queries/card_changed.sql": (&'a str, &'a str) -> ();
+    read Overdue = "queries/overdue.sql": () -> (String);
+    write MarkOverdueDispute = "queries/mark_overdue_dispute.sql": (RowId, At) -> ();
     write CloseDisputes = "queries/close_disputes.sql": () -> ();
 }
 

@@ -14,7 +14,7 @@ use serde_json::json;
 use support::{
     Act, Compensation, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence,
     KindRule, OtherSideQuestion, Protection, Remedy, RemedyAnswer, SupportApi, SupportDispute,
-    SupportDisputeState, SupportError, op,
+    SupportDisputeState, SupportError, SystemMovement, op,
 };
 
 use crate::calls::{not_found, own};
@@ -70,6 +70,10 @@ pub(crate) struct Parts {
     /// The movement that the person owns; its twin ending in 3 is equal.
     pub(crate) movement: DisputedMovement,
     pub(crate) evidence_up: bool,
+    /// The records that the other parts hold.
+    pub(crate) records: Vec<&'static str>,
+    /// Whether the movement of an event is without a completed payment.
+    pub(crate) unpaid: bool,
     pub(crate) protect_up: bool,
     pub(crate) protected: Vec<Protection>,
     pub(crate) notices: Vec<DisputeNotice>,
@@ -91,9 +95,12 @@ impl Parts {
                 kinds: KINDS.iter().map(|k| code(k)).collect(),
                 other_party: Some(PartyId::parse(OTHER).unwrap()),
                 pending: false,
+                at_agent: false,
                 reported_at: Instant::from_unix_millis(created_at.unix_millis() + 3_600_000).ok(),
             },
             evidence_up: true,
+            records: vec!["approval"],
+            unpaid: true,
             protect_up: true,
             protected: Vec::new(),
             notices: Vec::new(),
@@ -125,18 +132,32 @@ impl DisputePorts for Stub {
         ready(Some(mine.then(|| self.state().dispute.movement.clone())))
     }
 
+    fn event_movement(
+        &self,
+        movement: MovementId,
+    ) -> impl Future<Output = Option<Option<SystemMovement>>> + Send {
+        let state = self.state();
+        let found = (movement != mov(2)).then(|| SystemMovement {
+            party: PartyId::parse(PERSON).unwrap(),
+            movement: state.dispute.movement.clone(),
+            unpaid: state.dispute.unpaid,
+        });
+        ready(Some(found))
+    }
+
     fn evidence(
         &self,
         _: &Code,
         _: MovementId,
     ) -> impl Future<Output = Option<Vec<Evidence>>> + Send {
         let state = self.state();
-        let items = vec![Evidence {
-            kind: code("approval"),
+        let items = state.dispute.records.iter().map(|kind| Evidence {
+            kind: code(kind),
             source: code("identity"),
             at: state.dispute.movement.created_at,
             reference: "apr-1".to_owned(),
-        }];
+        });
+        let items: Vec<Evidence> = items.collect();
         ready(state.dispute.evidence_up.then_some(items))
     }
 
@@ -251,6 +272,7 @@ async fn only_an_own_movement_of_a_fitting_kind_within_the_window_is_disputed() 
 #[tokio::test(flavor = "multi_thread")]
 async fn one_movement_has_one_open_dispute_also_for_two_at_once() {
     let world = World::new().await;
+    world.stub.state().dispute.movement.other_party = None;
     let (one, two) = tokio::join!(
         world.open(CUSTOMER, 1, 1, "twice"),
         world.open(CUSTOMER, 2, 1, "wrong_amount")

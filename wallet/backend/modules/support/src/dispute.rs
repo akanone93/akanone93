@@ -7,7 +7,7 @@ use core::fmt::Write as _;
 
 use kit_contract::{Admitted, Code, PersonalNote, Principal};
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_ids::{DisputeId, Instant, MovementReference, PartyId};
+use kit_ids::{DisputeId, Instant, MovementId, MovementReference, PartyId};
 use kit_money::Money;
 use serde_json::{Value, json};
 
@@ -40,12 +40,17 @@ struct Dates {
 }
 
 /// Who opens what.
-struct Opening<'a> {
-    owner: &'a str,
-    party: PartyId,
-    by: &'a str,
-    movement: &'a DisputedMovement,
-    rule: &'a KindRule,
+pub(crate) struct Opening<'a> {
+    pub(crate) owner: &'a str,
+    pub(crate) party: PartyId,
+    pub(crate) by: &'a str,
+    pub(crate) source: &'static str,
+    pub(crate) movement_id: MovementId,
+    pub(crate) movement: &'a DisputedMovement,
+    pub(crate) rule: &'a KindRule,
+    pub(crate) answers: &'a [SupportDisputeAnswer],
+    pub(crate) note: Option<&'a str>,
+    pub(crate) card: Option<&'a str>,
 }
 
 impl<P: Ports> SupportModule<P> {
@@ -141,42 +146,26 @@ impl<P: Ports> SupportModule<P> {
         if age > i64::from(rule.window_days).saturating_mul(DAY_MS) {
             return Err(SupportError::DisputeTooLate.into());
         }
+        let note = request.note.as_ref().map(PersonalNote::text);
         let opening = Opening {
             owner: &owner,
             party,
             by: &principal.name(),
+            source: "customer",
+            movement_id: request.movement_id,
             movement: &movement,
             rule,
+            answers: &request.answers,
+            note: note.map(crate::seal::reveal),
+            card: None,
         };
-        let id = self
-            .enter_dispute(tx, &settings, &opening, &request)
-            .await?;
-        self.protective_steps(tx, id, &request).await?;
-        self.tell_opened(tx, id, &opening, request.movement_id)
-            .await?;
+        let entered = self.enter_dispute(tx, &settings, &opening).await?;
+        let id = entered.ok_or(SupportError::DisputeAlreadyOpen)?;
         let dispute = self.dispute_view(tx, dispute_row(id), Viewer::Own).await?;
         let answer = OpenDisputeResponse { dispute };
         once.keep_about(&self.keys, tx, dispute_row(id), &answer)
             .await?;
         Ok(answer)
-    }
-
-    async fn tell_opened(
-        &self,
-        tx: &mut Tx<'_>,
-        id: DisputeId,
-        opening: &Opening<'_>,
-        movement: kit_ids::MovementId,
-    ) -> Result<(), Fault> {
-        let event = SupportEvent::DisputeOpened(SupportDisputeOpened {
-            dispute_id: id,
-            party_id: opening.party,
-            movement_id: movement,
-            kind: opening.rule.kind.clone(),
-            amount: opening.movement.amount,
-        });
-        kit_events::write(tx, id, &event).await?;
-        Ok(())
     }
 
     fn dates(&self, settings: &Settings, opening: &Opening<'_>) -> Result<Dates, Fault> {
@@ -215,13 +204,14 @@ impl<P: Ports> SupportModule<P> {
         })
     }
 
-    async fn enter_dispute(
+    /// Stores the dispute with its protective steps and tells of it, all in one transaction;
+    /// nothing where the movement or the event has one already.
+    pub(crate) async fn enter_dispute(
         &self,
         tx: &mut Tx<'_>,
         settings: &Settings,
         opening: &Opening<'_>,
-        request: &OpenDisputeRequest,
-    ) -> Result<DisputeId, Fault> {
+    ) -> Result<Option<DisputeId>, Fault> {
         let dates = self.dates(settings, opening)?;
         let id = DisputeId::new(&*self.clock, &*self.random);
         let number = MovementReference::new(&*self.random)
@@ -229,7 +219,7 @@ impl<P: Ports> SupportModule<P> {
             .replace('-', "");
         let movement = opening.movement;
         let row_id = uuid(dispute_row(id))?;
-        let answers = self.sealed_answers(id, &request.answers)?;
+        let answers = self.sealed_answers(id, opening.answers)?;
         let (after_report, borne_max) = borne(
             &settings.disputes,
             &opening.rule.kind,
@@ -246,12 +236,16 @@ impl<P: Ports> SupportModule<P> {
             "party_id": uuid(RowId::new(opening.party.to_bytes()))?.as_str(),
             "opened_by": (opening.by.starts_with("pty_") && opening.by != opening.owner)
                 .then_some(opening.by),
-            "movement_id": uuid(RowId::new(request.movement_id.to_bytes()))?.as_str(),
+            "movement_id": uuid(RowId::new(opening.movement_id.to_bytes()))?.as_str(),
             "other_party_id": other
                 .map(|p| uuid(RowId::new(p.to_bytes())))
                 .transpose()?
                 .map(|p| p.as_str().to_owned()),
-            "source": "customer",
+            "source": opening.source,
+            "card_dispute_ref": opening.card,
+            "prepared_result": (opening.source == "system"
+                && opening.rule.kind.as_str() == "failed_but_charged")
+                .then_some("reversal"),
             "kind": opening.rule.kind.as_str(),
             "answers": answers,
             "amount": movement.amount.minor_units(),
@@ -268,6 +262,7 @@ impl<P: Ports> SupportModule<P> {
             "credit_max": dates.credit.map(|c| c.2),
             "borne_max": borne_max,
             "after_report": after_report,
+            "at_agent": movement.at_agent,
             "provisional_due_at": dates.provisional.map(|p| p.0.to_string()),
             "provisional_max": dates.provisional.map(|p| p.1),
             "step_by": opening.by,
@@ -276,11 +271,10 @@ impl<P: Ports> SupportModule<P> {
         let answer = tx.optional::<OpenDisputeRow>(params).await?;
         match answer.ok_or(Fault::Damaged("answer"))?.0.as_str() {
             "done" => {}
-            "open" => return Err(SupportError::DisputeAlreadyOpen.into()),
+            "open" | "had" => return Ok(None),
             _ => return Err(Fault::Damaged("outcome")),
         }
-        let note = request.note.as_ref().map(PersonalNote::text);
-        if let Some(text) = note.map(crate::seal::reveal) {
+        if let Some(text) = opening.note {
             let text = masked(text, None);
             self.statement_of_dispute(tx, dispute_row(id), "customer", "claim", &text)
                 .await?;
@@ -289,7 +283,16 @@ impl<P: Ports> SupportModule<P> {
             tx.run::<QueueDispute>((dispute_row(id), "queue", "provisional_credit", "high"))
                 .await?;
         }
-        Ok(id)
+        self.protective_steps(tx, id, opening).await?;
+        let event = SupportEvent::DisputeOpened(SupportDisputeOpened {
+            dispute_id: id,
+            party_id: opening.party,
+            movement_id: opening.movement_id,
+            kind: opening.rule.kind.clone(),
+            amount: opening.movement.amount,
+        });
+        kit_events::write(tx, id, &event).await?;
+        Ok(Some(id))
     }
 
     /// The answers to the questions, sealed for their dispute, as the text of a bytea.
@@ -326,13 +329,13 @@ impl<P: Ports> SupportModule<P> {
         &self,
         tx: &mut Tx<'_>,
         id: DisputeId,
-        request: &OpenDisputeRequest,
+        opening: &Opening<'_>,
     ) -> Result<(), Fault> {
-        let kept = request.answers.iter().any(|a| {
+        let kept = opening.answers.iter().any(|a| {
             a.question.as_str() == "card_kept"
                 && a.choice.as_ref().is_some_and(|c| c.as_str() == "yes")
         });
-        for step in steps_of(request.kind.as_str(), kept) {
+        for step in steps_of(opening.rule.kind.as_str(), kept) {
             tx.run::<QueueDispute>((dispute_row(id), "protect", step, "high"))
                 .await?;
         }
@@ -417,7 +420,10 @@ pub(crate) fn viewer_of(row: &DisputeRow, principal: &Principal) -> Result<Viewe
     }
 }
 
-fn rule_of<'a>(disputes: &'a DisputeSettings, kind: &str) -> Result<&'a KindRule, Fault> {
+pub(crate) fn rule_of<'a>(
+    disputes: &'a DisputeSettings,
+    kind: &str,
+) -> Result<&'a KindRule, Fault> {
     let mut rules = disputes.rules.iter();
     rules
         .find(|r| r.kind.as_str() == kind)
