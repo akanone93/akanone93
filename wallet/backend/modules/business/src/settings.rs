@@ -1,0 +1,44 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The settings that the parts built so far read, with their bounds (business.md §9).
+
+use std::time::Duration;
+
+const HOUR: u64 = 3600;
+const DAY: u64 = 24 * HOUR;
+
+/// Values of the settings.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// `business.inviteLifetime`.
+    pub invite_lifetime: Duration,
+    /// `business.ownerChangeDelay`.
+    pub owner_change_delay: Duration,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            invite_lifetime: Duration::from_secs(7 * DAY),
+            owner_change_delay: Duration::from_secs(DAY),
+        }
+    }
+}
+
+impl Settings {
+    /// Whether every value is within its bounds.
+    ///
+    /// # Errors
+    /// The key of the setting that is not.
+    pub fn check(&self) -> Result<(), &'static str> {
+        let within = |value: Duration, low: u64, high: u64| (low..=high).contains(&value.as_secs());
+        if !within(self.invite_lifetime, DAY, 30 * DAY) {
+            return Err("business.inviteLifetime");
+        }
+        if !within(self.owner_change_delay, DAY, 7 * DAY) {
+            return Err("business.ownerChangeDelay");
+        }
+        Ok(())
+    }
+}

@@ -583,6 +583,8 @@ kit_contract::message! {
         asked_at: kit_ids::Instant,
         /// When it takes effect.
         effective_at: Option<kit_ids::Instant>,
+        /// Proposed user and rights, for a change of users.
+        user: Option<super::BusinessUser>,
     }
     /// File of business banking.
     pub struct BusinessFile {

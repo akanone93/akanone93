@@ -6,22 +6,45 @@
 //! Other modules see [`BusinessApi`], its types and [`BusinessError`]. The operations stand in
 //! `docs/modules/business.md`.
 
+mod access;
+mod account;
+mod changes;
+mod fault;
 mod interface;
 mod module;
+mod once;
+mod ports;
 mod queries;
+mod rights;
+mod seal;
+mod server;
+mod settings;
+mod users;
+mod work;
 
+pub use fault::Fault;
 pub use interface::*;
 pub use module::BusinessModule;
+pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
+pub use seal::Secrets;
+pub use settings::Settings;
 
 use kit_db::Migration;
 use kit_errors::codes::business::Business as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    340,
-    "0340_business",
-    include_str!("../../../migrations/0340_business.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        340,
+        "0340_business",
+        include_str!("../../../migrations/0340_business.sql"),
+    ),
+    Migration::new(
+        341,
+        "0341_business_functions",
+        include_str!("../../../migrations/0341_business_functions.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
@@ -31,6 +54,13 @@ pub const CASES: &str = include_str!("../cases.json");
 
 /// The samples of [`kit_contract::shared::closure::ClosureParticipant`] of this module.
 pub const CLOSURE_CASES: &str = include_str!("../closure.json");
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "business"
+);
+
+kit_events::published!(BusinessEvent: source = "business", module = crate::Storage, subscribers = []);
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
@@ -54,7 +84,7 @@ kit_contract::module_errors! {
         /// A change of the same item is open.
         ChangeWaiting = CHANGE_WAITING, AlreadyExists, No;
         /// Expired, used or wrong person.
-        InvitationInvalid = INVITATION_INVALID, FailedPrecondition, No;
+        InvitationInvalid = INVITATION_INVALID, PermissionDenied, No;
         /// Above lines or size.
         FileTooLarge = FILE_TOO_LARGE, FailedPrecondition, No;
         /// Virus check failed.

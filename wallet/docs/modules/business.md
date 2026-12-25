@@ -387,15 +387,15 @@ All rules whose conditions match are combined: the required total is the largest
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BUS-001` | When `onboarding.completed` of kind `business` arrives, the module **MUST** create one company account, open its first wallet with `wallet.Open`, and make the owners named in the application administrators, once, however often the event is delivered. | I, F | High | SPEC |
-| `BUS-002` | The module **MUST** give a user only the rights of §2.3 for the company, per service, account and amount, and **MUST** refuse every action outside them with `WLT-2150`. The module **MUST** call `party.CheckRight` at every action made for a company, and **MUST** refuse with the error it returns. | U, I, S | High | SPEC |
+| `BUS-001` | When `onboarding.completed` of kind `business` arrives, the module **MUST** create one company account, open its first wallet with `wallet.Open`, and make the owners named in the application administrators, once, however often the event is delivered. | I, F | High | WIP |
+| `BUS-002` | The module **MUST** give a user only the rights of §2.3 for the company, per service, account and amount, and **MUST** refuse every action outside them with `WLT-2150`. The module **MUST** call `party.CheckRight` at every action made for a company, and **MUST** refuse with the error it returns. | U, I, S | High | WIP |
 | `BUS-003` | One administrator **MUST** be able to suspend a user at once with `business.SuspendUser`, and every user **MUST** be able to give up the own access with `business.RemoveUser`. Both **MUST** end the access as in `BUS-008` and **MUST NOT** lower the number of approvers that a rule asks for. The last administrator **MUST NOT** be suspended (`WLT-2152`). | S, E | High | SPEC |
-| `BUS-004` | A person **MUST** be able to be a user of several companies, and **MUST** act for one of them per session, changed only with `identity.SwitchRole`; data of another company **MUST NOT** appear in any list, export or message. | S, E | High | SPEC |
-| `BUS-005` | When an administrator adds a user, the module **MUST** invite the person with `business.AddUser`, and **MUST** give no access before the person accepts with an approval within `business.inviteLifetime`. | E, S | High | SPEC |
-| `BUS-006` | An outside accountant **MUST** get only `view` and `export`; an attempt to give `create`, `approve` or `administer` to an `external` user **MUST** be refused with `WLT-2151`. | U | High | SPEC |
+| `BUS-004` | A person **MUST** be able to be a user of several companies, and **MUST** act for one of them per session, changed only with `identity.SwitchRole`; data of another company **MUST NOT** appear in any list, export or message. | S, E | High | WIP |
+| `BUS-005` | When an administrator adds a user, the module **MUST** invite the person with `business.AddUser`, and **MUST** give no access before the person accepts with an approval within `business.inviteLifetime`. | E, S | High | WIP |
+| `BUS-006` | An outside accountant **MUST** get only `view` and `export`; an attempt to give `create`, `approve` or `administer` to an `external` user **MUST** be refused with `WLT-2151`. | U | High | WIP |
 | `BUS-007` | While exactly one person of a company has had `approve` rights, the module **MUST** use `single_owner` mode, in which that person creates and approves a payment in one step with `approve+`. When a second such person becomes active, the mode **MUST** change to `team`. The way back **MUST** be a change of its own under `BUS-015`, or part of `business.ResetAdministrator`. It **MUST NOT** follow from a suspension or a removal. | U, S, E | High | SPEC |
 | `BUS-008` | When an administrator removes a user, the module **MUST** end the relation, end the company sessions of the person within 10 s, discard the person's votes on orders that are not yet executing, and recalculate each such order. | I, E, S | High | SPEC |
-| `BUS-009` | If a change would leave a company without an active administrator, then the module **MUST** refuse it with `WLT-2152`, also when two removals arrive at the same time. | P, I | High | SPEC |
+| `BUS-009` | If a change would leave a company without an active administrator, then the module **MUST** refuse it with `WLT-2152`, also when two removals arrive at the same time. | P, I | High | WIP |
 
 ### 5.2 Approval rules and changes
 
@@ -776,3 +776,9 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | One administrator can stop a user, two are needed for everything that gives access or lowers a rule | A taken phone can disturb, not steal | `BUS-003`, `BUS-015` |
 | Only the invoice reference matches payments automatically | Matching by amount alone books money to the wrong invoice | `BUS-073` |
 | §10.2 names `support.UploadFile` with its module | Written bare after `support.SendMessage`, the table reads it as `business.UploadFile`, which would open the upload of payment files to every active user | Write the module in the row |
+| `company.debits` has no service in §2.3 | Nothing grants a right that the table cannot express | Refused to every user; question to the lead |
+| `BUS-007`: who asks and who decides while one person approves | A thief with one phone must not change the team at once | Only an owner proposes; the change waits `business.ownerChangeDelay`; nobody shortens it; taking back is allowed |
+| `BUS-007`: the way back to `single_owner` has no operation of its own | A mode that nobody can set back is the stricter one | The mode stays `team`; only `ResetAdministrator` acts; question to the lead |
+| `BUS-009`: a user who was removed or expired is added again | A person may return | A new invitation, which the person accepts again |
+| `ResetAdministrator` and rights | Staff must not give a right to move money | It gives `administer` only, to a person who then has to accept |
+| A suspended company | Nobody may change it, its users need to see why | Changes are refused, reads are allowed |

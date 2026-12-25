@@ -1534,6 +1534,8 @@ message BusinessChange {
   string asked_at = 6;
   // When it takes effect. Type: instant.
   optional string effective_at = 7;
+  // Proposed user and rights, for a change of users.
+  optional BusinessUser user = 8;
 }
 
 // File of business banking.

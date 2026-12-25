@@ -3,8 +3,21 @@
 
 //! The module on a real database.
 
-#![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    reason = "a test may stop at a broken answer"
+)]
 
+mod asking;
+mod company;
+mod crash;
+mod database;
+mod interface;
+mod others;
+mod users;
 mod world;
 
 use kit_db::{check_queries, unused_files};
@@ -12,21 +25,21 @@ use world::World;
 
 #[tokio::test]
 async fn every_query_fits_the_database() {
-    let world = World::new().await;
+    let world = World::empty().await;
     let mut context = world.context();
     let found = check_queries(&mut context, business::QUERIES)
         .await
         .unwrap();
     assert!(found.is_empty(), "{found:?}");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if folder.join("queries").is_dir() {
-        let left = unused_files(folder, "queries", business::QUERIES).unwrap();
-        assert!(left.is_empty(), "{left:?}");
-    }
+    let left = unused_files(folder, "queries", business::QUERIES).unwrap();
+    assert!(left.is_empty(), "{left:?}");
     assert_eq!(
-        world
-            .db
-            .ask("SELECT count(*) FROM kit.modules WHERE name = 'business'"),
+        world.one("SELECT count(*) FROM kit.modules WHERE name = 'business'"),
         "1"
+    );
+    assert_eq!(
+        kit_events::check_subscriptions::<business::BusinessEvent>(),
+        Vec::<String>::new()
     );
 }
