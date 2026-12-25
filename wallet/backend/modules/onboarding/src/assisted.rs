@@ -63,10 +63,20 @@ fn capturer<O: Declared>(admitted: &Admitted<O>) -> Result<Capturer, Fault> {
     }
 }
 
-fn yes(answer: Option<bool>, wanted: bool) -> Result<(), Fault> {
+/// An outlet where the agent does not work is somebody else's (`WLT-0004`).
+fn at_outlet(answer: Option<bool>) -> Result<(), Fault> {
     match answer {
-        Some(found) if found == wanted => Ok(()),
-        Some(_) => Err(GeneralError::NotAllowed.into()),
+        Some(true) => Ok(()),
+        Some(false) => Err(GeneralError::NotFound.into()),
+        None => Err(Fault::unanswered()),
+    }
+}
+
+/// Nobody captures for a number of his own.
+fn not_own(answer: Option<bool>) -> Result<(), Fault> {
+    match answer {
+        Some(false) => Ok(()),
+        Some(true) => Err(GeneralError::NotAllowed.into()),
         None => Err(Fault::unanswered()),
     }
 }
@@ -106,7 +116,7 @@ impl<P: Ports> OnboardingModule<P> {
             let outlet = app.outlet.as_deref();
             let outlet = outlet.and_then(|o| OutletId::parse(o).ok());
             let outlet = outlet.ok_or(Fault::Damaged("outlet"))?;
-            yes(self.ports.works_at(agent, outlet).await, true)?;
+            at_outlet(self.ports.works_at(agent, outlet).await)?;
         }
         Ok(true)
     }
@@ -156,11 +166,11 @@ impl<P: Ports> OnboardingModule<P> {
         let place = request.place.as_ref().ok_or(Fault::invalid("place"))?;
         if let Some(agent) = who.agent {
             let outlet = request.outlet_id.ok_or(Fault::invalid("outlet_id"))?;
-            yes(self.ports.works_at(agent, outlet).await, true)?;
+            at_outlet(self.ports.works_at(agent, outlet).await)?;
         }
         who.outlet = request.outlet_id;
         let own = self.ports.own_number(&who.by, who.outlet, &phone).await;
-        yes(own, false)?;
+        not_own(own)?;
         let id = ApplicationId::new(&*self.clock, &*self.random);
         let written = place.write().to_string();
         let capture = Capture {

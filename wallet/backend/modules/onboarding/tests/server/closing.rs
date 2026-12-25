@@ -437,3 +437,27 @@ async fn the_database_refuses_a_shortcut() {
         "does not change",
     );
 }
+
+// Verifies: ARC-055, ONB-070.
+#[tokio::test]
+async fn a_key_of_a_closing_takes_no_other_content_and_no_other_party() {
+    let world = World::new().await;
+    let admitted = world.customer::<op::RequestClosure>(me());
+    let mut context = world.context();
+    let mut send = async |party: Option<&str>, reason: &str| {
+        let request = RequestClosureRequest {
+            party_id: party.map(|p| PartyId::parse(p).unwrap()),
+            reason_class: Some(code(reason)),
+        };
+        let done = world
+            .module
+            .request_closure(&mut context, &admitted, request)
+            .await;
+        done.map(|d| d.closure.id).map_err(|r| format!("{r:?}"))
+    };
+    let first = send(None, "moved").await.unwrap();
+    assert_eq!(send(None, "moved").await, Ok(first));
+    refused_with(send(None, "cost").await, "KeyReused");
+    let theirs = Some("pty_01jv000000e00800000000000m");
+    refused_with(send(theirs, "moved").await, "NotFound");
+}

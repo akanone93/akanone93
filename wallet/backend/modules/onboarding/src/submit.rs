@@ -3,7 +3,7 @@
 
 //! One step of an application: who may give it, in which order, and its storing.
 
-use kit_contract::{Admitted, Assurance, Caller, Channel, Token, Wire};
+use kit_contract::{Admitted, Assurance, Caller, Channel, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::ApplicationId;
@@ -16,8 +16,8 @@ use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::once::Once;
 use crate::ports::{Pack, Ports};
-use crate::queries::{PutStep, TouchApplication, UseCode};
-use crate::rules::{SYSTEM_STEPS, in_hex, of_age};
+use crate::queries::{PutStep, TouchApplication};
+use crate::rules::{SYSTEM_STEPS, of_age};
 use crate::step_data::written;
 use crate::views::{etag, owns};
 use crate::{
@@ -108,20 +108,17 @@ impl<P: Ports> OnboardingModule<P> {
         let pack = self.pack().await?;
         let id = request.application_id;
         let step = request.step_code.as_str();
-        let token = if step == "phone" {
-            self.phone_step(ctx, admitted, &pack, id, request.data.as_ref())
-                .await?
-        } else {
-            self.other_step(ctx, admitted, &pack, id, step, request.data.as_ref())
+        if step == "phone" {
+            let answer = self
+                .phone_step(ctx, admitted, &pack, &once, id, request.data.as_ref())
                 .await?;
-            None
-        };
-        self.advance(ctx, id).await?;
-        // Who only asked for a code has proven nothing and is told nothing of the application.
-        if matches!(request.data, Some(OnboardingStepData::Phone(_))) && step == "phone" {
-            return code_sent(token);
+            self.advance(ctx, id).await?;
+            return Ok(answer);
         }
-        self.answer(ctx, &once, &pack, id, step, token).await
+        self.other_step(ctx, admitted, &pack, id, step, request.data.as_ref())
+            .await?;
+        self.advance(ctx, id).await?;
+        self.answer(ctx, &once, &pack, id, step).await
     }
 
     async fn kept(
@@ -231,129 +228,6 @@ impl<P: Ports> OnboardingModule<P> {
         .await
     }
 
-    /// The number is proven by the code; the phone that proves it takes over (`ONB-005`).
-    async fn phone_step(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::SubmitStep>,
-        pack: &Pack,
-        id: ApplicationId,
-        data: Option<&OnboardingStepData>,
-    ) -> Result<Option<Token>, Fault> {
-        let device = admitted.principal().device();
-        let device = device.ok_or(GeneralError::NotAllowed)?.id.to_string();
-        match data {
-            Some(OnboardingStepData::PhoneCode(code)) => {
-                let hash = self.code_hash(id, code.code.as_str())?;
-                let mut bytes = [0_u8; 32];
-                self.random.fill(&mut bytes);
-                let token = in_hex(&bytes);
-                let proof = Proof {
-                    id,
-                    device: &device,
-                    code: hash,
-                    token: self.secrets.hash("token", &[token.as_bytes()])?,
-                };
-                self.prove(ctx, pack, &proof).await??;
-                let token = Token::parse(&token).map_err(|_| Fault::Damaged("token"))?;
-                Ok(Some(token))
-            }
-            Some(OnboardingStepData::Phone(phone)) => {
-                let phone = phone.phone.reveal_for(&Within).clone();
-                self.resend(ctx, pack, id, &phone, &device).await?;
-                Ok(None)
-            }
-            _ => Err(Fault::invalid("data")),
-        }
-    }
-
-    async fn prove(
-        &self,
-        ctx: &mut Context,
-        pack: &Pack,
-        proof: &Proof<'_>,
-    ) -> Result<Result<(), OnboardingError>, Fault> {
-        ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
-            Box::pin(async move {
-                let app = lock_app(tx, proof.id).await?;
-                let app = app.ok_or(GeneralError::NotFound)?;
-                let params = (
-                    row(proof.id),
-                    proof.device,
-                    &proof.code.as_bytes()[..],
-                    pack.settings.code_tries,
-                );
-                let word = tx.optional::<UseCode>(params).await?;
-                match word.ok_or(Fault::Damaged("code"))?.0.as_str() {
-                    "ok" => {}
-                    // The try is counted, so this transaction is kept.
-                    "wrong" => return Ok::<_, Fault>(Err(OnboardingError::CodeInvalid)),
-                    _ => return Err(GeneralError::NotFound.into()),
-                }
-                ended(&app)?;
-                self.bind(tx, pack, app, proof).await?;
-                Ok(Ok(()))
-            })
-        })
-        .await
-    }
-
-    async fn bind(
-        &self,
-        tx: &mut Tx<'_>,
-        pack: &Pack,
-        mut app: App,
-        proof: &Proof<'_>,
-    ) -> Result<(), Fault> {
-        self.own_phone(tx, &app, proof.device, None).await?;
-        app.device = Some(proof.device.to_owned());
-        app.token = Some(proof.token.as_bytes().to_vec());
-        let first = app.state == OnboardingState::Started;
-        if first {
-            app.state = OnboardingState::Collecting;
-        }
-        app.save(tx).await?;
-        if first {
-            let app = lock_app(tx, proof.id).await?;
-            let open = open(tx, pack, app.ok_or(Fault::Damaged("gone"))?).await?;
-            self.finish_step(tx, pack, open, "phone", None).await?;
-        }
-        Ok(())
-    }
-
-    async fn resend(
-        &self,
-        ctx: &mut Context,
-        pack: &Pack,
-        id: ApplicationId,
-        phone: &str,
-        device: &str,
-    ) -> Result<(), Fault> {
-        let code = crate::rules::new_code(&*self.random, pack.settings.code_length);
-        let hash = self.secrets.hash("phone", &[phone.as_bytes()])?;
-        let code_hash = self.code_hash(id, &code)?;
-        ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
-            Box::pin(async move {
-                let app = lock_app(tx, id).await?;
-                let app = app
-                    .filter(|a| a.phone_hash.as_deref() == Some(&hash.as_bytes()[..]))
-                    .ok_or(GeneralError::NotFound)?;
-                ended(&app)?;
-                self.own_phone(tx, &app, device, None).await?;
-                if !self.count_codes_of(tx, pack, phone, device).await? {
-                    return Err(OnboardingError::CodeLimit.into());
-                }
-                let lifetime = pack.settings.code_lifetime;
-                let params = (row(id), device, &code_hash.as_bytes()[..], lifetime);
-                tx.run::<crate::queries::PutCode>(params).await?;
-                Ok::<_, Fault>(())
-            })
-        })
-        .await?;
-        self.ports.send_code(phone, &code).await;
-        Ok(())
-    }
-
     async fn person_step(
         &self,
         ctx: &mut Context,
@@ -446,49 +320,42 @@ impl<P: Ports> OnboardingModule<P> {
         pack: &Pack,
         id: ApplicationId,
         step: &str,
-        token: Option<Token>,
     ) -> Result<SubmitStepResponse, Fault> {
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
-            let token = token.clone();
             Box::pin(async move {
-                let app = lock_app(tx, id).await?.ok_or(GeneralError::NotFound)?;
-                if app.state == OnboardingState::Refused {
-                    ended(&app)?;
+                // A second request at once gets what the first was answered.
+                if let Some(first) = self.first_answer(tx, once).await? {
+                    return Ok::<_, Fault>(first);
                 }
-                let open = open(tx, pack, app).await?;
-                let stored = open.steps.iter().find(|s| s.code == step);
-                let status = stored.map_or("open", |s| s.status.as_str());
-                let next = next_step(&open.journey, &open.steps);
-                let answer = SubmitStepResponse {
-                    state: open.app.state,
-                    step_status: OnboardingStepStatus::of(status)
-                        .ok_or(Fault::Damaged("status"))?,
-                    next_step: next.map(crate::app::code).transpose()?,
-                    application_token: token,
-                    etag: etag(open.app.version)?,
-                };
+                let answer = self.composed(tx, pack, id, step).await?;
                 self.keep_answer(tx, once, &answer).await?;
                 Ok(answer)
             })
         })
         .await
     }
-}
 
-/// The same answer for every number that was sent a code again (`ONB-013`).
-fn code_sent(token: Option<Token>) -> Result<SubmitStepResponse, Fault> {
-    Ok(SubmitStepResponse {
-        state: OnboardingState::Started,
-        step_status: OnboardingStepStatus::Open,
-        next_step: Some(crate::app::code("phone")?),
-        application_token: token,
-        etag: etag(1)?,
-    })
-}
-
-struct Proof<'a> {
-    id: ApplicationId,
-    device: &'a str,
-    code: kit_db::Digest,
-    token: kit_db::Digest,
+    pub(crate) async fn composed(
+        &self,
+        tx: &mut Tx<'_>,
+        pack: &Pack,
+        id: ApplicationId,
+        step: &str,
+    ) -> Result<SubmitStepResponse, Fault> {
+        let app = lock_app(tx, id).await?.ok_or(GeneralError::NotFound)?;
+        if app.state == OnboardingState::Refused {
+            ended(&app)?;
+        }
+        let open = open(tx, pack, app).await?;
+        let stored = open.steps.iter().find(|s| s.code == step);
+        let status = stored.map_or("open", |s| s.status.as_str());
+        let next = next_step(&open.journey, &open.steps);
+        Ok(SubmitStepResponse {
+            state: open.app.state,
+            step_status: OnboardingStepStatus::of(status).ok_or(Fault::Damaged("status"))?,
+            next_step: next.map(crate::app::code).transpose()?,
+            application_token: None,
+            etag: etag(open.app.version)?,
+        })
+    }
 }

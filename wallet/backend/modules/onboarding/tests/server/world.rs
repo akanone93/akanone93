@@ -822,6 +822,7 @@ impl World {
     }
 }
 
+#[derive(Debug)]
 pub(crate) enum Stop {
     Refused(String),
     Database(kit_db::DbError),

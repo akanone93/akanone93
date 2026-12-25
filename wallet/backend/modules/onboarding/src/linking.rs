@@ -16,7 +16,7 @@ use crate::module::OnboardingModule;
 use crate::once::Once;
 use crate::ports::{Pack, Ports};
 use crate::ports_people::BankCustomer;
-use crate::queries::{CountAttempt, FindOpen, PassAttempt, PutStep, SetLinked};
+use crate::queries::{CountAttempt, FindLinked, FindOpen, PassAttempt, PutStep, SetLinked};
 use crate::rules::{higher, is_phone, masked, of_age};
 use crate::start::NewApplication;
 use crate::{
@@ -295,15 +295,21 @@ impl<P: Ports> OnboardingModule<P> {
     ) -> Result<(LinkCustomerResponse, ApplicationId), Fault> {
         ctx.transaction_boxed(Cause::operation("onboarding.LinkCustomer"), |tx| {
             Box::pin(async move {
-                let id = self.link_application(tx, matched).await?;
-                if let Some(first) = self.first_answer(tx, once).await? {
+                // The key first: a second request at once waits here and changes nothing.
+                let first: Option<LinkCustomerResponse> = self.first_answer(tx, once).await?;
+                if let Some(first) = first {
+                    let id = first.application_id;
                     return Ok::<_, Fault>((first, id));
                 }
+                let id = self.link_application(tx, matched).await?;
                 let app = lock_app(tx, id).await?.ok_or(Fault::Damaged("link"))?;
+                let level = (app.state == OnboardingState::Completed)
+                    .then(|| crate::app::code(&app.level))
+                    .transpose()?;
                 let answer = LinkCustomerResponse {
                     application_id: id,
                     state: app.state,
-                    level: None,
+                    level,
                 };
                 self.keep_answer(tx, once, &answer).await?;
                 Ok((answer, id))
@@ -321,6 +327,16 @@ impl<P: Ports> OnboardingModule<P> {
         let hash = self.secrets.hash("phone", &[matched.phone.as_bytes()])?;
         let bank = matched.customer.reference.as_bytes();
         let bank_hash = self.secrets.hash("bank", &[bank])?;
+        // A bank customer is linked once: the same party gets that link, nobody else anything.
+        let linked = tx
+            .optional::<FindLinked>((&bank_hash.as_bytes()[..],))
+            .await?;
+        if let Some((found, party)) = linked {
+            if party != Some(matched.party.to_string()) {
+                return Err(OnboardingError::LinkNotPossible.into());
+            }
+            return application_of(found);
+        }
         let kind = OnboardingKind::LinkCustomer;
         let open = tx
             .optional::<FindOpen>((&hash.as_bytes()[..], kind.code()))

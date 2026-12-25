@@ -20,6 +20,7 @@ mod measures;
 mod module;
 mod once;
 mod periodic;
+mod phone_step;
 mod ports;
 mod ports_people;
 mod queries;
