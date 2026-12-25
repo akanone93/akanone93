@@ -13,11 +13,11 @@ use crate::fault::{Fault, invalid, not_found};
 use crate::module::{TransferModule, customer};
 use crate::once::Once;
 use crate::ports::Outside;
-use crate::prepare::verify;
 use crate::queries::{
     AddRecall, Block, CloseRecall, HoldRecall, LapseRecalls, RecallView, RecallsOf, SetFindableOf,
     Unblock,
 };
+use crate::quoted::verify;
 use crate::records::uuid;
 use crate::row::Row;
 use crate::{

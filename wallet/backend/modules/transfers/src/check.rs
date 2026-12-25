@@ -221,6 +221,7 @@ impl<O: Outside> TransferModule<O> {
                 target_hash,
                 name_hash: name_hash.or(check.name_hash),
                 checked_ref: check.checked_ref,
+                shared: false,
             };
             return self
                 .store_check(ctx, party, once, target, name, fresh)
@@ -235,6 +236,7 @@ impl<O: Outside> TransferModule<O> {
             target_hash,
             name_hash,
             checked_ref: None,
+            shared: false,
         };
         self.store_check(ctx, party, once, target, name, fresh)
             .await
@@ -268,6 +270,8 @@ impl<O: Outside> TransferModule<O> {
             target_hash,
             name_hash: None,
             checked_ref: None,
+            // Two payments at the same moment share it, so that neither replaces the other's.
+            shared: true,
         };
         self.store_check(ctx, party, once, target, None, fresh)
             .await
@@ -298,7 +302,11 @@ impl<O: Outside> TransferModule<O> {
             Some(returned) => Some(self.note_of(party, once, returned).await?),
             None => None,
         };
-        let request = once.derive(&self.keys, "check");
+        let request = if fresh.shared {
+            self.keys.short("unnamed", &[target.payee.id.as_bytes()])
+        } else {
+            once.derive(&self.keys, "check")
+        };
         let result = fresh.outcome.result;
         let none = [0_u8; 32];
         let identity: [&[u8]; 5] = [
@@ -362,4 +370,6 @@ struct Fresh {
     target_hash: Digest,
     name_hash: Option<Digest>,
     checked_ref: Option<String>,
+    /// The same check for every request, not one of this request only.
+    shared: bool,
 }

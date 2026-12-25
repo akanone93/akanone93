@@ -10,7 +10,7 @@ use core::time::Duration;
 use kit_contract::{Admitted, Halted};
 use kit_money::{Currency, Money};
 
-use crate::{Calendar, Mandates, TransferFindable, TransferQuote, op};
+use crate::{Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
 
 /// The other part gave no usable answer.
 #[derive(Clone, Copy, Debug)]
@@ -115,6 +115,13 @@ pub trait Parties: Send + Sync {
         &self,
         owner: &str,
         account: &BankAccount,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<String>> + Send;
+    /// Keeps a phone number that has no wallet; the `xac_` reference.
+    fn put_phone(
+        &self,
+        owner: &str,
+        phone: &str,
         key: [u8; 16],
     ) -> impl Future<Output = Answered<String>> + Send;
     /// The account behind a reference.
@@ -263,6 +270,10 @@ pub struct Rules {
     pub recall_window: Duration,
     /// `transfer.recallAnswerTime`.
     pub recall_answer_time: Duration,
+    /// `transfer.claimLifetime`.
+    pub claim_lifetime: Duration,
+    /// Whether `transfer.remitReturnRate` is `original`.
+    pub return_at_original_rate: bool,
 }
 
 /// `configuration`.
@@ -272,6 +283,12 @@ pub trait Settings: Send + Sync {
 }
 
 /// Everything around the module.
-pub trait Outside: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar {}
+pub trait Outside:
+    Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+{
+}
 
-impl<T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar> Outside for T {}
+impl<T> Outside for T where
+    T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+{
+}

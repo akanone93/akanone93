@@ -3,7 +3,11 @@
 
 //! Money that goes back: only with the yes of its holder, once, and never more than came.
 
-#![allow(clippy::indexing_slicing, reason = "a test may stop at a broken world")]
+#![allow(
+    clippy::indexing_slicing,
+    clippy::panic,
+    reason = "a test may stop at a broken world"
+)]
 
 use kit_contract::{Halted, Wire};
 use kit_ids::{MovementId, QuoteId};
@@ -72,8 +76,7 @@ async fn send_back(world: &World, key: u32, amount: i64) -> Result<QuoteId, Stri
     let mut context = world.context();
     let admitted = by::<op::Prepare>(false, key);
     let body = json!({"source": {"walletId": wallet_id(1)},
-        "receiver": {"payeeId": payee_id(2)}, "amount": birr(amount).write(),
-        "returnOf": RECEIVED});
+        "amount": birr(amount).write(), "returnOf": RECEIVED});
     let done = world
         .module
         .prepare(&mut context, &admitted, request(body))
@@ -230,4 +233,28 @@ async fn of_two_answers_at_once_one_counts() {
     assert_ne!(yes.is_ok(), no.is_ok());
     let expected = if no.is_ok() { "refused" } else { "asked" };
     assert_eq!(state(&world), expected);
+}
+
+// Verifies: TRF-070.
+// Example: TRF-070/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_way_back_names_only_the_payment_and_never_sends_more_than_came() {
+    let world = paid().await;
+    let mut context = world.context();
+    let admitted = by::<op::Prepare>(false, 20);
+    let body = json!({"source": {"walletId": wallet_id(1)}, "amount": birr(1).write(),
+        "receiver": {"payeeId": payee_id(2)}, "returnOf": RECEIVED});
+    let done = world
+        .module
+        .prepare(&mut context, &admitted, request(body))
+        .await;
+    assert_eq!(code(done), "WLT-0002");
+    // Two returns at the same moment do not add up past what came.
+    let (one, two) = tokio::join!(send_back(&world, 21, 5_000), send_back(&world, 22, 5_000));
+    let lost = match (one, two) {
+        (Ok(_), Err(lost)) | (Err(lost), Ok(_)) => lost,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(lost, "WLT-1840");
+    assert_eq!(world.count("money_back"), 1);
 }

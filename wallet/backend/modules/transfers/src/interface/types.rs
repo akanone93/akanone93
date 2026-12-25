@@ -272,6 +272,28 @@ kit_contract::message! {
         /// The fields that must be given.
         required: Vec<kit_contract::Code>,
     }
+    /// One item of data that a corridor lists.
+    pub struct TransferField {
+        /// Which item.
+        code: kit_contract::Code,
+        /// Its value.
+        value: kit_contract::PersonalText,
+    }
+    /// What a transfer abroad needs beside source and amount.
+    pub struct TransferAbroad {
+        /// The country.
+        country: kit_contract::Country,
+        /// The method.
+        method: kit_contract::Code,
+        /// Why it is sent.
+        purpose_code: Option<kit_contract::Code>,
+        /// How the receiver is related to the sender.
+        relation_code: Option<kit_contract::Code>,
+        /// Where the money is from.
+        source_of_funds_code: Option<kit_contract::Code>,
+        /// The data of sender and receiver that the corridor lists.
+        fields: Vec<super::TransferField>,
+    }
     /// A transfer abroad.
     pub struct TransferRemittance {
         /// The movement.
@@ -453,8 +475,8 @@ kit_contract::message! {
     pub struct PrepareRequest {
         /// Where the money comes from.
         source: super::TransferSource,
-        /// Where it goes.
-        receiver: super::TransferReceiver,
+        /// Where it goes; absent with `return_of`, where the module finds the sender itself.
+        receiver: Option<super::TransferReceiver>,
         /// The amount that is sent.
         amount: kit_money::Money,
         /// The name that the sender expects.
@@ -467,6 +489,10 @@ kit_contract::message! {
         request_id: Option<kit_ids::PaymentRequestId>,
         /// The movement whose money goes back.
         return_of: Option<kit_ids::MovementId>,
+        /// A transfer abroad; then no receiver is named.
+        abroad: Option<super::TransferAbroad>,
+        /// The code of the link, to pay a request that was made as a link.
+        link_code: Option<kit_contract::PersonalText>,
     }
     /// Answer of Prepare.
     pub struct PrepareResponse {
@@ -618,6 +644,8 @@ kit_contract::message! {
     pub struct CreateRequestResponse {
         /// The request after the change.
         request: super::TransferMoneyRequest,
+        /// The secret of the link, for a request that was made as a link.
+        link_code: Option<kit_contract::PersonalText>,
     }
     /// Request of `ListRequests`.
     pub struct ListRequestsRequest {
@@ -643,6 +671,8 @@ kit_contract::message! {
         answer: super::TransferAnswer,
         /// Where the money comes from.
         source: Option<super::TransferSource>,
+        /// The code of the link, for a request that was made as a link.
+        link_code: Option<kit_contract::PersonalText>,
     }
     /// Answer of `AnswerRequest`.
     pub struct AnswerRequestResponse {

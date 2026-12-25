@@ -385,8 +385,30 @@ impl<O: Outside> TransferModule<O> {
         if self.linked(ctx, &quote, &movement).await? {
             self.request_moved(ctx, &quote, None, false).await?;
             self.return_moved(ctx, &quote, None).await?;
+            self.claim_ended(ctx, &quote, &movement, "cancelled")
+                .await?;
         }
         Ok(())
+    }
+
+    /// Nobody claimed the money in time: it went back to the sender through the expiry of
+    /// the movement (TRF-025).
+    ///
+    /// # Errors
+    /// The database did not do the work.
+    pub async fn movement_expired(
+        &self,
+        ctx: &mut Context,
+        quote: QuoteId,
+        movement: MovementId,
+    ) -> Result<(), Refusal> {
+        self.movement_created(ctx, quote, movement).await?;
+        let (quote_text, movement_text) = (quote.to_string(), movement.to_string());
+        if self.linked(ctx, &quote_text, &movement_text).await? {
+            self.claim_ended(ctx, &quote_text, &movement_text, "returned")
+                .await?;
+        }
+        self.movement_failed(ctx, quote, movement).await
     }
 
     /// Counts a completed movement for its payee, once (§3.1).
@@ -405,11 +427,13 @@ impl<O: Outside> TransferModule<O> {
             return Ok(());
         }
         let (quote, movement) = (quote.as_str(), movement.as_str());
+        let lifetime = self.rules().claim_lifetime;
         ctx.transaction_boxed(Cause::operation("transfer.MovementCompleted"), |tx| {
             Box::pin(async move {
                 if tx.run::<Complete>((quote, movement)).await? > 0 {
                     tx.run::<PayPayee>((quote,)).await?;
                 }
+                crate::claims::moved(tx, quote, movement, "claimed", lifetime).await?;
                 Ok::<_, Fault>(())
             })
         })

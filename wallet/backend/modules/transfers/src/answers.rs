@@ -5,7 +5,8 @@
 //! lets one quote of a request be in preparation at a time.
 
 use kit_contract::Admitted;
-use kit_db::{Cause, Context, Tx};
+use kit_contract::PersonalText;
+use kit_db::{Cause, Context, Digest, Tx};
 use kit_ids::MovementId;
 use kit_money::{Currency, Money};
 
@@ -13,9 +14,13 @@ use crate::fault::{Fault, invalid, not_found};
 use crate::module::{TransferModule, customer};
 use crate::once::Once;
 use crate::ports::{Outside, QuoteAsk};
-use crate::prepare::{verify, wallet_end};
+use crate::prepare::wallet_end;
+use crate::queries::LinkView;
 use crate::queries::{Block, CloseRequest, HoldRequest, RequestMoved};
+use crate::quoted::verify;
+use crate::receiver::Looking;
 use crate::records::code;
+use crate::requests::link_hash;
 use crate::requests::{refused, request_id, view_row};
 use crate::row::Row;
 use crate::run_ports::Standing;
@@ -40,6 +45,11 @@ impl Payable {
             amount: row.number("amount").ok(),
             currency: row.text("currency")?.to_owned(),
         })
+    }
+
+    /// The wallet that the request names.
+    pub(crate) fn wallet(&self) -> &str {
+        &self.wallet
     }
 
     /// That this payment is the one that was asked for.
@@ -82,9 +92,10 @@ impl<O: Outside> TransferModule<O> {
         ctx: &mut Context,
         party: &str,
         id: &str,
+        link: Option<&PersonalText>,
     ) -> Result<Payable, Fault> {
-        let row = self.request_row(ctx, id, party).await?;
-        if row.text("payer")? != party {
+        let row = self.asked_row(ctx, id, party, link).await?;
+        if link.is_none() && row.maybe("payer") != Some(party) {
             return Err(not_found());
         }
         if row.text("state")? != "open" {
@@ -107,7 +118,31 @@ impl<O: Outside> TransferModule<O> {
                 None => {}
             }
         }
+        // A request of the network is paid by `instant_out` with its reference, which
+        // movement does not carry yet.
+        if row.maybe("wallet").is_none() {
+            return Err(crate::fault::unbuilt());
+        }
         Payable::of(&row)
+    }
+
+    /// The request as its payer reads it: by the code of its link where one is given.
+    async fn asked_row(
+        &self,
+        ctx: &mut Context,
+        id: &str,
+        party: &str,
+        link: Option<&PersonalText>,
+    ) -> Result<Row, Fault> {
+        let Some(link) = link else {
+            return self.request_row(ctx, id, party).await;
+        };
+        let hash = link_hash(&self.keys, link.reveal_for(&Looking));
+        let hash = Digest::new(hash);
+        let row = ctx
+            .read_boxed(|rx| Box::pin(rx.optional::<LinkView>((id, hash, party))))
+            .await?;
+        Row::read(&row.ok_or_else(not_found)?.0)
     }
 
     /// Makes this quote the one payment in preparation (TRF-062).
@@ -185,7 +220,8 @@ impl<O: Outside> TransferModule<O> {
             self.decline(ctx, &party, &id, block).await?;
             None
         };
-        let row = self.request_row(ctx, &id, &party).await?;
+        let link = request.link_code.as_ref();
+        let row = self.asked_row(ctx, &id, &party, link).await?;
         Ok(AnswerRequestResponse {
             request: self.request_shown(&row).await?,
             quote,
@@ -227,7 +263,12 @@ impl<O: Outside> TransferModule<O> {
         request: &AnswerRequestRequest,
     ) -> Result<TransferQuote, Fault> {
         let asked = self
-            .payable(ctx, party, &request.request_id.to_string())
+            .payable(
+                ctx,
+                party,
+                &request.request_id.to_string(),
+                request.link_code.as_ref(),
+            )
             .await?;
         // A request of an open amount is paid through Prepare, where the payer types it.
         let currency = Currency::parse(&asked.currency).map_err(|_| Fault::Damaged("currency"))?;

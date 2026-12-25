@@ -50,6 +50,28 @@ impl<O: Outside> TransferModule<O> {
         })
     }
 
+    /// The way back to whoever sent this payment (TRF-070): into the wallet of that person
+    /// that receives now, in the currency of the payment.
+    pub(crate) async fn way_back(
+        &self,
+        ctx: &mut Context,
+        party: &str,
+        once: &Once,
+        source: Source,
+        movement: &str,
+        amount: Money,
+    ) -> Result<Plan, Fault> {
+        let arrived = self.returnable(ctx, party, movement, "").await?;
+        let person = self.outside.person(&arrived.sender).await?;
+        let person = person.filter(|p| p.party_id == arrived.sender);
+        let wallet = person.and_then(|p| p.wallet).filter(|w| {
+            w.owner == arrived.sender && w.may_receive && w.currency == arrived.left.currency()
+        });
+        let wallet = wallet.ok_or(TransferError::PayeeNotUsable)?;
+        self.wallet_plan(ctx, once, party, source, &wallet.wallet_id, amount)
+            .await
+    }
+
     /// A quote that ran out without a movement is asked about before its amount is free again.
     async fn settle_returns(&self, ctx: &mut Context, movement: &str) -> Result<(), Fault> {
         let stale = ctx
@@ -138,6 +160,8 @@ impl<O: Outside> TransferModule<O> {
             payee: Some(target.payee.id.clone()),
             check: Some(check),
             next_batch: None,
+            claim: None,
+            remit: None,
         })
     }
 

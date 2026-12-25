@@ -669,6 +669,30 @@ message TransferCorridor {
   repeated string required = 3;
 }
 
+// One item of data that a corridor lists.
+message TransferField {
+  // Which item. Type: code.
+  string code = 1;
+  // Its value. Type: personal.
+  string value = 2;
+}
+
+// What a transfer abroad needs beside source and amount.
+message TransferAbroad {
+  // The country. Type: country.
+  string country = 1;
+  // The method. Type: code.
+  string method = 2;
+  // Why it is sent. Type: code.
+  optional string purpose_code = 3;
+  // How the receiver is related to the sender. Type: code.
+  optional string relation_code = 4;
+  // Where the money is from. Type: code.
+  optional string source_of_funds_code = 5;
+  // The data of sender and receiver that the corridor lists.
+  repeated TransferField fields = 6;
+}
+
 // A transfer abroad.
 message TransferRemittance {
   // The movement. Type: mov_.
@@ -867,8 +891,8 @@ message TransferServiceCheckPayeeResponse {
 message TransferServicePrepareRequest {
   // Where the money comes from.
   TransferSource source = 1;
-  // Where it goes.
-  TransferReceiver receiver = 2;
+  // Where it goes; absent with `return_of`, where the module finds the sender itself.
+  optional TransferReceiver receiver = 2;
   // The amount that is sent.
   Money amount = 3;
   // The name that the sender expects. Type: personal.
@@ -881,6 +905,10 @@ message TransferServicePrepareRequest {
   optional string request_id = 7;
   // The movement whose money goes back. Type: mov_.
   optional string return_of = 8;
+  // A transfer abroad; then no receiver is named.
+  optional TransferAbroad abroad = 9;
+  // The code of the link, to pay a request that was made as a link. Type: personal.
+  optional string link_code = 10;
 }
 
 // Answer of Prepare.
@@ -1053,6 +1081,8 @@ message TransferServiceCreateRequestRequest {
 message TransferServiceCreateRequestResponse {
   // The request after the change.
   TransferMoneyRequest request = 1;
+  // The secret of the link, for a request that was made as a link. Type: personal.
+  optional string link_code = 2;
 }
 
 // Request of ListRequests.
@@ -1081,6 +1111,8 @@ message TransferServiceAnswerRequestRequest {
   TransferAnswer answer = 2;
   // Where the money comes from.
   optional TransferSource source = 3;
+  // The code of the link, for a request that was made as a link. Type: personal.
+  optional string link_code = 4;
 }
 
 // Answer of AnswerRequest.

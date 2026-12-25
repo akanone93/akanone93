@@ -67,7 +67,11 @@ fn rhythm(request: &CreateScheduleRequest, today: &str) -> Result<(), Fault> {
 }
 
 /// Whether the mandate is the one of this person and module.
-fn own_mandate(mandated: &Mandated, party: &str) -> Result<(), Fault> {
+fn own_mandate(mandated: &Mandated, party: &str, asked: &MandateTerms) -> Result<(), Fault> {
+    // Payee, limit, rhythm and end are what the confirmation named (TRF-040).
+    if mandated.terms != *asked {
+        return Err(TransferError::ScheduleApprovalNeeded.into());
+    }
     let known = kit_ids::MandateId::parse(&mandated.mandate_id).is_ok();
     if known && mandated.party_id == party && mandated.owner == "transfers" {
         Ok(())
@@ -243,7 +247,7 @@ impl<O: Outside> TransferModule<O> {
             last_day: end,
         };
         let mandated = self.outside.put_mandate(admitted, &terms).await?;
-        own_mandate(&mandated, party)?;
+        own_mandate(&mandated, party, &terms)?;
         self.keep_mandate(ctx, &id, party, &mandated).await?;
         Ok(id)
     }
@@ -366,7 +370,7 @@ impl<O: Outside> TransferModule<O> {
             .outside
             .replace_mandate(admitted, &terms, former)
             .await?;
-        own_mandate(&mandated, party)?;
+        own_mandate(&mandated, party, &terms)?;
         if mandated.mandate_id == former {
             return Err(Fault::Damaged("mandate"));
         }

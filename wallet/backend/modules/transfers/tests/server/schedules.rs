@@ -552,3 +552,13 @@ async fn the_database_refuses_a_second_payment_and_unapproved_terms() {
     let back = "UPDATE transfer.schedule SET state = 'active'";
     assert_ne!(world.as_module(back), "", "{back}");
 }
+
+// Verifies: TRF-040.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mandate_with_other_terms_than_the_schedule_starts_nothing() {
+    let world = world().await;
+    world.around.state().engine_runs.held_most = Some(birr(1_000_000));
+    assert_eq!(code(create(&world, 1, daily()).await), "WLT-1820");
+    run(&world).await;
+    assert_eq!((world.count("schedule_run"), submits(&world)), (0, 0));
+}

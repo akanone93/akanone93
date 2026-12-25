@@ -7,10 +7,15 @@
 CREATE TABLE transfer.money_request (
     cause_id uuid NOT NULL,
     id text PRIMARY KEY CHECK (id ~ '^req_[0-9a-z]{26}$'),
-    requester_party_id text NOT NULL CHECK (requester_party_id ~ '^pty_[0-9a-z]{26}$'),
-    requester_wallet_id text NOT NULL CHECK (requester_wallet_id ~ '^wal_[0-9a-z]{26}$'),
-    origin text NOT NULL CHECK (origin IN ('customer', 'split')),
-    payer_party_id text NOT NULL CHECK (payer_party_id ~ '^pty_[0-9a-z]{26}$'),
+    -- Both empty for a request from the network.
+    requester_party_id text CHECK (requester_party_id ~ '^pty_[0-9a-z]{26}$'),
+    requester_wallet_id text CHECK (requester_wallet_id ~ '^wal_[0-9a-z]{26}$'),
+    origin text NOT NULL CHECK (origin IN ('customer', 'link', 'split', 'network')),
+    -- Empty for a link: whoever holds its code may pay it.
+    payer_party_id text CHECK (payer_party_id ~ '^pty_[0-9a-z]{26}$'),
+    payer_ref text CHECK (payer_ref ~ '^xac_[0-9a-z]{26}$'),
+    network_request_ref text UNIQUE CHECK (network_request_ref ~ '^[A-Za-z0-9_-]{1,64}$'),
+    link_hash bytea CHECK (octet_length(link_hash) = 32),
     amount bigint CHECK (amount > 0),
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     note_ref text CHECK (note_ref ~ '^nte_[0-9a-z]{26}$'),
@@ -26,6 +31,11 @@ CREATE TABLE transfer.money_request (
     last_reminder_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     CHECK (requester_party_id <> payer_party_id),
+    CHECK ((origin = 'link') = (payer_party_id IS NULL)),
+    CHECK ((origin = 'link') = (link_hash IS NOT NULL)),
+    CHECK ((origin = 'network') = (network_request_ref IS NOT NULL)),
+    CHECK ((origin = 'network') = (requester_party_id IS NULL)),
+    CHECK ((origin = 'network') = (requester_wallet_id IS NULL)),
     CHECK (state <> 'paid' OR movement_id IS NOT NULL)
 );
 SELECT kit.keep('transfer.money_request', 'state');
@@ -64,9 +74,11 @@ BEGIN
     END IF;
     IF (NEW.id, NEW.requester_party_id, NEW.requester_wallet_id, NEW.origin, NEW.payer_party_id,
         NEW.amount, NEW.currency, NEW.note_ref, NEW.due_date, NEW.expires_at, NEW.split_id,
-        NEW.created_at) IS DISTINCT FROM (OLD.id, OLD.requester_party_id, OLD.requester_wallet_id,
+        NEW.created_at, NEW.link_hash, NEW.network_request_ref, NEW.payer_ref)
+        IS DISTINCT FROM (OLD.id, OLD.requester_party_id, OLD.requester_wallet_id,
         OLD.origin, OLD.payer_party_id, OLD.amount, OLD.currency, OLD.note_ref, OLD.due_date,
-        OLD.expires_at, OLD.split_id, OLD.created_at)
+        OLD.expires_at, OLD.split_id, OLD.created_at,
+        OLD.link_hash, OLD.network_request_ref, OLD.payer_ref)
         OR (OLD.state <> 'open' AND NEW IS DISTINCT FROM OLD) THEN
         RAISE EXCEPTION 'this request does not change so' USING ERRCODE = 'WC003';
     END IF;
@@ -104,6 +116,16 @@ $$;
 CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON transfer.money_request
     FOR EACH ROW EXECUTE FUNCTION transfer.guard_request();
 
+CREATE FUNCTION transfer.may_pay(r transfer.money_request, p_party text) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT coalesce(p_party = r.payer_party_id, r.origin = 'link'
+        AND p_party <> r.requester_party_id
+        AND NOT EXISTS (SELECT 1 FROM transfer.sender_block b
+            WHERE b.party_id = p_party AND b.blocked_party_id = r.requester_party_id))
+$$;
+GRANT EXECUTE ON FUNCTION transfer.may_pay(transfer.money_request, text)
+    TO transfer_read, transfer_write;
+
 CREATE FUNCTION transfer.guard_request_quote() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -112,7 +134,7 @@ BEGIN
         JOIN transfer.payee y ON y.id = p.payee_id
         WHERE r.id = NEW.request_id AND r.state = 'open'
             AND r.expires_at > transaction_timestamp()
-            AND p.party_id = r.payer_party_id AND p.currency = r.currency
+            AND transfer.may_pay(r, p.party_id) AND p.currency = r.currency
             AND (r.amount IS NULL OR p.amount = r.amount)
             AND y.target_wallet_id = r.requester_wallet_id) THEN
         RAISE EXCEPTION 'the quote does not pay this request' USING ERRCODE = 'WC003';
@@ -143,7 +165,7 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM transfer.prepared p
         JOIN transfer.payee y ON y.id = p.payee_id
-        WHERE p.quote_id = p_quote AND p.party_id = r.payer_party_id
+        WHERE p.quote_id = p_quote AND transfer.may_pay(r, p.party_id)
             AND p.currency = r.currency AND (r.amount IS NULL OR p.amount = r.amount)
             AND y.target_wallet_id = r.requester_wallet_id) THEN
         RETURN 'other';
@@ -227,7 +249,7 @@ BEGIN
     IF r.state <> 'open' OR r.expires_at <= transaction_timestamp() THEN
         RETURN 'closed';
     END IF;
-    IF r.reminders_sent >= 3
+    IF r.payer_party_id IS NULL OR r.reminders_sent >= 3
         OR r.last_reminder_at > transaction_timestamp() - interval '1 day'
         OR EXISTS (SELECT 1 FROM transfer.sender_block b
             WHERE b.party_id = r.payer_party_id AND b.blocked_party_id = p_party) THEN
@@ -279,10 +301,38 @@ BEGIN
         RETURN 'limit';
     END IF;
     INSERT INTO transfer.money_request (id, requester_party_id, requester_wallet_id, origin,
-        payer_party_id, amount, currency, note_ref, due_date, expires_at, split_id)
+        payer_party_id, amount, currency, note_ref, due_date, expires_at, split_id, link_hash)
     VALUES (n.id, n.requester_party_id, n.requester_wallet_id, n.origin, n.payer_party_id,
         n.amount, n.currency, n.note_ref, n.due_date,
-        transaction_timestamp() + make_interval(secs => (p ->> 'lifetime')::integer), n.split_id);
+        transaction_timestamp() + make_interval(secs => (p ->> 'lifetime')::integer), n.split_id,
+        n.link_hash);
+    RETURN 'stored';
+END;
+$$;
+
+-- One request for each reference of the network (TRF-066), and no more for a payer in a day
+-- than a customer may send.
+CREATE FUNCTION transfer.add_network_request(p jsonb, p_day bigint) RETURNS text
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    n transfer.money_request := jsonb_populate_record(NULL::transfer.money_request, p);
+BEGIN
+    PERFORM pg_advisory_xact_lock(7527, hashtext(n.payer_party_id));
+    IF EXISTS (SELECT 1 FROM transfer.money_request
+            WHERE network_request_ref = n.network_request_ref) THEN
+        RETURN 'known';
+    END IF;
+    IF (SELECT count(*) FROM transfer.money_request WHERE payer_party_id = n.payer_party_id
+            AND origin = 'network'
+            AND created_at > transaction_timestamp() - interval '1 day') >= p_day THEN
+        RETURN 'limit';
+    END IF;
+    INSERT INTO transfer.money_request (id, origin, payer_party_id, payer_ref,
+        network_request_ref, amount, currency, note_ref, expires_at)
+    VALUES (n.id, 'network', n.payer_party_id, n.payer_ref, n.network_request_ref, n.amount,
+        n.currency, n.note_ref,
+        transaction_timestamp() + make_interval(secs => (p ->> 'lifetime')::integer))
+    ON CONFLICT DO NOTHING;
     RETURN 'stored';
 END;
 $$;
@@ -443,7 +493,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
             AND r.movement_id IS NULL AND (r.live_quote_id IS NULL
                 OR r.live_quote_expires_at <= transaction_timestamp())
             THEN 'expired' ELSE r.state END,
-        'unknown', r.payer_party_id = p_party AND NOT EXISTS (
+        'unknown', r.requester_party_id IS DISTINCT FROM p_party AND NOT EXISTS (
             SELECT 1 FROM transfer.payee y WHERE y.payment_count > 0
                 AND ((y.owner_party_id = r.payer_party_id
                         AND y.target_party_id = r.requester_party_id)
@@ -455,11 +505,11 @@ REVOKE EXECUTE ON FUNCTION transfer.hold_request(text, text, timestamptz),
     transfer.request_moved(text, text, boolean), transfer.close_request(text, text, text),
     transfer.remind_request(text, text), transfer.expire_requests(integer),
     transfer.add_request(jsonb, bigint, bigint), transfer.add_split(jsonb, bigint, bigint),
-    transfer.close_split(uuid, text) FROM PUBLIC;
+    transfer.close_split(uuid, text), transfer.add_network_request(jsonb, bigint) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION transfer.hold_request(text, text, timestamptz),
     transfer.request_moved(text, text, boolean), transfer.close_request(text, text, text),
     transfer.remind_request(text, text), transfer.expire_requests(integer),
     transfer.add_request(jsonb, bigint, bigint), transfer.add_split(jsonb, bigint, bigint),
-    transfer.close_split(uuid, text) TO transfer_write;
+    transfer.close_split(uuid, text), transfer.add_network_request(jsonb, bigint) TO transfer_write;
 GRANT EXECUTE ON FUNCTION transfer.request_view(transfer.money_request, text)
     TO transfer_read, transfer_write;
