@@ -44,5 +44,5 @@ An account occurs once. The file is complete only if the last line is `end` with
 Pay each wallet with a balance above zero to the owner that it names. Record that the cell has been paid before the first payment, and refuse to pay the same cell again. The reader in `main.go` does this with one file in a register folder:
 
 ```sh
-GOWORK=off go run . -file continuity -public <hex> -kid <name> -key <file of 32 bytes> -cell <name> -register <folder>
+GOWORK=off go run main.go -file continuity -public <hex> -kid <name> -key <file of 32 bytes> -cell <name> -register <folder>
 ```

@@ -69,7 +69,7 @@ impl Reader {
         let built = Command::new("go")
             .args(["build", "-o"])
             .arg(&program)
-            .arg(".")
+            .arg("main.go")
             .current_dir(source)
             .env("GOWORK", "off")
             .status()
