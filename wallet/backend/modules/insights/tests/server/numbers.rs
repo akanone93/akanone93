@@ -240,6 +240,26 @@ async fn month_views_year_summary_and_budgets_agree_with_a_plain_second_sum() {
             }
             assert_eq!(nonzero(shown), nonzero(wanted), "{seed} {year}");
         }
+        // The counts of the staff figures, kept by the database, against a count of everything.
+        let kept = "SELECT total || ':' || corrected FROM insight.tally";
+        let counted = "SELECT count(*) || ':' || count(*) FILTER (WHERE source = 'customer')
+             FROM insight.entry";
+        let one = world.one(
+            "SELECT entry_id FROM insight.entry WHERE kind = 'plain'
+             AND direction = 'out' ORDER BY entry_id LIMIT 1",
+        );
+        let request = json!({ "entryId": one, "category": "food.drinks", "etag": "1",
+            "allOfReceiver": true });
+        world.ask("SetCategory", 2, request).await.unwrap();
+        assert_eq!(world.one(kept), world.one(counted), "{seed}");
+        world.one(
+            "BEGIN; SELECT kit.open_cause('by-hand', sha256('a'), 'insight.Test',
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL);
+             SELECT insight.rebuild(party_id, consent_no) FROM insight.status; COMMIT",
+        );
+        assert_eq!(world.one(kept), world.one(counted), "{seed}");
+        world.synced(Vec::new()).await;
+        assert_eq!(world.one(kept), world.one(counted), "{seed}");
         let budgets = world.ask("ListBudgets", key, json!({})).await.unwrap();
         let month = ("2026-12".to_owned(), "XAF".to_owned(), false);
         assert_eq!(
