@@ -189,9 +189,11 @@ async fn of_cancel_and_send_at_the_same_moment_exactly_one_wins() {
     assert_eq!(world.number(held), 0);
 }
 
-// Verifies: MOV-022, MOV-040, MOV-029. The database holds this for the role of the module too.
+// Verifies: MOV-022, MOV-040, MOV-029, ARC-003. The role of the module cannot change the state
+// against the money; the modules that own counters and holds write their own schema, and the
+// movement stops with an alarm at its next step.
 #[tokio::test(flavor = "multi_thread")]
-async fn no_role_frees_money_or_counters_of_a_movement_that_is_open() {
+async fn money_or_counters_ended_behind_the_engine_stop_the_next_step_with_an_alarm() {
     let world = World::new().await;
     let alice = world.person(100_000).await;
     let sent = world.send_out(&alice, 10_000).await;
@@ -200,45 +202,59 @@ async fn no_role_frees_money_or_counters_of_a_movement_that_is_open() {
         decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
     let by_hand = |role: &str, change: &str| {
         let role = format!("SET ROLE {role}");
-        let written = world
+        world
             .db
-            .psql("engine", &["BEGIN", cause, &role, change, "COMMIT"]);
-        let refused = written.unwrap_err();
+            .psql("engine", &["BEGIN", cause, &role, change, "COMMIT"])
+    };
+    // The role of the module: a state that does not fit the money is refused.
+    for (of, step) in [
+        (&sent, "'pending', 'cancelled'"),
+        (&waits, "'authorised', 'cancelled'"),
+    ] {
+        let id = uuid(of.movement_id);
+        let change = format!("SELECT movement.step('{id}', {step}, NULL, 1)");
+        let refused = by_hand("movement_write", &change).unwrap_err();
         assert!(
             refused.contains("do not agree") || refused.contains("no such change"),
-            "{change}: {refused}"
+            "{refused}"
         );
-    };
+    }
+    // The owners of the counters and of the hold end both.
     for of in [&sent, &waits] {
         let id = uuid(of.movement_id);
         let asked = format!("SELECT hold_id FROM movement.movement WHERE id = '{id}'");
         let hold = format!("'{}'::uuid", world.db.ask(&asked).trim());
-        for state in ["released", "confirmed"] {
-            by_hand(
-                "pricing_write",
-                &format!(
-                    "UPDATE pricing.reservations SET state = '{state}' WHERE movement_id = '{id}'"
-                ),
-            );
-        }
-        by_hand(
-            "ledger_write",
-            &format!("SELECT ledger.release_hold({hold}, NULL, NULL, 'by-hand-{id}')"),
+        let counters = format!(
+            "UPDATE pricing.reservations SET state = 'released' WHERE movement_id = '{id}'"
         );
+        by_hand("pricing_write", &counters).unwrap();
+        let release = format!("SELECT ledger.release_hold({hold}, NULL, NULL, 'by-hand-{id}')");
+        by_hand("ledger_write", &release).unwrap();
     }
-    let id = uuid(sent.movement_id);
-    by_hand(
-        "movement_write",
-        &format!("SELECT movement.step('{id}', 'pending', 'cancelled', NULL, 1)"),
-    );
-    // A movement that ends must give its counters back in the same transaction.
-    let id = uuid(waits.movement_id);
-    by_hand(
-        "movement_write",
-        &format!("SELECT movement.step('{id}', 'authorised', 'cancelled', NULL, 1)"),
-    );
+    let free = world.available(alice.wallet).await;
+    assert_eq!(free, 100_000);
+    assert!(cancel(&world, &alice, &waits).await.is_err());
     assert_eq!(world.state_of(&waits), "authorised");
-    assert_eq!(reservation(&world, &waits), "reserved");
+    let sea = &world.outside.sea;
+    sea.ask_says
+        .lock()
+        .unwrap()
+        .push_back(crate::sea::Say::Is(movement::Class::Done));
+    world.at("2026-03-10T09:05:00.000Z");
+    let mut context = world.context();
+    let resumed = world.engine.resume(&mut context, i64::MAX / 2, 50).await;
+    assert!(resumed.is_err());
+    assert_eq!(world.state_of(&sent), "pending");
+    assert_eq!(world.available(alice.wallet).await, free);
+    for of in [&sent, &waits] {
+        let id = uuid(of.movement_id);
+        let alarms = format!(
+            "SELECT count(*) FROM movement.alert WHERE movement_id = '{id}' AND kind = 'behind'"
+        );
+        assert_eq!(world.number(&alarms), 1);
+        let booked = format!("SELECT count(*) FROM ledger.journal WHERE movement_id = '{id}'");
+        assert_eq!(world.number(&booked), 0);
+    }
 }
 
 // Verifies: MOV-012, MOV-040, MOV-041.

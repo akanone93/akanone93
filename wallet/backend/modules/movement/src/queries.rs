@@ -114,6 +114,8 @@ kit_db::queries! {
     write NoteHold = "queries/note_hold.sql": (RowId, RowId, i64) -> (bool);
     /// Records the request before it leaves.
     write Send = "queries/send.sql": (&'a [RowId], &'a str, &'a str, &'a [i64]) -> (bool);
+    /// Whether money and counters are as the state says; raises the alarm if not.
+    write Whole = "queries/whole.sql": (RowId, i64) -> (bool);
     /// Puts a movement into the staff queue.
     write RaiseAlert = "queries/raise_alert.sql": (RowId, &'a str, i64) -> ();
     /// Judges an answer of the external system.

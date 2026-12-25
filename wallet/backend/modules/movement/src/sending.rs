@@ -12,7 +12,7 @@ use crate::booking::{REQUEST, key_bytes};
 use crate::engine::{Fault, outbound, row};
 use crate::outbound::{Answer, Class, Departure, Request, SendRules};
 use crate::process::{registered, step};
-use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel};
+use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel, Whole};
 use crate::quote::code;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState, Screened};
@@ -108,6 +108,7 @@ impl Engine {
         if !open || !outbound(stored.movement.movement_type.as_str()) {
             return Ok(());
         }
+        self.whole(ctx, id).await?;
         let verdict = way.sent.as_ref().and_then(|sent| sent.verdict);
         let mut prolonged = Ok(());
         if now >= way.deadline_ms && verdict.is_none() {
@@ -122,6 +123,21 @@ impl Engine {
             (_, Some(sent)) => self.follow(ctx, &stored, sent).await,
         };
         went.and(prolonged)
+    }
+
+    /// Stops the step of an open movement whose reserved money or counters were ended behind
+    /// the engine, and tells staff, so that nothing is paid or given back twice.
+    pub(crate) async fn whole(&self, ctx: &mut Context, id: MovementId) -> Result<(), Fault> {
+        let asked = (row(id.to_bytes()), self.now());
+        let found = ctx
+            .transaction_boxed(Cause::job(JOB), |tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<Whole>(asked).await?) })
+            })
+            .await?;
+        match found {
+            Some((true,)) => Ok(()),
+            _ => Err(Fault::Damaged("reservation of a movement")),
+        }
     }
 
     pub(crate) async fn where_is(

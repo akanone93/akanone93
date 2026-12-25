@@ -51,6 +51,7 @@ impl Engine {
             .await?;
         if let Some(stored) = held {
             self.point()?;
+            self.whole(ctx, id).await?;
             let given = self.give_back(ctx, &stored).await;
             // Whatever the call of the provider said, the row tells who has won.
             let now = self.movement(ctx, id).await?;
