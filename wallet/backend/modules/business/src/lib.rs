@@ -15,6 +15,13 @@ mod collections;
 mod decide;
 mod engine;
 mod fault;
+mod file_csv;
+mod file_head;
+mod file_ops;
+mod file_ports;
+mod file_reading;
+mod file_run;
+mod file_upload;
 mod formats;
 mod incoming;
 mod interface;
@@ -46,11 +53,12 @@ pub use billing_ports::{
     Authority, Billing, Entry, Incoming, Notice, Parcel, Statement, TaxRule, UnjoinedBilling,
 };
 pub use fault::Fault;
+pub use file_ports::{Container, FileWork, Item, Payee, Price, RawLine, Scanned, UnjoinedFiles};
 pub use interface::*;
 pub use module::BusinessModule;
 pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
 pub use seal::Secrets;
-pub use settings::Settings;
+pub use settings::{FileSettings, Settings};
 
 use kit_db::Migration;
 use kit_errors::codes::business::Business as Codes;
@@ -76,6 +84,16 @@ pub const MIGRATIONS: &[Migration] = &[
         343,
         "0343_business_order_functions",
         include_str!("../../../migrations/0343_business_order_functions.sql"),
+    ),
+    Migration::new(
+        344,
+        "0344_business_files",
+        include_str!("../../../migrations/0344_business_files.sql"),
+    ),
+    Migration::new(
+        345,
+        "0345_business_file_functions",
+        include_str!("../../../migrations/0345_business_file_functions.sql"),
     ),
     Migration::new(
         346,

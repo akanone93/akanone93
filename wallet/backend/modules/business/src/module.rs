@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use crate::access::Acting;
 use crate::{Billing, BusinessEvent, Fault, Others, Secrets, Settings, UnjoinedBilling};
+use crate::{FileWork, UnjoinedFiles};
 
 /// The module over its database. It keeps nothing in memory.
 #[derive(Clone)]
@@ -29,6 +30,7 @@ pub struct BusinessModule {
     pub(crate) boundaries: Boundaries,
     pub(crate) billing: Arc<dyn Billing>,
     pub(crate) keys: Option<Arc<Secrets>>,
+    pub(crate) file_work: Arc<dyn FileWork>,
 }
 
 impl BusinessModule {
@@ -51,6 +53,7 @@ impl BusinessModule {
             boundaries: Boundaries::default(),
             billing: Arc::new(UnjoinedBilling),
             keys: None,
+            file_work: Arc::new(UnjoinedFiles),
         })
     }
 
@@ -59,6 +62,14 @@ impl BusinessModule {
     #[must_use]
     pub fn with_billing(mut self, billing: Arc<dyn Billing>, keys: Arc<Secrets>) -> Self {
         (self.billing, self.keys) = (billing, Some(keys));
+        self
+    }
+
+    /// The same module with the others of payment files. Without them and the keys files
+    /// are refused.
+    #[must_use]
+    pub fn with_files(mut self, files: Arc<dyn FileWork>, keys: Arc<Secrets>) -> Self {
+        (self.file_work, self.keys) = (files, Some(keys));
         self
     }
 

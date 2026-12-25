@@ -1,0 +1,347 @@
+-- SPDX-FileCopyrightText: 2026 Plux contributors
+-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+--
+-- The only ways in which a payment file and its lines change.
+
+-- One part of an upload; the same part again gives the same answer (BUS-030).
+CREATE FUNCTION business.take_part(p jsonb, p_sealed bytea) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    up business.upload;
+    seen text;
+    v_position integer := (p ->> 'position')::int;
+    v_length bigint := (p ->> 'length')::bigint;
+BEGIN
+    IF v_position = 0 THEN
+        INSERT INTO business.upload (caller, key, meta, size_bytes, received, parts)
+        VALUES (p ->> 'caller', p ->> 'key', p -> 'meta', (p -> 'meta' ->> 'size')::bigint, 0, 0)
+        ON CONFLICT (caller, key) DO NOTHING;
+    END IF;
+    SELECT u.* INTO up FROM business.upload u
+    WHERE u.caller = p ->> 'caller' AND u.key = p ->> 'key' FOR UPDATE;
+    IF up.key IS NULL THEN
+        RETURN jsonb_build_object('outcome', 'ORDER');
+    END IF;
+    IF v_position = 0 AND up.meta <> p -> 'meta' THEN
+        RETURN jsonb_build_object('outcome', 'KEY_REUSED');
+    END IF;
+    SELECT q.digest INTO seen FROM business.upload_part q
+    WHERE q.caller = up.caller AND q.key = up.key AND q.position = v_position;
+    IF seen IS NOT NULL THEN
+        IF seen <> p ->> 'digest' THEN
+            RETURN jsonb_build_object('outcome', 'KEY_REUSED');
+        END IF;
+    ELSIF up.file_id IS NOT NULL OR v_position <> up.parts THEN
+        RETURN jsonb_build_object('outcome', 'ORDER');
+    ELSIF up.received + v_length > up.size_bytes THEN
+        RETURN jsonb_build_object('outcome', 'TOO_LONG');
+    ELSE
+        INSERT INTO business.upload_part (caller, key, position, sealed, digest)
+        VALUES (up.caller, up.key, v_position, p_sealed, p ->> 'digest');
+        UPDATE business.upload SET received = received + v_length, parts = parts + 1
+        WHERE caller = up.caller AND key = up.key RETURNING * INTO up;
+    END IF;
+    RETURN jsonb_build_object('outcome', 'OK', 'complete', up.received = up.size_bytes,
+        'file', up.file_id, 'meta', up.meta);
+END $$;
+
+-- The complete upload becomes one file, once.
+CREATE FUNCTION business.make_file(p_caller text, p_key text, p_file text) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    up business.upload;
+BEGIN
+    SELECT u.* INTO up FROM business.upload u
+    WHERE u.caller = p_caller AND u.key = p_key FOR UPDATE;
+    IF up.file_id IS NOT NULL OR up.received IS DISTINCT FROM up.size_bytes THEN
+        RETURN up.file_id;
+    END IF;
+    INSERT INTO business.file (id, account_id, creator_id, kind, format, state, source_wallet,
+        execute_on, file_hash)
+    VALUES (p_file, up.meta ->> 'account', up.meta ->> 'creator', up.meta ->> 'kind',
+        'template_csv', 'uploaded', up.meta ->> 'wallet', (up.meta ->> 'execute_on')::date,
+        up.meta ->> 'sha256');
+    UPDATE business.upload SET file_id = p_file WHERE caller = p_caller AND key = p_key;
+    RETURN p_file;
+END $$;
+
+CREATE FUNCTION business.drop_upload(p_caller text, p_key text) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    DELETE FROM business.upload u WHERE u.caller = p_caller AND u.key = p_key
+        AND u.file_id IS NULL;
+$$;
+
+CREATE FUNCTION business.clear_upload(p_file text) RETURNS void
+LANGUAGE sql SET search_path = pg_catalog, pg_temp AS $$
+    UPDATE business.upload_part q SET sealed = NULL FROM business.upload u
+    WHERE u.file_id = p_file AND q.caller = u.caller AND q.key = u.key;
+$$;
+
+-- A virus or an unreadable file: final, the bytes go, the faulty rows stay named (BUS-031).
+CREATE FUNCTION business.reject_file(p_file text, p_reason text, p_rows int[]) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.file f WHERE f.id = p_file AND f.state = 'uploaded' FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN;
+    END IF;
+    INSERT INTO business.file_line (file_id, row_no, verdict)
+    SELECT p_file, r, 'faulty' FROM unnest(p_rows) AS r ON CONFLICT DO NOTHING;
+    UPDATE business.file SET state = 'rejected', reason = p_reason WHERE id = p_file;
+    PERFORM business.clear_upload(p_file);
+END $$;
+
+-- The lines of a check, written once: marks, number and total are made here (BUS-033, 035).
+CREATE FUNCTION business.put_lines(p_file text, p_lines jsonb, p_currency text,
+    p_days int) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    SELECT f.* INTO target FROM business.file f WHERE f.id = p_file FOR UPDATE;
+    IF target.state IS DISTINCT FROM 'uploaded' THEN
+        RETURN 'STATE';
+    END IF;
+    WITH given AS (
+        SELECT * FROM jsonb_to_recordset(p_lines) AS x(row_no int, target_id text, masked text,
+            target_hash text, amount_minor bigint, reference_ref text, codes jsonb,
+            faulty boolean)),
+    marked AS (
+        SELECT g.*, ARRAY(SELECT jsonb_array_elements_text(g.codes))
+            || CASE WHEN g.target_hash IS NOT NULL AND row_number() OVER (
+                PARTITION BY g.target_hash, g.amount_minor ORDER BY g.row_no) > 1
+                THEN ARRAY['duplicate_in_file'] ELSE '{}'::text[] END
+            || CASE WHEN EXISTS (SELECT 1 FROM business.file_line l
+                JOIN business.file f ON f.id = l.file_id
+                WHERE l.target_hash = g.target_hash AND l.amount_minor = g.amount_minor
+                AND f.account_id = target.account_id AND f.id <> p_file
+                AND f.state IN ('submitted', 'approved', 'executing', 'finished')
+                AND l.state NOT IN ('failed', 'refused') AND NOT l.left_out
+                AND f.created_at > transaction_timestamp() - make_interval(days => p_days))
+                THEN ARRAY['paid_recently'] ELSE '{}'::text[] END
+            || CASE WHEN EXISTS (SELECT 1 FROM business.supplier s
+                WHERE s.account_id = target.account_id AND s.external_ref = g.target_id
+                AND (s.state <> 'active' OR s.details_hash <> g.target_hash))
+                THEN ARRAY['details_differ'] ELSE '{}'::text[] END AS marks
+        FROM given g)
+    INSERT INTO business.file_line (file_id, row_no, target_id, masked, target_hash,
+        amount_minor, reference_ref, codes, verdict)
+    SELECT p_file, m.row_no, m.target_id, m.masked, m.target_hash, m.amount_minor,
+        m.reference_ref, ARRAY(SELECT DISTINCT c FROM unnest(m.marks) AS c ORDER BY c),
+        CASE WHEN m.faulty OR m.target_id IS NULL OR m.target_hash IS NULL
+            OR m.amount_minor IS NULL OR 'details_differ' = ANY (m.marks) THEN 'faulty'
+            WHEN cardinality(m.marks) > 0 THEN 'warning' ELSE 'good' END
+    FROM marked m;
+    UPDATE business.file SET state = 'checked', currency = p_currency WHERE id = p_file;
+    PERFORM business.recount_file(p_file);
+    PERFORM business.clear_upload(p_file);
+    RETURN 'OK';
+END $$;
+
+-- Number and total of the lines that are not left out. A change takes the price away: the
+-- file is checked again before it is sent for approval.
+CREATE FUNCTION business.recount_file(p_file text) RETURNS void
+LANGUAGE sql SET search_path = pg_catalog, pg_temp AS $$
+    UPDATE business.file f SET number = t.n, total_minor = t.total, content_hash = NULL,
+        fee_minor = NULL, items_hash = t.items
+    -- The same payments give the same hash, whatever the file and its references say.
+    FROM (SELECT count(*)::int AS n, coalesce(sum(l.amount_minor), 0)::bigint AS total,
+        encode(sha256(convert_to(coalesce(string_agg(coalesce(l.target_hash, '') || ':'
+            || coalesce(l.amount_minor, 0), ',' ORDER BY l.target_hash, l.amount_minor), ''),
+            'UTF8')), 'hex') AS items
+        FROM business.file_line l WHERE l.file_id = p_file AND NOT l.left_out) AS t
+    WHERE f.id = p_file;
+$$;
+
+CREATE FUNCTION business.price_file(p_file text, p_total bigint, p_hash text, p_fee bigint)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE business.file SET content_hash = p_hash, fee_minor = p_fee
+    WHERE id = p_file AND state = 'checked' AND total_minor = p_total;
+    RETURN FOUND;
+END $$;
+
+-- A line is left out with a note (BUS-037), only before the file is sent for approval.
+CREATE FUNCTION business.leave_out(p_account text, p_file text, p_row int, p_note text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+BEGIN
+    SELECT f.* INTO target FROM business.file f
+    WHERE f.id = p_file AND f.account_id = p_account FOR UPDATE;
+    IF target.id IS NULL THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    IF target.state <> 'checked' THEN
+        RETURN 'NOT_OPEN';
+    END IF;
+    UPDATE business.file_line SET left_out = true, note_ref = p_note
+    WHERE file_id = p_file AND row_no = p_row;
+    IF NOT FOUND THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    PERFORM business.recount_file(p_file);
+    RETURN 'OK';
+END $$;
+
+-- Sends a checked file for approval; the order is made in the same transaction (BUS-036).
+CREATE FUNCTION business.submit_file(p_account text, p_file text, p_hash text, p_reason text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+BEGIN
+    PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    SELECT f.* INTO target FROM business.file f
+    WHERE f.id = p_file AND f.account_id = p_account FOR UPDATE;
+    IF target.id IS NULL THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    IF target.state <> 'checked' THEN
+        RETURN 'NOT_OPEN';
+    END IF;
+    IF EXISTS (SELECT 1 FROM business.file_line l WHERE l.file_id = p_file
+        AND NOT l.left_out AND l.verdict = 'faulty') OR target.number = 0 THEN
+        RETURN 'FAULTY';
+    END IF;
+    IF target.content_hash IS DISTINCT FROM p_hash THEN
+        RETURN 'CONTENT_CHANGED';
+    END IF;
+    IF EXISTS (SELECT 1 FROM business.file f WHERE f.account_id = p_account
+        AND f.items_hash = target.items_hash AND f.source_wallet = target.source_wallet
+        AND f.id <> p_file
+        AND f.state IN ('submitted', 'approved', 'executing', 'finished')) THEN
+        IF p_reason IS NULL THEN
+            RETURN 'DUPLICATE';
+        END IF;
+        -- The approvers see the warning on every line.
+        UPDATE business.file_line SET verdict = 'warning', codes = codes || '{paid_recently}'
+        WHERE file_id = p_file AND NOT left_out AND NOT 'paid_recently' = ANY (codes);
+    END IF;
+    UPDATE business.orders SET content_hash = p_hash, amount_minor = target.total_minor
+    WHERE content_id = p_file AND state = 'draft';
+    UPDATE business.file SET state = 'submitted', duplicate_reason = p_reason
+    WHERE id = p_file;
+    RETURN 'OK';
+END $$;
+
+-- At execution: something differs from what was approved, so nothing is sent (BUS-041).
+CREATE FUNCTION business.return_file(p_file text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    PERFORM business.return_order(o.id, 'order.file_differs') FROM business.orders o
+    WHERE o.content_id = p_file AND o.state = 'approved' AND NOT o.release_started;
+    UPDATE business.file SET content_hash = NULL, fee_minor = NULL, execution_day = NULL
+    WHERE id = p_file AND state = 'checked';
+END $$;
+
+-- No cover: the file waits until its execution day has passed, then it is over (BUS-042).
+CREATE FUNCTION business.uncovered_file(p_file text, p_today date) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    day date;
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    UPDATE business.file SET execution_day =
+        coalesce(execution_day, greatest(execute_on, p_today))
+    WHERE id = p_file AND state = 'approved' RETURNING execution_day INTO day;
+    IF day IS NULL OR p_today <= day THEN
+        RETURN 'WAITS';
+    END IF;
+    UPDATE business.file SET reason = 'WLT-2165' WHERE id = p_file;
+    UPDATE business.orders SET state = 'withdrawn'
+    WHERE content_id = p_file AND state = 'approved' AND NOT release_started;
+    RETURN 'DISCARDED';
+END $$;
+
+-- Before the container leaves: every line is marked as being sent. The same container is
+-- sent again under the same ID until it is answered, never anything else.
+CREATE FUNCTION business.begin_send(p_file text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    SELECT f.* INTO target FROM business.file f WHERE f.id = p_file FOR UPDATE;
+    IF target.state = 'approved' THEN
+        UPDATE business.file SET state = 'executing' WHERE id = p_file;
+        UPDATE business.file_line SET state = 'sending'
+        WHERE file_id = p_file AND NOT left_out;
+        RETURN true;
+    END IF;
+    RETURN coalesce(target.state = 'executing', false);
+END $$;
+
+-- The file ends when every line that was sent is final.
+CREATE FUNCTION business.finish_file(p_file text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    done record;
+BEGIN
+    IF EXISTS (SELECT 1 FROM business.file_line l WHERE l.file_id = p_file
+        AND l.state IN ('sending', 'pending')) THEN
+        RETURN NULL;
+    END IF;
+    UPDATE business.file SET state = 'finished' WHERE id = p_file AND state = 'executing'
+    RETURNING account_id, currency INTO done;
+    IF done.account_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+    -- A report of movement proves that it took the container.
+    UPDATE business.orders SET state = 'executing', handed = true
+    WHERE content_id = p_file AND state = 'approved' AND release_started;
+    PERFORM business.finish_order(p_file, CASE
+        WHEN count(*) FILTER (WHERE l.state = 'completed') = count(*) THEN 'completed'
+        WHEN count(*) FILTER (WHERE l.state = 'completed') = 0 THEN 'failed'
+        ELSE 'partly' END)
+    FROM business.file_line l WHERE l.file_id = p_file AND NOT l.left_out;
+    RETURN jsonb_build_object('account', done.account_id, 'sums', (SELECT jsonb_agg(
+        jsonb_build_object('state', 'BUSINESS_LINE_STATE_' || upper(s.state), 'count', s.n,
+            'sum', jsonb_build_object('currencyCode', done.currency,
+                'minorUnits', s.total::text)) ORDER BY s.state)
+        FROM (SELECT l.state, count(*) AS n, sum(l.amount_minor) AS total
+            FROM business.file_line l WHERE l.file_id = p_file AND NOT l.left_out
+            GROUP BY l.state) AS s));
+END $$;
+
+-- What movement reports of one line; a final state never changes.
+CREATE FUNCTION business.line_result(p_file text, p_row int, p_state text, p_movement text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    UPDATE business.file_line SET state = p_state,
+        movement_id = coalesce(movement_id, p_movement)
+    WHERE file_id = p_file AND row_no = p_row AND state IN ('sending', 'pending')
+        AND state <> p_state;
+    RETURN business.finish_file(p_file);
+END $$;
+
+-- The container is refused as a whole.
+CREATE FUNCTION business.refuse_file(p_file text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    UPDATE business.file_line SET state = 'refused'
+    WHERE file_id = p_file AND state = 'sending';
+    RETURN business.finish_file(p_file);
+END $$;
+
+REVOKE INSERT, UPDATE, DELETE ON business.file, business.file_line, business.upload,
+    business.upload_part FROM business_write;
+GRANT EXECUTE ON FUNCTION
+    business.take_part(jsonb, bytea), business.make_file(text, text, text),
+    business.drop_upload(text, text), business.reject_file(text, text, int[]),
+    business.put_lines(text, jsonb, text, int),
+    business.price_file(text, bigint, text, bigint),
+    business.leave_out(text, text, int, text),
+    business.submit_file(text, text, text, text), business.return_file(text),
+    business.uncovered_file(text, date), business.begin_send(text),
+    business.line_result(text, int, text, text), business.refuse_file(text)
+    TO business_write;
