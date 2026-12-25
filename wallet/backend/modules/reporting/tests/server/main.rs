@@ -11,12 +11,15 @@
     reason = "a test stands for the request layer, which proves who calls"
 )]
 
+mod deliveries;
 mod intake;
 mod interface;
+mod jobs;
 mod read_model;
 mod returns;
 mod runs;
 mod states;
+mod suspicious;
 mod world;
 
 use kit_db::{check_queries, unused_files};

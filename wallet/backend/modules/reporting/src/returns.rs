@@ -12,6 +12,7 @@ use serde::Deserialize;
 use crate::model::{Once, Seen, code, first, instant, row_of, unhex, uuid_of};
 use crate::queries as q;
 use crate::runs::{RunRow, load};
+use crate::suspicious::{self, SUSPICIOUS};
 use crate::views::{page, token};
 use crate::{
     Alert, ApproveSubmissionRequest, ApproveSubmissionResponse, Fault, GetSubmissionRequest,
@@ -41,6 +42,9 @@ pub(crate) struct SubRow {
     pub(crate) send_ref: Option<String>,
     pub(crate) alerted: bool,
     pub(crate) sending_since: Option<i64>,
+    /// Only of a report of suspicion.
+    #[serde(default)]
+    pub(crate) parties: Vec<String>,
 }
 
 impl SubRow {
@@ -226,10 +230,11 @@ impl ReportModule {
         admitted: &Admitted<op::GetSubmission>,
         request: GetSubmissionRequest,
     ) -> Result<GetSubmissionResponse, Fault> {
-        // Who holds only `wallet.report.suspicious` sees suspicious-activity reports only,
-        // and there is none among the returns.
-        let signed = admitted.evidence().signed();
-        if !signed.is_some_and(|s| s.holds(PREPARE) || s.holds(APPROVE)) {
+        let signed = admitted.evidence().signed().ok_or_else(missing)?;
+        let returns = signed.holds(PREPARE) || signed.holds(APPROVE);
+        // Only for the group is the table of reports of suspicion read (RPT-041).
+        let group = signed.holds(SUSPICIOUS).then(|| signed.staff());
+        if !returns && group.is_none() {
             return Err(missing());
         }
         let id = row_of(request.submission_id.as_str())?;
@@ -237,6 +242,16 @@ impl ReportModule {
         context
             .transaction_boxed::<_, Fault, _>(Cause::operation("report.GetSubmission"), |tx| {
                 Box::pin(async move {
+                    if let Some(staff) = group
+                        && let Some(sar) = suspicious::read(tx, id).await?
+                    {
+                        self.apart(staff, &sar.parties).await?;
+                        let submission = shown(&sar, Vec::new())?;
+                        return Ok(GetSubmissionResponse { submission });
+                    }
+                    if !returns {
+                        return Err(missing());
+                    }
                     let sub = read(tx, id).await?;
                     let checks = if sub.report_id.is_some() {
                         let (run, _) = attached(tx, &sub).await?;
@@ -314,7 +329,28 @@ impl ReportModule {
         let signed = admitted.evidence().signed();
         let signed = signed.ok_or(GeneralError::NotAllowed)?;
         let id = row_of(request.submission_id.as_str())?;
-        let sub = lock(tx, id).await?;
+        let approvers = [Some(signed.staff()), signed.second()];
+        let sub = if tx.lock::<q::LockSubmission>(&[id]).await?.is_empty() {
+            self.approve_sar(tx, approvers, id, &request).await?
+        } else {
+            self.approve_return(tx, approvers, id, &request).await?
+        };
+        let answer = ApproveSubmissionResponse {
+            submission: shown(&sub, Vec::new())?,
+        };
+        once.keep(tx, &answer).await?;
+        Ok(answer)
+    }
+
+    /// The approval of a return that the transaction holds locked.
+    async fn approve_return(
+        &self,
+        tx: &mut Tx<'_>,
+        approvers: [Option<kit_ids::StaffId>; 2],
+        id: RowId,
+        request: &ApproveSubmissionRequest,
+    ) -> Result<SubRow, Fault> {
+        let sub = read(tx, id).await?;
         let waiting = matches!(&*sub.state, "prepared" | "overdue") && sub.approver.is_none();
         if !waiting || sub.sha256.as_deref() != Some(request.sha256.as_str()) {
             return Err(ReportError::SubmissionState.into());
@@ -324,7 +360,6 @@ impl ReportModule {
             return Err(ReportError::SubmissionState.into());
         }
         // Neither of the two who approve may be the preparer (RPT-032).
-        let approvers = [Some(signed.staff()), signed.second()];
         let made = |staff: &kit_ids::StaffId| sub.preparer == Some(staff.to_string());
         if approvers.iter().flatten().any(made) {
             return Err(ReportError::ReportNotPermitted.into());
@@ -334,14 +369,10 @@ impl ReportModule {
         if !checks.iter().all(|check| check.passed) {
             return Err(ReportError::CheckRuleFailed.into());
         }
-        let approver = signed.staff().to_string();
+        let approver = approvers[0].ok_or(GeneralError::NotAllowed)?.to_string();
         if tx.run::<q::Approve>((id, &*approver)).await? != 1 {
             return Err(ReportError::SubmissionState.into());
         }
-        let answer = ApproveSubmissionResponse {
-            submission: shown(&read(tx, id).await?, Vec::new())?,
-        };
-        once.keep(tx, &answer).await?;
-        Ok(answer)
+        read(tx, id).await
     }
 }

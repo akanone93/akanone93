@@ -8,8 +8,10 @@
 use core::future::Future;
 use core::pin::Pin;
 use core::time::Duration;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use kit_contract::{PersonalText, Token};
 use kit_ids::{BusinessDate, Instant, PartyId, ReportId, StaffId};
 use kit_money::Money;
 
@@ -73,6 +75,46 @@ pub struct Scheduled {
     pub to: BusinessDate,
 }
 
+/// The totals of one account and currency of a closed day.
+#[derive(Clone, Debug)]
+pub struct GlTotal {
+    /// Account code of the chart.
+    pub account: String,
+    /// Sum of the debits.
+    pub debit: Money,
+    /// Sum of the credits.
+    pub credit: Money,
+}
+
+/// The day export of the ledger (`LED-085`).
+#[derive(Clone, Debug)]
+pub struct DayExport {
+    /// Totals, in the order of the ledger.
+    pub totals: Vec<GlTotal>,
+    /// The control sum that the ledger states, in hexadecimal.
+    pub control_sum: String,
+}
+
+/// `report.glMapping`.
+#[derive(Clone, Debug)]
+pub struct GlMapping {
+    /// Version of the mapping.
+    pub version: u32,
+    /// Account code of the chart to account of the general ledger.
+    pub accounts: BTreeMap<String, String>,
+}
+
+/// `report.warehouseMode`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WarehouseMode {
+    /// Nothing is extracted.
+    Off,
+    /// One file for each data set and day.
+    DailyFiles,
+    /// Not built: nothing leaves and the pass reports it.
+    Stream,
+}
+
 /// The settings of the module. Values outside the bounds of the document are brought to
 /// the nearest bound where they are used.
 #[derive(Clone, Debug)]
@@ -91,6 +133,15 @@ pub struct Settings {
     pub freshness: Duration,
     /// `report.fileLifetime`.
     pub file_lifetime: Duration,
+    /// `report.glMapping`. Without it no day is delivered.
+    pub gl_mapping: Option<GlMapping>,
+    /// `report.minGroupSize`.
+    pub min_group_size: u32,
+    /// `report.warehouseMode`.
+    pub warehouse_mode: WarehouseMode,
+    /// `report.retention`: how long a sent return and its file are kept at least. Where it
+    /// is not known, they are never removed.
+    pub retention: Option<Duration>,
     /// `report.sendAlertAfter`.
     pub send_alert_after: Duration,
     /// `report.maxAttempts`.
@@ -109,6 +160,10 @@ impl Default for Settings {
             scheduled: Vec::new(),
             freshness: Duration::from_secs(300),
             file_lifetime: Duration::from_hours(30 * 24),
+            gl_mapping: None,
+            min_group_size: 10,
+            warehouse_mode: WarehouseMode::Off,
+            retention: None,
             send_alert_after: Duration::from_hours(1),
             max_attempts: 3,
             concurrent_runs: 3,
@@ -156,14 +211,43 @@ pub trait Books: Send + Sync {
     ) -> Answer<'a, Vec<Total>>;
     /// Every record of one day.
     fn rows<'a>(&'a self, data_set: &'a str, day: BusinessDate) -> Answer<'a, Vec<Fact>>;
+    /// The closed business days after `after`, oldest first and without a gap, at most 31.
+    fn closed_after(&self, after: Option<BusinessDate>) -> Answer<'_, Vec<BusinessDate>>;
+    /// The day export of a closed day.
+    fn day_export(&self, day: BusinessDate) -> Answer<'_, DayExport>;
     /// Declarations and balances at the end of a day.
     fn residence(&self, day: BusinessDate) -> Answer<'_, Vec<Residence>>;
+}
+
+/// What `risk` prepared about a case and a second person of the group approved. It has no
+/// `Debug`: nothing of it goes into a log.
+pub struct Suspicion {
+    /// The persons.
+    pub party_ids: Vec<PartyId>,
+    /// The movements.
+    pub movement_ids: Vec<String>,
+    /// The grounds as codes.
+    pub grounds: Vec<String>,
+    /// The reasoning.
+    pub reasoning: PersonalText,
+    /// By when the authority must have it.
+    pub due_at: Instant,
+}
+
+/// The cases of `risk`.
+pub trait Cases: Send + Sync {
+    /// The approved report of suspicion of a case; none for any other case or ID.
+    fn suspicion<'a>(&'a self, case_id: &'a str) -> Answer<'a, Option<Suspicion>>;
+    /// Says that the report of a case was taken under this ID. Saying it again is no fault.
+    fn taken<'a>(&'a self, case_id: &'a str, report: ReportId) -> Answer<'a, ()>;
 }
 
 /// What is known of a member of staff beyond the proof of the request.
 pub trait Staff: Send + Sync {
     /// The areas of the person, for `confidential` reports of the own area.
     fn areas(&self, staff: StaffId) -> Answer<'_, Vec<String>>;
+    /// Whether the person is one of these parties or related to one of them (`staff_link`).
+    fn concerns<'a>(&'a self, staff: StaffId, parties: &'a [PartyId]) -> Answer<'a, bool>;
     /// Whether the person holds the permission now.
     fn holds<'a>(&'a self, staff: StaffId, permission: &'a str) -> Answer<'a, bool>;
     /// Counts an export of personal data and says whether PTY-043 allows it.
@@ -196,7 +280,20 @@ pub enum Sent {
     Unknown,
 }
 
-/// The connector `report_delivery`. The authority takes one reference once.
+impl Sent {
+    /// A receipt that has no form is no receipt.
+    pub(crate) fn checked(self) -> Self {
+        match self {
+            Self::Receipt(text) if text.len() > 200 || Token::parse(&text).is_err() => {
+                Self::Unknown
+            }
+            other => other,
+        }
+    }
+}
+
+/// A way out: the connector `report_delivery`, the general ledger or the warehouse. Each
+/// takes one reference once.
 pub trait Delivery: Send + Sync {
     /// Sends the file under the reference.
     fn send<'a>(
@@ -218,6 +315,15 @@ pub enum Alert {
     Overdue(String),
     /// A return has no receipt after `report.sendAlertAfter`.
     NoReceipt(String),
+    /// To the authorised group only: a report of suspicion has no receipt after
+    /// `report.sendAlertAfter`. It names nothing.
+    GroupNoReceipt,
+    /// A day cannot be mapped for the general ledger (`WLT-2555`).
+    GlRefused(BusinessDate),
+    /// A day of the general ledger has no receipt after `report.sendAlertAfter`.
+    GlNoReceipt(BusinessDate),
+    /// A file of the warehouse has no receipt after `report.sendAlertAfter`.
+    WarehouseNoReceipt(BusinessDate),
     /// A read model differs from its owner.
     DataDiffers {
         /// Data set.

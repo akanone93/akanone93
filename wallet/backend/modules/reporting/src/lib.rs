@@ -10,8 +10,11 @@ mod catalogue;
 mod definition;
 mod delivered;
 mod delivery;
+mod figures;
+mod general_ledger;
 mod intake;
 mod interface;
+mod jobs;
 mod model;
 mod module;
 mod ports;
@@ -23,21 +26,25 @@ mod rights;
 mod runs;
 mod seal;
 mod submit;
+mod suspicious;
 mod views;
+mod warehouse;
 mod worker;
 
 pub use catalogue::{DATA_SETS, DataSet, Field, FieldType};
 pub use definition::{Definition, Template, check};
 pub use delivered::delivered;
 pub use interface::*;
+pub use jobs::Pass;
 pub use model::Fault;
 pub use module::{Outside, ReportModule};
 pub use ports::{
-    Alert, Alerts, Answer, Books, CheckRule, Configuration, Delivery, Due, Files, Obligation,
-    Residence, RuleTest, Scheduled, Sent, Settings, Staff, Unavailable,
+    Alert, Alerts, Answer, Books, Cases, CheckRule, Configuration, DayExport, Delivery, Due, Files,
+    GlMapping, GlTotal, Obligation, Residence, RuleTest, Scheduled, Sent, Settings, Staff,
+    Suspicion, Unavailable, WarehouseMode,
 };
 pub use readmodel::{Applied, Fact, Total, age, apply, totals};
-pub use seal::FileKey;
+pub use seal::{FileKey, PseudonymKey};
 
 use kit_db::Migration;
 use kit_errors::codes::reporting::Reporting as Codes;
@@ -73,6 +80,21 @@ pub const MIGRATIONS: &[Migration] = &[
         315,
         "0315_reporting_returns",
         include_str!("../../../migrations/0315_reporting_returns.sql"),
+    ),
+    Migration::new(
+        316,
+        "0316_reporting_jobs",
+        include_str!("../../../migrations/0316_reporting_jobs.sql"),
+    ),
+    Migration::new(
+        317,
+        "0317_reporting_suspicious",
+        include_str!("../../../migrations/0317_reporting_suspicious.sql"),
+    ),
+    Migration::new(
+        318,
+        "0318_reporting_deliveries",
+        include_str!("../../../migrations/0318_reporting_deliveries.sql"),
     ),
 ];
 

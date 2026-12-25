@@ -4,35 +4,63 @@
 //! Sending a return (RPT-033, RPT-034). The state says "sending" before the file leaves, and
 //! only a receipt ends it. What is unknown stays so and is sent again under one reference.
 
-use kit_contract::{Admitted, Token};
+use kit_contract::{Admitted, Signed, Token};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_errors::GeneralError;
+use kit_ids::StaffId;
 
 use crate::model::{Once, Seen, code, hex, instant, invalid, reveal, row_of, sha256, uuid_of};
 use crate::queries as q;
-use crate::returns::{SubRow, attached, lock, read, shown};
+use crate::returns::{SubRow, attached, lock, missing, read, shown};
 use crate::runs::RunRow;
 use crate::seal::place;
+use crate::suspicious;
 use crate::{
     Alert, Fault, ReportChannel, ReportError, ReportEvent, ReportModule, ReportSubmitted, Sent,
     SubmitReportRequest, SubmitReportResponse, op,
 };
 
-/// A return that was marked and must now leave.
+/// A file that was marked and must now leave.
 #[derive(Clone)]
-struct Leaving {
+pub(crate) struct Leaving {
     reference: String,
     obligation: String,
-    file: String,
-    parts: i32,
+    source: Source,
     sha256: String,
+}
+
+#[derive(Clone)]
+enum Source {
+    /// Parts of the file of a run in the store.
+    Parts { file: String, parts: i32 },
+    /// A report of suspicion, sealed for this row.
+    Sealed(RowId, Vec<u8>),
+}
+
+impl Leaving {
+    pub(crate) fn sealed(
+        reference: String,
+        obligation: &str,
+        sha256: String,
+        (row, content): (RowId, Vec<u8>),
+    ) -> Self {
+        Self {
+            reference,
+            obligation: obligation.to_owned(),
+            source: Source::Sealed(row, content),
+            sha256,
+        }
+    }
 }
 
 fn leaving(sub: &SubRow, run: &RunRow, reference: String) -> Result<Leaving, Fault> {
     Ok(Leaving {
         reference,
         obligation: sub.obligation_code.clone(),
-        file: run.file_ref.clone().ok_or(Fault::Damaged("file"))?,
-        parts: run.parts.ok_or(Fault::Damaged("parts"))?,
+        source: Source::Parts {
+            file: run.file_ref.clone().ok_or(Fault::Damaged("file"))?,
+            parts: run.parts.ok_or(Fault::Damaged("parts"))?,
+        },
         // The approved hash, not only that of the run.
         sha256: sub.sha256.clone().ok_or(Fault::Damaged("hash"))?,
     })
@@ -53,23 +81,37 @@ impl ReportModule {
     ) -> Result<SubmitReportResponse, Fault> {
         let once = Once::of(admitted, &request, 0)?;
         let id = row_of(request.submission_id.as_str())?;
+        let sender = admitted.evidence().signed().map(Signed::staff);
+        let sender = sender.ok_or(GeneralError::NotAllowed)?;
         let next = context
             .transaction_boxed::<_, Fault, _>(Cause::operation("report.SubmitReport"), |tx| {
                 let (once, request) = (&once, &request);
-                Box::pin(async move { self.mark(tx, once, id, request).await })
+                Box::pin(async move { self.mark(tx, once, sender, id, request).await })
             })
             .await?;
         if let Some(leaving) = next {
+            let sar = matches!(leaving.source, Source::Sealed(..));
             match self.send(&leaving).await {
+                Sent::Receipt(receipt) if sar => self.receive_sar(context, id, receipt).await?,
                 Sent::Receipt(receipt) => self.store_receipt(context, id, receipt).await?,
                 // It certainly did not leave: approved again, and repeated by `resend`.
+                Sent::NotSent if sar => self.take_back_sar(context, id).await?,
                 Sent::NotSent => self.take_back(context, id).await?,
                 Sent::Unknown => {}
             }
         }
         let submission = context
             .transaction_boxed::<_, Fault, _>(Cause::operation("report.SubmitReport"), |tx| {
-                Box::pin(async move { shown(&read(tx, id).await?, Vec::new()) })
+                Box::pin(async move {
+                    let sub = match read(tx, id).await {
+                        Ok(sub) => sub,
+                        Err(Fault::General(GeneralError::NotFound)) => {
+                            suspicious::read(tx, id).await?.ok_or_else(missing)?
+                        }
+                        Err(fault) => return Err(fault),
+                    };
+                    shown(&sub, Vec::new())
+                })
             })
             .await?;
         Ok(SubmitReportResponse { submission })
@@ -80,12 +122,17 @@ impl ReportModule {
         &self,
         tx: &mut Tx<'_>,
         once: &Once,
+        sender: StaffId,
         id: RowId,
         request: &SubmitReportRequest,
     ) -> Result<Option<Leaving>, Fault> {
         let seen = once.take(tx).await?;
         self.mark_overdue(tx).await?;
-        let sub = lock(tx, id).await?;
+        if tx.lock::<q::LockSubmission>(&[id]).await?.is_empty() {
+            let repeated = matches!(seen, Seen::Before(_));
+            return self.mark_sar(tx, sender, repeated, id, request).await;
+        }
+        let sub = read(tx, id).await?;
         let gone = sub.state == "submitted" || sub.sending_since.is_some();
         if gone && matches!(seen, Seen::Before(_)) {
             return Ok(None);
@@ -134,7 +181,7 @@ impl ReportModule {
 
     /// Stores the receipt and publishes `report.submitted`, once.
     async fn receive(&self, tx: &mut Tx<'_>, id: RowId, receipt: &str) -> Result<(), Fault> {
-        if tx.run::<q::Receipt>((id, receipt)).await? != 1 {
+        if tx.run::<q::Receipt>((id, receipt, self.now())).await? != 1 {
             return Ok(());
         }
         let sub = read(tx, id).await?;
@@ -173,32 +220,39 @@ impl ReportModule {
             .await
     }
 
+    async fn bytes_of(&self, source: &Source) -> Result<Vec<u8>, Fault> {
+        match source {
+            Source::Sealed(row, content) => self.outside.key.open(row.as_bytes(), content),
+            Source::Parts { file, parts } => {
+                let mut bytes = Vec::new();
+                for part in 0..u32::try_from(*parts).unwrap_or(0) {
+                    let sealed = self.outside.files.get(file, part).await?;
+                    bytes.append(&mut self.outside.key.open(&place(file, part), &sealed)?);
+                }
+                Ok(bytes)
+            }
+        }
+    }
+
+    pub(crate) fn alert_after_millis(&self) -> i64 {
+        let limit = self.settings().send_alert_after.as_secs();
+        let limit = i64::try_from(limit.clamp(300, 86_400)).unwrap_or(300);
+        limit.saturating_mul(1000)
+    }
+
     /// Hands the file to the connector. A file that cannot be read never left; a receipt
     /// that has no form is no receipt.
-    async fn send(&self, leaving: &Leaving) -> Sent {
-        let mut bytes = Vec::new();
-        for part in 0..u32::try_from(leaving.parts).unwrap_or(0) {
-            let Ok(sealed) = self.outside.files.get(&leaving.file, part).await else {
-                return Sent::NotSent;
-            };
-            let Ok(mut plain) = self.outside.key.open(&place(&leaving.file, part), &sealed) else {
-                return Sent::NotSent;
-            };
-            bytes.append(&mut plain);
-        }
+    pub(crate) async fn send(&self, leaving: &Leaving) -> Sent {
+        let Ok(bytes) = self.bytes_of(&leaving.source).await else {
+            return Sent::NotSent;
+        };
         // Only the approved bytes leave.
         if hex(&sha256(&bytes)) != leaving.sha256 {
             return Sent::NotSent;
         }
         let delivery = &self.outside.delivery;
         let sent = delivery.send(&leaving.reference, &leaving.obligation, &bytes);
-        match sent.await {
-            Sent::Receipt(receipt) if receipt.len() <= 200 && Token::parse(&receipt).is_ok() => {
-                Sent::Receipt(receipt)
-            }
-            Sent::Receipt(_) => Sent::Unknown,
-            other => other,
-        }
+        sent.await.checked()
     }
 
     /// Repeats every return that has no receipt, under its reference, and alerts after
@@ -223,7 +277,8 @@ impl ReportModule {
                 }
             }
             if rows.len() < 100 {
-                return Ok(without);
+                let sars = self.resend_sars(context).await?;
+                return Ok(without.saturating_add(sars));
             }
         }
     }
@@ -243,12 +298,7 @@ impl ReportModule {
             self.store_receipt(context, id, receipt).await?;
             return Ok(true);
         }
-        let limit = self
-            .settings()
-            .send_alert_after
-            .as_secs()
-            .clamp(300, 86_400);
-        let limit = i64::try_from(limit).unwrap_or(300).saturating_mul(1000);
+        let limit = self.alert_after_millis();
         let since = sub.sending_since.unwrap_or(sub.due_at);
         if !sub.alerted && self.now().saturating_sub(since) >= limit {
             let alert = Alert::NoReceipt(sub.obligation_code.clone());
