@@ -123,7 +123,7 @@ impl Outside for Around {
         None
     }
 
-    async fn token(&self, _: &TokenClaims) -> Option<Base64> {
+    async fn token(&self, _: &TokenClaims, _: &str) -> Option<Base64> {
         Base64::parse("dG9rZW4=").ok()
     }
 

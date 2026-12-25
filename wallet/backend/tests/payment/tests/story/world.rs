@@ -152,6 +152,17 @@ fn sign_in(around: Around, pin: &PinSide) -> Identity {
     )
 }
 
+/// Enters the key that signs the tokens of sessions and tells it in a list, as `identity` does.
+async fn list_token_key(database: &Database) {
+    let mut context = kit_testdb::context(database, "stf_1");
+    let none = kit_flow::Boundaries::default();
+    let public = crate::phone::Key::new().public();
+    let added = identity::add_token_key(&mut context, &none, "token-1", &public).await;
+    added.unwrap();
+    let listed = identity::publish_list(&mut context, &none, &|_, _| true).await;
+    assert!(listed.unwrap());
+}
+
 fn parties(clock: Arc<SystemClock>, random: Arc<SystemRandom>) -> Parties {
     let keys = LocalKeys::new(
         BTreeMap::from([(1, zeroize::Zeroizing::new([3; 32]))]),
@@ -361,6 +372,7 @@ impl World {
             die_after_pin: Arc::default(),
             deaf: Arc::default(),
         };
+        list_token_key(&core.identity_db).await;
         let (identity, receivers, engine) = program(&core);
         Self {
             db,

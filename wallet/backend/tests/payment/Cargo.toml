@@ -32,6 +32,7 @@ wallets = { path = "../../modules/wallets" }
 [dev-dependencies]
 aws-lc-rs = { version = "~1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-contract = { path = "../../kit/contract", features = ["suite"] }
+kit-flow = { path = "../../kit/flow" }
 kit-testdb = { path = "../../kit/testdb" }
 ledger = { path = "../../modules/ledger" }
 movement = { path = "../../modules/movement", features = ["crash"] }
