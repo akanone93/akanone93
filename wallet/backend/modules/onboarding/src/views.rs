@@ -29,12 +29,16 @@ where
     O: kit_contract::Declared,
 {
     let principal = admitted.principal();
+    // Who captured acts on what he captured, and on nothing else.
+    if matches!(principal.caller(), Caller::Agent | Caller::Staff) {
+        return app.assisted_by == Some(principal.name());
+    }
     let device = principal.device().map(|d| d.id.to_string());
     let same_phone = app.device.is_some() && app.device == device;
     match principal.party() {
         Some(party) => app.party == Some(party) || (app.party.is_none() && same_phone),
         // An upgrade belongs to a customer: without a sign-in the phone alone opens nothing.
-        None => app.kind == crate::OnboardingKind::NewCustomer && same_phone,
+        None => app.kind != crate::OnboardingKind::Upgrade && same_phone,
     }
 }
 
@@ -122,14 +126,18 @@ impl<P: Ports> OnboardingModule<P> {
         admitted: &Admitted<op::GetApplication>,
         request: GetApplicationRequest,
     ) -> Result<GetApplicationResponse, Fault> {
-        let staff = admitted.principal().caller() == Caller::Staff;
+        let principal = admitted.principal();
+        let staff = principal.caller() == Caller::Staff;
         let found = self.whole(ctx, request.application_id).await?;
         let (app, journey, steps) = found
             .filter(|(app, ..)| staff || owns(app, admitted))
             .ok_or(kit_errors::GeneralError::NotFound)?;
-        Ok(GetApplicationResponse {
-            application: view(&app, &journey, &steps, staff)?,
-        })
+        let captured = app.assisted_by == Some(principal.name());
+        let mut application = view(&app, &journey, &steps, staff && !captured)?;
+        if captured || principal.caller() == Caller::Agent {
+            application = state_only(application, &journey, &steps);
+        }
+        Ok(GetApplicationResponse { application })
     }
 
     pub(crate) async fn requirements(
@@ -199,6 +207,7 @@ impl<P: Ports> OnboardingModule<P> {
         &self,
         ctx: &mut Context,
         request: ListApplicationsRequest,
+        viewer: &str,
     ) -> Result<ListApplicationsResponse, Fault> {
         let size = i64::from(request.page_size.unwrap_or(20).clamp(1, 100));
         let after = match &request.page_token {
@@ -214,7 +223,7 @@ impl<P: Ports> OnboardingModule<P> {
         let rows = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
-                    let params = (state, kind, channel, after, due, size);
+                    let params = (state, kind, channel, after, due, size, viewer);
                     Ok::<_, Fault>(rx.all::<ListApplications>(params).await?)
                 })
             })
@@ -278,4 +287,19 @@ impl Pack {
         self.rule(&kind_word(app.kind), &app.level)
             .map_or_else(Vec::new, |rule| rule.added.clone())
     }
+}
+
+/// What the one who captured sees: the state and the step still open (`ONB-055`).
+pub(crate) fn state_only(
+    mut shown: OnboardingApplication,
+    journey: &[OnboardingJourneyStep],
+    steps: &[Step],
+) -> OnboardingApplication {
+    let next = crate::app::next_step(journey, steps);
+    shown.masked_phone = None;
+    shown.party_id = None;
+    shown
+        .steps
+        .retain(|s| next.is_some_and(|next| s.code.as_str() == next));
+    shown
 }

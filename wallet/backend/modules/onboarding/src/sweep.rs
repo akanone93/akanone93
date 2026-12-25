@@ -14,7 +14,7 @@ use crate::fault::{Fault, refusal};
 use crate::module::OnboardingModule;
 use crate::ports::{CheckAnswer, Notice, Pack, Ports};
 use crate::queries::{
-    DropDocument, DropParts, Due, DueDocuments, DueVerifications, FindPartyOpen, FindToken,
+    DropDocument, DropParts, Due, DueDocuments, DueVerifications, FindPartySetup, FindToken,
     FindVerification, ListDocuments, PurgeApplication, PurgeSteps, PurgeVerifications,
     SetReviewDue,
 };
@@ -259,14 +259,15 @@ impl<P: Ports> OnboardingModule<P> {
             .transaction_boxed(Cause::event(event), |tx| {
                 let holder = holder.as_str();
                 Box::pin(async move {
-                    let open = tx
-                        .optional::<FindPartyOpen>((holder, "new_customer"))
-                        .await?;
+                    let open = tx.optional::<FindPartySetup>((holder,)).await?;
                     let Some((id,)) = open else {
                         return Ok::<_, Fault>(None);
                     };
                     let id = application_of(id)?;
-                    if let Some(mut app) = lock_app(tx, id).await? {
+                    // A PIN after the handover time does not revive the application.
+                    if let Some(mut app) = lock_app(tx, id).await?
+                        && !app.has_run_out()
+                    {
                         app.pin |= pin;
                         app.registered |= !pin;
                         app.save(tx).await?;

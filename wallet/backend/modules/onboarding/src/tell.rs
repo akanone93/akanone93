@@ -76,7 +76,12 @@ pub(crate) async fn expired(tx: &mut Tx<'_>, app: &App, last: Option<&str>) -> R
 }
 
 /// `onboarding.completed` and `onboarding.levelReached` of a finished activation.
-pub(crate) async fn completed(tx: &mut Tx<'_>, app: &App, before: &str) -> Result<(), Fault> {
+pub(crate) async fn completed(
+    tx: &mut Tx<'_>,
+    app: &App,
+    before: &str,
+    raised: bool,
+) -> Result<(), Fault> {
     let party = app.party.ok_or(Fault::Damaged("party"))?;
     let event = OnboardingCompleted {
         application_id: app.id,
@@ -85,6 +90,9 @@ pub(crate) async fn completed(tx: &mut Tx<'_>, app: &App, before: &str) -> Resul
         level: code(&app.level)?,
     };
     write(tx, app, OnboardingEvent::Completed(event)).await?;
+    if !raised {
+        return Ok(());
+    }
     let event = OnboardingLevelReached {
         party_id: party,
         old_level: code(before)?,

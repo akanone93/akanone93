@@ -18,7 +18,7 @@ use crate::queries::{
     OpenReview, PutCode, PutStep,
 };
 use crate::rules::{higher, is_phone, masked, new_code};
-use crate::views::{owns, view};
+use crate::views::{owns, state_only, view};
 use crate::{
     CancelApplicationRequest, CancelApplicationResponse, OnboardingChannel, OnboardingError,
     OnboardingKind, OnboardingState, ResumeRequest, ResumeResponse, StartRequest, StartResponse,
@@ -165,6 +165,7 @@ impl<P: Ports> OnboardingModule<P> {
             let id = application_of(found)?;
             let app = lock_app(tx, id).await?.ok_or(Fault::Damaged("open"))?;
             if !app.has_run_out() {
+                self.own_phone(tx, &app, &beginning.device, None).await?;
                 return Ok(id);
             }
             self.expire(tx, app).await?;
@@ -196,7 +197,7 @@ impl<P: Ports> OnboardingModule<P> {
         application_of(found.ok_or(GeneralError::ChangedMeanwhile)?.0)
     }
 
-    async fn add(
+    pub(crate) async fn add(
         &self,
         tx: &mut Tx<'_>,
         pack: &Pack,
@@ -382,29 +383,29 @@ impl<P: Ports> OnboardingModule<P> {
         admitted: &Admitted<op::Resume>,
         request: ResumeRequest,
     ) -> Result<ResumeResponse, Fault> {
-        // Capture for another person is not built yet.
-        if admitted.principal().caller() != Caller::Customer {
-            return Err(GeneralError::FeatureDisabled.into());
-        }
+        let caller = admitted.principal().caller();
         let found = self.whole(ctx, request.application_id).await?;
         let (app, journey, steps) = found
             .filter(|(app, ..)| owns(app, admitted))
             .ok_or(GeneralError::NotFound)?;
         debug_assert!(OnboardingChannel::of(&app.channel).is_some());
         Ok(ResumeResponse {
-            application: view(&app, &journey, &steps, false)?,
+            application: match caller {
+                Caller::Customer => view(&app, &journey, &steps, false)?,
+                _ => state_only(view(&app, &journey, &steps, false)?, &journey, &steps),
+            },
         })
     }
 }
 
 /// What a new row of an application holds.
-struct NewApplication<'a> {
-    id: ApplicationId,
-    kind: OnboardingKind,
-    party: Option<&'a str>,
+pub(crate) struct NewApplication<'a> {
+    pub(crate) id: ApplicationId,
+    pub(crate) kind: OnboardingKind,
+    pub(crate) party: Option<&'a str>,
     /// Sealed number, keyed hash and masked form.
-    phone: Option<(&'a [u8], &'a [u8], String)>,
-    device: Option<&'a str>,
-    level: &'a str,
-    channel: &'a str,
+    pub(crate) phone: Option<(&'a [u8], &'a [u8], String)>,
+    pub(crate) device: Option<&'a str>,
+    pub(crate) level: &'a str,
+    pub(crate) channel: &'a str,
 }

@@ -47,6 +47,11 @@ pub(crate) struct App {
     /// The review deadline has passed.
     pub(crate) late: bool,
     pub(crate) version: i64,
+    /// The agent or staff person who captured the application.
+    pub(crate) assisted_by: Option<String>,
+    pub(crate) outlet: Option<String>,
+    /// The sealed reference of the bank customer of a link.
+    pub(crate) bank: Option<Vec<u8>>,
 }
 
 const DAMAGED: Fault = Fault::Damaged("application");
@@ -144,6 +149,9 @@ impl App {
             expired: flag(&v, "expired")?,
             late: flag(&v, "late")?,
             version: number(&v, "version")?,
+            assisted_by: maybe(&v, "assistedBy"),
+            outlet: maybe(&v, "outlet"),
+            bank: bytes(&v, "bank")?,
         })
     }
 

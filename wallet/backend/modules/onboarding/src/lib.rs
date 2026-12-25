@@ -6,18 +6,22 @@
 //! Other modules see [`OnboardingApi`], its types and [`OnboardingError`]. The operations stand in
 //! `docs/modules/onboarding.md`.
 
+mod activate;
 mod advance;
 mod app;
+mod assisted;
 mod checks;
 mod closing;
 mod closing_run;
 mod fault;
 mod interface;
+mod linking;
 mod measures;
 mod module;
 mod once;
 mod periodic;
 mod ports;
+mod ports_people;
 mod queries;
 mod rules;
 mod secrets;
@@ -36,6 +40,7 @@ pub use ports::{
     Notice, Pack, Parties, Ports, ReviewRating, Rules, ScreenResult, Screening, Settings, Staff,
     Vault, Wallets,
 };
+pub use ports_people::{Agents, BankCustomer, BankLink};
 pub use rules::{check_journey, levels_defined};
 pub use secrets::Secrets;
 
@@ -58,6 +63,11 @@ pub const MIGRATIONS: &[Migration] = &[
         152,
         "0152_onboarding_data_review",
         include_str!("../../../migrations/0152_onboarding_data_review.sql"),
+    ),
+    Migration::new(
+        153,
+        "0153_onboarding_linking",
+        include_str!("../../../migrations/0153_onboarding_linking.sql"),
     ),
 ];
 

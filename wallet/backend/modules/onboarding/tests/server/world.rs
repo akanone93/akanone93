@@ -16,19 +16,20 @@ use kit_contract::{
 };
 use kit_db::{Cause, Context};
 use kit_ids::{
-    ApplicationId, BusinessDate, CaseId, CellId, DeviceId, Instant, PartyId, SeededRandom, StaffId,
-    SystemClock,
+    ApplicationId, BusinessDate, CaseId, CellId, DeviceId, Instant, OutletId, PartyId,
+    SeededRandom, StaffId, SystemClock,
 };
 use kit_testdb::TestDb;
 use onboarding::{
-    CheckAnswer, CheckRequest, Checks, Consents, DecideApplicationRequest,
-    DecideApplicationResponse, EndStep, Identity, JourneyRule, Leaving, Messages, Notice,
-    OnboardingApi, OnboardingDecision, OnboardingDocumentKind, OnboardingError, OnboardingModule,
-    OnboardingStepData, Pack, Parties, PutJourneyRequest, ReviewRating, Rules, ScreenResult,
-    Screening, Secrets, Settings, Staff, StartRequest, StartResponse, SubmitStepRequest,
-    SubmitStepResponse, Vault, Wallets, op,
+    Agents, BankCustomer, BankLink, CheckAnswer, CheckRequest, Checks, Consents,
+    DecideApplicationRequest, DecideApplicationResponse, EndStep, Identity, JourneyRule, Leaving,
+    Messages, Notice, OnboardingApi, OnboardingDecision, OnboardingDocumentKind, OnboardingError,
+    OnboardingLinkFactor, OnboardingModule, OnboardingStepData, Pack, Parties, PutJourneyRequest,
+    ReviewRating, Rules, ScreenResult, Screening, Secrets, Settings, Staff, StartRequest,
+    StartResponse, SubmitStepRequest, SubmitStepResponse, Vault, Wallets, op,
 };
 
+pub(crate) const OUTLET: &str = "agt_01jv000000e00800000000000g";
 pub(crate) const PHONE: &str = "+999111222333";
 pub(crate) const FIRST_STAFF: &str = testing::STAFF;
 pub(crate) const OTHER_STAFF: &str = testing::OTHER_STAFF;
@@ -99,6 +100,10 @@ pub(crate) struct State {
     pub(crate) told: Vec<Notice>,
     pub(crate) rating: Option<ReviewRating>,
     pub(crate) level_sets: usize,
+    pub(crate) bank: Vec<BankCustomer>,
+    pub(crate) factors: usize,
+    pub(crate) references: Vec<(PartyId, String)>,
+    pub(crate) own_numbers: Vec<String>,
 }
 
 #[derive(Default)]
@@ -325,6 +330,44 @@ impl Leaving for Fake {
     }
 }
 
+impl BankLink for Fake {
+    async fn find_customers(
+        &self,
+        phone: &str,
+        reference: Option<&str>,
+    ) -> Option<Vec<BankCustomer>> {
+        let state = self.state();
+        let fits = |c: &&BankCustomer| reference.map_or(c.phone == phone, |r| c.reference == r);
+        Some(state.bank.iter().filter(fits).cloned().collect())
+    }
+
+    async fn factor(
+        &self,
+        _: OnboardingLinkFactor,
+        proof: Option<&str>,
+        customer: Option<&str>,
+    ) -> Option<bool> {
+        self.state().factors += 1;
+        Some(customer.is_some_and(|c| proof == Some(format!("proof-{c}").as_str())))
+    }
+
+    async fn record_bank_reference(&self, party: PartyId, reference: &str) -> Option<()> {
+        let mut state = self.state();
+        state.references.push((party, reference.to_owned()));
+        Some(())
+    }
+}
+
+impl Agents for Fake {
+    async fn works_at(&self, _: PartyId, outlet: OutletId) -> Option<bool> {
+        Some(outlet.to_string() == OUTLET)
+    }
+
+    async fn own_number(&self, _: &str, _: Option<OutletId>, phone: &str) -> Option<bool> {
+        Some(self.state().own_numbers.iter().any(|own| own == phone))
+    }
+}
+
 fn uuid(last: u8) -> [u8; 16] {
     [1, 0x8f, 0, 0, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, last]
 }
@@ -349,7 +392,9 @@ fn pack() -> Pack {
         journeys: vec![
             rule("new_customer", "level1", &["phone", "terms", "register"]),
             rule("upgrade", "level2", &["phone", "address"]),
+            rule("link_customer", "level2", &["phone", "terms"]),
         ],
+        link_levels: vec![("full".to_owned(), "level2".to_owned())],
         review_fallback_level: "level1".to_owned(),
         terms_version: "t1".to_owned(),
         purposes: owned(&["marketing", "statistics"]),
@@ -369,6 +414,8 @@ fn pack() -> Pack {
             closure_wait: 1_209_600_000,
             closure_notice: 5_184_000_000,
             former_access: 31_536_000_000,
+            assisted_per_day: 2,
+            handover_lifetime: 604_800_000,
             review_days_high: 365,
             review_days_medium: 1095,
             review_days_low: 1826,
@@ -488,7 +535,7 @@ impl World {
         UuidText::parse(&format!("00000000-0000-4000-8000-{:012}", *keys)).unwrap()
     }
 
-    fn call(&self, principal: Principal) -> Call {
+    pub(crate) fn call(&self, principal: Principal) -> Call {
         let deadline = Instant::from_unix_millis(4_102_444_800_000).unwrap();
         Call::new(principal, deadline).with_key(self.key())
     }

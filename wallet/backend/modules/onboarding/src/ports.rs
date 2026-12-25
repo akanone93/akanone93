@@ -11,6 +11,7 @@ use kit_contract::Wire;
 use kit_contract::shared::closure::Obligation;
 use kit_ids::{ApplicationId, BusinessDate, CaseId, Instant, PartyId, StaffId, VerificationId};
 
+use crate::ports_people::{Agents, BankLink};
 use crate::{OnboardingDocumentKind, OnboardingKind};
 
 /// The rules of the country pack and the settings (`configuration`).
@@ -32,6 +33,8 @@ pub struct Pack {
     pub minimum_age: u16,
     /// Today's business date.
     pub today: BusinessDate,
+    /// The level that each class of bank data supports, as `(class, level)` (`ONB-052`).
+    pub link_levels: Vec<(String, String)>,
     /// `onboarding.reviewFallbackLevel`.
     pub review_fallback_level: String,
     /// Values of the settings `onboarding.*`.
@@ -96,6 +99,10 @@ pub struct Settings {
     pub review_reminder_days: i32,
     /// `onboarding.reviewGrace`, in days.
     pub review_grace_days: i32,
+    /// `onboarding.assistedPerDay`.
+    pub assisted_per_day: i32,
+    /// `onboarding.handoverLifetime`.
+    pub handover_lifetime: i64,
     /// Largest image or recording, in bytes.
     pub max_image_bytes: u64,
 }
@@ -402,6 +409,8 @@ pub trait Ports:
     + Vault
     + Staff
     + Leaving
+    + BankLink
+    + Agents
     + Send
     + Sync
     + 'static
@@ -419,6 +428,8 @@ impl<P> Ports for P where
         + Vault
         + Staff
         + Leaving
+        + BankLink
+        + Agents
         + Send
         + Sync
         + 'static

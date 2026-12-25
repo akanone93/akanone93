@@ -75,10 +75,30 @@ impl<P: Ports> OnboardingModule<P> {
         admitted: &Admitted<op::SubmitStep>,
         request: SubmitStepRequest,
     ) -> Result<SubmitStepResponse, Fault> {
-        // Capture for another person is not built yet.
-        if admitted.principal().caller() != Caller::Customer {
-            return Err(GeneralError::FeatureDisabled.into());
+        let captured = self
+            .capturing(
+                ctx,
+                admitted,
+                request.application_id,
+                request.step_code.as_str(),
+            )
+            .await?;
+        let done = self.submitted(ctx, admitted, request).await;
+        // Who captured learns the state, never why it ended.
+        match done {
+            Err(Fault::Refused(
+                OnboardingError::SignInInstead | OnboardingError::ApplicationRefused,
+            )) if captured => Err(OnboardingError::ApplicationEnded.into()),
+            done => done,
         }
+    }
+
+    async fn submitted(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SubmitStep>,
+        request: SubmitStepRequest,
+    ) -> Result<SubmitStepResponse, Fault> {
         let once = self.once(admitted, &request)?;
         if let Some(first) = self.kept(ctx, &once).await? {
             return Ok(first);
@@ -128,7 +148,12 @@ impl<P: Ports> OnboardingModule<P> {
         }
         match (step, data) {
             ("register" | "document" | "face", Some(data)) => {
-                self.identity_step(ctx, pack, id, step, data).await
+                let by = match admitted.principal().caller() {
+                    Caller::Agent => "agent",
+                    Caller::Staff => "staff",
+                    _ => "applicant",
+                };
+                self.identity_step(ctx, pack, id, step, data, by).await
             }
             ("personal_data", Some(OnboardingStepData::Person(person))) => {
                 self.person_step(ctx, pack, id, person).await
@@ -169,6 +194,13 @@ impl<P: Ports> OnboardingModule<P> {
                 let checked = matches!(step, "register" | "document" | "face");
                 if checked && remote && level < Assurance::Al2 {
                     return Err(OnboardingError::RemoteCheckNotPossible.into());
+                }
+                if let Some(device) = admitted.principal().device()
+                    && admitted.principal().caller() == Caller::Customer
+                {
+                    let party = admitted.principal().party();
+                    let device = device.id.to_string();
+                    self.own_phone(tx, &app, &device, party).await?;
                 }
                 let open = open(tx, pack, app).await?;
                 Ok(Ok(to_take(&open, step)?))
@@ -251,6 +283,7 @@ impl<P: Ports> OnboardingModule<P> {
         mut app: App,
         proof: &Proof<'_>,
     ) -> Result<(), Fault> {
+        self.own_phone(tx, &app, proof.device, None).await?;
         app.device = Some(proof.device.to_owned());
         app.token = Some(proof.token.as_bytes().to_vec());
         let first = app.state == OnboardingState::Started;
@@ -284,6 +317,7 @@ impl<P: Ports> OnboardingModule<P> {
                     .filter(|a| a.phone_hash.as_deref() == Some(&hash.as_bytes()[..]))
                     .ok_or(GeneralError::NotFound)?;
                 ended(&app)?;
+                self.own_phone(tx, &app, device, None).await?;
                 if !self.count_codes_of(tx, pack, phone, device).await? {
                     return Err(OnboardingError::CodeLimit.into());
                 }

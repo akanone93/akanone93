@@ -9,7 +9,10 @@ SELECT json_build_object('id', a.id, 'kind', a.kind, 'party', a.party_id,
     'decidedBy', a.decided_by, 'wallet', a.wallet_ref, 'levelSet', a.level_set,
     'reviewDue', (extract(epoch FROM a.review_due_at) * 1000)::bigint, 'queued', a.queued, 'purged', a.purged,
     'created', (extract(epoch FROM a.created_at) * 1000)::bigint, 'updated', (extract(epoch FROM a.updated_at) * 1000)::bigint,
-    'expires', (extract(epoch FROM a.expires_at) * 1000)::bigint, 'expired', a.expires_at <= transaction_timestamp(),
+    'expires', (extract(epoch FROM a.expires_at) * 1000)::bigint, 'expired', a.expires_at <= transaction_timestamp()
+        OR coalesce(a.handover_until <= transaction_timestamp() AND NOT a.pin_set, false),
+    'assistedBy', a.assisted_by, 'outlet', a.outlet,
+    'bank', encode(a.bank_ref, 'hex'),
     'late', coalesce(a.review_due_at <= transaction_timestamp(), false), 'version', a.version)::text
 FROM onboarding.application AS a WHERE a.id = $1
 LIMIT 1

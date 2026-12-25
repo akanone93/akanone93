@@ -19,6 +19,8 @@ kit_db::queries! {
         (&'a [u8], &'a str) -> (RowId);
     read FindToken = "queries/find_token.sql":
         (&'a [u8], &'a str) -> (RowId);
+    read FindPartySetup = "queries/find_party_setup.sql":
+        (&'a str) -> (RowId);
     read FindPartyOpen = "queries/find_party_open.sql":
         (&'a str, &'a str) -> (RowId);
     write AddApplication = "queries/add_application.sql":
@@ -42,7 +44,7 @@ kit_db::queries! {
     read Due = "queries/due.sql":
         (i64, i64) -> (RowId);
     read ListApplications = "queries/list_applications.sql":
-        (Option<&'a str>, Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64) -> (String);
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64, &'a str) -> (String);
     write KeepLevelBefore = "queries/keep_level_before.sql":
         (RowId, &'a str) -> (String);
     read HeldSteps = "queries/held_steps.sql":
@@ -78,7 +80,7 @@ kit_db::queries! {
     write DropParts = "queries/drop_parts.sql":
         (RowId, Option<&'a str>) -> ();
     write AddDocument = "queries/add_document.sql":
-        (RowId, RowId, &'a str, &'a str, &'a str, &'a str, &'a [u8], &'a str) -> ();
+        (RowId, RowId, &'a str, &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str) -> ();
     read ListDocuments = "queries/list_documents.sql":
         (RowId) -> (RowId, String, String, String, String);
     read DueDocuments = "queries/due_documents.sql":
@@ -149,4 +151,12 @@ kit_db::queries! {
         (&'a str) -> ();
     read Measures = "queries/measures.sql":
         (&'a str, &'a str, Option<&'a str>, Option<&'a str>) -> (String);
+    write SetCaptured = "queries/set_captured.sql":
+        (RowId, &'a str, Option<&'a str>, &'a [u8], Option<&'a str>, i64) -> (i64);
+    write SetLinked = "queries/set_linked.sql":
+        (RowId, &'a [u8], &'a [u8]) -> ();
+    read CapturedOn = "queries/captured_on.sql":
+        (&'a str, &'a str, Option<&'a str>) -> (RowId);
+    write FirstUse = "queries/first_use.sql":
+        (&'a str) -> (RowId, String);
 }
