@@ -14,13 +14,45 @@
     clippy::disallowed_methods,
     clippy::disallowed_types,
     clippy::print_stdout,
+    clippy::print_stderr,
     reason = "a test that starts, watches and kills programs may stop"
 )]
 
 mod judge;
+mod payment;
 mod proxy;
 mod sample;
 mod sweep;
+
+// The world of the tests of `movement`, over the real ledger, wallets and limits, read and run
+// as it stands.
+#[path = "../../../../modules/movement/tests/server/canonical.rs"]
+mod canonical;
+#[allow(dead_code, reason = "a part of the world of movement")]
+#[path = "../../../../modules/movement/tests/server/outside.rs"]
+mod outside;
+#[allow(dead_code, reason = "a part of the world of movement")]
+#[path = "../../../../modules/movement/tests/server/pins.rs"]
+mod pins;
+#[allow(dead_code, reason = "a part of the world of movement")]
+#[path = "../../../../modules/movement/tests/server/store.rs"]
+mod store;
+#[allow(dead_code, reason = "a part of the world of movement")]
+#[path = "../../../../modules/movement/tests/server/world.rs"]
+mod world;
+
+/// The migrations that the world of movement asks for.
+mod states {
+    pub(crate) fn migrations() -> Vec<kit_db::Migration> {
+        [
+            ledger::MIGRATIONS,
+            pricing_limits::MIGRATIONS,
+            wallets::MIGRATIONS,
+            movement::MIGRATIONS,
+        ]
+        .concat()
+    }
+}
 
 /// The program that is killed: does nothing unless a test gave it orders.
 #[test]
@@ -36,6 +68,7 @@ fn child() {
         .unwrap();
     match words[0] {
         "sample" => runtime.block_on(sample::flow::child(&words[1..])),
+        "payment" => runtime.block_on(payment::child::child(&words[1..])),
         other => panic!("no flow {other}"),
     }
 }

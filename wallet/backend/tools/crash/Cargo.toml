@@ -13,6 +13,18 @@ publish.workspace = true
 workspace = true
 
 [dev-dependencies]
+kit-class = { path = "../../kit/class" }
+kit-contract = { path = "../../kit/contract" }
+kit-db = { path = "../../kit/db" }
+kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+kit-money = { path = "../../kit/money" }
+ledger = { path = "../../modules/ledger" }
+movement = { path = "../../modules/movement" }
+pin = { path = "../../modules/pin" }
+pin-fake = { path = "../../fakes/pin-fake" }
+pricing-limits = { path = "../../modules/pricing-limits" }
+wallets = { path = "../../modules/wallets" }
 kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-testdb = { path = "../../kit/testdb" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
