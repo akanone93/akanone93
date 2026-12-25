@@ -87,3 +87,9 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - Reduced caps of the second address are only marked; the guard has to apply them.
 - The runtime of the platform must use the byte form of sealed call, answer and key document of platform-integration.md §14: a request to the platform is needed.
 - USSD: no operation is configured yet, so all are refused.
+
+## Crash tests after part 1 (found 2026-12-25)
+
+- 357 calls that write or send have no step boundary yet (`wallet/backend/tools/crash/lacking.txt`); the list only gets shorter. Each module registers its own steps.
+- The full run covers a payment between two wallets. Payments with money out, batches, refunds and changes of mode need their own flows (`VER-050` to `VER-053` stay WIP).
+- The full run (`cargo test -p crash --test crash -- --ignored full`) belongs to no target of the Makefile yet.

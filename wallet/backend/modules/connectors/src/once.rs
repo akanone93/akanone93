@@ -10,6 +10,7 @@ use core::time::Duration;
 use kit_contract::{Admitted, Declared, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::fault::Fault;
 use crate::module::ConnectorModule;
@@ -133,6 +134,8 @@ impl ConnectorModule {
         let now = self.0.clock.now().unix_millis();
         let left = admitted.deadline().unix_millis().saturating_sub(now);
         let hold = Some(left.clamp(HOLD.0, HOLD.1));
+        let step = Boundary::new("connector.Once", "take", Moment::BeforeChange);
+        self.0.boundaries.step_boundary(step);
         let taken = ctx.transaction_boxed(Cause::operation(O::OPERATION.full_name), |tx| {
             Box::pin(async move {
                 match once.take(tx, hold).await? {
@@ -154,6 +157,8 @@ impl ConnectorModule {
         answer: Option<&A>,
         keep: bool,
     ) {
+        let step = Boundary::new("connector.Once", "keep", Moment::BeforeStoring);
+        self.0.boundaries.step_boundary(step);
         let noted = ctx.transaction_boxed(Cause::operation("connector.KeepAnswer"), |tx| {
             Box::pin(async move {
                 if let Some(answer) = answer {

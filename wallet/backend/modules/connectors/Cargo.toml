@@ -26,6 +26,7 @@ kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
+kit-flow = { path = "../../kit/flow" }
 proofs = { path = "../../../proofs" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
@@ -34,6 +35,7 @@ kit-money = { path = "../../kit/money" }
 configuration = { path = "../configuration" }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 connectors = { path = ".", features = ["suite"] }
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-testdb = { path = "../../kit/testdb" }
 proofs = { path = "../../../proofs" }

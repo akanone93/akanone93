@@ -3,15 +3,19 @@
 
 //! Storing, sending, repeating and the classes of answers, with money and with secrets.
 
+use std::sync::Arc;
+
 use connectors::{
     CallDirectRequest, ConnectorApi, ConnectorBuildContentResponse, ConnectorError,
-    StoreCallRequest, op,
+    ConnectorModule, StoreCallRequest, op,
 };
 use kit_contract::testing::Ask;
 use kit_contract::{
     Admitted, Base64, Caller, Code, Declared, Halt, Hash, Module, PersonalText, Refusal, UuidText,
 };
 use kit_db::Cause;
+use kit_flow::{Boundaries, Boundary, Watch};
+use kit_ids::SeededRandom;
 
 use crate::signer::{Payment, STRANGER};
 use crate::sim::Mode;
@@ -404,6 +408,52 @@ pub(crate) fn direct(world: &World, n: u8, operation: &str, content: &str) -> Ca
         subject: None,
         consent_id: None,
         content_parts: vec![PersonalText::new(content.to_owned())],
+    }
+}
+
+/// Ends the program at one step, as a crash does.
+struct StopAt(&'static str);
+
+impl Watch for StopAt {
+    fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {
+        assert!(boundary.step != self.0, "stopped at {}", self.0);
+    }
+}
+
+// Verifies: CNX-021, VER-050.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_direct_call_that_stops_at_its_key_leaves_only_once() {
+    let world = ready().await;
+    for (number, step, sent) in [(1, "take", 0), (2, "keep", 1)] {
+        let before = world.around.sim.received.lock().unwrap().len();
+        let stopping = ConnectorModule::with_boundaries(
+            world.clock.clone(),
+            Arc::new(SeededRandom::new(8 + u64::from(number))),
+            world.around.clone(),
+            &[3; 32],
+            Boundaries::watched(Arc::new(StopAt(step))),
+        );
+        let mut ctx = world.context();
+        let request = direct(&world, number, "SendNotice", BODY);
+        let ended = tokio::spawn(async move {
+            let caller = admitted::<op::CallDirect>(Module::Identity);
+            stopping
+                .call_direct(&mut ctx, &caller, request)
+                .await
+                .map(drop)
+        });
+        assert!(ended.await.unwrap_err().is_panic(), "{step}");
+        let left = world.around.sim.received.lock().unwrap().len() - before;
+        assert_eq!(left, sent, "{step}");
+        // The repeat, once the key is no longer held, finds the call or makes it for the first time.
+        world.advance(121_000);
+        let mut ctx = world.context();
+        let caller = admitted::<op::CallDirect>(Module::Identity);
+        let request = direct(&world, number, "SendNotice", BODY);
+        let done = world.module.call_direct(&mut ctx, &caller, request).await;
+        assert!(done.unwrap().external_ref.is_some(), "{step}");
+        let left = world.around.sim.received.lock().unwrap().len() - before;
+        assert_eq!(left, 1, "{step}");
     }
 }
 

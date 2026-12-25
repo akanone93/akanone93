@@ -23,7 +23,8 @@ Last green: `10d7bf13` (before the split). First task: the first three orders, w
 | 9 | `trust-1` to write | `w7-02`, 0290 | W7-02 | 57 |
 | 10 | `onboarding-2` to write | `w2-06`, 0150 | W2-06.5 to .8 | 23 |
 | 11 | `insights-1`, `reporting-1` to write | 0300, 0310 | W7-01, W7-05 | 83 |
-| 12 | `reach-1`, `marketplace-1`, `business-1`, `migration-1`, `support-2` | 0320, 0330, 0340, 0350, 0270 | W3-07 and W7-04, W6-05, W6-04, W8-01, W7-03 | 290 |
+| 12 | `reach-1`, `business-1`, `migration-1`, `support-2` | 0320, 0340, 0350, 0270 | W3-07 and W7-04, W6-04, W8-01, W7-03 | 223 |
+| — | `market-1` and the rest of the marketplace: built by the lead session, not by this area | `w6-05`, 0330 | W6-05 | 67 |
 
 An order holds 25 to 35 rows. A module without an interface begins with it:
 `wallet/docs/interfaces-howto.md`, then `new-module.py`.

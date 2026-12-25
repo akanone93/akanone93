@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use aws_lc_rs::hmac;
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::{At, Context};
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 use tokio::task::JoinSet;
 
@@ -44,6 +45,8 @@ pub(crate) struct Inner {
     /// Sends that are still under way; they end with the module.
     under_way: Mutex<JoinSet<()>>,
     pub(crate) load: Slots,
+    /// Where the program can stop; a test is told of each place (`VER-050`).
+    pub(crate) boundaries: Boundaries,
 }
 
 /// The module on its database. A clone is the same module.
@@ -60,6 +63,18 @@ impl ConnectorModule {
         ports: Arc<dyn Ports>,
         content_key: &[u8; 32],
     ) -> Self {
+        Self::with_boundaries(clock, random, ports, content_key, Boundaries::default())
+    }
+
+    /// The same, with the register that is told of each step boundary.
+    #[must_use]
+    pub fn with_boundaries(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        ports: Arc<dyn Ports>,
+        content_key: &[u8; 32],
+        boundaries: Boundaries,
+    ) -> Self {
         let hash = hmac::Key::new(hmac::HMAC_SHA256, content_key);
         let sealer = crate::seal::Sealer::derived(&hash);
         Self(Arc::new(Inner {
@@ -70,6 +85,7 @@ impl ConnectorModule {
             sealer,
             under_way: Mutex::default(),
             load: Slots::default(),
+            boundaries,
         }))
     }
 
