@@ -213,6 +213,14 @@ kit_db::queries! {
     read CreditsDue = "queries/credits_due.sql": () -> (String);
     write MarkCredit = "queries/mark_credit.sql": (RowId, bool) -> ();
     write MarkProvisionalLate = "queries/mark_provisional_late.sql": () -> ();
+    write Silence = "queries/silence.sql": () -> ();
+    write OtherAnswered = "queries/other_answered.sql": (RowId, bool, &'a str) -> ();
+    write Appeal = "queries/appeal.sql": (RowId, &'a str, &'a str) -> ();
+    write TakeAppeal = "queries/take_appeal.sql": (RowId) -> ();
+    read DecidedBefore = "queries/decided_before.sql": (RowId, &'a str, &'a str) -> (bool);
+    write Decide = "queries/decide.sql":
+        (RowId, &'a str, i64, &'a str, &'a str, Option<&'a str>, Option<i64>, i64, At) -> ();
+    write RaiseExecution = "queries/raise_execution.sql": () -> ();
     write CloseDisputes = "queries/close_disputes.sql": () -> ();
 }
 

@@ -19,6 +19,7 @@ mod after;
 mod assistant;
 mod calls;
 mod complaints;
+mod decisions;
 mod disputes;
 mod interface;
 mod notices;

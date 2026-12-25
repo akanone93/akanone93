@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One of a later part (disputes) answers
-//! `FeatureDisabled`: its line leaves the list when its function is written.
+//! The module and its operations.
 
 #![allow(
     clippy::unused_async_trait_impl,
@@ -15,7 +14,6 @@ use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::{Context, Database, Deadline, Digest, Principal, Request, RowId, Trace};
-use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::Fault;
@@ -128,33 +126,30 @@ impl<P: Ports> SupportModule<P> {
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+macro_rules! disputes {
+    ($(reads $read:ident($read_op:ident, $read_request:ty) -> $read_answer:ty = $read_now:ident;)+
+     $(writes $method:ident($op:ident, $request:ty) -> $answer:ty = $now:ident;)+) => {
+        $(async fn $read(
             &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<SupportError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+            ctx: &mut Context,
+            admitted: &Admitted<op::$read_op>,
+            request: $read_request,
+        ) -> Result<$read_answer, Refusal<SupportError>> {
+            Ok(self.$read_now(ctx, admitted, request).await?)
+        })+
+        $(async fn $method(
             &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::$op>,
+            request: $request,
         ) -> Result<$answer, Refusal<SupportError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
+            Ok(self.$now(tx, admitted, request).await?)
+        })+
     };
 }
 
-macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl<P: Ports> SupportApi for SupportModule<P> {
-            type Store = DbStore;
+impl<P: Ports> SupportApi for SupportModule<P> {
+    type Store = DbStore;
 
     async fn search_help(
         &self,
@@ -288,7 +283,9 @@ macro_rules! operations {
         admitted: &Admitted<op::AnswerCallConfirmation>,
         request: AnswerCallConfirmationRequest,
     ) -> Result<AnswerCallConfirmationResponse, Refusal<SupportError>> {
-        Ok(self.answer_call_confirmation_now(tx, admitted, request).await?)
+        Ok(self
+            .answer_call_confirmation_now(tx, admitted, request)
+            .await?)
     }
 
     async fn verify_caller(
@@ -315,7 +312,9 @@ macro_rules! operations {
         admitted: &Admitted<op::AskCallConfirmation>,
         request: AskCallConfirmationRequest,
     ) -> Result<AskCallConfirmationResponse, Refusal<SupportError>> {
-        Ok(self.ask_call_confirmation_now(tx, admitted, request).await?)
+        Ok(self
+            .ask_call_confirmation_now(tx, admitted, request)
+            .await?)
     }
 
     async fn get_service_state(
@@ -370,33 +369,6 @@ macro_rules! operations {
         request: EndNoticeRequest,
     ) -> Result<EndNoticeResponse, Refusal<SupportError>> {
         Ok(self.end_notice_now(tx, admitted, request).await?)
-    }
-
-    async fn get_dispute(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::GetDispute>,
-        request: GetDisputeRequest,
-    ) -> Result<GetDisputeResponse, Refusal<SupportError>> {
-        Ok(self.get_dispute_now(ctx, admitted, request).await?)
-    }
-
-    async fn open_dispute(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::OpenDispute>,
-        request: OpenDisputeRequest,
-    ) -> Result<OpenDisputeResponse, Refusal<SupportError>> {
-        Ok(self.open_dispute_now(tx, admitted, request).await?)
-    }
-
-    async fn withdraw_dispute(
-        &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
-        admitted: &Admitted<op::WithdrawDispute>,
-        request: WithdrawDisputeRequest,
-    ) -> Result<WithdrawDisputeResponse, Refusal<SupportError>> {
-        Ok(self.withdraw_dispute_now(tx, admitted, request).await?)
     }
 
     async fn open_complaint(
@@ -507,13 +479,17 @@ macro_rules! operations {
         Ok(self.list_own_cases_now(ctx, admitted, request).await?)
     }
 
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
-        }
-    };
-}
-
-operations! {
-    writes appeal_dispute(op::AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse;
-    writes answer_dispute(op::AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse;
-    writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
+    disputes! {
+        reads get_dispute(GetDispute, GetDisputeRequest) -> GetDisputeResponse = get_dispute_now;
+        writes open_dispute(OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse
+            = open_dispute_now;
+        writes appeal_dispute(AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse
+            = appeal_dispute_now;
+        writes withdraw_dispute(WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse
+            = withdraw_dispute_now;
+        writes answer_dispute(AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse
+            = answer_dispute_now;
+        writes decide_dispute(DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse
+            = decide_dispute_now;
+    }
 }

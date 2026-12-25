@@ -18,7 +18,7 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 39] = [
+const BUILT: [&str; 42] = [
     "ReopenComplaint",
     "ListOwnCases",
     "OpenComplaint",
@@ -58,6 +58,9 @@ const BUILT: [&str; 39] = [
     "GetDispute",
     "OpenDispute",
     "WithdrawDispute",
+    "AnswerDispute",
+    "AppealDispute",
+    "DecideDispute",
 ];
 
 struct Real {
@@ -149,6 +152,9 @@ impl Door for Real {
             }
             "ListOwnCases" => reads!(self, call, request, ListOwnCases, list_own_cases),
             "GetDispute" => reads!(self, call, request, GetDispute, get_dispute),
+            "AnswerDispute" => writes!(self, call, request, AnswerDispute, answer_dispute),
+            "AppealDispute" => writes!(self, call, request, AppealDispute, appeal_dispute),
+            "DecideDispute" => writes!(self, call, request, DecideDispute, decide_dispute),
             "OpenDispute" => writes!(self, call, request, OpenDispute, open_dispute),
             "WithdrawDispute" => {
                 writes!(self, call, request, WithdrawDispute, withdraw_dispute)
@@ -463,7 +469,7 @@ async fn the_built_operations_pass_the_suite() {
     let shown: Vec<&str> = [
         "WLT-2301", "WLT-2302", "WLT-2303", "WLT-2304", "WLT-2305", "WLT-2306", "WLT-2307",
         "WLT-2330", "WLT-2310", "WLT-2311", "WLT-2312", "WLT-2313", "WLT-2320", "WLT-2321",
-        "WLT-2322", "WLT-2323",
+        "WLT-2322", "WLT-2323", "WLT-2324",
     ]
     .to_vec();
     let elsewhere: Vec<Code> = <SupportError as kit_contract::ContractError>::documented()

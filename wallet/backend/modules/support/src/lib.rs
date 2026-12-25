@@ -15,6 +15,7 @@ mod complaint;
 mod content;
 mod convo;
 mod dates;
+mod decide;
 mod desk;
 mod dispute;
 mod dispute_money;

@@ -91,7 +91,7 @@ impl Parts {
                 kinds: KINDS.iter().map(|k| code(k)).collect(),
                 other_party: Some(PartyId::parse(OTHER).unwrap()),
                 pending: false,
-                reported_at: None,
+                reported_at: Instant::from_unix_millis(created_at.unix_millis() + 3_600_000).ok(),
             },
             evidence_up: true,
             protect_up: true,
@@ -440,6 +440,11 @@ pub(crate) fn stage(world: &World, given: &str) {
 
 /// What an operation needs before the first sample of it.
 pub(crate) fn before(world: &World, operation: &str, given: &str) {
+    if let Some(change) = ready_for(operation, given) {
+        let first = row_of_dispute(1);
+        let change = format!("UPDATE support.dispute SET {change} WHERE id = '{first}'");
+        world.set("dispute", &change);
+    }
     if operation == "OpenDispute" && given != "a dispute is open" {
         world.set(
             "dispute",
@@ -447,4 +452,32 @@ pub(crate) fn before(world: &World, operation: &str, given: &str) {
                  closed_at = now() WHERE state <> 'closed'",
         );
     }
+}
+
+/// How the first dispute must stand for the samples of an operation.
+fn ready_for(operation: &str, given: &str) -> Option<String> {
+    let (person, other) = (party(PERSON), party(OTHER));
+    Some(match operation {
+        "AnswerDispute" if given != "the object of somebody else" => format!(
+            "state = 'waiting_other_side', owner = '{OTHER}', party_id = '{other}',
+             other_party_id = '{person}', other_due_at = now() + interval '1 day'"
+        ),
+        "AppealDispute" => {
+            let ago = if given == "the appeal window has passed" {
+                31
+            } else {
+                0
+            };
+            format!(
+                "state = 'decided', result = 'refused', result_amount = 0, reason_code = 'x',
+                 decided_by = 'stf_x', decided_second = 'stf_y', decided_at = now() - interval '{ago} days',
+                 appeal_window = interval '30 days', round = 1"
+            )
+        }
+        "DecideDispute" if given == "above the limit" => {
+            "state = 'deciding', amount = 500000000".to_owned()
+        }
+        "DecideDispute" => "state = 'deciding'".to_owned(),
+        _ => return None,
+    })
 }

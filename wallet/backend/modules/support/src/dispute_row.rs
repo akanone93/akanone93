@@ -127,16 +127,20 @@ impl DisputeRow {
         } else {
             self.party()?
         };
-        let due = match (other, self.int("other_due_ms")) {
-            (true, Some(_)) => self.moment("other_due_ms")?,
-            _ => self.moment("due_ms")?,
-        };
+        // While a decision is looked at again, it is not shown as the result.
+        let ended = matches!(
+            state,
+            SupportDisputeState::Decided | SupportDisputeState::Closed
+        );
         let result = self
             .text("result")
+            .filter(|_| ended)
             .map(|r| result_of(r).ok_or(Fault::Damaged("result")))
             .transpose()?;
-        let back = self.int("result_amount").map(|a| self.money(a));
-        let reason = self.text("reason_code").map(Code::parse).transpose();
+        let back = self.int("result_amount").filter(|_| ended);
+        let back = back.map(|a| self.money(a));
+        let reason = self.text("reason_code").filter(|_| ended).map(Code::parse);
+        let reason = reason.transpose();
         Ok(SupportDispute {
             dispute_id: self.id()?,
             number: number_of(self.word("number")?)?,
@@ -144,7 +148,7 @@ impl DisputeRow {
             party_id: party,
             kind: self.kind()?,
             state,
-            due_at: due,
+            due_at: self.moment("due_ms")?,
             amount: self.amount()?,
             result,
             result_amount: back.transpose()?,

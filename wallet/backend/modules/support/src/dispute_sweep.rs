@@ -14,7 +14,7 @@ use crate::fault::Fault;
 use crate::queries::{
     AddEvidence, AskMoney, CloseDisputes, Collecting, CreditsDue, DisputeDelivered,
     DisputeOutboxDue, DisputeOutboxRow, EndCollecting, GroupOpen, MarkCredit, MarkProvisionalLate,
-    MoneyOf, QueueDispute, StepFailed,
+    MoneyOf, QueueDispute, RaiseExecution, Silence, StepFailed,
 };
 use crate::{
     Alert, DisputeNotice, Evidence, OtherSideQuestion, Ports, Protection, SupportModule,
@@ -37,6 +37,7 @@ impl<P: Ports> SupportModule<P> {
     /// Of the database; what was not done is done the next time.
     pub async fn dispute_sweep(&self, ctx: &mut Context) -> Result<(), SweepFailed> {
         self.collect_evidence(ctx).await?;
+        self.watch_dates(ctx).await?;
         self.watch_credits(ctx).await?;
         self.move_money(ctx).await?;
         self.deliver_disputes(ctx).await?;
@@ -257,6 +258,18 @@ impl<P: Ports> SupportModule<P> {
             }
         }
         Ok(self.ports.withdraw_case(code(&group)?).await.is_some())
+    }
+
+    /// SUP-066 and SUP-068: silence of the other side, and a result that is not carried out.
+    async fn watch_dates(&self, ctx: &mut Context) -> Result<(), Fault> {
+        ctx.transaction_boxed(work(), |tx| {
+            Box::pin(async move {
+                tx.run::<Silence>(()).await?;
+                tx.run::<RaiseExecution>(()).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     async fn close_disputes(&self, ctx: &mut Context) -> Result<(), Fault> {
