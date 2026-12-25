@@ -3,13 +3,56 @@
 
 //! The other parts, as a test lets them answer.
 
+use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use insights::{Answer, Consented, Entry, EntryPage, Others, Unavailable};
-use kit_ids::{ConsentId, Instant, PartyId};
+use insights::{
+    Answer, CategoryRules, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage,
+    EntryState, Others, Unavailable,
+};
+use kit_ids::{CalendarDate, ConsentId, Instant, PartyId};
+use kit_money::{Currency, Money};
 
 pub(crate) const RECORD: &str = "cns_01jv000000e00800000000000a";
 pub(crate) const NEXT_RECORD: &str = "cns_01jv000000e00800000000000g";
+
+/// A completed payment of this amount to one shop, on this day.
+pub(crate) fn entry(n: u32, amount: i64, day: &str) -> Entry {
+    Entry {
+        id: entry_id(n),
+        movement_type: "wallet.payment".to_owned(),
+        state: EntryState::Completed,
+        direction: Direction::Out,
+        amount: Money::new(Currency::parse("XAF").unwrap(), amount),
+        booked_on: CalendarDate::parse(day).unwrap(),
+        counterparty: Some(Counterparty::Outside("shop-1".to_owned())),
+        merchant_category: None,
+        biller_kind: None,
+        payee: None,
+        label: None,
+        kind: EntryKind::Plain,
+    }
+}
+
+pub(crate) fn entry_id(n: u32) -> String {
+    format!("019b0000-0000-7000-8000-{n:012}")
+}
+
+fn table(rows: &[(&str, &str)]) -> BTreeMap<String, String> {
+    let rows = rows.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned()));
+    rows.collect()
+}
+
+pub(crate) fn rules() -> CategoryRules {
+    CategoryRules {
+        version: 1,
+        movement_types: table(&[("salary.credit", "income.salary")]),
+        merchant_categories: table(&[("5411", "food.groceries"), ("5999", "shopping.general")]),
+        biller_kinds: table(&[("power", "utilities.electricity")]),
+        payees: table(&[("school", "education.school_fees")]),
+        words: table(&[("taxi", "transport.taxi"), ("bonus", "income.other_income")]),
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct Said {

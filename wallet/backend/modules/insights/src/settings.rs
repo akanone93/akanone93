@@ -5,6 +5,8 @@
 
 use kit_money::Currency;
 
+use crate::CategoryRules;
+
 /// The settings, at their defaults from [`Settings::new`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
@@ -18,6 +20,8 @@ pub struct Settings {
     pub page_size: u32,
     /// The currency of the example figures shown without consent.
     pub currency: Currency,
+    /// `insight.categoryRules`, which count once their test set has passed.
+    pub rules: CategoryRules,
 }
 
 impl Settings {
@@ -30,6 +34,7 @@ impl Settings {
             utc_offset_minutes: 0,
             page_size: 100,
             currency,
+            rules: CategoryRules::default(),
         }
     }
 
@@ -49,6 +54,10 @@ impl Settings {
         }
         if !(1..=100).contains(&self.page_size) {
             return Err("page size");
+        }
+        // The empty default stands for no rules yet: nothing is calculated with it.
+        if self.rules != CategoryRules::default() && !self.rules.valid() {
+            return Err("insight.categoryRules");
         }
         Ok(())
     }

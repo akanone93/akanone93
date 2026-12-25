@@ -10,6 +10,8 @@
 
 use std::sync::Arc;
 
+use aws_lc_rs::hmac;
+
 use kit_contract::{Admitted, DbStore, Declared, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
@@ -35,10 +37,12 @@ pub struct InsightModule {
     pub(crate) settings: Arc<Settings>,
     pub(crate) others: Arc<dyn Others>,
     pub(crate) boundaries: Boundaries,
+    /// Makes the hash of an external receiver.
+    pub(crate) key: hmac::Key,
 }
 
 impl InsightModule {
-    /// The module with its settings and the others that it asks.
+    /// The module with its settings, the others that it asks and the key of its hashes.
     ///
     /// # Errors
     /// The key of a setting that is out of its bounds.
@@ -46,6 +50,7 @@ impl InsightModule {
         clock: Arc<dyn Clock>,
         settings: Settings,
         others: Arc<dyn Others>,
+        key: &[u8; 32],
     ) -> Result<Self, &'static str> {
         settings.check()?;
         Ok(Self {
@@ -53,6 +58,7 @@ impl InsightModule {
             settings: Arc::new(settings),
             others,
             boundaries: Boundaries::default(),
+            key: hmac::Key::new(hmac::HMAC_SHA256, key),
         })
     }
 
@@ -133,9 +139,26 @@ impl InsightApi for InsightModule {
         self.overview(ctx, admitted).await.map_err(refusal)
     }
 
+    async fn set_category(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetCategory>,
+        request: SetCategoryRequest,
+    ) -> Result<SetCategoryResponse, Refusal<InsightError>> {
+        self.correct(tx, admitted, &request).await.map_err(refusal)
+    }
+
+    async fn get_quality(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetQuality>,
+        _: GetQualityRequest,
+    ) -> Result<GetQualityResponse, Refusal<InsightError>> {
+        self.quality(ctx).await.map_err(refusal)
+    }
+
     // The one list of the operations that are not built.
     unbuilt!(reads get_spending(op::GetSpending, GetSpendingRequest) -> GetSpendingResponse);
-    unbuilt!(writes set_category(op::SetCategory, SetCategoryRequest) -> SetCategoryResponse);
     unbuilt!(reads export(op::Export, ExportRequest) -> ExportResponse);
     unbuilt!(writes set_budget(op::SetBudget, SetBudgetRequest) -> SetBudgetResponse);
     unbuilt!(writes delete_budget(op::DeleteBudget, DeleteBudgetRequest) -> DeleteBudgetResponse);
@@ -146,5 +169,4 @@ impl InsightApi for InsightModule {
     unbuilt!(acts get_credit_score(op::GetCreditScore, GetCreditScoreRequest) -> GetCreditScoreResponse);
     unbuilt!(reads get_year_summary(op::GetYearSummary, GetYearSummaryRequest) -> GetYearSummaryResponse);
     unbuilt!(writes recalculate(op::Recalculate, RecalculateRequest) -> RecalculateResponse);
-    unbuilt!(reads get_quality(op::GetQuality, GetQualityRequest) -> GetQualityResponse);
 }

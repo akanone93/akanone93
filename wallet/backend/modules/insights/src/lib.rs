@@ -6,6 +6,9 @@
 //! Other modules see [`InsightApi`], its types and [`InsightError`]. The operations stand in
 //! `docs/modules/insights.md`.
 
+mod category;
+mod correct;
+mod entries;
 mod fault;
 mod gate;
 mod interface;
@@ -14,9 +17,13 @@ mod once;
 mod overview;
 mod ports;
 mod privacy;
+mod quality;
 mod queries;
+mod rules;
 mod settings;
+mod sync;
 
+pub use category::{CategoryRules, Sample, TREE};
 pub use fault::Fault;
 pub use interface::*;
 pub use module::InsightModule;
@@ -26,6 +33,7 @@ pub use ports::{
 };
 pub use privacy::Swept;
 pub use settings::Settings;
+pub use sync::Synced;
 
 use kit_db::Migration;
 kit_db::module!(
@@ -36,11 +44,18 @@ use kit_errors::codes::insights::Insights as Codes;
 use kit_money::Money;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    300,
-    "0300_insights",
-    include_str!("../../../migrations/0300_insights.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        300,
+        "0300_insights",
+        include_str!("../../../migrations/0300_insights.sql"),
+    ),
+    Migration::new(
+        301,
+        "0301_insights_categories",
+        include_str!("../../../migrations/0301_insights_categories.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
