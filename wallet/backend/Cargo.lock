@@ -1801,6 +1801,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "lending"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "lending",
+ "parties",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "lending-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "lending",
+ "tokio",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"

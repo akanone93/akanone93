@@ -124,6 +124,30 @@
     },
     {
       "acts": [
+        "change:loan_restructure:number"
+      ],
+      "operation": "lending.AcceptHardshipOption"
+    },
+    {
+      "acts": [
+        "change:loan_contract:amount"
+      ],
+      "operation": "lending.AcceptOffer"
+    },
+    {
+      "acts": [
+        "change:loan_guarantee:code"
+      ],
+      "operation": "lending.AnswerGuarantee"
+    },
+    {
+      "acts": [
+        "change:loan_auto_repayment:code"
+      ],
+      "operation": "lending.SetAutoRepayment"
+    },
+    {
+      "acts": [
         "change:partner_application:code"
       ],
       "operation": "market.ApplyAsPartner"

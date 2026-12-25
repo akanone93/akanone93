@@ -1,0 +1,1280 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Loans of customers. Names, documents, income evidence and free text are held
+// elsewhere and referred to by ID. Every text field ends its comment with
+// "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Loan products, applications, offers, loans and their collection.
+service LendingService {
+  // Products available for this party and channel.
+  rpc ListProducts(LendingServiceListProductsRequest) returns (LendingServiceListProductsResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether and how much, without a bureau request.
+  rpc CheckEligibility(LendingServiceCheckEligibilityRequest) returns (LendingServiceCheckEligibilityResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Cover offer for a lacking amount.
+  rpc CheckCover(LendingServiceCheckCoverRequest) returns (LendingServiceCheckCoverResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens an application.
+  rpc StartApplication(LendingServiceStartApplicationRequest) returns (LendingServiceStartApplicationResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["start_application"]
+    };
+  }
+  // Saves one completed step.
+  rpc SaveStep(LendingServiceSaveStepRequest) returns (LendingServiceSaveStepResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["save_step"]
+    };
+  }
+  // Submits an application.
+  rpc SubmitApplication(LendingServiceSubmitApplicationRequest) returns (LendingServiceSubmitApplicationResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["submit_application"]
+    };
+  }
+  // Withdraws an application.
+  rpc WithdrawApplication(LendingServiceWithdrawApplicationRequest) returns (LendingServiceWithdrawApplicationResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["withdraw_application"]
+    };
+  }
+  // State, offer and reasons.
+  rpc GetApplication(LendingServiceGetApplicationRequest) returns (LendingServiceGetApplicationResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.view"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Applications by state, product and deadline.
+  rpc ListApplications(LendingServiceListApplicationsRequest) returns (LendingServiceListApplicationsResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.view"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens fact sheet and contract.
+  rpc OpenOffer(LendingServiceOpenOfferRequest) returns (LendingServiceOpenOfferResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_offer"]
+    };
+  }
+  // Accepts the contract.
+  rpc AcceptOffer(LendingServiceAcceptOfferRequest) returns (LendingServiceAcceptOfferResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:loan_contract:amount"]
+      steps: ["accept_offer"]
+    };
+  }
+  // Asks a person to look at a refusal.
+  rpc RequestReview(LendingServiceRequestReviewRequest) returns (LendingServiceRequestReviewResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request_review"]
+    };
+  }
+  // Makes an invitation code.
+  rpc InviteGuarantor(LendingServiceInviteGuarantorRequest) returns (LendingServiceInviteGuarantorResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["invite_guarantor"]
+    };
+  }
+  // Accepts or declines as guarantor.
+  rpc AnswerGuarantee(LendingServiceAnswerGuaranteeRequest) returns (LendingServiceAnswerGuaranteeResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:loan_guarantee:code"]
+      steps: ["answer_guarantee"]
+    };
+  }
+  // Loans of a party.
+  rpc ListLoans(LendingServiceListLoansRequest) returns (LendingServiceListLoansResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.view"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One loan with its schedule.
+  rpc GetLoan(LendingServiceGetLoanRequest) returns (LendingServiceGetLoanResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.view"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Quote of a repayment.
+  rpc PrepareRepayment(LendingServicePrepareRepaymentRequest) returns (LendingServicePrepareRepaymentResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Gives, changes or ends the permission for automatic repayment.
+  rpc SetAutoRepayment(LendingServiceSetAutoRepaymentRequest) returns (LendingServiceSetAutoRepaymentResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:loan_auto_repayment:code"]
+      steps: ["set_auto_repayment"]
+    };
+  }
+  // Notice of cancellation and quote.
+  rpc CancelLoan(LendingServiceCancelLoanRequest) returns (LendingServiceCancelLoanResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["cancel_loan"]
+    };
+  }
+  // Asks for help.
+  rpc RequestHardship(LendingServiceRequestHardshipRequest) returns (LendingServiceRequestHardshipResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request_hardship"]
+    };
+  }
+  // Accepts a new schedule.
+  rpc AcceptHardshipOption(LendingServiceAcceptHardshipOptionRequest) returns (LendingServiceAcceptHardshipOptionResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:loan_restructure:number"]
+      steps: ["accept_hardship_option"]
+    };
+  }
+  // Disputes a bureau record.
+  rpc DisputeRecord(LendingServiceDisputeRecordRequest) returns (LendingServiceDisputeRecordResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["dispute_record"]
+    };
+  }
+  // Staff approve, refuse or ask for documents.
+  rpc DecideApplication(LendingServiceDecideApplicationRequest) returns (LendingServiceDecideApplicationResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.decide"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["decide_application"]
+    };
+  }
+  // Staff propose and approve an option.
+  rpc DecideHardship(LendingServiceDecideHardshipRequest) returns (LendingServiceDecideHardshipResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.hardship"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["decide_hardship"]
+    };
+  }
+  // Stops the penalty of a loan.
+  rpc StopPenalty(LendingServiceStopPenaltyRequest) returns (LendingServiceStopPenaltyResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.arrears"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["stop_penalty"]
+    };
+  }
+  // Records a contact with a borrower.
+  rpc RecordContact(LendingServiceRecordContactRequest) returns (LendingServiceRecordContactResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.arrears"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_contact"]
+    };
+  }
+  // Writes a loan off.
+  rpc WriteOff(LendingServiceWriteOffRequest) returns (LendingServiceWriteOffResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.writeoff"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["write_off"]
+    };
+  }
+  // Confirms fraud on a loan.
+  rpc ConfirmFraud(LendingServiceConfirmFraudRequest) returns (LendingServiceConfirmFraudResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.writeoff"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["confirm_fraud"]
+    };
+  }
+  // Decides a bureau record dispute.
+  rpc DecideDispute(LendingServiceDecideDisputeRequest) returns (LendingServiceDecideDisputeResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.decide"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["decide_dispute"]
+    };
+  }
+  // Allowance by class and currency with the change since the last run.
+  rpc GetAllowance(LendingServiceGetAllowanceRequest) returns (LendingServiceGetAllowanceResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.writeoff"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Books a large change of the allowance.
+  rpc ReleaseAllowance(LendingServiceReleaseAllowanceRequest) returns (LendingServiceReleaseAllowanceResponse) {
+    option (declaration) = {
+      permission: ["wallet.lending.writeoff"]
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["release_allowance"]
+    };
+  }
+  // Day-end of one business date.
+  rpc RunDayEnd(LendingServiceRunDayEndRequest) returns (LendingServiceRunDayEndResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["run_day_end"]
+    };
+  }
+}
+
+// Kind of a loan product.
+enum LendingProductKind {
+  // Not named.
+  LENDING_PRODUCT_KIND_UNSPECIFIED = 0;
+  // Instalment.
+  LENDING_PRODUCT_KIND_INSTALMENT = 1;
+  // Short.
+  LENDING_PRODUCT_KIND_SHORT = 2;
+  // Cover.
+  LENDING_PRODUCT_KIND_COVER = 3;
+  // Salary advance.
+  LENDING_PRODUCT_KIND_SALARY_ADVANCE = 4;
+  // Merchant advance.
+  LENDING_PRODUCT_KIND_MERCHANT_ADVANCE = 5;
+  // Purchase.
+  LENDING_PRODUCT_KIND_PURCHASE = 6;
+  // Murabaha.
+  LENDING_PRODUCT_KIND_MURABAHA = 7;
+}
+
+// How often a loan is paid back.
+enum LendingRhythm {
+  // Not named.
+  LENDING_RHYTHM_UNSPECIFIED = 0;
+  // Single.
+  LENDING_RHYTHM_SINGLE = 1;
+  // Weekly.
+  LENDING_RHYTHM_WEEKLY = 2;
+  // Biweekly.
+  LENDING_RHYTHM_BIWEEKLY = 3;
+  // Monthly.
+  LENDING_RHYTHM_MONTHLY = 4;
+  // Share of sales.
+  LENDING_RHYTHM_SHARE_OF_SALES = 5;
+}
+
+// How interest is worked out.
+enum LendingInterestMethod {
+  // Not named.
+  LENDING_INTEREST_METHOD_UNSPECIFIED = 0;
+  // Declining.
+  LENDING_INTEREST_METHOD_DECLINING = 1;
+  // Flat.
+  LENDING_INTEREST_METHOD_FLAT = 2;
+  // None.
+  LENDING_INTEREST_METHOD_NONE = 3;
+}
+
+// Unit of a term.
+enum LendingTermUnit {
+  // Not named.
+  LENDING_TERM_UNIT_UNSPECIFIED = 0;
+  // Days.
+  LENDING_TERM_UNIT_DAYS = 1;
+  // Months.
+  LENDING_TERM_UNIT_MONTHS = 2;
+}
+
+// Method of the yearly cost.
+enum LendingCostMethod {
+  // Not named.
+  LENDING_COST_METHOD_UNSPECIFIED = 0;
+  // Effective.
+  LENDING_COST_METHOD_EFFECTIVE = 1;
+  // Nominal.
+  LENDING_COST_METHOD_NOMINAL = 2;
+}
+
+// State of an application.
+enum LendingApplicationState {
+  // Not named.
+  LENDING_APPLICATION_STATE_UNSPECIFIED = 0;
+  // Started.
+  LENDING_APPLICATION_STATE_STARTED = 1;
+  // Submitted.
+  LENDING_APPLICATION_STATE_SUBMITTED = 2;
+  // Checking.
+  LENDING_APPLICATION_STATE_CHECKING = 3;
+  // Waiting documents.
+  LENDING_APPLICATION_STATE_WAITING_DOCUMENTS = 4;
+  // Review.
+  LENDING_APPLICATION_STATE_REVIEW = 5;
+  // Offered.
+  LENDING_APPLICATION_STATE_OFFERED = 6;
+  // Accepted.
+  LENDING_APPLICATION_STATE_ACCEPTED = 7;
+  // Refused.
+  LENDING_APPLICATION_STATE_REFUSED = 8;
+  // Withdrawn.
+  LENDING_APPLICATION_STATE_WITHDRAWN = 9;
+  // Expired.
+  LENDING_APPLICATION_STATE_EXPIRED = 10;
+}
+
+// A step of an application.
+enum LendingStep {
+  // Not named.
+  LENDING_STEP_UNSPECIFIED = 0;
+  // Request.
+  LENDING_STEP_REQUEST = 1;
+  // Answers.
+  LENDING_STEP_ANSWERS = 2;
+  // Documents.
+  LENDING_STEP_DOCUMENTS = 3;
+}
+
+// State of a loan.
+enum LendingLoanState {
+  // Not named.
+  LENDING_LOAN_STATE_UNSPECIFIED = 0;
+  // Accepted.
+  LENDING_LOAN_STATE_ACCEPTED = 1;
+  // Disbursing.
+  LENDING_LOAN_STATE_DISBURSING = 2;
+  // Active.
+  LENDING_LOAN_STATE_ACTIVE = 3;
+  // Overdue.
+  LENDING_LOAN_STATE_OVERDUE = 4;
+  // Restructured.
+  LENDING_LOAN_STATE_RESTRUCTURED = 5;
+  // Repaid.
+  LENDING_LOAN_STATE_REPAID = 6;
+  // Written off.
+  LENDING_LOAN_STATE_WRITTEN_OFF = 7;
+  // Cancelled.
+  LENDING_LOAN_STATE_CANCELLED = 8;
+}
+
+// What staff decide on an application.
+enum LendingDecisionChoice {
+  // Not named.
+  LENDING_DECISION_CHOICE_UNSPECIFIED = 0;
+  // Approve.
+  LENDING_DECISION_CHOICE_APPROVE = 1;
+  // Refuse.
+  LENDING_DECISION_CHOICE_REFUSE = 2;
+  // Ask documents.
+  LENDING_DECISION_CHOICE_ASK_DOCUMENTS = 3;
+}
+
+// What staff do with a request for help.
+enum LendingHardshipStep {
+  // Not named.
+  LENDING_HARDSHIP_STEP_UNSPECIFIED = 0;
+  // Propose.
+  LENDING_HARDSHIP_STEP_PROPOSE = 1;
+  // Approve.
+  LENDING_HARDSHIP_STEP_APPROVE = 2;
+  // Refuse.
+  LENDING_HARDSHIP_STEP_REFUSE = 3;
+}
+
+// State of a request for help.
+enum LendingHardshipState {
+  // Not named.
+  LENDING_HARDSHIP_STATE_UNSPECIFIED = 0;
+  // Requested.
+  LENDING_HARDSHIP_STATE_REQUESTED = 1;
+  // Proposed.
+  LENDING_HARDSHIP_STATE_PROPOSED = 2;
+  // Agreed.
+  LENDING_HARDSHIP_STATE_AGREED = 3;
+  // Refused.
+  LENDING_HARDSHIP_STATE_REFUSED = 4;
+  // Lapsed.
+  LENDING_HARDSHIP_STATE_LAPSED = 5;
+}
+
+// A loan product that is offered.
+message LendingProduct {
+  // Code. Type: code.
+  string code = 1;
+  // Version.
+  uint32 version = 2;
+  // Kind.
+  LendingProductKind kind = 3;
+  // Smallest amount.
+  Money amount_min = 4;
+  // Largest amount.
+  Money amount_max = 5;
+  // Shortest term.
+  uint32 term_min = 6;
+  // Longest term.
+  uint32 term_max = 7;
+  // Unit of the term.
+  LendingTermUnit term_unit = 8;
+  // Rhythm of payment.
+  LendingRhythm rhythm = 9;
+  // Interest method.
+  LendingInterestMethod interest_method = 10;
+  // Yearly rate.
+  Ppm yearly_rate = 11;
+  // Highest yearly cost of the product.
+  Ppm yearly_cost = 12;
+  // How the yearly cost is worked out.
+  LendingCostMethod cost_method = 13;
+  // Days to cancel.
+  uint32 cancellation_days = 14;
+}
+
+// One kind of data that an application uses.
+message LendingDataUse {
+  // Which data. Type: code.
+  string data_code = 1;
+  // From where. Type: code.
+  string source_code = 2;
+  // Why. Type: code.
+  string purpose_code = 3;
+}
+
+// One structured answer.
+message LendingAnswer {
+  // Question. Type: code.
+  string code = 1;
+  // Answer. Type: personal.
+  string value = 2;
+}
+
+// One instalment of a schedule.
+message LendingInstalment {
+  // Number from 1.
+  uint32 number = 1;
+  // Nominal date. Type: calendar date.
+  string due_date = 2;
+  // Date of payment. Type: calendar date.
+  string pay_date = 3;
+  // Principal.
+  Money principal = 4;
+  // Interest.
+  Money interest = 5;
+  // Fees.
+  Money fees = 6;
+  // Principal left after it.
+  Money outstanding = 7;
+}
+
+// An offer.
+message LendingOffer {
+  // Version.
+  uint32 version = 1;
+  // Amount.
+  Money amount = 2;
+  // Amount paid out.
+  Money paid_out = 3;
+  // Every instalment.
+  repeated LendingInstalment instalments = 4;
+  // Total cost.
+  Money total_cost = 5;
+  // Yearly cost.
+  Ppm yearly_cost = 6;
+  // Method of the yearly cost.
+  LendingCostMethod cost_method = 7;
+  // Text on penalties. Type: code.
+  string penalty_text_code = 8;
+  // Days to cancel.
+  uint32 cancellation_days = 9;
+  // Hash of the contract. Type: hash.
+  string contract_hash = 10;
+  // Fact sheet. Type: token.
+  string fact_sheet_ref = 11;
+  // Contract. Type: token.
+  string contract_ref = 12;
+  // End of validity. Type: instant.
+  string valid_until = 13;
+  // When opened. Type: instant.
+  optional string opened_at = 14;
+  // When accepted. Type: instant.
+  optional string accepted_at = 15;
+}
+
+// One value a decision used; for staff only.
+message LendingDecisionInput {
+  // What. Type: code.
+  string code = 1;
+  // Value. Type: personal.
+  string value = 2;
+  // From where. Type: code.
+  string source_code = 3;
+  // When read. Type: instant.
+  string at = 4;
+}
+
+// An application.
+message LendingApplication {
+  // The application. Type: app_.
+  string id = 1;
+  // Who applies. Type: pty_.
+  string party_id = 2;
+  // For whom. Type: pty_.
+  optional string acting_for = 3;
+  // Product. Type: code.
+  string product_code = 4;
+  // Version fixed at start.
+  uint32 product_version = 5;
+  // Asked amount.
+  optional Money amount = 6;
+  // Asked term.
+  optional uint32 term = 7;
+  // Purpose. Type: code.
+  optional string purpose_code = 8;
+  // Where the money goes. Type: entity.
+  optional string payout_target = 9;
+  // State.
+  LendingApplicationState state = 10;
+  // Reasons, by weight. Type: code.
+  repeated string reason_codes = 11;
+  // Language. Type: language.
+  string language = 12;
+  // Answers.
+  repeated LendingAnswer answers = 13;
+  // Documents held by parties. Type: token.
+  repeated string document_refs = 14;
+  // Steps that are saved.
+  repeated LendingStep saved_steps = 15;
+  // Documents still needed. Type: code.
+  repeated string missing_documents = 16;
+  // When it expires without action. Type: instant.
+  string expires_at = 17;
+  // Version. Type: code.
+  string etag = 18;
+}
+
+// An application in a list.
+message LendingApplicationEntry {
+  // The application. Type: app_.
+  string id = 1;
+  // Product. Type: code.
+  string product_code = 2;
+  // State.
+  LendingApplicationState state = 3;
+  // Deadline. Type: instant.
+  string expires_at = 4;
+}
+
+// A loan.
+message LendingLoan {
+  // The loan. Type: lon_.
+  string id = 1;
+  // Product. Type: code.
+  string product_code = 2;
+  // Version of the offer.
+  uint32 product_version = 3;
+  // State.
+  LendingLoanState state = 4;
+  // Principal.
+  Money principal = 5;
+  // Principal left.
+  Money outstanding = 6;
+  // Interest due.
+  Money interest_due = 7;
+  // Penalty due.
+  Money penalty_due = 8;
+  // Costs due.
+  Money costs_due = 9;
+  // Days late.
+  uint32 days_late = 10;
+  // Version. Type: code.
+  string etag = 11;
+}
+
+// The allowance of one class and currency.
+message LendingAllowanceLine {
+  // Class. Type: code.
+  string arrears_class = 1;
+  // Allowance.
+  Money allowance = 2;
+  // Change since the last run.
+  Money change = 3;
+}
+
+// Request of lending.ListProducts.
+message LendingServiceListProductsRequest {
+  // Language. Type: language.
+  optional string language = 1;
+}
+
+// Answer of lending.ListProducts.
+message LendingServiceListProductsResponse {
+  // The products.
+  repeated LendingProduct products = 1;
+  // When read. Type: instant.
+  string as_of = 2;
+}
+
+// Request of lending.CheckEligibility.
+message LendingServiceCheckEligibilityRequest {
+  // Product. Type: code.
+  string product_code = 1;
+  // Asked amount.
+  optional Money amount = 2;
+  // Asked term.
+  optional uint32 term = 3;
+}
+
+// Answer of lending.CheckEligibility.
+message LendingServiceCheckEligibilityResponse {
+  // Whether the start is possible.
+  bool eligible = 1;
+  // Largest amount now.
+  optional Money amount_max = 2;
+  // Why not. Type: code.
+  repeated string reason_codes = 3;
+  // Data an application uses.
+  repeated LendingDataUse data_uses = 4;
+}
+
+// Request of lending.CheckCover.
+message LendingServiceCheckCoverRequest {
+  // Lacking amount.
+  Money lacking = 1;
+}
+
+// Answer of lending.CheckCover.
+message LendingServiceCheckCoverResponse {
+  // Whether a cover is offered.
+  bool offered = 1;
+  // Product. Type: code.
+  optional string product_code = 2;
+  // Fee.
+  optional Money fee = 3;
+  // Total to repay.
+  optional Money total = 4;
+  // Yearly cost.
+  optional Ppm yearly_cost = 5;
+}
+
+// Request of lending.StartApplication.
+message LendingServiceStartApplicationRequest {
+  // Product. Type: code.
+  string product_code = 1;
+  // Language. Type: language.
+  string language = 2;
+}
+
+// Answer of lending.StartApplication.
+message LendingServiceStartApplicationResponse {
+  // The application.
+  LendingApplication application = 1;
+  // Data it will use.
+  repeated LendingDataUse data_uses = 2;
+}
+
+// Request of lending.SaveStep.
+message LendingServiceSaveStepRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Which step.
+  LendingStep step = 2;
+  // Asked amount.
+  optional Money amount = 3;
+  // Asked term.
+  optional uint32 term = 4;
+  // Purpose. Type: code.
+  optional string purpose_code = 5;
+  // Where the money goes. Type: entity.
+  optional string payout_target = 6;
+  // Answers.
+  repeated LendingAnswer answers = 7;
+  // Documents. Type: token.
+  repeated string document_refs = 8;
+  // Version the caller has read. Type: code.
+  optional string etag = 9;
+}
+
+// Answer of lending.SaveStep.
+message LendingServiceSaveStepResponse {
+  // The application.
+  LendingApplication application = 1;
+}
+
+// Request of lending.SubmitApplication.
+message LendingServiceSubmitApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // The shown use of data is confirmed.
+  bool data_use_confirmed = 2;
+  // Version the caller has read. Type: code.
+  optional string etag = 3;
+}
+
+// Answer of lending.SubmitApplication.
+message LendingServiceSubmitApplicationResponse {
+  // The application.
+  LendingApplication application = 1;
+}
+
+// Request of lending.WithdrawApplication.
+message LendingServiceWithdrawApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Version the caller has read. Type: code.
+  optional string etag = 2;
+}
+
+// Answer of lending.WithdrawApplication.
+message LendingServiceWithdrawApplicationResponse {
+  // The application.
+  LendingApplication application = 1;
+}
+
+// Request of lending.GetApplication.
+message LendingServiceGetApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of lending.GetApplication.
+message LendingServiceGetApplicationResponse {
+  // The application.
+  LendingApplication application = 1;
+  // The offer.
+  optional LendingOffer offer = 2;
+  // Inputs of the decision; for staff only.
+  repeated LendingDecisionInput inputs = 3;
+  // When read. Type: instant.
+  string as_of = 4;
+}
+
+// Request of lending.ListApplications.
+message LendingServiceListApplicationsRequest {
+  // State.
+  optional LendingApplicationState state = 1;
+  // Product. Type: code.
+  optional string product_code = 2;
+  // Deadline. Type: instant.
+  optional string expires_before = 3;
+  // Entries of a page.
+  optional uint32 page_size = 4;
+  // From where. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of lending.ListApplications.
+message LendingServiceListApplicationsResponse {
+  // The applications.
+  repeated LendingApplicationEntry entries = 1;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // When read. Type: instant.
+  string as_of = 3;
+}
+
+// Request of lending.OpenOffer.
+message LendingServiceOpenOfferRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of lending.OpenOffer.
+message LendingServiceOpenOfferResponse {
+  // The offer.
+  LendingOffer offer = 1;
+}
+
+// Request of lending.AcceptOffer.
+message LendingServiceAcceptOfferRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Hash of the contract shown. Type: hash.
+  string contract_hash = 2;
+  // Amount of the offer.
+  Money amount = 3;
+  // For whom. Type: pty_.
+  optional string acting_for = 4;
+}
+
+// Answer of lending.AcceptOffer.
+message LendingServiceAcceptOfferResponse {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // State of the loan.
+  LendingLoanState state = 2;
+}
+
+// Request of lending.RequestReview.
+message LendingServiceRequestReviewRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of lending.RequestReview.
+message LendingServiceRequestReviewResponse {
+  // The application in review.
+  LendingApplication application = 1;
+}
+
+// Request of lending.InviteGuarantor.
+message LendingServiceInviteGuarantorRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of lending.InviteGuarantor.
+message LendingServiceInviteGuarantorResponse {
+  // Invitation code. Type: token.
+  string code = 1;
+  // End. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of lending.AnswerGuarantee.
+message LendingServiceAnswerGuaranteeRequest {
+  // Invitation code. Type: token.
+  string code = 1;
+  // Accept or decline.
+  bool accept = 2;
+}
+
+// Answer of lending.AnswerGuarantee.
+message LendingServiceAnswerGuaranteeResponse {
+  // Whether the guarantee stands.
+  bool accepted = 1;
+}
+
+// Request of lending.ListLoans.
+message LendingServiceListLoansRequest {
+  // Whose, for staff. Type: pty_.
+  optional string party_id = 1;
+  // Entries of a page.
+  optional uint32 page_size = 2;
+  // From where. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of lending.ListLoans.
+message LendingServiceListLoansResponse {
+  // The loans.
+  repeated LendingLoan entries = 1;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // When read. Type: instant.
+  string as_of = 3;
+}
+
+// Request of lending.GetLoan.
+message LendingServiceGetLoanRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+}
+
+// Answer of lending.GetLoan.
+message LendingServiceGetLoanResponse {
+  // The loan.
+  LendingLoan loan = 1;
+  // The schedule.
+  repeated LendingInstalment instalments = 2;
+  // When read. Type: instant.
+  string as_of = 3;
+}
+
+// Request of lending.PrepareRepayment.
+message LendingServicePrepareRepaymentRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Amount; absent for settlement.
+  optional Money amount = 2;
+}
+
+// Answer of lending.PrepareRepayment.
+message LendingServicePrepareRepaymentResponse {
+  // Amount to pay.
+  Money total = 1;
+  // Principal in it.
+  Money principal = 2;
+  // Interest in it.
+  Money interest = 3;
+  // Penalty in it.
+  Money penalty = 4;
+  // Costs in it.
+  Money costs = 5;
+  // When read. Type: instant.
+  string as_of = 6;
+}
+
+// Request of lending.SetAutoRepayment.
+message LendingServiceSetAutoRepaymentRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // On or off.
+  bool enabled = 2;
+  // Source. Type: entity.
+  optional string source_ref = 3;
+  // Whether a part may be taken.
+  bool partial_allowed = 4;
+}
+
+// Answer of lending.SetAutoRepayment.
+message LendingServiceSetAutoRepaymentResponse {
+  // The permission now.
+  bool enabled = 1;
+}
+
+// Request of lending.CancelLoan.
+message LendingServiceCancelLoanRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+}
+
+// Answer of lending.CancelLoan.
+message LendingServiceCancelLoanResponse {
+  // Amount to return.
+  Money total = 1;
+  // Last date. Type: calendar date.
+  string return_by = 2;
+}
+
+// Request of lending.RequestHardship.
+message LendingServiceRequestHardshipRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+  // Note. Type: nte_.
+  optional string note_ref = 3;
+}
+
+// Answer of lending.RequestHardship.
+message LendingServiceRequestHardshipResponse {
+  // The request. Type: uuid.
+  string hardship_id = 1;
+  // Date of the answer. Type: calendar date.
+  string answer_by = 2;
+}
+
+// Request of lending.AcceptHardshipOption.
+message LendingServiceAcceptHardshipOptionRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The request. Type: uuid.
+  string hardship_id = 2;
+  // Version of the new schedule.
+  uint32 schedule_version = 3;
+}
+
+// Answer of lending.AcceptHardshipOption.
+message LendingServiceAcceptHardshipOptionResponse {
+  // Version that counts.
+  uint32 schedule_version = 1;
+}
+
+// Request of lending.DisputeRecord.
+message LendingServiceDisputeRecordRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Month of the record. Type: code.
+  string period = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of lending.DisputeRecord.
+message LendingServiceDisputeRecordResponse {
+  // Date of the answer. Type: instant.
+  string due_at = 1;
+}
+
+// Request of lending.DecideApplication.
+message LendingServiceDecideApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Decision.
+  LendingDecisionChoice choice = 2;
+  // Approved amount.
+  optional Money amount = 3;
+  // Approved term.
+  optional uint32 term = 4;
+  // Documents asked for. Type: code.
+  repeated string document_codes = 5;
+  // Written reason. Type: code.
+  string reason_code = 6;
+  // Note. Type: nte_.
+  optional string note_ref = 7;
+  // Version the caller has read. Type: code.
+  optional string etag = 8;
+}
+
+// Answer of lending.DecideApplication.
+message LendingServiceDecideApplicationResponse {
+  // The application.
+  LendingApplication application = 1;
+}
+
+// Request of lending.DecideHardship.
+message LendingServiceDecideHardshipRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The request. Type: uuid.
+  string hardship_id = 2;
+  // What is done.
+  LendingHardshipStep step = 3;
+  // Option. Type: code.
+  optional string option_code = 4;
+  // New term.
+  optional uint32 term = 5;
+  // First date. Type: calendar date.
+  optional string first_due_date = 6;
+  // Written reason. Type: code.
+  string reason_code = 7;
+}
+
+// Answer of lending.DecideHardship.
+message LendingServiceDecideHardshipResponse {
+  // State now.
+  LendingHardshipState state = 1;
+}
+
+// Request of lending.StopPenalty.
+message LendingServiceStopPenaltyRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Written reason. Type: code.
+  string reason_code = 2;
+  // Version the caller has read. Type: code.
+  optional string etag = 3;
+}
+
+// Answer of lending.StopPenalty.
+message LendingServiceStopPenaltyResponse {
+  // The loan.
+  LendingLoan loan = 1;
+}
+
+// Request of lending.RecordContact.
+message LendingServiceRecordContactRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Kind. Type: code.
+  string kind_code = 2;
+  // Outcome. Type: code.
+  string outcome_code = 3;
+  // Note. Type: nte_.
+  optional string note_ref = 4;
+  // Written reason. Type: code.
+  string reason_code = 5;
+}
+
+// Answer of lending.RecordContact.
+message LendingServiceRecordContactResponse {
+  // The contact. Type: uuid.
+  string contact_id = 1;
+}
+
+// Request of lending.WriteOff.
+message LendingServiceWriteOffRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Amount written off.
+  Money amount = 2;
+  // Written reason. Type: code.
+  string reason_code = 3;
+  // Version the caller has read. Type: code.
+  optional string etag = 4;
+}
+
+// Answer of lending.WriteOff.
+message LendingServiceWriteOffResponse {
+  // The loan.
+  LendingLoan loan = 1;
+}
+
+// Request of lending.ConfirmFraud.
+message LendingServiceConfirmFraudRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Written reason. Type: code.
+  string reason_code = 2;
+  // Version the caller has read. Type: code.
+  optional string etag = 3;
+}
+
+// Answer of lending.ConfirmFraud.
+message LendingServiceConfirmFraudResponse {
+  // The loan.
+  LendingLoan loan = 1;
+}
+
+// Request of lending.DecideDispute.
+message LendingServiceDecideDisputeRequest {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // Month of the record. Type: code.
+  string period = 2;
+  // Correct the record or confirm it.
+  bool correct = 3;
+  // Written reason. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of lending.DecideDispute.
+message LendingServiceDecideDisputeResponse {
+  // Whether a new record follows.
+  bool corrected = 1;
+}
+
+// Request of lending.GetAllowance.
+message LendingServiceGetAllowanceRequest {
+  // Date. Type: business date.
+  optional string business_date = 1;
+}
+
+// Answer of lending.GetAllowance.
+message LendingServiceGetAllowanceResponse {
+  // The allowance.
+  repeated LendingAllowanceLine lines = 1;
+  // When read. Type: instant.
+  string as_of = 2;
+}
+
+// Request of lending.ReleaseAllowance.
+message LendingServiceReleaseAllowanceRequest {
+  // Date. Type: business date.
+  string business_date = 1;
+  // Change to book.
+  Money change = 2;
+  // Written reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of lending.ReleaseAllowance.
+message LendingServiceReleaseAllowanceResponse {
+  // Whether it is booked.
+  bool booked = 1;
+}
+
+// Request of lending.RunDayEnd.
+message LendingServiceRunDayEndRequest {
+  // Date. Type: business date.
+  string business_date = 1;
+}
+
+// Answer of lending.RunDayEnd.
+message LendingServiceRunDayEndResponse {
+  // Loans handled.
+  uint32 loans = 1;
+}

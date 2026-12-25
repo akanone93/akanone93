@@ -1,0 +1,67 @@
+{
+  "callers": [
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "lending",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "insights",
+        "lending"
+      ],
+      "operation": "lending.RunDayEnd",
+      "purpose": "Day-end of one business date",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "lending.ListProducts",
+    "lending.CheckEligibility",
+    "lending.CheckCover",
+    "lending.StartApplication",
+    "lending.SaveStep",
+    "lending.SubmitApplication",
+    "lending.WithdrawApplication",
+    "lending.GetApplication",
+    "lending.ListApplications",
+    "lending.OpenOffer",
+    "lending.AcceptOffer",
+    "lending.RequestReview",
+    "lending.InviteGuarantor",
+    "lending.AnswerGuarantee",
+    "lending.ListLoans",
+    "lending.GetLoan",
+    "lending.PrepareRepayment",
+    "lending.SetAutoRepayment",
+    "lending.CancelLoan",
+    "lending.RequestHardship",
+    "lending.AcceptHardshipOption",
+    "lending.DisputeRecord",
+    "lending.DecideApplication",
+    "lending.DecideHardship",
+    "lending.StopPenalty",
+    "lending.RecordContact",
+    "lending.WriteOff",
+    "lending.ConfirmFraud",
+    "lending.DecideDispute",
+    "lending.GetAllowance",
+    "lending.ReleaseAllowance",
+    "lending.RunDayEnd"
+  ]
+}

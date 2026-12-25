@@ -1,0 +1,268 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
+//! the list when its function is written.
+
+#![allow(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+
+use std::sync::Arc;
+
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use kit_db::Context;
+use kit_errors::GeneralError;
+use kit_flow::Boundaries;
+use kit_ids::{Clock, Random};
+
+use crate::fault::{halt, refusal};
+use crate::ports::{Bureau, Catalogue, Consent, History, Notices, Parties, Risk, Stores};
+use crate::{
+    AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
+    AcceptOfferResponse, AnswerGuaranteeRequest, AnswerGuaranteeResponse, CancelLoanRequest,
+    CancelLoanResponse, CheckCoverRequest, CheckCoverResponse, CheckEligibilityRequest,
+    CheckEligibilityResponse, ConfirmFraudRequest, ConfirmFraudResponse, DecideApplicationRequest,
+    DecideApplicationResponse, DecideDisputeRequest, DecideDisputeResponse, DecideHardshipRequest,
+    DecideHardshipResponse, DisputeRecordRequest, DisputeRecordResponse, GetAllowanceRequest,
+    GetAllowanceResponse, GetApplicationRequest, GetApplicationResponse, GetLoanRequest,
+    GetLoanResponse, InviteGuarantorRequest, InviteGuarantorResponse, LendingApi, LendingError,
+    ListApplicationsRequest, ListApplicationsResponse, ListLoansRequest, ListLoansResponse,
+    ListProductsRequest, ListProductsResponse, OpenOfferRequest, OpenOfferResponse,
+    PrepareRepaymentRequest, PrepareRepaymentResponse, RecordContactRequest, RecordContactResponse,
+    ReleaseAllowanceRequest, ReleaseAllowanceResponse, RequestHardshipRequest,
+    RequestHardshipResponse, RequestReviewRequest, RequestReviewResponse, RunDayEndRequest,
+    RunDayEndResponse, SaveStepRequest, SaveStepResponse, SetAutoRepaymentRequest,
+    SetAutoRepaymentResponse, StartApplicationRequest, StartApplicationResponse,
+    StopPenaltyRequest, StopPenaltyResponse, SubmitApplicationRequest, SubmitApplicationResponse,
+    WithdrawApplicationRequest, WithdrawApplicationResponse, WriteOffRequest, WriteOffResponse, op,
+};
+
+/// What the module reaches outside its database.
+pub struct Parts {
+    /// Products and settings.
+    pub catalogue: Arc<dyn Catalogue>,
+    /// Parties and their rights.
+    pub parties: Arc<dyn Parties>,
+    /// The app stores of devices.
+    pub stores: Arc<dyn Stores>,
+    /// Consents.
+    pub consent: Arc<dyn Consent>,
+    /// The risk decision.
+    pub risk: Arc<dyn Risk>,
+    /// The credit bureau.
+    pub bureau: Arc<dyn Bureau>,
+    /// Movements of a party.
+    pub history: Arc<dyn History>,
+    /// Messages.
+    pub notices: Arc<dyn Notices>,
+    /// Random values for IDs.
+    pub random: Arc<dyn Random>,
+    /// The time.
+    pub clock: Arc<dyn Clock>,
+}
+
+/// The module over its database.
+#[derive(Clone)]
+pub struct LendingModule {
+    pub(crate) outside: Arc<Parts>,
+    pub(crate) boundaries: Boundaries,
+}
+
+impl LendingModule {
+    /// The module with what it reaches.
+    #[must_use]
+    pub fn new(parts: Parts) -> Self {
+        Self {
+            outside: Arc::new(parts),
+            boundaries: Boundaries::default(),
+        }
+    }
+
+    /// The same, telling a test of each step boundary.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
+    }
+}
+
+macro_rules! unbuilt {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<LendingError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<LendingError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Halt<LendingError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+}
+
+macro_rules! operations {
+    ({$($built:item)*} $($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
+        impl LendingApi for LendingModule {
+            type Store = DbStore;
+
+            $($built)*
+            $(unbuilt!($effect $method($op, $request) -> $answer);)+
+        }
+    };
+}
+
+operations! {
+    {
+        async fn list_products(
+            &self,
+            _: &mut Context,
+            admitted: &Admitted<op::ListProducts>,
+            _: ListProductsRequest,
+        ) -> Result<ListProductsResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            self.products_for(admitted.principal(), now).await.map_err(refusal)
+        }
+
+        async fn check_eligibility(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CheckEligibility>,
+            request: CheckEligibilityRequest,
+        ) -> Result<CheckEligibilityResponse, Refusal<LendingError>> {
+            let found = self.eligibility(ctx, admitted.principal(), &request).await;
+            found.map_err(refusal)
+        }
+
+        async fn start_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::StartApplication>,
+            request: StartApplicationRequest,
+        ) -> Result<StartApplicationResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.start(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn save_step(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::SaveStep>,
+            request: SaveStepRequest,
+        ) -> Result<SaveStepResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.save_step_of(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, Some(request.application_id)))
+        }
+
+        async fn submit_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::SubmitApplication>,
+            request: SubmitApplicationRequest,
+        ) -> Result<SubmitApplicationResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.submit(ctx, principal, asked, once).await
+                })
+                .await;
+            let done: Result<SubmitApplicationResponse, _> = done;
+            let answer = done.map_err(|fault| halt(fault, Some(request.application_id)))?;
+            // The message is owed by the database; here it is only sent without waiting for
+            // the upkeep.
+            if !answer.application.missing_documents.is_empty() {
+                let id = request.application_id.to_string();
+                drop(self.send_notices(ctx, &id).await);
+            }
+            Ok(answer)
+        }
+
+        async fn withdraw_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::WithdrawApplication>,
+            request: WithdrawApplicationRequest,
+        ) -> Result<WithdrawApplicationResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.withdraw(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, Some(request.application_id)))
+        }
+
+        async fn get_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetApplication>,
+            request: GetApplicationRequest,
+        ) -> Result<GetApplicationResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            let found = self.application(ctx, admitted.principal(), &request, now);
+            found.await.map_err(refusal)
+        }
+
+        async fn list_applications(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListApplications>,
+            request: ListApplicationsRequest,
+        ) -> Result<ListApplicationsResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            self.applications(ctx, &request, now).await.map_err(refusal)
+        }
+    }
+    reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
+    writes open_offer(op::OpenOffer, OpenOfferRequest) -> OpenOfferResponse;
+    acts accept_offer(op::AcceptOffer, AcceptOfferRequest) -> AcceptOfferResponse;
+    writes request_review(op::RequestReview, RequestReviewRequest) -> RequestReviewResponse;
+    writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
+    acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
+    reads list_loans(op::ListLoans, ListLoansRequest) -> ListLoansResponse;
+    reads get_loan(op::GetLoan, GetLoanRequest) -> GetLoanResponse;
+    reads prepare_repayment(op::PrepareRepayment, PrepareRepaymentRequest) -> PrepareRepaymentResponse;
+    acts set_auto_repayment(op::SetAutoRepayment, SetAutoRepaymentRequest) -> SetAutoRepaymentResponse;
+    acts cancel_loan(op::CancelLoan, CancelLoanRequest) -> CancelLoanResponse;
+    writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
+    acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
+    writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
+    acts decide_application(op::DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse;
+    acts decide_hardship(op::DecideHardship, DecideHardshipRequest) -> DecideHardshipResponse;
+    writes stop_penalty(op::StopPenalty, StopPenaltyRequest) -> StopPenaltyResponse;
+    writes record_contact(op::RecordContact, RecordContactRequest) -> RecordContactResponse;
+    acts write_off(op::WriteOff, WriteOffRequest) -> WriteOffResponse;
+    acts confirm_fraud(op::ConfirmFraud, ConfirmFraudRequest) -> ConfirmFraudResponse;
+    writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
+    reads get_allowance(op::GetAllowance, GetAllowanceRequest) -> GetAllowanceResponse;
+    acts release_allowance(op::ReleaseAllowance, ReleaseAllowanceRequest) -> ReleaseAllowanceResponse;
+    acts run_day_end(op::RunDayEnd, RunDayEndRequest) -> RunDayEndResponse;
+}
