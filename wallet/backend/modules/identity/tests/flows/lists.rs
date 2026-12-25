@@ -3,16 +3,15 @@
 
 //! The signed lists, from the tables of the sign-in to the copy of a part that receives.
 
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
-use identity::{Publish, SignOutRequest, Storage, op};
+use identity::{SignOutRequest, Storage, op};
 use kit_db::Database;
-use kit_flow::Boundaries;
+use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::{SessionId, SystemRandom};
 use kit_program::ground::Ground;
-use kit_program::lists::{Alerted, Copies, Publisher, take_lists};
+use kit_program::lists::{Alerted, Copies, Given, Giver, Source, take_lists};
 use kit_record::Journal;
 use kit_request::{Home, ListKeys, ListOwner, Part, PassFault, Received, Setup};
 use kit_request::{check_with_copies, signed_bytes};
@@ -47,7 +46,7 @@ fn millis() -> u64 {
     u64::try_from(now.unix_millis()).unwrap()
 }
 
-fn home() -> Home {
+pub(crate) fn home() -> Home {
     Home {
         cell: kit_ids::CellId::parse(CELL).unwrap(),
         env: Env::Test,
@@ -55,9 +54,26 @@ fn home() -> Home {
     }
 }
 
-/// The folder of the lists, the key that signs them and the part that takes them.
+/// The key of the lists, one for all tests: the first list of a world is signed by it.
+pub(crate) fn list_signer() -> Arc<PhoneKey> {
+    static KEY: LazyLock<Arc<PhoneKey>> = LazyLock::new(|| Arc::new(PhoneKey::new()));
+    KEY.clone()
+}
+
+/// The lists as the program of `identity` keeps them and gives them.
+struct Kept(Database);
+
+impl Giver for Kept {
+    fn give(&self, from: i64) -> Given<'_> {
+        Box::pin(async move {
+            let mut context = kit_testdb::context(&self.0, "program");
+            identity::lists_from(&mut context, from).await.ok()
+        })
+    }
+}
+
+/// The key that signs the lists and the part that takes them.
 struct Lists {
-    folder: PathBuf,
     signer: Arc<PhoneKey>,
     ground: Ground<Storage>,
     /// The database of the part that receives.
@@ -65,10 +81,7 @@ struct Lists {
 }
 
 impl Lists {
-    async fn new(name: &str) -> Self {
-        let folder = std::env::temp_dir().join(format!("lists-{name}-{}", std::process::id()));
-        drop(std::fs::remove_dir_all(&folder));
-        std::fs::create_dir_all(folder.join("identity")).unwrap();
+    async fn new() -> Self {
         let migrations = [&[kit_request::COPIES_MIGRATION], identity::MIGRATIONS].concat();
         let received = TestDb::new(&migrations).await;
         let ground = Ground {
@@ -78,28 +91,27 @@ impl Lists {
             boundaries: Boundaries::default(),
             persons: None,
         };
-        let signer = Arc::new(PhoneKey::new());
         Self {
-            folder,
-            signer,
+            signer: list_signer(),
             ground,
             received,
         }
     }
 
     fn program(&self, world: &World) -> Program {
-        let folder = self.folder.clone();
-        let publisher = Publisher::new(folder, home(), ListOwner::Identity, Boundaries::default());
         Program {
             database: world.db.open("identity", kit_testdb::LIMITS),
-            publisher: Mutex::new(publisher),
             signer: self.signer.clone(),
         }
     }
 
-    async fn take(&self) {
+    async fn take(&self, world: &World) {
+        let kept = Kept(world.db.open("identity", kit_testdb::LIMITS));
         let copies = Copies {
-            folder: self.folder.clone(),
+            sources: vec![Source {
+                owner: ListOwner::Identity,
+                giver: Arc::new(kept),
+            }],
             keys: ListKeys {
                 identity: Some(self.signer.public()),
                 staff: None,
@@ -107,15 +119,6 @@ impl Lists {
         };
         let mut alerted = Alerted::default();
         take_lists(&self.ground, home(), &copies, &SystemRandom, &mut alerted).await;
-    }
-
-    fn files(&self) -> usize {
-        let names = std::fs::read_dir(self.folder.join("identity")).unwrap();
-        let numbered = names.filter(|e| {
-            let name = e.as_ref().unwrap().file_name();
-            name.to_str().unwrap().parse::<u64>().is_ok()
-        });
-        numbered.count()
     }
 
     fn taken(&self) -> usize {
@@ -191,35 +194,52 @@ impl Lists {
 /// One program that publishes.
 struct Program {
     database: Database,
-    publisher: Mutex<Publisher>,
     signer: Arc<PhoneKey>,
 }
 
 impl Program {
-    async fn publish(&self) -> bool {
-        let publish: &Publish<'_> = &|at, items| {
-            let sign = |bytes: &[u8]| Some(self.signer.sign(bytes));
-            let mut publisher = self.publisher.lock().unwrap();
-            publisher.publish(at, items, &sign).is_ok()
-        };
+    async fn publish_watched(&self, boundaries: &Boundaries) -> Option<i64> {
+        let sign = |bytes: &[u8]| Some(self.signer.sign(bytes));
         let mut context = kit_testdb::context(&self.database, "program");
-        identity::publish_list(&mut context, &Boundaries::default(), publish)
+        identity::publish_list(&mut context, boundaries, home(), &sign)
             .await
             .unwrap()
     }
+
+    async fn publish(&self) -> bool {
+        self.publish_watched(&Boundaries::default()).await.is_some()
+    }
+}
+
+/// A program that is killed at one step.
+struct Stop(&'static str);
+
+impl Watch for Stop {
+    fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {
+        assert!(boundary.step != self.0, "killed here");
+    }
+}
+
+/// How many lists are kept and the number of the last one.
+fn kept(world: &World) -> (usize, usize) {
+    let of = |what: &str| {
+        let found = format!("SELECT coalesce({what}, 0) FROM identity.signed_list");
+        world.db.ask(&found).parse().unwrap()
+    };
+    (of("count(*)"), of("max(n)"))
 }
 
 // Verifies: IDN-054, ARC-087.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_ended_session_is_refused_at_the_next_call() {
     let world = World::new().await;
-    let lists = Lists::new("end").await;
+    let lists = Lists::new().await;
     let (one, other) = (lists.program(&world), lists.program(&world));
     let phone = trusted(&world);
     let session = sign_in(&world, &phone).await;
     assert_eq!(*world.answers.signer.lock().unwrap(), "token-1");
     assert!(one.publish().await);
-    lists.take().await;
+    lists.take(&world).await;
     assert_eq!(lists.call(&world, &phone, session).await, Ok(()));
 
     let admitted = asked::<op::SignOut>(session, PARTY, &phone.phone_key);
@@ -230,7 +250,7 @@ async fn an_ended_session_is_refused_at_the_next_call() {
         .await;
     assert!(signed_out.is_ok());
     assert!(other.publish().await);
-    lists.take().await;
+    lists.take(&world).await;
     assert_eq!(
         lists.call(&world, &phone, session).await,
         Err(PassFault::Session)
@@ -241,31 +261,44 @@ async fn an_ended_session_is_refused_at_the_next_call() {
         let (a, b) = tokio::join!(one.publish(), other.publish());
         assert!(a && b);
     }
-    lists.take().await;
-    assert_eq!((lists.files(), lists.taken()), (18, 18));
+    lists.take(&world).await;
+    assert_eq!((kept(&world), lists.taken()), ((19, 19), 19));
 }
 
 // Verifies: IDN-054, ARC-021.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stopped_publisher_and_a_clock_that_goes_back_leave_no_gap() {
     let world = World::new().await;
-    let lists = Lists::new("stopped").await;
+    let lists = Lists::new().await;
     let program = lists.program(&world);
     assert!(program.publish().await);
+    assert_eq!(kept(&world), (2, 2));
 
-    // Killed while it signs: no list, and the next has the next number.
-    let database = world.db.open("identity", kit_testdb::LIMITS);
-    let killed = tokio::spawn(async move {
-        let mut context = kit_testdb::context(&database, "program");
-        let publish: &Publish<'_> = &|_, _| panic!("killed");
-        drop(identity::publish_list(&mut context, &Boundaries::default(), publish).await);
-    });
-    assert!(killed.await.is_err());
-    assert_eq!(lists.files(), 1);
+    // Killed at every step: nothing is kept, and the next list has the next number.
+    for step in ["publish 1", "publish 2", "publish 3"] {
+        let killed = lists.program(&world);
+        let killed = tokio::spawn(async move {
+            let boundaries = Boundaries::watched(Arc::new(Stop(step)));
+            killed.publish_watched(&boundaries).await
+        });
+        assert!(killed.await.is_err(), "{step}");
+        assert_eq!(kept(&world), (2, 2), "{step}");
+    }
     assert!(program.publish().await);
-    lists.take().await;
-    assert_eq!(lists.taken(), 2);
+    assert_eq!(kept(&world), (3, 3));
+    lists.take(&world).await;
+    assert_eq!(lists.taken(), 3);
 
+    // Nobody changes a kept list, takes a young one away or gives it another number.
+    for wrong in [
+        "UPDATE identity.signed_list SET list = '\\x01'",
+        "DELETE FROM identity.signed_list",
+        "INSERT INTO identity.signed_list (n, list) VALUES (9, '\\x01')",
+        "UPDATE identity.list_state SET n = n + 2",
+        "UPDATE identity.list_state SET n = 0",
+    ] {
+        assert!(world.attempt(wrong).is_err(), "{wrong}");
+    }
     // A clock a little behind the last time repeats that time; far behind, nothing is told.
     let ahead = |by: &str| {
         format!(
@@ -274,11 +307,11 @@ async fn a_stopped_publisher_and_a_clock_that_goes_back_leave_no_gap() {
     };
     world.write(&ahead("500 milliseconds"));
     assert!(program.publish().await);
-    lists.take().await;
-    assert_eq!(lists.taken(), 3);
+    lists.take(&world).await;
+    assert_eq!(lists.taken(), 4);
     world.write(&ahead("1 hour"));
     assert!(!program.publish().await);
-    assert_eq!(lists.files(), 3);
+    assert_eq!(kept(&world), (4, 4));
     for wrong in [
         ahead("0 seconds"),
         "UPDATE identity.list_state SET told_position = '0'".to_owned(),
@@ -291,25 +324,46 @@ async fn a_stopped_publisher_and_a_clock_that_goes_back_leave_no_gap() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_blocked_person_is_refused_until_the_block_is_lifted() {
     let world = World::new().await;
-    let lists = Lists::new("person").await;
+    let lists = Lists::new().await;
     let program = lists.program(&world);
     let phone = trusted(&world);
     let session = SessionId::parse("ses_01jv000000e00800000000000d").unwrap();
     assert!(program.publish().await);
-    lists.take().await;
+    lists.take(&world).await;
     assert_eq!(lists.call(&world, &phone, session).await, Ok(()));
     let blocked = "state = 'blocked', blocked_by = 'staff', reason = 'fraud'";
     let open = "state = 'open', blocked_by = NULL, reason = NULL";
     for (state, expected) in [(blocked, Err(PassFault::Session)), (open, Ok(()))] {
         world.write(&format!("UPDATE identity.access SET {state}"));
         assert!(program.publish().await);
-        lists.take().await;
+        lists.take(&world).await;
         assert_eq!(
             lists.call(&world, &phone, session).await,
             expected,
             "{state}"
         );
     }
+}
+
+// Verifies: IDN-054, ARC-021.
+#[tokio::test(flavor = "multi_thread")]
+async fn lists_older_than_twenty_minutes_go_with_the_next() {
+    let world = World::new().await;
+    let lists = Lists::new().await;
+    let program = lists.program(&world);
+    let age = |minutes: u32| {
+        let _ = world.db.ask(&format!(
+            "ALTER TABLE identity.signed_list DISABLE TRIGGER USER; \
+             UPDATE identity.signed_list SET made_at = now() - interval '{minutes} minutes'; \
+             ALTER TABLE identity.signed_list ENABLE TRIGGER USER"
+        ));
+    };
+    age(19);
+    assert!(program.publish().await);
+    assert_eq!(kept(&world), (2, 2));
+    age(21);
+    assert!(program.publish().await);
+    assert_eq!(kept(&world), (1, 3));
 }
 
 /// Lets a key look as if it were listed this long ago; no role of a program can do that.
@@ -327,7 +381,7 @@ async fn a_new_key_signs_only_after_every_part_has_known_it() {
     let world = World::new().await;
     let none = Boundaries::default();
     let mut context = world.context();
-    let lists = Lists::new("keys").await;
+    let lists = Lists::new().await;
     let program = lists.program(&world);
     let second = PhoneKey::new().public();
     let added = identity::add_token_key(&mut context, &none, "token-2", &second).await;
@@ -354,12 +408,12 @@ async fn a_new_key_signs_only_after_every_part_has_known_it() {
     assert_eq!(signer(), "token-2");
 
     // After a break-in the old key ends at once everywhere.
-    lists.take().await;
+    lists.take(&world).await;
     assert_eq!(lists.call(&world, &phone, session).await, Ok(()));
     let ended = identity::end_token_key(&mut context, &none, "token-1", true).await;
     assert!(ended.is_ok());
     assert!(program.publish().await);
-    lists.take().await;
+    lists.take(&world).await;
     assert_eq!(
         lists.call(&world, &phone, session).await,
         Err(PassFault::Token)

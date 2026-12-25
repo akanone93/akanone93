@@ -36,6 +36,7 @@ use tower::Service as _;
 
 use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
 use crate::ground::{Asked, Audit, Told};
+use crate::purposed::Held;
 use crate::tls::{CertificateSource, Time, caller};
 
 /// The most bytes of one request.
@@ -237,15 +238,21 @@ where
             module,
             call,
             passed,
+            follows,
         } = admission;
         let trace = self.trace(&ctx, header(&ctx, "wallet-trace"), started);
         let span = trace.step(self.random.as_ref(), Step::Request(operation), started);
         let id = trace.id().text();
         let mut asked = self.asked(Some(&call), &request, started);
         asked.passed.clone_from(&passed);
-        let held = self
-            .holding(&asked, operation, &call, passed.is_some(), started)
-            .await?;
+        // What a follower gets is signed for every part; no purpose cuts it.
+        let held = if follows {
+            Held::Free
+        } else {
+            let passed = passed.is_some();
+            self.holding(&asked, operation, &call, passed, started)
+                .await?
+        };
         let door = (self.door)(asked.clone());
         let work = kit_request::serve(&door, &call, operation.name, &request, MOST_REQUEST, &id);
         let left = call
@@ -264,7 +271,8 @@ where
             module,
             refused: class,
         };
-        let recorded = class.is_none() && door.records_itself(operation);
+        // A part asks the lists every second: their refusals are recorded, the answers not.
+        let recorded = class.is_none() && (follows || door.records_itself(operation));
         if !recorded && !self.written(&asked, told, passed.as_deref()).await {
             return Err(refusal(Class::Unavailable));
         }

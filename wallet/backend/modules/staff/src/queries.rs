@@ -238,6 +238,14 @@ kit_db::queries! {
     write KeysListed = "queries/keys_listed.sql": (&'a str) -> ();
     read SigningKey = "queries/signing_key.sql": (i32, RowId) -> (String);
     write RaiseListTime = "queries/raise_list_time.sql": () -> ();
-    write LockListState = "queries/lock_list_state.sql": () -> (bool, At);
+    write LockListState = "queries/lock_list_state.sql": () -> (bool, At, i64);
     read ListEnds = "queries/list_ends.sql": () -> (RowId);
+    /// The number of the list that is made.
+    write ListTold = "queries/list_told.sql": (i64) -> ();
+    /// Keeps one signed list under the number of the state.
+    write AddSignedList = "queries/add_signed_list.sql": (i64, &'a [u8]) -> ();
+    /// The kept lists from a number on.
+    read SignedLists = "queries/signed_lists_from.sql": (i64) -> (Vec<u8>);
+    /// Removes the lists that no part needs any more.
+    write DropOldLists = "queries/drop_old_lists.sql": () -> ();
 }

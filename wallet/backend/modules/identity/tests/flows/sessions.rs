@@ -141,7 +141,10 @@ async fn list(
 
 async fn watch(world: &World, after: Option<kit_contract::Token>) -> WatchEndedResponse {
     let admitted = crate::world::module::<op::WatchEnded>();
-    let request = WatchEndedRequest { after };
+    let request = WatchEndedRequest {
+        after,
+        lists_from: None,
+    };
     let mut context = world.context();
     world
         .sign_in

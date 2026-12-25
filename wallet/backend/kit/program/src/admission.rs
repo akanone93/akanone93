@@ -10,7 +10,9 @@ use std::time::Duration;
 use kit_contract::{Call, Caller, Code, Module, Operation, Principal, UuidText};
 use kit_errors::GeneralError;
 use kit_ids::Instant;
-use kit_request::{PassFault, Passed, Peer, Received, deadline, registered, staff_signatures};
+use kit_request::{
+    LIST_OPERATIONS, PassFault, Passed, Peer, Received, deadline, registered, staff_signatures,
+};
 
 use crate::ground::{Asked, Audit};
 
@@ -34,6 +36,8 @@ pub(crate) struct Admission {
     pub(crate) module: Option<Module>,
     pub(crate) call: Call,
     pub(crate) passed: Option<Arc<Passed>>,
+    /// The job of a part that fetches the signed lists: no person, no purpose, no record.
+    pub(crate) follows: bool,
 }
 
 /// Why it may not.
@@ -112,6 +116,13 @@ pub(crate) async fn admit<A: Audit>(
     now: Instant,
 ) -> Result<Admission, Denied> {
     let refused = GeneralError::NotAllowed;
+    let bare = headers.module.is_none() && headers.pass.is_none() && headers.signatures.is_none();
+    if bare && LIST_OPERATIONS.contains(&operation.full_name) {
+        return follower(peer, operation, now);
+    }
+    if peer.follows_only() {
+        return Err(refused.into());
+    }
     let caller = named(&peer, headers)?;
     let module = caller.as_ref().map(|(module, _)| *module);
     let (principal, passed) = match headers.pass {
@@ -164,6 +175,32 @@ pub(crate) async fn admit<A: Audit>(
         module,
         call,
         passed,
+        follows: false,
+    })
+}
+
+/// A program of the cell that asks the lists of the module that runs here: the answer is what
+/// the owner has signed, and the handler gives nothing beside it.
+fn follower(peer: Peer, operation: &'static Operation, now: Instant) -> Result<Admission, Denied> {
+    let refused = GeneralError::NotAllowed;
+    if matches!(peer.part(), kit_request::Part::Edge(_)) {
+        return Err(refused.into());
+    }
+    let package = operation
+        .full_name
+        .split_once('.')
+        .map(|(package, _)| package);
+    let mut modules = Module::ALL.iter().copied();
+    let owner = modules.find(|module| Some(module.package()) == package);
+    let principal = owner.and_then(|owner| {
+        let cell = peer.cell();
+        Principal::module(cell, owner, operation.full_name)
+    });
+    Ok(Admission {
+        module: None,
+        call: Call::new(principal.ok_or(refused)?, deadline(None, DEFAULT_TIME, now)),
+        passed: None,
+        follows: true,
     })
 }
 

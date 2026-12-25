@@ -379,8 +379,11 @@ impl<P> World<P> {
         identity::add_token_key(&mut context, &none, "token-1", &key.public())
             .await
             .unwrap();
-        let listed = identity::publish_list(&mut context, &none, &|_, _| true).await;
-        assert!(listed.unwrap());
+        let home = crate::lists::home();
+        let signer = crate::lists::list_signer();
+        let sign = |bytes: &[u8]| Some(signer.sign(bytes));
+        let listed = identity::publish_list(&mut context, &none, home, &sign).await;
+        assert_eq!(listed.unwrap(), Some(1));
         answers.token_key.set(key).ok().unwrap();
         Self {
             db,

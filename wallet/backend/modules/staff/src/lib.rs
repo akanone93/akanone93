@@ -33,7 +33,7 @@ mod views;
 mod webauthn;
 
 pub use ceremony::Ceremony;
-pub use end_lists::{ListRefusal, Publish, add_token_key, end_token_key, publish_list};
+pub use end_lists::{ListRefusal, Sign, add_token_key, end_token_key, lists_from, publish_list};
 pub use interface::*;
 pub use module::StaffModule;
 pub use ports::{Attested, DirectoryReport, Loaded, Outside, SettingsVersion, TokenClaims, Trust};
@@ -83,6 +83,11 @@ pub const MIGRATIONS: &[Migration] = &[
         386,
         "0386_staff_signed_lists",
         include_str!("../../../migrations/0386_staff_signed_lists.sql"),
+    ),
+    Migration::new(
+        389,
+        "0389_staff_signed_list",
+        include_str!("../../../migrations/0389_staff_signed_list.sql"),
     ),
 ];
 

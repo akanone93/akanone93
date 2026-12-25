@@ -3,25 +3,27 @@
 
 //! The signed lists from which every part knows the keys of the tokens of staff and which
 //! sessions have ended (proofs §2.4, `IDN-054`, `IDN-051`). The program calls
-//! [`publish_list`] more often than every 5 s. Publications of all programs happen one after
-//! the other, and the time of a list never goes back.
+//! [`publish_list`] more often than every 5 s; each list is signed and kept with its number and
+//! time in one transaction, and parts fetch the kept lists with [`lists_from`]. Publications of
+//! all programs happen one after the other, numbers have no gap and no time goes back.
 
 use kit_db::{At, Cause, Context, DbError, Tx};
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_ids::{Instant, SessionId};
-use kit_request::ListItem;
+use kit_ids::SessionId;
+use kit_request::{Home, ListItem, ListOwner, make_list};
 use proofs::PersonKey;
 
 use crate::fault::Fault;
+use crate::queries::{AddSignedList, DropOldLists, ListTold, SignedLists};
 use crate::queries::{AddTokenKey, EndTokenKey, KeysListed, ListEnds, LockListState};
 use crate::queries::{RaiseListTime, SameTokenKey, TokenKeys};
 
 const CAUSE: Cause = Cause::operation("staff.GetLists");
 /// The most ended sessions of 10 minutes; with more no list is made, and every part refuses.
-const MOST: usize = 10_000;
+const MOST: usize = 1_000;
 
-/// Signs and delivers one list, complete up to this time. Whether it was delivered.
-pub type Publish<'a> = dyn Fn(Instant, &[ListItem]) -> bool + Send + Sync + 'a;
+/// Signs bytes with the key of the lists of `staff`; nothing if it cannot.
+pub type Sign<'a> = dyn Fn(&[u8]) -> Option<Vec<u8>> + Send + Sync + 'a;
 
 /// Why nothing was done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,14 +94,17 @@ pub async fn end_token_key(
 async fn told(
     tx: &mut Tx<'_>,
     boundaries: &Boundaries,
-    publish: &Publish<'_>,
-) -> Result<bool, ListRefusal> {
+    home: Home,
+    sign: &Sign<'_>,
+) -> Result<Option<i64>, ListRefusal> {
+    // The lock of this row puts all publications in one row; the next statement reads.
+    tx.run::<RaiseListTime>(()).await?;
     let state = tx.optional::<LockListState>(()).await?;
-    let (sound, At(at)) = state.ok_or(ListRefusal::Unavailable)?;
+    let (sound, At(at), last) = state.ok_or(ListRefusal::Unavailable)?;
     let keys = tx.all::<TokenKeys>(()).await?;
     let ends = tx.all::<ListEnds>(()).await?;
     if !sound || ends.len() >= MOST {
-        return Ok(false);
+        return Ok(None);
     }
     let mut items = Vec::new();
     let mut names = Vec::new();
@@ -117,50 +122,56 @@ async fn told(
             session.map_err(|_| ListRefusal::Unavailable)?,
         ));
     }
+    let n = last.checked_add(1).ok_or(ListRefusal::Unavailable)?;
+    let signed = make_list(ListOwner::Staff, home, n, at, &items, sign);
+    let signed = signed.map_err(|_| ListRefusal::Unavailable)?;
     boundaries.step_boundary(Boundary::new(
         "staff.Lists",
         "publish 2",
-        Moment::BeforeSending,
+        Moment::BeforeChange,
     ));
-    if !publish(at, &items) {
-        return Ok(false);
-    }
     tx.run::<KeysListed>((&names.join(","),)).await?;
+    tx.run::<ListTold>((n,)).await?;
+    tx.run::<AddSignedList>((n, &signed)).await?;
+    tx.run::<DropOldLists>(()).await?;
     boundaries.step_boundary(Boundary::new(
         "staff.Lists",
         "publish 3",
         Moment::BeforeChange,
     ));
-    Ok(true)
+    Ok(Some(n))
 }
 
-/// Makes the next list and hands it to `publish`. No list, and `false`, while the clock of
-/// the database stands behind a time that was already taken.
+/// Makes, signs and keeps the next list and returns its number. No list, and nothing, while
+/// the clock of the database stands behind a time that was already taken, or with more ends
+/// than one list holds.
 ///
 /// # Errors
 /// [`ListRefusal`].
 pub async fn publish_list(
     ctx: &mut Context,
     boundaries: &Boundaries,
-    publish: &Publish<'_>,
-) -> Result<bool, ListRefusal> {
+    home: Home,
+    sign: &Sign<'_>,
+) -> Result<Option<i64>, ListRefusal> {
     boundaries.step_boundary(Boundary::new(
         "staff.Lists",
         "publish 1",
         Moment::BeforeChange,
     ));
-    let raised = ctx.transaction_boxed(CAUSE, |tx| {
-        Box::pin(async move {
-            tx.run::<RaiseListTime>(()).await?;
-            Ok::<_, ListRefusal>(())
-        })
-    });
-    raised.await?;
-    boundaries.step_boundary(Boundary::new(
-        "staff.Lists",
-        "publish 4",
-        Moment::BeforeChange,
-    ));
-    let done = ctx.transaction_boxed(CAUSE, |tx| Box::pin(told(tx, boundaries, publish)));
+    let done = ctx.transaction_boxed(CAUSE, |tx| Box::pin(told(tx, boundaries, home, sign)));
     done.await
+}
+
+/// The kept lists from this number on, in their order, at most as many as one answer holds.
+///
+/// # Errors
+/// [`ListRefusal`].
+pub async fn lists_from(ctx: &mut Context, from: i64) -> Result<Vec<Vec<u8>>, ListRefusal> {
+    let rows = ctx
+        .read_boxed(move |rx| {
+            Box::pin(async move { Ok::<_, ListRefusal>(rx.all::<SignedLists>((from,)).await?) })
+        })
+        .await?;
+    Ok(rows.into_iter().map(|(list,)| list).collect())
 }

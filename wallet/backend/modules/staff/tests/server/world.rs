@@ -315,8 +315,14 @@ impl World {
         staff::add_token_key(&mut context, &none, "staff-1", public)
             .await
             .unwrap();
-        let listed = staff::publish_list(&mut context, &none, &|_, _| true).await;
-        assert_eq!(listed, Ok(true));
+        let home = kit_request::Home {
+            cell: kit_ids::CellId::parse("cel_01m8qedc00e008000000000001").unwrap(),
+            env: proofs::Env::Test,
+            part: kit_request::Part::Own("staff", kit_contract::Module::Staff),
+        };
+        let sign = |_: &[u8]| Some(vec![0; 64]);
+        let listed = staff::publish_list(&mut context, &none, home, &sign).await;
+        assert_eq!(listed, Ok(Some(1)));
         Self {
             cell,
             releasers: std::sync::OnceLock::new(),

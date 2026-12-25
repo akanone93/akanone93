@@ -1850,6 +1850,8 @@ message IdentityServiceSignOutResponse {
 message IdentityServiceWatchEndedRequest {
   // Position of the answer before; the last 10 min if absent. Type: token.
   optional string after = 1;
+  // Number from which on the signed lists are asked. With it the answer holds the lists alone.
+  optional uint64 lists_from = 2;
 }
 
 // Answer of WatchEnded.
@@ -1858,6 +1860,8 @@ message IdentityServiceWatchEndedResponse {
   repeated IdentityEnded ended = 1;
   // Position for the next call. Type: token.
   string position = 2;
+  // The signed lists from the asked number on, in their order. Type: base64.
+  repeated string lists = 3;
 }
 
 // Request of SwitchRole.
