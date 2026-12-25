@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+agent.SetAgentStatus: wallet.agent.terminate prepares and no table names it so
+agent.Terminate: wallet.agent.suspend prepares and no table names it so
+config.Activate: wallet.config.edit prepares and no table names it so
+config.Submit: wallet.config.activate prepares and no table names it so
+known right in no table: wallet.closed
+known right in no table: wallet.mode
+known right in no table: wallet.opened
+market.DecidePartner: wallet.market.review prepares and no table names it so
+market.ReviewVersion: wallet.market.partner prepares and no table names it so
+migration.AdvanceWave: wallet.migration.approve prepares and no table names it so
+migration.ApproveRun: wallet.migration.waves prepares and no table names it so
+migration.ConfirmDeletion: wallet.migration.approve prepares and no table names it so
+migration.ConfirmDeletion: wallet.migration.finance prepares and no table names it so
+migration.RollbackRun: wallet.migration.finance prepares and no table names it so
+migration.RollbackRun: wallet.migration.leave prepares and no table names it so
+migration.SignOpeningBalances: wallet.migration.approve prepares and no table names it so
+migration.SignOpeningBalances: wallet.migration.leave prepares and no table names it so
+ops.ApproveAdjustment: wallet.ops.adjust.prepare prepares and no table names it so
+ops.PrepareAdjustment: wallet.ops.adjust.approve prepares and no table names it so
+report.ApproveSubmission: wallet.report.regulatory.prepare prepares and no table names it so
+report.PrepareSubmission: wallet.report.regulatory.approve prepares and no table names it so
+staff.ApproveEmergency: wallet.staff.emergency_request prepares and no table names it so
+watch.WatchSignatures: no right names it, refused to everybody

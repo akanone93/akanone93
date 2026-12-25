@@ -13,7 +13,9 @@
 )]
 
 mod access;
+mod documents;
 mod flow;
+mod interface;
 mod persons;
 mod rights;
 mod sessions;

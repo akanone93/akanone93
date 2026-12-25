@@ -8,7 +8,7 @@ use std::sync::Arc;
 use kit_contract::{Admitted, Declared, EntityRef, PersonalText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::{Instant, StaffChangeId, StaffId};
+use kit_ids::{Instant, PartyId, StaffChangeId, StaffId};
 use kit_money::Money;
 use proofs::{Effect, Hash, StaffContent, StaffKind, Word};
 
@@ -87,6 +87,17 @@ fn signed_content(draft: &Draft<'_>, from: At, until: At) -> Result<Vec<u8>, Fau
     Ok(text.into_bytes())
 }
 
+/// The parties that a reference and a receiver name, whose own records these are (STF-015).
+fn parties(reference: &str, to: Option<&EntityRef>) -> Vec<RowId> {
+    // `pty_` and the 26 characters of an ID.
+    let texts = core::iter::once(reference).chain(to.map(EntityRef::as_str));
+    let found = texts.flat_map(|text| {
+        let starts = text.match_indices("pty_");
+        starts.filter_map(|(at, _)| PartyId::parse(text.get(at..at.saturating_add(30))?).ok())
+    });
+    found.map(|party| RowId::new(party.to_bytes())).collect()
+}
+
 /// The number of a class, as the database holds it.
 fn class_number(class: StaffChangeClass) -> i16 {
     match class {
@@ -131,6 +142,7 @@ impl<O: Outside + 'static> Core<O> {
         let reason = self.seal_reason(row, draft.reason)?;
         let what = [draft.module, draft.kind.code(), draft.op, draft.reference];
         let currency = draft.money.map(|money| money.currency().code().to_owned());
+        let named = parties(draft.reference, draft.to);
         let params = (
             row,
             what.as_slice(),
@@ -146,6 +158,7 @@ impl<O: Outside + 'static> Core<O> {
             until,
             reason.as_slice(),
             draft.subject.map(staff_row),
+            named.as_slice(),
         );
         let (word, change) = tx
             .optional::<Prepare>(params)
@@ -190,7 +203,8 @@ impl<O: Outside + 'static> Core<O> {
             return Err(StaffError::StaffRightMissing.into());
         }
         // A reference is no address that somebody could follow (STF-037).
-        if request.r#ref.as_str().contains("//") {
+        let reference = request.r#ref.as_str().to_ascii_lowercase();
+        if reference.contains('/') || reference.contains("www.") {
             return Err(Fault::invalid("ref"));
         }
         let content = decode(&request.content).ok_or(Fault::invalid("content"))?;
@@ -377,17 +391,23 @@ impl<O: Outside + 'static> Core<O> {
                 .to_bytes(),
             None => [0; 16],
         };
-        let (who, _) = asking(admitted)?;
+        // As for one change: a part of the system sees all, a person those of the own work.
+        let viewer = match admitted.principal().calling_module() {
+            Some(_) => None,
+            None => Some(asking(admitted)?.0),
+        };
         let core = Arc::clone(&self);
         ctx.transaction_boxed(Cause::operation("staff.ListChanges"), move |tx| {
             let (core, request) = (Arc::clone(&core), request.clone());
             Box::pin(async move {
-                core.own_work::<op::ListChanges>(tx, who).await?;
+                if let Some(who) = viewer {
+                    core.own_work::<op::ListChanges>(tx, who).await?;
+                }
                 let params = (
                     RowId::new(after),
                     request.state.map(StaffChangeState::code),
                     request.kind.map(StaffChangeKind::code),
-                    Some(staff_row(who)),
+                    viewer.map(staff_row),
                     size.saturating_add(1),
                 );
                 let mut rows = tx.all::<ListChangesPage>(params).await?;

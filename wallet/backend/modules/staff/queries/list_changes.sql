@@ -10,6 +10,7 @@ SELECT c.id, ARRAY[c.kind, c.op, c.ref, c.effect, c.state], c.content, c.class, 
         WHERE o.rights && x.signers AND s.ends_at > transaction_timestamp())
 FROM staff.change AS c JOIN staff.action AS x ON x.op = c.op
 WHERE c.id > $1 AND ($2::text IS NULL OR c.state = $2) AND ($3::text IS NULL OR c.kind = $3)
+    AND NOT coalesce(staff.own_record(c.party_ids, $4), false)
     AND ($4::uuid IS NULL OR c.prepared_by = $4
         OR staff.holds($4, x.signers || x.preparers, NULL, NULL, NULL, NULL)
         OR (c.class >= 3 AND EXISTS (SELECT FROM staff.person AS s WHERE s.id = $4

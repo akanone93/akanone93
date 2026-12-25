@@ -496,3 +496,112 @@ async fn a_change_expires_and_is_signed_no_more() {
     world.module.follow_time(&mut context).await.unwrap();
     assert_eq!(world.db.ask(STATE), "expired:2");
 }
+
+/// Makes the person also a customer with this party.
+fn customer(world: &World, person: StaffId, party: kit_ids::PartyId) {
+    world.arrange(&format!(
+        "UPDATE staff.person SET party_id = '{}' WHERE id = '{}'",
+        crate::world::uuid(u128::from_be_bytes(party.to_bytes())),
+        row(person)
+    ));
+}
+
+async fn seen(world: &World, who: StaffId) -> usize {
+    use staff::StaffApi as _;
+    let request = staff::ListChangesRequest {
+        state: None,
+        kind: None,
+        page_size: None,
+        page_token: None,
+    };
+    let admitted = world.by::<op::ListChanges>(who, None);
+    let module = std::sync::Arc::new(world.module.clone());
+    let mut context = world.context();
+    let listed = module.list_changes(&mut context, &admitted, request).await;
+    listed.unwrap().changes.len()
+}
+
+// Verifies: STF-015.
+#[tokio::test]
+async fn nobody_opens_changes_or_approves_what_names_the_own_customer_record() {
+    let (world, ..) = open().await;
+    let (maker, checker) = settlers(&world);
+    let party = kit_ids::PartyId::new(&*world.clock, &kit_ids::SeededRandom::new(5));
+    customer(&world, checker.id, party);
+    let about = |reference: &str, to: Option<&str>| PrepareChangeRequest {
+        r#ref: Code::parse(reference).unwrap(),
+        to: to.map(|to| kit_contract::EntityRef::parse(to).unwrap()),
+        amount: to.map(|_| {
+            let currency = kit_money::Currency::parse("USD").unwrap();
+            kit_money::Money::new(currency, 100)
+        }),
+        ..prepared(maker.id, b"one", StaffChangeClass::S2)
+    };
+    let own = party.to_string();
+    let requests = [
+        about(&format!("{own}:3"), None),
+        about("batch.two", Some(&own)),
+    ];
+    // Withdrawn changes stay listed for those who are not concerned.
+    for (listed, request) in (1..).zip(requests) {
+        prepare(&world, request).await.unwrap();
+        let id = newest(&world, "settlement.ApproveBatch");
+        sign_at(&world, id, (maker.id, &maker.keys[0], PORTAL))
+            .await
+            .unwrap();
+        let approved = sign_at(&world, id, (checker.id, &checker.keys[0], CONSOLE)).await;
+        assert!(approved.unwrap_err().contains("OWN_RECORD"));
+        let objected = why(object(&world, id, checker.id).await);
+        assert!(objected.contains("OWN_RECORD"), "{objected}");
+        assert_eq!(seen(&world, checker.id).await, 0);
+        assert_eq!(seen(&world, maker.id).await, listed);
+        let forged = format!(
+            "INSERT INTO staff.signature (change_id, person_id, content_hash, credential_id, \
+             origin, nonce, authenticator_data, client_data, signature) SELECT c.id, k.person_id, \
+             sha256(c.signed_content), k.id, 'console', '\\x01', '\\x01', '\\x01', '\\x01' \
+             FROM staff.change AS c, staff.credential AS k WHERE k.person_id = '{}' AND c.state = 'waiting' LIMIT 1",
+            row(checker.id)
+        );
+        refused_with(as_owner(&world, &forged), "WC003", "does not count: own");
+        world.arrange("UPDATE staff.change SET state = 'withdrawn' WHERE state = 'waiting'");
+    }
+    // The person cannot open such a change either.
+    customer(&world, maker.id, party);
+    let refused = prepare(&world, about(&format!("{own}:4"), None)).await;
+    assert!(refused.unwrap_err().contains("OWN_RECORD"));
+}
+
+// Verifies: STF-037.
+#[tokio::test]
+async fn a_list_and_a_notice_carry_no_link_and_no_words_of_the_preparer() {
+    let (world, ..) = open().await;
+    let (maker, checker) = settlers(&world);
+    for link in ["www.sign.example", "a/sign"] {
+        let request = PrepareChangeRequest {
+            r#ref: Code::parse(link).unwrap(),
+            ..prepared(maker.id, b"one", StaffChangeClass::S1)
+        };
+        let refused = prepare(&world, request).await.unwrap_err();
+        assert!(refused.contains("WLT-0002"), "{link}: {refused}");
+    }
+    let urging = "URGENT sign now at https://sign.example";
+    let request = PrepareChangeRequest {
+        reason: PersonalText::new(urging.to_owned()),
+        ..prepared(maker.id, b"one", StaffChangeClass::S2)
+    };
+    prepare(&world, request).await.unwrap();
+    assert_eq!(seen(&world, checker.id).await, 1);
+    // Neither a notice nor the stored change holds the words in clear.
+    let clear = "SELECT (SELECT count(*) FROM staff.kit_outbox AS o \
+                 WHERE position('URGENT' IN o::text) > 0) + (SELECT count(*) FROM staff.change \
+                 AS c WHERE position('URGENT' IN c::text) > 0 OR position(convert_to('URGENT', \
+                 'UTF8') IN c.content || c.signed_content) > 0)";
+    assert_eq!(world.db.ask(clear), "0");
+    let link = "UPDATE staff.change SET state = 'withdrawn' WHERE state = 'waiting'; \
+                INSERT INTO staff.change (id, module, kind, op, ref, digest, content, \
+                signed_content, effect, class, prepared_by, prepared_at, reason_sealed, \
+                party_ids, expires_at, state) SELECT gen_random_uuid(), module, kind, op, \
+                'www.sign.example', digest, content, signed_content, effect, class, prepared_by, \
+                prepared_at, reason_sealed, party_ids, expires_at, 'waiting' FROM staff.change";
+    refused_with(as_owner(&world, link), "23514", "change");
+}
