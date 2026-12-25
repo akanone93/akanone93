@@ -16,11 +16,11 @@ use crate::{
     AnswerInvitationRequest, AnswerInvitationResponse, ClaimRequest, ClaimResponse, CloseRequest,
     CloseResponse, DecideClaimRequest, DecideClaimResponse, Evidence, Fault,
     LiftRestrictionRequest, LiftRestrictionResponse, OpenRequest, OpenResponse, Opening,
-    OtherClaim, Proposed, ReactivateRequest, ReactivateResponse, ReleaseHandOverRequest,
-    ReleaseHandOverResponse, Restriction, SetHoldersRequest, SetHoldersResponse,
-    SetRestrictionRequest, SetRestrictionResponse, TwoStaff, WalletClaimDecision, WalletError,
-    WalletInvitationAnswer, WalletKind, WalletPurpose, WalletRestrictionSide,
-    WalletRestrictionSource, Wallets,
+    OtherClaim, Proposed, ReactivateRequest, ReactivateResponse, ReleaseEstateRequest,
+    ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse, Restriction,
+    SetHoldersRequest, SetHoldersResponse, SetRestrictionRequest, SetRestrictionResponse, TwoStaff,
+    WalletClaimDecision, WalletError, WalletInvitationAnswer, WalletKind, WalletPurpose,
+    WalletRestrictionSide, WalletRestrictionSource, Wallets,
 };
 
 fn refused(reason: &str) -> Fault {
@@ -357,6 +357,30 @@ impl Wallets {
         }
         Ok(DecideClaimResponse {
             item: self.unclaimed_item(tx, &request.item_id).await?,
+        })
+    }
+
+    /// The shares of an estate with two signatures (`WAL-071`).
+    pub(super) async fn releasing_estate_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReleaseEstateRequest,
+    ) -> Result<ReleaseEstateResponse, Fault> {
+        let signed = admitted.evidence().signed().ok_or_else(not_allowed)?;
+        let second = signed.second().ok_or_else(not_allowed)?;
+        let id = self
+            .release_estate(
+                tx,
+                request.party_id,
+                &request.shares,
+                &request.documents,
+                signed.staff(),
+                second,
+            )
+            .await?;
+        Ok(ReleaseEstateResponse {
+            estate: self.estate(tx, &id).await?,
         })
     }
 

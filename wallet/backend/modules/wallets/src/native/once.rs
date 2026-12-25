@@ -22,8 +22,8 @@ use crate::queries::Content;
 use crate::{Fault, WalletError};
 
 kit_db::module!(
-    /// The module whose schema keeps the answers.
-    WalletModule = "wallet"
+    /// The module whose schema keeps the answers and the inbox.
+    pub(crate) WalletModule = "wallet"
 );
 
 /// An answer as it is stored.

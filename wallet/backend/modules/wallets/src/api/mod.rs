@@ -8,8 +8,6 @@ mod acts;
 mod reads;
 mod views;
 
-use core::future::{Future, ready};
-
 use kit_contract::{Admitted, DbStore, Declared, Halt, Refusal, Refused, Store, Wire};
 use kit_db::{Cause, Context, IdempotencyKey, RowId, Tx};
 use kit_errors::{Failure, GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
@@ -31,8 +29,8 @@ use crate::{
     Wallets, op,
 };
 
-/// [`WalletApi`] over the wallets and their database. Operations of parts that are not built
-/// answer `FeatureDisabled`.
+/// [`WalletApi`] over the wallets and their database. Parts that are not built answer
+/// `FeatureDisabled`.
 #[derive(Clone)]
 pub struct NativeWallets {
     wallets: Wallets,
@@ -129,10 +127,6 @@ fn halted(stopped: Stop, to_read: Option<ToRead>) -> Halt<WalletError> {
         // The interface has no first part.
         Stop::First(_) => Halt::Passed(Refused::from(Failure::from(GeneralError::NotAllowed))),
     }
-}
-
-fn off<T>() -> Result<T, Refusal<WalletError>> {
-    Err(GeneralError::FeatureDisabled.into())
 }
 
 fn record(id: &impl ToString) -> Option<ToRead> {
@@ -323,13 +317,19 @@ impl WalletApi for NativeWallets {
         .map_err(refusal)
     }
 
-    fn release_estate(
+    async fn release_estate(
         &self,
-        _: &mut Writing<'_>,
-        _: &Admitted<op::ReleaseEstate>,
-        _: ReleaseEstateRequest,
-    ) -> impl Future<Output = Result<ReleaseEstateResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        tx: &mut Writing<'_>,
+        admitted: &Admitted<op::ReleaseEstate>,
+        request: ReleaseEstateRequest,
+    ) -> Result<ReleaseEstateResponse, Refusal<WalletError>> {
+        once!(
+            tx,
+            admitted,
+            &request,
+            self.wallets.releasing_estate_for(tx, admitted, &request)
+        )
+        .map_err(refusal)
     }
 
     async fn release_hand_over(
@@ -371,13 +371,17 @@ impl WalletApi for NativeWallets {
         })
     }
 
-    fn get_estate(
+    async fn get_estate(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<op::GetEstate>,
-        _: GetEstateRequest,
-    ) -> impl Future<Output = Result<GetEstateResponse, Refusal<WalletError>>> + Send {
-        ready(off())
+        request: GetEstateRequest,
+    ) -> Result<GetEstateResponse, Refusal<WalletError>> {
+        let (wallets, request) = (&self.wallets, &request);
+        read!(ctx, "wallet.GetEstate", |tx| async {
+            let estate = wallets.estate(tx, &request.estate_id).await?;
+            Ok::<_, Fault>(GetEstateResponse { estate })
+        })
     }
 
     async fn close(

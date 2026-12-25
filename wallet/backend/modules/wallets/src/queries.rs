@@ -180,4 +180,24 @@ kit_db::queries! {
     read ListAmounts = "queries/list_amounts.sql": (RowId) -> (String, Option<i64>);
     /// The wallets of an item.
     read WalletsOfItem = "queries/unclaimed_of.sql": (RowId) -> (RowId, Option<RowId>);
+    /// Releases an estate with two signatures.
+    write ReleaseEstate = "queries/release_estate.sql": (
+        RowId, &'a str, &'a [RowId], &'a [i64], &'a [String], &'a str, &'a str, RowId, i32
+    ) -> (Option<String>, Option<RowId>, Option<String>, Option<i64>);
+    /// What must be booked for a part of an estate.
+    write PrepareEstate = "queries/prepare_estate.sql": (RowId, i32) -> (
+        Option<String>, Option<String>, Option<i64>, Option<String>, Option<RowId>,
+        Option<Vec<RowId>>, Option<Vec<RowId>>, Option<Vec<i64>>
+    );
+    /// Moves a part of an estate on after its booking.
+    write BookedEstate = "queries/booked_estate.sql":
+        (RowId, i32, RowId, RowId) -> (Option<String>);
+    /// Keeps the money of a share that was not paid.
+    write FailedEstate = "queries/failed_estate.sql": (RowId, i32) -> (Option<String>);
+    /// An estate with its latest signed release.
+    read Estate = "queries/estate.sql":
+        (RowId) -> (String, String, String, Vec<String>, String, String, RowId);
+    /// The shares of an estate in their order.
+    read EstateShares = "queries/estate_shares.sql":
+        (RowId) -> (RowId, i32, i64, String, Option<RowId>);
 }

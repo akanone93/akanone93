@@ -34,6 +34,8 @@ pub struct Settings {
     pub minimum: Vec<Money>,
     /// `wallet.protectedAmount`, the same way.
     pub protected: Vec<Money>,
+    /// The most shares that one estate may name.
+    pub estate_shares: u16,
     /// `wallet.jointOnDeath` is `survivor`; else `block`.
     pub joint_survivor: bool,
     /// `wallet.dormantAfter`, in months, 3 to 36.
@@ -88,6 +90,7 @@ impl Settings {
             currencies,
             minimum: Vec::new(),
             protected: Vec::new(),
+            estate_shares: 50,
             joint_survivor: false,
             dormant_after_months: 12,
             dormancy_notice_days: vec![60, 30, 7],
