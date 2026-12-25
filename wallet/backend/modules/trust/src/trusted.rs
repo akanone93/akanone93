@@ -12,6 +12,7 @@ use kit_ids::{PartyId, RelationId};
 
 use crate::change::spend;
 use crate::fault::Fault;
+use crate::lift::permits_loosening;
 use crate::module::{TrustModule, party_of, row};
 use crate::once::Once;
 use crate::ports::{Ports, Protective};
@@ -115,13 +116,14 @@ impl<P: Ports> TrustModule<P> {
             self.may_loosen(ctx, admitted, scope.party).await?;
         }
         let given = self.confirmation(admitted, request).await?;
+        let level = self.ask(self.ports.service_level()).await;
         let (scope, settings, given) = (&scope, &settings, &given);
         ctx.transaction_boxed(Cause::operation("trust.InviteTrustedPerson"), |tx| {
             Box::pin(async move {
                 hold(tx, row(scope.party.to_bytes())).await?;
                 let relation = match scope.relation {
                     Some(relation) => {
-                        rescope(tx, scope, relation, settings, given).await?;
+                        rescope(tx, scope, relation, (settings, level), given).await?;
                         relation
                     }
                     None => invite(tx, scope, settings, given).await?,
@@ -171,6 +173,7 @@ impl<P: Ports> TrustModule<P> {
         let wait = if request.withdraw {
             Duration::ZERO
         } else {
+            permits_loosening(self.ask(self.ports.service_level()).await)?;
             self.may_loosen(ctx, admitted, party).await?;
             self.protective_settings().await?.loosen_wait
         };

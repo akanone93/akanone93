@@ -381,30 +381,31 @@ fn unsettled<A>((answer, party): (A, Option<PartyId>)) -> Result<A, Halt<TrustEr
     }
 }
 
-/// `TRS-085` needs the reports of a later order, so both are refused: a closure never goes on
-/// as if nothing stood in its way.
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl<P: Ports> ClosureParticipant for TrustModule<P> {
     type Store = DbStore;
 
     async fn list_obligations(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<closure::op::ListObligations>,
-        _: closure::ListObligationsRequest,
+        request: closure::ListObligationsRequest,
     ) -> Result<closure::ListObligationsResponse, Refusal<NoError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled))
+        let found = self.obligations_of(ctx, request.party_id).await;
+        let obligations = found.map_err(Fault::passed)?;
+        Ok(closure::ListObligationsResponse { obligations })
     }
 
     async fn close(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<closure::op::Close>,
-        _: closure::CloseRequest,
+        request: closure::CloseRequest,
     ) -> Result<closure::CloseResponse, Halt<NoError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        let closed = self.close_party(ctx, request.party_id).await;
+        closed.map_err(|fault| match fault.passed() {
+            Refusal::Passed(refused) => Halt::Passed(refused),
+            Refusal::Module(never) => match never {},
+        })?;
+        Ok(closure::CloseResponse {})
     }
 }

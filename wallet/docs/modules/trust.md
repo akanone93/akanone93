@@ -328,12 +328,12 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-080` | A person **MUST** see and change only the own protection and reports, those of a ward, and those of a company with the right `manage`; everything else **MUST** be answered with `WLT-0004`. | S | High | SPEC |
+| `TRS-080` | A person **MUST** see and change only the own protection and reports, those of a ward, and those of a company with the right `manage`; everything else **MUST** be answered with `WLT-0004`. | S | High | WIP |
 | `TRS-081` | More than `trust.stopsPerNetwork` stops without a signed request from one network address, outlet or member of staff in an hour **MUST** be refused with the text of §4.2 and reported to `risk`. | S, U | High | WIP |
-| `TRS-082` | If this module does not work, then `watch`, `identity.BlockAccess`, `card.Freeze` and USSD **MUST** still be able to stop access and money, and an active stop **MUST** stay in force. | F, E | High | SPEC |
-| `TRS-083` | If a warning cannot be loaded, then the payment **MUST NOT** go on without it; the page **MUST** offer to try again and to call the institution. | F, E | High | SPEC |
-| `TRS-084` | At the service levels `safe` and `read_only`, stop, "keep the stop" and reports **MUST** work, and a lift or looser choice **MUST** be refused with `WLT-0017`. | F, E | High | SPEC |
-| `TRS-085` | As a `ClosureParticipant` the module **MUST** list open reports and kept amounts as obligations, and at closing end relations of trusted persons and the stop code. | I | Medium | SPEC |
+| `TRS-082` | If this module does not work, then `watch`, `identity.BlockAccess`, `card.Freeze` and USSD **MUST** still be able to stop access and money, and an active stop **MUST** stay in force. | F, E | High | WIP |
+| `TRS-083` | If a warning cannot be loaded, then the payment **MUST NOT** go on without it; the page **MUST** offer to try again and to call the institution. | F, E | High | WIP |
+| `TRS-084` | At the service levels `safe` and `read_only`, stop, "keep the stop" and reports **MUST** work, and a lift or looser choice **MUST** be refused with `WLT-0017`. | F, E | High | WIP |
+| `TRS-085` | As a `ClosureParticipant` the module **MUST** list open reports and kept amounts as obligations, and at closing end relations of trusted persons and the stop code. | I | Medium | WIP |
 
 ## 6. Operations
 
@@ -532,6 +532,8 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Where keeping is off or `identity` does not answer, the report is taken, nothing is kept and the step says why | A report is urgent; unknown is never a yes | `TRS-056` |
 | Withdrawing a report that keeps an amount needs `approve` | §6 names `approve` for keeping; giving it up is as strong | `trust.WithdrawReport` |
 | At its end a kept amount is marked free only when `risk` says that it holds nothing | Staff may have prolonged it | `TRS-056` |
+| A looser choice is a looser choice for first payments, a removal or a looser scope of a trusted person; making and ending a stop code are not | `TRS-084` names lifts and looser choices | `TRS-084` |
+| Closing ends relations on both sides and the stop code, and leaves reports and kept amounts as they are; a receiver's kept amount is an obligation without a reference | Work on a fraud goes on; the receiver never learns who reported | `TRS-085` |
 
 ## 15. Hints of the phone
 

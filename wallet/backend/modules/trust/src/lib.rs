@@ -7,6 +7,7 @@
 //! `docs/modules/trust.md`.
 
 mod change;
+mod closing;
 mod code;
 mod fault;
 mod helper;
@@ -94,6 +95,11 @@ pub const MIGRATIONS: &[Migration] = &[
         295,
         "0295_trust_kept",
         include_str!("../../../migrations/0295_trust_kept.sql"),
+    ),
+    Migration::new(
+        296,
+        "0296_trust_closing",
+        include_str!("../../../migrations/0296_trust_closing.sql"),
     ),
 ];
 

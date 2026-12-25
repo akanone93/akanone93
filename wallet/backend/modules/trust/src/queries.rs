@@ -205,6 +205,9 @@ kit_db::queries! {
     write RearmRelease = "queries/rearm_release.sql": (RowId, RowId) -> ();
     write ReleaseHeld = "queries/release_held.sql": (RowId) -> ();
     take ReleaseOver = "queries/release_over.sql": (i64) -> (RowId, RowId);
+    read OwnObligations = "queries/own_obligations.sql": (RowId) -> (RowId);
+    read KeptFrom = "queries/kept_from.sql": (RowId) -> (bool);
+    write CloseRelations = "queries/close_relations.sql": (RowId) -> (RowId, RowId, RowId);
     write ArmKeeps = "queries/arm_keeps.sql": (RowId, &'a [RowId]) -> ();
     write EndKeepStep = "queries/end_keep_step.sql": (RowId, RowId) -> ();
     write ArmReleases = "queries/arm_releases.sql": (&'a [RowId], &'a [RowId]) -> ();

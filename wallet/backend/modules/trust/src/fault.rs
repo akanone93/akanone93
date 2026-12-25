@@ -6,7 +6,7 @@
 use core::fmt;
 use core::time::Duration;
 
-use kit_contract::{Halt, Refusal};
+use kit_contract::{Halt, NoError, Refusal};
 use kit_db::DbError;
 use kit_errors::{Failure, GeneralError};
 
@@ -34,6 +34,16 @@ impl Fault {
 
     pub(crate) const fn not_found() -> Self {
         Self::General(GeneralError::NotFound)
+    }
+}
+
+impl Fault {
+    /// For an interface that has no refusals of its own.
+    pub(crate) fn passed(self) -> Refusal<NoError> {
+        match Refusal::from(self) {
+            Refusal::Passed(refused) => Refusal::Passed(refused),
+            Refusal::Module(error) => Refusal::Passed(Failure::internal(error).into()),
+        }
     }
 }
 
