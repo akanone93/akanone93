@@ -21,9 +21,10 @@
         "staff.SuspendPerson",
         "staff.EndPerson",
         "staff.AddKey",
-        "staff.EndKey"
+        "staff.EndKey",
+        "staff.ConfirmRelative"
       ],
-      "text": "`staff.InvitePerson`, `ActivatePerson`, `ResumePerson`, `SuspendPerson`, `EndPerson`, `AddKey`, `EndKey`"
+      "text": "`staff.InvitePerson`, `ActivatePerson`, `ResumePerson`, `SuspendPerson`, `EndPerson`, `AddKey`, `EndKey`, `ConfirmRelative`"
     },
     {
       "allows": "Prepare and sign roles and assignments",

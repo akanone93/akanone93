@@ -23,6 +23,10 @@ kit_contract::interface! {
         acts RenewToken(operations::RENEW_TOKEN) fn renew_token(RenewTokenRequest) -> RenewTokenResponse;
         /// Ends an own session.
         writes EndSession(operations::END_SESSION) fn end_session(EndSessionRequest) -> EndSessionResponse;
+        /// Declares the party record of a relative of the person.
+        writes DeclareRelative(operations::DECLARE_RELATIVE) fn declare_relative(DeclareRelativeRequest) -> DeclareRelativeResponse;
+        /// Confirms a declared relative of another person.
+        writes ConfirmRelative(operations::CONFIRM_RELATIVE) fn confirm_relative(ConfirmRelativeRequest) -> ConfirmRelativeResponse;
         /// The own sessions with place and time.
         reads ListSessions(operations::LIST_SESSIONS) fn list_sessions(ListSessionsRequest) -> ListSessionsResponse;
         /// Starts a session for a screen in a room.

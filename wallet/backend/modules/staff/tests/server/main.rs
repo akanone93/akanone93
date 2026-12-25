@@ -13,10 +13,12 @@
 )]
 
 mod access;
+mod ceremony;
 mod documents;
 mod flow;
 mod interface;
 mod persons;
+mod relatives;
 mod rights;
 mod sessions;
 mod tables;

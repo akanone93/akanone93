@@ -180,18 +180,18 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-012` | When the staff directory reports that a person has left or is suspended, all sessions, assignments and open signatures of the person **MUST** end within 60 s. | I, E | High | WIP |
 | `STF-013` | If the staff directory reports a new person or role, then the module **MUST** only create a proposal. | S | High | WIP |
 | `STF-014` | A person **MUST** belong to exactly one of the groups `cell`, `guard`, `safety` and `release`. | U, S | High | WIP |
-| `STF-015` | A staff member who is also a customer **MUST NOT** open, change or approve anything about the own records or those of declared relatives. | S, E | High | SPEC |
+| `STF-015` | A staff member who is also a customer **MUST NOT** open, change or approve anything about the own records or those of declared relatives. | S, E | High | WIP |
 
 ### 5.3 Rights
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-020` | Every part **MUST** decide about a staff request from its own copy of the signed lists of keys and assignments. A right named in a token or header **MUST NOT** count. | S | High | SPEC |
+| `STF-020` | Every part **MUST** decide about a staff request from its own copy of the signed lists of keys and assignments. A right named in a token or header **MUST NOT** count. | S | High | WIP |
 | `STF-021` | A role, an assignment and a change of either **MUST** need class `S4`; ending one **MUST** act at once with one signature. | S, E | High | WIP |
 | `STF-022` | An assignment that joins two rights in conflict **MUST** be refused, also when they come from different roles. | U, S | High | WIP |
-| `STF-023` | An assignment **MUST** have an end of at most `staff.assignmentLife`. A right not used for `staff.unusedLife` **MUST** end by itself after a notice of 14 days. | I | Medium | SPEC |
+| `STF-023` | An assignment **MUST** have an end of at most `staff.assignmentLife`. A right not used for `staff.unusedLife` **MUST** end by itself after a notice of 14 days. | I | Medium | WIP |
 | `STF-024` | Every quarter the module **MUST** ask the head of each unit to confirm every right to money, protection or personal data. A right that is not confirmed within 14 days **MUST** end. | I, E | High | WIP |
-| `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. For the group `safety` in the watch and the guard, `SAF-065` holds instead. | F, S | High | SPEC |
+| `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. For the group `safety` in the watch and the guard, `SAF-065` holds instead. | F, S | High | WIP |
 | `STF-026` | A right to administer access **MUST NOT** be joined with any right that moves money or reads customer data. | S, U | High | WIP |
 | `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | WIP |
 
@@ -229,8 +229,8 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-060` | The first staff key list of a cell **MUST** be made in the key ceremony, name at least four persons in at least two groups, and be signed by two custodians. No built-in account **MUST** exist. | S, R | High | SPEC |
-| `STF-061` | If fewer than two access administrators remain, then the list **MUST** be renewed by two of the three custodians in a ceremony. | F, R | High | SPEC |
+| `STF-060` | The first staff key list of a cell **MUST** be made in the key ceremony, name at least four persons in at least two groups, and be signed by two custodians. No built-in account **MUST** exist. | S, R | High | WIP |
+| `STF-061` | If fewer than two access administrators remain, then the list **MUST** be renewed by two of the three custodians in a ceremony. | F, R | High | WIP |
 
 ## 6. Operations
 
@@ -239,6 +239,8 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.BeginSignIn`, `FinishSignIn` | `public` | Sign-in with a security key | `none` |
 | `staff.RenewToken`, `EndSession`, `ListSessions` | `staff` | Own sessions | `session` |
 | `staff.StartDisplay` | `staff` | Session for a screen in a room (`STF-007`) | `permission` |
+| `staff.DeclareRelative` | `staff` | The own declaration of a relative who is a customer (`STF-015`) | `session` |
+| `staff.ConfirmRelative` | `staff` | Confirmation of a declared relative by another access administrator | `permission` |
 | `staff.ListPeople`, `GetPerson` | `staff` | Persons with state, roles and last use | `permission` |
 | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson` | `staff` | Joining and return | `four-eyes` |
 | `staff.SuspendPerson`, `EndPerson` | `staff` | Taking away at once | `permission`+`reason` |
@@ -268,6 +270,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.changePrepared`, `staff.changeApproved`, `staff.changeObjected`, `staff.changeExpired` | Course of a change | Change ID, kind, class, digest, persons |
 | `staff.emergencyStarted`, `staff.emergencyEnded` | Emergency access | ID, person, procedure |
 | `staff.reviewDue` | Rights must be confirmed | Unit, number |
+| `staff.rightEndsSoon` | A right ends in 14 days unless it is used (`STF-023`) | Person ID, right, end |
 
 ## 8. Errors
 
@@ -319,14 +322,14 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | Permission | Allows | Operations |
 |---|---|---|
 | `wallet.staff.view` | See persons, roles, assignments and changes | `staff.ListPeople`, `GetPerson`, `ListRoles` |
-| `wallet.staff.administer` | Invite, activate, suspend and end persons; add keys | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson`, `SuspendPerson`, `EndPerson`, `AddKey`, `EndKey` |
+| `wallet.staff.administer` | Invite, activate, suspend and end persons; add keys | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson`, `SuspendPerson`, `EndPerson`, `AddKey`, `EndKey`, `ConfirmRelative` |
 | `wallet.staff.rights` | Prepare and sign roles and assignments | `staff.PutRole`, `AssignRole`, `EndAssignment` |
 | `wallet.staff.display` | Start a screen for a room | `staff.StartDisplay` |
 | `wallet.staff.review` | Confirm the rights of the own unit | `staff.ListReviews`, `DecideReview` |
 | `wallet.staff.emergency_request` | Ask for emergency access | `staff.RequestEmergency` |
 | `wallet.staff.emergency_approve` | Approve and check emergency access | `staff.ApproveEmergency`, `CheckEmergency` |
 | `wallet.staff.clients` | Tools that use the sign-in | `staff.ListClients`, `PutClient` |
-| Every person signed in | Own work and signatures | `staff.RenewToken`, `EndSession`, `ListSessions`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
+| Every person signed in | Own work and signatures | `staff.RenewToken`, `EndSession`, `ListSessions`, `DeclareRelative`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
 
 ## 11. App pages
 
@@ -413,6 +416,11 @@ None.
 | `ListChanges` answers a part of the system with every change, as `GetChange` does | §6 names `system` as a caller | — |
 | A change whose life has passed is neither objected to nor withdrawn, also before it is marked | STF-036 | — |
 | A use of a right takes its notice back | STF-023: each time without use has a notice of its own | — |
+| A declared relative closes the record from the declaration on, not only once confirmed; no operation takes a declaration back | It only takes away (`STF-015`) | Operation with `four-eyes` |
+| `STF-015` is held for changes of this module. Searches, queues and exports of other modules are not closed: no interface asks this module for the relatives of a person | No module takes it over yet | Interface between the modules |
+| The list of a key ceremony is taken by the program function `take_ceremony_list`; the groups of the persons come from the record of the ceremony, because the signed form names none; every person has two keys; a renewal is refused while two access administrators remain | `STF-060`, `STF-061`, proofs §4 | Group in the signed form |
+| Taking a list enters no person and no right: who holds the first assignments is not decided | The list names no right | Maintainer: how the first two are set up |
+| A screen session (`staff.StartDisplay`) stays refused: the token of staff cannot name the four operations, so every part would take the screen for the person | `STF-007` | Request layer and token carry the kind of session |
 
 
 ## 15. Actions of the classes `S3` and `S4`

@@ -180,6 +180,8 @@
     "staff.EndSession",
     "staff.ListSessions",
     "staff.StartDisplay",
+    "staff.DeclareRelative",
+    "staff.ConfirmRelative",
     "staff.ListPeople",
     "staff.GetPerson",
     "staff.InvitePerson",

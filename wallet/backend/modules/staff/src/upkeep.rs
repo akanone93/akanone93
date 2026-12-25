@@ -16,11 +16,11 @@ use crate::common::{staff_id, uuid_text};
 use crate::fault::{Fault, refusal};
 use crate::module::{Core, id};
 use crate::queries::{
-    AskReviews, EndEmergencies, EndUnused, ExpireChanges, LapseReviews, SuspendIdle,
+    AskReviews, EndEmergencies, EndUnused, ExpireChanges, LapseReviews, NoticeUnused, SuspendIdle,
 };
 use crate::{
     Outside, StaffChangeClass, StaffChangeExpired, StaffChangeKind, StaffEmergencyEnded,
-    StaffError, StaffEvent, StaffModule, StaffPersonState, StaffReviewDue,
+    StaffError, StaffEvent, StaffModule, StaffPersonState, StaffReviewDue, StaffRightEndsSoon,
 };
 
 async fn expire(tx: &mut Tx<'_>) -> Result<(), Fault> {
@@ -65,6 +65,16 @@ impl<O: Outside + 'static> Core<O> {
     async fn rights_by_time(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
         let days = self.rules(tx).await?.set.unused_life;
         let days = i32::try_from(days).map_err(|_| Fault::Damaged)?;
+        // The holder is told 14 days before an unused right ends (STF-023).
+        for (person, right, ends_at) in tx.all::<NoticeUnused>((days,)).await? {
+            let person = staff_id(person)?;
+            let event = StaffEvent::RightEndsSoon(StaffRightEndsSoon {
+                person_id: person,
+                right: Code::parse(&right).map_err(|_| Fault::Damaged)?,
+                ends_at: ends_at.0,
+            });
+            tell(tx, person, event).await?;
+        }
         tx.optional::<EndUnused>((days,)).await?;
         tx.optional::<LapseReviews>(()).await?;
         for (unit, asked) in tx.all::<AskReviews>(()).await? {

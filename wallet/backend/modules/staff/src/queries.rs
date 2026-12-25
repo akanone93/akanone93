@@ -220,6 +220,12 @@ kit_db::queries! {
     read ListClientsPage = "queries/list_clients.sql": (RowId, i64) ->
         (RowId, String, Vec<String>, Vec<String>, Vec<u8>, i64);
     write EndUnused = "queries/end_unused.sql": (i32) -> (i64);
+    write NoticeUnused = "queries/notice_unused.sql": (i32) -> (RowId, String, At);
+    write TakeCeremonyList = "queries/take_ceremony_list.sql":
+        (i64, Option<&'a [u8]>, &'a [u8], &'a str, &'a str, &'a [RowId], &'a [&'a str]) -> (String);
+    write AddRelative = "queries/add_relative.sql": (RowId, RowId) -> ();
+    read Relative = "queries/relative.sql": (RowId, RowId) -> (bool);
+    write ConfirmOne = "queries/confirm_relative.sql": (RowId, RowId, RowId) -> ();
     write AskReviews = "queries/ask_reviews.sql": () -> (String, i64);
     write LapseReviews = "queries/lapse_reviews.sql": () -> (i64);
     write SuspendIdle = "queries/suspend_idle.sql": () -> (RowId);

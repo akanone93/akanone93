@@ -235,7 +235,7 @@ pub(crate) struct World {
     pub(crate) parts: Arc<Parts>,
     pub(crate) module: StaffModule<Around>,
     pub(crate) clock: Arc<FixedClock>,
-    random: SeededRandom,
+    pub(crate) random: SeededRandom,
     /// Statements that wait to be run together.
     held: Mutex<Option<Vec<String>>>,
 }

@@ -6,6 +6,7 @@
 //! Other modules see the trait and types of the interface and [`StaffError`]. The operations
 //! stand in `docs/modules/staff.md` and `proto/wallet/v1/staff.proto`.
 
+mod ceremony;
 mod changes;
 mod common;
 mod drafts;
@@ -20,6 +21,7 @@ mod outside;
 mod persons;
 mod ports;
 mod queries;
+mod relatives;
 mod rights;
 mod secrets;
 mod settings;
@@ -29,6 +31,7 @@ mod upkeep;
 mod views;
 mod webauthn;
 
+pub use ceremony::Ceremony;
 pub use interface::*;
 pub use module::StaffModule;
 pub use ports::{Attested, DirectoryReport, Loaded, Outside, SettingsVersion, TokenClaims, Trust};
@@ -68,6 +71,11 @@ pub const MIGRATIONS: &[Migration] = &[
         114,
         "0114_staff_emergency",
         include_str!("../../../migrations/0114_staff_emergency.sql"),
+    ),
+    Migration::new(
+        381,
+        "0381_staff_relatives_ceremony",
+        include_str!("../../../migrations/0381_staff_relatives_ceremony.sql"),
     ),
 ];
 

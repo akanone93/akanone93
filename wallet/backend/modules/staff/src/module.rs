@@ -38,6 +38,10 @@ use crate::{
     StartDisplayResponse, SuspendPersonRequest, SuspendPersonResponse, WatchListsRequest,
     WatchListsResponse, WithdrawChangeRequest, WithdrawChangeResponse,
 };
+use crate::{
+    ConfirmRelativeRequest, ConfirmRelativeResponse, DeclareRelativeRequest,
+    DeclareRelativeResponse,
+};
 use crate::{Outside, Secrets, StaffApi, StaffError, Trust, op};
 
 pub(crate) struct Core<O> {
@@ -230,6 +234,10 @@ macro_rules! operations {
             own!(reads get_person(op::GetPerson, GetPersonRequest) -> GetPersonResponse,
                 Refusal<StaffError>, refusal);
             writes!(end_session(op::EndSession, EndSessionRequest) -> EndSessionResponse);
+            writes!(declare_relative(op::DeclareRelative, DeclareRelativeRequest)
+                -> DeclareRelativeResponse);
+            writes!(confirm_relative(op::ConfirmRelative, ConfirmRelativeRequest)
+                -> ConfirmRelativeResponse);
             writes!(invite_person(op::InvitePerson, InvitePersonRequest) -> InvitePersonResponse);
             writes!(activate_person(op::ActivatePerson, ActivatePersonRequest)
                 -> ActivatePersonResponse);
