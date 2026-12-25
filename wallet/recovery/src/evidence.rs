@@ -59,6 +59,16 @@ fn sent(plain: &[u8]) -> Option<Sent> {
     (sent.pin_proof.is_some() == with_pin).then_some(sent)
 }
 
+/// What a sealed proof is worth.
+pub(crate) enum Proof {
+    /// A genuine confirmation of exactly this movement.
+    Genuine(Confirmed),
+    /// Not genuine, or of something else.
+    False,
+    /// Of a kind that this build has no definition for: it may be genuine.
+    Unreadable,
+}
+
 /// A genuine confirmation of exactly this movement.
 pub(crate) struct Confirmed {
     /// The receiver as the person saw it.
@@ -67,14 +77,15 @@ pub(crate) struct Confirmed {
     pub(crate) reference: String,
 }
 
-/// The payment that the movement makes, with the payee and name of the content. Exchange, a
-/// later day and acting for another have no definition here.
+/// Exchange, a later day and acting for another have no definition here.
+fn unreadable(seen: &proofs::Content) -> bool {
+    let foreign = [RowKey::Date, RowKey::From, RowKey::Received];
+    foreign.iter().any(|k| seen.row(*k).is_some()) || seen.for_party().is_some()
+}
+
+/// The payment that the movement makes, with the payee and name of the content.
 fn payment(m: &Movement, seen: &proofs::Content, full_name: Option<&str>) -> Option<Payment> {
     let row = |key| seen.row(key);
-    let foreign = [RowKey::Date, RowKey::From, RowKey::Received];
-    if foreign.iter().any(|k| row(*k).is_some()) || seen.for_party().is_some() {
-        return None;
-    }
     let to = match row(RowKey::ToAccount)? {
         RowValue::Phone(phone) => Destination::Phone(phone.clone()),
         RowValue::Account(number) => Destination::Number(Label::read(&number.write()).ok()?),
@@ -169,26 +180,34 @@ impl<T: Trust> Keyring<T> {
         }))
     }
 
-    /// The confirmation in the sealed bytes, if it is genuine for this movement. Every check is
-    /// that of the shared library.
-    pub(crate) fn confirmed(
-        &self,
-        sealed: &[u8],
-        m: &Movement,
-    ) -> Result<Option<Confirmed>, Fault> {
+    /// What the sealed bytes prove about this movement. Every check is that of the shared
+    /// library.
+    pub(crate) fn confirmed(&self, sealed: &[u8], m: &Movement) -> Result<Proof, Fault> {
         let plain = self.trust.unseal(sealed)?;
         let Some(sent) = sent(&plain) else {
-            return Ok(None);
+            return Ok(Proof::False);
         };
+        let Ok(seen) = proofs::Content::read(sent.content.as_bytes()) else {
+            return Ok(Proof::False);
+        };
+        if unreadable(&seen) {
+            return Ok(Proof::Unreadable);
+        }
         let Some(person) = self.enrolled(&m.party, sent.signed.map(|(key, _)| key))? else {
-            return Ok(None);
+            return Ok(Proof::False);
         };
-        Ok(self.genuine(&sent, m, &person))
+        let genuine = self.genuine(&sent, &seen, m, &person);
+        Ok(genuine.map_or(Proof::False, Proof::Genuine))
     }
 
-    fn genuine(&self, sent: &Sent, m: &Movement, person: &Enrolled) -> Option<Confirmed> {
-        let seen = proofs::Content::read(sent.content.as_bytes()).ok()?;
-        let payment = payment(m, &seen, sent.to_name.as_deref())?;
+    fn genuine(
+        &self,
+        sent: &Sent,
+        seen: &proofs::Content,
+        m: &Movement,
+        person: &Enrolled,
+    ) -> Option<Confirmed> {
+        let payment = payment(m, seen, sent.to_name.as_deref())?;
         let now = Instant::from_millis(m.created_ms).ok()?;
         let pin = match sent.pin_proof.clone() {
             Some(statement) => Some(self.pin(statement, now)?),

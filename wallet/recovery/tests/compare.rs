@@ -23,20 +23,24 @@ mod books;
 #[allow(dead_code, reason = "only a part of the old cell is used here")]
 #[path = "support/cell.rs"]
 mod cell;
+#[allow(dead_code, reason = "only a part of the new cell is used here")]
+#[path = "support/newcell.rs"]
+mod newcell;
 #[allow(dead_code, reason = "only a part is used here")]
 mod support;
 
 use books::{Judged, Keys, books, signature};
 use cell::{
-    A, B, Cell, DATABASE, HOUSE, Memory, MovementType, Old, Phone, World, confirmation_of, keyring,
-    movement_id, public, salary,
+    A, B, DATABASE, HOUSE, Memory, MovementType, Old, Phone, confirmation_of, keyring, movement_id,
+    public, salary,
 };
+use newcell::{Cell, World};
 use support::{CELL, connect, database, uuid};
 use tokio_postgres::Client;
 use wallet_recovery::compare::{compare, open_cell};
 use wallet_recovery::exits::{compare_exit, is_open, open_exit, sign_exit};
 use wallet_recovery::ports::Departure;
-use wallet_recovery::replay::Rebuild;
+use wallet_recovery::replay::{LOCK, Rebuild};
 use wallet_recovery::{Fault, MIGRATIONS};
 
 const SARA: &str = "stf_01jv000000000000000000000a";
@@ -123,6 +127,13 @@ async fn one_unit_or_one_damaged_proof_keeps_the_cell_closed() {
     assert_eq!(open_cell(&damaged.state).await, Err(Fault::Closed));
 
     let mut whole = rebuilt(false).await;
+    let replaying = connect("wallet_recovery", &whole.name).await;
+    let hold = "SELECT pg_advisory_lock($1)";
+    replaying.execute(hold, &[&LOCK]).await.unwrap();
+    let mut watch = connect("wallet_recovery", &books(&ALL).await).await;
+    let beside = compare(&mut watch, &mut whole.state, &whole.engine).await;
+    assert_eq!(beside, Err(Fault::Busy), "not beside a replay");
+    drop(replaying);
     assert_eq!(
         open_cell(&whole.state).await,
         Err(Fault::Closed),

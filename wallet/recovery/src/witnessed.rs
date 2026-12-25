@@ -5,7 +5,7 @@
 //! streams of the databases, entry by entry. A gap, a second entry, another order or a changed
 //! byte ends the reading (RCV-004, RCV-005).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use proofs::{Hash, Object, Value, Word as _};
 use wallet_verify::roots::{Public, verify};
@@ -33,6 +33,9 @@ pub struct Witnessed {
     pub root_hash: Hash,
     /// The changes, database by database, each in the order of its stream.
     pub changes: Vec<Change>,
+    /// The hashes of the entries under the root. What followed it was read, but nothing has
+    /// compared it.
+    pub covered: BTreeSet<[u8; 32]>,
 }
 
 /// The archive with the last root as it was read once, so that what is checked is what is used.
@@ -125,7 +128,7 @@ fn stream(
     archive: &impl Archive,
     database: &str,
     (count, head): (u64, Hash),
-    changes: &mut Vec<Change>,
+    (changes, covered): (&mut Vec<Change>, &mut BTreeSet<[u8; 32]>),
 ) -> Result<(), Fault> {
     let mut at = (0_u64, start());
     loop {
@@ -142,6 +145,9 @@ fn stream(
         at = (n, entry.hash()?);
         if n == count && at.1 != head {
             return Err(Unfit::Broken.into());
+        }
+        if n <= count {
+            covered.insert(*Hash::of(&bytes).as_bytes());
         }
         changes.extend(change(database, &entry.body)?);
     }
@@ -163,14 +169,15 @@ pub fn read(
     let pinned = Pinned(archive, last, bytes);
     verify(&pinned, public, last).map_err(|unfit| Fault::Archive(unfit.fault))?;
     let (root_hash, heads) = parts(&pinned.2)?;
-    let mut changes = Vec::new();
+    let (mut changes, mut covered) = (Vec::new(), BTreeSet::new());
     for database in databases {
         let head = heads.get(database.as_str()).ok_or(Unfit::Missing)?;
-        stream(archive, database, *head, &mut changes)?;
+        stream(archive, database, *head, (&mut changes, &mut covered))?;
     }
     Ok(Witnessed {
         root: last,
         root_hash,
         changes,
+        covered,
     })
 }

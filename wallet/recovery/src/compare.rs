@@ -11,6 +11,7 @@ use tokio_postgres::Client;
 
 use crate::books::{self, Account};
 use crate::ports::Engine;
+use crate::replay::LOCK;
 use crate::{Fault, db};
 
 /// One thing that is not equal.
@@ -134,8 +135,26 @@ async fn found(engine: &impl Engine) -> Result<BTreeMap<String, String>, Fault> 
 /// unit.
 ///
 /// # Errors
-/// [`Fault::Database`], [`Fault::Port`] or [`Fault::Form`]; nothing is stored then.
+/// [`Fault::Busy`] while a run replays, [`Fault::Database`], [`Fault::Port`] or [`Fault::Form`];
+/// nothing is stored then.
 pub async fn compare(
+    books: &mut Client,
+    state: &mut Client,
+    engine: &impl Engine,
+) -> Result<Vec<Difference>, Fault> {
+    // Not beside a replay: what is compared must not change under the comparison.
+    let lock = "SELECT pg_try_advisory_lock($1)";
+    let row = state.query_one(lock, &[&LOCK]).await.map_err(db)?;
+    if !row.get::<_, bool>(0) {
+        return Err(Fault::Busy);
+    }
+    let result = locked(books, state, engine).await;
+    let unlock = "SELECT pg_advisory_unlock($1)";
+    state.query_one(unlock, &[&LOCK]).await.map_err(db)?;
+    result
+}
+
+async fn locked(
     books: &mut Client,
     state: &mut Client,
     engine: &impl Engine,

@@ -23,6 +23,9 @@ mod books;
 #[allow(dead_code, reason = "only a part of the old cell is used here")]
 #[path = "support/cell.rs"]
 mod cell;
+#[allow(dead_code, reason = "only a part of the new cell is used here")]
+#[path = "support/newcell.rs"]
+mod newcell;
 #[allow(dead_code, reason = "only a part is used here")]
 mod support;
 
@@ -30,9 +33,10 @@ use std::sync::atomic::Ordering;
 
 use books::{Judged, books};
 use cell::{
-    A, B, Cell, DATABASE, HOUSE, Memory, Moved, MovementType, Old, PAYEE, PAYER, Phone, Row, World,
+    A, B, DATABASE, HOUSE, Memory, Moved, MovementType, Old, PAYEE, PAYER, Phone, Row,
     confirmation_of, hex, keyring, movement_id, public, salary, stamp,
 };
+use newcell::{Cell, World};
 use proofs::{Hash, Instant, PinChannel, PinProof, PinPurpose, PinWay};
 use support::{CELL, TestKey, connect, database, uuid, w};
 use tokio_postgres::Client;
@@ -183,6 +187,68 @@ async fn explained(engine: &Cell, world: &World, client: &mut Client, name: &str
     let found = compare(&mut watch, client, engine).await.unwrap();
     assert!(found.is_empty(), "{found:?}");
     open_cell(client).await.unwrap();
+}
+
+// Verifies: RCV-005.
+#[tokio::test]
+async fn nothing_is_replayed_into_an_open_cell() {
+    let (phone, world, engine) = (Phone::new(), World::default(), Cell::default());
+    let mut old = Old::new(Memory::default());
+    salary(&mut old, &world);
+    let last = old.seal(CELL);
+    let (_, mut client) = state().await;
+    let (ports, with) = ((&engine, &world), (&[][..], &[][..]));
+    replay(&old, last, &phone, ports, &mut client, with)
+        .await
+        .unwrap();
+    let judged: [Judged; 1] = [(1, HOUSE, A, 100_000, "proven")];
+    let mut watch = connect("wallet_recovery", &books(&judged).await).await;
+    compare(&mut watch, &mut client, &engine).await.unwrap();
+    open_cell(&client).await.unwrap();
+    let again = replay(&old, last, &phone, ports, &mut client, with).await;
+    assert_eq!(again, Err(Fault::Closed));
+}
+
+// Verifies: RCV-008.
+#[tokio::test]
+async fn a_movement_that_cannot_be_judged_is_not_booked_and_a_claim_names_its_movement() {
+    let (phone, world, engine) = (Phone::new(), World::default(), Cell::default());
+    let mut old = Old::new(Memory::default());
+    salary(&mut old, &world);
+    old.tx(&phone.sends_out(2, 900));
+    old.tx(&phone.sends_out(3, 900));
+    let mut unknown = Moved::p2p(4, 70);
+    (unknown.kind, unknown.to) = ("float_withdrawal", HOUSE);
+    old.tx(&unknown.rows());
+    let last = old.seal(CELL);
+    let to = confirmation_of(1, 2, MovementType::BankTransferOut).1;
+    let states = |all| world.left.lock().unwrap().insert("bank".into(), all);
+    states(vec![
+        gone("b-1", Some(2), 900, &to),
+        gone("b-2", Some(4), 70, &to),
+    ]);
+    let (name, mut client) = state().await;
+    let accounts = loss_accounts();
+    let (ports, with) = ((&engine, &world), (accounts.as_slice(), &[][..]));
+    let done = replay(&old, last, &phone, ports, &mut client, with)
+        .await
+        .unwrap();
+    assert_eq!(done.losses, 0);
+    let admin = connect("postgres", &name).await;
+    admin
+        .execute("INSERT INTO recovery.exit VALUES ('bank')", &[])
+        .await
+        .unwrap();
+    let seen = compare_exit(&client, &world, "bank").await.unwrap();
+    assert_eq!(seen.unexplained, ["b-2"]);
+    // The statement now gives the claimed reference to the other movement, and that movement
+    // a second reference: only one of the two can be explained by it.
+    states(vec![
+        gone("b-1", Some(3), 900, &to),
+        gone("b-3", Some(3), 900, &to),
+    ]);
+    let seen = compare_exit(&client, &world, "bank").await.unwrap();
+    assert_eq!(seen.unexplained, ["b-1"]);
 }
 
 // Verifies: RCV-008.

@@ -26,14 +26,18 @@
 #[allow(dead_code, reason = "not every test uses every part of the old cell")]
 #[path = "support/cell.rs"]
 mod cell;
+#[allow(dead_code, reason = "only a part of the new cell is used here")]
+#[path = "support/newcell.rs"]
+mod newcell;
 mod support;
 
 use std::sync::atomic::Ordering;
 
 use cell::{
-    A, B, Cell, DATABASE, HOUSE, Memory, Moved, Old, PAYEE, PHONE, Phone, World, confirmation,
-    journal, keyring, movement_id, opening, proof, public, salary, stamp,
+    A, B, DATABASE, HOUSE, Memory, Moved, Old, Phone, confirmation, journal, keyring, movement_id,
+    opening, proof, public, salary, stamp,
 };
+use newcell::{Cell, World};
 use proofs::{Amount, Connector, Hash, InboundSeen, Instant, Seen};
 use support::{CELL, TestKey, database, folder, uuid, w};
 use tokio_postgres::Client;
@@ -286,14 +290,12 @@ async fn a_run_stopped_at_every_step_ends_the_same() {
     let mut old = Old::new(Memory::default());
     salary(&mut old, &world);
     attacked(&mut old, &phone);
-    // More than one batch.
     for n in 100..700 {
         old.tx(&phone.pays(n, 1));
     }
     let last = old.seal(CELL);
     let mut whole = None;
     let mut stops = 0;
-    // 0 never stops; each further number stops before or after one call of the engine.
     for stop in 0.. {
         let (engine, (_, mut client)) = (Cell::default(), state().await);
         engine.stop_at.store(stop, Ordering::SeqCst);
@@ -494,5 +496,4 @@ async fn the_database_keeps_one_proof_for_one_movement_and_no_decision_is_taken_
         client.execute(&run("c"), &[]).await.is_err(),
         "a second run"
     );
-    assert_eq!((PAYEE.len(), PHONE.len()), (30, 19));
 }

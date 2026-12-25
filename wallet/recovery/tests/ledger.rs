@@ -26,10 +26,14 @@
 #[allow(dead_code, reason = "only a part of the old cell is used here")]
 #[path = "support/cell.rs"]
 mod cell;
+#[allow(dead_code, reason = "only a part of the new cell is used here")]
+#[path = "support/newcell.rs"]
+mod newcell;
 #[allow(dead_code, reason = "only a part is used here")]
 mod support;
 
-use cell::{DATABASE, Memory, Old, Phone, World, keyring, public, salary};
+use cell::{DATABASE, Memory, Old, Phone, keyring, public, salary};
+use newcell::World;
 use support::{CELL, connect, database, uuid};
 use tokio::sync::Mutex;
 use tokio_postgres::Client;

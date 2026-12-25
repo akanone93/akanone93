@@ -107,9 +107,21 @@ pub(crate) async fn book(
         let stated = departures(outside, exit).await?;
         all.extend(stated.into_iter().map(|d| (exit.as_str(), d)));
     }
+    // A movement that this build cannot judge may have its proof: nothing is booked for it, the
+    // exit stays closed and staff decide.
+    let sql = "SELECT id::text FROM recovery.movement WHERE reason = 'no_rule'";
+    let rows = state.query(sql, &[]).await.map_err(db)?;
+    let unjudged: BTreeSet<String> = rows.iter().map(|r| r.get(0)).collect();
     let mut batch = Vec::new();
     let mut references = BTreeSet::new();
     for (exit, left, amount) in unproven(state, &all).await? {
+        if left
+            .movement
+            .as_ref()
+            .is_some_and(|id| unjudged.contains(id))
+        {
+            continue;
+        }
         let reference = format!("{exit}/{}", left.reference);
         let account = accounts.iter().find(|(c, _)| *c == left.currency);
         let (_, from) = account.ok_or(Fault::Differs)?;
@@ -119,10 +131,20 @@ pub(crate) async fn book(
             references.insert((key(&reference), reference));
         }
     }
+    send(state, engine, &batch, &references).await
+}
+
+/// Hands the losses to the engine and notes which it holds.
+async fn send(
+    state: &Client,
+    engine: &impl Engine,
+    batch: &[Restored],
+    references: &BTreeSet<(String, String)>,
+) -> Result<(), Fault> {
     if batch.is_empty() {
         return Ok(());
     }
-    let held = engine.apply(&batch).await?;
+    let held = engine.apply(batch).await?;
     if held.len() != batch.len() {
         return Err(Fault::Port);
     }

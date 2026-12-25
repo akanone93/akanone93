@@ -13,6 +13,7 @@ pub mod exits;
 mod judge;
 mod losses;
 mod model;
+pub mod plan;
 pub mod ports;
 pub mod replay;
 pub mod witnessed;

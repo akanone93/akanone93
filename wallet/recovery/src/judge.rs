@@ -8,6 +8,7 @@
 use proofs::{Connector, Expected, Hash, RegisterEntry, Seen, Statement, Tolerance, Word as _};
 
 use crate::Fault;
+use crate::evidence::Proof;
 use crate::model::{Model, Movement};
 use crate::ports::{Keyring, Outside, Posting, Restored, Trust};
 
@@ -181,8 +182,10 @@ pub(crate) async fn judge<T: Trust>(
         let Some(sealed) = model.proofs.get(id) else {
             return Ok(Verdict::Left("no_proof"));
         };
-        let Some(confirmed) = keys.confirmed(sealed, m)? else {
-            return Ok(Verdict::Left("false"));
+        let confirmed = match keys.confirmed(sealed, m)? {
+            Proof::Genuine(confirmed) => confirmed,
+            Proof::False => return Ok(Verdict::Left("false")),
+            Proof::Unreadable => return Ok(Verdict::Left("no_rule")),
         };
         // Inside, the number that the person saw is that of the credited account.
         if INSIDE.contains(&kind) && !names(model, m, &confirmed.to) {

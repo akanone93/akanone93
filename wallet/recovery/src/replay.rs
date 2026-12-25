@@ -177,6 +177,11 @@ impl<A: Archive, E: Engine, O: Outside, T: Trust> Rebuild<'_, A, E, O, T> {
     /// Reads the archive and notes what this run is. A run that was begun goes on only for the
     /// same cells and with the same or a newer root of the same chain.
     async fn begin(&self, state: &Client) -> Result<Witnessed, Fault> {
+        // An open cell is in use: nothing of the old one is put into it any more.
+        let open = "SELECT 1 FROM recovery.cell_open";
+        if state.query_opt(open, &[]).await.map_err(db)?.is_some() {
+            return Err(Fault::Closed);
+        }
         let witnessed = witnessed::read(self.archive, self.public, self.last_root, self.databases)?;
         let cell = proofs::Word::write(&self.public.watch.0.cell);
         let root = i64::try_from(witnessed.root).map_err(|_| Fault::Form)?;

@@ -71,14 +71,15 @@ pub(crate) async fn unproven<'a>(
         .execute(claim, &[&movements, &references])
         .await
         .map_err(db)?;
-    let query = "SELECT reference FROM recovery.claim WHERE reference = ANY ($1)";
+    let query = "SELECT movement::text, reference FROM recovery.claim WHERE reference = ANY ($1)";
     let claimed = state.query(query, &[&references]).await.map_err(db)?;
-    let claimed: BTreeSet<String> = claimed.iter().map(|r| r.get(0)).collect();
+    let claimed: BTreeSet<(String, String)> =
+        claimed.iter().map(|r| (r.get(0), r.get(1))).collect();
     let rest = all.iter().filter_map(|(exit, left)| {
-        let held = claimed.contains(&format!("{exit}/{}", left.reference));
-        let explained = fits(&proven, left)
-            .filter(|_| held)
-            .map_or(0, |(_, amount)| amount);
+        let reference = format!("{exit}/{}", left.reference);
+        let held = |id: &str| claimed.contains(&(id.to_owned(), reference.clone()));
+        let claim = fits(&proven, left).filter(|(id, _)| held(id));
+        let explained = claim.map_or(0, |(_, amount)| amount);
         let open = left.amount.saturating_sub(explained);
         (open > 0).then_some((*exit, left, open))
     });
