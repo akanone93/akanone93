@@ -29,6 +29,7 @@ mod keys;
 mod manage;
 mod module;
 mod newphone;
+mod noted;
 mod passkey;
 mod payer;
 mod phonenumber;

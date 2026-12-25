@@ -236,7 +236,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let session = found.session.ok_or_else(Fault::damaged)?;
         let number = self.recovery_number(ctx, session).await?;
         // The number of an ended sign-in is gone, and what cannot be checked does not count.
-        self.sim_allows(&number.ok_or(NOT_POSSIBLE)?).await
+        let of = (found.party, session);
+        self.sim_noted(ctx, &number.ok_or(NOT_POSSIBLE)?, of).await
     }
 
     pub(crate) async fn refuse(

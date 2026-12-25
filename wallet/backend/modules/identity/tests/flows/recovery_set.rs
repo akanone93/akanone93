@@ -81,6 +81,7 @@ fn ended(answer: SetAnswer) -> Result<(), Halt<PinError>> {
     match answer {
         SetAnswer::Done => Ok(()),
         SetAnswer::Refused => Err(GeneralError::ChangedMeanwhile.into()),
+        SetAnswer::BadProof => Err(PinError::ProofInvalid.into()),
         SetAnswer::Unknown => {
             let record = RecordId::parse("crd_01kd2ta000ephs4d2pf28aqkff");
             let record = record.unwrap();

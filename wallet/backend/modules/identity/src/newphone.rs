@@ -317,7 +317,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             recovery: None,
         };
         let step = (session.to_bytes(), "identity.CompleteSignIn");
-        let sent = self.with_pin(deadline, step, case, (&phone, sealed)).await;
+        let sent = self
+            .with_pin(ctx, deadline, step, case, (&phone, sealed))
+            .await;
         let sent = match sent {
             Ok(sent) => sent,
             Err(fault) => {

@@ -713,7 +713,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | SPEC |
 | `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | WIP |
 | `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | WIP |
-| `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | SPEC |
+| `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | WIP |
 | `IDN-124` | Each event of §4.11 **MUST** have the effect of its row within its time. Blocking, removing and stopping **MUST NOT** be refused because of a level, a limit or a missing part. | F, S, E | High | WIP |
 | `IDN-125` | If `identity`, the PIN service or the guard is missing, then no part **MUST** accept a confirmation that `identity` has not checked, or check a PIN in another way. | F, S | High | WIP |
 
@@ -1027,6 +1027,10 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A stop order ends the sessions at the next request of the person, and when the program calls `stop_arrived` | The module reads no stop orders of its own | The program joins the orders of the watch to it |
 | At `safe` and below a recovery is neither started nor moves on; what else a level forbids is refused by the part that does it | §4.11 names new phone, new PIN and higher limit for this module | — |
 | A code of a stopped payer, or of one whose stop orders cannot be read, answers like any code that does not work and is not spent | A merchant learns nothing about the person before a good proof | — |
+| `pin_locked` is noted when the PIN service first answers `WLT-1353`, once until a new PIN; `envelope_refused`, `evidence_refused` and the SIM signals once for each cause | The lock happens in the PIN service; a repeat is no second event | An event of the PIN service |
+| A refused number is looked up and noted for its person; for a number of nobody a row without a person is written | `IDN-121`: both take the same time | — |
+| `token_rate_reached` is not written yet | The answer of the key service cannot say it (`IDN-059`) | Let `Outside::token` name it |
+| A failed check of a confirmation is `evidence_refused`, the no of a person `approval_refused` | §15 | — |
 | Where no phone waits, `content` of a recovery names the recovery | The field is required; no signature check accepts it | Make the field optional |
 | A passkey whose counter does not go up is refused, also one that always answers 0 | A counter that stands still cannot be told from a copy | Allow 0 after 0 for authenticators without a counter |
 | A session of a browser has `way` `key` after a passkey and `code` after the scanned code | The token names how the person signed in | Say it in §4.8 |

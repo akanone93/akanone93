@@ -50,7 +50,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let operation = "identity.ChangePhone";
         self.standing(ctx, asking, (Need::Use, operation)).await?;
         let phone = &request.new_phone;
-        self.sim_allows(phone).await?;
+        let of = (Some(asking.party), asking.session);
+        self.sim_noted(ctx, phone, of).await?;
         let number = self.secrets.hash("number", &[digits(phone).as_bytes()]);
         let action = self.secrets.hash("change", &[key.as_bytes()]);
         let action = action

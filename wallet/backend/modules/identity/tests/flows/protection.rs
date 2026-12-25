@@ -236,7 +236,7 @@ async fn staff_read_the_history_page_by_page_and_it_names_each_signal() {
             break;
         }
     }
-    assert_eq!(seen.first(), Some(&Kind::ApprovalRefused));
+    assert_eq!(seen.first(), Some(&Kind::EvidenceRefused));
     assert!(seen.contains(&Kind::AccessBlocked), "{seen:?}");
 }
 

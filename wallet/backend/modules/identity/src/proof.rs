@@ -94,7 +94,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         }
         let step = (id, "identity.VerifyApproval");
         Ok(self
-            .with_pin(deadline, step, case, (&phone, sealed))
+            .with_pin(ctx, deadline, step, case, (&phone, sealed))
             .await?)
     }
 

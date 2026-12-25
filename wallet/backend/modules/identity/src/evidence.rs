@@ -241,7 +241,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         }
         let step = (id, "identity.VerifyApproval");
         let proof = self
-            .check_pin(deadline, step, case, (&phone, &sealed))
+            .check_pin(ctx, deadline, step, case, (&phone, &sealed))
             .await?;
         let now = u64::try_from(self.clock.now().unix_millis())
             .ok()

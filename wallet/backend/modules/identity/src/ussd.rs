@@ -284,7 +284,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let (content, shown) = (text(&sealed.content)?, text(&sealed.shown)?);
         let binding = view_binding(&content, session, (self.time()?, line.ends))?;
         self.release(&shown).map_err(|_| WRONG)?;
-        let proof = self.ask_pin(deadline, &line, sealed).await?;
+        let proof = self.ask_pin(ctx, deadline, &line, sealed).await?;
         let evidence = self.seen_pin(&line, &binding, (&content, &shown), &proof)?;
         let signing = SigningIn {
             session,
@@ -306,6 +306,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
 
     async fn ask_pin(
         &self,
+        ctx: &mut Context,
         deadline: Instant,
         line: &Line,
         sealed: &IdentitySealedPin,
@@ -331,11 +332,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             approval_id: None,
             proofs: Vec::new(),
         };
-        let answer = self
-            .pin
-            .check_pin(&mut (), &admitted, request)
-            .await
-            .map_err(|halt| Fault::Below(Halt::pass(halt)))?;
+        let answer = match self.pin.check_pin(&mut (), &admitted, request).await {
+            Ok(answer) => answer,
+            Err(halt) => {
+                let halted = halt.pass();
+                let envelope = sealed.envelope.as_str();
+                let of = (line.party, None);
+                self.pin_refused(ctx, of, envelope, &halted).await?;
+                return Err(Fault::Below(halted));
+            }
+        };
         let proof = base64(answer.pin_proof.as_str()).ok_or(WRONG)?;
         String::from_utf8(proof).map_err(|_| WRONG)
     }

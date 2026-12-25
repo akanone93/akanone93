@@ -94,7 +94,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 if matches!(halt, Halt::Unknown(_)) {
                     self.after_pin(ctx, asking).await?;
                 }
-                Err(Fault::Below(Halt::pass(halt)))
+                let halted = halt.pass();
+                let envelope = request.present.envelope.as_str();
+                let of = (asking.party, asking.device);
+                self.pin_refused(ctx, of, envelope, &halted).await?;
+                Err(Fault::Below(halted))
             }
         }
     }

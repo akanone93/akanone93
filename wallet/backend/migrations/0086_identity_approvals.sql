@@ -162,6 +162,8 @@ CREATE TABLE identity.approval_refused (
     party_id uuid NOT NULL,
     operation text NOT NULL CHECK (char_length(operation) BETWEEN 1 AND 100),
     reason text NOT NULL CHECK (reason ~ '^[a-z][a-z0-9_]{0,63}$'),
+    -- Keyed hash of the request and the reason.
+    request bytea CHECK (octet_length(request) = 32),
     at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     cause_id uuid NOT NULL
 );

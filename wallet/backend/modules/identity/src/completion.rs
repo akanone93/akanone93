@@ -6,6 +6,7 @@
 //! two is marked and repeated until both have happened.
 
 use crate::kept::{Entry, Kept, WRONG, entry};
+use crate::queries::AddNoted;
 use crate::stops::Gives;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Halt, Halted};
@@ -323,6 +324,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         fault: Fault,
     ) -> Result<Fault, Fault> {
         let certain = matches!(fault, Fault::Below(Halted::Refused(_)) | Fault::Refused(_));
+        // The PIN service has checked the proofs itself and they do not hold (`IDN-014`).
+        let invented = matches!(&fault, Fault::Below(Halted::Refused(refused))
+            if refused.failure.code().number() == 1365);
         if certain {
             let person = found.party.ok_or_else(Fault::damaged)?;
             let (person, key) = (row(person.to_bytes()), found.row());
@@ -331,6 +335,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     tx.lock::<LockAccessAlone>(&[person]).await?;
                     tx.lock::<LockRecovery>(&[key]).await?;
                     tx.run::<UnmarkCompleting>((key,)).await?;
+                    if invented {
+                        let kind = "recovery_proof_refused";
+                        let values = (kind, person, None, None, None, Some(key), None);
+                        tx.run::<AddNoted>(values).await?;
+                    }
                     Ok::<_, Fault>(())
                 })
             })
