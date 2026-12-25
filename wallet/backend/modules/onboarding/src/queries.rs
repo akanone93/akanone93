@@ -101,4 +101,28 @@ kit_db::queries! {
         (Option<&'a str>, Option<&'a str>, &'a str, i32, i64) -> (String);
     read Moment = "queries/moment.sql":
         () -> (i64);
+    write AddClosure = "queries/add_closure.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, &'a str, Option<&'a str>, i64) -> (RowId);
+    read ReadClosure = "queries/read_closure.sql":
+        (RowId) -> (String);
+    lock(2) LockClosure = "queries/lock_closure.sql":
+        (&'a [RowId]) -> (String);
+    read ListClosures = "queries/list_closures.sql":
+        (Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64) -> (String);
+    write SaveClosure = "queries/save_closure.sql":
+        (RowId, &'a str, bool, bool, bool, Option<i64>) -> ();
+    write AskRestriction = "queries/ask_restriction.sql":
+        (RowId) -> ();
+    write TryClosure = "queries/try_closure.sql":
+        (RowId) -> ();
+    read DueClosures = "queries/due_closures.sql":
+        (i64) -> (RowId);
+    write AddClosureSteps = "queries/add_closure_steps.sql":
+        (RowId, &'a [RowId]) -> ();
+    read ListClosureSteps = "queries/list_closure_steps.sql":
+        (RowId) -> (String, RowId, bool);
+    write AskStep = "queries/ask_step.sql":
+        (RowId, &'a str) -> ();
+    write DoneStep = "queries/done_step.sql":
+        (RowId, &'a str) -> ();
 }

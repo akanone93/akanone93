@@ -147,11 +147,12 @@ impl<P: Ports> OnboardingApi for OnboardingModule<P> {
     built!(writes put_journey(PutJourney, PutJourneyRequest) -> PutJourneyResponse = journey_put);
     built!(reads list_journeys(ListJourneys, ListJourneysRequest) -> ListJourneysResponse = journeys_listed);
 
+    built!(reads list_closures(ListClosures, ListClosuresRequest) -> ListClosuresResponse = closures_listed);
+    built!(acts request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse = request_close);
+    built!(reads get_closure(GetClosure, GetClosureRequest) -> GetClosureResponse = closure_of);
+    built!(acts cancel_closure(CancelClosure, CancelClosureRequest) -> CancelClosureResponse = undo_close);
+
     unbuilt!(link_customer(LinkCustomer, Context, LinkCustomerRequest) -> LinkCustomerResponse, Halt<OnboardingError>);
     unbuilt!(start_assisted(StartAssisted, Context, StartAssistedRequest) -> StartAssistedResponse, Halt<OnboardingError>);
-    unbuilt!(list_closures(ListClosures, Context, ListClosuresRequest) -> ListClosuresResponse, Refusal<OnboardingError>);
-    unbuilt!(request_closure(RequestClosure, Context, RequestClosureRequest) -> RequestClosureResponse, Halt<OnboardingError>);
-    unbuilt!(get_closure(GetClosure, Context, GetClosureRequest) -> GetClosureResponse, Refusal<OnboardingError>);
-    unbuilt!(cancel_closure(CancelClosure, Context, CancelClosureRequest) -> CancelClosureResponse, Halt<OnboardingError>);
     unbuilt!(get_measures(GetMeasures, Context, GetMeasuresRequest) -> GetMeasuresResponse, Refusal<OnboardingError>);
 }

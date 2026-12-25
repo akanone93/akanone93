@@ -9,6 +9,8 @@
 mod advance;
 mod app;
 mod checks;
+mod closing;
+mod closing_run;
 mod fault;
 mod interface;
 mod module;
@@ -28,8 +30,8 @@ mod views;
 pub use interface::*;
 pub use module::OnboardingModule;
 pub use ports::{
-    CheckAnswer, CheckRequest, Checks, Consents, Identity, JourneyRule, Messages, Notice, Pack,
-    Parties, Ports, Rules, ScreenResult, Screening, Settings, Staff, Vault, Wallets,
+    CheckAnswer, CheckRequest, Checks, Consents, EndStep, Identity, JourneyRule, Leaving, Messages,
+    Notice, Pack, Parties, Ports, Rules, ScreenResult, Screening, Settings, Staff, Vault, Wallets,
 };
 pub use rules::{check_journey, levels_defined};
 pub use secrets::Secrets;
@@ -38,11 +40,18 @@ use kit_db::Migration;
 use kit_errors::codes::onboarding::Onboarding as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    150,
-    "0150_onboarding",
-    include_str!("../../../migrations/0150_onboarding.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        150,
+        "0150_onboarding",
+        include_str!("../../../migrations/0150_onboarding.sql"),
+    ),
+    Migration::new(
+        151,
+        "0151_onboarding_closing",
+        include_str!("../../../migrations/0151_onboarding_closing.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

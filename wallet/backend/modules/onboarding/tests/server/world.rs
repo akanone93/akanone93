@@ -4,10 +4,11 @@
 //! A database of its own for each test, the other modules as the test plays them, and the
 //! callers that the request layer would admit.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use kit_contract::shared::closure::Obligation;
 use kit_contract::testing::Ask;
 use kit_contract::{
     Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Principal,
@@ -15,14 +16,14 @@ use kit_contract::{
 };
 use kit_db::{Cause, Context};
 use kit_ids::{
-    ApplicationId, BusinessDate, CellId, DeviceId, Instant, PartyId, SeededRandom, StaffId,
+    ApplicationId, BusinessDate, CaseId, CellId, DeviceId, Instant, PartyId, SeededRandom, StaffId,
     SystemClock,
 };
 use kit_testdb::TestDb;
 use onboarding::{
     CheckAnswer, CheckRequest, Checks, Consents, DecideApplicationRequest,
-    DecideApplicationResponse, Identity, JourneyRule, Messages, Notice, OnboardingApi,
-    OnboardingDecision, OnboardingDocumentKind, OnboardingError, OnboardingModule,
+    DecideApplicationResponse, EndStep, Identity, JourneyRule, Leaving, Messages, Notice,
+    OnboardingApi, OnboardingDecision, OnboardingDocumentKind, OnboardingError, OnboardingModule,
     OnboardingStepData, Pack, Parties, PutJourneyRequest, Rules, ScreenResult, Screening, Secrets,
     Settings, Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault,
     Wallets, op,
@@ -52,6 +53,7 @@ pub(crate) const STEPS: &[&str] = &[
 ];
 
 #[derive(Default)]
+#[expect(clippy::struct_excessive_bools, reason = "switches of the test")]
 pub(crate) struct State {
     pub(crate) pack: Option<Pack>,
     pub(crate) certified: bool,
@@ -78,6 +80,23 @@ pub(crate) struct State {
     pub(crate) overdue: usize,
     pub(crate) relative: Vec<StaffId>,
     pub(crate) delete_after: Option<BusinessDate>,
+    pub(crate) obligations: Vec<Obligation>,
+    /// Appear after the next answer about obligations.
+    pub(crate) later: Vec<Obligation>,
+    /// No participant says what is open.
+    pub(crate) silent: bool,
+    pub(crate) restricted: BTreeSet<CaseId>,
+    pub(crate) restrict_down: bool,
+    /// Every step that was asked for, with its key.
+    pub(crate) asked: Vec<(EndStep, [u8; 16])>,
+    /// Steps that had their effect, once for each key.
+    pub(crate) ended: BTreeMap<[u8; 16], EndStep>,
+    /// This step happens, but its answer is lost.
+    pub(crate) lost: Option<EndStep>,
+    pub(crate) history: Option<Instant>,
+    pub(crate) related: Vec<StaffId>,
+    pub(crate) held: usize,
+    pub(crate) told: Vec<Notice>,
 }
 
 #[derive(Default)]
@@ -198,6 +217,10 @@ impl Messages for Fake {
     async fn notify(&self, _: ApplicationId, notice: Notice) {
         self.state().notices.push(notice);
     }
+
+    async fn notify_party(&self, _: PartyId, notice: Notice) {
+        self.state().told.push(notice);
+    }
 }
 
 impl Vault for Fake {
@@ -241,8 +264,57 @@ impl Staff for Fake {
         Some(())
     }
 
+    async fn related(&self, staff: StaffId, _: PartyId) -> Option<bool> {
+        Some(self.state().related.contains(&staff))
+    }
+
+    async fn closure_held(&self, _: CaseId) {
+        self.state().held += 1;
+    }
+
     async fn overdue(&self, _: ApplicationId) {
         self.state().overdue += 1;
+    }
+}
+
+impl Leaving for Fake {
+    async fn obligations(&self, _: PartyId) -> Option<Vec<Obligation>> {
+        let mut state = self.state();
+        if state.silent {
+            return None;
+        }
+        let now = state.obligations.clone();
+        let later = std::mem::take(&mut state.later);
+        state.obligations.extend(later);
+        Some(now)
+    }
+
+    async fn restrict(&self, _: PartyId, closure: CaseId, on: bool) -> Option<()> {
+        let mut state = self.state();
+        if state.restrict_down {
+            return None;
+        }
+        if on {
+            state.restricted.insert(closure);
+        } else {
+            state.restricted.remove(&closure);
+        }
+        Some(())
+    }
+
+    async fn end(
+        &self,
+        step: EndStep,
+        _: PartyId,
+        _: CaseId,
+        key: [u8; 16],
+        history_until: Option<Instant>,
+    ) -> Option<()> {
+        let mut state = self.state();
+        state.asked.push((step, key));
+        state.ended.insert(key, step);
+        state.history = history_until.or(state.history);
+        (state.lost != Some(step)).then_some(())
     }
 }
 
@@ -286,6 +358,9 @@ fn pack() -> Pack {
             enquiry_interval: 300_000,
             check_wait: 86_400_000,
             review_deadline: 172_800_000,
+            closure_wait: 1_209_600_000,
+            closure_notice: 5_184_000_000,
+            former_access: 31_536_000_000,
             max_image_bytes: 100_000,
         },
     }
@@ -412,9 +487,14 @@ impl World {
         };
         let call = if let Some(party) = phone.party {
             // The sign-in of the person of the samples, or of another one.
-            let mut ask = Ask::new(O::OPERATION, Caller::Customer)
-                .unwrap()
-                .showing(&[Approval::Session]);
+            let mut ask = Ask::new(O::OPERATION, Caller::Customer).unwrap();
+            let open = O::OPERATION
+                .access
+                .iter()
+                .any(|a| a.caller == Caller::Customer && a.needs.contains(&Approval::None));
+            if open {
+                ask = ask.showing(&[Approval::Session]);
+            }
             if party.to_string() != testing::PERSON {
                 ask = ask.another();
             }
@@ -666,7 +746,7 @@ pub(crate) fn hex(id: ApplicationId) -> String {
     hex_of(&id.to_bytes())
 }
 
-fn hex_of(bytes: &[u8]) -> String {
+pub(crate) fn hex_of(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut out, b| {
         write!(out, "{b:02x}").unwrap();
         out

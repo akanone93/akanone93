@@ -282,13 +282,13 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-070` | A customer **MUST** be able to ask for closing in the app, with reasons optional, after approval. | E | High | SPEC |
-| `ONB-071` | If any `ClosureParticipant` reports an obligation (balance, loan, card, group, pending payment, other), then the module **MUST** refuse with `WLT-1462` and return every obligation with a direct action. | I, E | High | SPEC |
-| `ONB-072` | When a customer's request is accepted, the module **MUST** set `waiting` for `onboarding.closureWait`, restrict the wallets with `wallet.SetRestriction` and publish `onboarding.closureRequested`. | I | High | SPEC |
-| `ONB-073` | While `waiting`, the customer **MUST** be able to cancel; the module then lifts the restrictions and keeps everything as before. | E | Medium | SPEC |
-| `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | SPEC |
-| `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | SPEC |
-| `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | SPEC |
+| `ONB-070` | A customer **MUST** be able to ask for closing in the app, with reasons optional, after approval. | E | High | WIP |
+| `ONB-071` | If any `ClosureParticipant` reports an obligation (balance, loan, card, group, pending payment, other), then the module **MUST** refuse with `WLT-1462` and return every obligation with a direct action. | I, E | High | WIP |
+| `ONB-072` | When a customer's request is accepted, the module **MUST** set `waiting` for `onboarding.closureWait`, restrict the wallets with `wallet.SetRestriction` and publish `onboarding.closureRequested`. | I | High | WIP |
+| `ONB-073` | While `waiting`, the customer **MUST** be able to cancel; the module then lifts the restrictions and keeps everything as before. | E | Medium | WIP |
+| `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | WIP |
+| `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | WIP |
+| `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | WIP |
 | `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | SPEC |
 | `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | SPEC |
 | `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | SPEC |
@@ -451,6 +451,11 @@ Review queue `identity_review`, application detail with images, assisted registr
 | An identity number that another party holds sends an upgrade to review, and nothing is written to the customer's record while there is doubt | A number alone proves nobody | — |
 | The database ends a review only with a decision of a person and keeps the two-person mark | `ONB-034`, `ONB-035` | — |
 | USSD registration and capture by agent or staff are refused (`WLT-0013` as for any unbuilt operation) | The confirmed number and the captured applicant do not arrive with the call | Build with the request layer |
+| A closing asked for by staff is the institution's; a customer asks only for himself, in the app, and no other person acts for him | The stricter reading of `ONB-070` and `ONB-076` | State it in §6 |
+| No answer about obligations counts as an obligation, also at the end of the wait: a customer's request is then cancelled | An absent answer is never a yes | Wait for the answer instead |
+| The wallets of an institution's closing are restricted only for the final check and the end; during the notice the customer can settle | Otherwise the balance could never leave | Restrict during the notice |
+| The end asks `wallets`, `cards`, every other participant, `identity`, the party and `consent` in this order, and stops at the first that does not answer | Money first; an unknown step is never skipped | — |
+| A second request while a closing is open is refused (`WLT-0005`) | One open closing for a party | Answer with the open one |
 
 ## 15. Reference
 

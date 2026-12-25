@@ -8,10 +8,12 @@ use kit_db::Tx;
 
 use crate::OnboardingEvent;
 use crate::app::{App, code};
+use crate::closing::Closure;
 use crate::fault::Fault;
 use crate::{
-    OnboardingChannel, OnboardingCompleted, OnboardingExpired, OnboardingLevelReached,
-    OnboardingRefused, OnboardingReviewNeeded, OnboardingStarted, OnboardingStepCompleted,
+    OnboardingChannel, OnboardingClosed, OnboardingClosureCancelled, OnboardingClosureRequested,
+    OnboardingCompleted, OnboardingExpired, OnboardingLevelReached, OnboardingRefused,
+    OnboardingReviewNeeded, OnboardingStarted, OnboardingStepCompleted,
 };
 
 kit_events::published!(OnboardingEvent: source = "onboarding", module = crate::Storage, subscribers = []);
@@ -89,4 +91,37 @@ pub(crate) async fn completed(tx: &mut Tx<'_>, app: &App, before: &str) -> Resul
         new_level: code(&app.level)?,
     };
     write(tx, app, OnboardingEvent::LevelReached(event)).await
+}
+
+pub(crate) async fn closure_requested(tx: &mut Tx<'_>, closure: &Closure) -> Result<(), Fault> {
+    let event = OnboardingClosureRequested {
+        party_id: closure.party,
+        closure_id: closure.id,
+        initiator: closure.initiator,
+        reason_class: closure.reason.as_deref().map(code).transpose()?,
+    };
+    let event = OnboardingEvent::ClosureRequested(event);
+    kit_events::write(tx, closure.id, &event).await?;
+    Ok(())
+}
+
+pub(crate) async fn closed(tx: &mut Tx<'_>, closure: &Closure) -> Result<(), Fault> {
+    let event = OnboardingClosed {
+        party_id: closure.party,
+        closure_id: closure.id,
+        initiator: closure.initiator,
+        reason_class: closure.reason.as_deref().map(code).transpose()?,
+    };
+    kit_events::write(tx, closure.id, &OnboardingEvent::Closed(event)).await?;
+    Ok(())
+}
+
+pub(crate) async fn closure_cancelled(tx: &mut Tx<'_>, closure: &Closure) -> Result<(), Fault> {
+    let event = OnboardingClosureCancelled {
+        party_id: closure.party,
+        closure_id: closure.id,
+    };
+    let event = OnboardingEvent::ClosureCancelled(event);
+    kit_events::write(tx, closure.id, &event).await?;
+    Ok(())
 }

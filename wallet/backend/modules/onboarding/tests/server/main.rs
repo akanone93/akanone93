@@ -16,6 +16,7 @@
     reason = "the modules that the tests play await nothing"
 )]
 
+mod closing;
 mod journeys;
 mod review;
 mod world;
