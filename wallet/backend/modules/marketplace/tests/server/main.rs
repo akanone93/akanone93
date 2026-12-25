@@ -11,12 +11,17 @@
     reason = "a test may stop at a broken answer, and reads answers and counts plainly"
 )]
 
+mod access;
 mod apps;
 mod crash;
 mod database;
 mod interface;
+mod listing;
+mod mandates;
 mod others;
 mod partners;
+mod payments;
+mod seeds;
 mod stops;
 mod world;
 

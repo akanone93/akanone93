@@ -143,6 +143,56 @@ async fn situation(given: &str) -> World {
     }
     let world = World::new().await;
     match given {
+        "an access" => {
+            world.granted();
+            world.granted_to_another();
+        }
+        "a deletion is asked" => {
+            world.granted();
+            world.seed(
+                "market.access",
+                "UPDATE market.access SET deletion_state = 'told',
+                 deletion_asked_at = transaction_timestamp(),
+                 deletion_due_at = transaction_timestamp() + interval '30 days'",
+            );
+            world.granted_to_another();
+        }
+        "limits" => world.with_limits(100_000),
+        "a payment" => world.payments("paid"),
+        "an open payment" | "WLT-2231" => world.payments("open"),
+        "WLT-2207" => {
+            world.payments("open");
+            world.seed(
+                "market.payment_request",
+                "UPDATE market.payment_request SET reference = 'tok-1', amount = 400
+                 WHERE id LIKE '%0a'",
+            );
+        }
+        "a mandate" => world.mandates(1000),
+        "a report" => {
+            world.payments("paid");
+            world.seed(
+                "market.health_report",
+                "INSERT INTO market.health_report (report_id, mini_app_id, calls, errors,
+                    complaints, received_at, cause_id)
+                 SELECT 'r-1', id, 100, 1, 2, transaction_timestamp(), gen_random_uuid()
+                 FROM market.mini_app WHERE id LIKE '%0a'",
+            );
+        }
+        "WLT-2210" => world.mandates(400),
+        "WLT-2208" => world.with_limits(400),
+        "WLT-2209" => world.payments("cancelled"),
+        "WLT-2230" => {
+            world.with_limits(100_000);
+            world.seed(
+                "market.partner_key",
+                "INSERT INTO market.partner_key (fingerprint, partner_id, environment,
+                    ended_at, cause_id)
+                 SELECT repeat('f', 64), id, 'live', transaction_timestamp(), gen_random_uuid()
+                 FROM market.partner WHERE id LIKE '%0a'",
+            );
+        }
+        "WLT-2205" => world.seed("market.version", "UPDATE market.version SET scopes = '{}'"),
         "a draft" => world.add_version("0a", 2, "draft", &art('b')),
         "a version in the test area" => world.add_version("0a", 2, "testing", &art('b')),
         "a reviewed version" => world.add_version("0a", 2, "approved", &art('b')),
@@ -194,34 +244,22 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 27] = [
-    "ApproveMandate",
-    "CancelPayment",
-    "ChargeMandate",
-    "ConfirmDeletion",
+const LATER: [&str; 9] = [
     "CreateReferral",
-    "EndMandate",
-    "ExchangeCode",
-    "GetHealth",
     "GetOfferReport",
-    "GetPaymentState",
     "GetPoints",
-    "GetProfile",
-    "GetStatement",
-    "ListAccess",
     "ListAllOffers",
-    "ListDataRequests",
-    "ListMiniApps",
     "ListOffers",
-    "ListPayments",
     "PauseOffer",
-    "PreparePayment",
     "PutOffer",
     "RedeemPoints",
-    "RefundPayment",
-    "RequestPayment",
-    "RequestScopes",
     "RotateKey",
+];
+
+/// Samples of coupons and offers, which are of a later step; the list only gets shorter.
+const LATER_CASES: [&str; 2] = [
+    "PreparePayment refuses WLT-2222",
+    "PreparePayment refuses WLT-2223",
 ];
 
 // Verifies: DLV-004, DLV-006.
@@ -230,7 +268,10 @@ async fn the_module_passes_the_suite() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
     let later: Vec<String> = cases
         .iter()
-        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
+        .filter(|case| {
+            LATER.contains(&case["operation"].as_str().unwrap())
+                || LATER_CASES.contains(&case["name"].as_str().unwrap())
+        })
         .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
         .chain(LATER.iter().map(|name| format!("market.{name}: ")))
         .collect();

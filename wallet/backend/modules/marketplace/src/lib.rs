@@ -6,18 +6,30 @@
 //! Other modules see [`MarketApi`], its types and [`MarketError`]. The operations stand in
 //! `docs/modules/marketplace.md`.
 
+mod access;
 mod address;
+mod api;
 mod apps;
+mod data;
 mod fault;
 mod interface;
+mod listing;
+mod mandates;
 mod module;
+mod movements;
+mod notices;
 mod once;
+mod others;
 mod partners;
+mod payments;
 mod ports;
 mod queries;
+mod refunds;
 mod review;
 mod rollout;
+mod server;
 mod settings;
+mod sheet;
 mod standing;
 mod stop;
 mod test_area;
@@ -25,6 +37,11 @@ mod test_area;
 pub use fault::Fault;
 pub use interface::*;
 pub use module::MarketModule;
+pub use movements::Submission;
+pub use others::{
+    ChargeAsk, Consents, Engine, MandateAsk, Notice, Notices, People, Quote, QuoteAsk, RefundAsk,
+    Sent,
+};
 pub use ports::{Alert, Company, Organisation, Outside, Standing, Submitted, Unavailable};
 pub use settings::{Settings, Thresholds};
 pub use stop::HealthReport;
@@ -53,6 +70,21 @@ pub const MIGRATIONS: &[Migration] = &[
         332,
         "0332_marketplace_test_health",
         include_str!("../../../migrations/0332_marketplace_test_health.sql"),
+    ),
+    Migration::new(
+        333,
+        "0333_marketplace_access",
+        include_str!("../../../migrations/0333_marketplace_access.sql"),
+    ),
+    Migration::new(
+        334,
+        "0334_marketplace_payments",
+        include_str!("../../../migrations/0334_marketplace_payments.sql"),
+    ),
+    Migration::new(
+        335,
+        "0335_marketplace_mandates",
+        include_str!("../../../migrations/0335_marketplace_mandates.sql"),
     ),
 ];
 

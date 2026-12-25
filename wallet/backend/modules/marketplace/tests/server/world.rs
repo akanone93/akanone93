@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 
 use crate::others::Others;
 
+pub(crate) const NUMBER: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub(crate) const NOW: &str = "2026-12-01T09:15:04.120Z";
 
 pub(crate) fn id(prefix: &str, end: &str) -> String {
@@ -149,6 +150,16 @@ impl World {
                 or_null(rolled, "transaction_timestamp()".to_owned()),
             ),
         )
+    }
+
+    pub(crate) async fn customer_does(
+        &self,
+        name: &str,
+        key: u32,
+        request: Value,
+    ) -> Result<Value, String> {
+        self.ask(&caller(name, Caller::Customer), name, key, request)
+            .await
     }
 
     /// Stops the first mini app as its partner does.
