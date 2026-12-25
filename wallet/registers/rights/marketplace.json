@@ -1,0 +1,60 @@
+{
+  "module": "marketplace",
+  "permissions": [
+    {
+      "allows": "Read partners, versions, payments, health, campaigns",
+      "name": "wallet.market.view",
+      "operations": [
+        "market.ListPartners",
+        "market.GetPartner",
+        "market.ListVersions",
+        "market.GetVersion",
+        "market.ListAccess",
+        "market.ListPayments",
+        "market.ListDataRequests",
+        "market.ListAllOffers",
+        "market.GetOfferReport",
+        "market.GetHealth",
+        "market.GetStatement"
+      ],
+      "text": "`market.ListPartners`, `GetPartner`, `ListVersions`, `GetVersion`, `ListAccess`, `ListPayments`, `ListDataRequests`, `ListAllOffers`, `GetOfferReport`, `GetHealth`, `GetStatement`"
+    },
+    {
+      "allows": "Prepare or approve a partner decision",
+      "name": "wallet.market.partner",
+      "operations": [
+        "market.DecidePartner",
+        "market.RotateKey",
+        "market.EndMandate"
+      ],
+      "text": "`market.DecidePartner`, `RotateKey`, `EndMandate`"
+    },
+    {
+      "allows": "Prepare or approve the review of a version",
+      "name": "wallet.market.review",
+      "operations": [
+        "market.ReviewVersion"
+      ],
+      "text": "`market.ReviewVersion`"
+    },
+    {
+      "allows": "Stop a mini app or partner at once",
+      "name": "wallet.market.stop",
+      "operations": [
+        "market.StopMiniApp",
+        "market.ResumeMiniApp"
+      ],
+      "text": "`market.StopMiniApp`, `ResumeMiniApp`"
+    },
+    {
+      "allows": "Prepare or approve offers",
+      "name": "wallet.market.offer",
+      "operations": [
+        "market.PutOffer",
+        "market.PauseOffer"
+      ],
+      "text": "`market.PutOffer`, `PauseOffer`"
+    }
+  ],
+  "rights": []
+}

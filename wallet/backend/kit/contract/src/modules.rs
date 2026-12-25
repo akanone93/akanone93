@@ -311,7 +311,7 @@ impl Module {
             Self::Agents => &[],
             Self::Merchants => &[],
             Self::Business => &[],
-            Self::Marketplace => &[],
+            Self::Marketplace => &["market.ApplyAsPartner", "market.PutContacts", "market.ResetTestArea", "market.DecidePartner", "market.PutMiniApp", "market.SubmitVersion", "market.StartRollout", "market.ReviewVersion", "market.StopMiniApp", "market.ResumeMiniApp", "market.OpenMiniApp", "market.RequestScopes", "market.ExchangeCode", "market.GetProfile", "market.ConfirmDeletion", "market.RequestPayment", "market.CancelPayment", "market.RefundPayment", "market.PreparePayment", "market.ApproveMandate", "market.ChargeMandate", "market.EndMandate", "market.PutOffer", "market.PauseOffer", "market.RedeemPoints", "market.CreateReferral", "market.RotateKey"],
             Self::Support => &[],
             Self::Insights => &[],
             Self::Trust => &[],

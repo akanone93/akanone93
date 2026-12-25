@@ -1,0 +1,247 @@
+{
+  "module": "marketplace",
+  "settings": [
+    {
+      "bounds": "90–365 d",
+      "change": "Four-eyes",
+      "default": "365 d",
+      "keys": [
+        "market.reviewPeriod"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "market.reviewGrace"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "ascending, last 100%",
+      "change": "Four-eyes",
+      "default": "1%, 10%, 50%, 100%",
+      "keys": [
+        "market.rolloutSteps"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–14 d",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "market.rolloutStepTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–50%",
+      "change": "Live",
+      "default": "5%",
+      "keys": [
+        "market.stopErrorShare"
+      ],
+      "setBy": [
+        "Institution",
+        "by partner"
+      ]
+    },
+    {
+      "bounds": "2–1,000",
+      "change": "Live",
+      "default": "10",
+      "keys": [
+        "market.stopComplaintCount"
+      ],
+      "setBy": [
+        "Institution",
+        "by partner"
+      ]
+    },
+    {
+      "bounds": "10–100,000",
+      "change": "Live",
+      "default": "200",
+      "keys": [
+        "market.stopMinCalls"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "market.stopWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10 s–5 min",
+      "change": "Live",
+      "default": "60 s",
+      "keys": [
+        "market.codeLifetime"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "market.deletionDays"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "market.requestLifetime"
+      ],
+      "setBy": [
+        "Institution",
+        "by partner"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Live",
+      "default": "72 h",
+      "keys": [
+        "market.noticeRetry"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–60 d",
+      "change": "Four-eyes",
+      "default": "14 d",
+      "keys": [
+        "market.benefitHold"
+      ],
+      "setBy": [
+        "Institution",
+        "by offer"
+      ]
+    },
+    {
+      "bounds": "180–3,650 d",
+      "change": "Dated",
+      "default": "730 d",
+      "keys": [
+        "market.pointsLifetime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–90 d",
+      "change": "Dated",
+      "default": "30 d",
+      "keys": [
+        "market.expiryNotice"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100,000",
+      "change": "Four-eyes",
+      "default": "100 points",
+      "keys": [
+        "market.minRedeem"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–20",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "market.couponAttempts"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–100",
+      "change": "Four-eyes",
+      "default": "10",
+      "keys": [
+        "market.referralMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "above zero",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "market.referralMinAmount"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–180 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "market.referralWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "14–180 d",
+      "change": "Four-eyes",
+      "default": "60 d",
+      "keys": [
+        "market.endRefundDays"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}
