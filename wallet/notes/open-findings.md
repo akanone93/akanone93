@@ -53,3 +53,10 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - `card.issued.masked_card`, `consent.privacyRequestFinished.file_ref`: named by the tables of `cards.md` and `consent.md`, but personal or a way to a file. Proposal, for the maintainer: take them out of the events and the tables; `messages` asks the owner (`card.Get`, `consent.GetPrivacyRequest`).
 - `card.activationDue.last_date`, `risk.partyRatingChanged.review_date`: deadlines of the institution, not dates of a person: type `business date`.
 - `guard.keyRegistered.thumbprint`, `guard.keyEnded.thumbprint`: the SHA-256 of a public key: type `hash`.
+
+## Watch after part 3 (found 2026-12-25)
+
+- `SAF-041`: a touched decoy stops the part that served the person and names the staff account in a finding; the account itself is not stopped, because a stop order has no scope for staff. Needs a scope in `wallet/proofs`.
+- `SAF-037`: an own stop is lifted only by two staff; the way of the person needs an act of its own in proofs.md.
+- `security.md` §5 does not list `foreign_release` and `forbidden_ability`, which `watch.md` §15 names.
+- No run loop, adapters, console page or sign-in; `kit.set_record_limit` must be applied by the installation before a module works.

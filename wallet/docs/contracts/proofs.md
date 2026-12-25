@@ -607,5 +607,4 @@ A new movement type names its class in its definition. A definition without a cl
 | The head of a chain is locked last: a record is the last statement of its transaction | One order of locks | — |
 | Above 1,000,000 records that wait, work is refused; signals and the stop have 1,000,000 more | A full disk must not end in changes without a record | Table `kit_record_limit` |
 | A record of a signal also carries principal and trace | `SCR-120` | — |
-| Until the watch passes signals on, the part delivers them from its database | They must wait 72 h and arrive in order | Security §5 |
 | A trace begins at the edge with a new ID; an ID from outside is never taken over | It could join two persons | `QLT-040` |
