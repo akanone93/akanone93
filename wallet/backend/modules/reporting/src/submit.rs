@@ -134,7 +134,7 @@ impl ReportModule {
 
     /// Stores the receipt and publishes `report.submitted`, once.
     async fn receive(&self, tx: &mut Tx<'_>, id: RowId, receipt: &str) -> Result<(), Fault> {
-        if tx.run::<q::Receipt>((id, receipt)).await? != 1 {
+        if tx.run::<q::Receipt>((id, receipt, self.now())).await? != 1 {
             return Ok(());
         }
         let sub = read(tx, id).await?;

@@ -119,26 +119,56 @@ impl ReportModule {
         Ok(())
     }
 
-    /// Ends the files whose time has passed; a file that a return names stays.
+    /// Ends the files whose time has passed and removes their parts; a file of a return
+    /// stays for `report.retention` after it was sent. Returns how many were removed.
     ///
     /// # Errors
-    /// A database error or a store that does not answer.
+    /// A database error or a store that does not answer. The removal is repeated.
     pub async fn expire(&self, context: &mut Context) -> Result<usize, Fault> {
         let now = self.now();
-        let ended = context
+        let retention = self.settings().retention;
+        let retention = retention.and_then(|time| i64::try_from(time.as_millis()).ok());
+        context
             .transaction_boxed::<_, Fault, _>(Cause::operation("report.ExpireFiles"), |tx| {
-                Box::pin(async move { Ok(tx.all::<q::ExpireRuns>((now,)).await?) })
+                Box::pin(async move {
+                    tx.run::<q::ExpireRuns>((now, retention)).await?;
+                    Ok(())
+                })
             })
             .await?;
-        for (file, parts) in &ended {
-            let parts = u32::try_from(parts.unwrap_or(0)).unwrap_or(0);
-            for part in 0..parts {
-                if let Some(file) = file {
-                    self.outside.files.remove(file, part).await?;
+        self.remove_files(context).await
+    }
+
+    async fn remove_files(&self, context: &mut Context) -> Result<usize, Fault> {
+        let mut removed = 0_usize;
+        loop {
+            let ended = context
+                .read_boxed::<_, Fault, _>(|rx| {
+                    Box::pin(async move { Ok(rx.all::<q::Unremoved>(()).await?) })
+                })
+                .await?;
+            for (id, file, parts) in &ended {
+                let parts = u32::try_from(parts.unwrap_or(0)).unwrap_or(0);
+                for part in 0..parts {
+                    if let Some(file) = file {
+                        self.outside.files.remove(file, part).await?;
+                    }
                 }
+                let id = *id;
+                context
+                    .transaction_boxed::<_, Fault, _>(Cause::operation("report.FileGone"), |tx| {
+                        Box::pin(async move {
+                            tx.run::<q::FileGone>((id,)).await?;
+                            Ok(())
+                        })
+                    })
+                    .await?;
+                removed = removed.saturating_add(1);
+            }
+            if ended.len() < 100 {
+                return Ok(removed);
             }
         }
-        Ok(ended.len())
     }
 
     /// Asks for the runs whose schedule is due; returns how many could not be asked for. A
@@ -200,39 +230,78 @@ impl ReportModule {
         Ok(may && own)
     }
 
-    pub(crate) async fn deliver_scheduled(
+    /// Tells the receivers of scheduled reports, one run or all that wait. A notice counts
+    /// as given only when the port took it, so a fault repeats it (RPT-028).
+    pub(crate) async fn notify(
+        &self,
+        context: &mut Context,
+        only: Option<RowId>,
+    ) -> Result<(), Fault> {
+        let rows = context
+            .read_boxed::<_, Fault, _>(|rx| {
+                Box::pin(async move { Ok(rx.all::<q::PendingNotices>((only,)).await?) })
+            })
+            .await?;
+        for (json,) in &rows {
+            let run = RunRow::read(json)?;
+            let done: Sent = serde_json::from_str(json).map_err(|_| Fault::Damaged("run"))?;
+            self.notify_run(context, &run, &done.receivers).await?;
+        }
+        Ok(())
+    }
+
+    async fn notify_run(
         &self,
         context: &mut Context,
         run: &RunRow,
+        done: &[String],
     ) -> Result<(), Fault> {
         let spec = run.spec()?;
         let settings = self.settings();
         let definition = Self::definition(&settings, &spec.definition_code);
         let receivers = definition.map_or_else(Vec::new, |d| d.receivers);
         let (id, report): (RowId, ReportId) = (crate::model::row_of(&run.id)?, run.report_id()?);
+        let mut told = Vec::new();
+        let mut outcome = Ok(());
         for staff in receivers {
-            if !self.still_may(staff, &spec).await? {
-                let alert = Alert::ReceiverRemoved(staff, report);
-                self.outside.alerts.raise(alert).await?;
+            if done.contains(&staff.to_string()) {
                 continue;
             }
-            let new = context
-                .transaction_boxed::<_, Fault, _>(Cause::operation("report.Deliver"), |tx| {
-                    Box::pin(async move {
-                        let staff = staff.to_string();
-                        Ok(tx.run::<q::InsertSent>((id, &*staff)).await?)
-                    })
-                })
-                .await?;
-            if new == 1 {
-                self.outside
-                    .alerts
-                    .raise(Alert::ReportFor(staff, report))
-                    .await?;
+            let alert = match self.still_may(staff, &spec).await {
+                Ok(true) => Alert::ReportFor(staff, report),
+                Ok(false) => Alert::ReceiverRemoved(staff, report),
+                Err(fault) => {
+                    outcome = Err(fault);
+                    break;
+                }
+            };
+            if let Err(fault) = self.outside.alerts.raise(alert).await {
+                outcome = Err(fault.into());
+                break;
             }
+            told.push(staff.to_string());
         }
-        Ok(())
+        let complete = outcome.is_ok();
+        context
+            .transaction_boxed::<_, Fault, _>(Cause::operation("report.Deliver"), |tx| {
+                let told = told.clone();
+                Box::pin(async move {
+                    tx.run::<q::InsertSent>((id, &told)).await?;
+                    if complete {
+                        tx.run::<q::Notified>((id,)).await?;
+                    }
+                    Ok(())
+                })
+            })
+            .await?;
+        outcome
     }
+}
+
+/// The receivers of a run that were told already.
+#[derive(serde::Deserialize)]
+struct Sent {
+    receivers: Vec<String>,
 }
 
 /// What the first part says about the whole file.

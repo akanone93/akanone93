@@ -63,11 +63,19 @@ kit_db::queries! {
     write FinishRun = "queries/finish_run.sql":
         (RowId, i32, &'a Vec<u8>, i64, i64, i32, &'a str, i64, Option<RowId>, i64) -> ();
     write StopRun = "queries/stop_run.sql": (RowId, i32, &'a str, &'a str) -> ();
-    write ExpireRuns = "queries/expire_runs.sql": (i64) -> (Option<String>, Option<i32>);
+    write ExpireRuns = "queries/expire_runs.sql": (i64, Option<i64>) -> ();
+    read Unremoved = "queries/unremoved.sql": () -> (RowId, Option<String>, Option<i32>);
+    write FileGone = "queries/file_gone.sql": (RowId) -> ();
+    write TakeLease = "queries/take_lease.sql": (&'a str, i64, i64, RowId) -> ();
+    write EndLease = "queries/end_lease.sql": (&'a str, RowId) -> ();
+    read PendingNotices = "queries/pending_notices.sql": (Option<RowId>) -> (String);
+    write Notified = "queries/notified.sql": (RowId) -> ();
+    read LastNight = "queries/last_night.sql": () -> (Option<String>);
+    write NightDone = "queries/night_done.sql": (&'a str) -> ();
     write InsertDownload = "queries/insert_download.sql":
         (RowId, &'a str, RowId, i32, i64, &'a Vec<u8>) -> ();
     read Downloaded = "queries/downloaded.sql": (RowId, Option<&'a str>) -> (i64);
-    write InsertSent = "queries/insert_sent.sql": (RowId, &'a str) -> ();
+    write InsertSent = "queries/insert_sent.sql": (RowId, &'a Vec<String>) -> ();
     write AddObligation = "queries/add_obligation.sql":
         (RowId, &'a str, i64, &'a str, i64) -> ();
     read GetSubmission = "queries/get_submission.sql": (RowId) -> (String);
@@ -78,7 +86,7 @@ kit_db::queries! {
     write Approve = "queries/approve.sql": (RowId, &'a str) -> ();
     write StartSending = "queries/start_sending.sql":
         (RowId, i64, &'a str, &'a str, Option<Vec<u8>>) -> ();
-    write Receipt = "queries/receipt.sql": (RowId, &'a str) -> ();
+    write Receipt = "queries/receipt.sql": (RowId, &'a str, i64) -> ();
     write NotSent = "queries/not_sent.sql": (RowId) -> ();
     write MarkAlerted = "queries/mark_alerted.sql": (RowId) -> ();
     write Overdue = "queries/overdue.sql": (i64) -> (RowId, String, i64);

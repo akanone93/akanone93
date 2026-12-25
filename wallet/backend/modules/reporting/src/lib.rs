@@ -12,6 +12,7 @@ mod delivered;
 mod delivery;
 mod intake;
 mod interface;
+mod jobs;
 mod model;
 mod module;
 mod ports;
@@ -30,6 +31,7 @@ pub use catalogue::{DATA_SETS, DataSet, Field, FieldType};
 pub use definition::{Definition, Template, check};
 pub use delivered::delivered;
 pub use interface::*;
+pub use jobs::Pass;
 pub use model::Fault;
 pub use module::{Outside, ReportModule};
 pub use ports::{
@@ -73,6 +75,11 @@ pub const MIGRATIONS: &[Migration] = &[
         315,
         "0315_reporting_returns",
         include_str!("../../../migrations/0315_reporting_returns.sql"),
+    ),
+    Migration::new(
+        316,
+        "0316_reporting_jobs",
+        include_str!("../../../migrations/0316_reporting_jobs.sql"),
     ),
 ];
 

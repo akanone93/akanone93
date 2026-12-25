@@ -115,6 +115,10 @@ fn answer<'a, T: Send + 'a>(value: Result<T, Unavailable>) -> Answer<'a, T> {
 pub(crate) struct Fakes {
     pub(crate) settings: Mutex<Settings>,
     pub(crate) open_days: Mutex<Vec<String>>,
+    /// Closed days, oldest first.
+    pub(crate) closed_days: Mutex<Vec<String>>,
+    /// Alerts that the port refuses before it takes one.
+    pub(crate) alerts_failing: Mutex<u32>,
     /// Records of the owners, by data set and day.
     pub(crate) rows: Mutex<BTreeMap<(String, String), Vec<Fact>>>,
     /// What the owner states beside its records.
@@ -184,6 +188,15 @@ impl Books for Fakes {
         answer(Ok(rows))
     }
 
+    fn closed_after(&self, after: Option<BusinessDate>) -> Answer<'_, Vec<BusinessDate>> {
+        let days = locked(&self.closed_days);
+        let after = after.map_or_else(String::new, |day| day.to_string());
+        let days = days.iter().filter(|day| **day > after);
+        answer(Ok(days
+            .map(|day| BusinessDate::parse(day).unwrap())
+            .collect()))
+    }
+
     fn residence(&self, _: BusinessDate) -> Answer<'_, Vec<Residence>> {
         answer(Ok(locked(&self.residence).clone()))
     }
@@ -248,6 +261,11 @@ impl Delivery for Fakes {
 
 impl Alerts for Fakes {
     fn raise(&self, alert: Alert) -> Answer<'_, ()> {
+        let mut failing = locked(&self.alerts_failing);
+        if *failing > 0 {
+            *failing -= 1;
+            return answer(Err(Unavailable));
+        }
         locked(&self.alerts).push(alert);
         answer(Ok(()))
     }

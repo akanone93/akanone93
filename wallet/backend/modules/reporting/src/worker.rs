@@ -84,7 +84,7 @@ impl ReportModule {
         }
         let state = self.finish(context, &claimed, &run).await?;
         if state == ReportState::Ready && run.requested_by.starts_with("sch_") {
-            self.deliver_scheduled(context, &run).await?;
+            self.notify(context, Some(claimed.id)).await?;
         }
         Ok(Some((id, state)))
     }

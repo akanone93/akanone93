@@ -91,6 +91,9 @@ pub struct Settings {
     pub freshness: Duration,
     /// `report.fileLifetime`.
     pub file_lifetime: Duration,
+    /// `report.retention`: how long a sent return and its file are kept at least. Where it
+    /// is not known, they are never removed.
+    pub retention: Option<Duration>,
     /// `report.sendAlertAfter`.
     pub send_alert_after: Duration,
     /// `report.maxAttempts`.
@@ -109,6 +112,7 @@ impl Default for Settings {
             scheduled: Vec::new(),
             freshness: Duration::from_secs(300),
             file_lifetime: Duration::from_hours(30 * 24),
+            retention: None,
             send_alert_after: Duration::from_hours(1),
             max_attempts: 3,
             concurrent_runs: 3,
@@ -156,6 +160,8 @@ pub trait Books: Send + Sync {
     ) -> Answer<'a, Vec<Total>>;
     /// Every record of one day.
     fn rows<'a>(&'a self, data_set: &'a str, day: BusinessDate) -> Answer<'a, Vec<Fact>>;
+    /// The closed business days after `after`, oldest first and without a gap, at most 31.
+    fn closed_after(&self, after: Option<BusinessDate>) -> Answer<'_, Vec<BusinessDate>>;
     /// Declarations and balances at the end of a day.
     fn residence(&self, day: BusinessDate) -> Answer<'_, Vec<Residence>>;
 }
