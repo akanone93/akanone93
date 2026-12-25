@@ -11,7 +11,7 @@ use kit_contract::EntityRef;
 use kit_db::{DbError, Tx, Work};
 use kit_ids::{Instant, MovementId, OutsideAccountId, PartyId, WalletId};
 use movement::{
-    Claims, DecideApprovalRequest, Fault, Movement, MovementAmountMode, MovementDecision,
+    Claims, DecideApprovalRequest, Fault, Gone, Movement, MovementAmountMode, MovementDecision,
     MovementEndpoint, MovementEndpointKind, MovementError, MovementQuote, MovementState,
     MovementWaiting, Payee, QuoteRequest, op,
 };
@@ -401,4 +401,23 @@ async fn no_sql_of_the_role_ends_a_claim_without_its_journal() {
         assert!(refused.contains("permission"), "{table}: {refused}");
     }
     assert_eq!(world.state_of(&waits), "awaiting_approval");
+}
+
+// Verifies: IDN-054. A sender whose access has ended gives nothing away by a claim; the money
+// comes back at the end of the lifetime.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_claim_of_a_sender_who_has_ended_is_refused() {
+    let sent = sent().await;
+    let world = &sent.world;
+    let waits = sent.waits(30_000).await;
+    let bob = sent.claimant().await;
+    world.outside.end_of(Gone::Person(sent.alice.party));
+    let refused = sent.take(&bob, &waits, 30_000).await;
+    assert!(matches!(refused, Err(Fault::Ended(_))), "{refused:?}");
+    assert_eq!(world.available(bob.wallet).await, 0);
+    assert_eq!(sent.journals(&waits), 1);
+    world.at("2026-03-18T09:00:00.000Z");
+    world.turn_day("2026-03-18").await;
+    world.work().await;
+    assert_eq!(world.state_of(&waits), "expired");
 }

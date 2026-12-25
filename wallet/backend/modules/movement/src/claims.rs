@@ -126,6 +126,10 @@ impl Engine {
             hash: approved.hash,
         };
         let me = taking.party;
+        // What has ended before now counts, also for the sender's own approval (IDN-054).
+        if !self.learn_ends(ctx).await? {
+            return Err(Fault::EndsUnknown);
+        }
         self.take(ctx, id, taking)
             .await
             .map_err(|fault| match fault {
@@ -252,6 +256,7 @@ impl Engine {
         if stored.movement.state != AwaitingApproval || now >= claim.until_ms {
             return Err(closed());
         }
+        self.live(tx, id).await?;
         self.receives(tx, &stored, claim.until_ms, taking).await?;
         let asked = (
             row(id.to_bytes()),
