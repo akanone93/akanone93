@@ -68,7 +68,7 @@ impl MigrationModule {
             random,
             keys,
             settings,
-            environments,
+            environments: environments.apart(),
         }
     }
 }

@@ -210,17 +210,16 @@ struct Staged {
     kept: Kept,
 }
 
-/// The number of changes and a mark of the rows.
+/// The number of changes and a mark of the rows, asked at once: it is asked for every case.
 fn counted(world: &World) -> (usize, String) {
-    let count = world.db.ask(
+    let answer = world.db.ask(
         "SELECT (SELECT count(*) FROM migration.request) + (SELECT count(*) FROM migration.run)
-             + (SELECT count(*) FROM migration.signature)",
-    );
-    let mark = world.db.ask(
-        "SELECT md5(coalesce((SELECT string_agg(r::text, '' ORDER BY r.id) FROM migration.run r), '')
+             + (SELECT count(*) FROM migration.signature),
+         md5(coalesce((SELECT string_agg(r::text, '' ORDER BY r.id) FROM migration.run r), '')
              || coalesce((SELECT string_agg(m::text, '' ORDER BY m.id) FROM migration.match m), ''))",
     );
-    (count.parse().unwrap(), mark)
+    let (count, mark) = answer.split_once('|').unwrap();
+    (count.parse().unwrap(), mark.to_owned())
 }
 
 impl Door for Staged {

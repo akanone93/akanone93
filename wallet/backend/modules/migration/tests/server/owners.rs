@@ -24,11 +24,22 @@ pub(crate) struct State {
     pub(crate) safeguarded: Vec<Money>,
     pub(crate) uncleared: Vec<Money>,
     pub(crate) writes: usize,
+    pub(crate) updates: Vec<BTreeMap<&'static str, String>>,
+    /// Object types, or `level`, that the owner refuses.
+    pub(crate) refuses: Vec<&'static str>,
 }
 
 #[derive(Default)]
 pub(crate) struct Fake {
     pub(crate) state: Mutex<State>,
+}
+
+impl Fake {
+    /// The owner knows this candidate for the telephone number.
+    pub(crate) fn holds(&self, telephone: &str, candidate: Candidate) {
+        let mut state = self.state.lock().unwrap();
+        state.candidates.insert(telephone.into(), vec![candidate]);
+    }
 }
 
 fn now<'a, T: Send + 'a>(value: Result<T, PortError>) -> Work<'a, T> {
@@ -50,6 +61,9 @@ impl Owners for Fake {
 
     fn create<'a>(&'a self, object: &'a Object) -> Work<'a, String> {
         let mut state = self.state.lock().unwrap();
+        if state.refuses.contains(&object.object_type) {
+            return now(Err(PortError::Refused("above_allowed")));
+        }
         state.writes += 1;
         if let Some(first) = state.made.get(&object.key) {
             return now(Ok(first.clone()));
@@ -65,8 +79,10 @@ impl Owners for Fake {
         now(Ok(id))
     }
 
-    fn update<'a>(&'a self, _: &'a str, _: &'a Object) -> Work<'a, ()> {
-        self.state.lock().unwrap().writes += 1;
+    fn update<'a>(&'a self, _: &'a str, object: &'a Object) -> Work<'a, ()> {
+        let mut state = self.state.lock().unwrap();
+        state.writes += 1;
+        state.updates.push(object.fields.clone());
         now(Ok(()))
     }
 
@@ -76,6 +92,9 @@ impl Owners for Fake {
 
     fn set_level<'a>(&'a self, party: &'a str, level: u8, _: &'a str) -> Work<'a, ()> {
         let mut state = self.state.lock().unwrap();
+        if state.refuses.contains(&"level") {
+            return now(Err(PortError::Refused("above_allowed")));
+        }
         state.writes += 1;
         state.levels.push((party.to_string(), level));
         now(Ok(()))

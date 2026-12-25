@@ -18,8 +18,8 @@ use crate::module::MigrationModule;
 use crate::once::Once;
 use crate::ports::{Candidate, Person};
 use crate::queries::{
-    AddFigures, AddLines, AddMatches, AddRejections, Imported, NewGeneration, SetState, Uploads,
-    ZeroFigures,
+    AddFigures, AddLines, AddMatches, AddRejections, Imported, NewGeneration, SetState,
+    TargetsTaken, Uploads, ZeroFigures,
 };
 use crate::secrets::{hex, sha256};
 use crate::sheet::{Line, duplicates, identity, read, references, resolve, telephone};
@@ -95,14 +95,15 @@ impl MigrationModule {
         for (object_type, number, done, sum) in &uploads {
             let (_, name, _) = crate::templates::template(object_type).ok_or(DAMAGED)?;
             let file = if *done {
-                let all = content(&self.keys, tx, id, name, *number).await?;
-                if sha256(&all) != *sum {
-                    return Err(DAMAGED);
+                match content(&self.keys, tx, id, name, *number).await? {
+                    Some(all) if sha256(&all) == *sum => Ok(all),
+                    Some(_) => return Err(DAMAGED),
+                    None => Err("card_data"),
                 }
-                Ok(all)
             } else {
                 Err("cut_off")
             };
+            // A file that was refused for card data has no content (MIG-035).
             files.insert(object_type.clone(), file);
         }
         Ok((uploads, files))
@@ -133,7 +134,7 @@ impl MigrationModule {
             })
             .await?;
         resolve(&self.keys, &mut lines, &before);
-        let matches = self.match_persons(run, &lines, &before).await?;
+        let matches = self.match_persons(ctx, run, &lines, &before).await?;
         let digest: Vec<String> = uploads
             .iter()
             .map(|u| [u.0.as_str(), u.3.as_str()].join(":"))
@@ -167,6 +168,7 @@ impl MigrationModule {
 
     async fn match_persons(
         &self,
+        ctx: &mut Context,
         run: &Run,
         lines: &[Line],
         before: &BTreeSet<(String, String)>,
@@ -211,10 +213,29 @@ impl MigrationModule {
         if found.len() != places.len() {
             return Err(DAMAGED);
         }
+        let parties: BTreeSet<String> = found
+            .iter()
+            .flatten()
+            .map(|c| c.party.to_string())
+            .collect();
+        let parties = parties.into_iter().collect::<Vec<_>>().join(",");
+        let environment = &*run.environment;
+        let taken: BTreeSet<String> = ctx
+            .read_boxed(|rx| {
+                let parties = &parties;
+                Box::pin(async move {
+                    let rows = rx.all::<TargetsTaken>((environment, parties)).await?;
+                    Ok::<_, Fault>(rows.into_iter().map(|r| r.0).collect())
+                })
+            })
+            .await?;
+        // MIG-022: a party that already has an old record is not given a second one alone.
         let mut decided: Vec<(Vec<Candidate>, Decision)> = found
             .into_iter()
-            .map(|c| (decide(&c), c))
-            .map(|(d, c)| (c, d))
+            .map(|c| match decide(&c) {
+                Decision::Link(party) if taken.contains(&party.to_string()) => (c, Decision::Open),
+                decision => (c, decision),
+            })
             .collect();
         alone(&mut decided);
         Ok(places.into_iter().zip(decided).collect())

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::common::{Run, locked};
 use crate::fault::{DAMAGED, Fault};
 use crate::module::MigrationModule;
-use crate::ports::{Object, Opening, Owners, PortError};
+use crate::ports::{Object, Opening, Owners, Person, PortError};
 use crate::queries::{Imported, MarkPosted, Openings, ReserveOpenings};
 use crate::secrets::hex;
 use crate::sheet::key_of;
@@ -44,6 +44,18 @@ pub(crate) struct Done {
     pub(crate) target: Option<String>,
     pub(crate) error: Option<&'static str>,
     pub(crate) update: bool,
+    /// A part of the line that the owner refused; the object itself stands.
+    pub(crate) note: Option<(&'static str, &'static str)>,
+}
+
+impl Done {
+    /// A person or organisation that becomes an old record of its party.
+    pub(crate) fn new_person(&self) -> bool {
+        matches!(self.object_type, "person" | "organisation")
+            && self.error.is_none()
+            && !self.update
+            && self.result != "skipped"
+    }
 }
 
 impl Todo {
@@ -58,6 +70,7 @@ impl Todo {
             target: Some(target.to_string()),
             error: None,
             update: false,
+            note: None,
         }
     }
 
@@ -178,7 +191,10 @@ impl MigrationModule {
             .map(|c| (c.name, todo.value(c.name).to_string()))
             .collect();
         for (column, to) in self.references(todo) {
-            let target = to.iter().find_map(|named| before.get(named))?;
+            let mut named = to.iter().filter_map(|named| before.get(named));
+            let (Some(target), None) = (named.next(), named.next()) else {
+                return None;
+            };
             fields.insert(column, target.0.clone());
         }
         let version = if change { todo.content.as_str() } else { "" };
@@ -224,7 +240,9 @@ impl MigrationModule {
                     continue;
                 }
                 // MIG-014: other content changes nothing outside an approved update run.
-                if !run.updates || todo.object_type == "opening_balance" {
+                // Balances, history and printed codes never change.
+                let fixed = ["opening_balance", "history", "code_translation"];
+                if !run.updates || fixed.contains(&todo.object_type) {
                     batch.done.push(todo.rejected("source_changed"));
                     continue;
                 }
@@ -266,11 +284,7 @@ impl MigrationModule {
         batch: &mut Batch,
     ) -> Result<Sent, Fault> {
         if let Some(target) = existing {
-            let changed = owners.update(target, &object).await;
-            return Ok(changed.map(|()| Done {
-                update: true,
-                ..todo.done("matched", target)
-            }));
+            return Ok(change(owners, todo, object, target).await);
         }
         match todo.object_type {
             "person" | "organisation" => Ok(person(owners, todo, object).await),
@@ -424,9 +438,67 @@ async fn person(owners: &dyn Owners, todo: &Todo, mut object: Object) -> Sent {
         .and_then(|l| l.parse::<u8>().ok());
     let evidence = object.fields.remove("evidence");
     let party = owners.create(&object).await?;
-    // MIG-024: without evidence the party keeps the lowest level of its creation.
+    raised(
+        owners,
+        todo.done("created", &party),
+        &party,
+        level,
+        evidence,
+    )
+    .await
+}
+
+/// MIG-024: a level is set only with evidence; without it the party keeps what it has. A
+/// level that `onboarding` refuses leaves the party, which is noted, and reports the line.
+async fn raised(
+    owners: &dyn Owners,
+    mut done: Done,
+    party: &str,
+    level: Option<u8>,
+    evidence: Option<String>,
+) -> Sent {
     if let (Some(level @ 1..), Some(evidence)) = (level, evidence) {
-        owners.set_level(&party, level, &evidence).await?;
+        match owners.set_level(party, level, &evidence).await {
+            Ok(()) => {}
+            Err(PortError::Refused(reason)) => done.note = Some(("level", clean(reason))),
+            Err(PortError::Unknown) => return Err(PortError::Unknown),
+        }
     }
-    Ok(todo.done("created", &party))
+    Ok(done)
+}
+
+/// A change of an approved update run. A level still goes only through `onboarding`, and a
+/// telephone number that another party holds is not taken (MIG-024, MIG-025).
+async fn change(owners: &dyn Owners, todo: &Todo, mut object: Object, target: &str) -> Sent {
+    let level = object
+        .fields
+        .remove("level")
+        .and_then(|l| l.parse::<u8>().ok());
+    let evidence = object.fields.remove("evidence");
+    let person = matches!(todo.object_type, "person" | "organisation");
+    if person && let Some(telephone) = object.fields.get("telephone") {
+        let wanted = [Person {
+            identity_number: String::new(),
+            telephone: telephone.trim_start_matches('+').to_string(),
+            name: String::new(),
+            birth_date: String::new(),
+        }];
+        let found = owners.candidates(&wanted).await?;
+        let held = found
+            .iter()
+            .flatten()
+            .any(|c| c.telephone && c.party.to_string() != target);
+        if held {
+            object.fields.remove("telephone");
+        }
+    }
+    owners.update(target, &object).await?;
+    let done = Done {
+        update: true,
+        ..todo.done("matched", target)
+    };
+    if person {
+        return raised(owners, done, target, level, evidence).await;
+    }
+    Ok(done)
 }

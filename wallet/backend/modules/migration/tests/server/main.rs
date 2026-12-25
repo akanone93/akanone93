@@ -12,6 +12,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod attacks;
 mod flow;
 mod interface;
 mod owners;

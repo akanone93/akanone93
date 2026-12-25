@@ -55,6 +55,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0351_migration_guards",
         include_str!("../../../migrations/0351_migration_guards.sql"),
     ),
+    Migration::new(
+        352,
+        "0352_migration_one_party",
+        include_str!("../../../migrations/0352_migration_one_party.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

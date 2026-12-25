@@ -10,15 +10,16 @@ use kit_errors::GeneralError;
 use kit_ids::MigrationRunId;
 use kit_money::Money;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 
-use crate::apply::{Batch, Todo};
+use crate::apply::{Batch, Done, Todo};
 use crate::common::{Run, locked, row_of, tell, view};
 use crate::fault::{DAMAGED, Fault, refusal};
 use crate::module::MigrationModule;
 use crate::queries::{
     AddFigures, AddHistory, AddImported, AddOldCodes, AddRejections, Attempt, Balanced, Checkpoint,
     OldCodes, Pending, PostedSums, RecordLines, Resumable, SetSafeguarded, SetState, Startable,
-    UpdateImported, ZeroFigures,
+    TargetsTaken, UpdateImported, ZeroFigures,
 };
 use crate::{MigrationError, MigrationEvent, MigrationRunFailed, Refusal};
 
@@ -179,13 +180,22 @@ impl MigrationModule {
                 let clashes = old_codes(tx, id, environment, &batch.codes, days).await?;
                 let (mut lines, mut wrong) = (Vec::new(), Vec::new());
                 let (mut added, mut changed) = (Vec::new(), Vec::new());
+                let mut taken = taken_parties(tx, environment, &batch.done).await?;
                 for done in &batch.done {
-                    let clash = clashes.contains(&done.line);
-                    let error = if clash {
+                    // MIG-022: one party has one old record, whatever an owner answers.
+                    let other =
+                        done.new_person() && !done.target.clone().is_some_and(|t| taken.insert(t));
+                    let error = if clashes.contains(&done.line) {
                         Some("source_changed")
+                    } else if other {
+                        Some("party_taken")
                     } else {
                         done.error
                     };
+                    if let Some((field, reason)) = done.note {
+                        wrong.push(json!({"step": done.step, "object_type": done.object_type,
+                            "line": done.line, "field": field, "reason": reason}));
+                    }
                     let result = if error.is_some() {
                         "rejected"
                     } else {
@@ -309,6 +319,23 @@ async fn failed(tx: &mut Tx<'_>, id: RowId, run: &Run, reason: &str) -> Result<(
     let error_code = kit_contract::Code::parse(code).map_err(|_| DAMAGED)?;
     let event = MigrationRunFailed { run_id, error_code };
     tell(tx, run, run_id, MigrationEvent::RunFailed(event)).await
+}
+
+/// The parties of this batch that an old record already has.
+async fn taken_parties(
+    tx: &mut Tx<'_>,
+    environment: &str,
+    done: &[Done],
+) -> Result<BTreeSet<String>, Fault> {
+    let targets: Vec<&str> = done
+        .iter()
+        .filter(|d| d.new_person())
+        .filter_map(|d| d.target.as_deref())
+        .collect();
+    let rows = tx
+        .all::<TargetsTaken>((environment, &targets.join(",")))
+        .await?;
+    Ok(rows.into_iter().map(|r| r.0).collect())
 }
 
 /// Puts the old codes into the table; gives the lines whose code means something else.

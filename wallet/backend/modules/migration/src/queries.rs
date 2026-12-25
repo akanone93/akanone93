@@ -54,6 +54,7 @@ kit_db::queries! {
     read PostedSums = "queries/posted_sums.sql": (RowId) -> (String, i64, i64);
     read Imported = "queries/imported.sql": (&'a str, &'a str) -> (String, String, String, String);
     read Pending = "queries/pending.sql": (RowId, i32, i64) -> (i16, String, i32, String, String, Sealed, String, String, String);
+    read TargetsTaken = "queries/targets_taken.sql": (&'a str, &'a str) -> (String);
     write RecordLines = "queries/record_lines.sql": (RowId, i32, &'a str) -> ();
     write AddImported = "queries/add_imported.sql": (&'a str, RowId, &'a str) -> ();
     write UpdateImported = "queries/update_imported.sql": (&'a str, RowId, &'a str) -> ();

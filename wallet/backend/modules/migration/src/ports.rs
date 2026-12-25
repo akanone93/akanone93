@@ -147,6 +147,26 @@ impl fmt::Debug for Environments {
 }
 
 impl Environments {
+    /// A trial never reaches live data: an environment that is given the owners of `live`
+    /// is off (MIG-006).
+    #[must_use]
+    pub(crate) fn apart(mut self) -> Self {
+        let live = self.live.clone();
+        let is_live = |other: &Option<Arc<dyn Owners>>| {
+            let same = |(a, b): (&Arc<dyn Owners>, &Arc<dyn Owners>)| {
+                core::ptr::addr_eq(Arc::as_ptr(a), Arc::as_ptr(b))
+            };
+            other.as_ref().zip(live.as_ref()).is_some_and(same)
+        };
+        if is_live(&self.test) {
+            self.test = None;
+        }
+        if is_live(&self.live_copy) {
+            self.live_copy = None;
+        }
+        self
+    }
+
     /// The owners of the environment with this code.
     #[must_use]
     pub fn of(&self, environment: &str) -> Option<&Arc<dyn Owners>> {
