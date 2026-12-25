@@ -3,31 +3,36 @@
 
 //! The run of a request and of an enquiry (§4, §6). One attempt, never a repeat by itself.
 
-use std::collections::BTreeSet;
-
-use proofs::Word;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aws_lc_rs::digest::{SHA256, digest};
+use proofs::{Hash, SeenResult, Word};
 use serde_json::{Map, Value};
 
 use crate::{
-    ANSWER_BYTES, Class, DEPTH, Detail, Envelope, Gate, Intended, Manifest, Message, Operation,
-    OperationDecl, Outcome, RawAnswer, ReadContext, Reading, Record, Seen, Sent, Trust,
-    WriteContext, shallow,
+    ANSWER_BYTES, Call, Class, Detail, Enquiry, Envelope, Finding, Gate, Intended, Manifest,
+    Message, Operation, OperationDecl, Outcome, RawAnswer, ReadContext, Reading, Record, Seen,
+    Sent, Signing, Trust, WriteContext, findings, strict,
 };
 
 /// The longest code of an external system that is taken.
 const CODE: usize = 35;
+/// The most that the program keeps of the time left for its own work.
+const OWN_MS: u64 = 300;
 
 /// A connector program: what it is and what it remembers while it runs. Nothing it holds is
-/// needed after a restart (§6.9).
+/// needed after a restart (§6.9); without its memory an answer of an enquiry about money has no
+/// statement and counts as unknown.
 pub struct Program {
-    manifest: Manifest,
+    pub(crate) manifest: Manifest,
     connector_id: String,
     trust: Trust,
-    configs: Vec<String>,
+    pub(crate) configs: Vec<String>,
     /// Permits under which something was written.
     used: BTreeSet<[u8; 32]>,
+    /// Instruction and permit of each request with money, by request key.
+    issued: BTreeMap<String, (Hash, Hash)>,
+    signing: Option<Signing>,
 }
 
 /// An earlier request that is asked about.
@@ -49,10 +54,6 @@ fn hashed(bytes: &[u8]) -> [u8; 32] {
     out
 }
 
-fn bytes_of(body: &Map<String, Value>) -> Vec<u8> {
-    Value::Object(body.clone()).to_string().into_bytes()
-}
-
 fn record(message: &Message, answer: Option<&[u8]>) -> Record {
     let masked: Map<String, Value> = message
         .body
@@ -64,23 +65,9 @@ fn record(message: &Message, answer: Option<&[u8]>) -> Record {
         })
         .collect();
     Record {
-        request_hash: hashed(&bytes_of(&message.body)),
+        request_hash: hashed(&message.bytes()),
         answer_hash: answer.map(hashed),
         masked: Value::Object(masked).to_string(),
-    }
-}
-
-/// An answer within the limits; size and depth are checked before anything else.
-fn readable(bytes: &[u8]) -> Option<RawAnswer> {
-    if bytes.len() > ANSWER_BYTES {
-        return None;
-    }
-    let value: Value = serde_json::from_slice(bytes).ok()?;
-    match value {
-        Value::Object(ref fields) if shallow(&value, DEPTH) => Some(RawAnswer {
-            body: fields.clone(),
-        }),
-        _ => None,
     }
 }
 
@@ -95,6 +82,21 @@ fn differs(seen: &Seen, request: &impl Intended, reference: &str) -> bool {
     money || other(&seen.reference, reference)
 }
 
+/// The answer classes that the status of the protocol decides alone (§4.1).
+fn by_status<A>(manifest: &Manifest, status: u16, value: bool) -> Option<Outcome<A>> {
+    let out = |class, detail| Some(Outcome::of(class, Some(detail), true));
+    match status {
+        401 | 403 if value => out(Class::Busy, Detail::AuthenticationFailed),
+        401 | 403 => out(Class::NotSent, Detail::AuthenticationFailed),
+        429 => out(Class::Busy, Detail::ExternalBusy),
+        500..=599 if manifest.server_error_means_not_executed => {
+            out(Class::Busy, Detail::ServerError)
+        }
+        500..=599 => out(Class::Unknown, Detail::ServerError),
+        _ => None,
+    }
+}
+
 impl Program {
     /// A program for one connector of one cell.
     #[must_use]
@@ -105,7 +107,16 @@ impl Program {
             trust,
             configs: Vec::new(),
             used: BTreeSet::new(),
+            issued: BTreeMap::new(),
+            signing: None,
         }
+    }
+
+    /// The program signs its statements with this key.
+    #[must_use]
+    pub fn signing(mut self, signing: Signing) -> Self {
+        self.signing = Some(signing);
+        self
     }
 
     /// What the program offers.
@@ -114,13 +125,18 @@ impl Program {
         &self.manifest
     }
 
-    /// Takes a configuration version; the two latest are held.
-    pub fn configure(&mut self, version: &str) {
-        self.configs.retain(|v| v != version);
-        self.configs.push(version.to_owned());
-        if self.configs.len() > 2 {
-            self.configs.remove(0);
+    /// `Configure`: a document without a fault is taken, and the two latest versions are held.
+    /// With a fault the former one stays in use.
+    pub fn configure(&mut self, version: &str, document: &Map<String, Value>) -> Vec<Finding> {
+        let found = findings(self.manifest.settings, document);
+        if found.is_empty() {
+            self.configs.retain(|v| v != version);
+            self.configs.push(version.to_owned());
+            if self.configs.len() > 2 {
+                self.configs.remove(0);
+            }
         }
+        found
     }
 
     fn admitted(&self, envelope: &Envelope, now_ms: u64) -> Result<(), Detail> {
@@ -176,16 +192,17 @@ impl Program {
         request: &O::Request,
         statements: Option<(&str, &str)>,
         now_ms: u64,
-        gate: &mut impl Gate,
+        gate: &mut dyn Gate,
     ) -> Outcome<O::Answer> {
         let refused = |detail| Outcome::of(Class::NotSent, Some(detail), false);
         let checked = self.admitted(envelope, now_ms).and_then(|()| {
             let declared = self.manifest.operation(O::NAME);
             let declared = declared.ok_or(Detail::RequestInvalid)?;
-            self.permitted(declared, envelope, request, statements, now_ms)
+            let permit = self.permitted(declared, envelope, request, statements, now_ms)?;
+            Ok((declared, permit))
         });
-        let permit_hash = match checked {
-            Ok(hash) => hash,
+        let (declared, permit_hash) = match checked {
+            Ok(checked) => checked,
             Err(detail) => return refused(detail),
         };
         let cx = WriteContext {
@@ -194,42 +211,118 @@ impl Program {
         let Ok(message) = O::write(request, &cx) else {
             return refused(Detail::RequestInvalid);
         };
-        let sent = gate.exchange(O::NAME, &message, statements.map(|s| s.1));
-        if let (Some(hash), false) = (permit_hash, matches!(sent, Sent::NotWritten)) {
+        let left = envelope.deadline_ms.saturating_sub(now_ms);
+        let call = Call {
+            operation: O::NAME,
+            request_key: &envelope.request_key,
+            statements,
+            now_ms,
+            deadline_ms: envelope.deadline_ms.saturating_sub((left / 10).min(OWN_MS)),
+        };
+        let sent = gate.exchange(&call, &message);
+        if let (Some(hash), Some(both), false) =
+            (permit_hash, statements, matches!(sent, Sent::NotWritten(_)))
+        {
             self.used.insert(hash);
+            let both = (Hash::of(both.0.as_bytes()), Hash::of(both.1.as_bytes()));
+            self.issued.insert(envelope.request_key.clone(), both);
         }
-        let mut outcome = self.judged::<O>(&sent, request, &cx.reference, now_ms);
+        let mut outcome = self.judged::<O>(declared, &sent, request, &cx.reference, now_ms);
+        // "Duplicate" is never a refusal: the program asks for the first result.
+        if let Some(Reading::Duplicate) = read::<O>(&sent, request, &cx.reference) {
+            let asked = Self::ask::<O>(envelope, request, declared, now_ms, gate);
+            outcome = self.judged::<O>(declared, &asked, request, &cx.reference, now_ms);
+            outcome.written = true;
+        }
         let answer = match &sent {
-            Sent::Answered(bytes) if bytes.len() <= ANSWER_BYTES => Some(bytes.as_slice()),
+            Sent::Answered { body, .. } if body.len() <= ANSWER_BYTES => Some(body.as_slice()),
             _ => None,
         };
         outcome.record = outcome.written.then(|| record(&message, answer));
+        self.state(declared, envelope, &mut outcome, now_ms);
         outcome
+    }
+
+    fn ask<O: Operation>(
+        envelope: &Envelope,
+        _: &O::Request,
+        declared: &OperationDecl,
+        now_ms: u64,
+        gate: &mut dyn Gate,
+    ) -> Sent {
+        let cx = WriteContext {
+            reference: envelope.request_key.clone(),
+        };
+        let operation = match declared.enquiry {
+            Enquiry::Reversal => "Reverse",
+            _ => "GetOutcome",
+        };
+        let call = Call {
+            operation,
+            request_key: &envelope.request_key,
+            statements: None,
+            now_ms,
+            deadline_ms: envelope.deadline_ms,
+        };
+        gate.exchange(&call, &O::enquiry(&cx))
+    }
+
+    /// Signs what became of a request with money.
+    fn state<A>(
+        &self,
+        declared: &OperationDecl,
+        envelope: &Envelope,
+        outcome: &mut Outcome<A>,
+        now_ms: u64,
+    ) {
+        let result = match (outcome.class, outcome.detail) {
+            (Class::Done, _) => SeenResult::Executed,
+            (Class::Refused | Class::Busy, _) | (Class::NotSent, Some(Detail::NotKnown)) => {
+                SeenResult::NotExecuted
+            }
+            (Class::Accepted | Class::Unknown, _) => SeenResult::Unknown,
+            (Class::NotSent, _) => return,
+        };
+        let seen = self.issued.get(&envelope.request_key);
+        let answer = outcome.record.as_ref().and_then(|r| r.answer_hash);
+        if let (true, Some(both), Some(signing)) = (declared.value, seen, &self.signing) {
+            // Without a message of the external system there is nothing to state.
+            let Some(raw_hash) = answer else { return };
+            let reference = outcome.external_ref.as_deref();
+            let names = (
+                &*self.connector_id,
+                reference.unwrap_or(&envelope.request_key),
+            );
+            outcome.statement =
+                signing.outcome(&self.trust, names, raw_hash, *both, result, now_ms);
+        }
     }
 
     fn judged<O: Operation>(
         &self,
+        declared: &OperationDecl,
         sent: &Sent,
         request: &O::Request,
         reference: &str,
         now_ms: u64,
     ) -> Outcome<O::Answer> {
         let unknown = |detail| Outcome::of(Class::Unknown, Some(detail), true);
-        let bytes = match sent {
-            Sent::NotWritten => {
-                return Outcome::of(Class::NotSent, Some(Detail::ConnectFailed), false);
+        match sent {
+            Sent::NotWritten(detail) => {
+                return Outcome::of(Class::NotSent, Some(*detail), false);
             }
             Sent::Lost => return unknown(Detail::ConnectionLost),
             Sent::TimedOut => return unknown(Detail::Timeout),
-            Sent::Answered(bytes) => bytes,
-        };
-        let Some(answer) = readable(bytes) else {
+            Sent::Answered { status, .. } => {
+                if let Some(out) = by_status(&self.manifest, *status, declared.value) {
+                    return out;
+                }
+            }
+        }
+        let Some(reading) = read::<O>(sent, request, reference) else {
             return unknown(Detail::AnswerUnreadable);
         };
-        let cx = ReadContext {
-            reference: reference.to_owned(),
-        };
-        match O::read(request, &answer, &cx) {
+        match reading {
             Reading::Done {
                 answer,
                 external_ref,
@@ -253,12 +346,17 @@ impl Program {
                 accepted
             }
             Reading::Busy { retry_after_ms } => {
-                let mut busy = Outcome::of(Class::Busy, None, true);
+                let mut busy = Outcome::of(Class::Busy, Some(Detail::ExternalBusy), true);
                 busy.retry_after_ms = Some(retry_after_ms.max(now_ms));
                 busy
             }
+            Reading::Reversed if declared.enquiry == Enquiry::Reversal => {
+                Outcome::of(Class::Refused, None, true)
+            }
             // Only an enquiry may be told that the request is not known.
-            Reading::Absent | Reading::Unknown => unknown(Detail::AnswerUnreadable),
+            Reading::Absent | Reading::Duplicate | Reading::Reversed | Reading::Unknown => {
+                unknown(Detail::AnswerUnreadable)
+            }
         }
     }
 
@@ -274,7 +372,7 @@ impl Program {
             refused.reason = Some(*reason);
             refused
         } else if self.manifest.busy.contains(&code.as_str()) {
-            Outcome::of(Class::Busy, None, true)
+            Outcome::of(Class::Busy, Some(Detail::ExternalBusy), true)
         } else {
             Outcome::of(Class::Unknown, Some(Detail::CodeUnknown), true)
         };
@@ -291,7 +389,7 @@ impl Program {
         request: &O::Request,
         earlier: Earlier,
         now_ms: u64,
-        gate: &mut impl Gate,
+        gate: &mut dyn Gate,
     ) -> Outcome<O::Answer> {
         if let Err(detail) = self.admitted(envelope, now_ms) {
             return Outcome::of(Class::Unknown, Some(detail), false);
@@ -299,35 +397,57 @@ impl Program {
         let Some(declared) = self.manifest.operation(O::NAME) else {
             return Outcome::of(Class::Unknown, Some(Detail::RequestInvalid), false);
         };
-        let cx = WriteContext {
-            reference: envelope.request_key.clone(),
-        };
-        let message = O::enquiry(&cx);
-        let sent = gate.exchange("GetOutcome", &message, None);
-        let absent = match &sent {
-            Sent::Answered(bytes) => readable(bytes).is_some_and(|answer| {
-                let cx = ReadContext {
-                    reference: cx.reference.clone(),
-                };
-                matches!(O::read(request, &answer, &cx), Reading::Absent)
-            }),
-            _ => false,
-        };
-        if !absent {
-            let mut outcome = self.judged::<O>(&sent, request, &cx.reference, now_ms);
+        if declared.enquiry == Enquiry::StatementOnly {
+            return Outcome::of(Class::Unknown, Some(Detail::NotKnownYet), false);
+        }
+        let sent = Self::ask::<O>(envelope, request, declared, now_ms, gate);
+        let reference = &envelope.request_key;
+        let absent = matches!(read::<O>(&sent, request, reference), Some(Reading::Absent))
+            && matches!(sent, Sent::Answered { status: 200, .. });
+        let mut outcome = if absent {
+            let since = earlier.last_sent_ms.max(earlier.not_after_ms.unwrap_or(0));
+            let late = now_ms >= since.saturating_add(declared.not_found_after_ms);
+            let kept = now_ms <= earlier.first_sent_ms.saturating_add(declared.kept_for_ms);
+            if late && kept && !earlier.was_accepted {
+                Outcome::of(Class::NotSent, Some(Detail::NotKnown), true)
+            } else {
+                Outcome::of(Class::Unknown, Some(Detail::NotKnownYet), true)
+            }
+        } else {
+            let mut outcome = self.judged::<O>(declared, &sent, request, reference, now_ms);
             // Nothing that happens to a question proves that the request never left.
-            if outcome.class == Class::NotSent {
+            if matches!(outcome.class, Class::NotSent | Class::Busy) {
                 outcome = Outcome::of(Class::Unknown, outcome.detail, false);
             }
-            return outcome;
+            outcome
+        };
+        if let Sent::Answered { body, .. } = &sent {
+            outcome.record = Some(record(
+                &O::enquiry(&WriteContext {
+                    reference: reference.clone(),
+                }),
+                Some(body),
+            ));
         }
-        let since = earlier.last_sent_ms.max(earlier.not_after_ms.unwrap_or(0));
-        let late = now_ms >= since.saturating_add(declared.not_found_after_ms);
-        let kept = now_ms <= earlier.first_sent_ms.saturating_add(declared.kept_for_ms);
-        if late && kept && !earlier.was_accepted {
-            Outcome::of(Class::NotSent, Some(Detail::NotKnown), true)
-        } else {
-            Outcome::of(Class::Unknown, Some(Detail::NotKnownYet), true)
-        }
+        self.state(declared, envelope, &mut outcome, now_ms);
+        outcome
     }
+}
+
+/// What the connector reads in an answer that is within the limits.
+fn read<O: Operation>(
+    sent: &Sent,
+    request: &O::Request,
+    reference: &str,
+) -> Option<Reading<O::Answer>> {
+    let Sent::Answered { body, .. } = sent else {
+        return None;
+    };
+    let answer = RawAnswer {
+        body: strict(body, ANSWER_BYTES)?,
+    };
+    let cx = ReadContext {
+        reference: reference.to_owned(),
+    };
+    Some(O::read(request, &answer, &cx))
 }
