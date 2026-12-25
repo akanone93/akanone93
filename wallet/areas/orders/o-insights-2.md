@@ -6,6 +6,7 @@ DO all, one commit each:
 1. Recurring payments and forecast (INS-040..046).
 2. Score, summary and tips (INS-050..062).
 3. Operation and the plugin `insights` (INS-070..072).
+0. First, a fix: the queries of sums and of the export cut silently at 100 000 and 500 000 rows (`month_sums.sql`, `spent.sql`, `export.sql`). A wrong sum is never shown: read one row more than allowed and refuse, or read in pages; with a test. The bounds of rows are named once.
 Interface, consent, categories, views and budgets exist (note below). Fill the operations that answer `FeatureDisabled`; the list of later operations is empty at the end. The plugin and its pages are not yours.
 Then: one joined test over a simulated year of entries (W7-01.7) below 20 s: recurring payments found, forecast with the example of §4 to the cent, sums equal to the entries, everything gone after the consent ends.
 No floating point: means, spread and band in integer minor units with the rounding that the document states; the square root is an integer one. Every sum is checked against overflow.
