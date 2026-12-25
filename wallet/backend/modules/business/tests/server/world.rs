@@ -63,6 +63,7 @@ impl World {
             "business.supplier",
             "business.option",
             "business.vote",
+            "business.substitution",
         ];
         let off = tables.map(|t| format!("ALTER TABLE {t} DISABLE TRIGGER USER;"));
         let on = tables.map(|t| format!("ALTER TABLE {t} ENABLE TRIGGER USER;"));

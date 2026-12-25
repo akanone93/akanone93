@@ -157,3 +157,36 @@ async fn a_substitute_fills_one_seat_within_the_dates_and_never_two() {
         .await;
     refused(again, "WLT-2154");
 }
+
+// Verifies: BUS-014.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_substitute_counts_with_the_ceiling_of_the_absent_person_only_within_the_dates() {
+    let world = World::three().await;
+    world.seed(&crate::world::member("a", &id("pty", "k"), "active", true));
+    let order = world.awaits("a", &id("pty", "h")).await.unwrap();
+    // The own ceiling is below the amount.
+    world.seed(&format!(
+        "UPDATE business.member SET rights = jsonb_set(rights, '{{0,maxAmount}}',
+            '{{\"currencyCode\":\"XAF\",\"minorUnits\":\"10\"}}') WHERE party_id = '{PERSON}';
+         INSERT INTO business.substitution (account_id, from_party, to_party, from_date,
+            to_date, cause_id)
+         VALUES ('{}', '{}', '{PERSON}', '2020-01-01', '2020-01-02', gen_random_uuid());",
+        id("biz", "a"),
+        id("pty", "k")
+    ));
+    let ask = caller("DecideApproval");
+    let outside = world
+        .ask(&ask, "DecideApproval", 1, vote(&order, "DECLINE"))
+        .await;
+    refused(outside, "WLT-2150");
+    world.seed("UPDATE business.substitution SET to_date = '2099-01-01';");
+    let within = world
+        .ask(&ask, "DecideApproval", 2, vote(&order, "DECLINE"))
+        .await;
+    assert!(within.is_ok(), "{within:?}");
+    assert_eq!(
+        world.one("SELECT seat FROM business.vote"),
+        id("pty", "k"),
+        "in the place of the absent person"
+    );
+}
