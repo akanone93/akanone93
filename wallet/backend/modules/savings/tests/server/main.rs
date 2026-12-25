@@ -17,6 +17,7 @@
 
 mod door;
 mod goals;
+mod interest;
 mod interface;
 mod outside;
 mod stage;

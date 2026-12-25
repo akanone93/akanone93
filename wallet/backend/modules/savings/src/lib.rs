@@ -10,6 +10,7 @@ mod common;
 mod fault;
 mod goal_money;
 mod goals;
+mod interest;
 mod interface;
 mod module;
 mod ports;
@@ -18,6 +19,7 @@ mod tell;
 mod terms;
 
 pub use goal_money::GoalMovement;
+pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, year_days};
 pub use interface::*;
 pub use module::SavingsModule;
 pub use ports::{

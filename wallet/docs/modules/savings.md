@@ -352,13 +352,13 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAV-020` | Terms of a savings product **MUST** be configuration documents with day count (`actual_365`, `actual_360` or `actual_actual`), balance tiers, posting frequency and tax; a term with a gap or overlap between tiers **MUST** be refused. | U | High | SPEC |
-| `SAV-021` | For each business date the module **MUST** accrue on the closing booked balance, with 12 decimals, tier by tier, the rate divided by the days of the day count, and **MUST** record the day once only. | P, U | High | SPEC |
-| `SAV-022` | At the posting date and at closing, the module **MUST** round the sum once, keep back the tax of the country pack as its own line, and post one `interest` movement per account and period, however often the job runs. | I, P, F | High | SPEC |
+| `SAV-020` | Terms of a savings product **MUST** be configuration documents with day count (`actual_365`, `actual_360` or `actual_actual`), balance tiers, posting frequency and tax; a term with a gap or overlap between tiers **MUST** be refused. | U | High | WIP |
+| `SAV-021` | For each business date the module **MUST** accrue on the closing booked balance, with 12 decimals, tier by tier, the rate divided by the days of the day count, and **MUST** record the day once only. | P, U | High | WIP |
+| `SAV-022` | At the posting date and at closing, the module **MUST** round the sum once, keep back the tax of the country pack as its own line, and post one `interest` movement per account and period, however often the job runs. | I, P, F | High | WIP |
 | `SAV-023` | The calculation **MUST** be shown line by line (date, balance, rate, amount) and a recalculation from the stored inputs **MUST** give the same result. | P, E | High | SPEC |
-| `SAV-024` | A lower rate **MUST** take effect only after the notice period of the country pack and after the customer was informed with `savings.rateChanged`; a higher rate may start at once. | U, I | High | SPEC |
-| `SAV-025` | If days were missed or a balance was corrected by a later value date, then the module **MUST** recalculate and post the difference with the next posting, never silently. | F, I | High | SPEC |
-| `SAV-026` | Where the product is of the Islamic type, the module **MUST NOT** accrue, show or post interest; any share follows the terms of `reach`. | U, E | High | SPEC |
+| `SAV-024` | A lower rate **MUST** take effect only after the notice period of the country pack and after the customer was informed with `savings.rateChanged`; a higher rate may start at once. | U, I | High | WIP |
+| `SAV-025` | If days were missed or a balance was corrected by a later value date, then the module **MUST** recalculate and post the difference with the next posting, never silently. | F, I | High | WIP |
+| `SAV-026` | Where the product is of the Islamic type, the module **MUST NOT** accrue, show or post interest; any share follows the terms of `reach`. | U, E | High | WIP |
 
 ### 5.3 Term deposits
 
@@ -584,3 +584,5 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | A rule names its source wallet; a deposit is opened with the terms version and rate that were shown, and other values are refused (`WLT-2006`) | `SAV-004`, `SAV-005` and `SAV-030` need both | §2.2, §2.4 |
 | Only the guardian changes a child's goal, checked again with `party.CheckRight`; a person who acts for a company has no right on any goal | Nobody else is named | `SAV-067` |
 | A lock until a date is never exchanged for a lock until the target; a target-locked goal opens once the target was reached, and a raised target locks it again | An exchange or a lower target would shorten the lock | `SAV-010` |
+| Accrued interest is cut off after the twelfth decimal; gross and tax are rounded half to even; rates and tax are refused below zero and above the whole | Never pays more than earned on a day; no negative interest | `SAV-021`, `SAV-022` |
+| A posting is the rounded sum of all days to its date less the gross already posted; a difference below zero waits for the next posting | Daily accrual, postings and corrections add up exactly | `SAV-025` |
