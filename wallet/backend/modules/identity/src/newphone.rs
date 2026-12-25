@@ -17,7 +17,8 @@ use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
 use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
-use crate::queries::{LockDeviceAlone, LockSession, RemovePhone, SetFaceProof, StartCoolingOff};
+use crate::queries::{GuardianOf, LockDeviceAlone, LockSession, RemovePhone};
+use crate::queries::{SetFaceProof, StartCoolingOff};
 use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
 use crate::sets::missing_kinds;
@@ -440,6 +441,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 if let Some(old) = named {
                     tx.lock::<LockDeviceAlone>(&[old]).await?;
                     tx.run::<RemovePhone>((old, "replaced")).await?;
+                }
+                // A child gets no phone without the guardian (`WLT-1432`); the database refuses
+                // it too.
+                if tx.optional::<GuardianOf>((person,)).await?.is_some() {
+                    return Err(Fault::Refused(IdentityError::GuardianNeeded));
                 }
                 tx.lock::<LockSession>(&[id]).await?;
                 let had = tx.optional::<HadPhone>((person,)).await?;

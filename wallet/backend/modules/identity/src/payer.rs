@@ -158,6 +158,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if !self.pin_allows_codes(asking.party).await? {
             return Err(IdentityError::PinLocked.into());
         }
+        self.known_receiver(request.receiver_id.as_ref()).await?;
         let content = unhex(content).ok_or_else(Fault::damaged)?;
         let mut nonce = [0_u8; 32];
         self.random.fill(&mut nonce);
@@ -178,6 +179,17 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             scan: Token::parse(&shown.scan).map_err(|_| Fault::damaged())?,
             expires_at: expires,
         })
+    }
+
+    /// A code is bound only to a receiver that exists; no answer is not a yes.
+    async fn known_receiver(&self, who: Option<&EntityRef>) -> Result<(), Fault> {
+        let Some(who) = who else {
+            return Ok(());
+        };
+        let known = self.outside.receives(who).await.ok_or_else(unanswered)?;
+        known
+            .then_some(())
+            .ok_or(Fault::General(GeneralError::NotFound))
     }
 
     /// With the access held alone: the code of this approval as it was made, or a new one.

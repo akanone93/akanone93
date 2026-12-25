@@ -59,6 +59,8 @@ pub(crate) struct Answers {
     /// What the guard says to the end of a key, and the keys it has ended.
     pub(crate) guard_ends: Mutex<Option<bool>>,
     pub(crate) ended_keys: Mutex<Vec<String>>,
+    /// A receiver that its owner does not know.
+    pub(crate) no_receiver: Mutex<Option<String>>,
     /// The physical phone that the platform names.
     pub(crate) platform: Mutex<Option<String>>,
     /// What `party` says to a right, in order; then it says nothing.
@@ -191,10 +193,12 @@ impl Outside for Double {
         binding: &proofs::Binding,
     ) -> Option<identity::Declaration> {
         let question = *self.0.question.lock().unwrap();
-        declaration(operation, binding).map(|(content, level)| identity::Declaration {
-            content,
-            level,
-            question,
+        crate::phone::declaration(operation, binding).map(|(content, level)| {
+            identity::Declaration {
+                content,
+                level,
+                question,
+            }
         })
     }
 
@@ -208,6 +212,11 @@ impl Outside for Double {
                 .push(thumbprint.to_owned());
         }
         answer
+    }
+
+    async fn receives(&self, who: &EntityRef) -> Option<bool> {
+        let gone = self.0.no_receiver.lock().unwrap();
+        Some(gone.as_deref() != Some(who.as_str()))
     }
 
     async fn platform_device(&self, _: &[u8]) -> Option<String> {
@@ -476,23 +485,4 @@ pub(crate) fn cell() -> proofs::CellId {
 /// The proof key of the watch, as a public point.
 pub(crate) fn watch_public() -> Vec<u8> {
     PhoneKey::new().public()
-}
-
-/// The declarations of the parts, as the program would collect them.
-pub(crate) fn declaration(
-    operation: &str,
-    binding: &proofs::Binding,
-) -> Option<(proofs::Content, identity::IdentityLevel)> {
-    let level = match operation {
-        "movement.Submit" | "movement.Resolve" => identity::IdentityLevel::Approve,
-        "movement.Reverse" => identity::IdentityLevel::ApprovePlus,
-        _ => return None,
-    };
-    let facts = proofs::PayerCode {
-        purpose: Word::read("balance_print").unwrap(),
-        most: proofs::Money::new(0, Word::read("ETB").unwrap()).unwrap(),
-        only: None,
-    };
-    let content = proofs::content(&facts, binding, proofs::Channel::App).unwrap();
-    Some((content, level))
 }
