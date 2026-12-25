@@ -98,8 +98,9 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     SELECT EXISTS (SELECT 1 FROM business.file_line l JOIN business.file f ON f.id = l.file_id
         WHERE l.target_hash = p_hash AND l.amount_minor = p_amount
         AND f.account_id = p_account AND f.id <> p_file
-        AND f.state IN ('submitted', 'approved', 'executing', 'finished')
-        AND l.state NOT IN ('failed', 'refused') AND NOT l.left_out
+        AND f.state IN ('submitted', 'approved', 'scheduled', 'executing', 'finished',
+            'stopped')
+        AND l.state NOT IN ('failed', 'refused', 'cancelled') AND NOT l.left_out
         AND f.created_at > transaction_timestamp() - make_interval(days => p_days));
 $$;
 
@@ -269,8 +270,9 @@ BEGIN
     END IF;
     IF EXISTS (SELECT 1 FROM business.file f WHERE f.account_id = p_account
         AND f.items_hash = target.items_hash AND f.source_wallet = target.source_wallet
-        AND f.id <> p_file
-        AND f.state IN ('submitted', 'approved', 'executing', 'finished')) THEN
+        AND f.id <> p_file AND NOT (target.copy_failed AND f.id = target.copy_of)
+        AND f.state IN ('submitted', 'approved', 'scheduled', 'executing', 'finished',
+            'stopped')) THEN
         IF p_reason IS NULL THEN
             RETURN 'DUPLICATE';
         END IF;
@@ -305,16 +307,31 @@ DECLARE
 BEGIN
     PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
     WHERE f.id = p_file FOR UPDATE OF a;
-    UPDATE business.file SET execution_day =
+    UPDATE business.file SET state = 'scheduled', execution_day =
         coalesce(execution_day, greatest(execute_on, p_today))
-    WHERE id = p_file AND state = 'approved' RETURNING execution_day INTO day;
-    IF day IS NULL OR p_today <= day THEN
+    WHERE id = p_file AND state IN ('approved', 'scheduled') RETURNING execution_day INTO day;
+    IF day IS NULL THEN
         RETURN 'WAITS';
+    END IF;
+    IF p_today <= day THEN
+        -- The creator is told once.
+        UPDATE business.file SET uncovered_told = true
+        WHERE id = p_file AND NOT uncovered_told;
+        RETURN CASE WHEN FOUND THEN 'TELL' ELSE 'WAITS' END;
     END IF;
     UPDATE business.file SET reason = 'WLT-2165' WHERE id = p_file;
     UPDATE business.orders SET state = 'withdrawn'
     WHERE content_id = p_file AND state = 'approved' AND NOT release_started;
     RETURN 'DISCARDED';
+END $$;
+
+-- A file with a later date waits for it (§3.4).
+CREATE FUNCTION business.schedule_file(p_file text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
+    WHERE f.id = p_file FOR UPDATE OF a;
+    UPDATE business.file SET state = 'scheduled' WHERE id = p_file AND state = 'approved';
 END $$;
 
 -- Before the container leaves: every line is marked as being sent. The same container is
@@ -327,7 +344,7 @@ BEGIN
     PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
     WHERE f.id = p_file FOR UPDATE OF a;
     SELECT f.* INTO target FROM business.file f WHERE f.id = p_file FOR UPDATE;
-    IF target.state = 'approved' THEN
+    IF target.state IN ('approved', 'scheduled') THEN
         UPDATE business.file SET state = 'executing' WHERE id = p_file;
         UPDATE business.file_line SET state = 'sending'
         WHERE file_id = p_file AND NOT left_out;
@@ -336,7 +353,7 @@ BEGIN
     RETURN coalesce(target.state = 'executing', false);
 END $$;
 
--- The file ends when every line that was sent is final.
+-- The file ends when every line that was sent is final; a stopped file stays stopped.
 CREATE FUNCTION business.finish_file(p_file text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -346,8 +363,12 @@ BEGIN
         AND l.state IN ('sending', 'pending')) THEN
         RETURN NULL;
     END IF;
-    UPDATE business.file SET state = 'finished' WHERE id = p_file AND state = 'executing'
-    RETURNING account_id, currency INTO done;
+    UPDATE business.file f
+    SET state = CASE f.state WHEN 'executing' THEN 'finished' ELSE f.state END
+    WHERE f.id = p_file AND (f.state = 'executing' OR (f.state = 'stopped' AND EXISTS (
+        SELECT 1 FROM business.orders o WHERE o.content_id = p_file
+        AND o.state IN ('approved', 'executing'))))
+    RETURNING f.account_id, f.currency INTO done;
     IF done.account_id IS NULL THEN
         RETURN NULL;
     END IF;
@@ -369,16 +390,106 @@ BEGIN
 END $$;
 
 -- What movement reports of one line; a final state never changes.
-CREATE FUNCTION business.line_result(p_file text, p_row int, p_state text, p_movement text)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+CREATE FUNCTION business.line_result(p_file text, p_row int, p_state text, p_movement text,
+    p_reason text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
     WHERE f.id = p_file FOR UPDATE OF a;
     UPDATE business.file_line SET state = p_state,
-        movement_id = coalesce(movement_id, p_movement)
+        movement_id = coalesce(movement_id, p_movement), reason = p_reason
     WHERE file_id = p_file AND row_no = p_row AND state IN ('sending', 'pending')
         AND state <> p_state;
     RETURN business.finish_file(p_file);
+END $$;
+
+-- Stops a file (BUS-045). Before it is sent every line is cancelled. On its way only the rows
+-- that movement names as never sent are cancelled; without them the caller has to ask.
+CREATE FUNCTION business.stop_file(p_account text, p_file text, p_rows int[]) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+    of_order business.orders;
+BEGIN
+    PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    SELECT f.* INTO target FROM business.file f
+    WHERE f.id = p_file AND f.account_id = p_account FOR UPDATE;
+    IF target.id IS NULL THEN
+        RETURN jsonb_build_object('outcome', 'NOT_FOUND');
+    END IF;
+    SELECT o.* INTO of_order FROM business.orders o WHERE o.content_id = p_file FOR UPDATE;
+    IF target.state IN ('checked', 'submitted', 'approved', 'scheduled') THEN
+        UPDATE business.file_line SET state = 'cancelled'
+        WHERE file_id = p_file AND NOT left_out AND verdict <> 'faulty';
+        UPDATE business.orders SET state = 'withdrawn'
+        WHERE id = of_order.id AND state IN ('draft', 'waiting', 'approved')
+            AND NOT release_started;
+        UPDATE business.file SET state = 'discarded'
+        WHERE id = p_file AND state <> 'discarded';
+    ELSIF target.state = 'executing' THEN
+        -- Until movement has taken the container, nobody can say what was not sent.
+        IF NOT coalesce(of_order.handed, false) THEN
+            RETURN jsonb_build_object('outcome', 'UNANSWERED');
+        END IF;
+        IF p_rows IS NULL THEN
+            RETURN jsonb_build_object('outcome', 'ASK');
+        END IF;
+        UPDATE business.file_line SET state = 'cancelled'
+        WHERE file_id = p_file AND row_no = ANY (p_rows) AND state = 'sending';
+        IF NOT FOUND THEN
+            RETURN jsonb_build_object('outcome', 'NOT_STOPPABLE');
+        END IF;
+        UPDATE business.file SET state = 'stopped' WHERE id = p_file;
+    ELSIF target.state = 'finished' THEN
+        RETURN jsonb_build_object('outcome', 'NOT_STOPPABLE');
+    ELSIF target.state <> 'stopped' AND NOT (target.state = 'discarded' AND EXISTS (
+        SELECT 1 FROM business.file_line l WHERE l.file_id = p_file
+        AND l.state = 'cancelled')) THEN
+        RETURN jsonb_build_object('outcome', 'NOT_OPEN');
+    END IF;
+    RETURN (SELECT jsonb_build_object('outcome', 'OK', 'state', (SELECT
+            'BUSINESS_FILE_STATE_' || upper(f.state) FROM business.file f WHERE f.id = p_file),
+        'cancelled', count(*) FILTER (WHERE l.state = 'cancelled'),
+        'sent', count(*) FILTER (WHERE l.state NOT IN ('cancelled', 'not_sent')))
+        FROM business.file_line l WHERE l.file_id = p_file);
+END $$;
+
+-- A new file from lines of an earlier one, which is checked and approved like any other
+-- (BUS-044). The same failed lines give the same living copy.
+CREATE FUNCTION business.copy_file(p_account text, p_source text, p_id text, p_creator text,
+    p_failed boolean) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    source business.file;
+    made text;
+BEGIN
+    PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    SELECT f.* INTO source FROM business.file f
+    WHERE f.id = p_source AND f.account_id = p_account FOR UPDATE;
+    IF source.id IS NULL THEN
+        RETURN jsonb_build_object('outcome', 'NOT_FOUND');
+    END IF;
+    IF source.state NOT IN ('finished', 'stopped') OR EXISTS (SELECT 1
+        FROM business.file_line l WHERE l.file_id = p_source
+        AND l.state IN ('sending', 'pending')) THEN
+        RETURN jsonb_build_object('outcome', 'NOT_OPEN');
+    END IF;
+    IF p_failed THEN
+        SELECT f.id INTO made FROM business.file f WHERE f.copy_of = p_source
+            AND f.copy_failed AND f.state NOT IN ('rejected', 'discarded');
+        IF made IS NOT NULL THEN
+            RETURN jsonb_build_object('outcome', 'OK', 'file', made);
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM business.file_line l WHERE l.file_id = p_source
+            AND l.state IN ('failed', 'refused')) THEN
+            RETURN jsonb_build_object('outcome', 'NOT_OPEN');
+        END IF;
+    END IF;
+    INSERT INTO business.file (id, account_id, creator_id, kind, format, state,
+        source_wallet, currency, file_hash, copy_of, copy_failed)
+    VALUES (p_id, p_account, p_creator, source.kind, source.format, 'uploaded',
+        source.source_wallet, source.currency, source.file_hash, p_source, p_failed);
+    RETURN jsonb_build_object('outcome', 'OK', 'file', p_id);
 END $$;
 
 -- The container is refused as a whole.
@@ -403,5 +514,7 @@ GRANT EXECUTE ON FUNCTION
     business.correct_line(text, text, int, jsonb, int),
     business.submit_file(text, text, text, text), business.return_file(text),
     business.uncovered_file(text, date), business.begin_send(text),
-    business.line_result(text, int, text, text), business.refuse_file(text)
+    business.line_result(text, int, text, text, text), business.refuse_file(text),
+    business.schedule_file(text), business.stop_file(text, text, int[]), business.finish_file(text),
+    business.copy_file(text, text, text, text, boolean)
     TO business_write;

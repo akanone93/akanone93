@@ -178,6 +178,13 @@ queries! {
     write UncoveredFile = "queries/file_uncovered.sql": (&'a str, &'a str) -> (String,);
     write BeginSend = "queries/file_begin_send.sql": (&'a str,) -> (bool,);
     write LineResult = "queries/file_line_result.sql":
-        (&'a str, i32, &'a str, &'a str) -> (Option<String>,);
+        (&'a str, i32, &'a str, &'a str, Option<&'a str>) -> (Option<String>,);
+    write FinishFile = "queries/file_finish.sql": (&'a str,) -> (Option<String>,);
+    write ScheduleFile = "queries/file_schedule.sql": (&'a str,) -> (Option<String>,);
+    write StopTheFile = "queries/file_stop.sql":
+        (&'a str, &'a str, Option<&'a [i32]>) -> (String,);
+    write CopyFile = "queries/file_copy.sql":
+        (&'a str, &'a str, &'a str, &'a str, bool) -> (String,);
+    write CopyLines = "queries/file_copy_lines.sql": (&'a str, bool) -> (String,);
     write RefuseFile = "queries/file_refuse.sql": (&'a str,) -> (Option<String>,);
 }

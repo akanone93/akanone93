@@ -21,7 +21,7 @@ fn decimal(currency: Currency, units: i64) -> String {
 }
 
 /// A text cell that no spreadsheet reads as a formula, quoted.
-fn cell(text: &str) -> String {
+pub(crate) fn cell(text: &str) -> String {
     let clean: String = text.replace(['\r', '\n'], " ");
     let clean = if clean.starts_with('\t') {
         format!("'{clean}")

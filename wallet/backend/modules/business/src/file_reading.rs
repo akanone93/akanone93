@@ -10,6 +10,7 @@ use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::access::{Member, Touches};
+use crate::file_answer::answer_part;
 use crate::file_head::{closed, head};
 use crate::module::{accept, acting, is_staff, read_answer};
 use crate::orders::parsed;
@@ -121,6 +122,12 @@ impl BusinessModule {
             }
         }
         let mut answer = json!({ "file": found.0.get("file"), "lines": lines, "sums": sums });
+        let ended = matches!(found.word("state"), "finished" | "stopped" | "discarded");
+        if let (false, true, Some(object)) = (staff, ended, answer.as_object_mut()) {
+            let format = found.word("format");
+            let part = answer_part(format, &request.file_id.to_string(), &lines, after, more);
+            object.insert("answerPart".to_owned(), json!(part));
+        }
         if let (true, Some(last), Some(object)) = (more, last, answer.as_object_mut()) {
             object.insert("nextPageToken".to_owned(), json!(last.to_string()));
         }

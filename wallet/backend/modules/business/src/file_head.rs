@@ -33,6 +33,15 @@ impl Head {
         Ok(Money::new(currency, self.number(key)))
     }
 
+    /// The service of §2.3 whose rights the file needs.
+    pub(crate) fn service(&self) -> &'static str {
+        if self.word("kind") == "salaries" {
+            "salary"
+        } else {
+            "files"
+        }
+    }
+
     pub(crate) fn wallet(&self) -> Result<WalletId, Fault> {
         WalletId::parse(self.word("wallet")).map_err(|_| Fault::Damaged("wallet"))
     }

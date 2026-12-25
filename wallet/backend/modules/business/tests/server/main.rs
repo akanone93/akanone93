@@ -20,6 +20,7 @@ mod database;
 mod engine;
 mod files;
 mod files_formats;
+mod files_more;
 mod interface;
 mod orders;
 mod others;

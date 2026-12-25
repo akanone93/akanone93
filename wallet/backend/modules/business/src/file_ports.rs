@@ -149,6 +149,15 @@ pub trait FileWork: Send + Sync {
     ) -> Work<'_, bool, Unavailable> {
         silent()
     }
+    /// Stops the rest of a container. The rows that are named were not sent and never will
+    /// be, also if the container arrives again.
+    fn cancel_container<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _file_id: &'a str,
+    ) -> Work<'a, Vec<u32>, Unavailable> {
+        silent()
+    }
     /// `movement.SubmitContainer`, once for each file ID.
     fn submit_container<'a>(
         &'a self,

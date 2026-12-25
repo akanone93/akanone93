@@ -582,6 +582,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.orderDecided` | Approved, declined, expired or withdrawn | Order ID, outcome |
 | `business.bulkChecked` | Lines of a file have results | File ID, counts per result |
 | `business.bulkFinished` | A file is finished or stopped | File ID, counts and sums per state |
+| `business.fileNotCovered` | An approved file waits for cover | File ID |
 | `business.supplierChanged` | Supplier added, confirmed, changed or removed | Company ID, supplier ID, state |
 | `business.invoicePaid` | A payment matched an invoice or collection line | Invoice or collection ID, amount, open amount, movement ID |
 | `business.positionWarning` | A scenario falls below the floor | Company ID, wallet ID, date, scenario |

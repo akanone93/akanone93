@@ -5,7 +5,7 @@ WITH done AS MATERIALIZED (SELECT jsonb_build_object('account', f.account_id, 'o
     'total', f.total_minor, 'currency', f.currency, 'content_hash', f.content_hash,
     'fee', f.fee_minor, 'reason', f.reason, 'execute_on', f.execute_on,
     'good', n.good, 'warnings', n.warnings, 'faulty', n.faulty, 'largest', n.largest,
-    'format', f.format,
+    'format', f.format, 'copy_of', f.copy_of, 'copy_failed', f.copy_failed, 'kind', f.kind,
     'fault_rows', (SELECT coalesce(jsonb_agg(l.row_no ORDER BY l.row_no), '[]')
         FROM business.file_line l WHERE l.file_id = f.id AND f.state = 'rejected'),
     'supplier_bad', EXISTS (SELECT 1 FROM business.file_line l JOIN business.supplier s

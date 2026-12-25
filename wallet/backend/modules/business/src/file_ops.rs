@@ -34,6 +34,18 @@ impl BusinessModule {
         file: &str,
         amount: Option<i64>,
     ) -> Result<(Member, Head), Fault> {
+        self.may_file_as(tx, who, file, amount, &["create"]).await
+    }
+
+    /// The same for one of these actions on the service of the file.
+    pub(crate) async fn may_file_as(
+        &self,
+        tx: &mut Tx<'_>,
+        who: Acting,
+        file: &str,
+        amount: Option<i64>,
+        actions: &[&str],
+    ) -> Result<(Member, Head), Fault> {
         let member = member_in(tx, who, true).await?;
         let found = head(tx, file, Some(&member.account)).await?;
         let amount = amount.unwrap_or_else(|| found.number("largest"));
@@ -45,8 +57,12 @@ impl BusinessModule {
             wallet: Some(found.word("wallet")),
             amount,
         };
-        self.require_in(tx, who, &["company.files.create"], touches)
-            .await?;
+        let names: Vec<String> = actions
+            .iter()
+            .map(|action| format!("company.{}.{action}", found.service()))
+            .collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        self.require_in(tx, who, &names, touches).await?;
         Ok((member, found))
     }
 
@@ -85,6 +101,9 @@ impl BusinessModule {
                     let (_, found) = self.may_file(tx, who, file, None).await?;
                     match found.word("state") {
                         "checked" => Ok((None, None)),
+                        "uploaded" if !found.word("copy_of").is_empty() => {
+                            Ok((None, Some((Vec::new(), found))))
+                        }
                         "uploaded" => {
                             let row = tx.optional::<FileSource>((file,)).await?;
                             let (caller, key) = row.ok_or(Fault::Damaged("upload"))?;
@@ -100,7 +119,11 @@ impl BusinessModule {
             return Ok(answer);
         }
         if let Some((bytes, found)) = upload {
-            self.read_in(ctx, who, &file, &bytes, &found).await?;
+            if found.word("copy_of").is_empty() {
+                self.read_in(ctx, who, &file, &bytes, &found).await?;
+            } else {
+                self.copy_in(ctx, who, &file, &found).await?;
+            }
         }
         self.price_checked(ctx, who, &once, &file).await
     }
@@ -355,7 +378,7 @@ impl BusinessModule {
             account: &member.account,
             creator: who.person,
             kind: BusinessOrderKind::File,
-            service: "files",
+            service: found.service(),
             content_id: &file,
             wallet: found.word("wallet"),
             amount: found.money("total")?,

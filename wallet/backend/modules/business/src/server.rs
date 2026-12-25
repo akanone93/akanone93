@@ -188,11 +188,10 @@ api! {
     acts submit_file / do_submit_file(SubmitFile, SubmitFileRequest) -> SubmitFileResponse;
     reads list_files / do_list_files(ListFiles, ListFilesRequest) -> ListFilesResponse;
     reads get_file / do_get_file(GetFile, GetFileRequest) -> GetFileResponse;
+    acts stop_file / do_stop_file(StopFile, StopFileRequest) -> StopFileResponse;
+    writes repeat_failed_lines / do_repeat_failed_lines(RepeatFailedLines, RepeatFailedLinesRequest) -> RepeatFailedLinesResponse;
     }
     later {
-    // Payment files and salaries.
-    acts stop_file(StopFile, StopFileRequest) -> StopFileResponse;
-    writes repeat_failed_lines(RepeatFailedLines, RepeatFailedLinesRequest) -> RepeatFailedLinesResponse;
     // Suppliers, invoices and collections are built.
     // Exports, position, company software, security and closing.
     reads get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;

@@ -547,6 +547,8 @@ kit_contract::message! {
         votes: Vec<super::BusinessOrderVote>,
         /// Comments.
         comments: Vec<super::BusinessOrderComment>,
+        /// Number of lines of a file.
+        line_count: Option<u32>,
     }
     /// `OrderRow` of business banking.
     pub struct BusinessOrderRow {
@@ -643,6 +645,8 @@ kit_contract::message! {
         movement_id: Option<kit_ids::MovementId>,
         /// State.
         state: super::BusinessLineState,
+        /// Why the line failed or was refused.
+        reason_code: Option<kit_contract::Code>,
     }
     /// `StateSum` of business banking.
     pub struct BusinessStateSum {
@@ -1374,6 +1378,8 @@ kit_contract::message! {
         sums: Vec<super::BusinessStateSum>,
         /// Token of the next page; absent at the end.
         next_page_token: Option<kit_contract::Token>,
+        /// Part of the answer file for the lines of this page; once the file has ended.
+        answer_part: Option<kit_contract::Base64>,
     }
     /// Request of `ListSuppliers`.
     pub struct ListSuppliersRequest {

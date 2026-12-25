@@ -124,6 +124,11 @@ kit_contract::message! {
         /// Company.
         company_id: kit_ids::CompanyAccountId,
     }
+    /// `business.fileNotCovered`: an approved file waits because the account does not cover it.
+    pub struct BusinessFileNotCovered {
+        /// File.
+        file_id: kit_ids::BulkFileId,
+    }
 }
 
 kit_contract::events! {
@@ -145,6 +150,8 @@ kit_contract::events! {
         BulkChecked(BusinessBulkChecked) = "business.bulkChecked.v1";
         /// `business.bulkFinished`.
         BulkFinished(BusinessBulkFinished) = "business.bulkFinished.v1";
+        /// `business.fileNotCovered`.
+        FileNotCovered(BusinessFileNotCovered) = "business.fileNotCovered.v1";
         /// `business.supplierChanged`.
         SupplierChanged(BusinessSupplierChanged) = "business.supplierChanged.v1";
         /// `business.invoicePaid`.

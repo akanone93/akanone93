@@ -41,6 +41,8 @@ pub(crate) struct Said {
     /// The containers that `movement` has taken, by the ID of the file.
     pub(crate) containers: BTreeSet<String>,
     pub(crate) submits: usize,
+    /// The rows that `movement` says it never sent.
+    pub(crate) unsent: Vec<u32>,
 }
 
 #[derive(Default)]
@@ -130,6 +132,10 @@ impl FileWork for Vault {
 
     fn covered(&self, _: PartyId, _: WalletId, _: Money) -> Work<'_, bool, Unavailable> {
         self.answer(|said| !said.poor)
+    }
+
+    fn cancel_container<'a>(&'a self, _: PartyId, _: &'a str) -> Work<'a, Vec<u32>, Unavailable> {
+        self.answer(|said| said.unsent.clone())
     }
 
     fn submit_container<'a>(
@@ -461,7 +467,7 @@ async fn a_file_is_approved_as_one_and_every_line_is_paid_once() {
         (3, BusinessLineState::Failed, "b"),
     ] {
         module
-            .line_reported(&mut context, &file, row, state, &movement(end))
+            .line_reported(&mut context, &file, row, state, &movement(end), None)
             .await
             .unwrap();
     }
@@ -481,7 +487,7 @@ async fn nothing_leaves_that_differs_or_is_not_covered() {
         .to_owned();
     vault.said().poor = true;
     both_approve(&world, 4, &order).await;
-    assert_eq!(world.file("state", &file), "approved");
+    assert_eq!(world.file("state", &file), "scheduled");
     assert_eq!(vault.said().submits, 0);
     vault.said().poor = false;
     vault.said().dearer = true;
