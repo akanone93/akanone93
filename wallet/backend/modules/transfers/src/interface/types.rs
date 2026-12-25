@@ -491,6 +491,8 @@ kit_contract::message! {
         return_of: Option<kit_ids::MovementId>,
         /// A transfer abroad; then no receiver is named.
         abroad: Option<super::TransferAbroad>,
+        /// The code of the link, to pay a request that was made as a link.
+        link_code: Option<kit_contract::PersonalText>,
     }
     /// Answer of Prepare.
     pub struct PrepareResponse {
@@ -642,6 +644,8 @@ kit_contract::message! {
     pub struct CreateRequestResponse {
         /// The request after the change.
         request: super::TransferMoneyRequest,
+        /// The secret of the link, for a request that was made as a link.
+        link_code: Option<kit_contract::PersonalText>,
     }
     /// Request of `ListRequests`.
     pub struct ListRequestsRequest {
@@ -667,6 +671,8 @@ kit_contract::message! {
         answer: super::TransferAnswer,
         /// Where the money comes from.
         source: Option<super::TransferSource>,
+        /// The code of the link, for a request that was made as a link.
+        link_code: Option<kit_contract::PersonalText>,
     }
     /// Answer of `AnswerRequest`.
     pub struct AnswerRequestResponse {

@@ -415,3 +415,81 @@ async fn a_split_adds_up_and_asks_only_people_the_owner_knows() {
     in_tx!(world, close_split, CloseSplit, false, 11, close).unwrap();
     assert_eq!(state(&world), "cancelled,cancelled");
 }
+
+// Verifies: TRF-060.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_is_paid_only_with_its_code_and_by_somebody_else() {
+    let world = world().await;
+    let body = json!({"walletId": wallet_id(6), "amount": birr(8_000).write()});
+    let made = in_tx!(world, create_request, CreateRequest, true, 1, body.clone()).unwrap();
+    let again = in_tx!(world, create_request, CreateRequest, true, 1, body).unwrap();
+    assert_eq!(made, again);
+    let (id, secret) = (
+        made["request"]["id"].as_str().unwrap(),
+        made["linkCode"].as_str().unwrap(),
+    );
+    let pay = |other: bool, key: u32, link: Option<&str>| {
+        let mut body = json!({"requestId": id, "answer": "TRANSFER_ANSWER_PAY",
+            "source": {"walletId": wallet_id(1)}});
+        if let Some(link) = link {
+            body["linkCode"] = json!(link);
+        }
+        let admitted = by::<op::AnswerRequest>(other, key);
+        let world = &world;
+        async move {
+            let mut context = world.context();
+            let done = world
+                .module
+                .answer_request(&mut context, &admitted, request(body))
+                .await;
+            done.map(|d| d.quote.unwrap())
+                .map_err(|halt| code::<(), _>(Err(halt)))
+        }
+    };
+    assert_eq!(pay(false, 2, None).await.unwrap_err(), "WLT-0004");
+    let wrong = "0".repeat(64);
+    assert_eq!(pay(false, 3, Some(&wrong)).await.unwrap_err(), "WLT-0004");
+    assert_eq!(pay(true, 4, Some(secret)).await.unwrap_err(), "WLT-0004");
+    let quote = pay(false, 5, Some(secret)).await.unwrap();
+    assert_eq!(quote.amount, birr(8_000));
+    assert_eq!(pay(false, 6, Some(secret)).await.unwrap_err(), "WLT-1831");
+    moved(&world, quote.quote_id, 1, "completed").await;
+    assert_eq!(state(&world), "paid");
+}
+
+// Verifies: TRF-066.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_network_makes_one_request_for_each_reference() {
+    let world = world().await;
+    let asked = NetworkRequest {
+        reference: "net-1".to_owned(),
+        payer_phone: phone(0),
+        account: BankAccount {
+            bank_code: "BANKA".to_owned(),
+            number: "100200305".to_owned(),
+        },
+        amount: birr(500),
+        note: None,
+    };
+    let mut context = world.context();
+    for _ in 0..2 {
+        world
+            .module
+            .network_request(&mut context, &asked)
+            .await
+            .unwrap();
+    }
+    assert_eq!(world.count("money_request"), 1);
+    let id = world.db.ask("SELECT id FROM transfer.money_request");
+    // It cannot be paid until movement carries `instant_out`, and it can be declined.
+    for (key, word, refusal) in [(2, "PAY", "WLT-0013"), (3, "DECLINE", "")] {
+        let body = json!({"requestId": id, "answer": format!("TRANSFER_ANSWER_{word}"),
+            "source": {"walletId": wallet_id(1)}});
+        let admitted = by::<op::AnswerRequest>(false, key);
+        let done = world
+            .module
+            .answer_request(&mut context, &admitted, request(body))
+            .await;
+        assert_eq!(code(done), refusal);
+    }
+}

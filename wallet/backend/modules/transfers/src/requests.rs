@@ -12,8 +12,9 @@ use kit_money::Money;
 use serde_json::json;
 
 use crate::fault::{Fault, invalid, not_found};
+use crate::load::hex_of;
 use crate::module::{TransferModule, customer};
-use crate::once::Once;
+use crate::once::{Keys, Once};
 use crate::ports::{Outside, Wallet};
 use crate::queries::{
     AddRequest, CloseRequest, ExpireRequests, PayeeById, RemindRow, RequestView, RequestsReceived,
@@ -47,6 +48,20 @@ pub(crate) fn note_text(note: Option<&PersonalText>) -> Result<Option<String>, F
         return Err(invalid("note"));
     }
     Ok((!text.is_empty()).then(|| text.to_owned()))
+}
+
+/// The secret of the link of a request; the same on every repeat of its creation.
+fn link_code(keys: &Keys, id: &str) -> String {
+    hex_of(keys.hash("link", &[id.as_bytes()]))
+}
+
+/// What is stored of a link code.
+pub(crate) fn link_hash(keys: &Keys, code: &str) -> [u8; 32] {
+    keys.hash("link_code", &[code.as_bytes()])
+}
+
+fn request_code(keys: &Keys, id: &str, link: bool) -> Option<PersonalText> {
+    link.then(|| PersonalText::new(link_code(keys, id)))
 }
 
 pub(crate) fn request_id(text: &str) -> Result<PaymentRequestId, Fault> {
@@ -134,7 +149,7 @@ impl<O: Outside> TransferModule<O> {
         party: &str,
         payer: Option<&TransferReceiver>,
     ) -> Result<String, Fault> {
-        // A link is not built, and a typed value would be a look-up that a refusal forgets.
+        // A typed value would be a look-up that a refusal forgets.
         let Some(TransferReceiver::PayeeId(saved)) = payer else {
             return Err(invalid("payer"));
         };
@@ -173,11 +188,13 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<CreateRequestResponse, Fault> {
         let party = customer(admitted)?;
         let once = Once::of(&self.keys, admitted, &request)?;
+        let payer_of_link = request.payer.is_none();
         if let Some(id) = once.take(tx).await? {
             let request = self
                 .request_shown(&view_row(tx, &id, &party).await?)
                 .await?;
-            return Ok(CreateRequestResponse { request });
+            let link_code = request_code(&self.keys, &request.id.to_string(), payer_of_link);
+            return Ok(CreateRequestResponse { request, link_code });
         }
         let note = note_text(request.note.as_ref())?;
         let today = self.outside.local_now().date;
@@ -185,8 +202,12 @@ impl<O: Outside> TransferModule<O> {
         if due.as_ref().is_some_and(|due| *due < today) {
             return Err(invalid("due_date"));
         }
-        let payer = self.payer_of(tx, &party, request.payer.as_ref()).await?;
-        if payer == party {
+        // Without a payer the request is made as a link.
+        let payer = match &request.payer {
+            None => None,
+            payer => Some(self.payer_of(tx, &party, payer.as_ref()).await?),
+        };
+        if payer.as_ref() == Some(&party) {
             return Err(invalid("payer"));
         }
         let wallet = self
@@ -201,7 +222,11 @@ impl<O: Outside> TransferModule<O> {
         let rules = self.rules();
         let row = json!({
             "id": id, "requester_party_id": party, "requester_wallet_id": wallet.wallet_id,
-            "origin": "customer", "payer_party_id": payer,
+            "origin": if payer.is_some() { "customer" } else { "link" },
+            "payer_party_id": payer,
+            "link_hash": payer.is_none().then(|| {
+                format!("\\x{}", hex_of(link_hash(&self.keys, &link_code(&self.keys, &id))))
+            }),
             "amount": request.amount.map(Money::minor_units),
             "currency": wallet.currency.code(), "note_ref": note_ref, "due_date": due,
             "lifetime": rules.request_lifetime.as_secs(),
@@ -215,7 +240,11 @@ impl<O: Outside> TransferModule<O> {
             .optional::<AddRequest>((&row, limits.0, limits.1))
             .await?;
         match stored.as_ref().map(|(word,)| word.as_str()) {
-            Some("stored") => received(tx, &id, &payer, "customer", request.amount).await?,
+            Some("stored") => {
+                if let Some(payer) = &payer {
+                    received(tx, &id, payer, "customer", request.amount).await?;
+                }
+            }
             Some("known") => {}
             other => return Err(refused(other.unwrap_or_default())),
         }
@@ -223,7 +252,8 @@ impl<O: Outside> TransferModule<O> {
         let request = self
             .request_shown(&view_row(tx, &id, &party).await?)
             .await?;
-        Ok(CreateRequestResponse { request })
+        let link_code = request_code(&self.keys, &id, payer_of_link);
+        Ok(CreateRequestResponse { request, link_code })
     }
 
     pub(crate) async fn list_requests_of(

@@ -102,8 +102,12 @@ impl<O: Outside> TransferModule<O> {
         if request.amount.minor_units() <= 0 {
             return Err(invalid("amount"));
         }
+        let link = request.link_code.as_ref();
+        if link.is_some() && request.request_id.is_none() {
+            return Err(invalid("link_code"));
+        }
         let asked = match &request.request_id {
-            Some(id) => Some(self.payable(ctx, &party, &id.to_string()).await?),
+            Some(id) => Some(self.payable(ctx, &party, &id.to_string(), link).await?),
             None => None,
         };
         let back = request.return_of.map(|movement| movement.to_string());
@@ -111,7 +115,15 @@ impl<O: Outside> TransferModule<O> {
             self.returnable(ctx, &party, back, "").await?;
         }
         let source = self.source(&party, &request.source, request.amount).await?;
-        let plan = self.plan(ctx, &party, &once, source, &request).await?;
+        // The payer of a request need not name the receiver: the request holds the wallet.
+        let plan = match &asked {
+            Some(asked) if request.receiver.is_none() && request.abroad.is_none() => {
+                let (wallet, amount) = (asked.wallet(), request.amount);
+                self.wallet_plan(ctx, &once, &party, source, wallet, amount)
+                    .await?
+            }
+            _ => self.plan(ctx, &party, &once, source, &request).await?,
+        };
         if let Some(asked) = &asked {
             asked.fits(&plan.ask)?;
         }
