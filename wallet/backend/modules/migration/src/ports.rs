@@ -10,6 +10,7 @@ use core::pin::Pin;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use kit_contract::shared::queue::QueueItem;
 use kit_ids::{MigrationRunId, PartyId};
 use kit_money::Money;
 
@@ -96,6 +97,28 @@ macro_rules! hidden {
 }
 hidden!(Object, Person, Opening);
 
+/// The queue `migration_exceptions` of staff. Both calls take the same item any number of
+/// times with one effect.
+pub trait Desk: Send + Sync {
+    /// Puts an item into the queue.
+    fn put<'a>(&'a self, item: &'a QueueItem) -> Work<'a, ()>;
+    /// Takes an item back that is not needed any more.
+    fn withdraw<'a>(&'a self, id: &'a str) -> Work<'a, ()>;
+}
+
+/// What the module needs besides the owners of each environment.
+#[derive(Clone)]
+pub struct Ports {
+    /// The queues of staff.
+    pub desk: Arc<dyn Desk>,
+}
+
+impl fmt::Debug for Ports {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Ports(..)")
+    }
+}
+
 /// The owner modules of one environment.
 pub trait Owners: Send + Sync {
     /// The parties that agree with each person, in the order of the persons.
@@ -127,6 +150,8 @@ pub trait Settings: Send + Sync {
     fn max_file_bytes(&self) -> u64;
     /// Lines of one committed batch.
     fn batch(&self) -> u32;
+    /// `migration.historyMonths`.
+    fn history_months(&self) -> u32;
 }
 
 /// The owners of each environment. One that is not given is off.

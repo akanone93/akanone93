@@ -16,6 +16,7 @@ use crate::module::MigrationModule;
 use crate::once::Once;
 use crate::queries::{
     Accept, AddSignature, Explain, PurgeFiles, PurgeLines, PurgeParts, SetState, Signing,
+    WithdrawItems,
 };
 use crate::{
     AcceptRunRequest, AcceptRunResponse, MigrationError, MigrationEvent, MigrationRunFinished,
@@ -111,7 +112,7 @@ impl MigrationModule {
         self.finishing(ctx, run_id).await.map_err(refusal)
     }
 
-    async fn finishing(
+    pub(crate) async fn finishing(
         &self,
         ctx: &mut Context,
         run_id: MigrationRunId,
@@ -139,6 +140,7 @@ impl MigrationModule {
                 let run = locked(tx, id).await?;
                 run.require(&["accepted"])?;
                 tx.run::<SetState>((id, "finished", None)).await?;
+                tx.run::<WithdrawItems>((id,)).await?;
                 let shown = view(tx, id).await?;
                 let event = MigrationRunFinished {
                     run_id,

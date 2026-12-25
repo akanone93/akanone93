@@ -17,10 +17,12 @@ use kit_ids::{CellId, Clock, MigrationRunId, StaffId, SystemClock};
 use kit_ids::{FixedClock, SeededRandom};
 use kit_money::{Currency, Instant, Money};
 use kit_testdb::TestDb;
-use migration::{Environments, Keys, MigrationApi, MigrationModule, OPERATIONS, Settings, op};
+use migration::{
+    Environments, Keys, MigrationApi, MigrationModule, OPERATIONS, Ports, Settings, op,
+};
 use serde_json::{Value, json};
 
-use crate::owners::Fake;
+use crate::owners::{Desks, Fake};
 
 pub(crate) const PREPARER: &str = "stf_01jv000000e00800000000000a";
 pub(crate) const APPROVER: &str = "stf_01jv000000e00800000000000b";
@@ -44,6 +46,9 @@ impl Settings for Defaults {
     fn batch(&self) -> u32 {
         2
     }
+    fn history_months(&self) -> u32 {
+        13
+    }
 }
 
 pub(crate) struct World {
@@ -53,6 +58,9 @@ pub(crate) struct World {
     pub(crate) copy: Arc<Fake>,
     pub(crate) live: Arc<Fake>,
     pub(crate) settings: Arc<Defaults>,
+    pub(crate) desk: Arc<Desks>,
+    /// Control sums of savings and points of the next runs.
+    pub(crate) controls: std::sync::Mutex<Value>,
     keys: AtomicU32,
     /// Whether the next runs are update runs.
     pub(crate) update: std::sync::atomic::AtomicBool,
@@ -66,6 +74,7 @@ impl World {
         let settings = Arc::new(Defaults {
             retention: AtomicU32::new(90),
         });
+        let desk = Arc::<Desks>::default();
         let module = MigrationModule::new(
             clock,
             Arc::new(SeededRandom::new(7)),
@@ -76,6 +85,7 @@ impl World {
                 live_copy: Some(copy.clone()),
                 live: Some(live.clone()),
             },
+            Ports { desk: desk.clone() },
         );
         Self {
             db,
@@ -84,6 +94,8 @@ impl World {
             copy,
             live,
             settings,
+            desk,
+            controls: std::sync::Mutex::new(json!({})),
             keys: AtomicU32::new(1),
             update: std::sync::atomic::AtomicBool::new(false),
         }
@@ -146,6 +158,10 @@ impl World {
         let update = self.update.load(Ordering::SeqCst);
         let request = json!({"use": "first_start", "environment": environment, "update": update,
             "objectTypes": types, "controlTotals": totals});
+        let mut request = request;
+        for (name, value) in self.controls.lock().unwrap().as_object().unwrap() {
+            request[name] = value.clone();
+        }
         let answer = self.ok(PREPARER, "StartRun", request).await;
         answer["run"]["runId"].as_str().unwrap().to_owned()
     }

@@ -10,10 +10,13 @@ use kit_ids::PartyId;
 use serde_json::{Value, json};
 
 use crate::common::{Run, caller, locked, made, page, row_of, run_id, tell, token, uuid};
+use crate::exceptions::match_item;
 use crate::fault::{DAMAGED, Fault};
 use crate::module::MigrationModule;
 use crate::once::Once;
-use crate::queries::{Decide, ListMatches, MatchRow, MatchView, OldCode, PartyTaken};
+use crate::queries::{
+    Decide, ListMatches, MatchRow, MatchView, OldCode, PartyTaken, ReopenItem, WithdrawItem,
+};
 use crate::{
     DecideMatchRequest, DecideMatchResponse, LinkPartyRequest, LinkPartyResponse,
     ListMatchesRequest, ListMatchesResponse, MigrationError, MigrationEvent, MigrationMatch,
@@ -99,6 +102,7 @@ impl MigrationModule {
         let by = caller(admitted);
         tx.run::<Decide>((id, "linked", Some(&text), Some(&by)))
             .await?;
+        tx.run::<WithdrawItem>((&*match_item(id)?,)).await?;
         let run_id = run_id(found.run_row)?;
         let event = MigrationPartyLinked {
             run_id,
@@ -137,6 +141,13 @@ impl MigrationModule {
         }
         let by = caller(admitted);
         tx.run::<Decide>((id, to, None, Some(&by))).await?;
+        // A match that is open again waits for staff again.
+        let item = match_item(id)?;
+        if request.decision.as_str() == "unlink" {
+            tx.run::<ReopenItem>((&*item,)).await?;
+        } else {
+            tx.run::<WithdrawItem>((&*item,)).await?;
+        }
         let answer = DecideMatchResponse {
             r#match: shown(tx, id).await?,
         };

@@ -19,7 +19,7 @@ use crate::module::MigrationModule;
 use crate::queries::{
     AddFigures, AddHistory, AddImported, AddOldCodes, AddRejections, Attempt, Balanced, Checkpoint,
     OldCodes, Pending, PostedSums, RecordLines, Resumable, SetSafeguarded, SetState, Startable,
-    TargetsTaken, UpdateImported, ZeroFigures,
+    SumsMatch, TargetsTaken, UpdateImported, ZeroFigures,
 };
 use crate::{MigrationError, MigrationEvent, MigrationRunFailed, Refusal};
 
@@ -284,7 +284,8 @@ impl MigrationModule {
                     let code = money.currency().code();
                     money.minor_units() != 0 && !sums.iter().any(|s| s.0 == code)
                 });
-                let balanced = tx.optional::<Balanced>((id,)).await? == Some((true,));
+                let balanced = tx.optional::<Balanced>((id,)).await? == Some((true,))
+                    && tx.optional::<SumsMatch>((id, true)).await? == Some((true,));
                 if balanced && !stray {
                     tx.run::<SetState>((id, "compared", None)).await?;
                     Ok(Progress::Compared)

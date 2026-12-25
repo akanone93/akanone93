@@ -227,7 +227,7 @@ async fn codes_history_payees_and_schedules_are_taken_over_safely() {
     let merchants = "source_key,party_key,merchant_code\nm1,p2,shop1\n";
     let codes = "source_key,old_code,merchant_key,till\nt1,OLD-1,m1,till_1\n";
     let history = "source_key,wallet_key,time,type_text,currency,amount,direction,\
-        counterparty_masked,old_reference\nh1,w1,2026-01-01,payment,KWD,2.000,out,A.,r1\n";
+        counterparty_masked,old_reference\nh1,w1,2025-01-01,payment,KWD,2.000,out,A.,r1\n";
     let points = "source_key,party_key,balance,expiry\nq1,p1,40,2027-06-01\n";
     let files = [
         ("person", PEOPLE),
@@ -239,6 +239,7 @@ async fn codes_history_payees_and_schedules_are_taken_over_safely() {
         ("points", points),
         ("history", history),
     ];
+    *world.controls.lock().unwrap() = json!({"pointsTotal": "40"});
     let run = world.approved(&files, &[]).await;
     assert_eq!(world.execute(&run).await, Ok(Progress::Compared));
     {

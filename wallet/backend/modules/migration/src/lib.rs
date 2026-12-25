@@ -11,6 +11,8 @@ mod apply;
 mod check;
 mod common;
 mod decisions;
+mod drive;
+mod exceptions;
 mod execute;
 mod fault;
 mod interface;
@@ -25,12 +27,14 @@ mod sheet;
 mod templates;
 mod upload;
 
+pub use drive::Driven;
 pub use execute::Progress;
 pub use interface::*;
 pub use kit_contract::Refusal;
 pub use module::MigrationModule;
 pub use ports::{
-    Candidate, Environments, Object, Opening, Owners, Person, PortError, Settings, Work,
+    Candidate, Desk, Environments, Object, Opening, Owners, Person, PortError, Ports, Settings,
+    Work,
 };
 pub use secrets::Keys;
 
@@ -59,6 +63,11 @@ pub const MIGRATIONS: &[Migration] = &[
         352,
         "0352_migration_one_party",
         include_str!("../../../migrations/0352_migration_one_party.sql"),
+    ),
+    Migration::new(
+        353,
+        "0353_migration_sums_queue",
+        include_str!("../../../migrations/0353_migration_sums_queue.sql"),
     ),
 ];
 

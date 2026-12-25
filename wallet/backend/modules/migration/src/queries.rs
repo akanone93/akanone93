@@ -54,6 +54,15 @@ kit_db::queries! {
     read PostedSums = "queries/posted_sums.sql": (RowId) -> (String, i64, i64);
     read Imported = "queries/imported.sql": (&'a str, &'a str) -> (String, String, String, String);
     read Pending = "queries/pending.sql": (RowId, i32, i64) -> (i16, String, i32, String, String, Sealed, String, String, String);
+    write AddControls = "queries/add_controls.sql": (RowId, &'a str) -> ();
+    read SumsMatch = "queries/sums_match.sql": (RowId, bool) -> (bool);
+    write RaiseItems = "queries/raise_items.sql": (RowId, i32, &'a str) -> ();
+    write ReopenItem = "queries/reopen_item.sql": (&'a str) -> ();
+    write WithdrawItem = "queries/withdraw_item.sql": (&'a str) -> ();
+    write WithdrawItems = "queries/withdraw_items.sql": (RowId) -> ();
+    read UnsentItems = "queries/unsent_items.sql": () -> (String, RowId, String, bool);
+    write MarkSent = "queries/mark_sent.sql": (&'a str, bool) -> ();
+    read Accepted = "queries/accepted.sql": () -> (RowId);
     read TargetsTaken = "queries/targets_taken.sql": (&'a str, &'a str) -> (String);
     write RecordLines = "queries/record_lines.sql": (RowId, i32, &'a str) -> ();
     write AddImported = "queries/add_imported.sql": (&'a str, RowId, &'a str) -> ();

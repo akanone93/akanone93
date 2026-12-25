@@ -6,9 +6,10 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
+use kit_contract::shared::queue::QueueItem;
 use kit_ids::{MigrationRunId, PartyId};
 use kit_money::Money;
-use migration::{Candidate, Object, Opening, Owners, Person, PortError, Work};
+use migration::{Candidate, Desk, Object, Opening, Owners, Person, PortError, Work};
 
 #[derive(Default)]
 pub(crate) struct State {
@@ -134,5 +135,42 @@ pub(crate) fn candidate(party: &str, identity: bool, telephone: bool, rest: bool
         telephone,
         name: rest,
         birth_date: rest,
+    }
+}
+
+/// The queue of staff: what stands in it now.
+#[derive(Default)]
+pub(crate) struct Desks {
+    pub(crate) items: Mutex<BTreeMap<String, String>>,
+    pub(crate) down: std::sync::atomic::AtomicBool,
+}
+
+impl Desks {
+    pub(crate) fn reasons(&self) -> Vec<String> {
+        let mut all: Vec<String> = self.items.lock().unwrap().values().cloned().collect();
+        all.sort();
+        all
+    }
+
+    fn answer(&self) -> Result<(), PortError> {
+        let down = self.down.load(std::sync::atomic::Ordering::SeqCst);
+        (!down).then_some(()).ok_or(PortError::Unknown)
+    }
+}
+
+impl Desk for Desks {
+    fn put<'a>(&'a self, item: &'a QueueItem) -> Work<'a, ()> {
+        let done = self.answer().map(|()| {
+            let mut items = self.items.lock().unwrap();
+            items.insert(item.id.to_string(), item.reason_code.to_string());
+        });
+        now(done)
+    }
+
+    fn withdraw<'a>(&'a self, id: &'a str) -> Work<'a, ()> {
+        let done = self.answer().map(|()| {
+            self.items.lock().unwrap().remove(id);
+        });
+        now(done)
     }
 }

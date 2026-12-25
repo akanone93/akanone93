@@ -17,7 +17,7 @@ use kit_ids::{Clock, Random};
 use std::sync::Arc;
 
 use crate::fault::{halt, refusal};
-use crate::ports::{Environments, Settings};
+use crate::ports::{Environments, Ports, Settings};
 use crate::secrets::Keys;
 use crate::{decisions, runs};
 
@@ -46,6 +46,7 @@ pub struct MigrationModule {
     pub(crate) keys: Keys,
     pub(crate) settings: Arc<dyn Settings>,
     pub(crate) environments: Environments,
+    pub(crate) ports: Ports,
 }
 
 impl core::fmt::Debug for MigrationModule {
@@ -62,6 +63,7 @@ impl MigrationModule {
         keys: Keys,
         settings: Arc<dyn Settings>,
         environments: Environments,
+        ports: Ports,
     ) -> Self {
         Self {
             clock,
@@ -69,6 +71,7 @@ impl MigrationModule {
             keys,
             settings,
             environments: environments.apart(),
+            ports,
         }
     }
 }

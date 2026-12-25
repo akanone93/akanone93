@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use kit_money::Currency;
 
 use crate::secrets::{Keys, hex};
-use crate::templates::{TEMPLATES, columns, lines};
+use crate::templates::{TEMPLATES, columns, lines, template};
 
 /// One data line, or with line 0 a file that could not be read.
 pub(crate) struct Line {
@@ -33,6 +33,18 @@ impl Line {
 
     pub(crate) fn person(&self) -> bool {
         matches!(self.object_type, "person" | "organisation")
+    }
+
+    /// What a line adds to a control sum of savings or points (MIG-038).
+    pub(crate) fn control(&self) -> Option<(String, i64)> {
+        match self.object_type {
+            "savings" => {
+                let code = format!("savings_{}", self.value("currency").to_lowercase());
+                Some((code, self.value("amount").parse().ok()?))
+            }
+            "points" => Some(("points".to_owned(), self.value("balance").parse().ok()?)),
+            _ => None,
+        }
     }
 
     /// Currency and balance of a valid opening balance line: available plus held.
@@ -216,5 +228,48 @@ pub(crate) fn resolve(keys: &Keys, lines: &mut [Line], before: &BTreeSet<(String
                 currencies.insert(line.key.clone(), line.value("currency").to_string());
             }
         }
+    }
+}
+
+/// The date so many months before this one; a day that a month may not have becomes 28.
+fn months_before(today: &str, months: u32) -> Option<String> {
+    let part = |from, to| today.get(from..to).and_then(|p| p.parse::<u32>().ok());
+    let (year, month, day) = (part(0, 4)?, part(5, 7)?, part(8, 10)?);
+    let all = year
+        .checked_mul(12)?
+        .checked_add(month.checked_sub(1)?)?
+        .checked_sub(months)?;
+    let (year, month) = (all / 12, (all % 12).checked_add(1)?);
+    Some(format!("{year:04}-{month:02}-{:02}", day.min(28)))
+}
+
+/// MIG-037: a file of history reaches back `migration.historyMonths` when a wallet of the
+/// run is that old. A file that does not is refused as a whole.
+pub(crate) fn history_reaches(keys: &Keys, lines: &mut Vec<Line>, today: &str, months: u32) {
+    let Some(since) = months_before(today, months.clamp(13, 84)) else {
+        return;
+    };
+    let dated = |kind: &str, field: &str| {
+        lines
+            .iter()
+            .any(|l| l.valid() && l.object_type == kind && l.value(field) <= since.as_str())
+    };
+    if !dated("wallet", "opened_on") || dated("history", "time") {
+        return;
+    }
+    let Some((step, object_type, spec)) = template("history") else {
+        return;
+    };
+    if lines.iter().any(|l| l.object_type == object_type) {
+        lines.push(Line {
+            step,
+            object_type,
+            spec,
+            number: 0,
+            values: BTreeMap::new(),
+            wrong: vec![("time", "history_short")],
+            key: hex(&keys.mark("line", &[object_type.as_bytes(), b"0"])),
+            content: String::new(),
+        });
     }
 }
