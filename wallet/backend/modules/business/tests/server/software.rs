@@ -26,13 +26,13 @@ use crate::asking::refused;
 use crate::crash::Dies;
 use crate::world::{World, caller, id};
 
-fn public_key(letter: &str) -> String {
+pub(crate) fn public_key(letter: &str) -> String {
     letter.repeat(124)
 }
 
 impl World {
     /// Adds software with a key, with the confirmation of a second administrator.
-    async fn software(&self, key: u32, letter: &str) -> String {
+    pub(crate) async fn software(&self, key: u32, letter: &str) -> String {
         let print = self.one(&format!(
             "SELECT encode(sha256(decode('{}', 'base64')), 'hex')",
             public_key(letter)
@@ -51,7 +51,13 @@ impl World {
         ))
     }
 
-    async fn signs(&self, letter: &str, address: &str, at: Instant, key: &str) -> Option<PartyId> {
+    pub(crate) async fn signs(
+        &self,
+        letter: &str,
+        address: &str,
+        at: Instant,
+        key: &str,
+    ) -> Option<PartyId> {
         let call = SoftwareCall {
             public_key: public_key(letter),
             address: address.to_owned(),
@@ -65,14 +71,32 @@ impl World {
     }
 
     /// The database's clock, shifted by these seconds.
-    fn now(&self, shift: i32) -> Instant {
+    pub(crate) fn now(&self, shift: i32) -> Instant {
         let text = self.one(&format!(
             "SELECT business.utc(clock_timestamp() + make_interval(secs => {shift}))"
         ));
         Instant::parse(&text).unwrap()
     }
 
-    async fn api_pays(&self, party: &str, key: u32, units: u32) -> Result<Value, String> {
+    pub(crate) async fn api_pays(
+        &self,
+        party: &str,
+        key: u32,
+        units: u32,
+    ) -> Result<Value, String> {
+        let request = json!({ "sourceWallet": id("wal", "a"), "targetId": id("xac", "a"),
+            "amount": { "currencyCode": "XAF", "minorUnits": units.to_string() } });
+        self.api(party, key, "ApiCreatePayment", request).await
+    }
+
+    /// A call of the interface for software, as the request layer would prove it.
+    pub(crate) async fn api(
+        &self,
+        party: &str,
+        key: u32,
+        name: &str,
+        request: Value,
+    ) -> Result<Value, String> {
         let session = Session::proven(
             SessionId::parse("ses_01jv000000e00800000000000e").unwrap(),
             PartyId::parse(party).unwrap(),
@@ -93,16 +117,23 @@ impl World {
         let deadline = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
         let nonce = format!("00000000-0000-4000-8000-{key:012}");
         let sent = Call::new(principal, deadline).with_key(UuidText::parse(&nonce).unwrap());
-        let request = json!({ "sourceWallet": id("wal", "a"), "targetId": id("xac", "a"),
-            "amount": { "currencyCode": "XAF", "minorUnits": units.to_string() } });
-        match self
-            .call(&sent, "ApiCreatePayment", Body::new(request))
-            .await
-        {
+        match self.call(&sent, name, Body::new(request)).await {
             Ok(body) => Ok(body.into_value()),
             Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
             Err(Halted::Unknown(unknown)) => Err(format!("unknown {}", unknown.code())),
         }
+    }
+}
+
+impl World {
+    /// `ApiGetStatus` as this software.
+    pub(crate) async fn software_asks(
+        &self,
+        party: &str,
+        key: u32,
+        request: Value,
+    ) -> Result<Value, String> {
+        self.api(party, key, "ApiGetStatus", request).await
     }
 }
 

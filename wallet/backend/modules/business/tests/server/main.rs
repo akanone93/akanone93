@@ -12,6 +12,7 @@
 )]
 
 mod asking;
+mod attacks;
 mod billing;
 mod billing_world;
 mod closing;

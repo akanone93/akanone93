@@ -11,6 +11,7 @@ use business::{
     Unavailable,
 };
 use kit_contract::KeptApproval;
+use kit_contract::Masked;
 use kit_db::Work;
 use kit_ids::{PartyId, WalletId};
 use kit_money::Money;
@@ -27,6 +28,8 @@ pub(crate) struct Said {
     pub(crate) dearer: bool,
     pub(crate) refuses: bool,
     pub(crate) silent_names: bool,
+    /// The vault shows the account numbers of the lines, masked.
+    pub(crate) shows: bool,
     /// The containers that `movement` has taken, by the ID of the file.
     pub(crate) containers: BTreeSet<String>,
     pub(crate) submits: usize,
@@ -62,7 +65,7 @@ fn payee(row: u32, account: &str, said: &Said) -> Payee {
     Payee {
         row,
         target: Some(id("xac", account)),
-        masked: None,
+        masked: said.shows.then(|| Masked::parse("****9999").unwrap()),
         hash: Some([account.as_bytes()[0]; 32]),
         reference_ref: None,
         name_check: if said.silent_names {

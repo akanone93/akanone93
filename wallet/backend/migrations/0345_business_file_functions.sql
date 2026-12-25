@@ -108,8 +108,14 @@ $$;
 CREATE FUNCTION business.details_differ(p_account text, p_target text, p_hash text)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     SELECT EXISTS (SELECT 1 FROM business.supplier s WHERE s.account_id = p_account
-        AND s.external_ref = p_target AND (s.state <> 'active' OR s.details_hash <> p_hash));
+        AND s.external_ref = p_target AND (s.state <> 'active' OR s.details_hash <> p_hash)
+        -- A removed entry counts until the same account is in the list again.
+        AND (s.state <> 'removed' OR NOT EXISTS (SELECT 1 FROM business.supplier n
+            WHERE n.account_id = p_account AND n.external_ref = p_target
+            AND n.state <> 'removed')));
 $$;
+GRANT EXECUTE ON FUNCTION business.details_differ(text, text, text)
+    TO business_write, business_read;
 
 -- The lines of a check, written once: marks, number and total are made here (BUS-033, 035).
 CREATE FUNCTION business.put_lines(p_file text, p_lines jsonb, p_currency text,

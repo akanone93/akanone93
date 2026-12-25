@@ -256,6 +256,19 @@ impl BusinessModule {
         Ok(answer)
     }
 
+    async fn living_software(&self, ctx: &mut Context, who: Acting) -> Result<Member, Fault> {
+        const CREATES: [&str; 3] = [
+            "company.payments.create",
+            "company.files.create",
+            "company.salary.create",
+        ];
+        let member = self.require_or_software(ctx, who, &CREATES).await?;
+        if !member.technical {
+            return Err(BusinessError::TechnicalUserLimit.into());
+        }
+        Ok(member)
+    }
+
     pub(crate) async fn do_api_get_status(
         &self,
         ctx: &mut Context,
@@ -269,6 +282,8 @@ impl BusinessModule {
             _ => return Err(Fault::not_found()),
         };
         let person = who.person.to_string();
+        // A revoked key and the software of a closed company learn nothing.
+        self.living_software(ctx, who).await?;
         let rows = ctx
             .read_boxed(|rx| {
                 let params = (&*order, &*person);

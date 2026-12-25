@@ -77,6 +77,10 @@ BEGIN
         IF found_order.state <> 'draft' THEN
             RETURN business.order_told('SAME', found_order.id);
         END IF;
+        -- The supplier may have been removed or changed since: the draft is judged anew.
+        UPDATE business.orders SET movement_type = p ->> 'type',
+            new_supplier = (p ->> 'new_supplier')::boolean,
+            supplier_id = (p ->> 'supplier')::uuid WHERE id = found_order.id;
         RETURN business.send_order(found_order.id);
     END IF;
     lifetime := coalesce((SELECT v.value FROM business.option v WHERE v.account_id = p_account
@@ -273,6 +277,13 @@ BEGIN
         AND (coalesce(target.execute_on > p_today, false) OR NOT EXISTS (
             SELECT 1 FROM business.account a WHERE a.id = target.account_id
             AND a.state = 'active'))) THEN
+        RETURN NULL;
+    END IF;
+    -- A supplier of a file may have changed since it was checked: nothing leaves (BUS-041).
+    IF NOT target.release_started AND target.kind = 'file' AND EXISTS (
+        SELECT 1 FROM business.file_line l WHERE l.file_id = target.content_id
+        AND NOT l.left_out
+        AND business.details_differ(target.account_id, l.target_id, l.target_hash)) THEN
         RETURN NULL;
     END IF;
     UPDATE business.orders SET release_started = true

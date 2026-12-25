@@ -180,7 +180,7 @@ impl World {
 struct Real;
 
 /// The situation that a sample names.
-async fn situation(given: &str) -> World {
+pub(crate) async fn situation(given: &str) -> World {
     let world = World::empty().await;
     let (k, h) = (id("pty", "k"), id("pty", "h"));
     let mut rows = team();
