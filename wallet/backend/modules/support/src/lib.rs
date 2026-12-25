@@ -23,6 +23,7 @@ mod seal;
 mod search;
 mod secrets;
 mod staff;
+mod state;
 mod sweeps;
 mod tell;
 mod upload;
@@ -63,6 +64,11 @@ pub const MIGRATIONS: &[Migration] = &[
         272,
         "0272_support_calls",
         include_str!("../../../migrations/0272_support_calls.sql"),
+    ),
+    Migration::new(
+        273,
+        "0273_support_state",
+        include_str!("../../../migrations/0273_support_state.sql"),
     ),
 ];
 

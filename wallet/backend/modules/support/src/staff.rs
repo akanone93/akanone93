@@ -51,7 +51,11 @@ impl<P: Ports> SupportModule<P> {
     }
 
     /// Writing: the own team only.
-    async fn may_work(&self, staff: StaffId, row: &ConversationRow) -> Result<(), Fault> {
+    pub(crate) async fn may_work(
+        &self,
+        staff: StaffId,
+        row: &ConversationRow,
+    ) -> Result<(), Fault> {
         let view = self.view_of(staff).await?;
         if !view.teams.iter().any(|t| t.as_str() == row.6) {
             return Err(Fault::not_found());

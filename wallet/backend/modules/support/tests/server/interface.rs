@@ -9,12 +9,21 @@ use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, Declared, Door, Halted, Operation, enter, leave};
 use kit_db::Cause;
 use kit_errors::Code;
+use kit_ids::ServiceNoticeId;
 use serde_json::{Value, json};
 use support::{Finding, OPERATIONS, SupportApi, SupportError, op};
 
-use crate::world::{CLERK, OTHER, PERSON, Stop, Verdicts, World, admit, cnv, cnv_uuid, hex, party};
+use crate::world::{
+    CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
+};
 
-const BUILT: [&str; 18] = [
+const BUILT: [&str; 24] = [
+    "GetServiceState",
+    "WatchNotice",
+    "GetMeasures",
+    "MarkQuality",
+    "PublishNotice",
+    "EndNotice",
     "StartCall",
     "RequestCallback",
     "GetCallState",
@@ -46,6 +55,9 @@ fn counted(world: &World) -> usize {
             + (SELECT count(*) FROM support.message)
             + (SELECT count(*) FROM support.part)
             + (SELECT count(*) FROM support.callback)
+            + (SELECT count(*) FROM support.notice_watch)
+            + (SELECT count(*) FROM support.notice_text)
+            + (SELECT count(*) FROM support.quality)
             + (SELECT count(*) FROM support.article_feedback)",
     );
     count.trim().parse().unwrap()
@@ -140,6 +152,14 @@ impl Door for Real {
                 AskCallConfirmation,
                 ask_call_confirmation
             ),
+            "GetServiceState" => {
+                reads!(self, call, request, GetServiceState, get_service_state)
+            }
+            "WatchNotice" => writes!(self, call, request, WatchNotice, watch_notice),
+            "GetMeasures" => reads!(self, call, request, GetMeasures, get_measures),
+            "MarkQuality" => writes!(self, call, request, MarkQuality, mark_quality),
+            "PublishNotice" => writes!(self, call, request, PublishNotice, publish_notice),
+            "EndNotice" => writes!(self, call, request, EndNotice, end_notice),
             other => panic!("no operation {other}"),
         }
     }
@@ -164,6 +184,20 @@ impl Bench for Stage {
             ),
         );
         calls(&world, given);
+        notice(&world, '1');
+        match given {
+            "a second request" => notice(&world, '3'),
+            "a language is missing" => world.stub.state().languages = vec!["en", "am"],
+            "the conversation is solved" => world.set(
+                "conversation",
+                &format!(
+                    "UPDATE support.conversation SET state = 'solved', solved_at = now(),
+                         etag = 1 WHERE id = '{}'",
+                    cnv_uuid(&cnv('1'))
+                ),
+            ),
+            _ => {}
+        }
         match given {
             "outside the opening hours" => world.stub.state().settings.teams[0].week = [None; 7],
             "a second request" => world.conversation('3', PERSON),
@@ -194,6 +228,28 @@ impl Bench for Stage {
     fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {
         core::future::ready(counted(&door.world) - door.before)
     }
+}
+
+/// A published fault with a sample ID.
+fn notice(world: &World, n: char) {
+    let id = format!("ntc_01m8qedc00e00800000000000{n}");
+    let id = uuid_of(ServiceNoticeId::parse(&id).unwrap().to_bytes());
+    world.set(
+        "service_notice",
+        &format!(
+            "INSERT INTO support.service_notice
+                 (id, services, channels, from_at, expected_until, cause_id)
+             VALUES ('{id}', 'transfers', 'app', '{T}', '2026-12-15T17:00:00Z',
+                 gen_random_uuid())"
+        ),
+    );
+    world.set(
+        "notice_text",
+        &format!(
+            "INSERT INTO support.notice_text (notice_id, language, body, cause_id)
+             VALUES ('{id}', 'en', 'Transfers are slow', gen_random_uuid())"
+        ),
+    );
 }
 
 /// The calls that the samples name.
@@ -262,6 +318,7 @@ async fn the_built_operations_pass_the_suite() {
     let cases = json!(rows).to_string();
     let shown: Vec<&str> = [
         "WLT-2301", "WLT-2302", "WLT-2303", "WLT-2304", "WLT-2305", "WLT-2306", "WLT-2307",
+        "WLT-2330",
     ]
     .to_vec();
     let elsewhere: Vec<Code> = <SupportError as kit_contract::ContractError>::documented()

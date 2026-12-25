@@ -94,6 +94,34 @@ kit_db::queries! {
     write MissCallbacks = "queries/miss_callbacks.sql": (At) -> (RowId, RowId);
     read UnqueuedCallbacks = "queries/unqueued_callbacks.sql": () -> (RowId, RowId, At, At, String);
     write CallbacksQueued = "queries/callbacks_queued.sql": (&'a [RowId]) -> ();
+    write InsertNotice = "queries/insert_notice.sql":
+        (RowId, &'a str, &'a str, At, At) -> ();
+    write ChangeNotice = "queries/change_notice.sql":
+        (RowId, &'a str, &'a str, At, At) -> ();
+    write PutNoticeText = "queries/put_notice_text.sql":
+        (RowId, &'a str, &'a str) -> ();
+    write CloseNotice = "queries/end_notice.sql":
+        (RowId,) -> (String,);
+    read OpenNotices = "queries/open_notices.sql":
+        (&'a str,) -> (RowId, String, String, String, At, At);
+    write Watch = "queries/watch.sql":
+        (RowId, RowId) -> ();
+    read Watching = "queries/watching.sql":
+        (RowId, RowId) -> (RowId,);
+    read UntoldWatchers = "queries/untold_watchers.sql":
+        () -> (RowId, RowId);
+    write WatcherTold = "queries/watcher_told.sql":
+        (RowId, RowId) -> ();
+    read OverdueNotices = "queries/overdue_notices.sql":
+        () -> (RowId,);
+    write NoticesAlerted = "queries/notices_alerted.sql":
+        (&'a [RowId],) -> ();
+    read OwnWork = "queries/own_work.sql":
+        (RowId, &'a str) -> (String,);
+    write Mark = "queries/mark.sql":
+        (RowId, i32, &'a str, &'a str) -> ();
+    read Measures = "queries/measures.sql":
+        (&'a str, &'a str) -> (i64, i64, i64);
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,

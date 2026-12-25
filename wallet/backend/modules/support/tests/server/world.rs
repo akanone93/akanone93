@@ -12,12 +12,15 @@ use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Code, Declared, Language, Refusal, Token, UuidText, enter};
 use kit_db::Context;
-use kit_ids::{ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, StaffId};
+use kit_ids::{
+    ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, ServiceNoticeId,
+    StaffId,
+};
 use kit_testdb::TestDb;
 use support::{
     Alert, Article, AssistantAnswer, AssistantQuestion, CallbackWanted, Confidence, DeskMessage,
-    Finding, Keys, Ports, SecretWords, Settings, StaffView, SupportError, SupportModule, Team,
-    Verdict,
+    Finding, Keys, Ports, SecretWords, Settings, StaffView, SupportError, SupportModule,
+    SupportNotice, Team, Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -46,6 +49,11 @@ pub(crate) struct State {
     /// Sources of the last question.
     pub(crate) asked: Vec<String>,
     pub(crate) callbacks: Vec<String>,
+    pub(crate) languages: Vec<&'static str>,
+    /// Whether `configuration` answers about planned work.
+    pub(crate) planned: bool,
+    /// Who was told that a fault is over.
+    pub(crate) over: Vec<PartyId>,
     pub(crate) view: StaffView,
     /// Nothing while the scanner does not answer.
     pub(crate) scan: Option<Verdicts>,
@@ -164,6 +172,24 @@ impl Ports for Stub {
     }
     fn queue_callback(&self, callback: CallbackWanted) -> impl Future<Output = Option<()>> + Send {
         self.state().callbacks.push(callback.request.to_string());
+        ready(Some(()))
+    }
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        let all = self.state().languages.clone();
+        ready(all.iter().map(|l| Language::parse(l).ok()).collect())
+    }
+    fn planned_work(
+        &self,
+        _: &Language,
+    ) -> impl Future<Output = Option<Vec<SupportNotice>>> + Send {
+        ready(self.state().planned.then(Vec::new))
+    }
+    fn notice_over(
+        &self,
+        party: PartyId,
+        _: ServiceNoticeId,
+    ) -> impl Future<Output = Option<()>> + Send {
+        self.state().over.push(party);
         ready(Some(()))
     }
     fn articles(&self, _: &Language) -> impl Future<Output = Option<Vec<Article>>> + Send {
@@ -385,6 +411,9 @@ impl World {
             assistant: None,
             asked: Vec::new(),
             callbacks: Vec::new(),
+            languages: vec!["en"],
+            planned: true,
+            over: Vec::new(),
             view: StaffView {
                 teams: vec![code("general")],
                 views: Vec::new(),

@@ -318,8 +318,8 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-080` | The service state page **MUST** show known faults of `service_notice` and planned work announced by `configuration`, readable before sign-in, with the same text on app, USSD and portals. If a customer asks for help, searches or starts a conversation about a service with an open notice, then the module **MUST** show the notice first and offer to be told when it is over, once. | E | Medium | SPEC |
-| `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | SPEC |
+| `SUP-080` | The service state page **MUST** show known faults of `service_notice` and planned work announced by `configuration`, readable before sign-in, with the same text on app, USSD and portals. If a customer asks for help, searches or starts a conversation about a service with an open notice, then the module **MUST** show the notice first and offer to be told when it is over, once. | E | Medium | WIP |
+| `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | WIP |
 | `SUP-083` | After a conversation, complaint or dispute closes, the module **MUST** ask one question of satisfaction at most once, **MUST NOT** repeat or reward it, and **MUST NOT** let the answer change the case. A team lead **MUST** be able to give a quality mark with a reason to a closed or solved conversation, never to an own one. | E, U | Low | SPEC |
 | `SUP-084` | Staff **MUST** see the earlier cases of a customer beside the current one, use answer templates with placeholders, and **MUST NOT** copy customer values into notes; a note with a phone or account number **MUST** be refused with `WLT-2303`. | E, S | Medium | SPEC |
 | `SUP-085` | Every item handed to the queues `complaints` and `disputes` **MUST** carry kind, subject ID, priority, deadline and reason code, and **MUST** be shown green, amber from 50% and red from 80% of its time. | E | Low | SPEC |

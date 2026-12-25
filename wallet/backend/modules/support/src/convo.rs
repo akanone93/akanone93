@@ -249,7 +249,7 @@ impl<P: Ports> SupportModule<P> {
         let answer = StartConversationResponse {
             conversation: view(&row, false)?,
             hours: self.hours_with(team, median)?,
-            notices: Vec::new(),
+            notices: self.notices_in(tx, &request.language).await?,
         };
         once.keep(&self.keys, tx, &answer).await?;
         Ok(answer)

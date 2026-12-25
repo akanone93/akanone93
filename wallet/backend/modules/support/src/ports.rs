@@ -8,9 +8,9 @@ use core::future::{Future, ready};
 use core::time::Duration;
 
 use kit_contract::{Caller, Code, Language, Token, UuidText};
-use kit_ids::{Instant, MovementId, PartyId, StaffId};
+use kit_ids::{Instant, MovementId, PartyId, ServiceNoticeId, StaffId};
 
-use crate::{AssistantAnswer, AssistantQuestion, SecretWords};
+use crate::{AssistantAnswer, AssistantQuestion, SecretWords, SupportNotice};
 
 /// The released settings of the module (support.md §9).
 #[derive(Clone, Debug)]
@@ -145,6 +145,8 @@ pub enum Alert {
     ScanOverdue(usize),
     /// A member of staff entered this many wrong call codes within a day.
     WrongCallCodes(StaffId, u32),
+    /// Notices whose expected end has passed without a change.
+    NoticesOverdue(usize),
     /// Calls back that were not made in time.
     CallbacksMissed(usize),
     /// Messages wait longer than `support.deskDelayAlert` for the external desk.
@@ -252,6 +254,25 @@ pub trait Ports: Send + Sync + 'static {
     }
     /// Puts a call back into the queue of staff.
     fn queue_callback(&self, _callback: CallbackWanted) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+    /// The languages of the institution.
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        ready(None)
+    }
+    /// Planned work that `configuration` announces, in this language.
+    fn planned_work(
+        &self,
+        _language: &Language,
+    ) -> impl Future<Output = Option<Vec<SupportNotice>>> + Send {
+        ready(None)
+    }
+    /// Tells a person who asked that a fault is over.
+    fn notice_over(
+        &self,
+        _party: PartyId,
+        _notice: ServiceNoticeId,
+    ) -> impl Future<Output = Option<()>> + Send {
         ready(None)
     }
     /// `file_scan.Scan`.
