@@ -1,0 +1,321 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
+//! the list when its function is written.
+
+use std::sync::Arc;
+
+use kit_contract::{Admitted, Caller, DbStore, Halt, Refusal, Store};
+use kit_db::Context;
+use kit_errors::GeneralError;
+use kit_flow::Boundaries;
+use kit_ids::{Clock, PartyId, Random};
+
+use crate::common::{Once, person};
+use crate::fault::{Fault, NOT_FOUND, halt, refusal};
+use crate::goal_money::{Wanted, asker, contribution, withdrawal};
+use crate::ports::Outside;
+use crate::{
+    AcceptInvitationRequest, AcceptInvitationResponse, AnswerClaimRequest, AnswerClaimResponse,
+    BuyPolicyRequest, BuyPolicyResponse, CancelEmergencyExitRequest, CancelEmergencyExitResponse,
+    CancelGroupRequest, CancelGroupResponse, CancelPolicyRequest, CancelPolicyResponse,
+    CastVoteRequest, CastVoteResponse, CloseDepositRequest, CloseDepositResponse, CloseGoalRequest,
+    CloseGoalResponse, CreateGoalRequest, CreateGoalResponse, CreateGroupRequest,
+    CreateGroupResponse, DecideGroupRequestRequest, DecideGroupRequestResponse, EndRuleRequest,
+    EndRuleResponse, FileClaimRequest, FileClaimResponse, FreezeGroupRequest, FreezeGroupResponse,
+    GetClaimRequest, GetClaimResponse, GetDepositRequest, GetDepositResponse, GetGoalRequest,
+    GetGoalResponse, GetGroupRequest, GetGroupResponse, GetInterestStatementRequest,
+    GetInterestStatementResponse, InviteMemberRequest, InviteMemberResponse, LeaveGroupRequest,
+    LeaveGroupResponse, ListDepositTermsRequest, ListDepositTermsResponse, ListDepositsRequest,
+    ListDepositsResponse, ListGoalsRequest, ListGoalsResponse, ListGroupEntriesRequest,
+    ListGroupEntriesResponse, ListGroupsRequest, ListGroupsResponse, ListHoldingsRequest,
+    ListHoldingsResponse, ListInsuranceProductsRequest, ListInsuranceProductsResponse,
+    ListPoliciesRequest, ListPoliciesResponse, OpenDepositRequest, OpenDepositResponse,
+    OpenVoteRequest, OpenVoteResponse, PrepareContributionRequest, PrepareContributionResponse,
+    PrepareGroupContributionRequest, PrepareGroupContributionResponse, PrepareWithdrawalRequest,
+    PrepareWithdrawalResponse, ProposeRulesRequest, ProposeRulesResponse, PutRuleRequest,
+    PutRuleResponse, QuotePolicyRequest, QuotePolicyResponse, ReleaseDeceasedShareRequest,
+    ReleaseDeceasedShareResponse, RequestEmergencyExitRequest, RequestEmergencyExitResponse,
+    RequestGroupPayoutRequest, RequestGroupPayoutResponse, SavingsApi, SavingsError,
+    SetAutoRenewRequest, SetAutoRenewResponse, SetMaturityChoiceRequest, SetMaturityChoiceResponse,
+    SetNomineeRequest, SetNomineeResponse, UnfreezeGroupRequest, UnfreezeGroupResponse,
+    UpdateGoalRequest, UpdateGoalResponse, VerifyCertificateRequest, VerifyCertificateResponse, op,
+};
+
+/// The module over its database.
+pub struct SavingsModule<O> {
+    pub(crate) outside: O,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) boundaries: Boundaries,
+}
+
+impl<O: Outside> SavingsModule<O> {
+    /// The module with what it needs from others.
+    pub fn new(outside: O, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
+        Self {
+            outside,
+            clock,
+            random,
+            boundaries: Boundaries::default(),
+        }
+    }
+
+    /// Watches the step boundaries. For tests that stop the program there.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
+    }
+
+    /// What the module reaches outside.
+    pub const fn outside(&self) -> &O {
+        &self.outside
+    }
+}
+
+/// The person whose own objects a read shows; none for staff, whose permission the request
+/// layer has checked.
+fn reader<T: kit_contract::Declared>(admitted: &Admitted<T>) -> Result<Option<PartyId>, Fault> {
+    if admitted.principal().caller() == Caller::Staff {
+        return Ok(None);
+    }
+    person(admitted).map(Some)
+}
+
+/// Whose objects a list shows: of staff the named party, of a person only their own.
+fn listed<T: kit_contract::Declared>(
+    admitted: &Admitted<T>,
+    named: Option<PartyId>,
+) -> Result<PartyId, Fault> {
+    match (reader(admitted)?, named) {
+        (None, Some(party)) => Ok(party),
+        (Some(own), None) => Ok(own),
+        (Some(own), Some(party)) if own == party => Ok(own),
+        _ => Err(NOT_FOUND),
+    }
+}
+
+/// An operation whose change stands in the transaction of the caller: one answer for each key.
+macro_rules! once {
+    ($tx:ident, $admitted:ident, $request:ident, $work:block) => {
+        async {
+            let once = Once::of($admitted, &$request)?;
+            if let Some(first) = once.first($tx).await? {
+                return Ok(first);
+            }
+            let answer = $work;
+            once.keep($tx, &answer).await?;
+            Ok::<_, Fault>(answer)
+        }
+        .await
+        .map_err(refusal)
+    };
+}
+
+macro_rules! unbuilt {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<SavingsError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut <DbStore as Store>::Transaction<'_>,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Refusal<SavingsError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        async fn $method(
+            &self,
+            _: &mut Context,
+            _: &Admitted<$op>,
+            _: $request,
+        ) -> Result<$answer, Halt<SavingsError>> {
+            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        }
+    };
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+impl<O: Outside> SavingsApi for SavingsModule<O> {
+    type Store = DbStore;
+
+    async fn create_goal(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CreateGoal>,
+        request: CreateGoalRequest,
+    ) -> Result<CreateGoalResponse, Halt<SavingsError>> {
+        self.create_goal_flow(ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+    async fn update_goal(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::UpdateGoal>,
+        request: UpdateGoalRequest,
+    ) -> Result<UpdateGoalResponse, Refusal<SavingsError>> {
+        once!(tx, admitted, request, {
+            let goal = self.update_goal_flow(tx, admitted, request.clone()).await?;
+            UpdateGoalResponse { goal }
+        })
+    }
+    async fn close_goal(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CloseGoal>,
+        request: CloseGoalRequest,
+    ) -> Result<CloseGoalResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let closed = self
+            .close_goal_flow(ctx, &once, party, request.goal_id)
+            .await;
+        Ok(CloseGoalResponse {
+            goal: closed.map_err(halt)?,
+        })
+    }
+    async fn get_goal(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetGoal>,
+        request: GetGoalRequest,
+    ) -> Result<GetGoalResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        let goal = self.get_goal_flow(ctx, party, request.goal_id).await;
+        let goal = goal.map_err(refusal)?;
+        Ok(GetGoalResponse {
+            goal,
+            rules: Vec::new(),
+        })
+    }
+    async fn list_goals(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListGoals>,
+        request: ListGoalsRequest,
+    ) -> Result<ListGoalsResponse, Refusal<SavingsError>> {
+        let party = listed(admitted, request.party_id).map_err(refusal)?;
+        self.list_goals_flow(ctx, party, request)
+            .await
+            .map_err(refusal)
+    }
+    async fn prepare_contribution(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareContribution>,
+        request: PrepareContributionRequest,
+    ) -> Result<PrepareContributionResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let wanted = Wanted {
+            goal: request.goal_id,
+            wallet: request.source_wallet_id,
+            amount: request.amount,
+            out: false,
+        };
+        let quote = self.quote_flow(ctx, &once, party, wanted).await;
+        let answer = contribution(quote.map_err(halt)?);
+        self.kept(ctx, &once, answer).await.map_err(halt)
+    }
+    async fn prepare_withdrawal(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareWithdrawal>,
+        request: PrepareWithdrawalRequest,
+    ) -> Result<PrepareWithdrawalResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let wanted = Wanted {
+            goal: request.goal_id,
+            wallet: request.destination_wallet_id,
+            amount: request.amount,
+            out: true,
+        };
+        let quote = self.quote_flow(ctx, &once, party, wanted).await;
+        let answer = withdrawal(quote.map_err(halt)?);
+        self.kept(ctx, &once, answer).await.map_err(halt)
+    }
+    async fn request_emergency_exit(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RequestEmergencyExit>,
+        request: RequestEmergencyExitRequest,
+    ) -> Result<RequestEmergencyExitResponse, Refusal<SavingsError>> {
+        once!(tx, admitted, request, {
+            let party = person(admitted)?;
+            let goal = self.request_exit_flow(tx, party, request.goal_id).await?;
+            RequestEmergencyExitResponse { goal }
+        })
+    }
+    async fn cancel_emergency_exit(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CancelEmergencyExit>,
+        request: CancelEmergencyExitRequest,
+    ) -> Result<CancelEmergencyExitResponse, Refusal<SavingsError>> {
+        once!(tx, admitted, request, {
+            let party = person(admitted)?;
+            let goal = self.cancel_exit_flow(tx, party, request.goal_id).await?;
+            CancelEmergencyExitResponse { goal }
+        })
+    }
+
+    unbuilt!(acts put_rule(op::PutRule, PutRuleRequest) -> PutRuleResponse);
+    unbuilt!(acts end_rule(op::EndRule, EndRuleRequest) -> EndRuleResponse);
+    unbuilt!(reads get_interest_statement(op::GetInterestStatement, GetInterestStatementRequest) -> GetInterestStatementResponse);
+    unbuilt!(reads list_deposit_terms(op::ListDepositTerms, ListDepositTermsRequest) -> ListDepositTermsResponse);
+    unbuilt!(reads get_deposit(op::GetDeposit, GetDepositRequest) -> GetDepositResponse);
+    unbuilt!(reads list_deposits(op::ListDeposits, ListDepositsRequest) -> ListDepositsResponse);
+    unbuilt!(acts open_deposit(op::OpenDeposit, OpenDepositRequest) -> OpenDepositResponse);
+    unbuilt!(acts close_deposit(op::CloseDeposit, CloseDepositRequest) -> CloseDepositResponse);
+    unbuilt!(writes set_maturity_choice(op::SetMaturityChoice, SetMaturityChoiceRequest) -> SetMaturityChoiceResponse);
+    unbuilt!(reads verify_certificate(op::VerifyCertificate, VerifyCertificateRequest) -> VerifyCertificateResponse);
+    unbuilt!(acts create_group(op::CreateGroup, CreateGroupRequest) -> CreateGroupResponse);
+    unbuilt!(writes propose_rules(op::ProposeRules, ProposeRulesRequest) -> ProposeRulesResponse);
+    unbuilt!(writes invite_member(op::InviteMember, InviteMemberRequest) -> InviteMemberResponse);
+    unbuilt!(acts cancel_group(op::CancelGroup, CancelGroupRequest) -> CancelGroupResponse);
+    unbuilt!(writes leave_group(op::LeaveGroup, LeaveGroupRequest) -> LeaveGroupResponse);
+    unbuilt!(writes accept_invitation(op::AcceptInvitation, AcceptInvitationRequest) -> AcceptInvitationResponse);
+    unbuilt!(reads get_group(op::GetGroup, GetGroupRequest) -> GetGroupResponse);
+    unbuilt!(reads list_groups(op::ListGroups, ListGroupsRequest) -> ListGroupsResponse);
+    unbuilt!(reads list_group_entries(op::ListGroupEntries, ListGroupEntriesRequest) -> ListGroupEntriesResponse);
+    unbuilt!(acts prepare_group_contribution(op::PrepareGroupContribution, PrepareGroupContributionRequest) -> PrepareGroupContributionResponse);
+    unbuilt!(acts request_group_payout(op::RequestGroupPayout, RequestGroupPayoutRequest) -> RequestGroupPayoutResponse);
+    unbuilt!(acts decide_group_request(op::DecideGroupRequest, DecideGroupRequestRequest) -> DecideGroupRequestResponse);
+    unbuilt!(writes open_vote(op::OpenVote, OpenVoteRequest) -> OpenVoteResponse);
+    unbuilt!(writes cast_vote(op::CastVote, CastVoteRequest) -> CastVoteResponse);
+    unbuilt!(writes set_nominee(op::SetNominee, SetNomineeRequest) -> SetNomineeResponse);
+    unbuilt!(acts release_deceased_share(op::ReleaseDeceasedShare, ReleaseDeceasedShareRequest) -> ReleaseDeceasedShareResponse);
+    unbuilt!(writes freeze_group(op::FreezeGroup, FreezeGroupRequest) -> FreezeGroupResponse);
+    unbuilt!(writes unfreeze_group(op::UnfreezeGroup, UnfreezeGroupRequest) -> UnfreezeGroupResponse);
+    unbuilt!(reads list_insurance_products(op::ListInsuranceProducts, ListInsuranceProductsRequest) -> ListInsuranceProductsResponse);
+    unbuilt!(reads quote_policy(op::QuotePolicy, QuotePolicyRequest) -> QuotePolicyResponse);
+    unbuilt!(reads list_policies(op::ListPolicies, ListPoliciesRequest) -> ListPoliciesResponse);
+    unbuilt!(reads get_claim(op::GetClaim, GetClaimRequest) -> GetClaimResponse);
+    unbuilt!(acts buy_policy(op::BuyPolicy, BuyPolicyRequest) -> BuyPolicyResponse);
+    unbuilt!(acts cancel_policy(op::CancelPolicy, CancelPolicyRequest) -> CancelPolicyResponse);
+    unbuilt!(acts set_auto_renew(op::SetAutoRenew, SetAutoRenewRequest) -> SetAutoRenewResponse);
+    unbuilt!(acts file_claim(op::FileClaim, FileClaimRequest) -> FileClaimResponse);
+    unbuilt!(acts answer_claim(op::AnswerClaim, AnswerClaimRequest) -> AnswerClaimResponse);
+    unbuilt!(reads list_holdings(op::ListHoldings, ListHoldingsRequest) -> ListHoldingsResponse);
+}

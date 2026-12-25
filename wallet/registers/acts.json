@@ -292,6 +292,108 @@
     },
     {
       "acts": [
+        "change:group_rules:number"
+      ],
+      "operation": "savings.AcceptInvitation"
+    },
+    {
+      "acts": [
+        "payment_partner"
+      ],
+      "operation": "savings.BuyPolicy"
+    },
+    {
+      "acts": [
+        "change:group_cancel:code"
+      ],
+      "operation": "savings.CancelGroup"
+    },
+    {
+      "acts": [
+        "change:policy_cancel:code"
+      ],
+      "operation": "savings.CancelPolicy"
+    },
+    {
+      "acts": [
+        "change:group_vote:code"
+      ],
+      "operation": "savings.CastVote"
+    },
+    {
+      "acts": [
+        "savings_take_out"
+      ],
+      "operation": "savings.CloseDeposit"
+    },
+    {
+      "acts": [
+        "change:group_decision:code"
+      ],
+      "operation": "savings.DecideGroupRequest"
+    },
+    {
+      "acts": [
+        "change:rule_end:code"
+      ],
+      "operation": "savings.EndRule"
+    },
+    {
+      "acts": [
+        "change:group_invite:code"
+      ],
+      "operation": "savings.InviteMember"
+    },
+    {
+      "acts": [
+        "change:group_leave:code"
+      ],
+      "operation": "savings.LeaveGroup"
+    },
+    {
+      "acts": [
+        "savings_put_in"
+      ],
+      "operation": "savings.OpenDeposit"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "savings.PutRule"
+    },
+    {
+      "acts": [
+        "change:emergency_exit:code"
+      ],
+      "operation": "savings.RequestEmergencyExit"
+    },
+    {
+      "acts": [
+        "change:group_payout:amount"
+      ],
+      "operation": "savings.RequestGroupPayout"
+    },
+    {
+      "acts": [
+        "change:auto_renew:code"
+      ],
+      "operation": "savings.SetAutoRenew"
+    },
+    {
+      "acts": [
+        "change:maturity_choice:code"
+      ],
+      "operation": "savings.SetMaturityChoice"
+    },
+    {
+      "acts": [
+        "change:nominee:name"
+      ],
+      "operation": "savings.SetNominee"
+    },
+    {
+      "acts": [
         "change:settlement_payout_now:amount"
       ],
       "operation": "settlement.PayOutNow"

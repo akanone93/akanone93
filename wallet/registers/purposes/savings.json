@@ -1,0 +1,67 @@
+{
+  "callers": [
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "savings",
+  "operations": [],
+  "purposes": [
+    "savings.CreateGoal",
+    "savings.UpdateGoal",
+    "savings.CloseGoal",
+    "savings.GetGoal",
+    "savings.ListGoals",
+    "savings.PutRule",
+    "savings.EndRule",
+    "savings.PrepareContribution",
+    "savings.PrepareWithdrawal",
+    "savings.RequestEmergencyExit",
+    "savings.CancelEmergencyExit",
+    "savings.GetInterestStatement",
+    "savings.ListDepositTerms",
+    "savings.GetDeposit",
+    "savings.ListDeposits",
+    "savings.OpenDeposit",
+    "savings.CloseDeposit",
+    "savings.SetMaturityChoice",
+    "savings.VerifyCertificate",
+    "savings.CreateGroup",
+    "savings.ProposeRules",
+    "savings.InviteMember",
+    "savings.CancelGroup",
+    "savings.LeaveGroup",
+    "savings.AcceptInvitation",
+    "savings.GetGroup",
+    "savings.ListGroups",
+    "savings.ListGroupEntries",
+    "savings.PrepareGroupContribution",
+    "savings.RequestGroupPayout",
+    "savings.DecideGroupRequest",
+    "savings.OpenVote",
+    "savings.CastVote",
+    "savings.SetNominee",
+    "savings.ReleaseDeceasedShare",
+    "savings.FreezeGroup",
+    "savings.UnfreezeGroup",
+    "savings.ListInsuranceProducts",
+    "savings.QuotePolicy",
+    "savings.ListPolicies",
+    "savings.GetClaim",
+    "savings.BuyPolicy",
+    "savings.CancelPolicy",
+    "savings.SetAutoRenew",
+    "savings.FileClaim",
+    "savings.AnswerClaim",
+    "savings.ListHoldings"
+  ]
+}
