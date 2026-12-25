@@ -1455,6 +1455,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "insights"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "insights",
+ "jiff",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "insights-fake"
+version = "0.0.0"
+dependencies = [
+ "insights",
+ "kit-contract",
+ "tokio",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
