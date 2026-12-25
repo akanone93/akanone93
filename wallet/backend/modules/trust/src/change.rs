@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Declared, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::fault::Fault;
@@ -123,6 +124,11 @@ impl<P: Ports> TrustModule<P> {
         done: Result<A, Fault>,
     ) -> Result<A, Fault> {
         if done.is_err() {
+            self.boundaries.step_boundary(Boundary::new(
+                "trust.change",
+                "free_refused 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(operation), |tx| {
                 Box::pin(async move { once.release(tx).await })
             })

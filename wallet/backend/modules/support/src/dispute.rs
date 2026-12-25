@@ -4,6 +4,7 @@
 //! Opening, reading and withdrawing disputes (SUP-060 to 064).
 
 use core::fmt::Write as _;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Code, PersonalNote, Principal};
 use kit_db::{Cause, Context, RowId, Tx};
@@ -350,6 +351,11 @@ impl<P: Ports> SupportModule<P> {
     ) -> Result<GetDisputeResponse, Fault> {
         let principal = admitted.principal();
         let id = dispute_row(request.dispute_id);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.GetDispute",
+            "get_dispute_now 1",
+            Moment::BeforeChange,
+        ));
         let row = ctx
             .transaction_boxed(Cause::operation("support.GetDispute"), |tx| {
                 Box::pin(async move { self.dispute_of(tx, id).await })
@@ -367,6 +373,11 @@ impl<P: Ports> SupportModule<P> {
         } else {
             viewer_of(&row, principal)?
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.GetDispute",
+            "get_dispute_now 2",
+            Moment::BeforeChange,
+        ));
         let dispute = ctx
             .transaction_boxed(Cause::operation("support.GetDispute"), |tx| {
                 Box::pin(async move { self.dispute_view(tx, id, viewer).await })

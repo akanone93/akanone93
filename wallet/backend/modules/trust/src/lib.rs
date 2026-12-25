@@ -13,6 +13,7 @@ mod fault;
 mod helper;
 mod interface;
 mod lift;
+mod lift_run;
 mod module;
 mod notice;
 mod once;
@@ -100,6 +101,11 @@ pub const MIGRATIONS: &[Migration] = &[
         296,
         "0296_trust_closing",
         include_str!("../../../migrations/0296_trust_closing.sql"),
+    ),
+    Migration::new(
+        390,
+        "0390_trust_lift_begun",
+        include_str!("../../../migrations/0390_trust_lift_begun.sql"),
     ),
 ];
 

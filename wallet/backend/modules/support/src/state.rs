@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Code, Language, Wire};
 use kit_db::{At, Cause, Context, RowId, Rx, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, ServiceNoticeId};
 use kit_money::Ppm;
 
@@ -255,8 +256,18 @@ impl<P: Ports> SupportModule<P> {
         for (notice, party) in watchers {
             let person = PartyId::from_bytes(*party.as_bytes());
             let person = person.map_err(|_| Fault::Damaged("party"))?;
+            self.boundaries.step_boundary(Boundary::new(
+                "support.state",
+                "sweep_notices 1",
+                Moment::BeforeSending,
+            ));
             let told = self.ports.notice_over(person, notice_id(notice)?).await;
             if told.is_some() {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.state",
+                    "sweep_notices 2",
+                    Moment::BeforeStoring,
+                ));
                 ctx.transaction_boxed(cause(), |tx| {
                     Box::pin(async move {
                         tx.run::<WatcherTold>((notice, party)).await?;
@@ -268,7 +279,17 @@ impl<P: Ports> SupportModule<P> {
         }
         let overdue: Vec<RowId> = overdue.into_iter().map(|r| r.0).collect();
         let alert = Alert::NoticesOverdue(overdue.len());
+        self.boundaries.step_boundary(Boundary::new(
+            "support.state",
+            "sweep_notices 3",
+            Moment::BeforeSending,
+        ));
         if !overdue.is_empty() && self.ports.alert(alert).await.is_some() {
+            self.boundaries.step_boundary(Boundary::new(
+                "support.state",
+                "sweep_notices 4",
+                Moment::BeforeStoring,
+            ));
             ctx.transaction_boxed(cause(), |tx| {
                 let overdue = overdue.clone();
                 Box::pin(async move {

@@ -7,6 +7,7 @@
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ComplaintId, MovementId, PartyId, StaffId};
 use kit_money::Money;
 
@@ -105,6 +106,11 @@ impl<P: Ports> SupportModule<P> {
         amount: Money,
         limit: i64,
     ) -> Result<Asked, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.compensation",
+            "ask_owner 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let row = self.locked_case(tx, complaint).await?;
@@ -147,11 +153,21 @@ impl<P: Ports> SupportModule<P> {
         ctx: &mut Context,
         adjustment: Adjustment,
     ) -> Result<Compensation, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.compensation",
+            "follow 1",
+            Moment::BeforeSending,
+        ));
         let answer = self.ports.adjustment(adjustment).await;
         let row = case_row(adjustment.complaint);
         match answer {
             None | Some(AdjustmentAnswer::Waiting) => Ok(Compensation::Waiting),
             Some(AdjustmentAnswer::Refused) => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.compensation",
+                    "follow 2",
+                    Moment::BeforeStoring,
+                ));
                 ctx.transaction_boxed(cause(), |tx| {
                     Box::pin(async move {
                         tx.run::<RefuseCompensation>((row,)).await?;
@@ -168,6 +184,11 @@ impl<P: Ports> SupportModule<P> {
                     return Err(Fault::General(GeneralError::NotAllowed));
                 }
                 let paid = RowId::new(movement.to_bytes());
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.compensation",
+                    "follow 3",
+                    Moment::BeforeStoring,
+                ));
                 ctx.transaction_boxed(cause(), |tx| {
                     Box::pin(async move {
                         let by = approved_by.to_string();

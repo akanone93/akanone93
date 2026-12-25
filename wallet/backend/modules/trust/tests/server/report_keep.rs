@@ -30,7 +30,7 @@ const RULES: KeepRules = KeepRules {
 };
 
 /// A first payment to a person, completed a while ago.
-fn fresh(world: &World) -> PaymentFacts {
+pub(crate) fn fresh(world: &World) -> PaymentFacts {
     let millis: i64 = world
         .ask("SELECT (extract(epoch FROM now()) * 1000)::bigint")
         .parse()
@@ -46,7 +46,7 @@ fn fresh(world: &World) -> PaymentFacts {
     facts
 }
 
-async fn keeping() -> World {
+pub(crate) async fn keeping() -> World {
     let world = World::new().await;
     let settings = world.stub.state().reports.settings.as_mut().map(|s| {
         s.keep = Some(RULES);
@@ -57,7 +57,11 @@ async fn keeping() -> World {
 
 impl World {
     /// A report that asks to keep, confirmed with `approve`.
-    async fn keeps(&self, approval: u32, numbers: &[u32]) -> Result<TrustReport, String> {
+    pub(crate) async fn keeps(
+        &self,
+        approval: u32,
+        numbers: &[u32],
+    ) -> Result<TrustReport, String> {
         let admitted = person::<op::ReportFraud>(OWNER.approving(approval), key())?;
         let mut asked = request(TrustReportKind::Tricked, numbers);
         asked.keep_amount = true;
@@ -66,7 +70,7 @@ impl World {
         done.map(|a| a.report).map_err(halt)
     }
 
-    async fn decide(&self, report: FraudReportId, result: TrustReportResult) {
+    pub(crate) async fn decide(&self, report: FraudReportId, result: TrustReportResult) {
         let case = self.ask(&format!(
             "SELECT case_id FROM trust.fraud_report WHERE id = '{}'",
             hex(&report.to_bytes())

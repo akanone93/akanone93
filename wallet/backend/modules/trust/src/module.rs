@@ -11,6 +11,7 @@ use kit_contract::shared::closure::{self, ClosureParticipant};
 use kit_contract::{Admitted, Caller, DbStore, Halt, NoError, Principal, Refusal, Store};
 use kit_db::{Context, RowId};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
+use kit_flow::Boundaries;
 use kit_ids::{PartyId, Random};
 use tokio::time::timeout;
 
@@ -60,6 +61,7 @@ impl Default for Timing {
 /// The module over its database.
 pub struct TrustModule<P> {
     pub(crate) ports: Arc<P>,
+    pub(crate) boundaries: Boundaries,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) keys: Arc<Keys>,
     pub(crate) timing: Timing,
@@ -70,11 +72,17 @@ impl<P: Ports> TrustModule<P> {
     #[must_use]
     pub fn new(ports: Arc<P>, random: Arc<dyn Random>, keys: Keys, timing: Timing) -> Self {
         Self {
+            boundaries: Boundaries::default(),
             ports,
             random,
             keys: Arc::new(keys),
             timing,
         }
+    }
+
+    /// Has the step boundaries told to this watch, as the tests that stop the program do.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 
     /// The answer of another part, or nothing where none came in time.

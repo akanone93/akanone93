@@ -160,7 +160,7 @@ async fn a_second_call_back_replaces_the_first_and_an_unserved_one_is_missed() {
 }
 
 impl World {
-    async fn start_call(
+    pub(crate) async fn start_call(
         &self,
         key: u8,
         topic: &str,
@@ -169,7 +169,7 @@ impl World {
         crate::world::write!(self, StartCall, start_call, CUSTOMER, key, request)
     }
 
-    async fn check(
+    pub(crate) async fn check(
         &self,
         key: u8,
         code: &str,

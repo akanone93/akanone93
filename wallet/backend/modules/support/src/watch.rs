@@ -7,6 +7,7 @@
 use kit_contract::Code;
 use kit_contract::shared::queue::{QueueItem, QueueKind, QueuePriority};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 
 use crate::case_view::{complaint_id, entity, number_of, party_of};
 use crate::convo::{note, seconds, uuid};
@@ -44,6 +45,11 @@ impl<P: Ports> SupportModule<P> {
     async fn pass_time(&self, ctx: &mut Context, settings: &Settings) -> Result<(), Fault> {
         let before = seconds(settings.notice_before);
         let reply = seconds(settings.customer_reply_time);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.watch",
+            "pass_time 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 for (row,) in tx.take::<PassTime>(()).await? {
@@ -90,24 +96,44 @@ impl<P: Ports> SupportModule<P> {
             due.iter().filter(|r| r.1 == stage).map(|r| r.0).collect()
         };
         let (claim, late, overdue) = (of("claim"), of("late"), of("overdue"));
+        self.boundaries.step_boundary(Boundary::new(
+            "support.watch",
+            "alert_cases 1",
+            Moment::BeforeSending,
+        ));
         let claim_taken = !claim.is_empty()
             && self
                 .ports
                 .alert(Alert::ComplaintsUnclaimed(claim.len()))
                 .await
                 .is_some();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.watch",
+            "alert_cases 2",
+            Moment::BeforeSending,
+        ));
         let late_taken = !late.is_empty()
             && self
                 .ports
                 .alert(Alert::ComplaintsLate(late.len()))
                 .await
                 .is_some();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.watch",
+            "alert_cases 3",
+            Moment::BeforeSending,
+        ));
         let overdue_taken = !overdue.is_empty()
             && self
                 .ports
                 .alert(Alert::ComplaintsOverdue(overdue.len()))
                 .await
                 .is_some();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.watch",
+            "alert_cases 4",
+            Moment::BeforeStoring,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             let (claim, late, overdue) = (claim.clone(), late.clone(), overdue.clone());
             Box::pin(async move {
@@ -140,6 +166,11 @@ impl<P: Ports> SupportModule<P> {
             let Some(document) = self.hand_one(ctx, row).await? else {
                 continue;
             };
+            self.boundaries.step_boundary(Boundary::new(
+                "support.watch",
+                "hand_over_cases 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(cause(), |tx| {
                 let document = document.clone();
                 Box::pin(async move {
@@ -191,6 +222,11 @@ impl<P: Ports> SupportModule<P> {
                 text: note(&self.keys.open_text(statement, &body)?)?,
                 authority,
             };
+            self.boundaries.step_boundary(Boundary::new(
+                "support.watch",
+                "hand_one 1",
+                Moment::BeforeSending,
+            ));
             let released = self.ports.release_answer(document).await;
             return Ok(released.map(|r| Some(r.as_str().to_owned())));
         }
@@ -213,6 +249,11 @@ impl<P: Ports> SupportModule<P> {
                     return Ok(Some(None));
                 }
             }
+            self.boundaries.step_boundary(Boundary::new(
+                "support.watch",
+                "hand_one 2",
+                Moment::BeforeSending,
+            ));
             return Ok(self.ports.withdraw_case(item).await.map(|()| None));
         }
         let priority = QueuePriority::of(&priority).ok_or(Fault::Damaged("priority"))?;
@@ -225,6 +266,11 @@ impl<P: Ports> SupportModule<P> {
             deadline_at: Some(due.0),
             reason_code: code(&reason)?,
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.watch",
+            "hand_one 3",
+            Moment::BeforeSending,
+        ));
         Ok(self.ports.queue_case(item).await.map(|()| None))
     }
 }

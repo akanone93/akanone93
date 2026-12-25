@@ -5,6 +5,7 @@
 //! quote, one final answer for each, handed to `risk` with the proof of the request.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Channel, Language, Principal, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
@@ -160,6 +161,11 @@ impl<P: Ports> TrustModule<P> {
         if !warnings.is_empty() {
             let (words, pauses) = (words.clone(), &pauses);
             let words = &words;
+            self.boundaries.step_boundary(Boundary::new(
+                "trust.warning",
+                "warnings_of 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("trust.GetWarning"), |tx| {
                 Box::pin(async move {
                     let params = (quote, id, until, &words[..], &pauses[..]);
@@ -228,6 +234,11 @@ impl<P: Ports> TrustModule<P> {
             channel: channel(principal),
         };
         let asked = &asked;
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.warning",
+            "hand_on 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(ANSWER), |tx| {
             Box::pin(async move { save(tx, asked).await })
         })
@@ -242,6 +253,11 @@ impl<P: Ports> TrustModule<P> {
                     pass: proof.pass.clone(),
                     session: proof.session,
                 };
+                self.boundaries.step_boundary(Boundary::new(
+                    "trust.warning",
+                    "hand_on 2",
+                    Moment::BeforeSending,
+                ));
                 let taken = timeout(self.timing.step, self.ports.record_answer(&record)).await;
                 match taken.ok().flatten() {
                     Some(true) => true,
@@ -252,6 +268,11 @@ impl<P: Ports> TrustModule<P> {
             _ => false,
         };
         let (quote, warning) = (row(request.quote_id.to_bytes()), request.warning.code());
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.warning",
+            "hand_on 3",
+            Moment::BeforeStoring,
+        ));
         ctx.transaction_boxed(Cause::operation(ANSWER), |tx| {
             Box::pin(async move {
                 if taken {
@@ -386,10 +407,20 @@ impl<P: Ports> TrustModule<P> {
             return Ok(());
         }
         let limit: Duration = self.timing.question;
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.warning",
+            "watch_warnings 1",
+            Moment::BeforeSending,
+        ));
         let told = timeout(limit, self.ports.warnings_too_common(warned, payments)).await;
         if told.ok().flatten() != Some(true) {
             return Err(SweepFailed);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.warning",
+            "watch_warnings 2",
+            Moment::BeforeStoring,
+        ));
         ctx.transaction_boxed(Cause::operation("trust.WatchWarnings"), |tx| {
             Box::pin(async move { tx.run::<NoteTold>(()).await.map_err(Fault::from) })
         })

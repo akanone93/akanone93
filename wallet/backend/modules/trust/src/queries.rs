@@ -11,6 +11,8 @@ kit_db::queries! {
         (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<Vec<u8>>);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a [u8]) -> ();
     write ReleaseKey = "queries/release_key.sql": (&'a str, &'a str, RowId) -> ();
+    read LiftBegun = "queries/lift_begun.sql": (&'a str, &'a str, RowId) -> (bool);
+    write NoteLiftBegun = "queries/note_lift_begun.sql": (&'a str, &'a str, RowId) -> ();
     write EnsureProtection = "queries/ensure_protection.sql": (RowId) -> ();
     lock(10) LockProtection = "queries/lock_protection.sql": (&'a [RowId]) -> (RowId);
     read StopRow = "queries/stop_row.sql": (RowId) ->

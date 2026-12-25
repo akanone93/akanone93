@@ -45,7 +45,7 @@ impl World {
     }
 
     /// A complaint that was answered and upheld.
-    async fn answered(&self) -> ComplaintId {
+    pub(crate) async fn answered(&self) -> ComplaintId {
         let id = self.complaint().await;
         self.decide(CLERK, 91, id, "Paid back", "tariff")
             .await
@@ -53,7 +53,7 @@ impl World {
         id
     }
 
-    async fn compensate(
+    pub(crate) async fn compensate(
         &self,
         id: ComplaintId,
         who: (Caller, bool),

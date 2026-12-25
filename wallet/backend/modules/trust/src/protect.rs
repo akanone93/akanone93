@@ -4,6 +4,7 @@
 //! The choice for first payments (`TRS-030`, `TRS-036`) and the view of the protections.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Approval, Caller, Code};
 use kit_db::{At, Cause, Context, Tx};
@@ -261,6 +262,11 @@ impl<P: Ports> TrustModule<P> {
             None
         };
         let loosening = loosening.as_ref();
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.protect",
+            "apply_choice 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(SET), |tx| {
             Box::pin(async move { choose(tx, once, party, new, loosening).await })
         })

@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::{Context, Database, Deadline, Digest, Principal, Request, RowId, Trace};
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
 use crate::fault::Fault;
@@ -50,6 +51,7 @@ const OWN_CHANGE: Duration = Duration::from_secs(10);
 /// The module over its database.
 pub struct SupportModule<P> {
     pub(crate) ports: Arc<P>,
+    pub(crate) boundaries: Boundaries,
     pub(crate) keys: Keys,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
@@ -59,24 +61,6 @@ pub struct SupportModule<P> {
 impl<P> fmt::Debug for SupportModule<P> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("SupportModule")
-    }
-}
-
-/// Why work of the program did not get done; it is tried again.
-#[derive(Debug)]
-pub struct SweepFailed(Refusal<SupportError>);
-
-impl fmt::Display for SweepFailed {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "support work failed: {:?}", self.0)
-    }
-}
-
-impl core::error::Error for SweepFailed {}
-
-impl From<Fault> for SweepFailed {
-    fn from(fault: Fault) -> Self {
-        Self(fault.into())
     }
 }
 
@@ -94,12 +78,18 @@ impl<P: Ports> SupportModule<P> {
         database: Database,
     ) -> Self {
         Self {
+            boundaries: Boundaries::default(),
             ports,
             keys,
             clock,
             random,
             database,
         }
+    }
+
+    /// Has the step boundaries told to this watch, as the tests that stop the program do.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 
     /// Connections of the module for a change of its own, apart from that of the caller.

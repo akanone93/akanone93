@@ -23,6 +23,7 @@ kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
@@ -30,6 +31,7 @@ tokio = { version = "~1.54", default-features = false, features = ["macros", "rt
 
 [dev-dependencies]
 kit-jobs = { path = "../../kit/jobs" }
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-testdb = { path = "../../kit/testdb" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

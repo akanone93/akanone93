@@ -14,7 +14,7 @@ use crate::world::{CLERK, CLERK_TWO, CUSTOMER, PERSON, World, admit, cnv, reques
 const LEAD: (Caller, bool) = CLERK_TWO;
 
 impl World {
-    async fn publish(
+    pub(crate) async fn publish(
         &self,
         key: u8,
         texts: &[(&str, &str)],

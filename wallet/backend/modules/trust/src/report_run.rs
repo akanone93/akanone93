@@ -5,6 +5,7 @@
 //! done, what was never tried first.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::PersonalNote;
@@ -153,6 +154,11 @@ impl<P: Ports> TrustModule<P> {
         report: Option<RowId>,
         limit: Duration,
     ) -> Result<usize, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.report_run",
+            "run_report_steps 1",
+            Moment::BeforeChange,
+        ));
         let claimed: Vec<Claimed> = ctx
             .transaction_boxed(Cause::operation(RUN), |tx| {
                 Box::pin(async move {
@@ -178,6 +184,11 @@ impl<P: Ports> TrustModule<P> {
                 }
             } else if let Some(order) = self.order(&loaded, claim)? {
                 let (ports, claim) = (Arc::clone(&self.ports), claim.clone());
+                self.boundaries.step_boundary(Boundary::new(
+                    "trust.report_run",
+                    "run_report_steps 2",
+                    Moment::BeforeSending,
+                ));
                 calls.spawn(async move {
                     let answer = timeout(limit, ports.act(&order)).await;
                     (claim, answer.ok().flatten())
@@ -208,6 +219,11 @@ impl<P: Ports> TrustModule<P> {
             ("case", Some(text)) => Some(CaseId::parse(text).map_err(|_| Fault::Damaged("case"))?),
             _ => None,
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.report_run",
+            "record_report 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(RUN), |tx| {
             Box::pin(async move {
                 tx.lock::<LockReports>(&[report]).await?;

@@ -5,6 +5,7 @@
 //! time has come.
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, DeviceId, PartyId, SessionId};
 use kit_money::{Currency, Money};
 use tokio::time::timeout;
@@ -138,6 +139,8 @@ async fn due(tx: &mut Tx<'_>) -> Result<usize, Fault> {
 impl<P: Ports> TrustModule<P> {
     /// Sends the protection of a party where `risk` has not got it: true when nothing is left.
     pub(crate) async fn push(&self, ctx: &mut Context, party: PartyId) -> Result<bool, Fault> {
+        self.boundaries
+            .step_boundary(Boundary::new("trust.push", "push 1", Moment::BeforeChange));
         let found = ctx
             .transaction_boxed(Cause::operation(PUSH), |tx| {
                 Box::pin(async move { order(tx, party).await })
@@ -146,9 +149,13 @@ impl<P: Ports> TrustModule<P> {
         let Some((version, order)) = found else {
             return Ok(true);
         };
+        self.boundaries
+            .step_boundary(Boundary::new("trust.push", "push 2", Moment::BeforeSending));
         let held = timeout(self.timing.step, self.ports.protect(&order)).await;
         let held = held.ok().flatten() == Some(true);
         let id = row(party.to_bytes());
+        self.boundaries
+            .step_boundary(Boundary::new("trust.push", "push 3", Moment::BeforeStoring));
         ctx.transaction_boxed(Cause::operation(PUSH), |tx| {
             Box::pin(async move {
                 if held {
@@ -165,6 +172,11 @@ impl<P: Ports> TrustModule<P> {
 
     /// Lets due changes act and repeats what `risk` has not taken.
     pub(crate) async fn run_protections(&self, ctx: &mut Context) -> Result<usize, SweepFailed> {
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.push",
+            "run_protections 1",
+            Moment::BeforeChange,
+        ));
         let acted = ctx
             .transaction_boxed(Cause::operation(DUE), |tx| {
                 Box::pin(async move { due(tx).await })

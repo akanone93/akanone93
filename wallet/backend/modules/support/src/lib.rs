@@ -51,8 +51,9 @@ pub use dispute_ports::{
     Act, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence, KindRule,
     OtherSideQuestion, Protection, Remedy, RemedyAnswer, SystemMovement,
 };
+pub use fault::SweepFailed;
 pub use interface::*;
-pub use module::{SupportModule, SweepFailed};
+pub use module::SupportModule;
 pub use own::ReportRow;
 pub use ports::{
     About, Alert, AnswerDocument, Article, Calendar, CallbackWanted, Deadline, DeskMessage,

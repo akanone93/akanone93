@@ -4,6 +4,7 @@
 //! The steps of a stop: sent beside each other, recorded one by one, repeated until done.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_db::{At, Cause, Context, RowId};
@@ -78,6 +79,11 @@ impl<P: Ports> TrustModule<P> {
         which: Which,
         limit: Duration,
     ) -> Result<usize, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.steps",
+            "run_steps 1",
+            Moment::BeforeChange,
+        ));
         let claimed: Vec<Claimed> = ctx
             .transaction_boxed(Cause::operation(RUN), |tx| {
                 Box::pin(async move {
@@ -98,6 +104,11 @@ impl<P: Ports> TrustModule<P> {
             let order = order(claim, age)?;
             let ports = Arc::clone(&self.ports);
             let (party, no, sent) = (claim.0, claim.1, claim.3);
+            self.boundaries.step_boundary(Boundary::new(
+                "trust.steps",
+                "run_steps 2",
+                Moment::BeforeSending,
+            ));
             calls.spawn(async move {
                 let answer = timeout(limit, ports.carry_out(&order)).await;
                 (party, no, order.step, sent, answer.ok().flatten())
@@ -122,6 +133,11 @@ impl<P: Ports> TrustModule<P> {
         let Some(state) = reached(step, answer) else {
             return Ok(());
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.steps",
+            "record 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(RUN), |tx| {
             Box::pin(async move {
                 tx.lock::<LockProtection>(&[party]).await?;

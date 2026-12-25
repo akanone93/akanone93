@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Halt, Token, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffId};
 
 use crate::convo::{row_from, seconds, uuid};
@@ -110,6 +111,11 @@ impl<P: Ports> SupportModule<P> {
         let open = seconds(settings.outgoing_call_lifetime);
         let hash = self.code_hash(request.call_code.as_str());
         let (this, once, hash) = (self, &once, &hash);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.CheckCallCode",
+            "check_call_code_now 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move { this.use_code(tx, once, staff, hash, open).await })
@@ -161,7 +167,17 @@ impl<P: Ports> SupportModule<P> {
             let staff = StaffId::parse(&by).map_err(|_| Fault::Damaged("staff"))?;
             let count = u32::try_from(count).unwrap_or(u32::MAX);
             let alert = Alert::WrongCallCodes(staff, count);
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "alert_wrong_codes 1",
+                Moment::BeforeSending,
+            ));
             if self.ports.alert(alert).await.is_some() {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.calls",
+                    "alert_wrong_codes 2",
+                    Moment::BeforeStoring,
+                ));
                 ctx.transaction_boxed(cause(), |tx| {
                     let by = by.clone();
                     Box::pin(async move {
@@ -344,6 +360,11 @@ impl<P: Ports> SupportModule<P> {
     /// The ends of confirmations and calls back that time brings, and what staff must get.
     pub(crate) async fn sweep_calls(&self, ctx: &mut Context) -> Result<(), Fault> {
         let now = At(self.clock.now());
+        self.boundaries.step_boundary(Boundary::new(
+            "support.calls",
+            "sweep_calls 1",
+            Moment::BeforeChange,
+        ));
         let missed = ctx
             .transaction(cause(), async |tx| {
                 tx.run::<ExpireConfirmations>(()).await?;
@@ -360,6 +381,11 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         if missed > 0 {
             // The event is stored; the alert is a hint beside it.
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "sweep_calls 2",
+                Moment::BeforeSending,
+            ));
             let _ = self.ports.alert(Alert::CallbacksMissed(missed)).await;
         }
         self.queue_callbacks(ctx).await?;
@@ -381,11 +407,21 @@ impl<P: Ports> SupportModule<P> {
                 to: to.0,
                 topic,
             };
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "queue_callbacks 1",
+                Moment::BeforeSending,
+            ));
             if self.ports.queue_callback(callback).await.is_some() {
                 queued.push(id);
             }
         }
         if !queued.is_empty() {
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "queue_callbacks 2",
+                Moment::BeforeStoring,
+            ));
             ctx.transaction(cause(), async |tx| {
                 tx.run::<CallbacksQueued>((&queued,)).await?;
                 Ok::<_, Fault>(())

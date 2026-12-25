@@ -5,6 +5,7 @@
 //! the ends that time brings. Each may run again and at the same time elsewhere.
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ConversationId, PartyId};
 
 use crate::content::kind_of;
@@ -35,6 +36,11 @@ impl<P: Ports> SupportModule<P> {
     }
 
     async fn scan_one(&self, ctx: &mut Context) -> Result<bool, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "scan_one 1",
+            Moment::BeforeChange,
+        ));
         let taken: Option<ScanRow> = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move {
@@ -46,6 +52,11 @@ impl<P: Ports> SupportModule<P> {
         let Some((id, _, _, media, sha)) = taken else {
             return Ok(false);
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "scan_one 2",
+            Moment::BeforeChange,
+        ));
         let parts = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.all::<Parts>((id,)).await?) })
@@ -61,6 +72,11 @@ impl<P: Ports> SupportModule<P> {
         } else {
             "image"
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "scan_one 3",
+            Moment::BeforeSending,
+        ));
         let Some(verdict) = self.ports.scan(file.as_str(), kind, &content).await else {
             return Ok(true);
         };
@@ -68,6 +84,11 @@ impl<P: Ports> SupportModule<P> {
             return Ok(true);
         }
         let finding = verdict.finding.map(Finding::code);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "scan_one 4",
+            Moment::BeforeStoring,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             let sha = sha.clone();
             Box::pin(async move {
@@ -104,6 +125,11 @@ impl<P: Ports> SupportModule<P> {
         disputes: &[i64],
         money: &[RowId],
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "mark_tried 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 tx.run::<MarkTried>((cases, disputes, money)).await?;
@@ -120,6 +146,11 @@ impl<P: Ports> SupportModule<P> {
         let claim = seconds(settings.claim_idle);
         let external = settings.external_desk;
         let answer = seconds(settings.assistant_timeout);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "sweep_all 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 abandon(tx).await?;
@@ -157,12 +188,22 @@ impl<P: Ports> SupportModule<P> {
                 .to_string();
             let finding = finding.as_deref().and_then(Finding::of);
             let finding = finding.unwrap_or(Finding::Unreadable);
+            self.boundaries.step_boundary(Boundary::new(
+                "support.sweeps",
+                "tell_rejected 1",
+                Moment::BeforeSending,
+            ));
             let sent = self.ports.file_rejected(party, &conversation, finding);
             if sent.await.is_some() {
                 told.push(file);
             }
         }
         if !told.is_empty() {
+            self.boundaries.step_boundary(Boundary::new(
+                "support.sweeps",
+                "tell_rejected 2",
+                Moment::BeforeStoring,
+            ));
             ctx.transaction_boxed(cause(), |tx| {
                 let told = told.clone();
                 Box::pin(async move {
@@ -190,18 +231,33 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let files: Vec<RowId> = files.into_iter().map(|r| r.0).collect();
         let messages: Vec<i64> = messages.into_iter().map(|r| r.0).collect();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "alert_late 1",
+            Moment::BeforeSending,
+        ));
         let alerted = !files.is_empty()
             && self
                 .ports
                 .alert(Alert::ScanOverdue(files.len()))
                 .await
                 .is_some();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "alert_late 2",
+            Moment::BeforeSending,
+        ));
         let delayed = !messages.is_empty()
             && self
                 .ports
                 .alert(Alert::DeskDelayed(messages.len()))
                 .await
                 .is_some();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.sweeps",
+            "alert_late 3",
+            Moment::BeforeStoring,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             let (files, messages) = (files.clone(), messages.clone());
             Box::pin(async move {

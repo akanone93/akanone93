@@ -5,6 +5,7 @@
 //! desk has not yet taken, and applies each update of the desk once.
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ConversationId, PartyId};
 
 use crate::content::named;
@@ -51,6 +52,11 @@ impl<P: Ports> SupportModule<P> {
     }
 
     async fn deliver_one(&self, ctx: &mut Context) -> Result<bool, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.desk",
+            "deliver_one 1",
+            Moment::BeforeChange,
+        ));
         let taken = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move {
@@ -71,6 +77,11 @@ impl<P: Ports> SupportModule<P> {
             })
             .await?;
         let ticket = if kind == "close" {
+            self.boundaries.step_boundary(Boundary::new(
+                "support.desk",
+                "deliver_one 2",
+                Moment::BeforeSending,
+            ));
             match &row.2 {
                 Some(ticket) if self.ports.close_ticket(ticket).await.is_none() => {
                     return Ok(true);
@@ -78,11 +89,21 @@ impl<P: Ports> SupportModule<P> {
                 _ => None,
             }
         } else {
+            self.boundaries.step_boundary(Boundary::new(
+                "support.desk",
+                "deliver_one 3",
+                Moment::BeforeStoring,
+            ));
             match self.send(ctx, conversation, seq, &row).await? {
                 Some(ticket) => ticket,
                 None => return Ok(true),
             }
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.desk",
+            "deliver_one 4",
+            Moment::BeforeStoring,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             let ticket = ticket.clone();
             Box::pin(async move {
@@ -118,6 +139,11 @@ impl<P: Ports> SupportModule<P> {
         let file = file.filter(|_| scan.as_deref() == Some("clean"));
         let content = match file {
             Some(id) => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.desk",
+                    "send 1",
+                    Moment::BeforeChange,
+                ));
                 let sealed = ctx
                     .transaction_boxed(cause(), |tx| {
                         Box::pin(async move { Ok::<_, Fault>(tx.all::<Parts>((id,)).await?) })
@@ -140,6 +166,11 @@ impl<P: Ports> SupportModule<P> {
             text: &text,
             file: media.map(named).zip(content.as_deref()),
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.desk",
+            "send 2",
+            Moment::BeforeSending,
+        ));
         Ok(match ticket {
             Some(ticket) => self.ports.add_message(ticket, message).await.map(|()| None),
             None => self.ports.create_ticket(message).await.map(Some),
@@ -182,6 +213,11 @@ impl<P: Ports> SupportModule<P> {
         let reference = update.update.to_owned();
         let (position, closed) = (i64::from(update.position), update.closed);
         let (this, settings) = (self, &settings);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.desk",
+            "apply 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction(cause(), async |tx| {
             let row = this.locked(tx, id, None, settings).await?;
             let new = tx

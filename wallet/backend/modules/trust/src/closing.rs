@@ -8,6 +8,7 @@ use kit_contract::shared::closure::{
 };
 use kit_contract::{Admitted, Code, EntityRef};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::TrustRelationState;
@@ -72,6 +73,11 @@ impl<P: Ports> TrustModule<P> {
             return Ok(first);
         }
         let party = request.party_id;
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.closing",
+            "close_party 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx.transaction_boxed(Cause::operation(CLOSE), |tx| {
             Box::pin(async move {
                 let id = row(party.to_bytes());

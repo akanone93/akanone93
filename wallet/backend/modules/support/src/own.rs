@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Code, Refusal, Token};
 use kit_db::{At, Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ComplaintId, Instant, StaffId};
 
 use crate::case_view::number_of;
@@ -172,6 +173,11 @@ impl<P: Ports> SupportModule<P> {
         complaint: ComplaintId,
         staff: StaffId,
     ) -> Result<(), Refusal<SupportError>> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.own",
+            "assigned 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation("support.Assigned"), |tx| {
                 Box::pin(async move {

@@ -5,6 +5,7 @@
 //! left by the trusted person. The person who pays is never the one who confirms.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Declared};
 use kit_db::{Cause, Context};
@@ -118,6 +119,11 @@ impl<P: Ports> TrustModule<P> {
         let given = self.confirmation(admitted, request).await?;
         let level = self.ask(self.ports.service_level()).await;
         let (scope, settings, given) = (&scope, &settings, &given);
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.trusted",
+            "apply_invitation 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("trust.InviteTrustedPerson"), |tx| {
             Box::pin(async move {
                 hold(tx, row(scope.party.to_bytes())).await?;
@@ -179,6 +185,11 @@ impl<P: Ports> TrustModule<P> {
         };
         let given = self.confirmation(admitted, request).await?;
         let (given, withdraw) = (&given, request.withdraw);
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.trusted",
+            "apply_removal 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("trust.RemoveTrustedPerson"), |tx| {
             Box::pin(async move {
                 hold(tx, row(party.to_bytes())).await?;
@@ -234,6 +245,11 @@ impl<P: Ports> TrustModule<P> {
         }
         let given = self.confirmation(admitted, request).await?;
         let (given, settings, yes) = (&given, &settings, request.accept);
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.trusted",
+            "apply_answer 1",
+            Moment::BeforeChange,
+        ));
         let answer = ctx
             .transaction_boxed(Cause::operation("trust.AnswerInvitation"), |tx| {
                 Box::pin(async move {
@@ -293,6 +309,11 @@ impl<P: Ports> TrustModule<P> {
         let (_, party) = self
             .relation_of_caller(ctx, admitted, relation, true)
             .await?;
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.trusted",
+            "apply_resignation 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("trust.Resign"), |tx| {
             Box::pin(async move {
                 hold(tx, row(party.to_bytes())).await?;

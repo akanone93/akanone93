@@ -5,6 +5,7 @@
 //! then are the other parts asked.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_class::Purpose;
@@ -341,6 +342,11 @@ impl<P: Ports> TrustModule<P> {
             REPORT
         };
         let keys = Arc::clone(&self.keys);
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.report",
+            "open 1",
+            Moment::BeforeChange,
+        ));
         let saved = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let (keys, new) = (&keys, &new);

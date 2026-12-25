@@ -446,6 +446,7 @@ pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) stub: Arc<Stub>,
     pub(crate) module: SupportModule<Stub>,
+    pub(crate) watch: Arc<crate::stops::Watching>,
 }
 
 pub(crate) type Result<T> = core::result::Result<T, Refusal<SupportError>>;
@@ -562,14 +563,20 @@ impl World {
             dispute: crate::disputes::Parts::new(recently(&db)),
         })));
         let now = Instant::parse(T).unwrap();
-        let module = SupportModule::new(
+        let mut module = SupportModule::new(
             stub.clone(),
             Keys::new(&[1; 32], &[2; 32]).unwrap(),
             Arc::new(FixedClock::new(now)),
             Arc::new(SeededRandom::new(7)),
             db.open("support", kit_testdb::LIMITS),
         );
-        Self { db, stub, module }
+        let watch = crate::stops::Watching::attach(&mut module);
+        Self {
+            db,
+            stub,
+            module,
+            watch,
+        }
     }
 
     /// Connections that sign in as the module does.

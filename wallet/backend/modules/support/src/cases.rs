@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Code, EntityRef, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DisputeId, StaffId};
 
 use crate::case_view::{CaseRow, complaint_id, entity, number_of, party_of};
@@ -76,6 +77,11 @@ impl<P: Ports> SupportModule<P> {
     /// record of the try stands in a transaction of its own (SUP-049); without it the answer
     /// is the fault of the database, which refuses as well.
     pub(crate) async fn refused_handler(&self, staff: StaffId, case: RowId) -> Fault {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.cases",
+            "refused_handler 1",
+            Moment::BeforeSending,
+        ));
         let _ = self.ports.alert(Alert::HandlerExcluded(staff)).await;
         match self.record_refusal(staff, case).await {
             Ok(()) => SupportError::HandlerExcluded.into(),
@@ -86,6 +92,11 @@ impl<P: Ports> SupportModule<P> {
     async fn record_refusal(&self, staff: StaffId, case: RowId) -> Result<(), Fault> {
         let by = staff.to_string();
         let mut own = self.own_context(&by, case)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "support.cases",
+            "record_refusal 1",
+            Moment::BeforeChange,
+        ));
         own.transaction_boxed(Cause::operation("support.Refused"), |tx| {
             let by = &by;
             Box::pin(async move {
