@@ -23,6 +23,12 @@ pub struct Settings {
     pub reminder_after: Duration,
     /// `business.urgentReminderAfter`.
     pub urgent_reminder_after: Duration,
+    /// `business.reminderPlan`: days after the due date, at most five.
+    pub reminder_days: &'static [i32],
+    /// `business.deliveryRetry`: then the administrators are told.
+    pub delivery_retry: Duration,
+    /// `business.lateShift`.
+    pub late_shift: Duration,
 }
 
 impl Default for Settings {
@@ -34,6 +40,9 @@ impl Default for Settings {
             supplier_wait: Duration::from_secs(DAY),
             reminder_after: Duration::from_secs(4 * HOUR),
             urgent_reminder_after: Duration::from_secs(HOUR),
+            reminder_days: &[3, 10, 20],
+            delivery_retry: Duration::from_secs(2 * DAY),
+            late_shift: Duration::from_secs(14 * DAY),
         }
     }
 }
@@ -62,6 +71,17 @@ impl Settings {
         }
         if !within(self.urgent_reminder_after, HOUR / 4, DAY) {
             return Err("business.urgentReminderAfter");
+        }
+        if !within(self.delivery_retry, HOUR, 7 * DAY) {
+            return Err("business.deliveryRetry");
+        }
+        if !within(self.late_shift, DAY, 90 * DAY) {
+            return Err("business.lateShift");
+        }
+        let days = self.reminder_days;
+        let rising = days.windows(2).all(|pair| pair.first() < pair.last());
+        if days.len() > 5 || !rising || days.first().is_some_and(|day| *day < 1) {
+            return Err("business.reminderPlan");
         }
         Ok(())
     }

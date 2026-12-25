@@ -17,7 +17,7 @@ use kit_ids::{Clock, CompanyAccountId, PartyId, Random};
 use serde_json::Value;
 
 use crate::access::Acting;
-use crate::{BusinessEvent, Fault, Others, Settings};
+use crate::{Billing, BusinessEvent, Fault, Others, Secrets, Settings, UnjoinedBilling};
 
 /// The module over its database. It keeps nothing in memory.
 #[derive(Clone)]
@@ -27,6 +27,8 @@ pub struct BusinessModule {
     pub(crate) settings: Settings,
     pub(crate) others: Arc<dyn Others>,
     pub(crate) boundaries: Boundaries,
+    pub(crate) billing: Arc<dyn Billing>,
+    pub(crate) keys: Option<Arc<Secrets>>,
 }
 
 impl BusinessModule {
@@ -47,7 +49,17 @@ impl BusinessModule {
             settings,
             others,
             boundaries: Boundaries::default(),
+            billing: Arc::new(UnjoinedBilling),
+            keys: None,
         })
+    }
+
+    /// The same module with the others of invoices and collections and the keys that hide
+    /// links and files. Without them these operations refuse.
+    #[must_use]
+    pub fn with_billing(mut self, billing: Arc<dyn Billing>, keys: Arc<Secrets>) -> Self {
+        (self.billing, self.keys) = (billing, Some(keys));
+        self
     }
 
     /// The same module, whose step boundaries a test watches.

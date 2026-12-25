@@ -335,8 +335,7 @@ async fn a_single_owner_waits_and_may_only_take_back() {
 async fn a_change_of_a_single_owner_needs_the_second_person_of_a_team() {
     let world = World::empty().await;
     world.seed(
-        &(company("a", COMPANY, "team", &[PERSON])
-            + &member("a", OTHER_PERSON, "active", true)),
+        &(company("a", COMPANY, "team", &[PERSON]) + &member("a", OTHER_PERSON, "active", true)),
     );
     let hash = "ab".repeat(32);
     world.seed(&format!(

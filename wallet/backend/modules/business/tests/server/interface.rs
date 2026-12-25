@@ -278,6 +278,7 @@ async fn situation(given: &str) -> World {
             .push_str("UPDATE business.account SET state = 'suspended', suspended_by = 'staff';"),
         _ => {}
     }
+    rows.push_str(&crate::billing_world::samples(given));
     world.seed(&rows);
     world
 }
@@ -327,40 +328,18 @@ const FILES_AND_SALARIES: [&str; 8] = [
     "GetFile",
 ];
 // Suppliers, invoices and collections.
-const SUPPLIERS_AND_INVOICES: [&str; 15] = [
-    "ListInvoices",
-    "GetInvoice",
-    "ListUnmatched",
-    "CreateInvoice",
-    "ChangeInvoice",
-    "SendInvoice",
-    "CancelInvoice",
-    "CreateCreditNote",
-    "MatchPayment",
-    "OpenInvoice",
-    "CreateCollection",
-    "ChangeCollection",
-    "CloseCollection",
-    "ListCollections",
-    "GetCollection",
-];
+const SUPPLIERS_AND_INVOICES: [&str; 0] = [];
 // Exports, position, company software, security and closing.
-const THE_REST: [&str; 16] = [
+const THE_REST: [&str; 10] = [
     "GetAudit",
     "ListSignIns",
     "ConfirmUsers",
-    "RequestExport",
-    "GetExport",
-    "SetDelivery",
     "CreateTechnicalUser",
     "RevokeTechnicalUser",
-    "ListDeliveries",
     "ListTechnicalUsers",
     "ApiCreatePayment",
     "ApiUploadFile",
     "ApiGetStatus",
-    "GetPosition",
-    "SetAlertFloor",
     "RequestClosure",
 ];
 

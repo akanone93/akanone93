@@ -90,4 +90,67 @@ queries! {
         (&'a str, &'a str, &'a str, Option<&'a str>) -> (String,);
     write SupplierPage = "queries/list_suppliers.sql": (&'a str, Option<&'a str>) -> (String,);
     read OwnOptions = "queries/own_options.sql": (&'a str,) -> (String,);
+    write CreateInvoiceRow = "queries/invoice_create.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    write ChangeInvoiceRow = "queries/invoice_change.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    write SendInvoiceRow = "queries/invoice_send.sql":
+        (&'a str, &'a str, &'a [u8], &'a str, &'a str, &'a str) -> (String,);
+    write CreditInvoiceRow = "queries/invoice_credit.sql":
+        (&'a str, &'a str, Option<i64>, Option<&'a str>, &'a str, bool, &'a str) -> (String,);
+    write MatchPaymentRow = "queries/invoice_match.sql":
+        (&'a str, &'a str, &'a str, &'a [&'a str], &'a str) -> (String,);
+    write OpenInvoiceRow = "queries/invoice_open.sql": (&'a [u8],) -> (Option<String>,);
+    read InvoiceHead = "queries/invoice_head.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read InvoiceGet = "queries/invoice_get.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read InvoiceList = "queries/invoice_list.sql":
+        (&'a str, &'a [&'a str], Option<&'a str>, Option<&'a str>) -> (String,);
+    read UnmatchedList = "queries/unmatched_list.sql":
+        (&'a str, &'a [&'a str], Option<&'a str>) -> (String,);
+    write PaymentBook = "queries/payment_book.sql":
+        (&'a str, &'a str, i64, &'a str, Option<&'a str>, kit_db::At) -> (String,);
+    write PaymentReturn = "queries/payment_return.sql": (&'a str, &'a str) -> (String,);
+    read RegistrationDue = "queries/registration_due.sql":
+        () -> (String, Option<i32>, String, String, String);
+    write RegistrationDone = "queries/registration_done.sql": (&'a str,) -> (String,);
+    write RemindersTake = "queries/reminders_take.sql": (&'a [i32],) -> (i32,);
+    read NoticesOpen = "queries/notices_open.sql":
+        () -> (String, String, String, String, String, i32, String, i64, String);
+    write NoticesDone = "queries/notices_done.sql": (&'a [&'a str],) -> (i32,);
+    write CollectionCreate = "queries/collection_create.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    write CollectionChange = "queries/collection_change.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    write CollectionClose = "queries/collection_close.sql":
+        (&'a str, &'a str, bool, &'a str) -> (String,);
+    read CollectionHead = "queries/collection_head.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read CollectionList = "queries/collection_list.sql":
+        (&'a str, &'a [&'a str], Option<&'a str>) -> (String,);
+    read CollectionGet = "queries/collection_get.sql":
+        (&'a str, &'a [&'a str], &'a str, Option<&'a str>) -> (String,);
+    write ExportAsk = "queries/export_ask.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    read ExportsAsked = "queries/exports_asked.sql":
+        () -> (String, String, String, String, String);
+    write ExportMade = "queries/export_made.sql": (&'a str, &'a [u8], &'a str, i64) -> (String,);
+    read ExportGet = "queries/export_get.sql":
+        (&'a str, &'a [&'a str], &'a str)
+        -> (String, Option<Vec<u8>>, Option<String>, String);
+    write ExportFetched = "queries/export_fetched.sql": (&'a str, &'a str) -> (String,);
+    read DeliveryList = "queries/delivery_list.sql": (&'a str,) -> (String,);
+    write DeliveryPlan = "queries/delivery_plan.sql": () -> (i32,);
+    read DeliveryOpen = "queries/delivery_open.sql":
+        (i64,) -> (String, String, String, String, String, String, String, String, bool);
+    write DeliveryDone = "queries/delivery_done.sql": (&'a str,) -> (String,);
+    read PositionIncome = "queries/position_income.sql":
+        (Option<&'a str>,) -> (String, String, String, i32, i64, String);
+    read PositionDays = "queries/position_days.sql": () -> (String,);
+    read PositionFloors = "queries/position_floors.sql":
+        (Option<&'a str>,) -> (String, i64, String, Vec<String>);
+    write FloorSet = "queries/floor_set.sql":
+        (&'a str, Option<i64>, Option<&'a str>, &'a str) -> (String,);
+    write PositionWarn = "queries/position_warn.sql": (&'a str, &'a str) -> (bool,);
 }
