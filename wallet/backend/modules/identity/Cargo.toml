@@ -21,7 +21,7 @@ kit-class = { path = "../../kit/class" }
 pin = { path = "../pin" }
 proofs = { path = "../../../proofs" }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
-kit-contract = { path = "../../kit/contract" }
+kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-money = { path = "../../kit/money" }
 kit-errors = { path = "../../kit/errors" }

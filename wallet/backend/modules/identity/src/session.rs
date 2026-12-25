@@ -364,6 +364,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .map_err(|fault| fault.halt(asking.session))?;
         match done {
             Some(error @ IdentityError::DeviceNotTrusted) => Err(error.into()),
+            // A repeat of the own sign-out succeeds; a session that ended for another reason
+            // says so.
+            Some(IdentityError::SignedOut { reason }) if reason.as_str() != "signed_out" => {
+                Err(IdentityError::SignedOut { reason }.into())
+            }
             _ => Ok(SignOutResponse {
                 session_id: asking.session,
             }),

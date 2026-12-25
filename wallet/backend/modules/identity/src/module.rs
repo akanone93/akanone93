@@ -330,6 +330,8 @@ pub trait Outside: Send + Sync {
         role: IdentityRole,
         acting_for: &EntityRef,
     ) -> impl Future<Output = Option<bool>> + Send;
+    /// Whether this outlet or merchant exists, as the part that owns it says.
+    fn receives(&self, who: &EntityRef) -> impl Future<Output = Option<bool>> + Send;
     /// `party.ChangePhone` for the number that was just proven; when it takes effect. A repeat
     /// with the same key has one effect.
     fn change_phone(

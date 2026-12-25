@@ -1,0 +1,198 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# The request is empty, so no second content exists (module document, decisions).
+identity.SignOut: needs a second sample with another request
+
+# Not built: identity keeps no answer for a repeat (contracts/types.md §6, ARC-030). A repeat or a
+# second request at the same time is carried out or refused on its own, and a second caller with
+# the same key finds nothing to do. No operation here moves money.
+identity.AddPasskey: two at the same time do not get one answer
+identity.AddProof: a repeat does not get the first answer
+identity.AddProof: two at the same time do not get one answer
+identity.AnswerApproval: two at the same time do not get one answer
+identity.BlockAccess: a repeat does not get the first answer
+identity.CancelPayerCode: the key with other content: WLT-0004 instead of WLT-0007
+identity.ChangePhone: two at the same time do not get one answer
+identity.ChangePin: a repeat is carried out again
+identity.ChangePin: two at the same time are both carried out
+identity.CompleteRecovery: two at the same time do not get one answer
+identity.CompleteSignIn: a repeat does not get the first answer
+identity.CompleteSignIn: two at the same time do not get one answer
+identity.ConfirmPerson: two at the same time do not get one answer
+identity.CreatePayerCode: the key with other content: WLT-0004 instead of WLT-0007
+identity.DecideRecovery: a repeat does not get the first answer
+identity.DecideRecovery: two at the same time do not get one answer
+identity.EndSession: a repeat does not get the first answer
+identity.EndSession: two at the same time do not get one answer
+identity.ExpectPerson: the key of another caller gets the stored answer
+identity.GetChallenge: two at the same time do not get one answer
+identity.GetEvidence: two at the same time do not get one answer
+identity.PrepareApproval: a repeat does not get the first answer
+identity.PrepareApproval: two at the same time are both carried out
+identity.RedeemPayerCode: two at the same time do not get one answer
+identity.RegisterDevice: a repeat does not get the first answer
+identity.RegisterDevice: two at the same time are both carried out
+identity.RemoveDevice: the key with other content: WLT-1370 instead of WLT-0007
+identity.RemovePasskey: the key with other content: WLT-0004 instead of WLT-0007
+identity.RenewToken: a repeat is carried out again
+identity.RenewToken: two at the same time are both carried out
+identity.ReplaceKey: two at the same time do not get one answer
+identity.RequestSecondProof: the key with other content: WLT-0004 instead of WLT-0007
+identity.ScanWebCode: a repeat does not get the first answer
+identity.ScanWebCode: two at the same time do not get one answer
+identity.SendCode: a repeat does not get the first answer
+identity.SendCode: two at the same time are both carried out
+identity.SetConfirmer: the key of another caller gets the stored answer
+identity.SetConfirmer: the key with other content: WLT-0004 instead of WLT-0007
+identity.SetPin: two at the same time do not get one answer
+identity.SignOut: the key of another caller gets the stored answer
+identity.StartRecovery: the key with other content: WLT-0002 instead of WLT-0007
+identity.StartSignIn: a repeat does not get the first answer
+identity.StartSignIn: two at the same time are both carried out
+identity.StartUssdSession: a repeat does not get the first answer
+identity.StartUssdSession: two at the same time are both carried out
+identity.StopRecovery: the key of another caller gets the stored answer
+identity.StopRecovery: the key with other content: WLT-0004 instead of WLT-0007
+identity.SwitchRole: a repeat does not get the first answer
+identity.SwitchRole: two at the same time do not get one answer
+identity.UnblockAccess: the key of another caller gets the stored answer
+identity.UnblockAccess: the key with other content: an answer instead of WLT-0007
+identity.UnlockSession: a repeat does not get the first answer
+identity.UnlockSession: two at the same time do not get one answer
+identity.VerifyApproval: the key with other content: WLT-0012 instead of WLT-0007
+identity.VerifyUssdPin: two at the same time do not get one answer
+~ identity.StartRecovery: two at the same time do not get one answer
+
+# An answer where the sample refuses, with the refusal proven elsewhere: an agent may be entered
+# before the institution lets agents confirm, and is not accepted while it does not (IDN-106;
+# tests/flows/recovery_person.rs an_agent_is_bound_by_the_setting_the_number_of_a_day_and_the_own_person).
+agents may not confirm persons here: an answer instead of WLT-0013
+
+# An answer where the sample refuses, with the refusal proven elsewhere: a start without a sign-in
+# looks nobody up (IDN-121; tests/flows/recovery.rs a_start_tells_a_stranger_nothing_about_any_person,
+# recovery_wait.rs a_face_check_names_the_person_and_one_person_has_one_recovery).
+a recovery is open already: an answer instead of WLT-1420
+
+# An answer where the sample refuses, with the refusal proven elsewhere: the limit of persons is
+# checked after all proofs, so that nobody is looked up before (tests/flows/removal.rs
+# a_phone_serves_no_more_persons_than_the_setting_allows).
+too many persons use the phone: an answer instead of WLT-1373
+
+# Not built: SetPin, GetMonitor, the envelope number of GetChallenge, the payment of PrepareApproval,
+# the old phone of AddProof, the code to a new number (ChangePhone), sessions of a company.
+a PIN for a sign-in that is not known: refused with WLT-0013 instead of WLT-0004
+a browser asks the phone for a payment: WLT-0002 instead of an answer
+a new number is proved: WLT-1361 instead of an answer
+a number for an envelope: WLT-0002 instead of an answer
+identity.ChangePhone: the bench reports no effect of an answered change
+identity.GetChallenge: the bench reports no effect of an answered change
+identity.GetMonitor: the caller staff: is declared and refused with WLT-0013
+identity.SetPin: the bench reports no effect of an answered change
+identity.SetPin: the caller public: is declared and refused with WLT-0013
+one confirmation is not enough for a new number: refused with WLT-1361 instead of WLT-0012
+sessions for one company: WLT-0002 instead of an answer
+the asked phone does not answer: refused with WLT-1365 instead of WLT-1375
+the asked phone says no: refused with WLT-1365 instead of WLT-1374
+the cooling-off runs: refused with WLT-1361 instead of WLT-1395
+the first PIN is easy to guess: refused with WLT-0013 instead of WLT-1354
+the first PIN is set: WLT-0013 instead of an answer
+the old phone is asked: WLT-1365 instead of an answer
+the person has no PIN: refused with WLT-0002 instead of WLT-1357
+the sessions for one company end: WLT-0002 instead of an answer
+the state of the sign-in: WLT-0013 instead of an answer
+too many changes of the number: refused with WLT-1361 instead of WLT-1397
+
+# Stays refused: the purpose `permit` of IDN-078 has no registered name.
+identity.GetEvidence: the bench reports no effect of an answered change
+identity.GetEvidence: the module movement: is declared and refused with WLT-0005
+the evidence for the permit: WLT-0005 instead of an answer
+the evidence of an unknown approval: refused with WLT-0005 instead of WLT-0004
+
+# A module redeems only what it pays: the suite calls as `agents`, the first module named, and cash
+# out is for `movement` (tests/flows/payer.rs).
+a code is used once: WLT-0005 instead of an answer
+identity.RedeemPayerCode: the bench reports no effect of an answered change
+identity.RedeemPayerCode: the module agents: is declared and refused with WLT-0005
+the code is unknown, wrong, used or old: refused with WLT-0005 instead of WLT-1400
+the total is above the ceiling: refused with WLT-0005 instead of WLT-1401
+
+# An approval is bound to the operation of the module that asks; the approval of the situation is
+# prepared for `agents` (tests/flows/approvals.rs every_failed_check_has_one_answer_and_changes_nothing).
+identity.VerifyApproval: the module business: is declared and refused with WLT-0012
+identity.VerifyApproval: the module identity: is declared and refused with WLT-0012
+identity.VerifyApproval: the module migration: is declared and refused with WLT-0012
+identity.VerifyApproval: the module movement: is declared and refused with WLT-0012
+identity.VerifyApproval: the module onboarding: is declared and refused with WLT-0012
+identity.VerifyApproval: the module trust: is declared and refused with WLT-0012
+
+# Refused with another code, on purpose: nothing is told about a person, phone or object that is not
+# the caller's own.
+a PIN for an unknown menu session: refused with WLT-1350 instead of WLT-0004
+a change of the wallet of somebody else: refused with WLT-0002 instead of WLT-0004
+a company of somebody else: refused with WLT-0005 instead of WLT-0004
+a customer asks for somebody else: refused with WLT-0002 instead of WLT-0004
+a customer asks for the history of somebody else: refused with WLT-0002 instead of WLT-0004
+a customer asks for the sessions of somebody else: refused with WLT-0002 instead of WLT-0004
+a customer names somebody else: refused with WLT-0002 instead of WLT-0004
+a phone for a sign-in that is not known: refused with WLT-1350 instead of WLT-0004
+a phone of somebody else: refused with WLT-1370 instead of WLT-0004
+an unknown person: refused with WLT-0002 instead of WLT-0004
+no set of proofs is possible: refused with WLT-1350 instead of WLT-1421
+the access is blocked: refused with WLT-1350 instead of WLT-1430
+the key of another phone: refused with WLT-1365 instead of WLT-1370
+the phone is blocked: refused with WLT-1350 instead of WLT-1372
+
+# The answer is made; the sample shows values of another situation, or a field that the module does
+# not fill. Two signatures of one DecideRecovery call allow at once.
+a code by SMS is handed in: the answer differs from the sample at progress.sets
+a confirmation is used: the answer differs from the sample at evidenceHash
+a finger signs in: the answer differs from the sample at roles
+a finger unlocks: the answer differs from the sample at session.place
+a known number gets the menu: the answer differs from the sample at attemptsLeft
+a person acts for a company: the answer differs from the sample at session.place
+a person blocks the own access: the answer differs from the sample at access.reasonCode
+a phone is removed: device.lastUsedAt is absent
+a question about a new phone waits: the answer differs from the sample at questions.0.kind
+a recovery begins: recovery.sets.*.possibleAt is absent
+a recovery waits: recovery.sets.*.possibleAt is absent
+one phone too many: the values of WLT-1371 differ
+own phones and passkeys: the answer differs from the sample at devices.0.trustBasis
+staff allow a recovery: the answer differs from the sample at state
+staff begin a recovery: the answer differs from the sample at recovery.sets
+staff see the open recovery: recovery.sets.*.possibleAt is absent
+staff see the phones of a customer: the answer differs from the sample at devices.0.trustBasis
+the agents who confirm: the answer differs from the sample at confirmers.0.confirmations30Days
+the end of a relationship leaves the history: the answer differs from the sample at access.blockedBy
+the person stops a recovery: the answer differs from the sample at recovery.proofs
+two members of staff lift a block: the answer differs from the sample at access.reasonCode
+what ended in the last minutes: the answer differs from the sample at ended.0.partyId
+
+# The bench does not yet build this situation: not proven on the real module by these checks.
+a new approval key: WLT-0002 instead of an answer
+a person asks for the code to show to staff: WLT-1365 instead of an answer
+a phone that cannot confirm is asked: refused with WLT-0012 instead of WLT-1370
+a way that does not count here: refused with WLT-0012 instead of WLT-1393
+an agent confirms a person: WLT-0005 instead of an answer
+identity.AnswerApproval: the bench reports no effect of an answered change
+identity.AnswerApproval: the caller customer: is declared and refused with WLT-0012
+identity.CompleteRecovery: the bench reports no effect of an answered change
+identity.ConfirmPerson: the bench reports no effect of an answered change
+identity.ConfirmPerson: the caller agent: is declared and refused with WLT-0005
+identity.ExpectPerson: the bench reports no effect of an answered change
+identity.ReplaceKey: the bench reports no effect of an answered change
+identity.VerifyUssdPin: the bench reports no effect of an answered change
+staff have to look first: refused with WLT-1351 instead of WLT-1396
+the PIN is wrong: refused with WLT-1365 instead of WLT-1358
+the PIN opens the private pages: WLT-1365 instead of an answer
+the bank's own sign-in knows nobody here: refused with WLT-1365 instead of WLT-1387
+the content names another key: refused with WLT-0002 instead of WLT-1365
+the face check has failed: refused with WLT-1365 instead of WLT-1363
+the first proof does not hold: refused with WLT-1365 instead of WLT-1350
+the higher level needs a second proof: refused with WLT-0012 instead of WLT-1376
+the new PIN finishes a recovery: WLT-1365 instead of an answer
+the person allows a new phone: WLT-0012 instead of an answer
+the phone confirms and allows: WLT-0012 instead of an answer
+too many codes: refused with WLT-1365 instead of WLT-0009
+two members of staff confirm a person: WLT-1376 instead of an answer
+two proofs for the higher level: WLT-0012 instead of an answer
