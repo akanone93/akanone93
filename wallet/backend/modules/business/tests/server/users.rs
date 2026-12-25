@@ -336,7 +336,6 @@ async fn a_change_of_a_single_owner_needs_the_second_person_of_a_team() {
     let world = World::empty().await;
     world.seed(
         &(company("a", COMPANY, "team", &[PERSON])
-            + &member("a", PERSON, "active", true)
             + &member("a", OTHER_PERSON, "active", true)),
     );
     let hash = "ab".repeat(32);
@@ -356,10 +355,8 @@ async fn a_change_of_a_single_owner_needs_the_second_person_of_a_team() {
     let open = "SELECT state || ' ' || (effective_at IS NULL) FROM business.change";
     assert_eq!(world.one(open), "waiting true");
     assert_eq!(world.users(), "2", "one person alone added a user");
-    let own = world.as_module(&format!(
-        "UPDATE business.change SET state = 'applied', decider = '{PERSON}', decided_at = now()"
-    ));
-    assert!(own.is_err(), "the proposer decided alone");
+    let own = world.as_module("UPDATE business.change SET state = 'applied'");
+    assert!(own.unwrap_err().contains("42501"));
     world.module.run_due(&mut context).await.unwrap();
     assert_eq!(world.users(), "2");
 }
