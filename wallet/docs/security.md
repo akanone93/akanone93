@@ -680,7 +680,7 @@ Error answers follow `ARC-031` and `ARC-062`: no internal detail, and the same t
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-060` | An uploaded file **MUST** first be written to the quarantine area. It **MUST** be released only when its size, its type as found in the content and its number of pages are allowed and the file scanning service has found it clean. If the service does not answer, then the file **MUST** stay in quarantine. | S, F | High | SPEC |
+| `SCR-060` | An uploaded file **MUST** first be written to the quarantine area. It **MUST** be released only when its size, its type as found in the content and its number of pages are allowed and the file scanning service has found it clean. If the service does not answer, then the file **MUST** stay in quarantine. | S, F | High | WIP |
 | `SCR-061` | A file from outside **MUST** be shown only from a web origin of its own, through an address that is valid for one person and at most 5 min. A picture **MUST** be decoded and written anew without its metadata; a PDF file **MUST** be shown as pictures made by `worker`. | S, E | High | SPEC |
 | `SCR-062` | The content of a QR code, deep link, push message or clipboard **MUST** only fill fields or open a page of the app. It **MUST NOT** confirm, send or change anything or open a web address, and the payee shown **MUST** be the one found by the cell. | S, P, E | High | SPEC |
 

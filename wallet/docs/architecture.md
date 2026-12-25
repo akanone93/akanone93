@@ -284,8 +284,8 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-001` | The backend **MUST** be written in Rust and build one program for each part of §4. A program **MUST** contain only the crates that its part needs; a test **MUST** compare the dependency graph of each program with a list. | U, S | High | SPEC |
-| `ARC-002` | A part **MUST** receive only the credentials, keys and routes that §4 names. A test **MUST** ask from inside each part for everything else and be refused by the other side, not by the part itself. | S | High | SPEC |
+| `ARC-001` | The backend **MUST** be written in Rust and build one program for each part of §4. A program **MUST** contain only the crates that its part needs; a test **MUST** compare the dependency graph of each program with a list. | U, S | High | WIP |
+| `ARC-002` | A part **MUST** receive only the credentials, keys and routes that §4 names. A test **MUST** ask from inside each part for everything else and be refused by the other side, not by the part itself. | S | High | WIP |
 | `ARC-003` | A module **MUST** read and write only its own database schema, through a database role of its own without rights on other schemas and with only the kinds of statements it needs. A test **MUST** fail the build when a crate uses the storage of another module. | I, S | High | WIP |
 | `ARC-004` | The calls between modules **MUST** match [module-map.md](module-map.md). The call table, the network rules and the permitted callers in each part **MUST** be generated from it, and a test **MUST** fail on a difference or a cycle. | U, S | High | WIP |
 | `ARC-005` | Transport handlers **MUST** only authenticate, authorise, translate and delegate. Business rules **MUST** live in module crates that do not depend on HTTP, RPC, a clock or a random source. | U, R | Medium | WIP |
@@ -339,9 +339,9 @@ A card with a fee as an example:
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ARC-040` | Every part **MUST** run in at least two instances without a leader for request handling. Work that must run once **MUST** be protected by a database lock with a fencing number. | F | High | WIP |
-| `ARC-041` | A program that receives a stop signal **MUST** refuse new work, finish or hand back running work within `server.shutdownGrace`, and lose nothing. A program that is killed at any moment **MUST** lose nothing either. | F | High | SPEC |
-| `ARC-042` | Configuration of the installation **MUST** be read once at start, validated completely, and refused with a clear message if any value is unknown or invalid. | U | Medium | SPEC |
-| `ARC-043` | `GET /livez` **MUST** report whether the program runs and `GET /readyz` whether it can serve, per dependency, without personal data, and only to the machine it runs on. | I | Low | SPEC |
+| `ARC-041` | A program that receives a stop signal **MUST** refuse new work, finish or hand back running work within `server.shutdownGrace`, and lose nothing. A program that is killed at any moment **MUST** lose nothing either. | F | High | WIP |
+| `ARC-042` | Configuration of the installation **MUST** be read once at start, validated completely, and refused with a clear message if any value is unknown or invalid. | U | Medium | WIP |
+| `ARC-043` | `GET /livez` **MUST** report whether the program runs and `GET /readyz` whether it can serve, per dependency, without personal data, and only to the machine it runs on. | I | Low | WIP |
 | `ARC-044` | A complete local installation with simulators, both portals, guard, watch and seeded data **MUST** start with one command, `make wallet-dev`, on a machine with 16 GB of memory. | E | Medium | SPEC |
 
 ### 11.6 Containment
@@ -349,7 +349,7 @@ A card with a fee as an example:
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ARC-080` | A part of the edge **MUST NOT** hold a database connection, personal data at rest, or a key other than the one §4 names for it. | S | High | SPEC |
-| `ARC-081` | Before it serves the first request, every program **MUST** give up the ability to start programs, to load code, to gain rights, to use system calls outside its list, to open files outside its folder and to connect to addresses outside its list. An attempt **MUST** end the program and raise an alarm. | S, F | High | SPEC |
+| `ARC-081` | Before it serves the first request, every program **MUST** give up the ability to start programs, to load code, to gain rights, to use system calls outside its list, to open files outside its folder and to connect to addresses outside its list. An attempt **MUST** end the program and raise an alarm. | S, F | High | WIP |
 | `ARC-082` | An image **MUST** contain one statically linked program and its data, and no shell, interpreter, package manager or debugger. It **MUST** run without root rights on a file system that cannot be written. | S, U | High | SPEC |
 | `ARC-083` | A machine **MUST** prove its start and its image to the identity service of the cell before a program on it receives an identity. A machine **MUST NOT** offer remote sign-in. | S | High | SPEC |
 | `ARC-084` | A program **MUST** authenticate with a certificate of at most 1 h, given only to an approved build on a proven machine, towards other parts, databases, key service and archive. Passwords and long-lived keys between parts **MUST NOT** exist. | S, U | High | WIP |
@@ -357,7 +357,7 @@ A card with a fee as an example:
 | `ARC-086` | Cells, guard with PIN service and gates, safety zone and release line **MUST** have separate administrators, accounts and sign-in. A check **MUST** refuse a person in two of these groups. | S, R | High | SPEC |
 | `ARC-087` | A call on behalf of a person **MUST** carry the pass of the request ([proofs](contracts/proofs.md) §2.4): session token and the signature of the phone over operation, content and time. Every part on the way **MUST** check it itself, and that the call belongs to the operation it names. A part **MUST NOT** accept a party ID from another part as proof. | S | High | WIP |
 | `ARC-088` | A call without a person (job, event) **MUST** name a purpose from the list of its module. The receiving part **MUST** return only the fields registered for this purpose, count them, and refuse above the rate of the purpose. | S, L | High | WIP |
-| `ARC-089` | Files and messages of foreign origin (images, documents, ISO 20022, spreadsheets, archives) **MUST** be read only in `worker` or in a connector program, in a process that is started for one file, has no network and no database, and ends afterwards. | S, F | High | SPEC |
+| `ARC-089` | Files and messages of foreign origin (images, documents, ISO 20022, spreadsheets, archives) **MUST** be read only in `worker` or in a connector program, in a process that is started for one file, has no network and no database, and ends afterwards. | S, F | High | WIP |
 | `ARC-090` | Unsafe code **MUST** be forbidden in every crate of the wallet system. A library that contains it **MUST** be on the list of [ADR W-0013](adr/w-0013-dependencies.md) with its reason. | U | High | WIP |
 | `ARC-091` | Values of money, personal values, secrets and proven approvals **MUST** be types of their own. Writing a personal value or a secret into a log, an event, an error or a record, and calling a function that moves money without a proven approval, **MUST** fail to compile; tests **MUST** hold examples that do not compile. | U, S | High | WIP |
 | `ARC-092` | The engine **MUST** give the same journals, states and events for the same recorded inputs. A test **MUST** play one day of movements twice and compare every byte. | P, M | High | SPEC |
