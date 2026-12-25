@@ -16,7 +16,7 @@ use crate::once::Once;
 use crate::ports::{Opening, Owners, PortError};
 use crate::queries::{
     BuiltUpon, Created, MarkRemoved, MarkReversed, RemoveRest, SetPaused, SetRolling, SetState,
-    ToReverse, WithdrawItems,
+    SwitchedInRun, ToReverse, WithdrawItems,
 };
 use crate::secrets::hex;
 use crate::{
@@ -115,7 +115,10 @@ impl MigrationModule {
                     let run = locked(tx, id).await?;
                     undoable(&run)?;
                     // A run that others were built upon is not taken from under them.
-                    if tx.optional::<BuiltUpon>((id,)).await? != Some((false,)) {
+                    // Nor one with a customer who moved to the new system.
+                    if tx.optional::<BuiltUpon>((id,)).await? != Some((false,))
+                        || tx.optional::<SwitchedInRun>((id,)).await? != Some((false,))
+                    {
                         return Err(NOT_POSSIBLE);
                     }
                     Ok(Ok((run.environment, targets(&created(tx, id).await?))))

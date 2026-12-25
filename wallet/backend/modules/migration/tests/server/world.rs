@@ -23,6 +23,7 @@ use migration::{
 use serde_json::{Value, json};
 
 use crate::owners::{Desks, Fake};
+use crate::systems::Systems;
 
 pub(crate) const PREPARER: &str = "stf_01jv000000e00800000000000a";
 pub(crate) const APPROVER: &str = "stf_01jv000000e00800000000000b";
@@ -31,6 +32,7 @@ const HASH: [u8; 32] = [3; 32];
 
 pub(crate) struct Defaults {
     pub(crate) retention: AtomicU32,
+    pub(crate) end: std::sync::Mutex<Option<Instant>>,
     pub(crate) busy: std::sync::atomic::AtomicBool,
 }
 
@@ -56,6 +58,15 @@ impl Settings for Defaults {
     fn room(&self) -> bool {
         !self.busy.load(Ordering::SeqCst)
     }
+    fn way_back_days(&self) -> u32 {
+        14
+    }
+    fn end_notice_days(&self) -> u32 {
+        60
+    }
+    fn old_app_end(&self) -> Option<Instant> {
+        *self.end.lock().unwrap()
+    }
     fn history_months(&self) -> u32 {
         13
     }
@@ -69,6 +80,7 @@ pub(crate) struct World {
     pub(crate) live: Arc<Fake>,
     pub(crate) settings: Arc<Defaults>,
     pub(crate) desk: Arc<Desks>,
+    pub(crate) systems: Arc<Systems>,
     /// Control sums of savings and points of the next runs.
     pub(crate) controls: std::sync::Mutex<Value>,
     keys: AtomicU32,
@@ -83,9 +95,11 @@ impl World {
         let clock = Arc::new(FixedClock::new(SystemClock.now()));
         let settings = Arc::new(Defaults {
             retention: AtomicU32::new(90),
+            end: std::sync::Mutex::default(),
             busy: std::sync::atomic::AtomicBool::new(false),
         });
         let desk = Arc::<Desks>::default();
+        let systems = Arc::<Systems>::default();
         let module = MigrationModule::new(
             clock,
             Arc::new(SeededRandom::new(7)),
@@ -96,7 +110,11 @@ impl World {
                 live_copy: Some(copy.clone()),
                 live: Some(live.clone()),
             },
-            Ports { desk: desk.clone() },
+            Ports {
+                desk: desk.clone(),
+                old: systems.clone(),
+                new: systems.clone(),
+            },
         );
         Self {
             db,
@@ -106,6 +124,7 @@ impl World {
             live,
             settings,
             desk,
+            systems,
             controls: std::sync::Mutex::new(json!({})),
             keys: AtomicU32::new(1),
             update: std::sync::atomic::AtomicBool::new(false),
@@ -234,6 +253,15 @@ impl World {
         self.ok(PREPARER, "StartTrial", json!({"runId": run})).await;
         self.approve(&run).await.unwrap();
         run
+    }
+
+    /// What a test puts into the tables itself, past the rules, with a cause.
+    pub(crate) fn sql(&self, statements: &str) {
+        let _ = self.db.ask(&format!(
+            "BEGIN; SELECT kit.open_cause('by-hand', sha256('a'), 'migration.Execute', \
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL); \
+             {statements}; COMMIT"
+        ));
     }
 
     /// The ID of a run as the database holds it.

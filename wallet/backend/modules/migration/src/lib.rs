@@ -25,6 +25,7 @@ mod rollback;
 mod runs;
 mod secrets;
 mod sheet;
+mod switch;
 mod templates;
 mod upload;
 
@@ -34,10 +35,11 @@ pub use interface::*;
 pub use kit_contract::Refusal;
 pub use module::MigrationModule;
 pub use ports::{
-    Candidate, Desk, Environments, Object, Opening, Owners, Person, PortError, Ports, Settings,
-    Work,
+    Candidate, Desk, Environments, Movement, NewSystem, Object, OldSystem, Opening, Owners, Person,
+    PortError, Ports, Settings, Standing, Work,
 };
 pub use secrets::Keys;
+pub use switch::Leading;
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -74,6 +76,11 @@ pub const MIGRATIONS: &[Migration] = &[
         354,
         "0354_migration_pause_rollback",
         include_str!("../../../migrations/0354_migration_pause_rollback.sql"),
+    ),
+    Migration::new(
+        355,
+        "0355_migration_switch",
+        include_str!("../../../migrations/0355_migration_switch.sql"),
     ),
 ];
 

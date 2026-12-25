@@ -23,7 +23,7 @@ const EMPTY_HASH: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca49599
 const PEOPLE: &str = "source_key,given_name,family_name,telephone,identity_type,identity_number,\
     birth_date,address,level\np1,Ada,Stone,+1000001,card,A1,1990-01-02,Road 1,0\n";
 /// A live person run needs trials; this one is put in place without them.
-const LATER: [&str; 12] = [
+const LATER: [&str; 10] = [
     "ListWaves",
     "GetWave",
     "GetLaunchList",
@@ -32,8 +32,6 @@ const LATER: [&str; 12] = [
     "AdvanceWave",
     "ResumeRollout",
     "StopRollout",
-    "StartSwitch",
-    "GoBack",
     "StartFullExport",
     "ConfirmDeletion",
 ];
@@ -100,12 +98,8 @@ fn moved_to(world: &World, id: &str, state: &str, paused: bool) {
     );
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one list of the situations of the samples"
-)]
-async fn stage(given: &str) -> World {
-    let world = World::new().await;
+/// The one run of a situation that only a long way leads to.
+fn put_in_state(world: &World, given: &str) -> bool {
     let one = [
         ("running run one", RUNS[0], "running", false),
         ("running run two", RUNS[1], "running", false),
@@ -115,8 +109,63 @@ async fn stage(given: &str) -> World {
         ("compared run two", RUNS[1], "compared", false),
         ("an accepted run", RUNS[0], "accepted", false),
     ];
-    if let Some((_, run, state, paused)) = one.iter().find(|o| o.0 == given) {
-        moved_to(&world, run, state, *paused);
+    let found = one.iter().find(|o| o.0 == given);
+    if let Some((_, run, state, paused)) = found {
+        moved_to(world, run, state, *paused);
+    }
+    found.is_some()
+}
+
+/// A customer in a situation of the samples of the switch. The samples name two parties.
+fn customer(world: &World, given: &str) {
+    put(world, RUNS[0], "live");
+    let run = World::row(RUNS[0]);
+    let parties =
+        "(VALUES ('pty_01jv000000e00800000000000a'), ('pty_01jv000000e00800000000000g')) AS p (id)";
+    world.sql(&format!(
+        "ALTER TABLE migration.run DISABLE TRIGGER guard_run;
+         ALTER TABLE migration.imported DISABLE TRIGGER guard_imported;
+         UPDATE migration.run SET state = 'finished', approved_by = 'a', approved_digest = '',
+             accepted_by = 'b';
+         INSERT INTO migration.imported (environment, object_type, key_hash, target,
+             run_id, line, content_hash)
+         SELECT 'live', 'person', sha256(p.id::bytea), p.id, '{run}', 1, '' FROM {parties}"
+    ));
+    let state = match given {
+        "switched customers" | "a late customer" | "a switched-over customer" => "new_leading",
+        _ => return,
+    };
+    let until = if given == "a late customer" {
+        1
+    } else {
+        4_000_000_000_000_i64
+    };
+    let row = |id: &str| hex(&PartyId::parse(id).unwrap().to_bytes());
+    let first = row("pty_01jv000000e00800000000000a");
+    let second = row("pty_01jv000000e00800000000000g");
+    world.sql(&format!(
+        "ALTER TABLE migration.switch DISABLE TRIGGER guard_switch;
+         INSERT INTO migration.switch (party_id, row_id, state, since_ms, switched_ms, back_until_ms)
+         SELECT p.id, p.row::uuid, '{state}', 1, 1, {until} FROM (VALUES
+         ('pty_01jv000000e00800000000000a', '{first}'),
+         ('pty_01jv000000e00800000000000g', '{second}')) AS p (id, row)"
+    ));
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one list of the situations of the samples"
+)]
+async fn stage(given: &str) -> World {
+    let world = World::new().await;
+    if given.contains("customer") {
+        customer(&world, given);
+        if given == "a failing customer" {
+            world.systems.state.lock().unwrap().old_down = true;
+        }
+        return world;
+    }
+    if put_in_state(&world, given) {
         return world;
     }
     let environment = if given == "checked live runs" {

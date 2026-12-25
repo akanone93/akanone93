@@ -221,6 +221,18 @@ macro_rules! operations {
                 self.old_code(ctx, request).await.map_err(refusal)
             }
 
+            async fn start_switch(&self, ctx: &mut Context, admitted: &Admitted<op::StartSwitch>,
+                request: StartSwitchRequest) -> Result<StartSwitchResponse, Halt<MigrationError>> {
+                let party = request.party_id.to_string();
+                self.switch(ctx, admitted, request).await.map_err(|f| halt(f, &party))
+            }
+
+            async fn go_back(&self, ctx: &mut Context, admitted: &Admitted<op::GoBack>,
+                request: GoBackRequest) -> Result<GoBackResponse, Halt<MigrationError>> {
+                let party = request.party_id.to_string();
+                self.back(ctx, admitted, request).await.map_err(|f| halt(f, &party))
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -231,8 +243,6 @@ operations! {
     reads get_wave(op::GetWave, GetWaveRequest) -> GetWaveResponse;
     reads get_launch_list(op::GetLaunchList, GetLaunchListRequest) -> GetLaunchListResponse;
     writes sign_launch_point(op::SignLaunchPoint, SignLaunchPointRequest) -> SignLaunchPointResponse;
-    acts start_switch(op::StartSwitch, StartSwitchRequest) -> StartSwitchResponse;
-    acts go_back(op::GoBack, GoBackRequest) -> GoBackResponse;
     writes plan_wave(op::PlanWave, PlanWaveRequest) -> PlanWaveResponse;
     writes advance_wave(op::AdvanceWave, AdvanceWaveRequest) -> AdvanceWaveResponse;
     writes resume_rollout(op::ResumeRollout, ResumeRolloutRequest) -> ResumeRolloutResponse;
