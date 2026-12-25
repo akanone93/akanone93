@@ -724,7 +724,7 @@ pub(super) const VERIFY_CALLER: Operation = Operation {
 pub(super) const CHECK_CALL_CODE: Operation = Operation {
     name: "CheckCallCode",
     full_name: "support.CheckCallCode",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Staff, &[Approval::Permission]),
     ],

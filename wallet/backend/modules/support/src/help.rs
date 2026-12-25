@@ -114,9 +114,15 @@ impl<P: Ports> SupportModule<P> {
             note_miss(ctx, language, &kept).await?;
         }
         let articles = found.iter().map(|a| shown(a, false));
+        let notices = ctx
+            .read_boxed(|rx| {
+                let (this, language) = (self, language.clone());
+                Box::pin(async move { this.notices_read(rx, &language).await })
+            })
+            .await?;
         Ok(SearchHelpResponse {
             articles: articles.collect::<Result<_, _>>()?,
-            notices: Vec::new(),
+            notices,
         })
     }
 

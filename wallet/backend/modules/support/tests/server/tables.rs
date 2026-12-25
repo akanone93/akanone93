@@ -5,25 +5,6 @@
 
 use crate::world::{PERSON, World, cnv, cnv_uuid};
 
-/// Runs a statement as the module does and returns why it was refused.
-fn refusal(world: &World, statement: &str) -> String {
-    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'support.Test', \
-                 '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
-    world
-        .db
-        .psql(
-            "support",
-            &[
-                "BEGIN",
-                cause,
-                "SET LOCAL ROLE support_write",
-                statement,
-                "COMMIT",
-            ],
-        )
-        .expect_err(statement)
-}
-
 // Verifies: SUP-013, SUP-015, SUP-004.
 #[tokio::test]
 async fn the_database_refuses_what_the_rules_do_not_allow() {
@@ -63,7 +44,7 @@ async fn the_database_refuses_what_the_rules_do_not_allow() {
         ),
     ];
     for (statement, why) in cases {
-        let found = refusal(&world, &statement);
+        let found = world.refusal(&statement);
         assert!(found.contains(why), "{statement}: {found}");
     }
 }

@@ -489,6 +489,10 @@ kit_contract::message! {
         conversation_id: kit_ids::ConversationId,
         /// What is written.
         text: kit_contract::PersonalNote,
+        /// The customer asks for a person: the assistant leaves the conversation.
+        ask_person: bool,
+        /// Marks the last automatic answer as not helpful.
+        not_helped: bool,
     }
     /// Answer of `SendMessage`.
     pub struct SendMessageResponse {

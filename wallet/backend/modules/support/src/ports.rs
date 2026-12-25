@@ -7,8 +7,10 @@
 use core::future::{Future, ready};
 use core::time::Duration;
 
-use kit_contract::{Caller, Code, Language, Token};
-use kit_ids::{MovementId, PartyId, StaffId};
+use kit_contract::{Caller, Code, Language, Token, UuidText};
+use kit_ids::{Instant, MovementId, PartyId, ServiceNoticeId, StaffId};
+
+use crate::{AssistantAnswer, AssistantQuestion, SecretWords, SupportNotice};
 
 /// The released settings of the module (support.md §9).
 #[derive(Clone, Debug)]
@@ -17,6 +19,18 @@ pub struct Settings {
     pub external_desk: bool,
     /// The teams; the first takes new conversations.
     pub teams: Vec<Team>,
+    /// `support.assistant`; off unless the institution switched it on.
+    pub assistant: bool,
+    /// `support.assistantTimeout`.
+    pub assistant_timeout: Duration,
+    /// The number of the institution that `StartCall` gives; nothing while none is set.
+    pub call_number: Option<Token>,
+    /// `support.callCodeLifetime`.
+    pub call_code_lifetime: Duration,
+    /// `support.confirmLifetime`.
+    pub confirm_lifetime: Duration,
+    /// `support.outgoingCallLifetime`.
+    pub outgoing_call_lifetime: Duration,
     /// `support.openConversations`.
     pub open_conversations: u32,
     /// `support.conversationIdle`.
@@ -129,8 +143,29 @@ impl Finding {
 pub enum Alert {
     /// Files wait longer than `support.scanTimeout`.
     ScanOverdue(usize),
+    /// A member of staff entered this many wrong call codes within a day.
+    WrongCallCodes(StaffId, u32),
+    /// Notices whose expected end has passed without a change.
+    NoticesOverdue(usize),
+    /// Calls back that were not made in time.
+    CallbacksMissed(usize),
     /// Messages wait longer than `support.deskDelayAlert` for the external desk.
     DeskDelayed(usize),
+}
+
+/// A call back that staff are to make.
+#[derive(Clone, Debug)]
+pub struct CallbackWanted {
+    /// The request; the same one may be handed over again.
+    pub request: UuidText,
+    /// Who is to be called, on the registered number.
+    pub party: PartyId,
+    /// From when.
+    pub from: Instant,
+    /// Until when.
+    pub to: Instant,
+    /// What about.
+    pub topic: String,
 }
 
 /// A message on its way to the external desk (connector `support_desk`).
@@ -156,6 +191,13 @@ pub struct DeskMessage<'a> {
 pub trait Ports: Send + Sync + 'static {
     /// The released settings.
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
+        ready(None)
+    }
+    /// The words for a PIN or code in a language, from the released text pack.
+    fn secret_words(
+        &self,
+        _language: &Language,
+    ) -> impl Future<Output = Option<SecretWords>> + Send {
         ready(None)
     }
     /// The released help articles of a language.
@@ -188,6 +230,49 @@ pub trait Ports: Send + Sync + 'static {
     }
     /// The pseudonym under which the external desk knows the party.
     fn pseudonym(&self, _party: PartyId) -> impl Future<Output = Option<String>> + Send {
+        ready(None)
+    }
+    /// Whether the connector `assistant` runs its model under the control of the institution.
+    /// No other one is asked: texts are not yet stripped of personal data for a supplier.
+    fn assistant_at_institution(&self) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// `assistant.Answer`.
+    fn assistant_answer(
+        &self,
+        _question: AssistantQuestion<'_>,
+    ) -> impl Future<Output = Option<AssistantAnswer>> + Send {
+        ready(None)
+    }
+    /// The state of a movement of the owner, as a code.
+    fn movement_state(
+        &self,
+        _owner: &str,
+        _movement: MovementId,
+    ) -> impl Future<Output = Option<Code>> + Send {
+        ready(None)
+    }
+    /// Puts a call back into the queue of staff.
+    fn queue_callback(&self, _callback: CallbackWanted) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+    /// The languages of the institution.
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        ready(None)
+    }
+    /// Planned work that `configuration` announces, in this language.
+    fn planned_work(
+        &self,
+        _language: &Language,
+    ) -> impl Future<Output = Option<Vec<SupportNotice>>> + Send {
+        ready(None)
+    }
+    /// Tells a person who asked that a fault is over.
+    fn notice_over(
+        &self,
+        _party: PartyId,
+        _notice: ServiceNoticeId,
+    ) -> impl Future<Output = Option<()>> + Send {
         ready(None)
     }
     /// `file_scan.Scan`.

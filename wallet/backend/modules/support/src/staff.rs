@@ -30,7 +30,7 @@ impl<P: Ports> SupportModule<P> {
     }
 
     /// Only a clear "no" lets staff near a conversation of this party.
-    async fn not_conflicted(&self, staff: StaffId, party: RowId) -> Result<(), Fault> {
+    pub(crate) async fn not_conflicted(&self, staff: StaffId, party: RowId) -> Result<(), Fault> {
         let party = PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::Damaged("party"))?;
         match self.ports.conflicted(staff, party).await {
             Some(false) => Ok(()),
@@ -51,7 +51,11 @@ impl<P: Ports> SupportModule<P> {
     }
 
     /// Writing: the own team only.
-    async fn may_work(&self, staff: StaffId, row: &ConversationRow) -> Result<(), Fault> {
+    pub(crate) async fn may_work(
+        &self,
+        staff: StaffId,
+        row: &ConversationRow,
+    ) -> Result<(), Fault> {
         let view = self.view_of(staff).await?;
         if !view.teams.iter().any(|t| t.as_str() == row.6) {
             return Err(Fault::not_found());
@@ -72,6 +76,9 @@ impl<P: Ports> SupportModule<P> {
             if !view.views.contains(&party) {
                 return Err(Fault::not_found());
             }
+            // As for one conversation: not even a page token where staff may not look.
+            self.not_conflicted(staff, RowId::new(party.to_bytes()))
+                .await?;
             let party = RowId::new(party.to_bytes());
             return ctx
                 .read_boxed(|rx| {
@@ -111,7 +118,8 @@ impl<P: Ports> SupportModule<P> {
         let row = self.locked(tx, id, None, &settings).await?;
         self.may_work(staff, &row).await?;
         let text = request.text.as_ref().map(note_text);
-        if text.is_some_and(refused) {
+        let known = self.words(&row.5).await?;
+        if text.is_some_and(|t| refused(t, known.as_ref())) {
             return Err(SupportError::SecretInText.into());
         }
         let etag = version(request.etag.as_str())?;
@@ -161,7 +169,7 @@ impl<P: Ports> SupportModule<P> {
         let row = self.locked(tx, id, None, &settings).await?;
         self.may_work(staff, &row).await?;
         let words = note_text(&request.note);
-        if refused(words) {
+        if refused(words, self.words(&row.5).await?.as_ref()) {
             return Err(SupportError::SecretInText.into());
         }
         let to = request.team.as_str();

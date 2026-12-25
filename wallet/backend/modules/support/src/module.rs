@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One of a later part (calls, complaints, disputes, notices,
-//! measures, quality marks) answers `FeatureDisabled`: its line leaves the list when its
-//! function is written.
+//! The module and its operations. One of a later part (complaints and disputes) answers
+//! `FeatureDisabled`: its line leaves the list when its function is written.
 
 #![allow(
     clippy::unused_async_trait_impl,
@@ -13,7 +12,7 @@
 use core::fmt;
 use std::sync::Arc;
 
-use kit_contract::{Admitted, DbStore, Refusal, Store};
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
@@ -228,18 +227,129 @@ macro_rules! operations {
         Ok(self.hand_over_now(tx, admitted, request).await?)
     }
 
+    async fn start_call(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::StartCall>,
+        request: StartCallRequest,
+    ) -> Result<StartCallResponse, Refusal<SupportError>> {
+        Ok(self.start_call_now(tx, admitted, request).await?)
+    }
+
+    async fn request_callback(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RequestCallback>,
+        request: RequestCallbackRequest,
+    ) -> Result<RequestCallbackResponse, Refusal<SupportError>> {
+        Ok(self.request_callback_now(tx, admitted, request).await?)
+    }
+
+    async fn get_call_state(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetCallState>,
+        request: GetCallStateRequest,
+    ) -> Result<GetCallStateResponse, Refusal<SupportError>> {
+        Ok(self.get_call_state_now(ctx, admitted, request).await?)
+    }
+
+    async fn answer_call_confirmation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AnswerCallConfirmation>,
+        request: AnswerCallConfirmationRequest,
+    ) -> Result<AnswerCallConfirmationResponse, Refusal<SupportError>> {
+        Ok(self.answer_call_confirmation_now(tx, admitted, request).await?)
+    }
+
+    async fn verify_caller(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::VerifyCaller>,
+        request: VerifyCallerRequest,
+    ) -> Result<VerifyCallerResponse, Refusal<SupportError>> {
+        Ok(self.verify_caller_now(tx, admitted, request).await?)
+    }
+
+    async fn check_call_code(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CheckCallCode>,
+        request: CheckCallCodeRequest,
+    ) -> Result<CheckCallCodeResponse, Halt<SupportError>> {
+        self.check_call_code_now(ctx, admitted, request).await
+    }
+
+    async fn ask_call_confirmation(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AskCallConfirmation>,
+        request: AskCallConfirmationRequest,
+    ) -> Result<AskCallConfirmationResponse, Refusal<SupportError>> {
+        Ok(self.ask_call_confirmation_now(tx, admitted, request).await?)
+    }
+
+    async fn get_service_state(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetServiceState>,
+        request: GetServiceStateRequest,
+    ) -> Result<GetServiceStateResponse, Refusal<SupportError>> {
+        Ok(self.get_service_state_now(ctx, admitted, request).await?)
+    }
+
+    async fn watch_notice(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::WatchNotice>,
+        request: WatchNoticeRequest,
+    ) -> Result<WatchNoticeResponse, Refusal<SupportError>> {
+        Ok(self.watch_notice_now(tx, admitted, request).await?)
+    }
+
+    async fn get_measures(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetMeasures>,
+        request: GetMeasuresRequest,
+    ) -> Result<GetMeasuresResponse, Refusal<SupportError>> {
+        Ok(self.get_measures_now(ctx, admitted, request).await?)
+    }
+
+    async fn mark_quality(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::MarkQuality>,
+        request: MarkQualityRequest,
+    ) -> Result<MarkQualityResponse, Refusal<SupportError>> {
+        Ok(self.mark_quality_now(tx, admitted, request).await?)
+    }
+
+    async fn publish_notice(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PublishNotice>,
+        request: PublishNoticeRequest,
+    ) -> Result<PublishNoticeResponse, Refusal<SupportError>> {
+        Ok(self.publish_notice_now(tx, admitted, request).await?)
+    }
+
+    async fn end_notice(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndNotice>,
+        request: EndNoticeRequest,
+    ) -> Result<EndNoticeResponse, Refusal<SupportError>> {
+        Ok(self.end_notice_now(tx, admitted, request).await?)
+    }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    reads get_service_state(op::GetServiceState, GetServiceStateRequest) -> GetServiceStateResponse;
-    writes watch_notice(op::WatchNotice, WatchNoticeRequest) -> WatchNoticeResponse;
-    writes start_call(op::StartCall, StartCallRequest) -> StartCallResponse;
-    writes request_callback(op::RequestCallback, RequestCallbackRequest) -> RequestCallbackResponse;
-    reads get_call_state(op::GetCallState, GetCallStateRequest) -> GetCallStateResponse;
-    writes answer_call_confirmation(op::AnswerCallConfirmation, AnswerCallConfirmationRequest) -> AnswerCallConfirmationResponse;
     writes open_complaint(op::OpenComplaint, OpenComplaintRequest) -> OpenComplaintResponse;
     writes reopen_complaint(op::ReopenComplaint, ReopenComplaintRequest) -> ReopenComplaintResponse;
     writes withdraw_complaint(op::WithdrawComplaint, WithdrawComplaintRequest) -> WithdrawComplaintResponse;
@@ -247,7 +357,6 @@ operations! {
     reads list_own_cases(op::ListOwnCases, ListOwnCasesRequest) -> ListOwnCasesResponse;
     reads get_complaint(op::GetComplaint, GetComplaintRequest) -> GetComplaintResponse;
     reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
-    reads get_measures(op::GetMeasures, GetMeasuresRequest) -> GetMeasuresResponse;
     reads get_dispute(op::GetDispute, GetDisputeRequest) -> GetDisputeResponse;
     writes open_dispute(op::OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse;
     writes appeal_dispute(op::AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse;
@@ -255,14 +364,8 @@ operations! {
     writes answer_dispute(op::AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse;
     writes open_complaint_for(op::OpenComplaintFor, OpenComplaintForRequest) -> OpenComplaintForResponse;
     writes register_complaint(op::RegisterComplaint, RegisterComplaintRequest) -> RegisterComplaintResponse;
-    writes mark_quality(op::MarkQuality, MarkQualityRequest) -> MarkQualityResponse;
-    writes verify_caller(op::VerifyCaller, VerifyCallerRequest) -> VerifyCallerResponse;
-    writes check_call_code(op::CheckCallCode, CheckCallCodeRequest) -> CheckCallCodeResponse;
-    writes ask_call_confirmation(op::AskCallConfirmation, AskCallConfirmationRequest) -> AskCallConfirmationResponse;
     writes answer_complaint(op::AnswerComplaint, AnswerComplaintRequest) -> AnswerComplaintResponse;
     writes escalate(op::Escalate, EscalateRequest) -> EscalateResponse;
     writes record_root_cause(op::RecordRootCause, RecordRootCauseRequest) -> RecordRootCauseResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
-    writes publish_notice(op::PublishNotice, PublishNoticeRequest) -> PublishNoticeResponse;
-    writes end_notice(op::EndNotice, EndNoticeRequest) -> EndNoticeResponse;
 }

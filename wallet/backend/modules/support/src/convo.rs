@@ -6,7 +6,7 @@
 use core::time::Duration;
 
 use kit_contract::{
-    Admitted, Declared, PersonalNote, PersonalText, Principal, Token, UuidText, Wire,
+    Admitted, Declared, Language, PersonalNote, PersonalText, Principal, Token, UuidText, Wire,
 };
 use kit_db::{Context, RowId, Rx, Tx};
 use kit_ids::{ConversationId, PartyId};
@@ -14,11 +14,12 @@ use kit_ids::{ConversationId, PartyId};
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
-    ConversationOf, ConversationRow, Conversations, InsertMessage, ListOwn, LockConversation,
-    MessageRow, Messages, QueueClosed, QueueDesk, Solve, Start, WaitMedian, WriteTurn,
+    ConversationOf, ConversationRow, Conversations, InsertMessage, JoinAssistant, LeaveAssistant,
+    ListOwn, LockConversation, MessageRow, Messages, NotHelped, QueueClosed, QueueDesk, Solve,
+    Start, WaitMedian, WriteTurn,
 };
 use crate::seal::note_text;
-use crate::secrets::masked;
+use crate::secrets::{SecretWords, masked};
 use crate::view::{state_of, view};
 use crate::{
     GetConversationRequest, GetConversationResponse, ListConversationsRequest,
@@ -84,6 +85,12 @@ impl<P: Ports> SupportModule<P> {
         let settings = self.ports.settings().await;
         let settings = settings.filter(|s| !s.teams.is_empty());
         settings.ok_or_else(Fault::unanswered)
+    }
+
+    /// The words for secrets in this language; nothing where they are not known.
+    pub(crate) async fn words(&self, language: &str) -> Result<Option<SecretWords>, Fault> {
+        let language = Language::parse(language).map_err(|_| Fault::Damaged("language"))?;
+        Ok(self.ports.secret_words(&language).await)
     }
 
     /// Locks the conversation and reads it. One of another owner does not exist.
@@ -224,7 +231,12 @@ impl<P: Ports> SupportModule<P> {
         if word == "too_many" {
             return Err(SupportError::TooManyConversations.into());
         }
-        let text = masked(note_text(&request.text));
+        let words = self.words(request.language.as_str()).await?;
+        let text = masked(note_text(&request.text), words.as_ref());
+        if settings.assistant {
+            let asker = admitted.principal().caller().word();
+            tx.run::<JoinAssistant>((row_of(id), asker)).await?;
+        }
         let written = Written {
             author: SupportAuthor::Customer,
             text: Some(&text),
@@ -237,7 +249,7 @@ impl<P: Ports> SupportModule<P> {
         let answer = StartConversationResponse {
             conversation: view(&row, false)?,
             hours: self.hours_with(team, median)?,
-            notices: Vec::new(),
+            notices: self.notices_in(tx, &request.language).await?,
         };
         once.keep(&self.keys, tx, &answer).await?;
         Ok(answer)
@@ -258,7 +270,15 @@ impl<P: Ports> SupportModule<P> {
         let id = request.conversation_id;
         let row = self.locked(tx, id, Some(&owner), &settings).await?;
         writable_now(&row)?;
-        let text = masked(note_text(&request.text));
+        let words = self.words(&row.5).await?;
+        let text = masked(note_text(&request.text), words.as_ref());
+        // Before the message: the mark is for the answer that stands last.
+        if request.not_helped {
+            tx.run::<NotHelped>((row_of(id),)).await?;
+        }
+        if request.ask_person {
+            tx.run::<LeaveAssistant>((row_of(id), None)).await?;
+        }
         let written = Written {
             author: SupportAuthor::Customer,
             text: Some(&text),

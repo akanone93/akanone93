@@ -43,7 +43,7 @@ kit_contract::fake! {
         writes HandOver fn hand_over(HandOverRequest) -> HandOverResponse;
         writes MarkQuality fn mark_quality(MarkQualityRequest) -> MarkQualityResponse;
         writes VerifyCaller fn verify_caller(VerifyCallerRequest) -> VerifyCallerResponse;
-        writes CheckCallCode fn check_call_code(CheckCallCodeRequest) -> CheckCallCodeResponse;
+        acts CheckCallCode fn check_call_code(CheckCallCodeRequest) -> CheckCallCodeResponse;
         writes AskCallConfirmation fn ask_call_confirmation(AskCallConfirmationRequest) -> AskCallConfirmationResponse;
         writes AnswerComplaint fn answer_complaint(AnswerComplaintRequest) -> AnswerComplaintResponse;
         writes Escalate fn escalate(EscalateRequest) -> EscalateResponse;

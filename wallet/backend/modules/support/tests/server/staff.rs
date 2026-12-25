@@ -164,3 +164,41 @@ async fn messages_wait_for_the_desk_in_order_and_its_updates_count_once() {
             .unwrap()
     );
 }
+
+// Verifies: SUP-016.
+#[tokio::test]
+async fn a_list_of_one_party_gives_conflicted_staff_nothing() {
+    let world = world().await;
+    let party = kit_ids::PartyId::parse(PERSON);
+    world.stub.state().view.views = vec![party.unwrap()];
+    assert_eq!(
+        world
+            .list_of(CLERK, PERSON)
+            .await
+            .unwrap()
+            .conversations
+            .len(),
+        1
+    );
+    world.stub.state().conflicted = Some(true);
+    not_found(world.list_of(CLERK, PERSON).await);
+    world.stub.state().conflicted = None;
+    assert!(world.list_of(CLERK, PERSON).await.is_err());
+}
+
+// Verifies: SUP-016.
+#[tokio::test]
+async fn without_the_words_of_a_language_staff_write_nothing_that_could_ask() {
+    let world = world().await;
+    world.stub.state().words = None;
+    own(
+        world.reply(CLERK, 1, "1", Some("Send us the number")).await,
+        SupportError::SecretInText,
+    );
+    own(
+        world.hand_over(2, "1", "asked twice").await,
+        SupportError::SecretInText,
+    );
+    let sent = world.send(CUSTOMER, 3, &cnv('1'), "it is 4821").await;
+    assert_eq!(sent.unwrap().message.text.map(|_| ()), Some(()));
+}

@@ -12,11 +12,15 @@ use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Code, Declared, Language, Refusal, Token, UuidText, enter};
 use kit_db::Context;
-use kit_ids::{ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, StaffId};
+use kit_ids::{
+    ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, ServiceNoticeId,
+    StaffId,
+};
 use kit_testdb::TestDb;
 use support::{
-    Alert, Article, DeskMessage, Finding, Keys, Ports, Settings, StaffView, SupportError,
-    SupportModule, Team, Verdict,
+    Alert, Article, AssistantAnswer, AssistantQuestion, CallbackWanted, Confidence, DeskMessage,
+    Finding, Keys, Ports, SecretWords, Settings, StaffView, SupportError, SupportModule,
+    SupportNotice, Team, Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -27,10 +31,29 @@ pub(crate) const T: &str = "2026-12-01T09:15:04.120Z";
 #[derive(Clone, Copy)]
 pub(crate) struct Verdicts(pub(crate) Option<Finding>);
 
+/// An answer of the assistant.
+#[derive(Clone)]
+pub(crate) struct Said {
+    pub(crate) text: String,
+    pub(crate) source: String,
+    pub(crate) confidence: Confidence,
+}
+
 /// What the other parts answer in a test.
 pub(crate) struct State {
     pub(crate) settings: Settings,
     pub(crate) conflicted: Option<bool>,
+    pub(crate) words: Option<SecretWords>,
+    pub(crate) at_institution: Option<bool>,
+    pub(crate) assistant: Option<Said>,
+    /// Sources of the last question.
+    pub(crate) asked: Vec<String>,
+    pub(crate) callbacks: Vec<String>,
+    pub(crate) languages: Vec<&'static str>,
+    /// Whether `configuration` answers about planned work.
+    pub(crate) planned: bool,
+    /// Who was told that a fault is over.
+    pub(crate) over: Vec<PartyId>,
     pub(crate) view: StaffView,
     /// Nothing while the scanner does not answer.
     pub(crate) scan: Option<Verdicts>,
@@ -73,6 +96,12 @@ fn settings() -> Settings {
     Settings {
         external_desk: false,
         teams: vec![team("general"), team("cards"), team("payments")],
+        assistant: false,
+        assistant_timeout: Duration::from_secs(10),
+        call_number: Some(Token::parse("8199").unwrap()),
+        call_code_lifetime: Duration::from_mins(5),
+        confirm_lifetime: Duration::from_mins(2),
+        outgoing_call_lifetime: Duration::from_mins(15),
         open_conversations: 3,
         conversation_idle: hours(72),
         conversation_reopen: hours(72),
@@ -84,6 +113,14 @@ fn settings() -> Settings {
         claim_idle: Duration::from_mins(30),
         offline_articles: 10,
         wait_sample: 50,
+    }
+}
+
+fn english() -> SecretWords {
+    let list = |words: &str| words.split(' ').map(str::to_owned).collect();
+    SecretWords {
+        secret: list("pin password passcode otp cvv cvc code"),
+        asking: list("send tell give share enter type confirm provide need what reply"),
     }
 }
 
@@ -105,6 +142,55 @@ fn article(name: &str, title: &str, body: &str, rank: Option<u32>, public: bool)
 impl Ports for Stub {
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
         ready(Some(self.state().settings.clone()))
+    }
+    fn secret_words(
+        &self,
+        language: &Language,
+    ) -> impl Future<Output = Option<SecretWords>> + Send {
+        let words = self.state().words.clone();
+        ready(words.filter(|_| language.as_str() == "en"))
+    }
+    fn assistant_at_institution(&self) -> impl Future<Output = Option<bool>> + Send {
+        ready(self.state().at_institution)
+    }
+    fn assistant_answer(
+        &self,
+        question: AssistantQuestion<'_>,
+    ) -> impl Future<Output = Option<AssistantAnswer>> + Send {
+        let mut state = self.state();
+        state.asked = question
+            .sources
+            .iter()
+            .map(|s| s.code.to_string())
+            .collect();
+        let said = state.assistant.clone();
+        ready(said.map(|s| AssistantAnswer::Answered {
+            text: s.text,
+            used_sources: vec![s.source],
+            confidence: s.confidence,
+        }))
+    }
+    fn queue_callback(&self, callback: CallbackWanted) -> impl Future<Output = Option<()>> + Send {
+        self.state().callbacks.push(callback.request.to_string());
+        ready(Some(()))
+    }
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        let all = self.state().languages.clone();
+        ready(all.iter().map(|l| Language::parse(l).ok()).collect())
+    }
+    fn planned_work(
+        &self,
+        _: &Language,
+    ) -> impl Future<Output = Option<Vec<SupportNotice>>> + Send {
+        ready(self.state().planned.then(Vec::new))
+    }
+    fn notice_over(
+        &self,
+        party: PartyId,
+        _: ServiceNoticeId,
+    ) -> impl Future<Output = Option<()>> + Send {
+        self.state().over.push(party);
+        ready(Some(()))
     }
     fn articles(&self, _: &Language) -> impl Future<Output = Option<Vec<Article>>> + Send {
         ready(Some(vec![
@@ -320,6 +406,14 @@ impl World {
         let stub = Arc::new(Stub(Mutex::new(State {
             settings: settings(),
             conflicted: Some(false),
+            words: Some(english()),
+            at_institution: Some(true),
+            assistant: None,
+            asked: Vec::new(),
+            callbacks: Vec::new(),
+            languages: vec!["en"],
+            planned: true,
+            over: Vec::new(),
             view: StaffView {
                 teams: vec![code("general")],
                 views: Vec::new(),
@@ -387,5 +481,15 @@ impl World {
                 hex(&stored)
             ),
         );
+    }
+
+    /// Runs a statement as the module does and returns why it was refused.
+    pub(crate) fn refusal(&self, statement: &str) -> String {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'support.Test', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE support_write";
+        self.db
+            .psql("support", &["BEGIN", cause, role, statement, "COMMIT"])
+            .expect_err(statement)
     }
 }

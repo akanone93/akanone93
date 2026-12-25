@@ -261,19 +261,19 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-025` | Where `support.assistant` is on, the assistant **MUST** answer only from released articles and the state of the customer's own movements, and **MUST** mark every answer as automatic. | U, S, R | High | SPEC |
-| `SUP-026` | When the customer asks for a person, or after two answers marked "not helped" or without an answer, the module **MUST** move the conversation to `waiting_staff` with the whole history. If the assistant fails, answers later than `support.assistantTimeout`, or cites no released source, then the module **MUST** discard the answer and hand over to staff. | E, F, U | Medium | SPEC |
-| `SUP-027` | The assistant **MUST NOT** call any operation that changes state other than its own messages and the hand-over, **MUST NOT** ask for a PIN, password, code or card number, and **MUST** delete such values typed by the customer before storing. | S | High | SPEC |
+| `SUP-025` | Where `support.assistant` is on, the assistant **MUST** answer only from released articles and the state of the customer's own movements, and **MUST** mark every answer as automatic. | U, S, R | High | WIP |
+| `SUP-026` | When the customer asks for a person, or after two answers marked "not helped" or without an answer, the module **MUST** move the conversation to `waiting_staff` with the whole history. If the assistant fails, answers later than `support.assistantTimeout`, or cites no released source, then the module **MUST** discard the answer and hand over to staff. | E, F, U | Medium | WIP |
+| `SUP-027` | The assistant **MUST NOT** call any operation that changes state other than its own messages and the hand-over, **MUST NOT** ask for a PIN, password, code or card number, and **MUST** delete such values typed by the customer before storing. | S | High | WIP |
 
 ### 5.4 Calls
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-030` | When a signed-in customer starts a call, `support.StartCall` **MUST** return the institution's number and a one-time code valid for `support.callCodeLifetime`; `support.CheckCallCode` **MUST** mark the caller as proven once only. | E, S | High | SPEC |
-| `SUP-031` | If a call code is wrong, used or expired, then the module **MUST** refuse with `WLT-2305` and record the attempt; after 3 wrong codes on one staff session it **MUST** raise an alert. | S | High | SPEC |
-| `SUP-032` | Staff **MUST** be able to ask the customer for a confirmation in the app; the sheet **MUST** say that it only identifies the caller and moves no money, and needs `identity.PrepareApproval`; without an answer within `support.confirmLifetime` it **MUST** become `expired`. | E, S | High | SPEC |
-| `SUP-033` | When staff call a customer, they **MUST** register the call with `support.VerifyCaller` first, and the app **MUST** show "The institution is calling" only while such a call is open, at most `support.outgoingCallLifetime`; if none is open the app **MUST** say that the institution is not calling and offer the fraud report. | E, S | High | SPEC |
-| `SUP-034` | A customer **MUST** be able to ask for a call back within opening hours; a second open request **MUST** replace the first; a request not served by its end **MUST** become `missed`, be raised in priority and the customer told. | E | Low | SPEC |
+| `SUP-030` | When a signed-in customer starts a call, `support.StartCall` **MUST** return the institution's number and a one-time code valid for `support.callCodeLifetime`; `support.CheckCallCode` **MUST** mark the caller as proven once only. | E, S | High | WIP |
+| `SUP-031` | If a call code is wrong, used or expired, then the module **MUST** refuse with `WLT-2305` and record the attempt; after 3 wrong codes on one staff session it **MUST** raise an alert. | S | High | WIP |
+| `SUP-032` | Staff **MUST** be able to ask the customer for a confirmation in the app; the sheet **MUST** say that it only identifies the caller and moves no money, and needs `identity.PrepareApproval`; without an answer within `support.confirmLifetime` it **MUST** become `expired`. | E, S | High | WIP |
+| `SUP-033` | When staff call a customer, they **MUST** register the call with `support.VerifyCaller` first, and the app **MUST** show "The institution is calling" only while such a call is open, at most `support.outgoingCallLifetime`; if none is open the app **MUST** say that the institution is not calling and offer the fraud report. | E, S | High | WIP |
+| `SUP-034` | A customer **MUST** be able to ask for a call back within opening hours; a second open request **MUST** replace the first; a request not served by its end **MUST** become `missed`, be raised in priority and the customer told. | E | Low | WIP |
 
 ### 5.5 Complaints
 
@@ -318,8 +318,8 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-080` | The service state page **MUST** show known faults of `service_notice` and planned work announced by `configuration`, readable before sign-in, with the same text on app, USSD and portals. If a customer asks for help, searches or starts a conversation about a service with an open notice, then the module **MUST** show the notice first and offer to be told when it is over, once. | E | Medium | SPEC |
-| `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | SPEC |
+| `SUP-080` | The service state page **MUST** show known faults of `service_notice` and planned work announced by `configuration`, readable before sign-in, with the same text on app, USSD and portals. If a customer asks for help, searches or starts a conversation about a service with an open notice, then the module **MUST** show the notice first and offer to be told when it is over, once. | E | Medium | WIP |
+| `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | WIP |
 | `SUP-083` | After a conversation, complaint or dispute closes, the module **MUST** ask one question of satisfaction at most once, **MUST NOT** repeat or reward it, and **MUST NOT** let the answer change the case. A team lead **MUST** be able to give a quality mark with a reason to a closed or solved conversation, never to an own one. | E, U | Low | SPEC |
 | `SUP-084` | Staff **MUST** see the earlier cases of a customer beside the current one, use answer templates with placeholders, and **MUST NOT** copy customer values into notes; a note with a phone or account number **MUST** be refused with `WLT-2303`. | E, S | Medium | SPEC |
 | `SUP-085` | Every item handed to the queues `complaints` and `disputes` **MUST** carry kind, subject ID, priority, deadline and reason code, and **MUST** be shown green, amber from 50% and red from 80% of its time. | E | Low | SPEC |
@@ -499,6 +499,13 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Digits of secrets are removed from texts of customers and the desk; a text of staff with a long number, or that names a PIN or code and asks, is refused | The stricter reading of `SUP-016` | Change the words in the module |
 | A conversation that takes no message answers `WLT-0002` on `conversation_id`; rejected files count towards `support.filesPerCase` | The stricter reading | — |
 | Staff write only in conversations of the own team; an open customer view lets them read | The stricter reading | — |
+| A conversation with the assistant waits for staff at the same time; the assistant answers until a member of staff writes or claims, a person is asked for, a file is sent or two answers did not help | An assistant that stops never leaves a customer unanswered | A state of its own in §3.1 |
+| `SendMessage` carries `ask_person` and `not_helped`; a mark counts only for the automatic answer that stands last | `SUP-026` needs both and no operation took them | The interface of `SendMessage` |
+| Only an assistant that runs at the institution is asked; an answer of low confidence, with a link, address, ID, long number, request for a secret or a source that was not given is discarded | The stricter reading: texts are not yet stripped for a supplier | Placeholders as `connector-types.md` §25 |
+| The words for a PIN or code come from the text pack for each language; where they are not known every number of three digits of a customer is removed and no text of staff or assistant is taken | What cannot be read is not known | Name the words in the text pack |
+| `CheckCallCode` acts instead of writes; wrong codes are counted for each member of staff over 24 hours | A refused code must be recorded, and no session of staff is told to a module | The interface of `CheckCallCode` |
+| A checked code opens the call for `support.outgoingCallLifetime`; only the member of staff who checked or registered it asks for a confirmation in that time; a new `StartCall` ends the earlier code | The stricter reading: a confirmation needs a call | A new row with the end of a call |
+| A call back needs both ends of its window within opening hours of the first team; registering a call to the person marks the request `done` | No operation ends a request | An operation for it |
 
 ## 15. Dispute kinds
 

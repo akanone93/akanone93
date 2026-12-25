@@ -84,6 +84,18 @@ impl World {
         support::SupportApi::get_conversation(&self.module, &mut context, &admitted, request).await
     }
 
+    pub(crate) async fn list_of(
+        &self,
+        who: (Caller, bool),
+        party: &str,
+    ) -> Result<support::ListConversationsResponse> {
+        let admitted = crate::world::admit::<op::ListConversations>(who, 91);
+        let request = request::<op::ListConversations>(&json!({ "partyId": party }));
+        let mut context = self.context();
+        support::SupportApi::list_conversations(&self.module, &mut context, &admitted, request)
+            .await
+    }
+
     pub(crate) async fn reply(
         &self,
         who: (Caller, bool),

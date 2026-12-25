@@ -166,9 +166,9 @@ async fn a_closed_conversation_takes_no_message_and_secrets_are_not_stored() {
         kit_contract::Wire::write(&text),
         Value::from("my PIN is ****")
     );
-    let stored = world.db.ask(
-        "SELECT count(*) FROM support.message WHERE convert_from(body, 'LATIN1') LIKE '%PIN%'",
-    );
+    let stored = world
+        .db
+        .ask("SELECT count(*) FROM support.message WHERE position('PIN'::bytea in body) > 0");
     assert_eq!(stored, "0");
 
     world.solve(CUSTOMER, 2, &cnv('1')).await.unwrap();

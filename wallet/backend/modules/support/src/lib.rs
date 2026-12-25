@@ -6,6 +6,8 @@
 //! Other modules see [`SupportApi`], its types and [`SupportError`]. The operations stand in
 //! `docs/modules/support.md`.
 
+mod assistant;
+mod calls;
 mod content;
 mod convo;
 mod desk;
@@ -21,18 +23,22 @@ mod seal;
 mod search;
 mod secrets;
 mod staff;
+mod state;
 mod sweeps;
 mod tell;
 mod upload;
 mod view;
 
+pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, Source};
 pub use desk::DeskUpdate;
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
 pub use ports::{
-    Alert, Article, DeskMessage, Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
+    Alert, Article, CallbackWanted, DeskMessage, Finding, Ports, Settings, StaffView, Team,
+    Unjoined, Verdict,
 };
 pub use seal::Keys;
+pub use secrets::SecretWords;
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -43,11 +49,28 @@ use kit_db::Migration;
 use kit_errors::codes::support::Support as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    270,
-    "0270_support",
-    include_str!("../../../migrations/0270_support.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        270,
+        "0270_support",
+        include_str!("../../../migrations/0270_support.sql"),
+    ),
+    Migration::new(
+        271,
+        "0271_support_assistant",
+        include_str!("../../../migrations/0271_support_assistant.sql"),
+    ),
+    Migration::new(
+        272,
+        "0272_support_calls",
+        include_str!("../../../migrations/0272_support_calls.sql"),
+    ),
+    Migration::new(
+        273,
+        "0273_support_state",
+        include_str!("../../../migrations/0273_support_state.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -9,12 +9,28 @@ use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, Declared, Door, Halted, Operation, enter, leave};
 use kit_db::Cause;
 use kit_errors::Code;
+use kit_ids::ServiceNoticeId;
 use serde_json::{Value, json};
 use support::{Finding, OPERATIONS, SupportApi, SupportError, op};
 
-use crate::world::{OTHER, PERSON, Stop, Verdicts, World, cnv, cnv_uuid};
+use crate::world::{
+    CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
+};
 
-const BUILT: [&str; 11] = [
+const BUILT: [&str; 24] = [
+    "GetServiceState",
+    "WatchNotice",
+    "GetMeasures",
+    "MarkQuality",
+    "PublishNotice",
+    "EndNotice",
+    "StartCall",
+    "RequestCallback",
+    "GetCallState",
+    "AnswerCallConfirmation",
+    "VerifyCaller",
+    "CheckCallCode",
+    "AskCallConfirmation",
     "SearchHelp",
     "GetArticle",
     "RateArticle",
@@ -38,6 +54,10 @@ fn counted(world: &World) -> usize {
         "SELECT (SELECT count(*) FROM support.request)
             + (SELECT count(*) FROM support.message)
             + (SELECT count(*) FROM support.part)
+            + (SELECT count(*) FROM support.callback)
+            + (SELECT count(*) FROM support.notice_watch)
+            + (SELECT count(*) FROM support.notice_text)
+            + (SELECT count(*) FROM support.quality)
             + (SELECT count(*) FROM support.article_feedback)",
     );
     count.trim().parse().unwrap()
@@ -103,6 +123,43 @@ impl Door for Real {
                 writes!(self, call, request, ReplyConversation, reply_conversation)
             }
             "HandOver" => writes!(self, call, request, HandOver, hand_over),
+            "StartCall" => writes!(self, call, request, StartCall, start_call),
+            "RequestCallback" => {
+                writes!(self, call, request, RequestCallback, request_callback)
+            }
+            "GetCallState" => reads!(self, call, request, GetCallState, get_call_state),
+            "AnswerCallConfirmation" => writes!(
+                self,
+                call,
+                request,
+                AnswerCallConfirmation,
+                answer_call_confirmation
+            ),
+            "VerifyCaller" => writes!(self, call, request, VerifyCaller, verify_caller),
+            "CheckCallCode" => {
+                let (admitted, request) = enter::<op::CheckCallCode>(call, request)?;
+                let mut context = self.world.context();
+                let api = &self.world.module;
+                let answer = SupportApi::check_call_code(api, &mut context, &admitted, request)
+                    .await
+                    .map_err(Halted::from)?;
+                Ok(leave(&answer))
+            }
+            "AskCallConfirmation" => writes!(
+                self,
+                call,
+                request,
+                AskCallConfirmation,
+                ask_call_confirmation
+            ),
+            "GetServiceState" => {
+                reads!(self, call, request, GetServiceState, get_service_state)
+            }
+            "WatchNotice" => writes!(self, call, request, WatchNotice, watch_notice),
+            "GetMeasures" => reads!(self, call, request, GetMeasures, get_measures),
+            "MarkQuality" => writes!(self, call, request, MarkQuality, mark_quality),
+            "PublishNotice" => writes!(self, call, request, PublishNotice, publish_notice),
+            "EndNotice" => writes!(self, call, request, EndNotice, end_notice),
             other => panic!("no operation {other}"),
         }
     }
@@ -126,7 +183,23 @@ impl Bench for Stage {
                 cnv_uuid(&cnv('1'))
             ),
         );
+        calls(&world, given);
+        notice(&world, '1');
         match given {
+            "a second request" => notice(&world, '3'),
+            "a language is missing" => world.stub.state().languages = vec!["en", "am"],
+            "the conversation is solved" => world.set(
+                "conversation",
+                &format!(
+                    "UPDATE support.conversation SET state = 'solved', solved_at = now(),
+                         etag = 1 WHERE id = '{}'",
+                    cnv_uuid(&cnv('1'))
+                ),
+            ),
+            _ => {}
+        }
+        match given {
+            "outside the opening hours" => world.stub.state().settings.teams[0].week = [None; 7],
             "a second request" => world.conversation('3', PERSON),
             "the limit of open conversations is reached" => {
                 world.conversation('3', PERSON);
@@ -157,6 +230,80 @@ impl Bench for Stage {
     }
 }
 
+/// A published fault with a sample ID.
+fn notice(world: &World, n: char) {
+    let id = format!("ntc_01m8qedc00e00800000000000{n}");
+    let id = uuid_of(ServiceNoticeId::parse(&id).unwrap().to_bytes());
+    world.set(
+        "service_notice",
+        &format!(
+            "INSERT INTO support.service_notice
+                 (id, services, channels, from_at, expected_until, cause_id)
+             VALUES ('{id}', 'transfers', 'app', '{T}', '2026-12-15T17:00:00Z',
+                 gen_random_uuid())"
+        ),
+    );
+    world.set(
+        "notice_text",
+        &format!(
+            "INSERT INTO support.notice_text (notice_id, language, body, cause_id)
+             VALUES ('{id}', 'en', 'Transfers are slow', gen_random_uuid())"
+        ),
+    );
+}
+
+/// The calls that the samples name.
+fn calls(world: &World, given: &str) {
+    let staff = admit::<op::AskCallConfirmation>(CLERK, 1);
+    let staff = staff.principal().staff_id().unwrap().to_string();
+    let key = aws_lc_rs::hmac::Key::new(aws_lc_rs::hmac::HMAC_SHA256, &[1; 32]);
+    // An open call with a chosen ID, and what was asked in it under another one.
+    let open = |n: char, owner: &str, asked: Option<(char, &str)>| {
+        let row = format!("00000000-0000-4000-8000-00000000000{n}");
+        let (state, id, until) = asked.map_or(("none", "NULL".to_owned(), "NULL"), |(c, until)| {
+            let id = format!("'00000000-0000-4000-8000-00000000000{c}'");
+            ("asked", id, until)
+        });
+        world.set(
+            "call",
+            &format!(
+                "INSERT INTO support.call (id, party_id, direction, topic, cause_id, staff_id,
+                     open_until, confirmation, confirmation_id, confirm_until)
+                 VALUES ('{row}', '{}', 'out', 'cards', gen_random_uuid(), '{staff}',
+                     now() + interval '10 min', '{state}', {id}, {until})",
+                party(owner)
+            ),
+        );
+    };
+    match given {
+        "the time to answer has passed" => {
+            open('3', PERSON, Some(('1', "now() - interval '1 s'")));
+        }
+        "the code is wrong" => {}
+        _ => {
+            let soon = "now() + interval '2 min'";
+            open('1', PERSON, None);
+            open('2', OTHER, None);
+            open('3', PERSON, Some(('1', soon)));
+            open('4', OTHER, Some(('2', soon)));
+            for code in ["483920", "110022"] {
+                let text = format!("call-code:{code}");
+                let hash = hex(aws_lc_rs::hmac::sign(&key, text.as_bytes()).as_ref());
+                world.set(
+                    "call",
+                    &format!(
+                        "INSERT INTO support.call (id, party_id, direction, topic, code_hash,
+                             code_until, cause_id)
+                         VALUES (gen_random_uuid(), '{}', 'in', 'cards', '\\x{hash}',
+                             now() + interval '5 min', gen_random_uuid())",
+                        party(PERSON)
+                    ),
+                );
+            }
+        }
+    }
+}
+
 /// The table and the samples of the built operations; the codes that only others give.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_built_operations_pass_the_suite() {
@@ -169,7 +316,11 @@ async fn the_built_operations_pass_the_suite() {
     let rows = cases.as_array_mut().unwrap();
     rows.retain(|c| BUILT.contains(&c["operation"].as_str().unwrap()));
     let cases = json!(rows).to_string();
-    let shown: Vec<&str> = ["WLT-2301", "WLT-2302", "WLT-2303", "WLT-2304"].to_vec();
+    let shown: Vec<&str> = [
+        "WLT-2301", "WLT-2302", "WLT-2303", "WLT-2304", "WLT-2305", "WLT-2306", "WLT-2307",
+        "WLT-2330",
+    ]
+    .to_vec();
     let elsewhere: Vec<Code> = <SupportError as kit_contract::ContractError>::documented()
         .iter()
         .filter(|c| !shown.contains(&c.to_string().as_str()))
