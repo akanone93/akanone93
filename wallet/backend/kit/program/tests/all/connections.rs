@@ -129,6 +129,7 @@ impl World {
             time: Arc::new(SystemClock),
             random: Arc::new(SystemRandom),
             sink: Arc::new(Buffer::new(64)),
+            purposes: None,
         };
         let (stop, stopped) = oneshot::channel::<()>();
         let server = tokio::spawn(async move {

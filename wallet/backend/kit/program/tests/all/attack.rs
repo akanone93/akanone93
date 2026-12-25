@@ -18,7 +18,7 @@ use kit_program::ground::{Asked, Ground, PerCall, Persons};
 use kit_program::server::{Served, serve};
 use kit_program::tls::FolderSource;
 use kit_record::{Journal, RECORD_MIGRATION};
-use kit_request::{COPIES_MIGRATION, EdgePart, Home, PASS_MIGRATION, Part};
+use kit_request::{COPIES_MIGRATION, EdgePart, Home, PASS_MIGRATION, Part, Purposes};
 use kit_telemetry::Buffer;
 use kit_testdb::{LIMITS, TestDb};
 use proofs::Env;
@@ -87,6 +87,8 @@ async fn database() -> TestDb {
 pub struct Cell {
     pub db: TestDb,
     pub world: World,
+    /// The registered purposes of the programs that start from now on.
+    purposes: Option<Arc<Purposes>>,
     pub authority: Authority,
     pub folder: PathBuf,
     stop: Arc<Stop>,
@@ -136,6 +138,7 @@ impl Cell {
             sent: AtomicU32::new(0),
             db,
             world: World::new(),
+            purposes: None,
         }
     }
 
@@ -194,6 +197,7 @@ impl Cell {
             time: Arc::new(SystemClock),
             random: Arc::new(SystemRandom),
             sink: Arc::new(Buffer::new(64)),
+            purposes: self.purposes.clone(),
         };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -386,6 +390,50 @@ async fn staff_signatures_and_a_pass_without_a_token_open_nothing_elsewhere() {
     assert_eq!(cell.status(&server, Sent::add(&bare)).await, 401);
     assert_eq!(cell.permits(), "0");
     assert_eq!(cell.status(&server, Sent::add(&pass)).await, 200);
+}
+
+// Verifies: ARC-088.
+// Example: ARC-087/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_without_a_person_is_held_to_its_purpose_and_rate() {
+    let mut cell = Cell::new("purposed").await;
+    let purpose = Module::Cards.purposes().first().copied().unwrap();
+    let file = format!(
+        "instances 1\n\
+         message.GetPreferences cards {purpose} 2 id\n\
+         message.SetPreferences cards {purpose} 1 id\n"
+    );
+    cell.purposes = Purposes::read(&file).map(Arc::new);
+    let server = cell.instance(1).await;
+    let read = Sent {
+        from: CARDS,
+        module: Some(Module::Cards),
+        operation: "Count",
+        pass: None,
+        ..Sent::add("")
+    };
+    let other = Sent {
+        purpose: Module::Cards.purposes().get(1).copied(),
+        ..read
+    };
+    assert_eq!(cell.status(&server, other).await, 403, "no rule");
+    assert_eq!(cell.records("read"), "0");
+    assert_eq!(cell.status(&server, read).await, 200);
+    assert_eq!(cell.status(&server, read).await, 200);
+    assert_eq!(cell.status(&server, read).await, 429, "above the rate");
+    assert_eq!(cell.records("read"), "2");
+    // Two connections at one moment, one record left.
+    let write = |key| Sent {
+        operation: "Add",
+        key,
+        ..read
+    };
+    let (first, second) = tokio::join!(
+        cell.status(&server, write(21)),
+        cell.status(&server, write(22))
+    );
+    assert_eq!((first.min(second), first.max(second)), (200, 429));
+    assert_eq!(cell.permits(), "1");
 }
 
 // Verifies: PRF-016.

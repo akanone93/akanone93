@@ -30,7 +30,7 @@ use crate::client::Target;
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, PerCall, Persons};
 use crate::health::{self, Health, Probe};
-use crate::lists::{Copies, keep_lists};
+use crate::lists::{Copies, keep_if};
 use crate::rights::{PARTY_SERVICE, PartyRights};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
@@ -423,6 +423,7 @@ impl Common {
         F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
     {
         let copies = self.lists()?;
+        let purposes = self.purposes()?;
         let source = self.source()?;
         let persons = self.persons_with_rights(source.clone())?;
         let journal = self.journal(random.as_ref())?;
@@ -441,37 +442,31 @@ impl Common {
             boundaries: Boundaries::default(),
             persons,
         });
-        let (made, audit) = (offer.door, ground.clone());
-        let (home, kept, fill) = (self.home, ground.clone(), random.clone());
-        let lists = async move {
-            match copies {
-                Some(copies) => keep_lists(kept, home, copies, fill).await,
-                None => std::future::pending().await,
-            }
-        };
+        let lists = keep_if(ground.clone(), self.home, copies, random.clone());
         let served = Served {
             home: self.home,
             service: offer.service,
             operations: offer.operations,
+            audit: ground.clone(),
             door: move |asked: Asked| {
-                made(PerCall {
+                (offer.door)(PerCall {
                     ground: ground.clone(),
                     asked,
                 })
             },
-            audit,
             source,
             time: Arc::new(SystemClock),
             random,
             sink: Arc::new(Lines),
+            purposes,
         };
         let stop = async {
             stop_signal().await;
             stopping.store(true, Ordering::SeqCst);
         };
-        let cannot = |_| StartFault::Serve("TLS");
+        let served = serve(served, listener, stop, self.grace);
         tokio::select! {
-            ended = serve(served, listener, stop, self.grace) => ended.map(drop).map_err(cannot),
+            ended = served => ended.map(drop).map_err(|_| StartFault::Serve("TLS")),
             () = health::serve(health, probe) => Err(StartFault::Serve("health")),
             () = work => Err(StartFault::Serve("the work of the module has ended")),
             () = lists => Err(StartFault::Serve("the job of the lists has ended")),

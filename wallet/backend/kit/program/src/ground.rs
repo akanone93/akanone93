@@ -21,7 +21,7 @@ use kit_ids::{Instant, PartyId};
 use kit_record::{Journal, Kind, Op, Peer, Record, Signal};
 use kit_request::{
     PassFault, Passed, Received, Refused, Setup, UseFault, check_with_copies, record_refusal,
-    use_pass,
+    use_pass, use_purpose,
 };
 use proofs::Keys;
 
@@ -95,6 +95,18 @@ pub trait Audit: Send + Sync + 'static {
         _: &'static Operation,
     ) -> impl Future<Output = Option<Vec<Code>>> + Send {
         std::future::ready(None)
+    }
+
+    /// Records a read without a person with its purpose and how many records it gave; false
+    /// if that could not be written, and then nothing of it is answered (`ARC-088`).
+    fn read(
+        &self,
+        _: &Asked,
+        _: &kit_contract::Principal,
+        _: &'static Operation,
+        _: u64,
+    ) -> impl Future<Output = bool> + Send {
+        std::future::ready(false)
     }
 
     /// Writes the records of a refused pass; false if they could not be written.
@@ -203,6 +215,27 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
         let source = self.persons.as_ref()?.rights.as_ref()?;
         let (person, whom) = (passed.party()?, passed.acting_for()?);
         source.rights(person, whom, operation).await
+    }
+
+    async fn read(
+        &self,
+        asked: &Asked,
+        principal: &kit_contract::Principal,
+        operation: &'static Operation,
+        records: u64,
+    ) -> bool {
+        let Some(mut context) = self.context(asked) else {
+            return false;
+        };
+        self.boundaries
+            .step_boundary(Boundary::new("program.Call", "read", Moment::BeforeChange));
+        let (module, journal) = (self.module, &self.journal);
+        let written = context.transaction_boxed(Cause::operation("kit.Record"), |tx| {
+            Box::pin(use_purpose(
+                tx, module, journal, principal, operation, records,
+            ))
+        });
+        written.await.is_ok()
     }
 
     async fn refused(

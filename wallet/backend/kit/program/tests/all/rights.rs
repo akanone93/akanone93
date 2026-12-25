@@ -100,6 +100,7 @@ async fn people(cell: &Cell) -> PartyRights {
         time: Arc::new(SystemClock),
         random: Arc::new(SystemRandom),
         sink: Arc::new(Buffer::new(64)),
+        purposes: None,
     };
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();

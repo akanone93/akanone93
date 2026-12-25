@@ -214,6 +214,19 @@ pub async fn take_lists<M: Owner>(
     }
 }
 
+/// [`keep_lists`] where lists arrive; else it waits until the task is dropped.
+pub(crate) async fn keep_if<M: Owner>(
+    ground: Arc<Ground<M>>,
+    home: Home,
+    copies: Option<Copies>,
+    random: Arc<dyn Random>,
+) {
+    match copies {
+        Some(copies) => keep_lists(ground, home, copies, random).await,
+        None => std::future::pending().await,
+    }
+}
+
 /// Runs [`take_lists`] until the task is dropped.
 pub async fn keep_lists<M: Owner>(
     ground: Arc<Ground<M>>,
