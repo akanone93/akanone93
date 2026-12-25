@@ -23,6 +23,10 @@ const B1: &str = "019b0000-0000-7000-8000-0000000000b1";
 const C1: &str = "019b0000-0000-7000-8000-0000000000c1";
 
 /// A request for each declared operation. A new operation stops the tests here until it has one.
+#[expect(
+    clippy::panic,
+    reason = "a test stops at an operation without a word on consent"
+)]
 fn request(name: &str) -> (Caller, Value) {
     let body = match name {
         "GetOverview" | "GetSpending" | "ListBudgets" | "ListRecurring" | "GetQuality" => json!({}),

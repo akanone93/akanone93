@@ -214,14 +214,15 @@ impl InsightModule {
                 let id = party.to_string();
                 hold(tx, &id, number).await?;
                 add(tx, party, number, version, &columns).await?;
+                // The state first: budgets are computed once the history is whole.
+                let moved = (&*id, number, from.as_deref(), to.as_deref(), !more);
+                tx.optional::<Advance>(moved).await?;
                 let mut receivers: Vec<String> =
                     columns.receivers.iter().flatten().cloned().collect();
                 receivers.sort();
                 receivers.dedup();
                 observe(tx, (party, number), &receivers, today, &rules).await?;
                 refresh(tx, party, number, today, rules.sum_rows).await?;
-                let moved = (&*id, number, from.as_deref(), to.as_deref(), !more);
-                tx.optional::<Advance>(moved).await?;
                 Ok::<_, Fault>(())
             })
         })

@@ -19,6 +19,7 @@ mod consent;
 mod forecast;
 mod interface;
 mod life;
+mod numbers;
 mod operation;
 mod others;
 mod privacy;

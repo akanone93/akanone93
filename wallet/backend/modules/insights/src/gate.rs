@@ -145,6 +145,12 @@ impl InsightModule {
 
 /// Holds the status until the end of the transaction, or refuses where the consent of this
 /// number has ended meanwhile.
+/// Whether the history is read to its end: only then is a sum whole.
+pub(crate) async fn whole_history(tx: &mut Tx<'_>, party: &str) -> Result<bool, Fault> {
+    let found = analysis(tx.optional::<Status>((party,)).await?)?;
+    Ok(found.state == InsightState::Ready)
+}
+
 pub(crate) async fn hold(tx: &mut Tx<'_>, party: &str, number: i64) -> Result<(), Fault> {
     match tx.optional::<Hold>((party, number)).await? {
         Some((true,)) => Ok(()),

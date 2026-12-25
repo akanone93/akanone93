@@ -223,4 +223,15 @@ mod tests {
         assert!(rose(10_201, 10_000, 2));
         assert!(!rose(9_000, 10_000, 0));
     }
+
+    #[test]
+    fn a_month_end_and_a_leap_day_stay_monthly() {
+        let history = [
+            paid(date(2024, 3, 31), 500),
+            paid(date(2024, 2, 29), 500),
+            paid(date(2024, 1, 31), 500),
+        ];
+        let found = detect(&history, TOLERANCE).unwrap().unwrap();
+        assert_eq!((found.every, found.next), (Every::Month, date(2024, 4, 30)));
+    }
 }
