@@ -11,7 +11,8 @@ use kit_ids::{Instant, MovementId, OfferId, PartyId, ShopId};
 use kit_money::{Currency, Money};
 
 use crate::queries::{
-    FinishReward, GrantBenefits, IssueCoupons, LinkMirror, LinkSource, MatchingOffers, StartRewards,
+    AnyOffer, FinishReward, GrantBenefits, IssueCoupons, LinkMirror, LinkSource, MatchingOffers,
+    StartRewards,
 };
 use crate::referrals::REFERRAL;
 use crate::{
@@ -21,6 +22,9 @@ use crate::{
 
 /// Rows of one run of the job.
 const BATCH: i64 = 100;
+
+/// Offers that one completed movement is weighed against; more is told to staff.
+const MOST_OFFERS: usize = 200;
 
 /// A movement that `movement` has completed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,13 +86,14 @@ impl MarketModule {
         }
         self.qualify(ctx, done).await?;
         let (kind, at) = (done.kind.as_str().to_owned(), done.at.to_string());
-        let offers = ctx
+        let currency = done.amount.currency().code();
+        let any = ctx
             .read_boxed(|rx| {
                 let (kind, at) = (&kind, &at);
-                Box::pin(async move { rx.all::<MatchingOffers>((kind, at)).await })
+                Box::pin(async move { rx.optional::<AnyOffer>((kind, at, currency)).await })
             })
             .await?;
-        if offers.is_empty() {
+        if !any.is_some_and(|row| row.0) {
             return Ok(());
         }
         self.boundaries.step_boundary(Boundary::new(
@@ -98,6 +103,12 @@ impl MarketModule {
         ));
         let profile = self.outside.audience_of(done.payer).await?;
         let profile = profile.unwrap_or_default();
+        let mut offers = matching(ctx, done, &profile).await?;
+        let cut = offers.len() > MOST_OFFERS;
+        offers.truncate(MOST_OFFERS);
+        if cut {
+            self.alert_cut(ctx, &kind).await?;
+        }
         let given = self.give(ctx, done, &offers, &profile).await?;
         for offer in &given.refused {
             let offer = OfferId::parse(offer).map_err(|_| Fault::Damaged("offer"))?;
@@ -118,6 +129,25 @@ impl MarketModule {
             self.outside.hand_code(done.payer, offer, code).await?;
         }
         Ok(())
+    }
+
+    async fn alert_cut(&self, ctx: &mut Context, kind: &str) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "market.movementCompleted",
+            "offers_cut",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::event("market.movementCompleted"), |tx| {
+            Box::pin(async move {
+                let alert = Alert {
+                    reason: "offers_cut",
+                    subject: kind.to_owned(),
+                };
+                self.company.alert(tx, alert).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     /// A single code of an offer for a source: the same at every delivery, unknown to all who
@@ -349,7 +379,14 @@ impl MarketModule {
         let Some(row) = tx.optional::<FinishReward>(params).await? else {
             return Ok(());
         };
-        let (party, offer, benefit, currency, value, points, to_shop) = row;
+        let (party, offer, benefit, currency, value, points, to_shop, owed) = row;
+        if owed > 0 {
+            let alert = Alert {
+                reason: "benefit_to_take_back",
+                subject: movement.to_owned(),
+            };
+            self.company.alert(tx, alert).await?;
+        }
         if !done || to_shop {
             return Ok(());
         }
@@ -368,6 +405,36 @@ impl MarketModule {
         }
         Ok(())
     }
+}
+
+/// The offers that can apply to this movement, chosen before the bound.
+async fn matching(
+    ctx: &mut Context,
+    done: &Completed,
+    profile: &Profile,
+) -> Result<Vec<(String, String)>, Fault> {
+    let segments: Vec<&str> = profile.segments.iter().map(String::as_str).collect();
+    let tags: Vec<&str> = profile.tags.iter().map(String::as_str).collect();
+    let (at, source) = (done.at.to_string(), done.movement.to_string());
+    let rows = ctx
+        .read_boxed(|rx| {
+            let (at, source, segments, tags) = (&at, &source, &segments, &tags);
+            Box::pin(async move {
+                let params = (
+                    done.kind.as_str(),
+                    &**at,
+                    done.amount.currency().code(),
+                    done.amount.minor_units(),
+                    &**source,
+                    profile.level.as_deref(),
+                    &**segments,
+                    &**tags,
+                );
+                rx.all::<MatchingOffers>(params).await
+            })
+        })
+        .await?;
+    Ok(rows)
 }
 
 async fn grant(

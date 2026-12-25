@@ -48,7 +48,7 @@ CREATE TABLE market.offer (
     CONSTRAINT offer_points CHECK ((currency LIKE 'XP%' AND currency NOT IN ('XPD', 'XPF', 'XPT'))
         = (benefit = 'points'))
 );
-CREATE INDEX offer_condition ON market.offer (movement_type, ends_at);
+CREATE INDEX offer_condition ON market.offer (movement_type, amount_currency, ends_at);
 CREATE INDEX offer_partner ON market.offer (partner_id);
 CREATE INDEX offer_open ON market.offer (state, ends_at);
 SELECT kit.keep('market.offer', 'state');
@@ -60,7 +60,8 @@ CREATE TABLE market.source_link (
     source_movement text NOT NULL CHECK (source_movement ~ '^mov_[0-9a-hjkmnp-tv-z]{26}$'),
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     amount bigint NOT NULL CHECK (amount > 0),
-    cause_id uuid NOT NULL
+    cause_id uuid NOT NULL,
+    CONSTRAINT link_other CHECK (link_movement <> source_movement)
 );
 CREATE INDEX source_link_source ON market.source_link (source_movement);
 SELECT kit.keep('market.source_link', 'history');
@@ -78,13 +79,16 @@ CREATE TABLE market.benefit (
     original bigint NOT NULL CHECK (original >= 0),
     value bigint NOT NULL CHECK (value >= 0),
     debt_taken bigint NOT NULL DEFAULT 0 CHECK (debt_taken >= 0),
+    -- Money of a benefit that was on its way when its source was given back: staff reverse it.
+    owed_back bigint NOT NULL DEFAULT 0 CHECK (owed_back >= 0),
     state text NOT NULL CHECK (state IN ('pending', 'paying', 'paid', 'cancelled', 'refused')),
     due_at timestamptz NOT NULL,
     tried_at timestamptz,
     reward_movement text NOT NULL UNIQUE CHECK (reward_movement ~ '^mov_[0-9a-hjkmnp-tv-z]{26}$'),
     cause_id uuid NOT NULL,
     PRIMARY KEY (offer_id, source_movement),
-    CONSTRAINT benefit_value CHECK (value <= original AND debt_taken <= value)
+    CONSTRAINT benefit_value CHECK (value <= original AND debt_taken <= value
+        AND owed_back <= value)
 );
 CREATE INDEX benefit_person ON market.benefit (offer_id, party_id);
 CREATE INDEX benefit_party ON market.benefit (party_id, state);
@@ -250,11 +254,37 @@ BEGIN
 END;
 $$;
 
+-- What a source has given back: its refunds, less what was given back of those, and so on
+-- along the chain, to eight steps (MKT-074).
+CREATE FUNCTION market.given_back(p_source text) RETURNS numeric
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    WITH RECURSIVE chain (movement, amount, depth) AS (
+        SELECT l.link_movement, l.amount, 1 FROM market.source_link AS l
+        WHERE l.source_movement = p_source
+        UNION ALL
+        SELECT l.link_movement, l.amount, c.depth + 1 FROM chain AS c
+        JOIN market.source_link AS l ON l.source_movement = c.movement WHERE c.depth < 8
+    )
+    SELECT greatest(coalesce(sum(CASE WHEN depth % 2 = 1 THEN amount ELSE -amount END), 0), 0)
+    FROM chain;
+$$;
+
+-- The first movement of the chain that a movement belongs to.
+CREATE FUNCTION market.chain_start(p_movement text) RETURNS text
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    WITH RECURSIVE up (movement, depth) AS (
+        SELECT p_movement, 0
+        UNION ALL
+        SELECT l.source_movement, u.depth + 1 FROM up AS u
+        JOIN market.source_link AS l ON l.link_movement = u.movement WHERE u.depth < 8
+    )
+    SELECT movement FROM up ORDER BY depth DESC LIMIT 1;
+$$;
+
 -- What is left of a value after what was given back of its source.
 CREATE FUNCTION market.left_of(p_value bigint, p_source text, p_amount bigint) RETURNS bigint
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
-    SELECT div(p_value::numeric * greatest(p_amount - coalesce((SELECT sum(l.amount)
-        FROM market.source_link AS l WHERE l.source_movement = p_source), 0), 0),
+    SELECT div(p_value::numeric * greatest(p_amount - market.given_back(p_source), 0),
         p_amount)::bigint;
 $$;
 
@@ -279,6 +309,9 @@ DECLARE
     said text;
     row_state text;
 BEGIN
+    IF num_nulls(p_party, p_type, p_source, p_amount, p_currency, p_fee, p_completed) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     IF p_amount <= 0 OR p_fee < 0 THEN
         RAISE EXCEPTION 'no such movement' USING ERRCODE = 'WC003';
     END IF;
@@ -402,38 +435,69 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     b market.benefit;
     o market.offer;
+    v_first text;
     now_value bigint;
+    mine_count bigint;
+    mine_sum bigint;
     points bigint := 0;
     points_of text;
     points_in text;
 BEGIN
+    -- The later movement first, then the earlier ones: links of one chain wait in line.
+    PERFORM pg_advisory_xact_lock(7385, hashtext(p_link));
     PERFORM pg_advisory_xact_lock(7385, hashtext(p_source));
     IF EXISTS (SELECT 1 FROM market.source_link AS l WHERE l.link_movement = p_link) THEN
         RETURN 'SAME';
     END IF;
+    v_first := market.chain_start(p_source);
+    IF EXISTS (SELECT 1 FROM market.source_link AS l WHERE l.link_movement = v_first) THEN
+        RAISE EXCEPTION 'a chain of links that is too long' USING ERRCODE = 'WC003';
+    END IF;
+    PERFORM pg_advisory_xact_lock(7385, hashtext(v_first));
     INSERT INTO market.source_link (link_movement, source_movement, currency, amount)
     VALUES (p_link, p_source, p_currency, p_amount);
     FOR b IN SELECT x.* FROM market.benefit AS x
-        WHERE x.source_movement = p_source ORDER BY x.offer_id
+        WHERE x.source_movement = v_first ORDER BY x.offer_id
     LOOP
         SELECT f.* INTO o FROM market.offer AS f WHERE f.id = b.offer_id FOR UPDATE;
         SELECT x.* INTO b FROM market.benefit AS x
-        WHERE x.offer_id = b.offer_id AND x.source_movement = p_source FOR UPDATE;
+        WHERE x.offer_id = b.offer_id AND x.source_movement = v_first FOR UPDATE;
         IF b.source_currency <> p_currency THEN
             RAISE EXCEPTION 'a refund of another currency' USING ERRCODE = 'WC003';
         END IF;
-        now_value := least(b.value, market.left_of(b.original, p_source, b.source_amount));
-        CONTINUE WHEN now_value = b.value;
-        IF b.state = 'pending' THEN
-            UPDATE market.offer AS f SET reserved = f.reserved - (b.value - now_value)
+        now_value := market.left_of(b.original, v_first, b.source_amount);
+        -- A reward of a referral that was cancelled stays so: both sides or neither.
+        IF b.state = 'pending' OR (b.state = 'cancelled' AND b.value = 0 AND NOT EXISTS (
+                SELECT 1 FROM market.referral AS r WHERE r.reward_referrer = b.reward_movement
+                    OR r.reward_referee = b.reward_movement)) THEN
+            -- A refund that was itself given back returns what it took, as far as the
+            -- budget and the limits of the person still have room.
+            IF now_value > b.value THEN
+                SELECT count(*), coalesce(sum(x.value), 0) INTO mine_count, mine_sum
+                FROM market.benefit AS x
+                WHERE x.offer_id = b.offer_id AND x.party_id = b.party_id
+                    AND x.state NOT IN ('cancelled', 'refused');
+                now_value := b.value + greatest(least(now_value - b.value,
+                    o.budget - o.used - o.reserved, o.person_amount - mine_sum), 0);
+                IF b.state = 'cancelled' AND mine_count >= o.person_count THEN
+                    now_value := 0;
+                END IF;
+            END IF;
+            CONTINUE WHEN now_value = b.value;
+            UPDATE market.offer AS f SET reserved = f.reserved + (now_value - b.value)
             WHERE f.id = o.id;
             UPDATE market.benefit AS x SET value = now_value,
                 state = CASE WHEN now_value = 0 THEN 'cancelled' ELSE 'pending' END
-            WHERE x.offer_id = b.offer_id AND x.source_movement = p_source;
-        ELSIF b.state = 'paid' AND o.benefit = 'points' THEN
+            WHERE x.offer_id = b.offer_id AND x.source_movement = v_first;
+        ELSIF b.state = 'paying' AND o.benefit <> 'points' THEN
+            -- Noted at once; the amount that is on its way does not change.
+            UPDATE market.benefit AS x SET owed_back = greatest(b.value - now_value, 0)
+            WHERE x.offer_id = b.offer_id AND x.source_movement = v_first;
+        ELSIF b.state = 'paid' AND o.benefit = 'points' AND now_value < b.value THEN
             UPDATE market.benefit AS x SET value = now_value,
-                debt_taken = least(x.debt_taken, now_value)
-            WHERE x.offer_id = b.offer_id AND x.source_movement = p_source;
+                debt_taken = least(x.debt_taken, now_value),
+                owed_back = least(x.owed_back, now_value)
+            WHERE x.offer_id = b.offer_id AND x.source_movement = v_first;
             points := points + b.value - now_value;
             points_of := b.party_id;
             points_in := o.currency;
@@ -501,7 +565,7 @@ $$;
 CREATE FUNCTION market.finish_reward(p_movement text, p_done boolean, p_lifetime integer,
     p_take text)
 RETURNS TABLE (party text, offer text, benefit text, currency text, value bigint,
-    points bigint, to_shop boolean)
+    points bigint, to_shop boolean, owed bigint)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 #variable_conflict use_column
 DECLARE
@@ -509,6 +573,9 @@ DECLARE
     o market.offer;
     now_value bigint;
 BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
     SELECT x.* INTO b FROM market.benefit AS x WHERE x.reward_movement = p_movement;
     IF b.offer_id IS NULL THEN
         RETURN;
@@ -520,7 +587,11 @@ BEGIN
         RETURN;
     END IF;
     IF p_done THEN
-        UPDATE market.benefit AS x SET state = 'paid' WHERE x.reward_movement = p_movement;
+        -- Money that was refunded while it was on its way is taken back by staff.
+        owed := CASE WHEN o.benefit = 'points' THEN 0 ELSE greatest(b.value
+            - market.left_of(b.original, b.source_movement, b.source_amount), 0) END;
+        UPDATE market.benefit AS x SET state = 'paid', owed_back = owed
+        WHERE x.reward_movement = p_movement;
         UPDATE market.offer AS f SET used = f.used + b.value, reserved = f.reserved - b.value,
             state = CASE WHEN f.used + b.value = f.budget THEN 'ended' ELSE f.state END
         WHERE f.id = o.id;
@@ -554,9 +625,10 @@ BEGIN
             INSERT INTO market.points_entry (party_id, kind, points)
             VALUES (b.party_id, 'restored', b.debt_taken);
         END IF;
-        UPDATE market.benefit AS x SET state = 'cancelled', debt_taken = 0
+        UPDATE market.benefit AS x SET state = 'cancelled', debt_taken = 0, owed_back = 0
         WHERE x.reward_movement = p_movement;
         points := 0;
+        owed := 0;
     END IF;
     party := b.party_id;
     offer := b.offer_id;
@@ -569,10 +641,15 @@ END;
 $$;
 
 CREATE FUNCTION market.finish_take(p_movement text, p_done boolean) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    UPDATE market.points_take
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
+    UPDATE market.points_take AS t
     SET state = CASE WHEN p_done THEN 'done' ELSE 'refused' END
-    WHERE movement_id = p_movement AND state = 'asked';
+    WHERE t.movement_id = p_movement AND t.state = 'asked';
+END;
 $$;
 
 GRANT EXECUTE ON FUNCTION market.offer_now(text, timestamptz, timestamptz, text)

@@ -122,6 +122,74 @@ async fn a_call_is_taken_once_in_time_and_only_under_a_living_key() {
     assert!(module.partner_call(&mut context, &after).await.is_err());
 }
 
+// Verifies: MKT-015, MKT-120, MKT-121. A test key takes no call, and one person adds no key.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_test_key_takes_no_live_call_and_nobody_is_not_a_second_person() {
+    let world = World::new().await;
+    world.seed("market.partner_key", "DELETE FROM market.partner_key");
+    world.as_module(&add(PERSON, &key('A'))).unwrap();
+    let partner = id("ptn", "0a");
+    let nobody = world.as_module(&format!(
+        "SELECT market.add_key('{partner}', 'live', '{}', NULL)",
+        key('A')
+    ));
+    assert!(nobody.unwrap_err().contains("a value is missing"));
+    assert_eq!(world.one("SELECT count(*) FROM market.partner_key"), "0");
+    for person in [PERSON, OTHER_PERSON] {
+        let added = add(person, &key('B')).replace("'live'", "'test'");
+        world.as_module(&added).unwrap();
+    }
+    let print = world.one("SELECT fingerprint FROM market.partner_key");
+    let taken = world
+        .as_module(&format!(
+            "SELECT coalesce(market.take_call('{print}', transaction_timestamp(), 'k', 300),
+                'refused')"
+        ))
+        .unwrap();
+    assert!(taken.lines().any(|line| line == "refused"), "{taken}");
+    let call = call_of(&world, &print);
+    let mut context = world.context();
+    let done = world.module.partner_call(&mut context, &call).await;
+    assert!(done.is_err());
+    // A time far ahead is refused like a time long past.
+    world.seed(
+        "market.partner_key",
+        "UPDATE market.partner_key SET environment = 'live'",
+    );
+    let ahead = PartnerCall {
+        signed_at: Instant::parse("2090-01-01T00:00:00.000Z").unwrap(),
+        ..call.clone()
+    };
+    assert!(
+        world
+            .module
+            .partner_call(&mut context, &ahead)
+            .await
+            .is_err()
+    );
+    world
+        .module
+        .partner_call(&mut context, &call)
+        .await
+        .unwrap();
+}
+
+/// A call signed now under this key.
+fn call_of(world: &World, print: &str) -> PartnerCall {
+    let now = world.one(
+        "SELECT to_char(transaction_timestamp() AT TIME ZONE 'UTC',
+            'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')",
+    );
+    PartnerCall {
+        fingerprint: Hash::parse(print).unwrap(),
+        signed_at: Instant::parse(&now).unwrap(),
+        key: "k-1".to_owned(),
+        address: "https://partners.example".to_owned(),
+        body: Hash::parse(&"a".repeat(64)).unwrap(),
+        signature: b"good".to_vec(),
+    }
+}
+
 // Verifies: MKT-122.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_closure_lists_what_is_left_and_ends_mandates_and_points() {

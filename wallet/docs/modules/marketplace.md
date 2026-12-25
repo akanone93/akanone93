@@ -655,3 +655,9 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A person whom `parties` does not know sees and earns only offers without an audience; an offer is marketed to a person once | Unknown is never a yes | — |
 | There is one points currency of the institution | `market.RedeemPoints` names none | A decision record |
 | The reach of a campaign is the persons with a grant, a code or a marketing message | No view is recorded | — |
+| A refund that arrives while cashback or a free fee is on its way is noted on the benefit and told to staff (`benefit_to_take_back`) once it is paid; they take it back with `movement.Reverse` | `MKT-074`; a reversal needs two people (`MOV-042`), so no program takes money back | An automatic movement type |
+| A refund of a refund is followed to eight steps and gives back what it took from a pending benefit, within budget and person limits; booked points that were taken back and a cancelled referral reward stay gone | `MKT-074`; no movement books points a second time | Question to the lead |
+| One completed movement is weighed against at most 200 offers that can apply to it; more is told to staff (`offers_cut`) | A cut is never silent | `MOST_OFFERS` |
+| `market.forgetCalls` deletes signed calls an hour old; none is taken 900 seconds after its signing | `MKT-121` | — |
+| Only a live key takes a signed server call | `MKT-015`: a test key reaches no live data | A test address for server calls |
+| The database refuses a missing answer or value where money or a check depends on it | Unknown is never a yes | — |
