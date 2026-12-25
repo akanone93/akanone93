@@ -8,9 +8,22 @@ use std::time::Duration;
 const HOUR: u64 = 3600;
 const DAY: u64 = 24 * HOUR;
 
+/// Settings of payment files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileSettings {
+    /// `business.maxFileLines`.
+    pub max_lines: usize,
+    /// `business.maxFileSize`, in bytes.
+    pub max_size: u64,
+    /// `business.similarPaymentDays`.
+    pub similar_days: u32,
+}
+
 /// Values of the settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settings {
+    /// The settings of payment files.
+    pub files: FileSettings,
     /// `business.inviteLifetime`.
     pub invite_lifetime: Duration,
     /// `business.ownerChangeDelay`.
@@ -34,6 +47,11 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            files: FileSettings {
+                max_lines: 10_000,
+                max_size: 10 * 1024 * 1024,
+                similar_days: 7,
+            },
             invite_lifetime: Duration::from_secs(7 * DAY),
             owner_change_delay: Duration::from_secs(DAY),
             approval_lifetime: Duration::from_secs(DAY),
@@ -53,6 +71,16 @@ impl Settings {
     /// # Errors
     /// The key of the setting that is not.
     pub fn check(&self) -> Result<(), &'static str> {
+        let files = self.files;
+        if !(100..=100_000).contains(&files.max_lines) {
+            return Err("business.maxFileLines");
+        }
+        if !(1024 * 1024..=100 * 1024 * 1024).contains(&files.max_size) {
+            return Err("business.maxFileSize");
+        }
+        if !(1..=90).contains(&files.similar_days) {
+            return Err("business.similarPaymentDays");
+        }
         let within = |value: Duration, low: u64, high: u64| (low..=high).contains(&value.as_secs());
         if !within(self.invite_lifetime, DAY, 30 * DAY) {
             return Err("business.inviteLifetime");

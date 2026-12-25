@@ -42,9 +42,9 @@ pub(crate) struct NewOrder<'a> {
 }
 
 /// An order that waits for approval.
-#[expect(dead_code, reason = "for the part that owns files")]
 pub(crate) struct Sent {
     pub(crate) id: String,
+    #[expect(dead_code, reason = "for software payments, which are not built")]
     pub(crate) requirement: BusinessRequirement,
 }
 

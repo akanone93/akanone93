@@ -18,6 +18,7 @@ mod company;
 mod crash;
 mod database;
 mod engine;
+mod files;
 mod interface;
 mod orders;
 mod others;

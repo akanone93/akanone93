@@ -182,17 +182,17 @@ api! {
     reads list_deliveries / do_list_deliveries(ListDeliveries, ListDeliveriesRequest) -> ListDeliveriesResponse;
     reads get_position / do_get_position(GetPosition, GetPositionRequest) -> GetPositionResponse;
     writes set_alert_floor / do_set_alert_floor(SetAlertFloor, SetAlertFloorRequest) -> SetAlertFloorResponse;
+    acts upload_file / do_upload_file(UploadFile, UploadFileRequest) -> UploadFileResponse;
+    acts check_file / do_check_file(CheckFile, CheckFileRequest) -> CheckFileResponse;
+    acts correct_line / do_correct_line(CorrectLine, CorrectLineRequest) -> CorrectLineResponse;
+    acts submit_file / do_submit_file(SubmitFile, SubmitFileRequest) -> SubmitFileResponse;
+    reads list_files / do_list_files(ListFiles, ListFilesRequest) -> ListFilesResponse;
+    reads get_file / do_get_file(GetFile, GetFileRequest) -> GetFileResponse;
     }
     later {
     // Payment files and salaries.
-    acts upload_file(UploadFile, UploadFileRequest) -> UploadFileResponse;
-    acts check_file(CheckFile, CheckFileRequest) -> CheckFileResponse;
-    acts correct_line(CorrectLine, CorrectLineRequest) -> CorrectLineResponse;
-    acts submit_file(SubmitFile, SubmitFileRequest) -> SubmitFileResponse;
     acts stop_file(StopFile, StopFileRequest) -> StopFileResponse;
     writes repeat_failed_lines(RepeatFailedLines, RepeatFailedLinesRequest) -> RepeatFailedLinesResponse;
-    reads list_files(ListFiles, ListFilesRequest) -> ListFilesResponse;
-    reads get_file(GetFile, GetFileRequest) -> GetFileResponse;
     // Suppliers, invoices and collections are built.
     // Exports, position, company software, security and closing.
     reads get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;

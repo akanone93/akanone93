@@ -15,7 +15,7 @@ use crate::orders::{parsed, tell_order};
 use crate::queries::{
     ExpireOrders, FinishOrder, Handed, OpenOrders, OrderEnd, Released, RemindOrders, StartRelease,
 };
-use crate::{BusinessEvent, BusinessModule, BusinessOrderDecided, Fault, Taken, Unavailable};
+use crate::{BusinessEvent, BusinessModule, BusinessOrderDecided, Fault, Taken};
 
 /// One end of an order that its content has not yet heard of.
 struct Ended {
@@ -102,6 +102,9 @@ impl BusinessModule {
     }
 
     async fn release(&self, ctx: &mut Context, order: &str, end: &Ended) -> Result<(), Fault> {
+        if end.kind == "file" {
+            return self.release_file(ctx, order, &end.content_id).await;
+        }
         let flow = "business.DecideApproval";
         self.boundaries
             .step_boundary(Boundary::new(flow, "decide_movement", Moment::BeforeChange));
@@ -124,29 +127,15 @@ impl BusinessModule {
             "decide_movement",
             Moment::BeforeSending,
         ));
-        let taken = if end.kind == "file" {
-            self.file_approved(ctx, &end.content_id, &approvals).await?
-        } else {
-            self.others
-                .release(end.organisation, &end.content_id, &approvals)
-                .await?
-        };
+        let taken = self
+            .others
+            .release(end.organisation, &end.content_id, &approvals)
+            .await?;
         self.record_release(ctx, order, taken == Taken::Accepted)
             .await
     }
 
-    /// The container of an approved file is submitted by the part that owns files; until it
-    /// does, the order stays approved.
-    async fn file_approved(
-        &self,
-        _: &mut Context,
-        _: &str,
-        _: &[KeptApproval],
-    ) -> Result<Taken, Fault> {
-        core::future::ready(Err(Unavailable.into())).await
-    }
-
-    async fn record_release(
+    pub(crate) async fn record_release(
         &self,
         ctx: &mut Context,
         order: &str,
