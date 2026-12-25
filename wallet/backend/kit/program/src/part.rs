@@ -25,6 +25,7 @@ use kit_telemetry::Sink;
 use proofs::{Algorithm, Env, Key, Keys, Session, StaffSession, Word as _};
 use tokio::net::TcpListener;
 
+use crate::applied::compare;
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, PerCall, Persons};
 use crate::health::{self, Health, Probe};
@@ -276,18 +277,30 @@ impl Common {
             .ok_or(StartFault::Serve("the journal"))
     }
 
-    /// Checks the queries of the module against the database.
+    /// Compares the applied migrations with those of this program, then checks the queries of
+    /// the module against the database.
     ///
     /// # Errors
     /// What does not fit.
-    pub async fn check(
+    pub async fn check<M: Owner>(
         &self,
+        storage: M,
         database: &Database,
         random: &dyn Random,
         queries: &[Checked],
     ) -> Result<(), StartFault> {
         let unavailable = || StartFault::Database("not reachable");
+        let module = match self.home.part {
+            Part::Own(_, module) => module.name(),
+            Part::Shared(_) | Part::Edge(_) => "",
+        };
         let mut ctx = context(database, random, "program").ok_or_else(unavailable)?;
+        let differ = compare(&mut ctx, storage, module)
+            .await
+            .map_err(|_| unavailable())?;
+        if !differ.is_empty() {
+            return Err(StartFault::Migrations(differ.join("; ")));
+        }
         let found = check_queries(&mut ctx, queries)
             .await
             .map_err(|_| unavailable())?;

@@ -105,7 +105,7 @@ impl Staff {
         let queries: Vec<_> = QUERIES.iter().flat_map(|q| q.iter().copied()).collect();
         let queries: &[_] = &queries;
         self.common
-            .check(database, random.as_ref(), queries)
+            .check(Storage, database, random.as_ref(), queries)
             .await?;
         let unavailable = || StartFault::Database("not reachable");
         let mut ctx =

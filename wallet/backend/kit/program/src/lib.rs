@@ -6,6 +6,7 @@
 //! ([`health`]) and the one order of start and stop ([`run`]).
 
 mod admission;
+pub mod applied;
 pub mod client;
 pub mod config;
 pub mod ground;
