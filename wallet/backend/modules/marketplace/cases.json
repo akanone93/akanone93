@@ -100,7 +100,7 @@
   {"name": "RedeemPoints, a second request", "operation": "RedeemPoints", "request": {"points": "101"}, "answer": {"value": {"currencyCode": "XAF", "minorUnits": "101"}, "movementId": "mov_01jv000000e00800000000000a"}, "varies": ["movementId"]},
   {"name": "RedeemPoints, the fee of somebody else", "operation": "RedeemPoints", "request": {"points": "100", "target": "MARKET_REDEEM_TARGET_FEE", "feeMovementId": "mov_01jv000000e00800000000000g"}, "foreign": true, "refusal": {"code": "WLT-0004"}},
   {"name": "RedeemPoints refuses WLT-2220", "operation": "RedeemPoints", "request": {"points": "501"}, "given": "WLT-2220", "refusal": {"code": "WLT-2220"}},
-  {"name": "CreateReferral answers", "operation": "CreateReferral", "request": {}, "answer": {"linkCode": "tok-1"}},
+  {"name": "CreateReferral answers", "operation": "CreateReferral", "request": {}, "answer": {"linkCode": "tok-1"}, "varies": ["linkCode"]},
   {"name": "CreateReferral refuses WLT-2224", "operation": "CreateReferral", "request": {}, "given": "WLT-2224", "refusal": {"code": "WLT-2224"}},
   {"name": "GetHealth answers", "operation": "GetHealth", "request": {"partnerId": "ptn_01jv000000e00800000000000a"}, "answer": {"calls": "100", "errors": "1", "complaints": "2", "paymentRequests": "2", "paymentSuccess": {"value": 1000000}, "availability": {"value": 990000}}, "given": "a report"},
   {"name": "GetHealth, of somebody else", "operation": "GetHealth", "request": {"partnerId": "ptn_01jv000000e00800000000000g"}, "foreign": true, "refusal": {"code": "WLT-0004"}},

@@ -15,7 +15,7 @@ use kit_ids::{
 use kit_money::Money;
 use marketplace::{
     Alert, Company, Consents, MarketAutomaticCheck, MarketProfile, MarketScope, Notice, Notices,
-    Organisation, Outside, People, Standing, Submitted, Unavailable,
+    Organisation, Outside, People, Standing, Submitted, Tie, Unavailable,
 };
 use marketplace::{Audience, Campaigns, OfferTerms, PointRate, Profile, RewardAsk};
 use marketplace::{ChargeAsk, Engine, MandateAsk, Quote, QuoteAsk, RefundAsk, Sent};
@@ -66,6 +66,9 @@ pub(crate) struct Said {
     pub(crate) rewards: Vec<RewardAsk>,
     /// The fees that `movement` knows, by movement and payer.
     pub(crate) fees: BTreeMap<(MovementId, PartyId), Money>,
+    /// What `parties` says of new persons and of what two share.
+    pub(crate) newcomer: Option<bool>,
+    pub(crate) ties: Option<Vec<Tie>>,
     /// The marketing channel does not answer.
     pub(crate) market_down: bool,
 }
@@ -107,6 +110,8 @@ impl Others {
             rewards: Vec::new(),
             fees: BTreeMap::new(),
             market_down: false,
+            newcomer: Some(true),
+            ties: Some(Vec::new()),
         }))
     }
 
@@ -210,6 +215,14 @@ impl People for Others {
             address: text(),
             level: Some(Code::parse("sample.code").unwrap()),
         })
+    }
+
+    fn newcomer(&self, _: PartyId) -> Work<'_, Option<bool>, Unavailable> {
+        done(self.said().newcomer)
+    }
+
+    fn ties(&self, _: PartyId, _: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable> {
+        done(self.said().ties.clone())
     }
 
     fn registered_name(&self, _: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {

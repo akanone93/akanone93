@@ -93,6 +93,7 @@ pub(crate) fn completed(n: u64, amount: i64) -> Completed {
         amount: xaf(amount),
         fee: xaf(0),
         at: Instant::parse(NOW).unwrap(),
+        payee: None,
     }
 }
 

@@ -238,6 +238,22 @@ queries! {
         (i64,) -> (String, String, String, i64);
     write StartRedemptions = "queries/start_redemptions.sql":
         (i64,) -> (String, String, String, i64, String, i64, String, Option<String>);
+    write MakeReferralLink = "queries/make_referral_link.sql":
+        (&'a str, &'a str) -> (Option<String>,);
+    write LinkReferee = "queries/link_referee.sql":
+        (&'a str, &'a str) -> (String,);
+    write QualifyReferral = "queries/qualify_referral.sql":
+        (&'a str, Option<&'a str>, &'a str, i64, &'a str, i64, &'a str, i64, &'a str) -> (i64,);
+    write LinkMirror = "queries/link_mirror.sql":
+        (&'a str, &'a str, i64, &'a str, &'a str) -> (i64,);
+    write DueReferrals = "queries/due_referrals.sql":
+        (i64, i64) -> (String, String, String);
+    write RefuseReferral = "queries/refuse_referral.sql":
+        (&'a str, &'a str) -> (bool,);
+    write RewardReferral = "queries/reward_referral.sql":
+        (&'a str, &'a str, &'a str, i64) -> (String,);
+    write CloseReferrals = "queries/close_referrals.sql":
+        (i64,) -> (String, String, String, String);
     write RedemptionAnswered = "queries/redemption_answered.sql":
         (&'a str,) -> (i64,);
     write StartMarketing = "queries/start_marketing.sql":

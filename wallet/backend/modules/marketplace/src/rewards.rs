@@ -11,8 +11,9 @@ use kit_ids::{Instant, MovementId, OfferId, PartyId, ShopId};
 use kit_money::{Currency, Money};
 
 use crate::queries::{
-    FinishReward, GrantBenefits, IssueCoupons, LinkSource, MatchingOffers, StartRewards,
+    FinishReward, GrantBenefits, IssueCoupons, LinkMirror, LinkSource, MatchingOffers, StartRewards,
 };
+use crate::referrals::REFERRAL;
 use crate::{
     Alert, Fault, MarketBenefitGranted, MarketEvent, MarketModule, MarketPointsEarned, Profile,
     RewardAsk, RewardKind, Sent,
@@ -36,6 +37,8 @@ pub struct Completed {
     pub fee: Money,
     /// When it was completed.
     pub at: Instant,
+    /// Who was paid, if that is a party.
+    pub payee: Option<PartyId>,
 }
 
 /// `movement.linked`: a refund, reversal or return of an earlier movement.
@@ -73,6 +76,11 @@ impl MarketModule {
         if done.fee.currency() != done.amount.currency() {
             return Err(Fault::invalid("fee"));
         }
+        // No movement has the type that stands for a referral in an offer.
+        if done.kind.as_str() == REFERRAL {
+            return Err(Fault::invalid("kind"));
+        }
+        self.qualify(ctx, done).await?;
         let (kind, at) = (done.kind.as_str().to_owned(), done.at.to_string());
         let offers = ctx
             .read_boxed(|rx| {
@@ -180,13 +188,14 @@ impl MarketModule {
         }
         let (source, link) = (linked.source.to_string(), linked.link.to_string());
         let take = MovementId::new(&*self.clock, &*self.random).to_string();
+        let second = MovementId::new(&*self.clock, &*self.random).to_string();
         self.boundaries.step_boundary(Boundary::new(
             "market.movementLinked",
             "link",
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::event("market.movementLinked"), |tx| {
-            let (source, link, take) = (&source, &link, &take);
+            let (source, link, take, second) = (&source, &link, &take, &second);
             Box::pin(async move {
                 let amount = linked.amount;
                 let params = (
@@ -197,6 +206,14 @@ impl MarketModule {
                     &**take,
                 );
                 tx.optional::<LinkSource>(params).await?;
+                let params = (
+                    &**source,
+                    &**link,
+                    amount.minor_units(),
+                    amount.currency().code(),
+                    &**second,
+                );
+                tx.optional::<LinkMirror>(params).await?;
                 Ok::<_, Fault>(())
             })
         })

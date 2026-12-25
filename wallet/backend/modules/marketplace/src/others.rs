@@ -43,9 +43,29 @@ pub trait People: Send + Sync {
         person: PartyId,
         scopes: &'a [MarketScope],
     ) -> Work<'a, MarketProfile, Unavailable>;
+    /// Whether this registration made the person a customer for the first time; nothing if
+    /// unknown.
+    fn newcomer(&self, person: PartyId) -> Work<'_, Option<bool>, Unavailable>;
+    /// Everything that the two share (`MKT-114`); nothing if it cannot be told.
+    fn ties(&self, referrer: PartyId, referee: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable>;
     /// The registered name of an organisation, if it is known.
     fn registered_name(&self, organisation: PartyId)
     -> Work<'_, Option<PersonalText>, Unavailable>;
+}
+
+/// What two persons share, which refuses the reward of a referral (`MKT-114`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tie {
+    /// A device.
+    Device,
+    /// An identity document.
+    Document,
+    /// An account relation.
+    Account,
+    /// The history of a phone number.
+    PhoneHistory,
+    /// The referred person was a customer before.
+    CustomerBefore,
 }
 
 /// What the server of a partner is told. It carries no data of a person.

@@ -366,6 +366,49 @@ async fn a_link_survives_a_crash_at_every_step() {
     job_survives(start, run, effects, "60 60").await;
 }
 
+// Verifies: MKT-110, MKT-112.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_referral_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        let terms = marketplace::OfferTerms {
+            movement_type: kit_contract::Code::parse("referral").unwrap(),
+            ..crate::offers::cashback(30)
+        };
+        world.offer(1, "offer.referral", terms).await;
+        world
+            .customer_does("CreateReferral", 2, json!({}))
+            .await
+            .unwrap();
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let code = world.one("SELECT code FROM market.referral_link");
+            let code = kit_contract::Token::parse(&code).unwrap();
+            let friend = kit_ids::PartyId::parse(&crate::world::id("pty", "0x")).unwrap();
+            let mut context = world.context();
+            let module = &world.module;
+            module
+                .registered_through(&mut context, friend, &code)
+                .await
+                .unwrap();
+            let done = crate::referrals::uses(&world, 1, friend, 500);
+            module
+                .movement_completed(&mut context, &done)
+                .await
+                .unwrap();
+            module.settle_referrals(&mut context).await.unwrap();
+            world.hold_passes();
+            world.settles().await;
+            module.settle_referrals(&mut context).await.unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT string_agg(state, ',') FROM market.referral) || ' '
+        || (SELECT used || ' ' || reserved FROM market.offer)";
+    job_survives(start, run, effects, "rewarded 60 0").await;
+}
+
 // Verifies: MKT-076.
 #[tokio::test(flavor = "multi_thread")]
 async fn marketing_survives_a_crash_at_every_step() {

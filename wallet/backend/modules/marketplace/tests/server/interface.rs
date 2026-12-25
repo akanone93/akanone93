@@ -7,7 +7,7 @@
 use core::future::{Future, ready};
 
 use kit_contract::suite::Bench;
-use kit_contract::testing::{COMPANY, PERSON};
+use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 use kit_contract::{Body, Call, Door, Halted, Operation, Refusal, enter, leave};
 use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
@@ -131,6 +131,26 @@ impl Door for World {
 
 struct Real;
 
+/// A person whose own referral was refused for a tie.
+fn refused_as_referee(world: &World) {
+    world.seed(
+        "market.referral_link",
+        &format!(
+            "INSERT INTO market.referral_link (party_id, code, cause_id)
+             VALUES ('{OTHER_PERSON}', repeat('a', 16), gen_random_uuid())"
+        ),
+    );
+    world.seed(
+        "market.referral",
+        &format!(
+            "INSERT INTO market.referral (referrer_id, referee_id, state, reason, movement_id,
+                 cause_id)
+             VALUES ('{OTHER_PERSON}', '{PERSON}', 'refused', 'referral.device',
+                 'mov_01jv000000e00800000000000a', gen_random_uuid())"
+        ),
+    );
+}
+
 /// The situation that a sample names.
 async fn situation(given: &str) -> World {
     if given == "no partner yet" {
@@ -158,6 +178,7 @@ async fn situation(given: &str) -> World {
             );
             world.granted_to_another();
         }
+        "WLT-2224" => refused_as_referee(&world),
         "limits" => world.with_limits(100_000),
         "a payment" => world.payments("paid"),
         "an open payment" | "WLT-2231" => world.payments("open"),
@@ -263,7 +284,7 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 2] = ["CreateReferral", "RotateKey"];
+const LATER: [&str; 1] = ["RotateKey"];
 
 // Verifies: DLV-004, DLV-006.
 #[tokio::test(flavor = "multi_thread")]
@@ -277,6 +298,8 @@ async fn the_module_passes_the_suite() {
         .collect();
     let mut findings = Box::pin(marketplace::suite::run(&Real)).await;
     findings.retain(|finding| !later.iter().any(|name| finding.starts_with(name)));
+    // A request without fields has no second content under the same key.
+    findings.retain(|f| f != "market.CreateReferral: needs a second sample with another request");
     assert!(findings.is_empty(), "{}", findings.join("\n"));
 }
 

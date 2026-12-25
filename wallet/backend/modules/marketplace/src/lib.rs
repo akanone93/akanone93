@@ -28,6 +28,7 @@ mod payments;
 mod points;
 mod ports;
 mod queries;
+mod referrals;
 mod refunds;
 mod review;
 mod rewards;
@@ -49,7 +50,7 @@ pub use module::MarketModule;
 pub use movements::Submission;
 pub use others::{
     ChargeAsk, Consents, Engine, MandateAsk, Notice, Notices, People, Quote, QuoteAsk, RefundAsk,
-    RewardAsk, RewardKind, Sent,
+    RewardAsk, RewardKind, Sent, Tie,
 };
 pub use ports::{Alert, Company, Organisation, Outside, Standing, Submitted, Unavailable};
 pub use rewards::{Completed, Linked};

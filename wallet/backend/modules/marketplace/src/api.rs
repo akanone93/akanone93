@@ -475,6 +475,13 @@ impl MarketApi for MarketModule {
         let done = self.redeem(ctx, admitted, &request, id).await;
         done.map_err(|fault| halt(fault, &id.to_string()))
     }
-    unbuilt!(writes create_referral(op::CreateReferral, CreateReferralRequest) -> CreateReferralResponse);
+    async fn create_referral(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CreateReferral>,
+        request: CreateReferralRequest,
+    ) -> Result<CreateReferralResponse, Refusal<MarketError>> {
+        self.referral(tx, admitted, &request).await.map_err(refusal)
+    }
     unbuilt!(writes rotate_key(op::RotateKey, RotateKeyRequest) -> RotateKeyResponse);
 }

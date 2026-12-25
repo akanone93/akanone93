@@ -24,6 +24,7 @@ mod others;
 mod partners;
 mod payments;
 mod points;
+mod referrals;
 mod seeds;
 mod stops;
 mod targets;

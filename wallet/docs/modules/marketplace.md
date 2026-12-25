@@ -405,10 +405,10 @@ The mini app never receives the result from the host as proof; it asks its own s
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-110` | Each customer **MUST** have a personal link made with `market.CreateReferral`; a new person who registers through it **MUST** be linked once, to the first link used. The module **MUST NOT** send any message in the customer's name; the customer shares the link with the functions of the device. | E, S | Medium | SPEC |
-| `MKT-112` | Both sides **MUST** be rewarded only after the first real use of the new person, once per new person, up to `market.referralMax` rewards per referrer and year. | U, P | Medium | SPEC |
-| `MKT-113` | The first real use **MUST** be a completed movement of at least `market.referralMinAmount` to another party, not a transfer back to the referrer, within `market.referralWindow`. | U | Medium | SPEC |
-| `MKT-114` | If both sides share a device, identity document, account relation or phone number history, or the referee was a customer before, then the module **MUST** refuse the reward, record the reason and alert `risk` by an event. | S, I | High | SPEC |
+| `MKT-110` | Each customer **MUST** have a personal link made with `market.CreateReferral`; a new person who registers through it **MUST** be linked once, to the first link used. The module **MUST NOT** send any message in the customer's name; the customer shares the link with the functions of the device. | E, S | Medium | WIP |
+| `MKT-112` | Both sides **MUST** be rewarded only after the first real use of the new person, once per new person, up to `market.referralMax` rewards per referrer and year. | U, P | Medium | WIP |
+| `MKT-113` | The first real use **MUST** be a completed movement of at least `market.referralMinAmount` to another party, not a transfer back to the referrer, within `market.referralWindow`. | U | Medium | WIP |
+| `MKT-114` | If both sides share a device, identity document, account relation or phone number history, or the referee was a customer before, then the module **MUST** refuse the reward, record the reason and alert `risk` by an event. | S, I | High | WIP |
 
 ### 5.12 Partner pages, closing and end
 
@@ -636,6 +636,9 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | Points pay at most the fee that `movement` states, once, and not one that a free fee offer repays | No fee is given back twice | The trait `Engine` |
 | A coupon bought with points is a single code of a partner-borne offer with a fixed value equal to the value of the points at the rate shown; it works once the points are booked, and coupons not yet used keep their budget | At the rate shown, no more and no less | — |
 | A redemption without an answer is asked again by `market.payBenefits` with the same movement, the longest untried first | No points are held because a customer does not repeat | — |
+| A referral gives to each side the fixed value of the running offer for the movement type `referral` without audience or partner; both are reserved or neither | §9 declares no reward; budget, hold, refunds and payment are those of every benefit | A decision record |
+| A person whose own referral was refused for a tie gets no link (`WLT-2224`); while `parties` cannot tell ties or newness, nothing is linked or rewarded | Unknown is never a yes | — |
+| Without `market.referralMinAmount` no referral qualifies; `market.referralMax` counts the pairs reserved in the last 365 days | A country value has no default | Settings |
 | A marketing message is tried three times, each after a new `consent.Check`; one that arrives without an answer may be sent again | §9 declares no setting | `marketing_tries` |
 | A refund after a cashback or free fee was paid takes nothing back; booked points are taken back | `MKT-074` ends with the hold; `MKT-084` is for points | — |
 | A discount of the institution is owed to the shop of the partner after `market.benefitHold`, less what was given back | A refund must not leave the discount with the partner | — |
