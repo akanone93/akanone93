@@ -236,7 +236,13 @@ fn value(field: Field, inputs: &Inputs, found: &Assessment) -> Option<i64> {
 }
 
 /// The most that a month of this loan takes; a single payment counts whole.
-fn monthly_load(product: &Product, amount: i64, term: u32, payout: Date, days: u16) -> Option<i64> {
+pub(crate) fn monthly_load(
+    product: &Product,
+    amount: i64,
+    term: u32,
+    payout: Date,
+    days: u16,
+) -> Option<i64> {
     let first_due = payout.checked_add(Span::new().days(i64::from(days))).ok()?;
     let plan = product.plan(amount, term, payout, first_due)?;
     let made = schedule(&plan, |_| true).ok()?;

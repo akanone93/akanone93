@@ -6,6 +6,7 @@
 //! Other modules see [`LendingApi`], its types and [`LendingError`]. The operations stand in
 //! `docs/modules/lending.md`.
 
+mod accepting;
 mod access;
 mod application;
 pub mod cost;
@@ -67,6 +68,11 @@ pub const MIGRATIONS: &[Migration] = &[
         253,
         "0253_lending_offer",
         include_str!("../../../migrations/0253_lending_offer.sql"),
+    ),
+    Migration::new(
+        254,
+        "0254_lending_loan",
+        include_str!("../../../migrations/0254_lending_loan.sql"),
     ),
 ];
 

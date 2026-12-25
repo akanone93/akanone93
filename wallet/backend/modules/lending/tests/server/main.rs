@@ -10,6 +10,7 @@
     reason = "a test reads samples that it knows"
 )]
 
+mod acceptance;
 mod applications;
 mod decisions;
 mod fakes;

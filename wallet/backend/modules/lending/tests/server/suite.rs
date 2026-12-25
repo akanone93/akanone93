@@ -31,6 +31,8 @@ const BUILT: &[&str] = &[
     "ListApplications",
     "DecideApplication",
     "RequestReview",
+    "OpenOffer",
+    "AcceptOffer",
 ];
 
 macro_rules! doors {

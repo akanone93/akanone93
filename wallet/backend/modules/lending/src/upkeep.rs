@@ -24,7 +24,9 @@ impl LendingModule {
     /// Where the database does not answer.
     pub async fn tidy(&self, ctx: &mut Context) -> Result<(), Refusal<LendingError>> {
         self.expire(ctx).await.map_err(refusal)?;
+        self.expire_offers(ctx, "").await.map_err(refusal)?;
         self.decide_waiting(ctx).await.map_err(refusal)?;
+        self.send_contracts(ctx).await.map_err(refusal)?;
         self.send_notices(ctx, "").await.map_err(refusal)
     }
 

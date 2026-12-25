@@ -30,4 +30,13 @@ queries! {
     read ToDecide = "queries/to_decide.sql": (i64,) -> (String,);
     read ReviewOf = "queries/review_of.sql": (&'a str, i32) -> (bool, bool);
     write InsertReview = "queries/insert_review.sql": (&'a str, &'a str) -> ();
+    read OwnLoad = "queries/own_load.sql": (&'a str, &'a str) -> (i64,);
+    write MarkOpened = "queries/open_offer.sql": (&'a str, i32) -> ();
+    write AcceptOffer = "queries/accept_offer.sql": (&'a str, i32) -> ();
+    write VoidOffer = "queries/void_offer.sql": (&'a str, i32) -> ();
+    write ExpireOffers = "queries/expire_offers.sql": (&'a str, i64) -> (bool,);
+    write InsertLoan = "queries/insert_loan.sql": (&'a str, &'a str, i64) -> ();
+    read LoanOf = "queries/loan_of.sql": (&'a str,) -> (String,);
+    read UnsentContracts = "queries/unsent_contracts.sql": (i64,) -> (String, String, String);
+    write ContractSent = "queries/contract_sent.sql": (&'a str,) -> ();
 }

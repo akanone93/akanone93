@@ -14,7 +14,7 @@ use kit_testdb::TestDb;
 use lending::{LendingModule, OPERATIONS, Parts};
 use serde_json::{Value, json};
 
-use crate::fakes::{Fakes, OTHER, PERSON, WALLET};
+use crate::fakes::{Fakes, OTHER, PERSON, WALLET, assessment, policy};
 use crate::suite::dispatch;
 
 /// 2026-12-01T09:00:00.000Z.
@@ -114,9 +114,72 @@ impl World {
                 world.outside.get().limit = Some(50_000);
                 world.in_state(1, "review");
             }
+            "offered" => {
+                world.offered(1, "true");
+                world.seed_of(9, "second");
+                world.offered(9, "true");
+            }
+            "too late to accept" => {
+                world.offered(1, "true");
+                world.by_the_owner(
+                    "UPDATE lending.offer SET valid_until = now() - interval '1 second'",
+                );
+            }
+            "accepted before opening" => world.offered(1, "false"),
+            "another contract" => {
+                world.offered(1, "true");
+                world.by_the_owner("UPDATE lending.offer SET contract_hash = repeat('1', 64)");
+            }
+            "conditions changed" => {
+                world.offered(1, "true");
+                world
+                    .outside
+                    .change_terms(|terms| terms.products[0].version = 2);
+            }
             _ => {}
         }
         world
+    }
+
+    /// The offer of a seeded application, as the decision would have left it, with a contract
+    /// hash of zeros as the samples name it.
+    fn offered(&self, number: u8, opened: &str) {
+        self.in_state(number, "offered");
+        let inputs = serde_json::to_string(&lending::decision::Inputs {
+            policy: policy(),
+            assessment: Some(assessment()),
+            age: Some(30),
+            level: 2,
+            own_instalments: 0,
+            free: 5_000_000,
+            asked: 100_000,
+            term: 6,
+            payout: "2026-12-01".to_owned(),
+            first_due_days: 30,
+        })
+        .unwrap();
+        let id = app(number);
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.decision VALUES ('{id}', 1, 1, '{inputs}', 3, 1, NULL, \
+             'approve', 100000, 6, '[]', 'system', NULL, NULL, now(), gen_random_uuid())"
+        ));
+        let line = |n: u8, due: &str, left: i64| {
+            format!(
+                "{{\"n\":{n},\"due\":\"{due}\",\"pay\":\"{due}\",\"principal\":50000,\
+                 \"interest\":1000,\"fees\":0,\"outstanding\":{left}}}"
+            )
+        };
+        let schedule = format!(
+            "[{},{}]",
+            line(1, "2026-12-31", 50_000),
+            line(2, "2027-01-31", 0)
+        );
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.offer VALUES ('{id}', 1, 1, 'XAF', 100000, 100000, 6, 2000, \
+             268242, 'effective', 'penalty_by_day', 14, '{schedule}', '2026-12-01', 30, 'x', \
+             repeat('0', 64), 'sheet-1', 'contract-1', 7, now() + interval '7 days', \
+             CASE WHEN {opened} THEN now() END, NULL, false, gen_random_uuid())"
+        ));
     }
 
     /// Puts a seeded application where earlier work would have left it.
@@ -130,7 +193,14 @@ impl World {
 
     /// Writes rows as they would stand after earlier work, past the guards.
     pub(crate) fn by_the_owner(&self, statement: &str) {
-        let tables = ["application", "exposure", "notice", "decision", "offer"];
+        let tables = [
+            "application",
+            "exposure",
+            "notice",
+            "decision",
+            "offer",
+            "loan",
+        ];
         let each = |to: &str| {
             tables
                 .map(|t| format!("ALTER TABLE lending.{t} {to} TRIGGER ALL;"))
@@ -140,6 +210,8 @@ impl World {
             "{} {statement}; {} \
              ALTER TABLE lending.application ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER follow;
              ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",
             each("DISABLE"),
             each("ENABLE")
@@ -148,11 +220,19 @@ impl World {
 
     /// An application with every step saved, not yet submitted.
     pub(crate) fn seed(&self, number: u8, party: &str) {
+        self.seed_for(number, party, "classic");
+    }
+
+    pub(crate) fn seed_of(&self, number: u8, product: &str) {
+        self.seed_for(number, PERSON, product);
+    }
+
+    fn seed_for(&self, number: u8, party: &str, product: &str) {
         self.by_the_owner(&format!(
             "INSERT INTO lending.application (id, borrower, party_id, product_code, \
              product_version, currency, amount_minor, term, purpose_code, payout_target, \
              answers, document_refs, channel, language, saved_steps, state, lifetime_days, \
-             expires_at, cause_id) VALUES ('{}', '{party}', '{party}', 'classic', 1, 'XAF', \
+             expires_at, cause_id) VALUES ('{}', '{party}', '{party}', '{product}', 1, 'XAF', \
              100000, 6, 'stock', '{WALLET}', '[[\"household\",\"two\"]]', '[\"doc-1\"]', \
              'app', 'en', 7, 'started', 30, now() + interval '30 days', gen_random_uuid())",
             app(number)

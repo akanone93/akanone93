@@ -246,6 +246,30 @@ operations! {
             done.map_err(|fault| halt(fault, Some(request.application_id)))
         }
 
+        async fn open_offer(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::OpenOffer>,
+            request: OpenOfferRequest,
+        ) -> Result<OpenOfferResponse, Refusal<LendingError>> {
+            self.open(tx, admitted, &request).await.map_err(refusal)
+        }
+
+        async fn accept_offer(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::AcceptOffer>,
+            request: AcceptOfferRequest,
+        ) -> Result<AcceptOfferResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.accept(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, Some(request.application_id)))
+        }
+
         async fn request_review(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -277,8 +301,6 @@ operations! {
         }
     }
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
-    writes open_offer(op::OpenOffer, OpenOfferRequest) -> OpenOfferResponse;
-    acts accept_offer(op::AcceptOffer, AcceptOfferRequest) -> AcceptOfferResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
     reads list_loans(op::ListLoans, ListLoansRequest) -> ListLoansResponse;
