@@ -265,6 +265,15 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.forget_favourite(tx, admitted, request).await?)
     }
 
+    async fn prepare_airtime(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareAirtime>,
+        request: PrepareAirtimeRequest,
+    ) -> Result<PrepareAirtimeResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.prepare_the_top_up(ctx, admitted, request)).await?)
+    }
+
     async fn set_biller_state(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -274,7 +283,6 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.set_state(tx, admitted, request).await?)
     }
 
-    unbuilt!(acts prepare_airtime(PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse);
     unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
     unbuilt!(acts set_auto_pay(SetAutoPay, SetAutoPayRequest) -> SetAutoPayResponse);
     unbuilt!(writes skip_auto_pay(SkipAutoPay, SkipAutoPayRequest) -> SkipAutoPayResponse);

@@ -6,6 +6,7 @@
 //! Other modules see [`PaymentApi`], its types and [`PaymentError`]. The operations stand in
 //! `docs/modules/payments.md`.
 
+mod airtime;
 mod biller;
 mod catalogue;
 mod check;

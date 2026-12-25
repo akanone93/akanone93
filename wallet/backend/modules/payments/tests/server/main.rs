@@ -13,6 +13,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod airtime;
 mod bills;
 mod catalogue;
 mod paying;

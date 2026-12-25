@@ -67,4 +67,6 @@ queries! {
     take TakeSaved = "queries/take_saved.sql": (i64, &'a str) -> (String, String, String, Digest);
     write Looked = "queries/looked.sql": (&'a str, &'a str) -> ();
     write InsertReminder = "queries/insert_reminder.sql": (&'a str, Digest, &'a str, &'a str, i32) -> ();
+    read BillerOfOperator = "queries/biller_of_operator.sql": (&'a str, &'a str) -> (String);
+    read ProductById = "queries/product_by_id.sql": (&'a str) -> (String, i64, String, String);
 }
