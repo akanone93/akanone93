@@ -69,9 +69,9 @@ queries! {
     read OpenOrders = "queries/open_orders.sql": (&'a str,) -> (String,);
     write KeepProof = "queries/keep_proof.sql":
         (&'a str, &'a str, &'a str, &'a str, &'a str) -> (Option<String>,);
-    write Tighten = "queries/tighten.sql": (&'a str, &'a str, &'a str, i64, i64) -> (bool,);
+    write Tighten = "queries/tighten.sql": (&'a str, &'a str, &'a str, &'a str) -> (bool,);
     write TryTheRules = "queries/try_rules.sql":
-        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+        (&'a str, &'a str, &'a str, Option<&'a str>) -> (String,);
     write Pending = "queries/pending.sql": (Option<&'a str>, &'a str) -> (Option<String>,);
     write PutSupplier = "queries/put_supplier.sql":
         (bool, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);

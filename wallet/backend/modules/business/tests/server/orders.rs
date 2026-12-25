@@ -74,7 +74,12 @@ pub(crate) fn vote(order: &str, decision: &str) -> Value {
 }
 
 /// `PERSON`, or `OTHER_PERSON`, approves or declines; each approval is one of its own.
-async fn decides(world: &World, other: bool, key: u32, request: Value) -> Result<Value, String> {
+pub(crate) async fn decides(
+    world: &World,
+    other: bool,
+    key: u32,
+    request: Value,
+) -> Result<Value, String> {
     let person = if other { OTHER_PERSON } else { PERSON };
     let approval = (request["decision"] == "BUSINESS_DECISION_APPROVE").then(|| {
         let id = ApprovalId::parse(&format!("apr_01jv000000e00800000000{key:04}")).unwrap();

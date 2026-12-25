@@ -315,8 +315,6 @@ impl Bench for Real {
 }
 
 /// The operations of later parts, one list for each; a list only gets shorter.
-// Approval rules and orders.
-const RULES_AND_ORDERS: [&str; 4] = ["TryRules", "SetRules", "SetSubstitute", "SetOptions"];
 // Payment files and salaries.
 const FILES_AND_SALARIES: [&str; 8] = [
     "UploadFile",
@@ -367,8 +365,7 @@ const THE_REST: [&str; 16] = [
 ];
 
 fn later() -> Vec<&'static str> {
-    let mut all = RULES_AND_ORDERS.to_vec();
-    all.extend(FILES_AND_SALARIES);
+    let mut all = FILES_AND_SALARIES.to_vec();
     all.extend(SUPPLIERS_AND_INVOICES);
     all.extend(THE_REST);
     all

@@ -441,24 +441,25 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 $$;
 
 -- An own value that only tightens applies at once; p_base is the value of the institution.
-CREATE FUNCTION business.tighten(p_account text, p_party text, p_key text, p_value bigint,
-    p_base bigint) RETURNS boolean
+CREATE FUNCTION business.tighten(p_account text, p_party text, p_values jsonb,
+    p_base jsonb) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-DECLARE
-    old_value bigint;
 BEGIN
     PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
-    old_value := coalesce((SELECT v.value FROM business.option v
-        WHERE v.account_id = p_account AND v.key = p_key), p_base);
-    IF NOT business.is_admin(p_account, p_party)
-        OR (p_key IN ('business.approvalLifetime', 'business.technicalDailyLimit')
-            AND p_value > old_value)
-        OR (p_key = 'business.supplierWait' AND p_value < old_value) THEN
+    -- A value that loosens a protection is a change under BUS-015, never set here.
+    IF NOT business.is_admin(p_account, p_party) OR EXISTS (
+        SELECT 1 FROM jsonb_each_text(p_values) AS n
+        LEFT JOIN business.option v ON v.account_id = p_account AND v.key = n.key
+        WHERE (n.key IN ('business.approvalLifetime', 'business.technicalDailyLimit')
+                AND n.value::bigint > coalesce(v.value, (p_base ->> n.key)::bigint, 0))
+            OR (n.key = 'business.supplierWait'
+                AND n.value::bigint < coalesce(v.value, (p_base ->> n.key)::bigint, 0))) THEN
         RETURN false;
     END IF;
-    INSERT INTO business.option (account_id, key, value) VALUES (p_account, p_key, p_value)
+    INSERT INTO business.option (account_id, key, value)
+    SELECT p_account, n.key, n.value::bigint FROM jsonb_each_text(p_values) AS n
     ON CONFLICT (account_id, key) DO UPDATE SET value = excluded.value;
-    PERFORM business.note(p_account, p_party, 'option.set', p_key, NULL);
+    PERFORM business.note(p_account, p_party, 'option.set', p_account, NULL);
     RETURN true;
 END $$;
 
@@ -495,17 +496,18 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
         'moreApprovers', (SELECT count(*) FROM past WHERE would > was),
         'fewerApprovers', (SELECT count(*) FROM past WHERE would < was),
         'bands', (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                'amountFrom', jsonb_build_object('currencyCode', p_currency,
-                    'minorUnits', b.low::text),
                 'smallestPersons', 1 + (business.combine(p_rules, NULL, a.wallet_ids[1], b.low,
                     p_currency, false, false) ->> 'total')::int,
                 'partyIds', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
                     FROM people p WHERE jsonb_path_exists(p.rights,
                         '$[*].actions[*] ? (@ == "BUSINESS_ACTION_APPROVE"
                         || @ == "BUSINESS_ACTION_CREATE")')))
-                || CASE WHEN b.high IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
-                    'amountTo', jsonb_build_object('currencyCode', p_currency,
-                    'minorUnits', b.high::text)) END ORDER BY b.low), '[]')
+                || CASE WHEN p_currency IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
+                    'amountFrom', jsonb_build_object('currencyCode', p_currency,
+                    'minorUnits', b.low::text)) END
+                || CASE WHEN p_currency IS NULL OR b.high IS NULL THEN '{}'::jsonb
+                    ELSE jsonb_build_object('amountTo', jsonb_build_object('currencyCode',
+                    p_currency, 'minorUnits', b.high::text)) END ORDER BY b.low), '[]')
             FROM bands b, business.account a WHERE a.id = p_account),
         -- Who holds both a right on suppliers and one to pay.
         'alonePayers', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
@@ -521,14 +523,15 @@ $$;
 CREATE FUNCTION business.pending(p_account text, p_change uuid) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     SELECT jsonb_build_object('account', c.account_id, 'kind', c.kind,
-        'hash', c.content_hash, 'proof', c.proof)
+        'hash', c.content_hash, 'proof', c.proof, 'proposer', c.proposer,
+        'waits', c.effective_at IS NOT NULL)
     FROM business.change c WHERE c.id = p_change AND c.state = 'waiting'
         AND (p_account IS NULL OR c.account_id = p_account);
 $$;
 
 GRANT EXECUTE ON FUNCTION
     business.keep_proof(text, uuid, text, text, text),
-    business.tighten(text, text, text, bigint, bigint),
+    business.tighten(text, text, jsonb, jsonb),
     business.try_rules(text, jsonb, jsonb, text),
     business.pending(text, uuid)
     TO business_write;

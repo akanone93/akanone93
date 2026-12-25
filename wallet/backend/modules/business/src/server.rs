@@ -157,13 +157,12 @@ api! {
     acts change_supplier / do_change_supplier(ChangeSupplier, ChangeSupplierRequest) -> ChangeSupplierResponse;
     acts remove_supplier / do_remove_supplier(RemoveSupplier, RemoveSupplierRequest) -> RemoveSupplierResponse;
     writes confirm_supplier / do_confirm_supplier(ConfirmSupplier, ConfirmSupplierRequest) -> ConfirmSupplierResponse;
+    reads try_rules / do_try_rules(TryRules, TryRulesRequest) -> TryRulesResponse;
+    writes set_rules / do_set_rules(SetRules, SetRulesRequest) -> SetRulesResponse;
+    writes set_substitute / do_set_substitute(SetSubstitute, SetSubstituteRequest) -> SetSubstituteResponse;
+    writes set_options / do_set_options(SetOptions, SetOptionsRequest) -> SetOptionsResponse;
     }
     later {
-    // Approval rules and orders.
-    reads try_rules(TryRules, TryRulesRequest) -> TryRulesResponse;
-    writes set_rules(SetRules, SetRulesRequest) -> SetRulesResponse;
-    writes set_substitute(SetSubstitute, SetSubstituteRequest) -> SetSubstituteResponse;
-    writes set_options(SetOptions, SetOptionsRequest) -> SetOptionsResponse;
     // Payment files and salaries.
     acts upload_file(UploadFile, UploadFileRequest) -> UploadFileResponse;
     acts check_file(CheckFile, CheckFileRequest) -> CheckFileResponse;

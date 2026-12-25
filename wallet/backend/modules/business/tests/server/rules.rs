@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Rules, own values and substitutes: what needs a second administrator, what reaches the
+//! guard, and what becomes of orders that wait.
+
+use kit_contract::Approval;
+use kit_contract::testing::PERSON;
+use serde_json::{Value, json};
+
+use crate::asking::{decision, refused};
+use crate::orders::vote;
+use crate::world::{World, caller, id};
+
+fn rule(total: u32) -> Value {
+    json!({ "version": 1, "requiredTotal": total, "newSupplier": "BUSINESS_CHOICE_ANY",
+        "file": "BUSINESS_CHOICE_ANY" })
+}
+
+impl World {
+    /// `PERSON` proposes; the change.
+    async fn proposes(&self, name: &str, key: u32, request: Value) -> Result<Value, String> {
+        let ask = caller(name).showing(&[Approval::ApprovePlus]);
+        self.ask(&ask, name, key, request).await
+    }
+
+    fn total(&self) -> String {
+        self.one("SELECT requirement ->> 'total' FROM business.orders")
+    }
+}
+
+// Verifies: BUS-010, BUS-015, BUS-021.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stricter_rule_needs_two_administrators_and_returns_waiting_orders() {
+    let world = World::three().await;
+    world.seed(&crate::world::member("a", &id("pty", "k"), "active", true));
+    let order = world.awaits("a", &id("pty", "h")).await.unwrap();
+    let change = world
+        .proposes("SetRules", 1, json!({ "rules": [rule(3)] }))
+        .await
+        .unwrap();
+    refused(
+        world
+            .proposes("DecideChange", 2, decision(&change, "APPROVE"))
+            .await,
+        "WLT-2157",
+    );
+    assert_eq!(world.others.said().engine.rules.len(), 0);
+    // The guard does not take it: the old version stays.
+    world.others.said().engine.refuses = true;
+    assert!(world.second_approves(3, &change).await.is_err());
+    assert_eq!(world.one("SELECT count(*) FROM business.rule_set"), "0");
+    world.others.said().engine.refuses = false;
+    world.others.said().engine.silent = true;
+    assert!(world.second_approves(4, &change).await.is_err());
+    assert_eq!(world.one("SELECT count(*) FROM business.rule_set"), "0");
+    world.others.said().engine.silent = false;
+    let done = world.second_approves(5, &change).await.unwrap();
+    assert_eq!(done["state"], "BUSINESS_CHANGE_STATE_APPLIED");
+    assert_eq!(world.order_state(&order), "draft");
+    // Sent again, it asks for what the rule asks for.
+    world.awaits("a", &id("pty", "h")).await.unwrap();
+    assert_eq!(world.total(), "3");
+    // A weaker rule does not reach an order that already waits.
+    let weaker = world
+        .proposes("SetRules", 6, json!({ "rules": [rule(1)] }))
+        .await
+        .unwrap();
+    world.second_approves(7, &weaker).await.unwrap();
+    assert_eq!(world.order_state(&order), "waiting");
+    assert_eq!(world.total(), "3");
+}
+
+// Verifies: BUS-010.
+// Example: BUS-010/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn matching_rules_are_combined_by_maximum() {
+    let world = World::three().await;
+    let rules = r#"[{"requiredTotal":2,"requiredA":1,"requiredB":0,
+        "amountFrom":{"currencyCode":"XAF","minorUnits":"100001"}},
+        {"requiredTotal":1,"requiredA":0,"requiredB":1,"newSupplier":"BUSINESS_CHOICE_YES"}]"#;
+    let asked = |amount: u32, new: bool| {
+        world.one(&format!(
+            "SELECT business.combine('{rules}', 'payment_send', 'wal_x', {amount}, 'XAF', \
+             {new}, false)"
+        ))
+    };
+    let both: Value = serde_json::from_str(&asked(250_000, true)).unwrap();
+    assert_eq!(
+        both,
+        json!({ "total": 2, "groupA": 1, "groupB": 1, "fixedOrder": false })
+    );
+    // No rule matches: two of any group.
+    let none: Value = serde_json::from_str(&asked(500, false)).unwrap();
+    assert_eq!(none["total"], 2);
+}
+
+// Verifies: BUS-016.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_value_that_loosens_is_a_change_of_two() {
+    let world = World::three().await;
+    let options = |value: &str| json!({ "options": [{ "key": "business.approvalLifetime", "value": value }] });
+    world.does("SetOptions", 1, options("7200")).await.unwrap();
+    assert_eq!(world.one("SELECT value FROM business.option"), "7200");
+    // Longer than now loosens, and needs more than a light approval.
+    refused(
+        world.does("SetOptions", 2, options("9000")).await,
+        "WLT-0012",
+    );
+    let asked = world.proposes("SetOptions", 3, options("9000")).await;
+    assert!(asked.unwrap()["changeId"].is_string());
+    assert_eq!(world.one("SELECT value FROM business.option"), "7200");
+    // Beyond the value of the institution nothing is taken.
+    for (key, value) in [(4, "172800"), (5, "0")] {
+        assert!(
+            world
+                .proposes("SetOptions", key, options(value))
+                .await
+                .is_err()
+        );
+    }
+    let written = world.as_module("UPDATE business.option SET value = 999999");
+    assert!(written.unwrap_err().contains("permission denied"));
+}
+
+// Verifies: BUS-011, BUS-014.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_substitute_fills_one_seat_within_the_dates_and_never_two() {
+    let world = World::three().await;
+    world.seed(&crate::world::member("a", &id("pty", "k"), "active", true));
+    let request = json!({ "fromParty": id("pty", "k"), "toParty": PERSON,
+        "fromDate": "2020-01-01", "toDate": "2099-01-01" });
+    let change = world.proposes("SetSubstitute", 1, request).await.unwrap();
+    world.second_approves(2, &change).await.unwrap();
+    let order = world.awaits("a", &id("pty", "h")).await.unwrap();
+    let ask = caller("DecideApproval");
+    let declined = world
+        .ask(&ask, "DecideApproval", 3, vote(&order, "DECLINE"))
+        .await;
+    assert!(declined.is_ok(), "{declined:?}");
+    assert_eq!(
+        world.one("SELECT seat = party_id FROM business.vote"),
+        "t",
+        "the own seat first"
+    );
+    let second = world.awaits("c", &id("pty", "h")).await.unwrap();
+    world.seed(&format!(
+        "INSERT INTO business.vote (order_id, content_version, party_id, seat, decision,
+            approval_id, content_hash, cause_id)
+         VALUES ('{second}', 1, '{PERSON}', '{PERSON}', 'approved',
+            'apr_01jv000000e00800000000000a', '{}', gen_random_uuid());",
+        "0".repeat(64)
+    ));
+    // One person, one vote: not a second time in the place of the absent one.
+    let again = world
+        .ask(&ask, "DecideApproval", 4, vote(&second, "DECLINE"))
+        .await;
+    refused(again, "WLT-2154");
+}
