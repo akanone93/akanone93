@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use proofs::Hash;
+use proofs::{Hash, Word as _};
 use tokio_postgres::Transaction;
 use tokio_postgres::types::ToSql;
 use wallet_tap::Told;
@@ -175,6 +175,93 @@ async fn name(tx: &Transaction<'_>, new: &Columns<'_>) -> Result<(), Fault> {
     Ok(())
 }
 
+/// A change of the classes `S3` and `S4`, as the second look shows it. It is never changed, and
+/// what would be signed must be what would be shown.
+async fn staff_change(
+    tx: &Transaction<'_>,
+    kind: &str,
+    new: &Columns<'_>,
+    found: &mut Found,
+) -> Result<(), Fault> {
+    let class = new.text("class")?;
+    if class != "S3" && class != "S4" {
+        return Ok(());
+    }
+    let (id, content) = (new.text("id")?, new.text("content")?);
+    let (complete, by) = (new.text("complete")?, new.text("prepared_by")?);
+    if kind == "insert" {
+        let shown = crate::second_look::shown(content, complete);
+        let (op, expires) = if let Ok((signed, _)) = &shown {
+            (signed.op.write(), signed.expires.as_millis().to_string())
+        } else {
+            found.insert(("change_differs", "module:staff".into()));
+            (String::new(), i64::MAX.to_string())
+        };
+        let sql = "INSERT INTO watch.change (id, class, op, content, complete, prepared_by, \
+                   expires_ms) VALUES ($1::text::uuid, $2, $3, $4, $5, $6, $7::text::bigint)";
+        write(tx, sql, &[id, class, &op, content, complete, by, &expires]).await?;
+    } else {
+        let sql = "SELECT 1 FROM watch.change WHERE id = $1::text::uuid AND class = $2 \
+                   AND content = $3 AND complete = $4 AND prepared_by = $5";
+        if !same(tx, sql, &[id, class, content, complete, by]).await? {
+            found.insert(("change_altered", "module:staff".into()));
+        }
+    }
+    Ok(())
+}
+
+/// The part that changed a table that is a decoy.
+async fn decoy_tables(
+    tx: &Transaction<'_>,
+    rows: &[Told],
+    causes: &BTreeMap<&str, &str>,
+    found: &mut Found,
+) -> Result<(), Fault> {
+    let tables: Vec<&str> = rows.iter().map(|r| r.table.as_str()).collect();
+    let sql = "SELECT reference FROM watch.decoy WHERE kind = 'table' AND reference = ANY ($1)";
+    for decoy in tx.query(sql, &[&tables]).await.map_err(db)? {
+        let decoy: &str = decoy.get(0);
+        for told in rows.iter().filter(|r| r.table == decoy) {
+            let columns = Columns::of(&told.new);
+            let part = columns.text("cause_id").ok().and_then(|id| causes.get(id));
+            let subject = part.map_or_else(|| module(decoy), |part| format!("part:{part}"));
+            found.insert(("decoy_touched", subject));
+        }
+    }
+    Ok(())
+}
+
+/// Which part changed which table, for the damage report; a row without a cause has no part.
+async fn keep_changes(
+    tx: &Transaction<'_>,
+    rows: &[Told],
+    causes: &BTreeMap<&str, &str>,
+) -> Result<(), Fault> {
+    let (mut tables, mut kinds, mut parts, mut movements) = (vec![], vec![], vec![], vec![]);
+    for told in rows.iter().filter(|r| !r.table.starts_with("kit.")) {
+        let columns = Columns::of(&told.new);
+        tables.push(told.table.as_str());
+        kinds.push(told.kind.as_str());
+        parts.push(
+            columns
+                .text("cause_id")
+                .ok()
+                .and_then(|id| causes.get(id))
+                .copied(),
+        );
+        movements.push(match told.table.as_str() {
+            "movement.movement" => columns.text("id").ok(),
+            "ledger.journal" => columns.text("movement_id").ok(),
+            _ => None,
+        });
+    }
+    let sql = "INSERT INTO watch.change_row (table_name, kind, part, movement) \
+               SELECT t, k, p, m::uuid FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) \
+               AS c (t, k, p, m)";
+    let values: [&(dyn ToSql + Sync); 4] = [&tables, &kinds, &parts, &movements];
+    tx.execute(sql, &values).await.map_err(db).map(drop)
+}
+
 /// Nothing is removed from the books. A removed line also stops its account.
 async fn removed(tx: &Transaction<'_>, told: &Told, found: &mut Found) -> Result<(), Fault> {
     found.insert(("row_removed", module(&told.table)));
@@ -230,6 +317,7 @@ async fn row(
             return Ok(Some(new.text("movement_id")?.to_owned()));
         }
         "wallet.wallet" => name(tx, &new).await?,
+        "staff.change" => staff_change(tx, kind, &new, found).await?,
         _ => {}
     }
     Ok(None)
@@ -337,11 +425,13 @@ impl<A: wallet_verify::Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             .collect();
         let (mut found, mut moved) = (Found::new(), BTreeSet::new());
         counted(rows, &causes, &mut found)?;
+        decoy_tables(tx, rows, &causes, &mut found).await?;
         let own = |r: &&Told| r.table != "kit.causes" && r.table != "kit.changes";
         for told in rows.iter().filter(own) {
             caused(tx, told, &causes, &mut found).await?;
             moved.extend(row(tx, told, &mut found).await?);
         }
+        keep_changes(tx, rows, &causes).await?;
         for movement in moved {
             self.judge(tx, &movement, &mut found).await?;
         }

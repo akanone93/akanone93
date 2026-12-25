@@ -39,21 +39,13 @@ DECLARE
     told jsonb;
 BEGIN
     IF TG_OP = 'UPDATE' THEN
-        IF (NEW.chain, NEW.seq, NEW.kind, NEW.entry, NEW.n)
-            IS DISTINCT FROM (OLD.chain, OLD.seq, OLD.kind, OLD.entry, OLD.n)
-            OR NEW.tried < OLD.tried
-            OR (OLD.monitored_at IS NOT NULL
-                AND NEW.monitored_at IS DISTINCT FROM OLD.monitored_at) THEN
-            RAISE EXCEPTION 'a record is not changed' USING ERRCODE = 'WC003';
-        END IF;
-        RETURN NEW;
+        RAISE EXCEPTION 'a record is not changed' USING ERRCODE = 'WC003';
     END IF;
     EXECUTE format('SELECT seq, hash, sent FROM %I.kit_chains WHERE chain = $1 FOR UPDATE',
         TG_TABLE_SCHEMA) INTO head
         USING CASE TG_OP WHEN 'DELETE' THEN OLD.chain ELSE NEW.chain END;
     IF TG_OP = 'DELETE' THEN
-        IF OLD.seq <= head.sent
-            AND (OLD.kind <> 'signal' OR OLD.monitored_at IS NOT NULL) THEN
+        IF OLD.seq <= head.sent THEN
             RETURN OLD;
         END IF;
         RAISE EXCEPTION 'record is not yet delivered' USING ERRCODE = 'WC003';
@@ -64,8 +56,7 @@ BEGIN
         OR NEW.entry::jsonb ->> 'prev' IS DISTINCT FROM
             rtrim(translate(encode(head.hash, 'base64'), '+/', '-_'), '=')
         OR told ->> 'kind' IS DISTINCT FROM NEW.kind
-        OR (NEW.seq = 1) <> (NEW.kind = 'start')
-        OR NEW.monitored_at IS NOT NULL OR NEW.tried <> 0 THEN
+        OR (NEW.seq = 1) <> (NEW.kind = 'start') THEN
         RAISE EXCEPTION 'record does not follow its chain' USING ERRCODE = 'WC003';
     END IF;
     EXECUTE format('SELECT waiting, signals FROM %I.kit_record_limit', TG_TABLE_SCHEMA)
@@ -113,15 +104,10 @@ BEGIN
             kind text NOT NULL CHECK (kind IN ('start', 'stop', 'call', 'denied', 'read',
                 'change', 'key', 'permit', 'outside', 'staff', 'config', 'signal', 'decoy')),
             entry text NOT NULL CHECK (octet_length(entry) <= 65536),
-            monitored_at timestamptz,
-            tried integer NOT NULL DEFAULT 0 CHECK (tried >= 0),
-            n bigint GENERATED ALWAYS AS IDENTITY,
             cause_id uuid NOT NULL,
             PRIMARY KEY (chain, seq)
         );
         COMMENT ON TABLE %1$I.kit_records IS 'Records, until the watch has them.';
-        CREATE INDEX kit_records_unmonitored ON %1$I.kit_records (n)
-            WHERE kind = 'signal' AND monitored_at IS NULL;
         SELECT kit.keep('%1$I.kit_records', 'passing');
         CREATE TRIGGER kit_guard BEFORE INSERT OR UPDATE OR DELETE ON %1$I.kit_records
             FOR EACH ROW EXECUTE FUNCTION kit.guard_record();
@@ -138,20 +124,22 @@ BEGIN
         );
         COMMENT ON TABLE %1$I.kit_record_limit IS 'Most records of a chain that may wait.';
         SELECT kit.keep('%1$I.kit_record_limit', 'state');
-        INSERT INTO %1$I.kit_record_limit (one, waiting, signals)
-            VALUES (true, 1000000, 2000000);
         REVOKE INSERT, UPDATE ON %1$I.kit_record_limit FROM %2$I;
-
-        CREATE TABLE %1$I.kit_forwarding (
-            one boolean PRIMARY KEY CHECK (one),
-            holder uuid NOT NULL,
-            until timestamptz NOT NULL,
-            cause_id uuid NOT NULL
-        );
-        COMMENT ON TABLE %1$I.kit_forwarding IS 'Who delivers to the monitoring now.';
-        SELECT kit.keep('%1$I.kit_forwarding', 'state');
     $sql$, module, module || '_write');
 END;
 $$;
+
+-- The limits are the values of the settings `watch.recordsWaiting` and `watch.signalsWaiting`,
+-- applied at the installation. The migration has no value of its own: a module without them
+-- takes no record.
+CREATE FUNCTION kit.set_record_limit(module text, waiting bigint, signals bigint) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    EXECUTE format('INSERT INTO %I.kit_record_limit (one, waiting, signals) VALUES (true, $1, $2)
+        ON CONFLICT (one) DO UPDATE SET waiting = $1, signals = $2', module)
+        USING waiting, signals;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION kit.set_record_limit(text, bigint, bigint) FROM PUBLIC;
 
 SELECT kit.equip_records(name) FROM kit.modules;

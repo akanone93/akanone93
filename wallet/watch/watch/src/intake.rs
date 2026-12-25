@@ -4,12 +4,13 @@
 //! The collector: takes chains from the tap and the parts, only as they continue, into the
 //! archive first and then into the books (SAF-001, SAF-002, RCV-014).
 
-use proofs::{Hash, Object};
+use proofs::Hash;
 use tokio_postgres::Transaction;
 use wallet_tap::{Collector, Stored};
 use wallet_verify::roots::Signer;
-use wallet_verify::{Archive, Entry, Fault, number, start, text};
+use wallet_verify::{Archive, Entry, Fault, start};
 
+use crate::told::Record;
 use crate::verdict::Unseal;
 use crate::{Watch, db};
 
@@ -106,25 +107,67 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     ) -> Result<(), Fault> {
         let mut client = self.db.lock().await;
         let tx = client.transaction().await.map_err(db)?;
-        self.append(&tx, stream, 0, entries).await?;
-        let insert = "INSERT INTO watch.record VALUES ($1, $2, $3, $4, $5, $6, $7, $8)";
+        // Read before anything is archived: the archive never lets go of a number.
+        let chain = stream
+            .strip_prefix("records.")
+            .and_then(|s| s.strip_prefix(part));
+        let chain = chain.and_then(|s| s.strip_prefix('.')).ok_or(Fault::Form)?;
+        let mut all = Vec::with_capacity(entries.len());
         for entry in entries {
-            let mut told = Object::read(entry.body.as_bytes(), wallet_verify::ENTRY_LIMIT)
-                .map_err(|_| Fault::Form)?;
-            // A part tells only for itself.
-            if text(&mut told, "part")? != part {
+            let told = Record::read(&entry.body, part, chain)?;
+            // A chain begins with the start of its instance and never begins again.
+            if (entry.seq == 1) != (told.kind == "start") {
                 return Err(Fault::Form);
             }
-            let (kind, op) = (text(&mut told, "kind")?, text(&mut told, "op")?);
-            let (peer, build) = (text(&mut told, "peer")?, text(&mut told, "build")?);
-            let at = i64::try_from(number(&mut told, "at")?).map_err(|_| Fault::Form)?;
-            told.finish().map_err(|_| Fault::Form)?;
-            let seq = i64::try_from(entry.seq).map_err(|_| Fault::Form)?;
-            let values: [&(dyn tokio_postgres::types::ToSql + Sync); 8] =
-                [&stream, &seq, &part, &kind, &op, &peer, &build, &at];
-            tx.execute(insert, &values).await.map_err(db)?;
+            all.push((i64::try_from(entry.seq).map_err(|_| Fault::Form)?, told));
+        }
+        self.append(&tx, stream, 0, entries).await?;
+        for ((seq, told), entry) in all.iter().zip(entries) {
+            Self::keep(&tx, stream, *seq, part, told).await?;
+            if told.kind == "signal" {
+                let queue = "INSERT INTO watch.signal_out (stream, seq, entry) VALUES ($1, $2, $3)";
+                let text = entry.write()?;
+                tx.execute(queue, &[&stream, seq, &text])
+                    .await
+                    .map_err(db)?;
+            }
         }
         tx.commit().await.map_err(db)
+    }
+
+    async fn keep(
+        tx: &Transaction<'_>,
+        stream: &str,
+        seq: i64,
+        part: &str,
+        r: &Record,
+    ) -> Result<(), Fault> {
+        let insert = "INSERT INTO watch.record (stream, seq, part, kind, op, peer, build, at_ms, \
+            instance, module, principal, subjects, number, purpose, result, size, cause, trace, \
+            source) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, \
+            $16, $17, $18, $19)";
+        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 19] = [
+            &stream,
+            &seq,
+            &part,
+            &r.kind,
+            &r.op,
+            &r.peer,
+            &r.build,
+            &r.at,
+            &r.instance,
+            &r.module,
+            &r.principal,
+            &r.subjects,
+            &r.number,
+            &r.purpose,
+            &r.result,
+            &r.size,
+            &r.cause,
+            &r.trace,
+            &r.source,
+        ];
+        tx.execute(insert, &values).await.map_err(db).map(drop)
     }
 
     async fn store_changes(

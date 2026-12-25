@@ -203,7 +203,9 @@ async fn start() -> u16 {
 
 /// The tables of the cell, with the columns that the watch reads.
 const CELL_TABLES: &str = "
-CREATE SCHEMA kit; CREATE SCHEMA ledger; CREATE SCHEMA movement; CREATE SCHEMA wallet;
+CREATE SCHEMA kit; CREATE SCHEMA ledger; CREATE SCHEMA movement; CREATE SCHEMA wallet; CREATE SCHEMA staff;
+CREATE TABLE staff.change (id uuid PRIMARY KEY, class text, content text, complete text,
+    prepared_by text, cause_id uuid);
 CREATE TABLE kit.causes (id uuid PRIMARY KEY, part text NOT NULL);
 CREATE TABLE kit.changes (cause_id uuid, seq bigserial PRIMARY KEY, relation text,
     added bigint, changed bigint, removed bigint);
@@ -231,7 +233,7 @@ DECLARE n bigint; BEGIN
 END $$;
 DO $$ DECLARE t text; BEGIN
     FOREACH t IN ARRAY ARRAY['kit.sealed_proofs', 'ledger.account', 'ledger.journal', 'ledger.line',
-        'ledger.hold', 'movement.movement', 'wallet.wallet'] LOOP
+        'ledger.hold', 'movement.movement', 'wallet.wallet', 'staff.change'] LOOP
         EXECUTE format('CREATE TRIGGER added AFTER INSERT ON %s REFERENCING NEW TABLE AS touched
             FOR EACH STATEMENT EXECUTE FUNCTION kit.count_rows()', t);
         EXECUTE format('CREATE TRIGGER changed AFTER UPDATE ON %s REFERENCING NEW TABLE AS touched
@@ -304,7 +306,8 @@ impl World {
         owner
             .batch_execute(
                 "INSERT INTO watch.may_change SELECT 'engine', t FROM unnest(ARRAY['ledger.account', 'ledger.journal',
-                 'ledger.line', 'movement.movement', 'wallet.wallet', 'kit.sealed_proofs', 'ledger.hold']) t;
+                 'ledger.line', 'movement.movement', 'wallet.wallet', 'kit.sealed_proofs', 'ledger.hold',
+                 'staff.change']) t;
                  INSERT INTO watch.release_shown VALUES ('rel-1', 'en');
                  UPDATE watch.setting SET value = 1000 WHERE name = 'inbound_single';
                  UPDATE watch.setting SET value = 1500 WHERE name = 'inbound_open'",

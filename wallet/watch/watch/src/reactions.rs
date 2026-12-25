@@ -39,7 +39,9 @@ const RECENT: &str = "SELECT count(*) FROM watch.finding WHERE kind = ANY($1) AN
                       AND found_at > clock_timestamp() - interval '10 minutes'";
 
 /// Findings about rows that were changed as no part may change them.
-const UNCAUSED: [&str; 7] = [
+const UNCAUSED: [&str; 9] = [
+    "change_altered",
+    "change_differs",
     "uncaused_change",
     "row_removed",
     "line_again",
@@ -59,6 +61,8 @@ fn part_of(subject: &str) -> Option<(&str, String)> {
         Some(rest) => rest.split_once('/')?,
         None => subject.strip_prefix("records.")?.split_once('.')?,
     };
+    // The chain names the instance and the module; the instance is what is replaced.
+    let instance = instance.split_once('.').map_or(instance, |(one, _)| one);
     Some((part, format!("{part}/{instance}")))
 }
 
@@ -141,7 +145,9 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
                 self.order(subject, kind).await?;
                 self.false_movements().await?;
             }
-            "unproven_movement" | "decoy_touched" | "foreign_signature" | "foreign_release" => {
+            // The reason travels to every part: it must not say that there was a decoy.
+            "decoy_touched" => self.order(subject, "finding").await?,
+            "unproven_movement" | "foreign_signature" | "foreign_release" => {
                 self.order(subject, kind).await?;
             }
             "permit_without_instruction" | "outside_without_permit" | "message_differs" => {

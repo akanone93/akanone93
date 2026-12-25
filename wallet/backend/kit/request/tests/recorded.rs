@@ -21,7 +21,8 @@ const MIGRATIONS: &[Migration] = &[
         10,
         "0010_things",
         "SELECT kit.add_module('vouchers');
-         SELECT kit.add_part('maker', '{vouchers}', '{}');",
+         SELECT kit.add_part('maker', '{vouchers}', '{}');
+         SELECT kit.set_record_limit('vouchers', 1000000, 2000000);",
     ),
 ];
 

@@ -53,7 +53,7 @@ const COMPARISONS: [(&str, &str); 8] = [
     ),
     (
         "forbidden_ability",
-        of_instances!("r.kind = 'signal' AND r.op = 'forbidden_ability'"),
+        of_instances!("r.kind = 'signal' AND r.op IN ('forbidden_ability', 'ability_refused')"),
     ),
     // A key service says that a key was used, and the part named by it does not.
     (
@@ -83,6 +83,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     /// # Errors
     /// [`Fault::Store`].
     pub async fn compare(&self) -> Result<(), Fault> {
+        self.touched().await?;
         let mut found = Found::new();
         for (kind, sql) in COMPARISONS {
             let rows = self.db.lock().await.query(sql, &[]).await.map_err(db)?;

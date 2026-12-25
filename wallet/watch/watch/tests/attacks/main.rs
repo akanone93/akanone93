@@ -19,6 +19,10 @@
 mod money;
 mod parts;
 mod reactions;
+mod records;
+mod report;
+mod second_look;
+mod signals;
 mod support;
 mod verdicts;
 

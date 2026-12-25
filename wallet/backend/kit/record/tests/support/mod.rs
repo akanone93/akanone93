@@ -10,9 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kit_db::{Cause, Context, Digest, Migration, Owner};
-use kit_record::{
-    Entry, Journal, LinkFault, Mark, MonitoringTarget, RECORD_MIGRATION, Record, WatchLink,
-};
+use kit_record::{Entry, Journal, LinkFault, Mark, RECORD_MIGRATION, Record, WatchLink};
 use kit_testdb::TestDb;
 use proofs::Hash;
 
@@ -27,7 +25,8 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         "SELECT kit.add_module('tickets');
          SELECT kit.add_module('small');
          SELECT kit.add_part('maker', '{tickets,small}', '{}');
-         UPDATE small.kit_record_limit SET waiting = 4, signals = 6;",
+         SELECT kit.set_record_limit('tickets', 1000000, 2000000);
+         SELECT kit.set_record_limit('small', 4, 6);",
     ),
 ];
 
@@ -56,8 +55,6 @@ pub(crate) fn context(db: &TestDb) -> Context {
 pub(crate) const UP: u8 = 0;
 pub(crate) const DOWN: u8 = 1;
 pub(crate) const SILENT: u8 = 2;
-/// Takes a message and loses the answer.
-pub(crate) const LOSES: u8 = 3;
 
 type Chains = BTreeMap<String, Vec<Entry>>;
 type Marks = Vec<(Mark, Vec<u8>)>;
@@ -119,43 +116,6 @@ impl WatchLink for Watch {
         answer(&self.mode).await?;
         let mut marks = self.marks.lock().unwrap();
         marks.push((mark.clone(), signature.to_vec()));
-        Ok(())
-    }
-}
-
-/// The monitoring: keeps each message as it came.
-#[derive(Clone, Default)]
-pub(crate) struct Monitoring {
-    pub(crate) mode: Arc<AtomicU8>,
-    pub(crate) frames: Arc<Mutex<Vec<String>>>,
-}
-
-impl Monitoring {
-    pub(crate) fn all(&self) -> Vec<String> {
-        self.frames.lock().unwrap().clone()
-    }
-
-    /// The JSON of each message, after checking that its length is the one it states.
-    pub(crate) fn findings(&self) -> Vec<serde_json::Value> {
-        self.all().iter().map(|frame| finding(frame)).collect()
-    }
-}
-
-pub(crate) fn finding(frame: &str) -> serde_json::Value {
-    let (length, message) = frame.split_once(' ').unwrap();
-    assert_eq!(length.parse::<usize>().unwrap(), message.len());
-    assert!(!message.chars().any(char::is_control), "{message}");
-    serde_json::from_str(message.get(message.find('{').unwrap()..).unwrap()).unwrap()
-}
-
-impl MonitoringTarget for Monitoring {
-    async fn send(&self, frame: &[u8]) -> Result<(), LinkFault> {
-        answer(&self.mode).await?;
-        let text = String::from_utf8(frame.to_vec()).unwrap();
-        self.frames.lock().unwrap().push(text);
-        if self.mode.load(Ordering::SeqCst) == LOSES {
-            return Err(LinkFault);
-        }
         Ok(())
     }
 }

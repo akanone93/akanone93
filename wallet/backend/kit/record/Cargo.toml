@@ -19,10 +19,10 @@ kit-contract = { path = "../contract" }
 kit-db = { path = "../db" }
 kit-errors = { path = "../errors" }
 proofs = { path = "../../../proofs" }
-serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["time"] }
 
 [dev-dependencies]
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 kit-ids = { path = "../ids", features = ["testing"] }
 kit-testdb = { path = "../testdb" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "test-util"] }

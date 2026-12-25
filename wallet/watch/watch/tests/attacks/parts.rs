@@ -3,8 +3,8 @@
 
 //! Records, stop orders, roots and the cover as a rule.
 
+use proofs::Instant;
 use proofs::Word as _;
-use proofs::{Instant, Object, Value};
 use wallet_verify::roots::{Public, verify};
 use wallet_verify::{Entry, Fault, start};
 use wallet_watch::{By, Mark, Network, Settings, StaffKeys, StaffSigned};
@@ -13,18 +13,13 @@ use crate::support::{self, TestKey, World, stamp, uuid, w};
 use crate::{PAYEE, available, journal, world};
 
 fn record(part: &str, peer: &str, kind: &str) -> String {
-    let mut body = Object::new();
-    for (name, value) in [
-        ("part", part),
-        ("kind", kind),
-        ("op", "a.B"),
-        ("peer", peer),
-        ("build", "good"),
-        ("at", "1000"),
-    ] {
-        body.put(name, Value::Text(value.into())).unwrap();
-    }
-    body.write()
+    let (op, chain) = if kind == "start" {
+        ("program.start", "i1")
+    } else {
+        ("call_refused", "i1")
+    };
+    let build = "aa".repeat(32);
+    crate::records::body(part, &crate::records::chain(chain), kind, op, peer, &build)
 }
 
 struct Cut(std::sync::Mutex<Vec<String>>);
@@ -48,10 +43,10 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
     let world = World::new(settings).await;
     world
         .owner
-        .batch_execute("INSERT INTO watch.release VALUES ('good')")
+        .batch_execute("INSERT INTO watch.release VALUES (repeat('aa', 32))")
         .await
         .unwrap();
-    let first = Entry::after((0, start()), record("engine", "guard", "signal")).unwrap();
+    let first = Entry::after((0, start()), record("engine", "guard", "start")).unwrap();
     let second = Entry::after(
         (1, first.hash().unwrap()),
         record("engine", "guard", "signal"),
@@ -65,7 +60,11 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
     let put = |e: &Entry| {
         let e = [e.clone()];
         let watch = &world.watch;
-        async move { watch.records("engine", "i1", &e).await }
+        async move {
+            watch
+                .records("engine", &crate::records::chain("i1"), &e)
+                .await
+        }
     };
     assert_eq!(put(&second).await, Err(Fault::Missing));
     put(&first).await.unwrap();
@@ -88,14 +87,15 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
     .unwrap();
     let mark = async |seq: u64, hash: proofs::Hash, at: u64, signer: &str| {
         let content = format!(
-            "mark engine i1 {seq} {} {at} {}",
+            "mark engine {} {seq} {} {at} {}",
+            crate::records::chain("i1"),
             hash.write(),
             support::CELL
         );
         let signature = support::signature(signer, content.as_bytes());
         let mark = Mark {
             part: "engine",
-            instance: "i1",
+            instance: &crate::records::chain("i1"),
             seq,
             hash,
             at,
@@ -104,15 +104,54 @@ async fn records_that_are_missing_twice_or_foreign_are_refused_and_silence_is_no
         world.watch.mark(&mark, &support::Signed).await
     };
     let head = second.hash().unwrap();
-    assert_eq!(mark(2, head, now, "guard/i1").await, Err(Fault::Signature));
     assert_eq!(
-        mark(2, head, now - 60_000, "engine/i1").await,
+        mark(
+            2,
+            head,
+            now,
+            &format!("guard/{}", crate::records::chain("i1"))
+        )
+        .await,
+        Err(Fault::Signature)
+    );
+    assert_eq!(
+        mark(
+            2,
+            head,
+            now - 60_000,
+            &format!("engine/{}", crate::records::chain("i1"))
+        )
+        .await,
         Err(Fault::Missing)
     );
-    assert_eq!(mark(2, head, now, "engine/i1").await, Ok(()));
-    assert_eq!(mark(2, head, now, "engine/i1").await, Err(Fault::Twice));
     assert_eq!(
-        mark(3, third.hash().unwrap(), now + 1, "engine/i1").await,
+        mark(
+            2,
+            head,
+            now,
+            &format!("engine/{}", crate::records::chain("i1"))
+        )
+        .await,
+        Ok(())
+    );
+    assert_eq!(
+        mark(
+            2,
+            head,
+            now,
+            &format!("engine/{}", crate::records::chain("i1"))
+        )
+        .await,
+        Err(Fault::Twice)
+    );
+    assert_eq!(
+        mark(
+            3,
+            third.hash().unwrap(),
+            now + 1,
+            &format!("engine/{}", crate::records::chain("i1"))
+        )
+        .await,
         Err(Fault::Broken)
     );
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;

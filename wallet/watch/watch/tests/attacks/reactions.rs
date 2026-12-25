@@ -6,12 +6,15 @@
 
 use std::sync::Mutex;
 
-use proofs::{Instant, Keys, Scope, ServiceLevel, Value, Word as _};
+use proofs::{
+    Instant, Keys, LiftProof, PhoneSignature, Scope, SentEvidence, SentMethod, ServiceLevel, Stop,
+    StopAction, UnprovenLift, Word as _,
+};
 use wallet_receiver::{OrderError, Receiver, Source};
-use wallet_verify::{Entry, Fault, start};
+use wallet_verify::{Entry, Fault};
 use wallet_watch::{By, Hands, Served, Settings, StaffSigned};
 
-use crate::support::{Signed, TestKey, World, signature, stamp, w};
+use crate::support::{self, Signed, TestKey, World, signature, stamp, w};
 
 #[derive(Default)]
 struct Done(Mutex<Vec<String>>);
@@ -29,20 +32,28 @@ fn now() -> Instant {
 }
 
 async fn tell(world: &World, part: &str, instance: &str, kind: &str, op: &str, peer: &str) {
-    let mut body = proofs::Object::new();
-    for (name, value) in [
-        ("part", part),
-        ("kind", kind),
-        ("op", op),
-        ("peer", peer),
-        ("build", "good"),
-        ("at", "1000"),
-    ] {
-        body.put(name, Value::Text(value.into())).unwrap();
+    let chain = crate::records::chain(instance);
+    let (seq, hash) = world.watch.record_head(part, &chain).await.unwrap();
+    if seq == 0 && kind != "start" {
+        Box::pin(tell(
+            world,
+            part,
+            instance,
+            "start",
+            "program.start",
+            "none",
+        ))
+        .await;
     }
-    let (seq, hash) = world.watch.record_head(part, instance).await.unwrap();
-    let entry = Entry::after((seq, hash), body.write()).unwrap();
-    world.watch.records(part, instance, &[entry]).await.unwrap();
+    let (seq, hash) = if seq == 0 && kind != "start" {
+        world.watch.record_head(part, &chain).await.unwrap()
+    } else {
+        (seq, hash)
+    };
+    let build = if part == "jobs" { "bb" } else { "aa" }.repeat(32);
+    let body = crate::records::body(part, &chain, kind, op, peer, &build);
+    let entry = Entry::after((seq, hash), body).unwrap();
+    world.watch.records(part, &chain, &[entry]).await.unwrap();
 }
 
 // Verifies: SAF-022, SAF-032.
@@ -52,7 +63,7 @@ async fn each_finding_of_an_intruder_brings_its_reaction_without_a_person() {
     world
         .owner
         .batch_execute(
-            "INSERT INTO watch.release VALUES ('good');
+            "INSERT INTO watch.release VALUES (repeat('aa', 32));
              INSERT INTO watch.profile VALUES ('people', 'read', 1);
              INSERT INTO watch.connector_exit VALUES ('cbe', 'bank')",
         )
@@ -75,19 +86,7 @@ async fn each_finding_of_an_intruder_brings_its_reaction_without_a_person() {
     for _ in 0..2 {
         tell(&world, "people", "i1", "read", "a.Read", "x").await;
     }
-    let mut foreign = proofs::Object::new();
-    for (name, value) in [
-        ("part", "jobs"),
-        ("kind", "start"),
-        ("op", "a.B"),
-        ("peer", "x"),
-        ("build", "mine"),
-        ("at", "1"),
-    ] {
-        foreign.put(name, Value::Text(value.into())).unwrap();
-    }
-    let entry = Entry::after((0, start()), foreign.write()).unwrap();
-    world.watch.records("jobs", "i1", &[entry]).await.unwrap();
+    tell(&world, "jobs", "i1", "start", "program.start", "none").await;
     // The other side of a key has had the time of a mark.
     tokio::time::sleep(std::time::Duration::from_millis(5_100)).await;
     world.watch.compare().await.unwrap();
@@ -100,7 +99,7 @@ async fn each_finding_of_an_intruder_brings_its_reaction_without_a_person() {
     world.watch.act(&done).await.unwrap();
     let done = done.0.lock().unwrap().join("\n");
     for expected in [
-        "replace_keep_memory engine/i1",
+        "replace_keep_memory engine/000000000000000000000000000000f1",
         "halve_rate people",
         "cut_off part:jobs",
         "call_staff decoy_touched part:api",
@@ -296,4 +295,87 @@ async fn a_part_obeys_orders_of_its_own_cell_in_any_order_of_arrival_and_lifts_n
     let later = Instant::from_millis(at.as_millis() + 60_001).unwrap();
     assert_eq!(quiet.level(at), ServiceLevel::Normal);
     assert_eq!(quiet.level(later), ServiceLevel::Safe);
+}
+
+/// A lift that claims the evidence of the person, signed with the true key of the watch.
+fn by_evidence(n: u64, scope: &str, method: [SentMethod; 2]) -> Served {
+    let evidence = method.map(|method| SentEvidence {
+        method,
+        content: w("content"),
+        shown: w("shown"),
+        challenge: proofs::Hash::of(b"c"),
+        signature: PhoneSignature::from([1; 64]),
+        key: proofs::Hash::of(b"added after the stop"),
+        device: w("device"),
+        pin_proof: (method == SentMethod::Pin).then(|| w("proof")),
+    });
+    let body = Stop {
+        n,
+        action: StopAction::Lift(UnprovenLift {
+            scope: w(scope),
+            level: None,
+            needs: LiftProof::Person(evidence.to_vec()),
+        }),
+        reason: w("own_stop"),
+        until: None,
+    };
+    let id = format!("stp_{n:026}");
+    let until = Instant::from_millis(now().as_millis() + 60_000).unwrap();
+    let times = (now(), until);
+    let statement = stamp("watch")
+        .sign(&TestKey::new("watch", 1), &id, times, &body)
+        .unwrap();
+    Served {
+        statement,
+        lift: None,
+    }
+}
+
+fn pair<'a>(x: &'a (&str, Vec<u8>), y: &'a (&str, Vec<u8>)) -> [StaffSigned<'a>; 2] {
+    [x, y].map(|(staff, signature)| StaffSigned { staff, signature })
+}
+
+// Verifies: SAF-033, SAF-037.
+#[tokio::test]
+async fn an_own_stop_is_lifted_by_two_staff_and_by_no_unchecked_evidence() {
+    let world = World::new(Settings::default()).await;
+    let scope = "party:pty_01jv0000000000000000000001";
+    let watch = &world.watch;
+    let n = watch
+        .stop(scope, "own_stop", By::Person)
+        .await
+        .unwrap()
+        .unwrap();
+    let mut part = receiver("guard");
+    for served in watch.orders(0).await.unwrap() {
+        part.receive(&served, now()).unwrap();
+    }
+    // The content that a person signs for a lift is not declared: no evidence counts.
+    let forged = by_evidence(n + 1, scope, [SentMethod::Signature, SentMethod::Pin]);
+    let at = now();
+    assert_eq!(part.receive(&forged, at), Err(OrderError::NotLifted));
+    assert!(part.stopped(&w(scope), at));
+
+    let content = format!("lift {n} {scope} {}", support::CELL);
+    let signed = |who: &'static str| (who, signature(who, content.as_bytes()));
+    let (a, b) = (signed("stf_a"), signed("stf_b"));
+    assert_eq!(
+        watch.lift(n, &Signed, pair(&a, &a)).await,
+        Err(Fault::Signature)
+    );
+    // Before `watch.liftWait` the database refuses.
+    assert_eq!(
+        watch.lift(n, &Signed, pair(&a, &b)).await,
+        Err(Fault::Store)
+    );
+    world
+        .owner
+        .batch_execute("UPDATE watch.setting SET value = 0 WHERE name = 'lift_wait_ms'")
+        .await
+        .unwrap();
+    watch.lift(n, &Signed, pair(&a, &b)).await.unwrap();
+    for served in watch.orders(n).await.unwrap() {
+        part.receive(&served, at).unwrap();
+    }
+    assert!(!part.stopped(&w(scope), at));
 }

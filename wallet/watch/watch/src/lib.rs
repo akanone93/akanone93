@@ -10,22 +10,34 @@
 mod books;
 mod compare;
 mod cover;
+mod decoys;
 mod exits;
 mod ids;
 mod inbound;
 mod intake;
+mod monitor;
 mod person;
 mod proof;
 mod reactions;
+mod report;
 mod reversal;
+mod second_look;
 mod sessions;
+mod signal;
 mod stops;
+mod told;
 mod verdict;
+mod verdicts;
 
+pub use decoys::Planter;
+pub use monitor::MonitoringTarget;
 pub use reactions::Hands;
+pub use report::{About, Certainty, Line, Report, Section};
+pub use second_look::{Field, Given, ShownChange};
 pub use sessions::Sessions;
 pub use stops::{By, Network, StaffSigned};
 pub use verdict::Unseal;
+pub use verdicts::Verdict;
 pub use wallet_receiver::{LiftSigned, Served};
 
 use std::sync::Arc;
@@ -43,6 +55,10 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0003_verdicts.sql"),
     include_str!("../migrations/0004_outside.sql"),
     include_str!("../migrations/0005_reactions.sql"),
+    include_str!("../migrations/0006_records.sql"),
+    include_str!("../migrations/0007_monitoring.sql"),
+    include_str!("../migrations/0008_second_look.sql"),
+    include_str!("../migrations/0009_report.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.
@@ -65,6 +81,10 @@ pub struct Settings {
     pub keep: u64,
     /// Accounts in one batch of the cover: a statement holds at most 1 MiB.
     pub cover_batch: usize,
+    /// `watch.decoys` for customers, for each million; never fewer than 20 in all.
+    pub decoys_per_million: u64,
+    /// `watch.decoys` of every other kind; never fewer than 1.
+    pub decoys_other: u64,
 }
 
 impl Default for Settings {
@@ -79,6 +99,8 @@ impl Default for Settings {
             // 13 months.
             keep: 34_214_400_000,
             cover_batch: 5_000,
+            decoys_per_million: 50,
+            decoys_other: 3,
         }
     }
 }
@@ -148,6 +170,8 @@ pub struct Keyring {
 /// The watch of one cell.
 pub struct Watch<A, S, U> {
     db: Mutex<Client>,
+    /// One delivery to the monitoring at a time.
+    forwarding: Mutex<()>,
     outside: Outside<A, S, U>,
     settings: Settings,
 }
@@ -172,6 +196,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     pub fn new(client: Client, outside: Outside<A, S, U>, settings: Settings) -> Self {
         Self {
             db: Mutex::new(client),
+            forwarding: Mutex::new(()),
             outside,
             settings,
         }
