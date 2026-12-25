@@ -378,3 +378,334 @@ $$;
 
 GRANT EXECUTE ON FUNCTION business.order_facts(text, uuid, text, date),
     business.order_end(uuid) TO business_write;
+
+-- Suppliers (BUS-060 to BUS-063).
+CREATE TABLE business.supplier (
+    id uuid PRIMARY KEY,
+    account_id text NOT NULL REFERENCES business.account (id),
+    external_ref text NOT NULL CHECK (external_ref ~ '^xac_[0-9a-hjkmnp-tv-z]{26}$'),
+    -- The account number as it may be shown, and its keyed hash: never the number.
+    masked text NOT NULL CHECK (length(masked) BETWEEN 1 AND 100),
+    details_hash text NOT NULL CHECK (details_hash ~ '^[0-9a-f]{64}$'),
+    name_check text NOT NULL
+        CHECK (name_check IN ('match', 'close', 'no_match', 'not_available')),
+    proposed_by text NOT NULL CHECK (proposed_by ~ '^pty_'),
+    confirmed_by text CHECK (confirmed_by ~ '^pty_'),
+    reason_ref text CHECK (reason_ref ~ '^nte_[0-9a-hjkmnp-tv-z]{26}$'),
+    usable_from timestamptz,
+    state text NOT NULL CHECK (state IN ('proposed', 'waiting_period', 'active', 'removed')),
+    cause_id uuid NOT NULL,
+    CONSTRAINT supplier_confirmed CHECK (state NOT IN ('waiting_period', 'active')
+        OR (confirmed_by IS NOT NULL AND usable_from IS NOT NULL)),
+    CONSTRAINT supplier_no_match CHECK (state NOT IN ('waiting_period', 'active')
+        OR name_check <> 'no_match' OR reason_ref IS NOT NULL)
+);
+CREATE UNIQUE INDEX supplier_details ON business.supplier (account_id, details_hash)
+    WHERE state <> 'removed';
+CREATE UNIQUE INDEX supplier_ref ON business.supplier (account_id, external_ref)
+    WHERE state <> 'removed';
+CREATE INDEX supplier_account ON business.supplier (account_id, id);
+CREATE INDEX supplier_due ON business.supplier (usable_from) WHERE state = 'waiting_period';
+SELECT kit.keep('business.supplier', 'state');
+
+CREATE FUNCTION business.guard_supplier() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'proposed' THEN
+            RAISE EXCEPTION 'supplier begins proposed' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.state = 'removed' OR NEW.account_id <> OLD.account_id OR (NEW.state <> OLD.state
+        AND (OLD.state, NEW.state) NOT IN (('proposed', 'waiting_period'),
+            ('waiting_period', 'active'), ('waiting_period', 'proposed'),
+            ('active', 'proposed'), ('proposed', 'removed'), ('waiting_period', 'removed'),
+            ('active', 'removed'))) THEN
+        RAISE EXCEPTION 'supplier state' USING ERRCODE = 'WC003';
+    END IF;
+    -- Other bank details start again with the name check and a second person.
+    IF (NEW.external_ref, NEW.details_hash) IS DISTINCT FROM
+        (OLD.external_ref, OLD.details_hash) AND NEW.state <> 'proposed' THEN
+        RAISE EXCEPTION 'changed details are confirmed again' USING ERRCODE = 'WC003';
+    END IF;
+    IF OLD.state = 'proposed' AND NEW.state = 'waiting_period'
+        AND NEW.confirmed_by = NEW.proposed_by AND NOT EXISTS (
+            SELECT 1 FROM business.account a WHERE a.id = NEW.account_id
+            AND a.mode = 'single_owner' AND NEW.confirmed_by = ANY (a.owner_ids)) THEN
+        RAISE EXCEPTION 'a second person confirms' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'active' AND OLD.state <> 'active'
+        AND NEW.usable_from > transaction_timestamp() THEN
+        RAISE EXCEPTION 'supplier still waits' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER supplier_guard BEFORE INSERT OR UPDATE ON business.supplier
+    FOR EACH ROW EXECUTE FUNCTION business.guard_supplier();
+
+-- As the interface shows it; active once the waiting time has passed.
+CREATE FUNCTION business.supplier_shown(s business.supplier) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT jsonb_strip_nulls(jsonb_build_object('supplierId', (s).id,
+        'externalRef', (s).external_ref, 'masked', (s).masked,
+        'nameCheck', 'BUSINESS_NAME_CHECK_' || upper((s).name_check),
+        'state', 'BUSINESS_SUPPLIER_STATE_' || upper(CASE WHEN (s).state = 'waiting_period'
+            AND (s).usable_from <= transaction_timestamp() THEN 'active' ELSE (s).state END),
+        'proposedBy', (s).proposed_by, 'confirmedBy', (s).confirmed_by,
+        'usableFrom', business.utc((s).usable_from)));
+$$;
+
+-- Orders to a supplier that are not yet carried out become drafts (BUS-063).
+CREATE FUNCTION business.return_supplier_orders(p_supplier uuid) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    open_order record;
+BEGIN
+    FOR open_order IN SELECT o.id FROM business.orders o WHERE o.supplier_id = p_supplier
+        AND o.state IN ('waiting', 'approved') AND NOT o.release_started ORDER BY o.id
+    LOOP
+        PERFORM business.return_order(open_order.id, 'order.supplier_changed');
+    END LOOP;
+END $$;
+
+-- Adds a supplier, or changes the bank details of the one with p_id.
+CREATE FUNCTION business.put_supplier(p_new boolean, p_id uuid, p_account text,
+    p_person text, p_external text, p_masked text, p_hash text, p_check text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    company business.account;
+    found_row business.supplier;
+BEGIN
+    SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    IF company.state IS DISTINCT FROM 'active' THEN
+        RETURN jsonb_build_object('outcome', 'FORBIDDEN');
+    END IF;
+    IF NOT p_new THEN
+        SELECT s.* INTO found_row FROM business.supplier s
+        WHERE s.id = p_id AND s.account_id = p_account AND s.state <> 'removed';
+        IF found_row.id IS NULL THEN
+            RETURN jsonb_build_object('outcome', 'NOT_FOUND');
+        END IF;
+    END IF;
+    IF EXISTS (SELECT 1 FROM business.supplier s WHERE s.account_id = p_account
+        AND s.state <> 'removed' AND s.id <> p_id
+        AND (s.details_hash = p_hash OR s.external_ref = p_external)) THEN
+        RETURN jsonb_build_object('outcome', 'EXISTS');
+    END IF;
+    IF p_new THEN
+        INSERT INTO business.supplier (id, account_id, external_ref, masked, details_hash,
+            name_check, proposed_by, state)
+        VALUES (p_id, p_account, p_external, p_masked, p_hash, p_check, p_person, 'proposed');
+    ELSE
+        UPDATE business.supplier SET external_ref = p_external, masked = p_masked,
+            details_hash = p_hash, name_check = p_check, proposed_by = p_person,
+            confirmed_by = NULL, reason_ref = NULL, usable_from = NULL, state = 'proposed'
+        WHERE id = p_id;
+        PERFORM business.return_supplier_orders(p_id);
+    END IF;
+    PERFORM business.note(p_account, p_person, CASE WHEN p_new THEN 'supplier.added'
+        ELSE 'supplier.changed' END, p_id::text, NULL);
+    RETURN jsonb_build_object('outcome', 'OK', 'supplier', (SELECT business.supplier_shown(s)
+        FROM business.supplier s WHERE s.id = p_id));
+END $$;
+
+CREATE FUNCTION business.confirm_supplier(p_account text, p_id uuid, p_person text,
+    p_reason text, p_wait bigint) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    company business.account;
+    found_row business.supplier;
+    wait bigint;
+BEGIN
+    SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    SELECT s.* INTO found_row FROM business.supplier s
+    WHERE s.id = p_id AND s.account_id = p_account;
+    IF found_row.id IS NULL OR found_row.state = 'removed' THEN
+        RETURN jsonb_build_object('outcome', 'NOT_FOUND');
+    END IF;
+    IF company.state <> 'active' THEN
+        RETURN jsonb_build_object('outcome', 'FORBIDDEN');
+    END IF;
+    IF found_row.state <> 'proposed' THEN
+        RETURN jsonb_build_object('outcome', 'STATE');
+    END IF;
+    IF p_person = found_row.proposed_by AND NOT (company.mode = 'single_owner'
+        AND p_person = ANY (company.owner_ids)) THEN
+        RETURN jsonb_build_object('outcome', 'SAME_PERSON');
+    END IF;
+    IF found_row.name_check = 'no_match' AND p_reason IS NULL THEN
+        RETURN jsonb_build_object('outcome', 'REASON');
+    END IF;
+    wait := coalesce((SELECT v.value FROM business.option v WHERE v.account_id = p_account
+        AND v.key = 'business.supplierWait'), p_wait);
+    UPDATE business.supplier SET state = 'waiting_period', confirmed_by = p_person,
+        reason_ref = p_reason, usable_from = date_trunc('milliseconds',
+        transaction_timestamp()) + make_interval(secs => wait) WHERE id = p_id;
+    PERFORM business.note(p_account, p_person, 'supplier.confirmed', p_id::text, NULL);
+    RETURN jsonb_build_object('outcome', 'OK', 'supplier', (SELECT business.supplier_shown(s)
+        FROM business.supplier s WHERE s.id = p_id));
+END $$;
+
+CREATE FUNCTION business.remove_supplier(p_account text, p_id uuid, p_person text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM 1 FROM business.account a WHERE a.id = p_account AND a.state = 'active'
+    FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN 'FORBIDDEN';
+    END IF;
+    UPDATE business.supplier SET state = 'removed'
+    WHERE id = p_id AND account_id = p_account AND state <> 'removed';
+    IF NOT FOUND THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    PERFORM business.return_supplier_orders(p_id);
+    PERFORM business.note(p_account, p_person, 'supplier.removed', p_id::text, NULL);
+    RETURN 'OK';
+END $$;
+
+-- The supplier of this receiver, or of this ID, and whether it can be paid now.
+CREATE FUNCTION business.supplier_of(p_account text, p_id uuid, p_target text)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT business.supplier_shown(s) FROM business.supplier s
+    WHERE s.account_id = p_account AND s.state <> 'removed'
+        AND CASE WHEN p_id IS NULL THEN s.external_ref = p_target ELSE s.id = p_id END;
+$$;
+
+CREATE FUNCTION business.activate_suppliers(p_limit integer) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    done integer;
+BEGIN
+    UPDATE business.supplier SET state = 'active' WHERE id IN (
+        SELECT s.id FROM business.supplier s WHERE s.state = 'waiting_period'
+        AND s.usable_from <= transaction_timestamp()
+        ORDER BY s.usable_from LIMIT p_limit FOR UPDATE SKIP LOCKED);
+    GET DIAGNOSTICS done = ROW_COUNT;
+    RETURN done;
+END $$;
+
+REVOKE INSERT, UPDATE, DELETE ON business.supplier FROM business_write;
+
+-- An order as the interface shows it, with the votes that hold and the comments.
+CREATE FUNCTION business.order_shown(o business.orders) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT jsonb_strip_nulls(jsonb_build_object('orderId', (o).id,
+        'accountId', (o).account_id, 'creatorId', (o).creator_id,
+        'kind', 'BUSINESS_ORDER_KIND_' || upper((o).kind),
+        CASE (o).kind WHEN 'payment' THEN 'movementId' WHEN 'file' THEN 'fileId'
+            ELSE 'mandateId' END, (o).content_id,
+        'contentHash', (o).content_hash, 'contentVersion', (o).content_version,
+        'requirement', (o).requirement,
+        'state', 'BUSINESS_ORDER_STATE_' || upper((o).state),
+        'result', 'BUSINESS_ORDER_RESULT_' || upper((o).result), 'urgent', (o).urgent,
+        'expiresAt', business.utc((o).expires_at),
+        'amount', jsonb_build_object('currencyCode', (o).currency,
+            'minorUnits', (o).amount_minor::text)))
+    || jsonb_build_object(
+        'votes', (SELECT coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                'partyId', v.party_id, 'group', 'BUSINESS_GROUP_' || upper(v.grp),
+                'decision', CASE v.decision WHEN 'approved' THEN 'BUSINESS_DECISION_APPROVE'
+                    ELSE 'BUSINESS_DECISION_DECLINE' END,
+                'approvalId', v.approval_id, 'contentHash', v.content_hash,
+                'onBehalfOf', nullif(v.seat, v.party_id), 'commentRef', v.note_ref))
+                ORDER BY v.party_id), '[]')
+            FROM business.vote v WHERE v.order_id = (o).id AND NOT v.discarded),
+        'comments', (SELECT coalesce(jsonb_agg(jsonb_build_object('partyId', c.party_id,
+                'commentRef', c.comment_ref, 'at', business.utc(c.at))
+                ORDER BY c.at, c.id), '[]')
+            FROM business.comment c WHERE c.order_id = (o).id));
+$$;
+
+CREATE FUNCTION business.order_row(o business.orders) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT jsonb_strip_nulls(jsonb_build_object('orderId', (o).id,
+        'kind', 'BUSINESS_ORDER_KIND_' || upper((o).kind),
+        'state', 'BUSINESS_ORDER_STATE_' || upper((o).state),
+        'result', 'BUSINESS_ORDER_RESULT_' || upper((o).result), 'urgent', (o).urgent,
+        'expiresAt', business.utc((o).expires_at),
+        'amount', jsonb_build_object('currencyCode', (o).currency,
+            'minorUnits', (o).amount_minor::text), 'creatorId', (o).creator_id));
+$$;
+
+-- One order, of this account where one is given.
+CREATE FUNCTION business.get_order(p_account text, p_order uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT jsonb_build_object('order', business.order_shown(o), 'wallet', o.wallet_id,
+        'service', o.service)
+    FROM business.orders o WHERE o.id = p_order
+        AND (p_account IS NULL OR o.account_id = p_account);
+$$;
+
+-- The orders of the accounts that the caller may see, by service; 50 a page.
+CREATE FUNCTION business.list_orders(p_account text, p_state text, p_after uuid,
+    p_payments text[], p_files text[], p_salary text[]) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH page AS (
+        SELECT o.* FROM business.orders o
+        WHERE o.account_id = p_account AND (p_state IS NULL OR o.state = p_state)
+            AND (p_after IS NULL OR o.id > p_after)
+            AND CASE o.service WHEN 'payments' THEN o.wallet_id = ANY (p_payments)
+                WHEN 'files' THEN o.wallet_id = ANY (p_files)
+                ELSE o.wallet_id = ANY (p_salary) END
+        ORDER BY o.id LIMIT 50
+    )
+    SELECT jsonb_strip_nulls(jsonb_build_object('orders',
+        (SELECT coalesce(jsonb_agg(business.order_row(p::business.orders) ORDER BY p.id), '[]')
+            FROM page p),
+        'nextPageToken', CASE WHEN (SELECT count(*) FROM page) = 50
+            THEN (SELECT p.id FROM page p ORDER BY p.id DESC LIMIT 1) END,
+        'asOf', business.utc(transaction_timestamp())));
+$$;
+
+-- What waits for this person: urgent first, then by expiry; only what the person can
+-- decide (BUS-026).
+CREATE FUNCTION business.list_waiting(p_account text, p_party text, p_today date,
+    p_after uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH page AS (
+        SELECT o.* FROM business.orders o
+        WHERE o.account_id = p_account AND o.state = 'waiting'
+            AND o.expires_at > transaction_timestamp()
+            AND (p_after IS NULL OR (NOT o.urgent, o.expires_at, o.id) > (SELECT
+                NOT a.urgent, a.expires_at, a.id FROM business.orders a
+                WHERE a.id = p_after AND a.account_id = p_account))
+            AND (business.seat_of(o, p_party, p_today)).seat IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM business.vote v WHERE v.order_id = o.id
+                AND v.party_id = p_party AND NOT v.discarded)
+        ORDER BY NOT o.urgent, o.expires_at, o.id LIMIT 50
+    )
+    SELECT jsonb_strip_nulls(jsonb_build_object('orders',
+        (SELECT coalesce(jsonb_agg(business.order_row(p::business.orders)
+            ORDER BY NOT p.urgent, p.expires_at, p.id), '[]') FROM page p),
+        'nextPageToken', CASE WHEN (SELECT count(*) FROM page) = 50 THEN (SELECT p.id
+            FROM page p ORDER BY NOT p.urgent DESC, p.expires_at DESC, p.id DESC LIMIT 1) END,
+        'asOf', business.utc(transaction_timestamp())));
+$$;
+
+CREATE FUNCTION business.list_suppliers(p_account text, p_after uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH page AS (
+        SELECT s.* FROM business.supplier s WHERE s.account_id = p_account
+            AND (p_after IS NULL OR s.id > p_after) ORDER BY s.id LIMIT 50
+    )
+    SELECT jsonb_strip_nulls(jsonb_build_object('suppliers',
+        (SELECT coalesce(jsonb_agg(business.supplier_shown(p::business.supplier)
+            ORDER BY p.id), '[]') FROM page p),
+        'nextPageToken', CASE WHEN (SELECT count(*) FROM page) = 50
+            THEN (SELECT p.id FROM page p ORDER BY p.id DESC LIMIT 1) END,
+        'asOf', business.utc(transaction_timestamp())));
+$$;
+
+GRANT EXECUTE ON FUNCTION
+    business.put_supplier(boolean, uuid, text, text, text, text, text, text),
+    business.confirm_supplier(text, uuid, text, text, bigint),
+    business.remove_supplier(text, uuid, text),
+    business.supplier_of(text, uuid, text),
+    business.activate_suppliers(integer),
+    business.get_order(text, uuid),
+    business.list_orders(text, text, uuid, text[], text[], text[]),
+    business.list_waiting(text, text, date, uuid),
+    business.list_suppliers(text, uuid)
+    TO business_write;

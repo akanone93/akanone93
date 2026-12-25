@@ -67,4 +67,27 @@ queries! {
     write ExpireOrders = "queries/expire_orders.sql": (i32,) -> (String,);
     write RemindOrders = "queries/remind_orders.sql": (i64, i64, i32) -> (String,);
     read OpenOrders = "queries/open_orders.sql": (&'a str,) -> (String,);
+    write KeepProof = "queries/keep_proof.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> (Option<String>,);
+    write Tighten = "queries/tighten.sql": (&'a str, &'a str, &'a str, i64, i64) -> (bool,);
+    write TryTheRules = "queries/try_rules.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    write Pending = "queries/pending.sql": (Option<&'a str>, &'a str) -> (Option<String>,);
+    write PutSupplier = "queries/put_supplier.sql":
+        (bool, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    write ConfirmTheSupplier = "queries/confirm_supplier.sql":
+        (&'a str, &'a str, &'a str, Option<&'a str>, i64) -> (String,);
+    write RemoveTheSupplier = "queries/remove_supplier.sql":
+        (&'a str, &'a str, &'a str) -> (String,);
+    write SupplierOf = "queries/supplier_of.sql":
+        (&'a str, Option<&'a str>, &'a str) -> (Option<String>,);
+    write ActivateSuppliers = "queries/activate_suppliers.sql": (i32,) -> (i32,);
+    write OneOrder = "queries/get_order.sql": (Option<&'a str>, &'a str) -> (Option<String>,);
+    write OrderPage = "queries/list_orders.sql":
+        (&'a str, Option<&'a str>, Option<&'a str>, &'a [&'a str], &'a [&'a str],
+         &'a [&'a str]) -> (String,);
+    write WaitingPage = "queries/list_waiting.sql":
+        (&'a str, &'a str, &'a str, Option<&'a str>) -> (String,);
+    write SupplierPage = "queries/list_suppliers.sql": (&'a str, Option<&'a str>) -> (String,);
+    read OwnOptions = "queries/own_options.sql": (&'a str,) -> (String,);
 }

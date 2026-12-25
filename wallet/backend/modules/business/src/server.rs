@@ -148,6 +148,15 @@ api! {
     acts decide_approval / do_decide_approval(DecideApproval, DecideApprovalRequest) -> DecideApprovalResponse;
     acts withdraw_order / do_withdraw_order(WithdrawOrder, WithdrawOrderRequest) -> WithdrawOrderResponse;
     writes add_comment / do_add_comment(AddComment, AddCommentRequest) -> AddCommentResponse;
+    acts prepare_payment / do_prepare_payment(PreparePayment, PreparePaymentRequest) -> PreparePaymentResponse;
+    reads list_waiting / do_list_waiting(ListWaiting, ListWaitingRequest) -> ListWaitingResponse;
+    reads list_orders / do_list_orders(ListOrders, ListOrdersRequest) -> ListOrdersResponse;
+    reads get_order / do_get_order(GetOrder, GetOrderRequest) -> GetOrderResponse;
+    reads list_suppliers / do_list_suppliers(ListSuppliers, ListSuppliersRequest) -> ListSuppliersResponse;
+    acts add_supplier / do_add_supplier(AddSupplier, AddSupplierRequest) -> AddSupplierResponse;
+    acts change_supplier / do_change_supplier(ChangeSupplier, ChangeSupplierRequest) -> ChangeSupplierResponse;
+    acts remove_supplier / do_remove_supplier(RemoveSupplier, RemoveSupplierRequest) -> RemoveSupplierResponse;
+    writes confirm_supplier / do_confirm_supplier(ConfirmSupplier, ConfirmSupplierRequest) -> ConfirmSupplierResponse;
     }
     later {
     // Approval rules and orders.
@@ -155,10 +164,6 @@ api! {
     writes set_rules(SetRules, SetRulesRequest) -> SetRulesResponse;
     writes set_substitute(SetSubstitute, SetSubstituteRequest) -> SetSubstituteResponse;
     writes set_options(SetOptions, SetOptionsRequest) -> SetOptionsResponse;
-    acts prepare_payment(PreparePayment, PreparePaymentRequest) -> PreparePaymentResponse;
-    reads list_waiting(ListWaiting, ListWaitingRequest) -> ListWaitingResponse;
-    reads list_orders(ListOrders, ListOrdersRequest) -> ListOrdersResponse;
-    reads get_order(GetOrder, GetOrderRequest) -> GetOrderResponse;
     // Payment files and salaries.
     acts upload_file(UploadFile, UploadFileRequest) -> UploadFileResponse;
     acts check_file(CheckFile, CheckFileRequest) -> CheckFileResponse;
@@ -169,11 +174,6 @@ api! {
     reads list_files(ListFiles, ListFilesRequest) -> ListFilesResponse;
     reads get_file(GetFile, GetFileRequest) -> GetFileResponse;
     // Suppliers, invoices and collections.
-    reads list_suppliers(ListSuppliers, ListSuppliersRequest) -> ListSuppliersResponse;
-    acts add_supplier(AddSupplier, AddSupplierRequest) -> AddSupplierResponse;
-    acts change_supplier(ChangeSupplier, ChangeSupplierRequest) -> ChangeSupplierResponse;
-    acts remove_supplier(RemoveSupplier, RemoveSupplierRequest) -> RemoveSupplierResponse;
-    writes confirm_supplier(ConfirmSupplier, ConfirmSupplierRequest) -> ConfirmSupplierResponse;
     reads list_invoices(ListInvoices, ListInvoicesRequest) -> ListInvoicesResponse;
     reads get_invoice(GetInvoice, GetInvoiceRequest) -> GetInvoiceResponse;
     reads list_unmatched(ListUnmatched, ListUnmatchedRequest) -> ListUnmatchedResponse;

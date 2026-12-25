@@ -118,7 +118,6 @@ impl BusinessModule {
         clippy::too_many_arguments,
         reason = "the conditions of one rule (§2.4)"
     )]
-    #[expect(dead_code, reason = "for payments and files")]
     pub(crate) async fn requirement(
         &self,
         tx: &mut Tx<'_>,

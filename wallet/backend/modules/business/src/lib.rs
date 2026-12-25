@@ -19,11 +19,13 @@ mod orders;
 mod payment;
 mod ports;
 mod queries;
+mod reading;
 mod release;
 mod rights;
 mod seal;
 mod server;
 mod settings;
+mod suppliers;
 mod users;
 mod work;
 

@@ -350,3 +350,185 @@ REVOKE INSERT, UPDATE, DELETE ON business.rule_set, business.substitution, busin
 GRANT EXECUTE ON FUNCTION
     business.requirement(text, text, text, bigint, text, boolean, boolean)
     TO business_write;
+
+-- Changes of rules, substitutes and own values (BUS-015, BUS-016), beside those of users.
+ALTER TABLE business.change DROP CONSTRAINT change_kind_check;
+ALTER TABLE business.change ADD CONSTRAINT change_kind CHECK (kind IN ('user_add',
+    'user_change', 'user_remove', 'rules', 'substitute', 'options'));
+-- The confirmation of the proposer, handed to the guard with that of the second person.
+ALTER TABLE business.change ADD COLUMN proof jsonb;
+
+ALTER FUNCTION business.fits(text, text, text, jsonb) RENAME TO fits_user;
+ALTER FUNCTION business.carry_out(business.change, text) RENAME TO carry_user;
+
+CREATE FUNCTION business.fits(p_account text, p_kind text, p_item text, p_payload jsonb)
+RETURNS text LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF p_kind LIKE 'user\_%' THEN
+        RETURN business.fits_user(p_account, p_kind, p_item, p_payload);
+    END IF;
+    IF p_kind = 'substitute' AND (SELECT count(*) FROM business.member m
+        WHERE m.account_id = p_account AND m.state = 'active'
+        AND m.party_id IN (p_payload ->> 'from', p_payload ->> 'to')) <> 2 THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    RETURN 'OK';
+END $$;
+
+-- Whether the second requirement asks for more than the first in any way.
+CREATE FUNCTION business.stricter(p_old jsonb, p_new jsonb) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT (p_new ->> 'total')::int > (p_old ->> 'total')::int
+        OR (p_new ->> 'groupA')::int > (p_old ->> 'groupA')::int
+        OR (p_new ->> 'groupB')::int > (p_old ->> 'groupB')::int
+        OR ((p_new ->> 'fixedOrder')::boolean AND NOT (p_old ->> 'fixedOrder')::boolean);
+$$;
+
+CREATE FUNCTION business.carry_out(p_change business.change, p_decider text) RETURNS text
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    body jsonb := p_change.payload;
+    actor text := coalesce(p_decider, p_change.proposer);
+    waiting record;
+    next_version integer;
+BEGIN
+    IF p_change.kind LIKE 'user\_%' THEN
+        RETURN business.carry_user(p_change, p_decider);
+    END IF;
+    IF business.fits(p_change.account_id, p_change.kind, p_change.item, body) <> 'OK' THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    IF p_change.kind = 'rules' THEN
+        SELECT a.rules_version + 1 INTO next_version FROM business.account a
+        WHERE a.id = p_change.account_id;
+        INSERT INTO business.rule_set (account_id, version, rules, content_hash)
+        VALUES (p_change.account_id, next_version, body -> 'rules', p_change.content_hash);
+        UPDATE business.account SET rules_version = next_version, changed_by = actor,
+            changed_second = NULL, etag = etag + 1 WHERE id = p_change.account_id;
+        -- A waiting order keeps its requirement unless the new one is stricter (BUS-021).
+        FOR waiting IN SELECT o.id FROM business.orders o
+            WHERE o.account_id = p_change.account_id AND o.state IN ('waiting', 'approved')
+            AND NOT o.release_started AND business.stricter(o.requirement,
+                business.requirement(o.account_id, o.movement_type, o.wallet_id,
+                    o.amount_minor, o.currency, o.new_supplier, o.kind = 'file'))
+        LOOP
+            PERFORM business.return_order(waiting.id, 'order.rules_stricter');
+        END LOOP;
+    ELSIF p_change.kind = 'substitute' THEN
+        INSERT INTO business.substitution (account_id, from_party, to_party, from_date,
+            to_date)
+        VALUES (p_change.account_id, body ->> 'from', body ->> 'to',
+            (body ->> 'fromDate')::date, (body ->> 'toDate')::date);
+    ELSE
+        INSERT INTO business.option (account_id, key, value)
+        SELECT p_change.account_id, o.key, o.value::bigint
+        FROM jsonb_each_text(body -> 'options') AS o
+        ON CONFLICT (account_id, key) DO UPDATE SET value = excluded.value;
+    END IF;
+    UPDATE business.change SET state = 'applied', decider = p_decider WHERE id = p_change.id;
+    PERFORM business.note(p_change.account_id, actor, 'change.applied', p_change.id::text,
+        p_change.content_hash);
+    RETURN 'APPLIED';
+END $$;
+
+CREATE FUNCTION business.keep_proof(p_account text, p_change uuid, p_party text,
+    p_approval text, p_content text) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    UPDATE business.change SET proof = jsonb_build_object('party', p_party,
+        'approval', p_approval, 'content', p_content)
+    WHERE id = p_change AND account_id = p_account AND proposer = p_party
+        AND state = 'waiting' AND proof IS NULL;
+$$;
+
+-- An own value that only tightens applies at once; p_base is the value of the institution.
+CREATE FUNCTION business.tighten(p_account text, p_party text, p_key text, p_value bigint,
+    p_base bigint) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    old_value bigint;
+BEGIN
+    PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    old_value := coalesce((SELECT v.value FROM business.option v
+        WHERE v.account_id = p_account AND v.key = p_key), p_base);
+    IF NOT business.is_admin(p_account, p_party)
+        OR (p_key IN ('business.approvalLifetime', 'business.technicalDailyLimit')
+            AND p_value > old_value)
+        OR (p_key = 'business.supplierWait' AND p_value < old_value) THEN
+        RETURN false;
+    END IF;
+    INSERT INTO business.option (account_id, key, value) VALUES (p_account, p_key, p_value)
+    ON CONFLICT (account_id, key) DO UPDATE SET value = excluded.value;
+    PERFORM business.note(p_account, p_party, 'option.set', p_key, NULL);
+    RETURN true;
+END $$;
+
+-- What proposed rules would have asked for, and who could release money under them
+-- (BUS-025). Proposed users stand in the place of those of the same person.
+CREATE FUNCTION business.try_rules(p_account text, p_rules jsonb, p_users jsonb,
+    p_currency text) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH people AS (
+        SELECT m.party_id, m.rights FROM business.member m
+        WHERE m.account_id = p_account AND m.state = 'active'
+            AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_users) AS u
+                WHERE u ->> 'partyId' = m.party_id)
+        UNION ALL
+        SELECT u ->> 'partyId', coalesce(u -> 'rights', '[]')
+        FROM jsonb_array_elements(p_users) AS u
+    ), past AS (
+        SELECT (o.requirement ->> 'total')::int AS was,
+            (business.combine(p_rules, o.movement_type, o.wallet_id, o.amount_minor,
+                o.currency, o.new_supplier, o.kind = 'file') ->> 'total')::int AS would
+        FROM business.orders o WHERE o.account_id = p_account
+            AND o.created_at >= transaction_timestamp() - interval '90 days'
+    ), edges AS (
+        SELECT 1::bigint AS low
+        UNION SELECT (r #>> '{amountFrom,minorUnits}')::bigint
+            FROM jsonb_array_elements(p_rules) AS r WHERE r -> 'amountFrom' IS NOT NULL
+        UNION SELECT (r #>> '{amountTo,minorUnits}')::bigint + 1
+            FROM jsonb_array_elements(p_rules) AS r WHERE r -> 'amountTo' IS NOT NULL
+    ), bands AS (
+        SELECT e.low, lead(e.low) OVER (ORDER BY e.low) - 1 AS high FROM edges e
+        WHERE e.low > 0
+    )
+    SELECT jsonb_build_object(
+        'moreApprovers', (SELECT count(*) FROM past WHERE would > was),
+        'fewerApprovers', (SELECT count(*) FROM past WHERE would < was),
+        'bands', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'amountFrom', jsonb_build_object('currencyCode', p_currency,
+                    'minorUnits', b.low::text),
+                'smallestPersons', 1 + (business.combine(p_rules, NULL, a.wallet_ids[1], b.low,
+                    p_currency, false, false) ->> 'total')::int,
+                'partyIds', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
+                    FROM people p WHERE jsonb_path_exists(p.rights,
+                        '$[*].actions[*] ? (@ == "BUSINESS_ACTION_APPROVE"
+                        || @ == "BUSINESS_ACTION_CREATE")')))
+                || CASE WHEN b.high IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
+                    'amountTo', jsonb_build_object('currencyCode', p_currency,
+                    'minorUnits', b.high::text)) END ORDER BY b.low), '[]')
+            FROM bands b, business.account a WHERE a.id = p_account),
+        -- Who holds both a right on suppliers and one to pay.
+        'alonePayers', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
+            FROM people p
+            WHERE jsonb_path_exists(p.rights, '$[*] ? (@.service ==
+                    "BUSINESS_RIGHT_SERVICE_SUPPLIERS" && (@.actions[*] ==
+                    "BUSINESS_ACTION_CREATE" || @.actions[*] == "BUSINESS_ACTION_APPROVE"))')
+                AND jsonb_path_exists(p.rights, '$[*] ? (@.service ==
+                    "BUSINESS_RIGHT_SERVICE_PAYMENTS"
+                    && @.actions[*] == "BUSINESS_ACTION_CREATE")')));
+$$;
+
+CREATE FUNCTION business.pending(p_account text, p_change uuid) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT jsonb_build_object('account', c.account_id, 'kind', c.kind,
+        'hash', c.content_hash, 'proof', c.proof)
+    FROM business.change c WHERE c.id = p_change AND c.state = 'waiting'
+        AND (p_account IS NULL OR c.account_id = p_account);
+$$;
+
+GRANT EXECUTE ON FUNCTION
+    business.keep_proof(text, uuid, text, text, text),
+    business.tighten(text, text, text, bigint, bigint),
+    business.try_rules(text, jsonb, jsonb, text),
+    business.pending(text, uuid)
+    TO business_write;

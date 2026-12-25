@@ -19,6 +19,7 @@ mod engine;
 mod interface;
 mod orders;
 mod others;
+mod suppliers;
 mod users;
 mod world;
 
