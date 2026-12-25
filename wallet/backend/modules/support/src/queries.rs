@@ -147,8 +147,8 @@ kit_db::queries! {
     write ReplyCase = "queries/reply_case.sql": (RowId, &'a str) -> ();
     read ListCaseRows = "queries/list_cases.sql":
         (Option<&'a str>, Option<i32>, Option<&'a str>, Option<At>, Option<RowId>) ->
-        (RowId, String, String, i32, At, String, RowId, Option<String>, Option<String>,
-         Option<String>);
+        (RowId, String, String, i32, At, Option<String>, RowId, Option<String>, Option<String>,
+         Option<String>, String, Option<RowId>);
     read WatchCases = "queries/watch_cases.sql": () -> (RowId, String);
     write MarkClaim = "queries/mark_claim.sql": (&'a [RowId]) -> ();
     write MarkLate = "queries/mark_late.sql": (&'a [RowId]) -> ();
@@ -165,7 +165,7 @@ kit_db::queries! {
     write ReopenCase = "queries/reopen_case.sql": (RowId, At, &'a str) -> ();
     read OpenSame = "queries/open_same.sql": (RowId) -> (String);
     read ListOwnCaseRows = "queries/list_own_cases.sql": (&'a str, bool, RowId) ->
-        (RowId, String, String, i32, At, bool, Option<String>);
+        (RowId, String, String, i32, At, bool, Option<String>, String);
     write AskCompensation = "queries/ask_compensation.sql": (RowId, i64, &'a str, &'a str, i64) ->
         (String, Option<String>, Option<RowId>);
     write RefuseCompensation = "queries/refuse_compensation.sql": (RowId) -> ();
@@ -225,6 +225,11 @@ kit_db::queries! {
     write CardChanged = "queries/card_changed.sql": (&'a str, &'a str) -> ();
     read Overdue = "queries/overdue.sql": () -> (String);
     write MarkOverdueDispute = "queries/mark_overdue_dispute.sql": (RowId, At) -> ();
+    read OpenDisputes = "queries/open_disputes.sql": (RowId) -> (RowId, RowId);
+    read DisputeParty = "queries/dispute_party.sql": (RowId) -> (RowId);
+    write DeleteDispute = "queries/delete_dispute.sql": (RowId) -> (bool);
+    read ExpiredDisputes = "queries/expired_disputes.sql":
+        (At, Option<RowId>, i64) -> (RowId, RowId, At);
     write CloseDisputes = "queries/close_disputes.sql": () -> ();
 }
 

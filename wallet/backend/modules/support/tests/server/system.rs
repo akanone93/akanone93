@@ -3,12 +3,16 @@
 
 //! Disputes that the system opens or follows: events that come again, late or unknown.
 
-use kit_contract::Token;
-use support::SupportError;
+use kit_contract::shared::closure::{self, ClosureParticipant};
+use kit_contract::testing::admitted;
+use kit_contract::{Caller, Token};
+use kit_ids::{Instant, PartyId};
+use serde_json::json;
+use support::{SupportApi, SupportError, op};
 
 use crate::calls::own;
 use crate::disputes::mov;
-use crate::world::{CUSTOMER, World, code};
+use crate::world::{CUSTOMER, PERSON, World, admit, code, request, write};
 
 const ALL: &str = "SELECT coalesce(string_agg(concat_ws(' ', source, kind, state, result,
     prepared_result, card_dispute_ref), ',' ORDER BY created_at), '') FROM support.dispute";
@@ -169,4 +173,84 @@ async fn a_dispute_past_its_time_is_raised_once_and_stays_open() {
     let why =
         world.refusal("UPDATE support.dispute SET new_due_at = new_due_at + interval '1 day'");
     assert!(why.contains("WC003"), "{why}");
+}
+
+// Verifies: SUP-051, SUP-087, SUP-090.
+#[tokio::test]
+async fn disputes_stand_beside_complaints_in_lists_closure_and_the_rate() {
+    let world = World::new().await;
+    world.stub.state().settings.case_rate = 1;
+    let complaint = world.complaint().await;
+    let dispute = world
+        .open(CUSTOMER, 1, 1, "twice")
+        .await
+        .unwrap()
+        .dispute_id;
+    world
+        .complain(CUSTOMER, 2, "service", "Slow")
+        .await
+        .unwrap();
+    let grouped = "SELECT concat_ws(' ',
+        (SELECT count(*) FROM support.dispute WHERE queue_item LIKE 'rate:%'),
+        (SELECT count(*) FROM support.complaint WHERE queue_item LIKE 'rate:%'))";
+    assert_eq!(world.number(grouped), "1 1");
+    let mut context = world.context();
+    let asked = request::<op::ListOwnCases>(&json!({}));
+    let admitted = admit::<op::ListOwnCases>(CUSTOMER, 1);
+    let listed = world.module.list_own_cases(&mut context, &admitted, asked);
+    let cases = listed.await.unwrap().cases;
+    let ids: Vec<String> = cases.iter().map(|c| c.case_id.to_string()).collect();
+    assert_eq!(ids.len(), 3);
+    assert!(ids.contains(&dispute.to_string()) && ids.contains(&complaint.to_string()));
+    let ask = admitted_closure();
+    let party = PartyId::parse(PERSON).unwrap();
+    let asked = closure::ListObligationsRequest { party_id: party };
+    let owed = world.module.list_obligations(&mut context, &ask, asked);
+    let owed = owed.await.unwrap().obligations;
+    assert_eq!(owed.len(), 3);
+    let open = world
+        .module
+        .open_disputes(&mut context, party)
+        .await
+        .unwrap();
+    assert_eq!(open, [(dispute, mov(1))]);
+}
+
+// Verifies: SUP-086.
+#[tokio::test]
+async fn a_dispute_is_deleted_only_closed_paid_and_without_a_hold() {
+    let world = World::new().await;
+    let id = world
+        .open(CUSTOMER, 1, 1, "not_me")
+        .await
+        .unwrap()
+        .dispute_id;
+    world.work().await;
+    let mut context = world.context();
+    let module = &world.module;
+    assert!(!module.delete_dispute(&mut context, id).await.unwrap());
+    let asked = json!({"disputeId": id.to_string()});
+    let asked = request::<op::WithdrawDispute>(&asked);
+    write!(world, WithdrawDispute, withdraw_dispute, CUSTOMER, 2, asked).unwrap();
+    // The credit by rule is booked and not yet taken back.
+    assert!(!module.delete_dispute(&mut context, id).await.unwrap());
+    world.work().await;
+    world.stub.state().hold = None;
+    assert!(!module.delete_dispute(&mut context, id).await.unwrap());
+    world.stub.state().hold = Some(false);
+    let later = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();
+    let due = module.expired_disputes(&mut context, later, None, 10).await;
+    assert_eq!(due.unwrap()[0].0, id);
+    for _ in 0..2 {
+        assert!(module.delete_dispute(&mut context, id).await.unwrap());
+    }
+    let left = "SELECT (SELECT count(*) FROM support.dispute)
+        + (SELECT count(*) FROM support.dispute_evidence)
+        + (SELECT count(*) FROM support.case_step) + (SELECT count(*) FROM support.case_statement)
+        + (SELECT count(*) FROM support.request WHERE answer IS NOT NULL)";
+    assert_eq!(world.number(left), "0");
+}
+
+fn admitted_closure() -> kit_contract::Admitted<closure::op::ListObligations> {
+    admitted::<closure::op::ListObligations>(Caller::System).unwrap()
 }

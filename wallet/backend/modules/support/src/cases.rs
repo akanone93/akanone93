@@ -6,11 +6,12 @@
 
 use kit_contract::{Admitted, Code, EntityRef, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
-use kit_ids::StaffId;
+use kit_ids::{DisputeId, StaffId};
 
 use crate::case_view::{CaseRow, complaint_id, entity, number_of, party_of};
 use crate::complaint::changed;
 use crate::convo::{row_of_token, seconds};
+use crate::dispute_row::subject;
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
@@ -30,7 +31,7 @@ use crate::{
 const PAGE: usize = 200;
 
 /// The states by which staff may filter.
-const STATES: [&str; 7] = [
+const STATES: [&str; 13] = [
     "received",
     "checking",
     "waiting_customer",
@@ -38,6 +39,13 @@ const STATES: [&str; 7] = [
     "answered",
     "reopened",
     "closed",
+    // Those of a dispute.
+    "opened",
+    "collecting",
+    "waiting_other_side",
+    "deciding",
+    "decided",
+    "appealed",
 ];
 
 impl<P: Ports> SupportModule<P> {
@@ -271,23 +279,45 @@ impl<P: Ports> SupportModule<P> {
         let next = rows.last().filter(|_| more);
         let next_page_token = next.map(|r| token_of_row(r.0)).transpose()?;
         let mut cases = Vec::new();
-        for (id, number, state, level, due, team, party, about_staff, about_team, by) in rows {
+        for (
+            id,
+            number,
+            state,
+            level,
+            due,
+            team,
+            party,
+            about_staff,
+            about_team,
+            by,
+            what,
+            other,
+        ) in rows
+        {
             let hidden = self
                 .is_excluded(staff, about_staff.as_deref(), about_team.as_deref())
                 .await?;
             // A case of the own or a related party is not shown.
-            if hidden || self.not_conflicted(staff, party).await.is_err() {
+            let mut concerned = self.not_conflicted(staff, party).await.is_err();
+            if let Some(other) = other {
+                concerned |= self.not_conflicted(staff, other).await.is_err();
+            }
+            if hidden || concerned {
                 continue;
             }
             let damaged = || Fault::Damaged("case");
+            let (kind, case_id) = case_ref(&what, id)?;
             cases.push(SupportCase {
-                kind: SupportCaseKind::Complaint,
-                case_id: entity(complaint_id(id)?)?,
+                kind,
+                case_id,
                 number: number_of(&number)?,
                 state: Code::parse(&state).map_err(|_| damaged())?,
                 due_at: due.0,
                 level: u32::try_from(level).map_err(|_| damaged())?,
-                team: Some(Code::parse(&team).map_err(|_| damaged())?),
+                team: team
+                    .map(|t| Code::parse(&t))
+                    .transpose()
+                    .map_err(|_| damaged())?,
                 opened_by: opener(by.as_deref())?,
             });
         }
@@ -295,6 +325,16 @@ impl<P: Ports> SupportModule<P> {
             cases,
             next_page_token,
         })
+    }
+}
+
+/// What a row of a list of cases is about.
+pub(crate) fn case_ref(what: &str, id: RowId) -> Result<(SupportCaseKind, EntityRef), Fault> {
+    if what == "dispute" {
+        let id = DisputeId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("dispute"))?;
+        Ok((SupportCaseKind::Dispute, subject(id)?))
+    } else {
+        Ok((SupportCaseKind::Complaint, entity(complaint_id(id)?)?))
     }
 }
 

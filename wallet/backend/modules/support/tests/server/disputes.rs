@@ -303,7 +303,7 @@ async fn one_movement_has_one_open_dispute_also_for_two_at_once() {
     assert!(why.contains("within its window"), "{why}");
 }
 
-// Verifies: SUP-063, SUP-064.
+// Verifies: SUP-063, SUP-064, SUP-085.
 #[tokio::test]
 async fn evidence_is_collected_and_a_failed_step_is_repeated_without_stopping() {
     let world = World::new().await;
@@ -431,10 +431,10 @@ fn seed(world: &World, n: u8, movement: u8, owner: &str, other: Option<&str>) {
             "INSERT INTO support.dispute (id, number, owner, party_id, movement_id,
                  other_party_id, source, kind, amount, currency, movement_at, window_days,
                  longest_days, business_days, state, opened_at, created_at, due_at, other_time,
-                 after_report, round, queue_item, step_by, cause_id)
+                 after_report, at_agent, round, queue_item, step_by, cause_id)
              VALUES ('{}', '{number}', '{owner}', '{}', '{}', {other}, 'customer', 'twice', 5000,
                  'XAF', now(), 60, 10, true, 'collecting', '{T}', now(),
-                 '2026-12-15T17:00:00Z', interval '48 hours', false, 0, 'dsp:{n}', 'x',
+                 '2026-12-15T17:00:00Z', interval '48 hours', false, false, 0, 'dsp:{n}', 'x',
                  gen_random_uuid())",
             row_of_dispute(n),
             party(owner),
@@ -462,6 +462,10 @@ pub(crate) fn stage(world: &World, given: &str) {
 
 /// What an operation needs before the first sample of it.
 pub(crate) fn before(world: &World, operation: &str, given: &str) {
+    // The samples of the lists show a complaint alone.
+    if operation.starts_with("List") {
+        world.set("dispute", "DELETE FROM support.dispute");
+    }
     if let Some(change) = ready_for(operation, given) {
         let first = row_of_dispute(1);
         let change = format!("UPDATE support.dispute SET {change} WHERE id = '{first}'");

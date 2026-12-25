@@ -272,8 +272,11 @@ BEGIN
         outcome := 'used';
         RETURN;
     END IF;
+    -- The table of disputes comes with a later migration; both count (SUP-090).
     IF (SELECT count(*) FROM support.complaint AS c WHERE c.party_id = p_party
-            AND c.created_at > transaction_timestamp() - interval '24 hours') >= p_rate THEN
+                AND c.created_at > transaction_timestamp() - interval '24 hours')
+            + (SELECT count(*) FROM support.dispute AS d WHERE d.party_id = p_party
+                AND d.created_at > transaction_timestamp() - interval '24 hours') >= p_rate THEN
         v_item := 'rate:' || p_owner || ':'
             || to_char(transaction_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
     END IF;

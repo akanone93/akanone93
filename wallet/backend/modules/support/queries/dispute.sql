@@ -7,3 +7,4 @@ SELECT (to_jsonb(d) - 'answers' - 'cause_id' || jsonb_build_object(
     'provisional_due_ms', floor(extract(epoch FROM d.provisional_due_at) * 1000)::bigint,
     'other_due_ms', floor(extract(epoch FROM d.other_due_at) * 1000)::bigint))::text
 FROM support.dispute AS d WHERE d.id = $1
+LIMIT 1

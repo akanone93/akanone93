@@ -290,7 +290,7 @@ sequenceDiagram
 | `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | WIP |
 | `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | WIP |
 | `SUP-050` | Every complaint **MUST** carry category and root cause at closing, and the module **MUST** give a monthly report of numbers, times, outcomes, reopened and root causes for `reporting`. | I | Medium | WIP |
-| `SUP-051` | `support.ListOwnCases` **MUST** list every complaint and dispute of the party for which the person acts, open ones first, with number, state and date of answer. For a company it **MUST** name the user who opened each. | E, S | Low | SPEC |
+| `SUP-051` | `support.ListOwnCases` **MUST** list every complaint and dispute of the party for which the person acts, open ones first, with number, state and date of answer. For a company it **MUST** name the user who opened each. | E, S | Low | WIP |
 
 ### 5.6 Disputes
 
@@ -322,12 +322,12 @@ sequenceDiagram
 | `SUP-082` | A notice **MUST** be published only with a text in every language, else `WLT-2330`; after `expected_until` without change it **MUST** alert staff. | U | Medium | WIP |
 | `SUP-083` | After a conversation, complaint or dispute closes, the module **MUST** ask one question of satisfaction at most once, **MUST NOT** repeat or reward it, and **MUST NOT** let the answer change the case. A team lead **MUST** be able to give a quality mark with a reason to a closed or solved conversation, never to an own one. | E, U | Low | SPEC |
 | `SUP-084` | Staff **MUST** see the earlier cases of a customer beside the current one, use answer templates with placeholders, and **MUST NOT** copy customer values into notes; a note with a phone or account number **MUST** be refused with `WLT-2303`. | E, S | Medium | SPEC |
-| `SUP-085` | Every item handed to the queues `complaints` and `disputes` **MUST** carry kind, subject ID, priority, deadline and reason code, and **MUST** be shown green, amber from 50% and red from 80% of its time. | E | Low | SPEC |
-| `SUP-086` | Cases, evidence, files and steps **MUST** be kept for `retention.complaints` of the country pack and then deleted under `consent`; while a case is open, records it refers to **MUST** be held from deletion. | I | High | SPEC |
-| `SUP-087` | As `ClosureParticipant` the module **MUST** list open complaints and disputes as obligations, and at closing **MUST** close conversations and stop notices while keeping answers reachable by letter. | I | Medium | SPEC |
+| `SUP-085` | Every item handed to the queues `complaints` and `disputes` **MUST** carry kind, subject ID, priority, deadline and reason code, and **MUST** be shown green, amber from 50% and red from 80% of its time. | E | Low | WIP |
+| `SUP-086` | Cases, evidence, files and steps **MUST** be kept for `retention.complaints` of the country pack and then deleted under `consent`; while a case is open, records it refers to **MUST** be held from deletion. | I | High | WIP |
+| `SUP-087` | As `ClosureParticipant` the module **MUST** list open complaints and disputes as obligations, and at closing **MUST** close conversations and stop notices while keeping answers reachable by letter. | I | Medium | WIP |
 | `SUP-088` | The module **MUST** measure time to first answer, time to solve, share reopened, and complaints and disputes per 10,000 movements by type, without personal data. | I | Low | SPEC |
 | `SUP-089` | A customer without the app **MUST** be able to hear the state of a complaint and ask for a call back on USSD; an agent **MUST** be able to open a complaint for a customer only with the customer's confirmation on the customer's own phone, and sees only its number. | E, S | High | SPEC |
-| `SUP-090` | If a person opens more than `support.caseRate` complaints and disputes in 24 hours, then the module **MUST** still register them, group them in one queue item and tell `risk` through `support.disputeOpened`; it **MUST NOT** refuse a legal right. | U | Medium | SPEC |
+| `SUP-090` | If a person opens more than `support.caseRate` complaints and disputes in 24 hours, then the module **MUST** still register them, group them in one queue item and tell `risk` through `support.disputeOpened`; it **MUST NOT** refuse a legal right. | U | Medium | WIP |
 
 ## 6. Operations
 
@@ -518,7 +518,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Compensation has no operation of support: the program calls `compensate`, which asks the owner of the money under the complaint as key; one amount for each complaint, none for a rejected or withdrawn one; the approver is another person than the one who asked | `SUP-048`; who starts it is not said | An operation |
 | Closure lists open complaints (not answered) as `other` obligations, closes the own conversations and ends the watching of notices; complaints and answers stay | `SUP-087` | — |
 | A case is deleted only when closed, without unknown money and when the program answers that no hold covers it | The stricter reading of `SUP-086`; no answer counts as a hold | — |
-| Beyond `support.caseRate` in 24 hours every complaint is still taken and shares one queue item of the party and day | `SUP-090`; telling `risk` belongs to disputes (`support.disputeOpened` has only their content) | — |
+| Beyond `support.caseRate` in 24 hours every complaint is still taken and shares one queue item of the party and day | `SUP-090`; complaints and disputes count together; `risk` learns of disputes by `support.disputeOpened` | — |
 | `movement` says which kinds fit a movement; `not_delivered` is refused to a customer with `WLT-2320` | §15: the system opens it; the document maps no movement types to kinds | A table of kinds by movement type |
 | No dispute of any kind is opened while the outcome of the movement is unknown | The stricter reading of `SUP-071` and `WLT-2323` | — |
 | Offers of §15 (emergency stop, freeze, block) are shown by the app; the module carries out the report, the hold, the watch, the asking and the freeze of a kept card (answer `card_kept` = `yes`) | `SUP-064` says offer or carry out; only those are steps of other parts | — |
@@ -532,6 +532,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | A dispute about cash at an agent stays in collecting until approval, both devices, both reports and the float entry are there; past its longest time staff get what exists, with an item `evidence_incomplete` | `SUP-073`, `SUP-075`: unknown is never complete, and no claim is stuck | Maintainer |
 | A dispute past its longest time gets one new date, the same time from the old one or from now | `SUP-075` names no length | A setting |
 | The expected time of `WLT-2323` comes from `movement`: the refusal has no field for it | The interface has none | A field of the error |
+| Colours of queue items (green, amber, red) are shown by the portal from the deadline each item carries | `SUP-085`: the module hands the date | — |
 
 ## 15. Dispute kinds
 
