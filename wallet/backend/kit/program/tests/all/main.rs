@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The frame of a program: configuration and connections, attacked.
+
+#![allow(
+    unreachable_pub,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::disallowed_methods,
+    clippy::similar_names,
+    clippy::format_collect,
+    clippy::type_complexity,
+    clippy::unused_async_trait_impl
+)]
+
+mod authority;
+mod config;
+mod connections;
