@@ -215,6 +215,8 @@ kit_contract::message! {
         source: kit_contract::Code,
         /// Time of the data.
         data_as_of: kit_ids::Instant,
+        /// Currency, period and group of the value.
+        filter: kit_contract::Token,
     }
     /// Request of `ListReports`.
     pub struct ListReportsRequest {

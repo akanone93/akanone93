@@ -89,6 +89,41 @@ kit_db::queries! {
     write Receipt = "queries/receipt.sql": (RowId, &'a str, i64) -> ();
     write NotSent = "queries/not_sent.sql": (RowId) -> ();
     write MarkAlerted = "queries/mark_alerted.sql": (RowId) -> ();
+    write Erase = "queries/erase.sql": (&'a str, &'a Vec<u8>, &'a str, i64) -> (i64);
+    read LastGlDay = "queries/last_gl_day.sql": () -> (Option<String>);
+    read BlockedGl = "queries/blocked_gl.sql": () -> (String);
+    write PutGl = "queries/put_gl.sql":
+        (&'a str, &'a str, &'a Vec<u8>, Option<i32>, Option<Vec<u8>>, Option<i32>) -> ();
+    write PutGlLines = "queries/put_gl_lines.sql": (&'a str, &'a str) -> ();
+    read UnalertedGl = "queries/unalerted_gl.sql": () -> (String);
+    write GlAlerted = "queries/gl_alerted.sql": (&'a str) -> ();
+    read DueGl = "queries/due_gl.sql":
+        (Option<&'a str>) -> (String, String, Vec<u8>, bool, Option<i64>);
+    write GlSent = "queries/gl_sent.sql": (&'a str, &'a str) -> ();
+    write GlTried = "queries/gl_tried.sql": (&'a str, i64, bool) -> ();
+    read GetGl = "queries/get_gl.sql": (&'a str) -> (String, String, Option<String>);
+    write RepeatGl = "queries/repeat_gl.sql": (&'a str) -> ();
+    read ListDeliveries = "queries/list_deliveries.sql":
+        (Option<&'a str>, Option<&'a str>, i64)
+        -> (String, String, String, String, Option<String>);
+    read WarehouseDay = "queries/warehouse_day.sql": (&'a str) -> (String, String);
+    read WarehouseDays = "queries/warehouse_days.sql": () -> (String);
+    read DayFacts = "queries/day_facts.sql": (&'a str, &'a str, &'a str)
+        -> (String, String, Option<String>, String, Option<String>, Option<i64>);
+    read Unlisted = "queries/unlisted.sql": () -> (String);
+    write PutBatches = "queries/put_batches.sql": (&'a str, &'a str) -> ();
+    write MarkListed = "queries/mark_listed.sql": (&'a str, &'a Vec<String>) -> ();
+    read DueBatches = "queries/due_batches.sql":
+        () -> (String, String, i32, Vec<u8>, bool, Option<i64>);
+    write BatchSent = "queries/batch_sent.sql": (&'a str, &'a str, i32, &'a str) -> ();
+    write BatchTried = "queries/batch_tried.sql": (&'a str, &'a str, i32, i64, bool) -> ();
+    write RepeatWarehouse = "queries/repeat_warehouse.sql": (&'a str) -> ();
+    read Balances = "queries/balances.sql": () -> (String, Option<String>, Option<i64>);
+    read BalancesTime = "queries/balances_time.sql": () -> (i64);
+    read PaymentTotals = "queries/payment_totals.sql":
+        (&'a str) -> (Option<String>, String, i64, Option<i64>, i64);
+    read PaymentGroups = "queries/payment_groups.sql":
+        (&'a str) -> (Option<String>, String, i64, Option<i64>, i64);
     write TakeNumber = "queries/take_number.sql": (i32) -> (i32);
     write InsertSar = "queries/insert_sar.sql":
         (RowId, &'a str, i32, i32, &'a str, &'a Vec<String>, i64, &'a Vec<u8>, &'a Vec<u8>,

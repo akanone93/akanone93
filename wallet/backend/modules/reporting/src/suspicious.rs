@@ -368,7 +368,7 @@ impl ReportModule {
             let report = report.map_err(|_| Fault::Damaged("run id"))?;
             self.outside.cases.taken(&case_id, report).await?;
             context
-                .transaction_boxed::<_, Fault, _>(Cause::operation("report.TellRisk"), |tx| {
+                .transaction_boxed::<_, Fault, _>(Cause::operation("report.Resend"), |tx| {
                     Box::pin(async move {
                         tx.run::<q::SarTold>((id,)).await?;
                         Ok(())

@@ -11,7 +11,7 @@ use kit_ids::StaffId;
 
 use crate::model::{Once, Seen, code, hex, instant, invalid, reveal, row_of, sha256, uuid_of};
 use crate::queries as q;
-use crate::returns::{SubRow, attached, lock, read, shown};
+use crate::returns::{SubRow, attached, lock, missing, read, shown};
 use crate::runs::RunRow;
 use crate::seal::place;
 use crate::suspicious;
@@ -103,9 +103,12 @@ impl ReportModule {
         let submission = context
             .transaction_boxed::<_, Fault, _>(Cause::operation("report.SubmitReport"), |tx| {
                 Box::pin(async move {
-                    let sub = match suspicious::read(tx, id).await? {
-                        Some(sar) => sar,
-                        None => read(tx, id).await?,
+                    let sub = match read(tx, id).await {
+                        Ok(sub) => sub,
+                        Err(Fault::General(GeneralError::NotFound)) => {
+                            suspicious::read(tx, id).await?.ok_or_else(missing)?
+                        }
+                        Err(fault) => return Err(fault),
                     };
                     shown(&sub, Vec::new())
                 })
@@ -249,13 +252,7 @@ impl ReportModule {
         }
         let delivery = &self.outside.delivery;
         let sent = delivery.send(&leaving.reference, &leaving.obligation, &bytes);
-        match sent.await {
-            Sent::Receipt(receipt) if receipt.len() <= 200 && Token::parse(&receipt).is_ok() => {
-                Sent::Receipt(receipt)
-            }
-            Sent::Receipt(_) => Sent::Unknown,
-            other => other,
-        }
+        sent.await.checked()
     }
 
     /// Repeats every return that has no receipt, under its reference, and alerts after

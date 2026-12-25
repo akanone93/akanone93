@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The real module passes the suite of its interface. A situation of the samples is written
-//! by the owner of the database with the IDs and times of the samples; the operations of
-//! later steps are the only ones that may differ.
+//! by the owner of the database with the IDs and times of the samples.
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
 use kit_contract::suite::Bench;
@@ -174,6 +173,24 @@ async fn situation(given: &str) -> World {
             cases.push("cas_01m8qedc00e008000000000001".to_owned());
             cases.push("cas_01m8qedc00e008000000000002".to_owned());
         }
+        "two deliveries" => {
+            for day in ["2026-11-29", "2026-11-30"] {
+                statements.push(format!(
+                    "INSERT INTO report.gl_delivery (business_date, state, source_sum,
+                         mapping_version, control_sum, file, line_count)
+                     VALUES ('{day}', 'queued', sha256('s'), 1, sha256('a,b'), 'a,b', 0)"
+                ));
+                statements.push(format!(
+                    "UPDATE report.gl_delivery SET state = 'delivered', receipt_ref = 'RC1'
+                     WHERE business_date = '{day}'"
+                ));
+            }
+        }
+        "a code has no mapping" => statements.push(
+            "INSERT INTO report.gl_delivery (business_date, state, source_sum)
+             VALUES ('2026-11-30', 'blocked', sha256('s'))"
+                .to_owned(),
+        ),
         "a queued run" => statements = run(0, false, later),
         "two queued runs" => statements = [run(0, false, later), run(1, false, later)].concat(),
         "a ready run" => statements = run(0, true, later),
@@ -224,7 +241,8 @@ fn written(world: &World) -> u64 {
              + (SELECT count(*) FROM report.run)
              + (SELECT coalesce(sum(revision), 0) FROM report.submission)
              + (SELECT count(*) FROM report.download)
-             + (SELECT count(*) FROM report.sar)",
+             + (SELECT count(*) FROM report.sar)
+             + (SELECT coalesce(sum(revision), 0) FROM report.gl_delivery)",
     )
 }
 
@@ -316,17 +334,7 @@ impl Bench for Database {
     }
 }
 #[tokio::test(flavor = "multi_thread")]
-async fn the_real_module_passes_the_suite_for_the_operations_of_its_steps() {
-    const LATER: [&str; 4] = [
-        "RepeatDelivery",
-        "ListDeliveries",
-        "GetFigures",
-        "an unmapped code",
-    ];
+async fn the_real_module_passes_the_suite() {
     let found = Box::pin(reporting::suite::run(&Database)).await;
-    let ours: Vec<&String> = found
-        .iter()
-        .filter(|finding| !LATER.iter().any(|later| finding.contains(later)))
-        .collect();
-    assert!(ours.is_empty(), "{ours:#?}");
+    assert!(found.is_empty(), "{found:#?}");
 }

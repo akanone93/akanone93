@@ -18,8 +18,9 @@ use kit_ids::{FixedClock, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use reporting::{
-    Alert, Alerts, Answer, Books, Cases, Configuration, Delivery, Fact, FileKey, Files, Outside,
-    ReportError, ReportModule, Residence, Sent, Settings, Staff, Suspicion, Total, Unavailable,
+    Alert, Alerts, Answer, Books, Cases, Configuration, DayExport, Delivery, Fact, FileKey, Files,
+    Outside, PseudonymKey, ReportError, ReportModule, Residence, Sent, Settings, Staff, Suspicion,
+    Total, Unavailable,
 };
 
 /// 2026-12-01T09:15:04.120Z
@@ -138,6 +139,32 @@ pub(crate) struct Fakes {
     pub(crate) answers: Mutex<Vec<Sent>>,
     pub(crate) sent: Mutex<Vec<(String, Vec<u8>)>>,
     pub(crate) alerts: Mutex<Vec<Alert>>,
+    pub(crate) exports_of_days: Mutex<BTreeMap<String, DayExport>>,
+}
+
+/// The general ledger or the warehouse of a test.
+#[derive(Default)]
+pub(crate) struct Sink {
+    pub(crate) down: Mutex<bool>,
+    /// Every try, by its reference.
+    pub(crate) got: Mutex<Vec<(String, Vec<u8>)>>,
+}
+
+impl Delivery for Sink {
+    fn send<'a>(
+        &'a self,
+        reference: &'a str,
+        _: &'a str,
+        file: &'a [u8],
+    ) -> core::pin::Pin<Box<dyn Future<Output = Sent> + Send + 'a>> {
+        locked(&self.got).push((reference.to_owned(), file.to_vec()));
+        let sent = if *locked(&self.down) {
+            Sent::Unknown
+        } else {
+            Sent::Receipt("RC9".to_owned())
+        };
+        Box::pin(core::future::ready(sent))
+    }
 }
 
 impl Configuration for Fakes {
@@ -199,6 +226,15 @@ impl Books for Fakes {
         answer(Ok(days
             .map(|day| BusinessDate::parse(day).unwrap())
             .collect()))
+    }
+
+    fn day_export(&self, day: BusinessDate) -> Answer<'_, DayExport> {
+        let found = locked(&self.exports_of_days).get(&day.to_string()).cloned();
+        // A day without postings.
+        answer(Ok(found.unwrap_or_else(|| DayExport {
+            totals: Vec::new(),
+            control_sum: String::new(),
+        })))
     }
 
     fn residence(&self, _: BusinessDate) -> Answer<'_, Vec<Residence>> {
@@ -302,6 +338,8 @@ pub(crate) struct World {
     pub(crate) fakes: Arc<Fakes>,
     pub(crate) clock: Arc<FixedClock>,
     pub(crate) module: ReportModule,
+    pub(crate) ledger: Arc<Sink>,
+    pub(crate) warehouse: Arc<Sink>,
     keys: AtomicU32,
 }
 
@@ -311,7 +349,11 @@ impl World {
         let fakes = Arc::new(Fakes::default());
         locked(&fakes.areas).push("finance".to_owned());
         let clock = Arc::new(FixedClock::new(Instant::from_unix_millis(NOW).unwrap()));
+        let (ledger, warehouse) = (Arc::new(Sink::default()), Arc::new(Sink::default()));
         let module = ReportModule::new(Outside {
+            general_ledger: ledger.clone(),
+            warehouse: warehouse.clone(),
+            pseudonyms: PseudonymKey::new(&[9; 32]).unwrap(),
             clock: clock.clone(),
             random: Arc::new(SeededRandom::new(7)),
             configuration: fakes.clone(),
@@ -328,6 +370,8 @@ impl World {
             fakes,
             clock,
             module,
+            ledger,
+            warehouse,
             keys: AtomicU32::new(1),
         }
     }

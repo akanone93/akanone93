@@ -63,6 +63,10 @@ impl ReportModule {
         pass.note("tell_cases", outcome);
         let outcome = self.night(context).await;
         pass.note("night", outcome);
+        let outcome = self.general_ledger(context).await;
+        pass.note("general_ledger", outcome);
+        let outcome = self.warehouse(context).await;
+        pass.note("warehouse", outcome);
         let outcome = self.expire(context).await;
         pass.note("expire", outcome);
         context

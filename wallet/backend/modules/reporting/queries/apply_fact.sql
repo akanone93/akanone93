@@ -20,7 +20,9 @@ SELECT CASE
         SELECT 1 FROM report.fact f WHERE f.data_set = $1 AND f.record_key = $2
             AND f.version = $3
             AND (f.business_date, f.category, f.currency, f.amount, f.party_id, f.detail)
-                IS DISTINCT FROM ($4::text::date, $5, $6, $7, $8, $9)
+                IS DISTINCT FROM ($4::text::date, $5, $6, $7, CASE WHEN EXISTS (SELECT 1
+                FROM report.erased e WHERE e.party_digest = sha256(convert_to($8, 'UTF8')))
+                THEN NULL ELSE $8 END, $9)
     ) THEN 'conflict'
     ELSE 'old'
 END

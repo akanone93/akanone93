@@ -11,6 +11,7 @@
     reason = "a test stands for the request layer, which proves who calls"
 )]
 
+mod deliveries;
 mod intake;
 mod interface;
 mod jobs;

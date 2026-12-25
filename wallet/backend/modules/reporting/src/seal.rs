@@ -4,8 +4,39 @@
 //! Files and reasons are stored encrypted and bound to their place (RPT-025).
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
+use aws_lc_rs::hmac;
 
 use crate::Fault;
+
+/// The key of the pseudonyms of the warehouse. It is handed in and stands nowhere else.
+pub struct PseudonymKey(hmac::Key);
+
+impl core::fmt::Debug for PseudonymKey {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("PseudonymKey")
+    }
+}
+
+impl PseudonymKey {
+    /// A key of at least 32 bytes.
+    #[must_use]
+    pub fn new(bytes: &[u8]) -> Option<Self> {
+        (bytes.len() >= 32).then(|| Self(hmac::Key::new(hmac::HMAC_SHA256, bytes)))
+    }
+
+    /// The same value of the same label always gives the same pseudonym.
+    pub(crate) fn of(&self, label: &str, value: &str) -> String {
+        let mut context = hmac::Context::with_key(&self.0);
+        for part in [label, value] {
+            let length = u64::try_from(part.len()).unwrap_or(u64::MAX);
+            context.update(&length.to_be_bytes());
+            context.update(part.as_bytes());
+        }
+        let tag = context.sign();
+        let start = tag.as_ref().get(..16).unwrap_or_default();
+        format!("psn_{}", crate::model::hex(start))
+    }
+}
 
 /// The key that seals files and reasons. It is handed in and stands nowhere else.
 pub struct FileKey(RandomizedNonceKey);

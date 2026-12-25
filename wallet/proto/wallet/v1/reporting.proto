@@ -411,6 +411,8 @@ message ReportFigure {
   string source = 3;
   // Time of the data. Type: instant.
   string data_as_of = 4;
+  // Currency, period and group of the value. Type: token.
+  string filter = 5;
 }
 
 // Request of ListReports.

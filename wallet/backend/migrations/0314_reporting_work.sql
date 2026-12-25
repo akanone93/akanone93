@@ -89,7 +89,7 @@ BEGIN
 END $$;
 CREATE TRIGGER line_guard BEFORE INSERT ON report.run_line
     FOR EACH ROW EXECUTE FUNCTION report.guard_line();
-SELECT kit.keep('report.run_line', 'history');
+SELECT kit.keep('report.run_line', 'passing');
 
 CREATE TABLE report.run_difference (
     run_id uuid NOT NULL REFERENCES report.run (id),

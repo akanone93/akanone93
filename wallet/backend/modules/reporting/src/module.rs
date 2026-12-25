@@ -1,18 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One of a later step answers `FeatureDisabled`.
-
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
+//! The module and its operations.
 
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::model::refusal;
@@ -23,9 +17,9 @@ use crate::{
     GetReportRequest, GetReportResponse, GetSubmissionRequest, GetSubmissionResponse,
     ListDeliveriesRequest, ListDeliveriesResponse, ListObligationsRequest, ListObligationsResponse,
     ListReportsRequest, ListReportsResponse, PrepareSubmissionRequest, PrepareSubmissionResponse,
-    PrepareSuspiciousReportRequest, PrepareSuspiciousReportResponse, RepeatDeliveryRequest,
-    RepeatDeliveryResponse, ReportApi, ReportError, RequestReportRequest, RequestReportResponse,
-    Settings, Staff, SubmitReportRequest, SubmitReportResponse, op,
+    PrepareSuspiciousReportRequest, PrepareSuspiciousReportResponse, PseudonymKey,
+    RepeatDeliveryRequest, RepeatDeliveryResponse, ReportApi, ReportError, RequestReportRequest,
+    RequestReportResponse, Settings, Staff, SubmitReportRequest, SubmitReportResponse, op,
 };
 
 /// What the module is built with.
@@ -46,6 +40,12 @@ pub struct Outside {
     pub files: Arc<dyn Files>,
     /// The way to the authority.
     pub delivery: Arc<dyn Delivery>,
+    /// The way to the general ledger of the bank.
+    pub general_ledger: Arc<dyn Delivery>,
+    /// The way to the warehouse of this institution.
+    pub warehouse: Arc<dyn Delivery>,
+    /// The key of the pseudonyms.
+    pub pseudonyms: PseudonymKey,
     /// Alerts.
     pub alerts: Arc<dyn Alerts>,
     /// The key of files and reasons.
@@ -200,28 +200,28 @@ impl ReportApi for ReportModule {
 
     async fn repeat_delivery(
         &self,
-        _: &mut Tx<'_>,
-        _: &Admitted<op::RepeatDelivery>,
-        _: RepeatDeliveryRequest,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::RepeatDelivery>,
+        request: RepeatDeliveryRequest,
     ) -> Result<RepeatDeliveryResponse, Refusal<ReportError>> {
-        Err(GeneralError::FeatureDisabled.into())
+        self.repeat(tx, admitted, request).await.map_err(refusal)
     }
 
     async fn list_deliveries(
         &self,
-        _: &mut Context,
+        context: &mut Context,
         _: &Admitted<op::ListDeliveries>,
-        _: ListDeliveriesRequest,
+        request: ListDeliveriesRequest,
     ) -> Result<ListDeliveriesResponse, Refusal<ReportError>> {
-        Err(GeneralError::FeatureDisabled.into())
+        self.deliveries(context, request).await.map_err(refusal)
     }
 
     async fn get_figures(
         &self,
-        _: &mut Context,
+        context: &mut Context,
         _: &Admitted<op::GetFigures>,
-        _: GetFiguresRequest,
+        request: GetFiguresRequest,
     ) -> Result<GetFiguresResponse, Refusal<ReportError>> {
-        Err(GeneralError::FeatureDisabled.into())
+        self.figures(context, request).await.map_err(refusal)
     }
 }
