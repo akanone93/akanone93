@@ -1046,6 +1046,11 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A phone of `identity.RegisterDevice` is counted by its phone key | No ID of the phone exists before it (`IDN-120`) | An ID from the platform |
 | The state of the PIN in an access is absent while the PIN service gives no answer (incompatible only for readers that require it) | A block and a removal are never refused for a missing part (`IDN-124`) | A value `unknown` |
 | `identity.GetSecurityState` names only `approval_key` and `pin`, only for an open access, and refuses while the PIN service is silent | §6 does not say when another phone, another person or a payer code is possible | Name them |
+| An answer that holds a token, code, challenge or content to sign is never stored, also not sealed: a repeat after the end gets `WLT-0008`. These are `StartSignIn`, `AddProof`, `CompleteSignIn`, `GetChallenge`, `SwitchRole`, `RegisterDevice`, `PrepareApproval`, `ScanWebCode`, `StartUssdSession`, `VerifyUssdPin`, `StartRecovery`, `StopRecovery`, `CompleteRecovery` | A stored token or content is a second place to take it from; `StartSignIn` is `public`, and its ID binds the calls that follow | Say in contracts/types.md §6 what a repeat of each gets |
+| `RenewToken`, `CreatePayerCode`, `RedeemPayerCode`, `VerifyApproval`, `GetEvidence` decide a repeat themselves after the first request has ended | §4 says what a repeat gets; each checks access and approval again, which a stored answer would pass by | — |
+| Another session or channel of the same person that uses a key is refused with `WLT-0007` | A key is one intention of one session; nothing is carried out twice and no answer is handed on | Name the session in contracts/types.md §6 |
+| A caller that is `public` is known by the cell alone; the request has to hold the same content, so that who asks must know the sign-in or object | The declaration knows nothing else of them | — |
+| A request that did not end holds its key for 30 s; then the same content runs again, as a first request would | A stop of the program must not block a person for 7 days | ADR |
 
 
 ## 15. Signals to risk and the watch

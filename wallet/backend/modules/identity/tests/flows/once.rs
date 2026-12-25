@@ -198,6 +198,12 @@ async fn another_session_person_or_a_blocked_one_learns_nothing_by_an_old_key() 
     // Where the function decides, it decides again: no token after the block.
     assert_eq!(code(renew(&world, second, key).await), "");
     let given = tokens(&world);
+    // The next token, which identity.md gives while the session is active; none is stored.
+    assert_eq!(code(renew(&world, second, key).await), "");
+    assert_eq!(tokens(&world), given + 1);
+    let kept = "operation = 'identity.RenewToken' AND answer IS NULL AND turn = 2";
+    assert_eq!(keys_held(&world, kept), "1");
+    let given = tokens(&world);
     assert_eq!(code(block(&world, "stolen").await), "");
     let refused = code(renew(&world, second, key).await);
     assert!(
