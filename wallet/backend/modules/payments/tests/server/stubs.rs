@@ -11,9 +11,10 @@ use std::time::Duration;
 use kit_contract::{Admitted, Declared, Halted, Wire};
 use kit_money::{Currency, Money};
 use payments::{
-    Answered, BillFound, BillerPayment, Billers, Down, Holder, ImportedBiller, ImportedProduct,
-    Messages, Operator, Parties, PaymentQuote, PaymentSource, Payments, QuoteAsk, Quoted, Rules,
-    Settings, Staff, Standing,
+    Answered, AutoTerms, BillFound, BillerPayment, Billers, Down, Holder, ImportedBiller,
+    ImportedProduct, Mandated, Mandates, Messages, MovementNews, Operator, Parties, PaymentQuote,
+    PaymentSource, Payments, QuoteAsk, Quoted, Rules, RunAsk, RunRefusal, RunSent, Settings, Staff,
+    Standing,
 };
 use serde_json::json;
 
@@ -30,6 +31,15 @@ pub(crate) struct Says {
     pub(crate) standing: BTreeMap<String, Standing>,
     pub(crate) references: BTreeMap<String, String>,
     pub(crate) notes: BTreeMap<String, String>,
+    /// Mandates that were put, and whether each is in force.
+    pub(crate) mandates: BTreeMap<String, bool>,
+    pub(crate) ended: Vec<String>,
+    /// Why a run gets no quote.
+    pub(crate) no_quote: Option<RunRefusal>,
+    /// What movement says to the sending of a run; taken where nothing is set.
+    pub(crate) sending: Option<RunSent>,
+    /// Every sending: the key and the quote.
+    pub(crate) sends: Vec<([u8; 16], String)>,
     /// Parties that are not `active`.
     pub(crate) inactive: Vec<String>,
     /// What was sent: `(number, token)`.
@@ -37,7 +47,7 @@ pub(crate) struct Says {
     pub(crate) late: Vec<String>,
     pub(crate) alerts: Vec<&'static str>,
     pub(crate) asks: Vec<QuoteAsk>,
-    quotes: BTreeMap<[u8; 16], u32>,
+    pub(crate) quotes: BTreeMap<[u8; 16], u32>,
     /// Changes the quote before it is returned.
     pub(crate) twist: Option<fn(&mut Quoted)>,
 }
@@ -76,6 +86,11 @@ pub(crate) fn rules() -> Rules {
         resends_per_day: 5,
         reminder_lead_days: 3,
         favourites_max: 20,
+        auto_pay_notice_days: 2,
+        auto_pay_minute: 360,
+        auto_pay_retry_minutes: vec![720, 1_080],
+        auto_pay_pause_after: 3,
+        minute_of_day: 600,
         saved_list_max: 500,
         favourite_list_max: 100,
         token_missing_retry: seconds(86_400),
@@ -203,6 +218,67 @@ impl Payments for Stub {
             may_follow: false,
         };
         Ok(self.set(|s| s.standing.get(quote_id).cloned().unwrap_or(open)))
+    }
+}
+
+impl Mandates for Stub {
+    async fn put_mandate<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        terms: &AutoTerms,
+    ) -> Result<Mandated, Halted> {
+        let session = admitted.evidence().session().unwrap();
+        let party_id = session.party().to_string();
+        Ok(self.set(|s| {
+            let mandate_id = format!("mnd_01m8qedc00e00800000000{:04}", s.mandates.len() + 1);
+            s.mandates.insert(mandate_id.clone(), true);
+            Mandated {
+                mandate_id,
+                party_id,
+                owner: "payments".to_owned(),
+                terms: terms.clone(),
+            }
+        }))
+    }
+
+    async fn mandate_active(&self, mandate_id: &str) -> Answered<bool> {
+        Ok(self.set(|s| s.mandates.get(mandate_id).copied().unwrap_or(false)))
+    }
+
+    async fn end_mandate(&self, mandate_id: &str) -> Answered<()> {
+        self.set(|s| {
+            s.mandates.insert(mandate_id.to_owned(), false);
+            s.ended.push(mandate_id.to_owned());
+        });
+        Ok(())
+    }
+
+    async fn quote_run(&self, key: [u8; 16], ask: &RunAsk) -> Result<Quoted, RunRefusal> {
+        tokio::task::yield_now().await;
+        self.set(|s| {
+            if let Some(refusal) = s.no_quote {
+                return Err(refusal);
+            }
+            let next = u32::try_from(s.quotes.len()).unwrap() + 1;
+            let number = *s.quotes.entry(key).or_insert(next);
+            Ok(quoted(number, &ask.quote))
+        })
+    }
+
+    async fn submit_run(&self, key: [u8; 16], _: &RunAsk, quote_id: &str) -> RunSent {
+        self.set(|s| {
+            s.sends.push((key, quote_id.to_owned()));
+            let answer = s.sending.unwrap_or(RunSent::Taken);
+            if answer == RunSent::Taken {
+                let movement = format!("mov_01m8qedc00e00800000000{:04}", s.sends.len());
+                let standing = Standing {
+                    movement: Some((movement, MovementNews::Started)),
+                    may_follow: true,
+                };
+                s.standing.entry(quote_id.to_owned()).or_insert(standing);
+            }
+            answer
+        })
     }
 }
 

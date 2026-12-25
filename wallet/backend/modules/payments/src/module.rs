@@ -284,11 +284,51 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
     }
 
     unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
-    unbuilt!(acts set_auto_pay(SetAutoPay, SetAutoPayRequest) -> SetAutoPayResponse);
-    unbuilt!(writes skip_auto_pay(SkipAutoPay, SkipAutoPayRequest) -> SkipAutoPayResponse);
-    unbuilt!(writes pause_auto_pay(PauseAutoPay, PauseAutoPayRequest) -> PauseAutoPayResponse);
-    unbuilt!(writes resume_auto_pay(ResumeAutoPay, ResumeAutoPayRequest) -> ResumeAutoPayResponse);
-    unbuilt!(acts cancel_auto_pay(CancelAutoPay, CancelAutoPayRequest) -> CancelAutoPayResponse);
+    async fn set_auto_pay(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetAutoPay>,
+        request: SetAutoPayRequest,
+    ) -> Result<SetAutoPayResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.set_up_auto(ctx, admitted, request)).await?)
+    }
+
+    async fn cancel_auto_pay(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CancelAutoPay>,
+        request: CancelAutoPayRequest,
+    ) -> Result<CancelAutoPayResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.cancel_auto(ctx, admitted, request)).await?)
+    }
+
+    async fn skip_auto_pay(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SkipAutoPay>,
+        request: SkipAutoPayRequest,
+    ) -> Result<SkipAutoPayResponse, Refusal<PaymentError>> {
+        Ok(self.skip_run(tx, admitted, request).await?)
+    }
+
+    async fn pause_auto_pay(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PauseAutoPay>,
+        request: PauseAutoPayRequest,
+    ) -> Result<PauseAutoPayResponse, Refusal<PaymentError>> {
+        Ok(self.pause(tx, admitted, request).await?)
+    }
+
+    async fn resume_auto_pay(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ResumeAutoPay>,
+        request: ResumeAutoPayRequest,
+    ) -> Result<ResumeAutoPayResponse, Refusal<PaymentError>> {
+        Ok(self.resume(tx, admitted, request).await?)
+    }
+
     unbuilt!(reads list_debits(ListDebits, ListDebitsRequest) -> ListDebitsResponse);
     unbuilt!(acts answer_debit_mandate(AnswerDebitMandate, AnswerDebitMandateRequest) -> AnswerDebitMandateResponse);
     unbuilt!(writes block_debits(BlockDebits, BlockDebitsRequest) -> BlockDebitsResponse);

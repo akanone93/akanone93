@@ -62,7 +62,7 @@ impl Plan {
 }
 
 /// Whether the quote of movement is the one that was asked for.
-fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
+pub(crate) fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
     let quote = &quoted.quote;
     let (currency, asked) = (ask.amount.currency(), ask.amount.minor_units());
     let act = match ask.movement_type {

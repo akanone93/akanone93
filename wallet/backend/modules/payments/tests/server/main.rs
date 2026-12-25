@@ -14,6 +14,7 @@
 )]
 
 mod airtime;
+mod auto;
 mod bills;
 mod catalogue;
 mod interface;

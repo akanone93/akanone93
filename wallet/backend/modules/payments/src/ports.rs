@@ -207,6 +207,101 @@ pub trait Payments: Send + Sync {
     fn standing(&self, quote_id: &str) -> impl Future<Output = Answered<Standing>> + Send;
 }
 
+/// The terms of the mandate of an automatic payment, for `movement.PutMandate`. The person
+/// has to have confirmed exactly these: an adapter whose confirmation does not cover source,
+/// biller, reference and limit refuses (PMT-042).
+#[derive(Clone, PartialEq, Eq)]
+pub struct AutoTerms {
+    /// From.
+    pub source: PaymentSource,
+    /// The biller that is paid.
+    pub biller_id: String,
+    /// The `xac_` reference that is paid.
+    pub reference_ref: String,
+    /// The most that one run may pay.
+    pub most: Money,
+    /// The mandate that ends with the new one.
+    pub replaces: Option<String>,
+}
+
+/// What `movement.PutMandate` answered.
+#[derive(Clone)]
+pub struct Mandated {
+    /// The ID that the person confirmed.
+    pub mandate_id: String,
+    /// Whose mandate it is.
+    pub party_id: String,
+    /// The module that owns it.
+    pub owner: String,
+    /// The terms as `movement` took them.
+    pub terms: AutoTerms,
+}
+
+/// One attempt of an automatic run.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RunAsk {
+    /// The payer.
+    pub party_id: String,
+    /// The mandate that allows it.
+    pub mandate_id: String,
+    /// The number of the run under the mandate.
+    pub execution: u32,
+    /// What is paid.
+    pub quote: QuoteAsk,
+}
+
+/// Why a run got no quote.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RunRefusal {
+    /// Missing funds.
+    Unfunded,
+    /// Any other refusal.
+    Refused,
+    /// No usable answer: the same attempt is asked again.
+    NoAnswer,
+}
+
+/// What `movement.Submit` of a run answered. The movement itself is asked for by its quote.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RunSent {
+    /// A movement exists.
+    Taken,
+    /// Refused for missing funds.
+    Unfunded,
+    /// Refused for another reason.
+    Refused,
+    /// Whether it was taken is not known.
+    Unknown,
+}
+
+/// `movement`, for mandates and their executions. The same key with the same ask gives the
+/// same answer.
+pub trait Mandates: Send + Sync {
+    /// `movement.PutMandate` with the confirmation that this call of the person carries.
+    fn put_mandate<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        terms: &AutoTerms,
+    ) -> impl Future<Output = Result<Mandated, Halted>> + Send;
+    /// Whether the mandate is in force.
+    fn mandate_active(&self, mandate_id: &str) -> impl Future<Output = Answered<bool>> + Send;
+    /// `movement.EndMandate`.
+    fn end_mandate(&self, mandate_id: &str) -> impl Future<Output = Answered<()>> + Send;
+    /// `movement.Quote` of one execution.
+    fn quote_run(
+        &self,
+        key: [u8; 16],
+        ask: &RunAsk,
+    ) -> impl Future<Output = Result<Quoted, RunRefusal>> + Send;
+    /// `movement.Submit` with the mandate as proof.
+    fn submit_run(
+        &self,
+        key: [u8; 16],
+        ask: &RunAsk,
+        quote_id: &str,
+    ) -> impl Future<Output = RunSent> + Send;
+}
+
 /// `wallets`, `accounts` and `parties`: where money comes from, and the private values.
 pub trait Parties: Send + Sync {
     /// The currency of a source of this party; nothing for a source of another one.
@@ -301,6 +396,16 @@ pub struct Rules {
     pub favourite_list_max: u32,
     /// `payment.tokenMissingRetry`.
     pub token_missing_retry: Duration,
+    /// `payment.autoPayNotice`, in days.
+    pub auto_pay_notice_days: u32,
+    /// `payment.autoPayTime`, in minutes after local midnight.
+    pub auto_pay_minute: u32,
+    /// `payment.autoPayRetryTimes`, in minutes after local midnight.
+    pub auto_pay_retry_minutes: Vec<u32>,
+    /// `payment.autoPayPauseAfter`.
+    pub auto_pay_pause_after: u32,
+    /// The local time of the institution, in minutes after midnight.
+    pub minute_of_day: u32,
     /// The day of the institution, `YYYY-MM-DD`.
     pub today: String,
     /// The languages that every document of a biller has.
@@ -336,6 +441,15 @@ impl Rules {
         self.favourites_max = self.favourites_max.clamp(1, 100);
         self.saved_list_max = self.saved_list_max.clamp(1, 1_000);
         self.favourite_list_max = self.favourite_list_max.clamp(1, 100);
+        self.auto_pay_notice_days = self.auto_pay_notice_days.clamp(1, 7);
+        self.auto_pay_minute = self.auto_pay_minute.min(1_439);
+        let after = self.auto_pay_minute;
+        let times = &mut self.auto_pay_retry_minutes;
+        times.retain(|minute| *minute > after && *minute <= 1_439);
+        times.sort_unstable();
+        times.dedup();
+        times.truncate(5);
+        self.auto_pay_pause_after = self.auto_pay_pause_after.clamp(1, 10);
         self.token_missing_retry = held(self.token_missing_retry, 3_600, 7 * DAY);
         self
     }
@@ -356,6 +470,6 @@ pub trait Staff: Send + Sync {
 }
 
 /// Everything around the module.
-pub trait Outside: Billers + Payments + Parties + Messages + Settings + Staff {}
+pub trait Outside: Billers + Payments + Mandates + Parties + Messages + Settings + Staff {}
 
-impl<T: Billers + Payments + Parties + Messages + Settings + Staff> Outside for T {}
+impl<T: Billers + Payments + Mandates + Parties + Messages + Settings + Staff> Outside for T {}

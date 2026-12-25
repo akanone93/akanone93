@@ -184,6 +184,7 @@ impl<O: Outside> PaymentModule<O> {
                 })
             })
             .await?;
+        let mut autos = self.auto_views(ctx, party, None).await?;
         let refs: Vec<Option<&str>> = billers
             .iter()
             .map(|b| b.3.as_deref())
@@ -194,7 +195,10 @@ impl<O: Outside> PaymentModule<O> {
         Ok(ListSavedBillersResponse {
             billers: billers
                 .into_iter()
-                .map(|row| saved(row, next()))
+                .map(|row| {
+                    let auto_pay = autos.remove(&row.0);
+                    saved(row, next()).map(|entry| PaymentSavedBiller { auto_pay, ..entry })
+                })
                 .collect::<Result<_, Fault>>()?,
             favourites: numbers
                 .into_iter()

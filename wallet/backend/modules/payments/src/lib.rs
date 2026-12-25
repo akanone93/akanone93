@@ -7,6 +7,8 @@
 //! `docs/modules/payments.md`.
 
 mod airtime;
+mod autopay;
+mod autorun;
 mod biller;
 mod catalogue;
 mod check;
@@ -27,6 +29,7 @@ mod seal;
 mod text;
 mod tokens;
 
+pub use autopay::PaymentObligation;
 pub use catalogue::check_biller;
 pub use interface::*;
 pub use module::PaymentModule;
@@ -75,6 +78,11 @@ pub const MIGRATIONS: &[Migration] = &[
         215,
         "0215_payment_parties",
         include_str!("../../../migrations/0215_payment_parties.sql"),
+    ),
+    Migration::new(
+        216,
+        "0216_payment_auto",
+        include_str!("../../../migrations/0216_payment_auto.sql"),
     ),
 ];
 

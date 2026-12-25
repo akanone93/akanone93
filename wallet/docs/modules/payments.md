@@ -294,14 +294,14 @@ The engine sends the payment to the biller. The module connects the movement to 
 |---|---|---|---|---|
 | `PMT-040` | A customer **MUST** be able to save a biller with reference and nickname; saving the same biller and reference again **MUST** return the existing entry. | I, P | Low | WIP |
 | `PMT-041` | With reminders on, the module **MUST** publish `payment.billDue` once `payment.reminderLead` before the due date and once on the day, and none for a bill already paid through the module. | F, I | Medium | WIP |
-| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
-| `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | SPEC |
-| `PMT-044` | If a bill is above the limit, when noticed or on the pay date, then the module **MUST NOT** pay any part and **MUST** publish `payment.autoPayFailed`. | U, I | High | SPEC |
-| `PMT-045` | One bill **MUST** be paid at most once by automatic payment, with a manual payment at the same time, several workers or a crash: the run is unique by `bill_key`, the idempotency key derives from run and attempt, and the bill is read again before submission. | P, F | High | SPEC |
-| `PMT-046` | If a run is refused for missing funds, then the module **MUST** try again at `payment.autoPayRetryTimes` of that day, then fail it; after `payment.autoPayPauseAfter` failed runs in a row it **MUST** pause the set-up. | F, I | Medium | SPEC |
-| `PMT-047` | If the outcome of a run is pending, then the module **MUST NOT** make another attempt for that bill. | F | High | SPEC |
-| `PMT-048` | When `party.statusChanged` to a state other than `active` arrives for the party, the module **MUST** stop all automatic payments and reminders. | I | High | SPEC |
-| `PMT-049` | As a `ClosureParticipant`, the module **MUST** list as obligations: payments that are not final and prepaid purchases whose token is missing. At closing it **MUST** end automatic payments and reminders and remove saved billers. | I | High | SPEC |
+| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | WIP |
+| `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | WIP |
+| `PMT-044` | If a bill is above the limit, when noticed or on the pay date, then the module **MUST NOT** pay any part and **MUST** publish `payment.autoPayFailed`. | U, I | High | WIP |
+| `PMT-045` | One bill **MUST** be paid at most once by automatic payment, with a manual payment at the same time, several workers or a crash: the run is unique by `bill_key`, the idempotency key derives from run and attempt, and the bill is read again before submission. | P, F | High | WIP |
+| `PMT-046` | If a run is refused for missing funds, then the module **MUST** try again at `payment.autoPayRetryTimes` of that day, then fail it; after `payment.autoPayPauseAfter` failed runs in a row it **MUST** pause the set-up. | F, I | Medium | WIP |
+| `PMT-047` | If the outcome of a run is pending, then the module **MUST NOT** make another attempt for that bill. | F | High | WIP |
+| `PMT-048` | When `party.statusChanged` to a state other than `active` arrives for the party, the module **MUST** stop all automatic payments and reminders. | I | High | WIP |
+| `PMT-049` | As a `ClosureParticipant`, the module **MUST** list as obligations: payments that are not final and prepaid purchases whose token is missing. At closing it **MUST** end automatic payments and reminders and remove saved billers. | I | High | WIP |
 
 ### 5.6 Airtime and data
 
@@ -524,3 +524,8 @@ Billers, their state and service level, catalogue documents, purchases and token
 | A second, different token for one payment is not taken, and staff are alerted; a token with broken units or deductions is not taken either | Another module's answer is checked whole | — |
 | The lists of saved billers and favourites show the newest entries up to `payment.savedListMax` and `payment.favouriteListMax`; a missing token is asked for every `payment.tokenMissingRetry` | Limits come from settings | The settings |
 | The catalogue version of a purchase is set by the database from its biller | It cannot be forged or changed | — |
+| The pay date of an automatic payment is the due date, at the earliest `payment.autoPayNotice` after the notice; a bill is noticed when its due date is that near | No setting names the pay date | — |
+| An amount that grew after the notice, within the limit, is announced again and paid on the new date | The notice must be true | — |
+| An automatic payment is tried on its pay date only; later it fails | A late payment may meet a changed bill | — |
+| A bill that the party paid here is not paid again by automatic payment, even if the biller still shows it | A biller may be behind | `PMT-045` |
+| A party that is not `active` has its automatic payments paused; only the customer or staff resume them | A new state of the party is no consent | `PMT-048` |
