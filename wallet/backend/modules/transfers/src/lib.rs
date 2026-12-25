@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Transfers.
+//!
+//! Other modules see [`TransferApi`], its types and [`TransferError`]. The operations stand in
+//! `docs/modules/transfers.md`.
+
+mod check;
+mod fault;
+mod interface;
+mod load;
+mod module;
+mod once;
+mod payee;
+mod ports;
+mod prepare;
+mod queries;
+mod receiver;
+mod records;
+
+pub use interface::*;
+pub use module::TransferModule;
+pub use payee::Refusal as TransferRefusal;
+pub use ports::*;
+
+use kit_db::Migration;
+use kit_errors::codes::transfers::Transfers as Codes;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "transfer"
+);
+kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = []);
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[Migration::new(
+    200,
+    "0200_transfers",
+    include_str!("../../../migrations/0200_transfers.sql"),
+)];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
+/// The samples of every operation and refusal: cases of the suite and script of the fake.
+pub const CASES: &str = include_str!("../cases.json");
+
+kit_contract::module_errors! {
+    /// Why the module refuses. A refused request changes nothing.
+    pub enum TransferError(Codes) {
+        /// Unknown, hidden or blocking receiver.
+        ReceiverNotReachable = RECEIVER_NOT_REACHABLE, FailedPrecondition, No;
+        /// Check digits or bank wrong.
+        AccountNumberInvalid = ACCOUNT_NUMBER_INVALID, FailedPrecondition, No;
+        /// Look-up limit reached.
+        TooManyLookups = TOO_MANY_LOOKUPS, FailedPrecondition, No;
+        /// QR code of another kind or with a web address.
+        CodeNotSupported = CODE_NOT_SUPPORTED, FailedPrecondition, No;
+        /// Close match or no match not confirmed.
+        NameConfirmationNeeded = NAME_CONFIRMATION_NEEDED, FailedPrecondition, No;
+        /// Time-out with setting `stop`.
+        NameCheckUnavailable = NAME_CHECK_UNAVAILABLE, FailedPrecondition, No;
+        /// Removed or blocked.
+        PayeeNotUsable = PAYEE_NOT_USABLE, FailedPrecondition, No;
+        /// Claimed, returned or cancelled already.
+        ClaimNotOpen = CLAIM_NOT_OPEN, FailedPrecondition, No;
+        /// The customer has switched instant payments off.
+        InstantSwitchedOff = INSTANT_SWITCHED_OFF, FailedPrecondition, No;
+        /// Closed or switched off.
+        CorridorNotAvailable = CORRIDOR_NOT_AVAILABLE, FailedPrecondition, No;
+        /// Required data absent.
+        SenderReceiverDataMissing = SENDER_RECEIVER_DATA_MISSING, FailedPrecondition, No;
+        /// Cancel after payment.
+        AlreadyPaidOut = ALREADY_PAID_OUT, FailedPrecondition, No;
+        /// Missing approval or outside it.
+        ScheduleApprovalNeeded = SCHEDULE_APPROVAL_NEEDED, FailedPrecondition, No;
+        /// Cancel after submission.
+        RunAlreadySent = RUN_ALREADY_SENT, FailedPrecondition, No;
+        /// Past date, bad rule or end before start.
+        ScheduleInvalid = SCHEDULE_INVALID, FailedPrecondition, No;
+        /// Final request.
+        RequestNotOpen = REQUEST_NOT_OPEN, FailedPrecondition, No;
+        /// Payment in preparation or running.
+        RequestBeingPaid = REQUEST_BEING_PAID, FailedPrecondition, No;
+        /// Too many requests.
+        RequestLimit = REQUEST_LIMIT, FailedPrecondition, No;
+        /// Reminder too soon or too many.
+        ReminderLimit = REMINDER_LIMIT, FailedPrecondition, No;
+        /// People or sum wrong.
+        SplitInvalid = SPLIT_INVALID, FailedPrecondition, No;
+        /// More than received.
+        ReturnExceedsReceived = RETURN_EXCEEDS_RECEIVED, FailedPrecondition, No;
+        /// Too late, not completed or already open.
+        RecallNotPossible = RECALL_NOT_POSSIBLE, FailedPrecondition, No;
+        /// More than 140 characters.
+        NoteTooLong = NOTE_TOO_LONG, FailedPrecondition, No;
+    }
+}
+
+/// The checks that every implementation of [`TransferApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::ContractError;
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, OPERATIONS, TransferError};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, TransferError>(bench, OPERATIONS, CASES, &[]).await
+    }
+
+    /// The checks of the named operations only, for an implementation that has built no
+    /// other; `elsewhere` are the last digits of the errors that only the others give.
+    pub async fn run_only(bench: &impl Bench, built: &[&str], elsewhere: &[&str]) -> Vec<String> {
+        let elsewhere: Vec<_> = <TransferError as ContractError>::codes()
+            .into_iter()
+            .filter(|code| elsewhere.iter().any(|end| code.to_string().ends_with(end)))
+            .collect();
+        let table: Vec<_> = OPERATIONS
+            .iter()
+            .filter(|o| built.contains(&o.name))
+            .copied()
+            .collect();
+        let cases: Vec<serde_json::Value> = serde_json::from_str(CASES).unwrap_or_default();
+        let cases: Vec<_> = cases
+            .into_iter()
+            .filter(|case| {
+                case["operation"]
+                    .as_str()
+                    .is_some_and(|name| built.contains(&name))
+            })
+            .collect();
+        let cases = serde_json::Value::Array(cases).to_string();
+        run_all::<_, TransferError>(bench, table.leak(), &cases, &elsewhere).await
+    }
+}

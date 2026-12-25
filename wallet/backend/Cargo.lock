@@ -1986,6 +1986,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
+name = "transfers"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "transfers",
+]
+
+[[package]]
+name = "transfers-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "tokio",
+ "transfers",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

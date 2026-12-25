@@ -1,0 +1,188 @@
+{
+  "module": "transfers",
+  "settings": [
+    {
+      "bounds": "1–730 d",
+      "change": "Four-eyes",
+      "default": "180 d",
+      "keys": [
+        "transfer.checkMaxAge"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–15 s",
+      "change": "Live",
+      "default": "5 s",
+      "keys": [
+        "transfer.checkTimeout"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`continue_with_warning`, `stop`",
+      "change": "Four-eyes",
+      "default": "`continue_with_warning`",
+      "keys": [
+        "transfer.checkOnTimeout"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–100, 10–500",
+      "change": "Live",
+      "default": "10 per hour, 50 per day",
+      "keys": [
+        "transfer.lookupLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "transfer.claimLifetime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "00:00–23:59",
+      "change": "Four-eyes",
+      "default": "06:00",
+      "keys": [
+        "transfer.scheduleRunTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "none to 5 times after the run time",
+      "change": "Live",
+      "default": "12:00, 18:00",
+      "keys": [
+        "transfer.scheduleRetryTimes"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "transfer.schedulePauseAfter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–24",
+      "change": "Live",
+      "default": "6",
+      "keys": [
+        "transfer.previewCount"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Live",
+      "default": "7 d",
+      "keys": [
+        "transfer.requestLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–200",
+      "change": "Live",
+      "default": "20",
+      "keys": [
+        "transfer.requestsPerDay"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20",
+      "change": "Live",
+      "default": "3 per day",
+      "keys": [
+        "transfer.requestsPerReceiver"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–400 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "transfer.recallWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Four-eyes",
+      "default": "7 d",
+      "keys": [
+        "transfer.recallAnswerTime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`original`, `current`",
+      "change": "Four-eyes",
+      "default": "`current`",
+      "keys": [
+        "transfer.remitReturnRate"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`everyone`, `known`, `nobody`",
+      "change": "Four-eyes",
+      "default": "`everyone`",
+      "keys": [
+        "transfer.findableDefault"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}
