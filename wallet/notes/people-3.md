@@ -37,4 +37,4 @@ State: order people-6 stopped near its limit of calls: parts 1, 3 and 4 built, p
   examined apart from the check of the proof; only the branch case has a flow test.
 - STF-015 in `risk` and `identity` reads the lists that each was given, not those of `staff`.
 - `onboarding.review_approved` is gone: a review is approved by the operation only.
-- Over 500 lines: `identity` `approval.rs`, `complete.rs`, `newphone.rs`, `verify.rs`.
+- Over 500 lines: `identity` `approval.rs`, `complete.rs`, `newphone.rs`, `verify.rs`, `web_session.rs`.
