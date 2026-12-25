@@ -1738,6 +1738,7 @@ dependencies = [
  "kit-errors",
  "kit-events",
  "kit-ids",
+ "kit-jobs",
  "kit-money",
  "kit-testdb",
  "serde_json",

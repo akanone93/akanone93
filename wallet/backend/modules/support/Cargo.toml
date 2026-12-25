@@ -32,5 +32,6 @@ aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sy
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 support = { path = ".", features = ["suite"] }
+kit-jobs = { path = "../../kit/jobs" }
 kit-testdb = { path = "../../kit/testdb" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }
