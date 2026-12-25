@@ -5,8 +5,8 @@
 //! can send. The module is a small one of this test, with a write, an act and a read.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kit_contract::shared::queue::{WithdrawRequest, WithdrawResponse};
@@ -133,14 +133,17 @@ impl VoucherApi for Module_ {
     }
 }
 
-/// Stops the program between the change and its record, while it is armed.
+/// Stops the program at the boundary with this flow and step, while it is armed.
 #[derive(Default)]
-struct Stop(AtomicBool);
+struct Stop(Mutex<Option<(&'static str, &'static str)>>);
 
 impl Watch for Stop {
     fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {
-        let between = boundary.flow == "message.SetPreferences" && boundary.step == "record";
-        assert!(!(between && self.0.load(Ordering::SeqCst)), "stopped here");
+        let armed = *self.0.lock().unwrap();
+        assert!(
+            armed != Some((boundary.flow, boundary.step)),
+            "stopped here"
+        );
     }
 }
 
@@ -199,6 +202,7 @@ struct Sent<'a> {
     body: &'a str,
     pass: Option<&'a str>,
     key: u32,
+    purpose: Option<&'a str>,
 }
 
 impl Sent<'_> {
@@ -210,6 +214,7 @@ impl Sent<'_> {
             body: BODY,
             pass: Some(pass),
             key: 1,
+            purpose: None,
         }
     }
 }
@@ -335,7 +340,9 @@ impl Cell {
         let request = Request {
             operation: sent.operation,
             module: sent.module,
-            purpose: Module::Cards.purposes().first().copied().unwrap(),
+            purpose: sent
+                .purpose
+                .unwrap_or_else(|| Module::Cards.purposes().first().copied().unwrap()),
             body: sent.body.as_bytes(),
             time: Duration::from_secs(10),
             headers: &headers,
@@ -468,6 +475,12 @@ async fn a_caller_gets_nothing_by_names_bodies_or_errors() {
         ..Sent::add("")
     };
     assert_eq!(cell.status(&server, module).await, 200);
+    let purpose = Some("lending.Invented");
+    let foreign = Sent { purpose, ..module };
+    assert_eq!(cell.status(&server, foreign).await, 403);
+    let purpose = Module::Lending.purposes().first().copied();
+    let foreign = Sent { purpose, ..module };
+    assert_eq!(cell.status(&server, foreign).await, 403);
     let claims = [Module::Lending, Module::Messages, Module::Staff];
     for claimed in claims {
         let sent = Sent {
@@ -521,23 +534,49 @@ async fn a_caller_gets_nothing_by_names_bodies_or_errors() {
 
 // Verifies: ARC-021, PRF-012.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_stop_between_change_and_record_leaves_neither_and_a_repeat_does_it_once() {
+async fn a_stop_at_every_boundary_and_a_repeat_with_the_same_key_change_once() {
     let cell = Cell::new("stopped").await;
     let server = cell.instance(1).await;
-    cell.stop.0.store(true, Ordering::SeqCst);
-    let pass = cell.pass(|_| {});
-    let stopped = cell.send(&server, Sent::add(&pass)).await;
-    assert_eq!(stopped, Err(CallFault::Unknown));
-    assert_eq!(
-        (cell.vouchers().as_str(), cell.records("change").as_str()),
-        ("0", "0")
-    );
-    cell.stop.0.store(false, Ordering::SeqCst);
-    for _ in 0..2 {
+    // Before the transaction, and between the change and its record.
+    for (number, step) in [(1_u32, "commit"), (2, "record")] {
+        *cell.stop.0.lock().unwrap() = Some(("message.SetPreferences", step));
         let pass = cell.pass(|_| {});
-        assert_eq!(cell.status(&server, Sent::add(&pass)).await, 200);
+        let sent = Sent {
+            key: number,
+            ..Sent::add(&pass)
+        };
+        let stopped = cell.send(&server, sent).await;
+        assert_eq!(stopped, Err(CallFault::Unknown), "{step}");
+        let before = (number - 1).to_string();
+        assert_eq!(cell.vouchers(), before, "{step}");
+        assert_eq!(
+            cell.records("change"),
+            ((number - 1) * 2).to_string(),
+            "{step}"
+        );
+        *cell.stop.0.lock().unwrap() = None;
+        for _ in 0..2 {
+            let pass = cell.pass(|_| {});
+            let sent = Sent {
+                key: number,
+                ..Sent::add(&pass)
+            };
+            assert_eq!(cell.status(&server, sent).await, 200, "{step}");
+        }
+        assert_eq!(cell.vouchers(), number.to_string(), "{step}");
     }
-    assert_eq!(cell.vouchers(), "1");
+    // An act stopped before its record does nothing.
+    *cell.stop.0.lock().unwrap() = Some(("message.TestTemplate", "record"));
+    let spend = cell.pass(|m| m.op = "message.TestTemplate");
+    let spend = Sent {
+        operation: "Spend",
+        ..Sent::add(&spend)
+    };
+    assert_eq!(cell.send(&server, spend).await, Err(CallFault::Unknown));
+    assert_eq!(cell.module.0.load(Ordering::SeqCst), 0);
+    *cell.stop.0.lock().unwrap() = None;
+    assert_eq!(cell.status(&server, spend).await, 200);
+    assert_eq!(cell.module.0.load(Ordering::SeqCst), 1);
     // Without a record limit nothing changes and nothing is answered.
     let none = database().await;
     let bare = Cell { db: none, ..cell };
