@@ -358,6 +358,8 @@ They are signed by two safety staff and belong to the watch, not to the configur
 | `watch.rootInterval` | 60 s | 10–300 s | Installation | Four-eyes |
 | `watch.decoys` | 50 customers for each million, 3 of every other kind | At least 20 and 1 | Installation | Four-eyes |
 | `watch.recordsKeep` | 13 months | 3–60 months | Country | Four-eyes |
+| `watch.recordsWaiting` | 1,000,000 records of a chain | 10,000–10,000,000 | Installation | Four-eyes |
+| `watch.signalsWaiting` | 2,000,000 records of a chain | Not below `watch.recordsWaiting`, up to 20,000,000 | Installation | Four-eyes |
 | `watch.proofsKeep` | As long as the movement must be kept | At least 13 months | Country | Four-eyes |
 
 ## 10. Permissions
@@ -442,6 +444,10 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | An archive that does not hold what it takes for the longer of `watch.recordsKeep` and `watch.proofsKeep` gets nothing | A store that can let go is no evidence | — |
 | A connector without an entered exit stops every exit; `unusual_amount` is judged only for parts with a signed profile; a second one stops the part, since orders know no purpose | Stricter where the exit is unknown | Installation, contract of the scope |
 | Orders are signed again each time they are handed out; a part that was never told of the watch is at `safe`, and with a missing or contradicting order it holds the cell | A part that starts late must be able to read every order | — |
+| A record is read with every member of [proofs](../contracts/proofs.md) §11.2 in its one form; an unknown member, a name or a line break refuses the batch, and nothing of it is archived | A refused record must not take the number of the true one | — |
+| A signal code is one of [security](../security.md) §5, or `foreign_release` or `forbidden_ability` of §15 | §15 names two that §5 does not | Security §5 |
+| Only the watch sends to `server.monitoringTarget`; a signal is queued with the record and never removed | SCR-121; a part that is taken must have no way to the monitoring | — |
+| A module takes no record until the installation has applied `watch.recordsWaiting` and `watch.signalsWaiting` | A default of a migration is not the registry | `kit.set_record_limit` |
 | Only a part that may write movements hands a proof to `kit.sealed_proofs` | No other part may take the place of a proof | `kit-db` migration 0005 |
 
 ## 15. Automatic reactions

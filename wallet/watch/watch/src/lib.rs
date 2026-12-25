@@ -14,6 +14,7 @@ mod exits;
 mod ids;
 mod inbound;
 mod intake;
+mod monitor;
 mod person;
 mod proof;
 mod reactions;
@@ -24,6 +25,7 @@ mod stops;
 mod told;
 mod verdict;
 
+pub use monitor::MonitoringTarget;
 pub use reactions::Hands;
 pub use sessions::Sessions;
 pub use stops::{By, Network, StaffSigned};
@@ -46,6 +48,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0004_outside.sql"),
     include_str!("../migrations/0005_reactions.sql"),
     include_str!("../migrations/0006_records.sql"),
+    include_str!("../migrations/0007_monitoring.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.
@@ -151,6 +154,8 @@ pub struct Keyring {
 /// The watch of one cell.
 pub struct Watch<A, S, U> {
     db: Mutex<Client>,
+    /// One delivery to the monitoring at a time.
+    forwarding: Mutex<()>,
     outside: Outside<A, S, U>,
     settings: Settings,
 }
@@ -175,6 +180,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     pub fn new(client: Client, outside: Outside<A, S, U>, settings: Settings) -> Self {
         Self {
             db: Mutex::new(client),
+            forwarding: Mutex::new(()),
             outside,
             settings,
         }

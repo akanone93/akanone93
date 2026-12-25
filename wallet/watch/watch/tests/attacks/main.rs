@@ -20,6 +20,7 @@ mod money;
 mod parts;
 mod reactions;
 mod records;
+mod signals;
 mod support;
 mod verdicts;
 

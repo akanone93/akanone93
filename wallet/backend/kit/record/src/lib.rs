@@ -5,10 +5,11 @@
 //! signals among them (security §5).
 //!
 //! - [`Journal`]: the one call that writes a record, in the transaction of what it records;
-//! - [`Courier`]: hands the chains to the watch in order, and the signed mark of the instance;
-//! - [`Forwarder`]: hands the signals to the monitoring of the institution, as OCSF over syslog.
+//! - [`Courier`]: hands the chains to the watch in order, and the signed mark of the instance.
 //!
-//! The network stands behind [`WatchLink`], [`MarkSigner`] and [`MonitoringTarget`].
+//! A part has no way to the monitoring of the institution: the watch passes the signals on.
+//!
+//! The network stands behind [`WatchLink`] and [`MarkSigner`].
 //!
 //! A record holds IDs, codes, sizes, times and hashes. A value of a person or a secret has no way
 //! into it:
@@ -40,9 +41,7 @@
 mod courier;
 mod entry;
 mod field;
-mod forward;
 mod journal;
-mod ocsf;
 mod record;
 mod signal;
 mod store;
@@ -50,9 +49,7 @@ mod store;
 pub use courier::{Courier, DeliveryFault, LinkFault, Mark, MarkSigner, WatchLink};
 pub use entry::{Entry, EntryFault};
 pub use field::Told;
-pub use forward::{ForwardFault, Forwarder, MonitoringTarget};
 pub use journal::{Journal, RECORD_MIGRATION, forget_records};
-pub use ocsf::frame;
 pub use record::{AddressKey, Keyed, Kind, MOST_SUBJECTS, Op, Peer, Purpose, Record};
 pub use signal::{Severity, Signal};
 pub use store::record_checks;

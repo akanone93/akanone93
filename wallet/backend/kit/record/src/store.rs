@@ -3,7 +3,7 @@
 
 //! The statements on the tables that every module has for its records.
 
-use kit_db::{Digest, RowId};
+use kit_db::Digest;
 
 kit_db::shared_queries! {
     list = record_checks;
@@ -25,12 +25,4 @@ kit_db::shared_queries! {
     write MarkSent = "queries/mark_sent.sql": (&'a str, i64) -> ();
     /// Removes records that have been delivered.
     write Forget = "queries/forget_records.sql": (&'a str) -> ();
-    /// Claims the delivery to the monitoring.
-    write Claim = "queries/claim_forwarding.sql": (RowId) -> ();
-    /// Ends the claim.
-    write Release = "queries/release_forwarding.sql": (RowId) -> ();
-    /// The next signals, noted as tried.
-    write TrySignals = "queries/try_signals.sql": () -> (i64, String, i64, String, i32);
-    /// Notes that the monitoring has a signal.
-    write SignalSent = "queries/signal_sent.sql": (&'a str, i64) -> ();
 }

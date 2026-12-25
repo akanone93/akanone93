@@ -122,8 +122,15 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             all.push((i64::try_from(entry.seq).map_err(|_| Fault::Form)?, told));
         }
         self.append(&tx, stream, 0, entries).await?;
-        for (seq, told) in &all {
+        for ((seq, told), entry) in all.iter().zip(entries) {
             Self::keep(&tx, stream, *seq, part, told).await?;
+            if told.kind == "signal" {
+                let queue = "INSERT INTO watch.signal_out (stream, seq, entry) VALUES ($1, $2, $3)";
+                let text = entry.write()?;
+                tx.execute(queue, &[&stream, seq, &text])
+                    .await
+                    .map_err(db)?;
+            }
         }
         tx.commit().await.map_err(db)
     }
