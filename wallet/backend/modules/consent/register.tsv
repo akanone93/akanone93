@@ -110,6 +110,8 @@ identity.identity_session.place	identity_documents	sign_in	contract
 identity.identity_sign_in_start.phone	identity_documents	sign_in	contract
 identity.identity_signal.place	identity_documents	sign_in	contract
 identity.identity_typed_code.phone	identity_documents	sign_in	contract
+lending.lending_answer.value	cases	lending	contract
+lending.lending_decision_input.value	cases	lending	contract
 marketplace.market_mini_app_entry.partner_name	logs	service	contract	customer
 marketplace.market_profile.address	logs	partner_share	consent	partner
 marketplace.market_profile.email	logs	partner_share	consent	partner
