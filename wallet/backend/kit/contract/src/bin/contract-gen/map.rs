@@ -104,6 +104,11 @@ fn calls_of(cell: &str) -> Result<Vec<Call>, String> {
 }
 
 impl Module {
+    /// The operations that it reads beside its calls.
+    pub(crate) fn reads(&self) -> &[String] {
+        &self.reads
+    }
+
     /// The parts in which it runs, the first being its home.
     pub(crate) fn parts(&self) -> &[String] {
         &self.parts

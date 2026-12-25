@@ -242,3 +242,20 @@ fn a_caller_is_what_its_certificate_names_for_at_most_an_hour() {
     let purpose = peer.module(Module::Transfers, "card.List");
     assert_eq!(purpose.err(), Some(GeneralError::NotAllowed));
 }
+
+// Verifies: ARC-004, MSG-005.
+#[test]
+fn messages_reaches_cards_for_its_one_read_and_nothing_back() {
+    let messages = Part::home(Module::Messages).unwrap();
+    let cards = Part::home(Module::Cards).unwrap();
+    assert!(permits(messages, cards));
+    assert!(!permits(cards, messages) || may_call(Module::Cards, Module::Messages));
+    assert!(!may_call(Module::Messages, Module::Cards));
+    let reaching: Vec<Module> = Module::ALL
+        .iter()
+        .copied()
+        .filter(|from| !from.reads_beside().is_empty())
+        .collect();
+    assert_eq!(reaching, [Module::Messages]);
+    assert_eq!(Module::Messages.reads_beside(), ["card.GetMasked"]);
+}

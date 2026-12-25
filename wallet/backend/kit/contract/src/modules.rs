@@ -282,6 +282,46 @@ impl Module {
         }
     }
 
+    /// The operations of others that it reads without calling their module.
+    #[must_use]
+    pub const fn reads_beside(self) -> &'static [&'static str] {
+        match self {
+            Self::Ledger => &[],
+            Self::Wallets => &[],
+            Self::Movement => &[],
+            Self::PricingLimits => &[],
+            Self::Settlement => &[],
+            Self::Guard => &[],
+            Self::Connectors => &[],
+            Self::Parties => &[],
+            Self::Consent => &[],
+            Self::Identity => &[],
+            Self::Staff => &[],
+            Self::Configuration => &[],
+            Self::Risk => &[],
+            Self::Watch => &[],
+            Self::Messages => &["card.GetMasked"],
+            Self::Onboarding => &[],
+            Self::Accounts => &[],
+            Self::Transfers => &[],
+            Self::Payments => &[],
+            Self::Cards => &[],
+            Self::Lending => &[],
+            Self::Savings => &[],
+            Self::Agents => &[],
+            Self::Merchants => &[],
+            Self::Business => &[],
+            Self::Marketplace => &[],
+            Self::Support => &[],
+            Self::Insights => &[],
+            Self::Trust => &[],
+            Self::Reach => &[],
+            Self::Operations => &[],
+            Self::Reporting => &[],
+            Self::Migration => &[],
+        }
+    }
+
     /// Its operations that change something. What is not known to change is not listed.
     #[must_use]
     pub const fn changing(self) -> &'static [&'static str] {

@@ -161,6 +161,14 @@ pub fn may_call(from: Module, to: Module) -> bool {
     !back && from.may_call().contains(&to)
 }
 
+/// Whether the map lets one module read an operation of another without calling it. Which
+/// operation that is, the declaration of the called module says.
+#[must_use]
+pub(crate) fn reads(from: Module, to: Module) -> bool {
+    let mut read = from.reads_beside().iter();
+    read.any(|name| module_of(name) == Some(to))
+}
+
 /// Whether a module passes the calls of a person on to the module of this operation.
 #[must_use]
 pub fn passes_on(via: Module, operation: &str) -> bool {
@@ -201,7 +209,10 @@ fn fixed(from: Part, to: Part) -> bool {
     let passed = PASSED_ON
         .iter()
         .any(|(via, target)| Part::home(*via) == Some(from) && Part::home(*target) == Some(to));
-    registers || pin || reports || passed
+    let read = from
+        .homed()
+        .any(|reader| to.homed().any(|read| reads(reader, read)));
+    registers || pin || reports || passed || read
 }
 
 /// Whether a program may open a connection to another one. What is not listed is refused.
