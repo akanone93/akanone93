@@ -1,0 +1,143 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of payments. No event holds a token, a number or a reference.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+
+// payment.billPaid: a payment to a biller completed.
+message PaymentBillPaid {
+  // Purchase ID. Type: uuid.
+  string purchase_id = 1;
+  // Biller ID. Type: bil_.
+  string biller_id = 2;
+  // Movement ID. Type: mov_.
+  string movement_id = 3;
+  // Amount.
+  Money amount = 4;
+}
+
+// payment.tokenReady: a token was received.
+message PaymentTokenReady {
+  // Purchase ID. Type: uuid.
+  string purchase_id = 1;
+  // Movement ID. Type: mov_.
+  string movement_id = 2;
+}
+
+// payment.tokenMissing: no token after the alert age.
+message PaymentTokenMissing {
+  // Purchase ID. Type: uuid.
+  string purchase_id = 1;
+  // Biller ID. Type: bil_.
+  string biller_id = 2;
+  // Movement ID. Type: mov_.
+  string movement_id = 3;
+}
+
+// payment.billDue: a reminder is due.
+message PaymentBillDue {
+  // Saved biller ID. Type: sbl_.
+  string saved_biller_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Due date. Type: calendar date.
+  string due_date = 3;
+}
+
+// payment.autoPayUpcoming: a payment is announced.
+message PaymentAutoPayUpcoming {
+  // Run ID. Type: uuid.
+  string run_id = 1;
+  // Saved biller ID. Type: sbl_.
+  string saved_biller_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Pay date. Type: calendar date.
+  string pay_date = 4;
+}
+
+// payment.autoPayFailed: a run did not pay.
+message PaymentAutoPayFailed {
+  // Run ID. Type: uuid.
+  string run_id = 1;
+  // Saved biller ID. Type: sbl_.
+  string saved_biller_id = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// payment.billerFlagged: a biller became disturbed by measurement.
+message PaymentBillerFlagged {
+  // Biller ID. Type: bil_.
+  string biller_id = 1;
+  // Measure. Type: code.
+  string measure = 2;
+  // Value of the measure.
+  uint32 value = 3;
+}
+
+// payment.billMismatchReported: a customer reported a wrong bill.
+message PaymentBillMismatchReported {
+  // Look-up ID. Type: uuid.
+  string lookup_id = 1;
+  // Biller ID. Type: bil_.
+  string biller_id = 2;
+}
+
+// payment.debitAnnounced: a debit was announced.
+message PaymentDebitAnnounced {
+  // Debit ID. Type: uuid.
+  string debit_id = 1;
+  // Party ID. Type: pty_.
+  string party_id = 2;
+  // Payee name, as the hash that finds it. Type: hash.
+  string payee_name_hash = 3;
+  // Amount.
+  Money amount = 4;
+  // Day. Type: calendar date.
+  string day = 5;
+  // Mandate ID, where there is one. Type: mnd_.
+  optional string mandate_id = 6;
+  // Reason. Type: code.
+  optional string reason = 7;
+}
+
+// payment.debitExecuted: a debit was executed.
+message PaymentDebitExecuted {
+  // Debit ID. Type: uuid.
+  string debit_id = 1;
+  // Party ID. Type: pty_.
+  string party_id = 2;
+  // Payee name, as the hash that finds it. Type: hash.
+  string payee_name_hash = 3;
+  // Amount.
+  Money amount = 4;
+  // Day. Type: calendar date.
+  string day = 5;
+  // Mandate ID, where there is one. Type: mnd_.
+  optional string mandate_id = 6;
+  // Reason. Type: code.
+  optional string reason = 7;
+}
+
+// payment.debitRefused: a debit was refused.
+message PaymentDebitRefused {
+  // Debit ID. Type: uuid.
+  string debit_id = 1;
+  // Party ID. Type: pty_.
+  string party_id = 2;
+  // Payee name, as the hash that finds it. Type: hash.
+  string payee_name_hash = 3;
+  // Amount.
+  Money amount = 4;
+  // Day. Type: calendar date.
+  string day = 5;
+  // Mandate ID, where there is one. Type: mnd_.
+  optional string mandate_id = 6;
+  // Reason. Type: code.
+  optional string reason = 7;
+}

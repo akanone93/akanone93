@@ -1,0 +1,259 @@
+{
+  "module": "payments",
+  "settings": [
+    {
+      "bounds": "1–168 h",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "payment.catalogueRefresh"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100%",
+      "change": "Four-eyes",
+      "default": "10%",
+      "keys": [
+        "payment.catalogueMaxRemoval"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–30 s",
+      "change": "Live",
+      "default": "10 s",
+      "keys": [
+        "payment.lookupTimeout"
+      ],
+      "setBy": [
+        "Institution",
+        "by biller"
+      ]
+    },
+    {
+      "bounds": "5–300",
+      "change": "Live",
+      "default": "30 per hour",
+      "keys": [
+        "payment.lookupLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "payment.billLifetime"
+      ],
+      "setBy": [
+        "Institution",
+        "by biller"
+      ]
+    },
+    {
+      "bounds": "1–90%",
+      "change": "Live",
+      "default": "20%",
+      "keys": [
+        "payment.billerFailureShare"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–1,000",
+      "change": "Live",
+      "default": "20",
+      "keys": [
+        "payment.billerMinimumSample"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10 min–24 h",
+      "change": "Live",
+      "default": "1 h",
+      "keys": [
+        "payment.billerWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "first ≤ 60 s",
+      "change": "Live",
+      "default": "5 s, 30 s, 2 min, 10 min, then every 30 min",
+      "keys": [
+        "payment.tokenRetrySchedule"
+      ],
+      "setBy": [
+        "Institution",
+        "by biller"
+      ]
+    },
+    {
+      "bounds": "5 min–24 h",
+      "change": "Live",
+      "default": "30 min",
+      "keys": [
+        "payment.tokenAlertAge"
+      ],
+      "setBy": [
+        "Institution",
+        "by biller"
+      ]
+    },
+    {
+      "bounds": "90–3,650 d",
+      "change": "Four-eyes",
+      "default": "730 d",
+      "keys": [
+        "payment.tokenRetention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20",
+      "change": "Live",
+      "default": "5 per day",
+      "keys": [
+        "payment.tokenResendLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–14 d",
+      "change": "Live",
+      "default": "3 d",
+      "keys": [
+        "payment.reminderLead"
+      ],
+      "setBy": [
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "1–7 d",
+      "change": "Four-eyes",
+      "default": "2 d",
+      "keys": [
+        "payment.autoPayNotice"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "00:00–23:59",
+      "change": "Four-eyes",
+      "default": "06:00",
+      "keys": [
+        "payment.autoPayTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "none to 5 times after the run time",
+      "change": "Live",
+      "default": "12:00, 18:00",
+      "keys": [
+        "payment.autoPayRetryTimes"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "payment.autoPayPauseAfter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100",
+      "change": "Live",
+      "default": "20",
+      "keys": [
+        "payment.favouritesMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–365 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "payment.newMerchantAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 up to the daily limit of the level",
+      "change": "Four-eyes",
+      "default": "1,000 in the main unit",
+      "keys": [
+        "payment.debitMax"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "1–5 bd",
+      "change": "Live",
+      "default": "1 bd",
+      "keys": [
+        "payment.debitNotice"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–100%",
+      "change": "Four-eyes",
+      "default": "30%",
+      "keys": [
+        "payment.tipMax"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,437 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! `payment.PrepareBill` (PMT-020 to PMT-022): the quote of movement for a checked bill, and
+//! the row that holds the bill back from a second payment. Nothing is submitted or booked.
+
+use kit_contract::{Admitted, Declared};
+use kit_db::{Cause, Context, Digest, RowId};
+use kit_money::{Currency, Money};
+
+use crate::biller::Biller;
+use crate::check::{due, payable, within};
+use crate::fault::{Fault, invalid, not_found};
+use crate::module::{PaymentModule, customer};
+use crate::once::Once;
+use crate::ports::{Outside, QuoteAsk, Quoted};
+use crate::queries::{BillState, ExpiredOfBill, InsertPurchase, LookupOf, PurchaseById};
+use crate::records::{row, uuid};
+use crate::{
+    PaymentError, PaymentKind, PaymentQuote, PaymentSource, PrepareBillRequest,
+    PrepareBillResponse, op,
+};
+
+const NAME: &str = "payment.PrepareBill";
+
+/// The movement type and the act of what is bought.
+pub(crate) const fn movement_of(kind: PaymentKind) -> (&'static str, &'static str) {
+    match kind {
+        PaymentKind::Bill => ("bill_payment", "payment_bill"),
+        PaymentKind::Prepaid => ("prepaid_purchase", "payment_bill"),
+        _ => ("airtime_purchase", "payment_airtime"),
+    }
+}
+
+/// What is about to be paid, and what keeps it apart from a second payment of the same.
+pub(crate) struct Plan {
+    pub(crate) party: String,
+    pub(crate) kind: PaymentKind,
+    pub(crate) biller: String,
+    pub(crate) product: Option<String>,
+    pub(crate) lookup: Option<RowId>,
+    pub(crate) target_ref: String,
+    pub(crate) target_hash: Digest,
+    pub(crate) target_masked: String,
+    pub(crate) bill_key: Digest,
+    pub(crate) numbered: bool,
+    pub(crate) partial: bool,
+    pub(crate) amount: Money,
+}
+
+impl Plan {
+    fn ask(&self, source: &PaymentSource, purchase: &str) -> QuoteAsk {
+        QuoteAsk {
+            movement_type: movement_of(self.kind).0,
+            source: source.clone(),
+            biller_id: self.biller.clone(),
+            target_ref: self.target_ref.clone(),
+            purchase_id: purchase.to_owned(),
+            amount: self.amount,
+        }
+    }
+}
+
+/// Whether the quote of movement is the one that was asked for.
+fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
+    let quote = &quoted.quote;
+    let (currency, asked) = (ask.amount.currency(), ask.amount.minor_units());
+    let act = match ask.movement_type {
+        "airtime_purchase" => "payment_airtime",
+        _ => "payment_bill",
+    };
+    let same = quoted.source == ask.source
+        && quoted.biller_id == ask.biller_id
+        && quote.movement_type.as_str() == ask.movement_type
+        && quote.amount == ask.amount;
+    let sums = quote.total.currency() == currency
+        && quote.total.minor_units() >= asked
+        && quote.received.currency() == currency
+        && (1..=asked).contains(&quote.received.minor_units())
+        && quote
+            .charges
+            .iter()
+            .all(|c| c.amount.currency() == currency && c.amount.minor_units() >= 0);
+    let shown = quote
+        .content
+        .as_ref()
+        .is_some_and(|content| content.act.as_str() == act && content.r#ref == quote.quote_id);
+    (same && sums && shown)
+        .then_some(())
+        .ok_or(Fault::Damaged("quote"))
+}
+
+/// The amount of a payment within the rule of the biller (PMT-021).
+pub(crate) fn allowed(
+    biller: &Biller,
+    currency: Currency,
+    due: Option<i64>,
+    amount: Money,
+) -> Result<(), Fault> {
+    let least = due
+        .filter(|_| !biller.partial)
+        .into_iter()
+        .chain(biller.minimum)
+        .max();
+    let most = due
+        .filter(|_| !biller.overpay)
+        .into_iter()
+        .chain(biller.maximum)
+        .min();
+    let units = amount.minor_units();
+    let fits = amount.currency() == currency
+        && units > 0
+        && least.is_none_or(|l| units >= l)
+        && most.is_none_or(|m| units <= m);
+    let bound = |units: Option<i64>| units.map(|u| Money::new(currency, u));
+    fits.then_some(()).ok_or_else(|| {
+        Fault::Own(PaymentError::AmountNotAllowed {
+            minimum: bound(least),
+            maximum: bound(most),
+        })
+    })
+}
+
+impl<O: Outside> PaymentModule<O> {
+    /// The quote of the plan, checked.
+    async fn quote_of<D: Declared>(
+        &self,
+        admitted: &Admitted<D>,
+        once: &Once,
+        ask: &QuoteAsk,
+    ) -> Result<PaymentQuote, Fault> {
+        let key = once.derive(&self.keys, "quote");
+        let quoted = self.outside.quote(admitted, key, ask).await?;
+        verify(&quoted, ask)?;
+        Ok(quoted.quote)
+    }
+
+    /// Frees a bill whose earlier quote ended without a movement, then asks whether it is free.
+    async fn free(&self, ctx: &mut Context, plan: &Plan) -> Result<(), Fault> {
+        let key = plan.bill_key;
+        let ended = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<ExpiredOfBill>((key,)).await?) })
+            })
+            .await?;
+        for (quote,) in ended {
+            self.settle_quote(ctx, &quote).await?;
+        }
+        ctx.transaction_boxed(Cause::operation(NAME), |tx| {
+            Box::pin(async move { judge(tx, plan).await })
+        })
+        .await
+    }
+
+    /// The same request again: movement gives the same quote for the same key.
+    pub(crate) async fn again<D: Declared>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<D>,
+        once: &Once,
+        party: &str,
+        purchase: &str,
+        source: &PaymentSource,
+    ) -> Result<(PaymentQuote, PaymentKind, String), Fault> {
+        let id = row(purchase)?;
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(
+                    async move { Ok::<_, Fault>(rx.optional::<PurchaseById>((id, party)).await?) },
+                )
+            })
+            .await?;
+        let (kind, biller, target_ref, quote_id, amount, currency, ..) =
+            found.ok_or(Fault::Damaged("purchase"))?;
+        let kind = PaymentKind::of(&kind).ok_or(Fault::Damaged("kind"))?;
+        let ask = QuoteAsk {
+            movement_type: movement_of(kind).0,
+            source: source.clone(),
+            biller_id: biller.clone(),
+            target_ref,
+            purchase_id: purchase.to_owned(),
+            amount: crate::check::stored(&currency, amount)?,
+        };
+        let quote = self.quote_of(admitted, once, &ask).await?;
+        if quote.quote_id.to_string() != quote_id {
+            return Err(Fault::Damaged("quote"));
+        }
+        Ok((quote, kind, biller))
+    }
+
+    /// Asks movement for the quote and holds the bill, in one row (§3.2). The answer of the
+    /// request is kept with the row.
+    pub(crate) async fn hold<D: Declared>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<D>,
+        once: &Once,
+        name: &'static str,
+        source: &PaymentSource,
+        plan: &Plan,
+    ) -> Result<(kit_contract::UuidText, PaymentQuote), Fault> {
+        // A twin of this request may hold the bill by now: then it is ours, not another's.
+        if let Err(fault) = self.free(ctx, plan).await
+            && self.begin(ctx, once, name).await?.is_none()
+        {
+            return Err(fault);
+        }
+        let purchase = uuid(once.derive(&self.keys, "purchase"))?;
+        let ask = plan.ask(source, purchase.as_str());
+        let quote = self.quote_of(admitted, once, &ask).await?;
+        let id = purchase.as_str();
+        let held = &quote;
+        ctx.transaction_boxed(Cause::operation(name), |tx| {
+            Box::pin(async move {
+                if once.claim(tx).await?.is_some() {
+                    return Ok(());
+                }
+                judge(tx, plan).await?;
+                let expires = held.expires_at.to_string();
+                let quote_id = held.quote_id.to_string();
+                let params = (
+                    row(id)?,
+                    plan.party.as_str(),
+                    plan.kind.code(),
+                    plan.biller.as_str(),
+                    plan.product.as_deref(),
+                    plan.lookup,
+                    plan.target_ref.as_str(),
+                    plan.target_hash,
+                    plan.target_masked.as_str(),
+                    plan.bill_key,
+                    plan.numbered,
+                    plan.amount.minor_units(),
+                    quote_id.as_str(),
+                    expires.as_str(),
+                    plan.amount.currency().code(),
+                );
+                if tx.run::<InsertPurchase>(params).await? != 1 {
+                    return Err(Fault::Damaged("purchase"));
+                }
+                once.keep(tx, id).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await?;
+        Ok((purchase, quote))
+    }
+
+    /// The currency of a source, which has to be the party's own.
+    pub(crate) async fn own_source(
+        &self,
+        party: &str,
+        source: &PaymentSource,
+    ) -> Result<Currency, Fault> {
+        let found = self.outside.source_currency(party, source).await?;
+        found.ok_or_else(not_found)
+    }
+
+    pub(crate) async fn prepare_the_bill(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareBill>,
+        request: PrepareBillRequest,
+    ) -> Result<PrepareBillResponse, Fault> {
+        let party = customer(admitted)?;
+        let once = Once::of(&self.keys, admitted, &request)?;
+        if let Some(first) = self.begin(ctx, &once, NAME).await? {
+            let source = &request.source;
+            let (quote, ..) = self
+                .again(ctx, admitted, &once, &party, &first, source)
+                .await?;
+            let purchase_id = kit_contract::UuidText::parse(&first);
+            let purchase_id = purchase_id.map_err(|_| Fault::Damaged("purchase"))?;
+            return Ok(PrepareBillResponse { purchase_id, quote });
+        }
+        let lookup = row(request.lookup_id.as_str())?;
+        let found = self.lookup(ctx, lookup, &party).await?;
+        let biller = self.biller_of(ctx, found.biller.parse().map_err(|_| invalid("biller"))?);
+        let biller = biller.await?;
+        payable(&biller)?;
+        if found.name_masked.is_some() && !request.name_confirmed {
+            return Err(PaymentError::ConfirmationNeeded.into());
+        }
+        let currency = crate::check::stored(&found.currency, 0)?.currency();
+        let stated = found.amount_due.map(|units| Money::new(currency, units));
+        let amount = request.amount.or(stated).ok_or(invalid("amount"))?;
+        allowed(&biller, currency, found.amount_due, amount)?;
+        if self.own_source(&party, &request.source).await? != currency {
+            return Err(invalid("source"));
+        }
+        self.unchanged(&biller, &found).await?;
+        let plan = self.bill_plan(party, &biller, &found, lookup, amount);
+        let (purchase_id, quote) = self
+            .hold(ctx, admitted, &once, NAME, &request.source, &plan)
+            .await?;
+        Ok(PrepareBillResponse { purchase_id, quote })
+    }
+
+    async fn lookup(&self, ctx: &mut Context, id: RowId, party: &str) -> Result<Lookup, Fault> {
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.optional::<LookupOf>((id, party)).await?) })
+            })
+            .await?;
+        let (
+            biller,
+            reference_ref,
+            hash,
+            masked,
+            name_masked,
+            bill_no,
+            amount_due,
+            currency,
+            due_date,
+            current,
+        ) = found.ok_or(Fault::Own(PaymentError::BillCheckExpired))?;
+        if !current {
+            return Err(PaymentError::BillCheckExpired.into());
+        }
+        Ok(Lookup {
+            biller,
+            reference_ref,
+            hash,
+            masked,
+            name_masked,
+            bill_no,
+            amount_due,
+            currency,
+            due_date,
+        })
+    }
+
+    /// Reads the bill once more: one that was paid or changed since the check is not prepared.
+    async fn unchanged(&self, biller: &Biller, found: &Lookup) -> Result<(), Fault> {
+        if !biller.shown.reads_bill {
+            return Ok(());
+        }
+        let held = self.outside.reference(&found.reference_ref).await?;
+        let whole = held.ok_or(Fault::Damaged("reference"))?;
+        let rules = self.rules();
+        let code = biller.external_code.as_str();
+        let read = within(&rules, self.outside.get_bill(code, &whole)).await?;
+        let bill = due(&read, &whole, biller)?;
+        let same = bill.bill_no == found.bill_no
+            && Some(bill.amount_due.minor_units()) == found.amount_due;
+        same.then_some(())
+            .ok_or(Fault::Own(PaymentError::BillCheckExpired))
+    }
+
+    /// The key of a bill (§2.4): biller, reference and bill number; without a number, due date
+    /// and amount.
+    pub(crate) fn bill_key(
+        &self,
+        biller: &str,
+        reference: Digest,
+        number: Option<&str>,
+        due_date: Option<&str>,
+        amount: i64,
+    ) -> Digest {
+        let amount = amount.to_be_bytes();
+        let parts: [&[u8]; 4] = match number {
+            Some(number) => [
+                biller.as_bytes(),
+                reference.as_bytes(),
+                b"no",
+                number.as_bytes(),
+            ],
+            None => [
+                biller.as_bytes(),
+                reference.as_bytes(),
+                due_date.unwrap_or_default().as_bytes(),
+                &amount,
+            ],
+        };
+        Digest::new(self.keys.hash("bill", &parts))
+    }
+
+    fn bill_plan(
+        &self,
+        party: String,
+        biller: &Biller,
+        found: &Lookup,
+        lookup: RowId,
+        amount: Money,
+    ) -> Plan {
+        let id = biller.shown.biller_id.to_string();
+        let number = found.bill_no.as_deref();
+        let stated = found.amount_due.unwrap_or(amount.minor_units());
+        let bill_key = self.bill_key(&id, found.hash, number, found.due_date.as_deref(), stated);
+        Plan {
+            party,
+            kind: biller.shown.kind,
+            biller: id,
+            product: None,
+            lookup: Some(lookup),
+            target_ref: found.reference_ref.clone(),
+            target_hash: found.hash,
+            target_masked: found.masked.clone(),
+            bill_key,
+            numbered: number.is_some(),
+            partial: biller.partial,
+            amount,
+        }
+    }
+}
+
+/// A check as it is stored.
+struct Lookup {
+    biller: String,
+    reference_ref: String,
+    hash: Digest,
+    masked: String,
+    name_masked: Option<String>,
+    bill_no: Option<String>,
+    amount_due: Option<i64>,
+    currency: String,
+    due_date: Option<String>,
+}
+
+/// Refuses a bill that is being paid, was paid, or whose check was used (PMT-022, PMT-014).
+async fn judge(tx: &mut kit_db::Tx<'_>, plan: &Plan) -> Result<(), Fault> {
+    let params = (
+        plan.bill_key,
+        plan.party.as_str(),
+        plan.numbered,
+        plan.partial,
+        plan.lookup,
+    );
+    let word = tx.all::<BillState>(params).await?;
+    match word.first().map(|(word,)| word.as_str()) {
+        Some("free") => Ok(()),
+        Some("busy") => Err(PaymentError::AlreadyBeingPaid.into()),
+        Some("paid") => Err(PaymentError::NothingToPay.into()),
+        Some("used") => Err(PaymentError::BillCheckExpired.into()),
+        _ => Err(Fault::Damaged("bill_state")),
+    }
+}

@@ -1,0 +1,1271 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Payments: the catalogue of billers, checking and paying bills, tokens of prepaid purchases,
+// saved billers, automatic payment, airtime, merchant payment and direct debits. Every text
+// field ends its comment with "Type:".
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Prepares each payment to a biller or merchant; movement carries the money.
+service PaymentService {
+  // Billers, searched by name, category and region.
+  rpc ListBillers(PaymentServiceListBillersRequest) returns (PaymentServiceListBillersResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Products of a biller.
+  rpc ListProducts(PaymentServiceListProductsRequest) returns (PaymentServiceListProductsResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Checks a reference and reads the bill.
+  rpc GetBill(PaymentServiceGetBillRequest) returns (PaymentServiceGetBillResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "count_check",
+        "ask_biller",
+        "store_lookup"
+      ]
+    };
+  }
+  // Reports a wrong name or amount.
+  rpc ReportBillMismatch(PaymentServiceReportBillMismatchRequest) returns (PaymentServiceReportBillMismatchResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_report"]
+    };
+  }
+  // The quote of a bill or prepaid payment. Submits nothing.
+  rpc PrepareBill(PaymentServicePrepareBillRequest) returns (PaymentServicePrepareBillResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "ask_biller",
+        "quote",
+        "store_purchase"
+      ]
+    };
+  }
+  // The quote of an airtime or data purchase. Submits nothing.
+  rpc PrepareAirtime(PaymentServicePrepareAirtimeRequest) returns (PaymentServicePrepareAirtimeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "ask_operator",
+        "quote",
+        "store_purchase"
+      ]
+    };
+  }
+  // Resolves a merchant code and quotes.
+  rpc PrepareMerchant(PaymentServicePrepareMerchantRequest) returns (PaymentServicePrepareMerchantResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "resolve",
+        "quote",
+        "store_purchase"
+      ]
+    };
+  }
+  // Token, units and deductions of a prepaid purchase.
+  rpc GetToken(PaymentServiceGetTokenRequest) returns (PaymentServiceGetTokenResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.support"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sends the token again by SMS to the owner.
+  rpc SendToken(PaymentServiceSendTokenRequest) returns (PaymentServiceSendTokenResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.support"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "count_resend",
+        "send_message"
+      ]
+    };
+  }
+  // Own purchases with receipt numbers.
+  rpc ListPurchases(PaymentServiceListPurchasesRequest) returns (PaymentServiceListPurchasesResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Saves a biller with reference and nickname.
+  rpc SaveBiller(PaymentServiceSaveBillerRequest) returns (PaymentServiceSaveBillerResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_reference",
+        "store_entry"
+      ]
+    };
+  }
+  // Saved billers and favourite numbers.
+  rpc ListSavedBillers(PaymentServiceListSavedBillersRequest) returns (PaymentServiceListSavedBillersResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Removes a saved biller.
+  rpc RemoveBiller(PaymentServiceRemoveBillerRequest) returns (PaymentServiceRemoveBillerResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["remove_entry"]
+    };
+  }
+  // Saves a favourite number.
+  rpc SaveFavourite(PaymentServiceSaveFavouriteRequest) returns (PaymentServiceSaveFavouriteResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_number",
+        "store_entry"
+      ]
+    };
+  }
+  // Removes a favourite number.
+  rpc RemoveFavourite(PaymentServiceRemoveFavouriteRequest) returns (PaymentServiceRemoveFavouriteResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["remove_entry"]
+    };
+  }
+  // Sets up or changes an automatic payment.
+  rpc SetAutoPay(PaymentServiceSetAutoPayRequest) returns (PaymentServiceSetAutoPayResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["mandate"]
+      effect: EFFECT_ACTS
+      steps: [
+        "store_auto_pay",
+        "put_mandate"
+      ]
+    };
+  }
+  // Skips an announced run.
+  rpc SkipAutoPay(PaymentServiceSkipAutoPayRequest) returns (PaymentServiceSkipAutoPayResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.support"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["skip_run"]
+    };
+  }
+  // Pauses an automatic payment.
+  rpc PauseAutoPay(PaymentServicePauseAutoPayRequest) returns (PaymentServicePauseAutoPayResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.support"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["pause"]
+    };
+  }
+  // Resumes an automatic payment.
+  rpc ResumeAutoPay(PaymentServiceResumeAutoPayRequest) returns (PaymentServiceResumeAutoPayResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.support"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["resume"]
+    };
+  }
+  // Cancels an automatic payment.
+  rpc CancelAutoPay(PaymentServiceCancelAutoPayRequest) returns (PaymentServiceCancelAutoPayResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.support"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "cancel",
+        "end_mandate"
+      ]
+    };
+  }
+  // Payees that may charge the account, and debits.
+  rpc ListDebits(PaymentServiceListDebitsRequest) returns (PaymentServiceListDebitsResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms or declines the mandate of a payee.
+  rpc AnswerDebitMandate(PaymentServiceAnswerDebitMandateRequest) returns (PaymentServiceAnswerDebitMandateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      act: ["mandate"]
+      effect: EFFECT_ACTS
+      steps: [
+        "store_answer",
+        "put_mandate"
+      ]
+    };
+  }
+  // Blocks a payee, allows only named ones or switches debits off.
+  rpc BlockDebits(PaymentServiceBlockDebitsRequest) returns (PaymentServiceBlockDebitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["block"]
+    };
+  }
+  // Lifts a block.
+  rpc AllowDebits(PaymentServiceAllowDebitsRequest) returns (PaymentServiceAllowDebitsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:payment_debit_allow:code"]
+      effect: EFFECT_WRITES
+      steps: ["allow"]
+    };
+  }
+  // Takes an executed debit back.
+  rpc ReclaimDebit(PaymentServiceReclaimDebitRequest) returns (PaymentServiceReclaimDebitResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_claim",
+        "return_money"
+      ]
+    };
+  }
+  // Marks a biller disturbed, stops or restores it.
+  rpc SetBillerState(PaymentServiceSetBillerStateRequest) returns (PaymentServiceSetBillerStateResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.biller"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_state"]
+    };
+  }
+  // Service level of a biller.
+  rpc GetBillerStatistics(PaymentServiceGetBillerStatisticsRequest) returns (PaymentServiceGetBillerStatisticsResponse) {
+    option (declaration) = {
+      permission: ["wallet.payment.biller"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// Where a biller comes from.
+enum PaymentBillerSource {
+  // Not given; refused.
+  PAYMENT_BILLER_SOURCE_UNSPECIFIED = 0;
+  // Connector.
+  PAYMENT_BILLER_SOURCE_CONNECTOR = 1;
+  // Institution.
+  PAYMENT_BILLER_SOURCE_INSTITUTION = 2;
+}
+
+// What is bought.
+enum PaymentKind {
+  // Not given; refused.
+  PAYMENT_KIND_UNSPECIFIED = 0;
+  // Bill.
+  PAYMENT_KIND_BILL = 1;
+  // Prepaid.
+  PAYMENT_KIND_PREPAID = 2;
+  // Airtime.
+  PAYMENT_KIND_AIRTIME = 3;
+  // Data.
+  PAYMENT_KIND_DATA = 4;
+  // Merchant.
+  PAYMENT_KIND_MERCHANT = 5;
+}
+
+// State of a biller.
+enum PaymentBillerState {
+  // Not given; refused.
+  PAYMENT_BILLER_STATE_UNSPECIFIED = 0;
+  // Active.
+  PAYMENT_BILLER_STATE_ACTIVE = 1;
+  // Disturbed.
+  PAYMENT_BILLER_STATE_DISTURBED = 2;
+  // Stopped.
+  PAYMENT_BILLER_STATE_STOPPED = 3;
+}
+
+// Type of an entered value.
+enum PaymentFieldType {
+  // Not given; refused.
+  PAYMENT_FIELD_TYPE_UNSPECIFIED = 0;
+  // Digits.
+  PAYMENT_FIELD_TYPE_DIGITS = 1;
+  // Text.
+  PAYMENT_FIELD_TYPE_TEXT = 2;
+  // Period.
+  PAYMENT_FIELD_TYPE_PERIOD = 3;
+  // Choice.
+  PAYMENT_FIELD_TYPE_CHOICE = 4;
+}
+
+// Check of an entered value.
+enum PaymentCheckRule {
+  // Not given; refused.
+  PAYMENT_CHECK_RULE_UNSPECIFIED = 0;
+  // None.
+  PAYMENT_CHECK_RULE_NONE = 1;
+  // Luhn.
+  PAYMENT_CHECK_RULE_LUHN = 2;
+  // Mod97.
+  PAYMENT_CHECK_RULE_MOD97 = 3;
+  // Mod11.
+  PAYMENT_CHECK_RULE_MOD11 = 4;
+  // Prefix.
+  PAYMENT_CHECK_RULE_PREFIX = 5;
+  // Choices.
+  PAYMENT_CHECK_RULE_CHOICES = 6;
+}
+
+// How the amount is set.
+enum PaymentAmountRuleKind {
+  // Not given; refused.
+  PAYMENT_AMOUNT_RULE_KIND_UNSPECIFIED = 0;
+  // Fixed.
+  PAYMENT_AMOUNT_RULE_KIND_FIXED = 1;
+  // Range.
+  PAYMENT_AMOUNT_RULE_KIND_RANGE = 2;
+}
+
+// State of a product.
+enum PaymentProductState {
+  // Not given; refused.
+  PAYMENT_PRODUCT_STATE_UNSPECIFIED = 0;
+  // Offered.
+  PAYMENT_PRODUCT_STATE_OFFERED = 1;
+  // Withdrawn.
+  PAYMENT_PRODUCT_STATE_WITHDRAWN = 2;
+}
+
+// State of a purchase.
+enum PaymentPurchaseState {
+  // Not given; refused.
+  PAYMENT_PURCHASE_STATE_UNSPECIFIED = 0;
+  // Prepared.
+  PAYMENT_PURCHASE_STATE_PREPARED = 1;
+  // Submitted.
+  PAYMENT_PURCHASE_STATE_SUBMITTED = 2;
+  // Succeeded.
+  PAYMENT_PURCHASE_STATE_SUCCEEDED = 3;
+  // Failed.
+  PAYMENT_PURCHASE_STATE_FAILED = 4;
+  // Abandoned.
+  PAYMENT_PURCHASE_STATE_ABANDONED = 5;
+}
+
+// State of a token.
+enum PaymentTokenState {
+  // Not given; refused.
+  PAYMENT_TOKEN_STATE_UNSPECIFIED = 0;
+  // Awaited.
+  PAYMENT_TOKEN_STATE_AWAITED = 1;
+  // Ready.
+  PAYMENT_TOKEN_STATE_READY = 2;
+  // Missing.
+  PAYMENT_TOKEN_STATE_MISSING = 3;
+}
+
+// State of an automatic payment.
+enum PaymentAutoPayState {
+  // Not given; refused.
+  PAYMENT_AUTO_PAY_STATE_UNSPECIFIED = 0;
+  // Active.
+  PAYMENT_AUTO_PAY_STATE_ACTIVE = 1;
+  // Paused.
+  PAYMENT_AUTO_PAY_STATE_PAUSED = 2;
+  // Cancelled.
+  PAYMENT_AUTO_PAY_STATE_CANCELLED = 3;
+}
+
+// State of a run.
+enum PaymentRunState {
+  // Not given; refused.
+  PAYMENT_RUN_STATE_UNSPECIFIED = 0;
+  // Noticed.
+  PAYMENT_RUN_STATE_NOTICED = 1;
+  // Skipped.
+  PAYMENT_RUN_STATE_SKIPPED = 2;
+  // Submitted.
+  PAYMENT_RUN_STATE_SUBMITTED = 3;
+  // Paid.
+  PAYMENT_RUN_STATE_PAID = 4;
+  // Failed.
+  PAYMENT_RUN_STATE_FAILED = 5;
+}
+
+// What is wrong in a checked bill.
+enum PaymentMismatch {
+  // Not given; refused.
+  PAYMENT_MISMATCH_UNSPECIFIED = 0;
+  // Name.
+  PAYMENT_MISMATCH_NAME = 1;
+  // Amount.
+  PAYMENT_MISMATCH_AMOUNT = 2;
+  // Other.
+  PAYMENT_MISMATCH_OTHER = 3;
+}
+
+// State of a debit.
+enum PaymentDebitState {
+  // Not given; refused.
+  PAYMENT_DEBIT_STATE_UNSPECIFIED = 0;
+  // Announced.
+  PAYMENT_DEBIT_STATE_ANNOUNCED = 1;
+  // Executed.
+  PAYMENT_DEBIT_STATE_EXECUTED = 2;
+  // Refused.
+  PAYMENT_DEBIT_STATE_REFUSED = 3;
+  // Given back.
+  PAYMENT_DEBIT_STATE_GIVEN_BACK = 4;
+}
+
+// State of a payee of debits.
+enum PaymentDebitPayeeState {
+  // Not given; refused.
+  PAYMENT_DEBIT_PAYEE_STATE_UNSPECIFIED = 0;
+  // Asked.
+  PAYMENT_DEBIT_PAYEE_STATE_ASKED = 1;
+  // Allowed.
+  PAYMENT_DEBIT_PAYEE_STATE_ALLOWED = 2;
+  // Blocked.
+  PAYMENT_DEBIT_PAYEE_STATE_BLOCKED = 3;
+}
+
+// Which payees may charge.
+enum PaymentDebitMode {
+  // Not given; refused.
+  PAYMENT_DEBIT_MODE_UNSPECIFIED = 0;
+  // All.
+  PAYMENT_DEBIT_MODE_ALL = 1;
+  // Named only.
+  PAYMENT_DEBIT_MODE_NAMED_ONLY = 2;
+  // Off.
+  PAYMENT_DEBIT_MODE_OFF = 3;
+}
+
+// A text in one language.
+message PaymentText {
+  // Language. Type: language.
+  string language = 1;
+  // Text. Type: personal.
+  string text = 2;
+}
+
+// A value that the customer enters.
+message PaymentBillerField {
+  // Key. Type: code.
+  string key = 1;
+  // Label per language.
+  repeated PaymentText labels = 2;
+  // Type.
+  PaymentFieldType type = 3;
+  // Fewest characters.
+  uint32 min_length = 4;
+  // Most characters.
+  uint32 max_length = 5;
+  // Check.
+  PaymentCheckRule check_rule = 6;
+  // Required beginning. Type: code.
+  optional string prefix = 7;
+  // Allowed values. Type: code.
+  repeated string choices = 8;
+  // Where the value stands on a paper bill. Type: uuid.
+  optional string example_picture = 9;
+  // Part of the customer reference.
+  bool identifies = 10;
+}
+
+// Which amounts a biller takes.
+message PaymentAmountRule {
+  // Kind.
+  PaymentAmountRuleKind kind = 1;
+  // Smallest.
+  optional Money minimum = 2;
+  // Largest.
+  optional Money maximum = 3;
+  // Less than the bill.
+  bool partial_allowed = 4;
+  // More than the bill.
+  bool overpay_allowed = 5;
+}
+
+// A biller of the catalogue.
+message PaymentBiller {
+  // Biller. Type: bil_.
+  string biller_id = 1;
+  // Source.
+  PaymentBillerSource source = 2;
+  // Kind.
+  PaymentKind kind = 3;
+  // Name per language.
+  repeated PaymentText names = 4;
+  // Category. Type: code.
+  string category = 5;
+  // Region. Type: code.
+  string region = 6;
+  // Number on USSD. Type: code.
+  optional string ussd_code = 7;
+  // Hours. Type: personal.
+  optional string opening_hours = 8;
+  // File of the logo. Type: uuid.
+  optional string logo = 9;
+  // State.
+  PaymentBillerState state = 10;
+  // Amounts.
+  PaymentAmountRule amount_rule = 11;
+  // Values to enter.
+  repeated PaymentBillerField fields = 12;
+  // The bill can be read.
+  bool reads_bill = 13;
+  // A token comes back.
+  bool returns_token = 14;
+  // An authority gives a receipt number.
+  bool returns_official_receipt = 15;
+  // The holder name comes back.
+  bool name_check = 16;
+}
+
+// A bundle or fixed item.
+message PaymentProduct {
+  // Product. Type: code.
+  string product_id = 1;
+  // Biller. Type: bil_.
+  string biller_id = 2;
+  // Name per language.
+  repeated PaymentText names = 3;
+  // Price.
+  Money price = 4;
+  // How long it lasts. Type: duration.
+  optional string validity = 5;
+  // State.
+  PaymentProductState state = 6;
+}
+
+// An entered value.
+message PaymentFieldValue {
+  // Field. Type: code.
+  string key = 1;
+  // Value. Type: personal.
+  string value = 2;
+}
+
+// A checked reference.
+message PaymentBill {
+  // Check. Type: uuid.
+  string lookup_id = 1;
+  // Biller. Type: bil_.
+  string biller_id = 2;
+  // Masked reference. Type: masked.
+  string reference_masked = 3;
+  // Masked holder name. Type: masked.
+  optional string customer_name_masked = 4;
+  // Bill number. Type: token.
+  optional string bill_no = 5;
+  // Due.
+  optional Money amount_due = 6;
+  // Due date. Type: calendar date.
+  optional string due_date = 7;
+  // Read at. Type: instant.
+  string checked_at = 8;
+  // Valid until. Type: instant.
+  string expires_at = 9;
+  // The name must be confirmed.
+  bool name_confirmation_needed = 10;
+  // The biller is disturbed.
+  bool disturbed = 11;
+}
+
+// Where the money comes from.
+message PaymentSource {
+  // Exactly one.
+  oneof source {
+    // Wallet. Type: wal_.
+    string wallet_id = 1;
+    // Linked account. Type: uuid.
+    string account_id = 2;
+  }
+}
+
+// A fee or tax.
+message PaymentCharge {
+  // Charge. Type: code.
+  string code = 1;
+  // Amount.
+  Money amount = 2;
+  // Who pays it. Type: code.
+  string payer = 3;
+}
+
+// A line of what is confirmed.
+message PaymentContentRow {
+  // Key. Type: code.
+  string key = 1;
+  // Value. Type: personal.
+  string value = 2;
+}
+
+// What the person confirms.
+message PaymentContent {
+  // Version. Type: code.
+  string v = 1;
+  // Act. Type: code.
+  string act = 2;
+  // Lines.
+  repeated PaymentContentRow rows = 3;
+  // Quote. Type: qte_.
+  string ref = 4;
+  // Hash. Type: hash.
+  optional string hash = 5;
+  // Valid until. Type: instant.
+  string until = 6;
+}
+
+// The quote of movement, unchanged.
+message PaymentQuote {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // The type. Type: code.
+  string movement_type = 2;
+  // The amount sent.
+  Money amount = 3;
+  // What arrives.
+  Money received = 4;
+  // Fees and taxes.
+  repeated PaymentCharge charges = 5;
+  // What leaves the source.
+  Money total = 6;
+  // Rate between two currencies.
+  optional Rate rate = 7;
+  // The route. Type: code.
+  optional string route = 8;
+  // Earliest arrival. Type: instant.
+  string arrives_from = 9;
+  // Latest arrival. Type: instant.
+  string arrives_to = 10;
+  // Day of the batch. Type: calendar date.
+  optional string executes_on = 11;
+  // The approval it needs. Type: code.
+  string approval_level = 12;
+  // What the person confirms.
+  optional PaymentContent content = 13;
+  // Warnings of movement. Type: code.
+  repeated string warnings = 14;
+  // When it ends. Type: instant.
+  string expires_at = 15;
+}
+
+// Taken from a prepaid payment.
+message PaymentDeduction {
+  // What for. Type: code.
+  string code = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// One payment to a biller.
+message PaymentPurchase {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+  // Kind.
+  PaymentKind kind = 2;
+  // Biller. Type: bil_.
+  string biller_id = 3;
+  // Number or reference. Type: masked.
+  string target_masked = 4;
+  // Amount.
+  Money amount = 5;
+  // State.
+  PaymentPurchaseState state = 6;
+  // Movement. Type: mov_.
+  optional string movement_id = 7;
+  // Receipt number of the authority. Type: token.
+  optional string official_receipt_no = 8;
+  // Reference of the biller. Type: token.
+  optional string biller_ref = 9;
+  // Prepared at. Type: instant.
+  string created_at = 10;
+}
+
+// An automatic payment.
+message PaymentAutoPay {
+  // State.
+  PaymentAutoPayState state = 1;
+  // Largest amount.
+  Money amount_limit = 2;
+  // Next run. Type: calendar date.
+  optional string next_run_date = 3;
+  // Next run. Type: uuid.
+  optional string next_run_id = 4;
+  // Last run.
+  optional PaymentRunState last_result = 5;
+}
+
+// A saved biller.
+message PaymentSavedBiller {
+  // Entry. Type: sbl_.
+  string saved_id = 1;
+  // Biller. Type: bil_.
+  string biller_id = 2;
+  // Masked reference. Type: masked.
+  string reference_masked = 3;
+  // Own name. Type: personal.
+  optional string nickname = 4;
+  // Reminders are on.
+  bool reminders = 5;
+  // Automatic payment.
+  optional PaymentAutoPay auto_pay = 6;
+}
+
+// A favourite number.
+message PaymentFavourite {
+  // Entry. Type: uuid.
+  string favourite_id = 1;
+  // Masked number. Type: masked.
+  string number_masked = 2;
+  // Own name. Type: personal.
+  optional string nickname = 3;
+  // Operator. Type: code.
+  string operator_code = 4;
+}
+
+// A payee of direct debits.
+message PaymentDebitPayee {
+  // Payee. Type: hash.
+  string payee_id = 1;
+  // Name. Type: personal.
+  string name = 2;
+  // Mandate. Type: mnd_.
+  optional string mandate_id = 3;
+  // State.
+  PaymentDebitPayeeState state = 4;
+}
+
+// A direct debit.
+message PaymentDebit {
+  // Debit. Type: uuid.
+  string debit_id = 1;
+  // Payee. Type: personal.
+  string payee_name = 2;
+  // Amount.
+  Money amount = 3;
+  // Day. Type: calendar date.
+  string day = 4;
+  // State.
+  PaymentDebitState state = 5;
+  // Last day to take it back. Type: calendar date.
+  optional string reclaim_until = 6;
+}
+
+// Request of ListBillers.
+message PaymentServiceListBillersRequest {
+  // Words of the name. Type: personal.
+  optional string query = 1;
+  // Category. Type: code.
+  optional string category = 2;
+  // Region. Type: code.
+  optional string region = 3;
+  // Kind.
+  optional PaymentKind kind = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of ListBillers.
+message PaymentServiceListBillersResponse {
+  // Billers.
+  repeated PaymentBiller billers = 1;
+  // For the next page. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of ListProducts.
+message PaymentServiceListProductsRequest {
+  // Biller. Type: bil_.
+  string biller_id = 1;
+}
+
+// Answer of ListProducts.
+message PaymentServiceListProductsResponse {
+  // Products.
+  repeated PaymentProduct products = 1;
+}
+
+// Request of GetBill.
+message PaymentServiceGetBillRequest {
+  // Biller. Type: bil_.
+  string biller_id = 1;
+  // Entered values. At most 20.
+  repeated PaymentFieldValue values = 2;
+}
+
+// Answer of GetBill.
+message PaymentServiceGetBillResponse {
+  // The checked reference.
+  PaymentBill bill = 1;
+}
+
+// Request of ReportBillMismatch.
+message PaymentServiceReportBillMismatchRequest {
+  // Check. Type: uuid.
+  string lookup_id = 1;
+  // What is wrong.
+  PaymentMismatch wrong = 2;
+}
+
+// Answer of ReportBillMismatch.
+message PaymentServiceReportBillMismatchResponse {
+  // Check. Type: uuid.
+  string lookup_id = 1;
+}
+
+// Request of PrepareBill.
+message PaymentServicePrepareBillRequest {
+  // Check. Type: uuid.
+  string lookup_id = 1;
+  // From.
+  PaymentSource source = 2;
+  // Absent for the amount due.
+  optional Money amount = 3;
+  // The holder name was confirmed.
+  bool name_confirmed = 4;
+}
+
+// Answer of PrepareBill.
+message PaymentServicePrepareBillResponse {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+  // The quote of movement, unchanged.
+  PaymentQuote quote = 2;
+}
+
+// Request of PrepareAirtime.
+message PaymentServicePrepareAirtimeRequest {
+  // From.
+  PaymentSource source = 1;
+  // Number to credit. Type: personal.
+  string number = 2;
+  // Amount.
+  optional Money amount = 3;
+  // Bundle. Type: code.
+  optional string product_id = 4;
+  // Price of the bundle that was shown.
+  optional Money price = 5;
+  // Confirmed for another number.
+  bool irreversible_confirmed = 6;
+}
+
+// Answer of PrepareAirtime.
+message PaymentServicePrepareAirtimeResponse {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+  // The quote of movement, unchanged.
+  PaymentQuote quote = 2;
+  // Operator. Type: code.
+  string operator_code = 3;
+  // The number is a verified one of the customer.
+  bool own_number = 4;
+}
+
+// Request of PrepareMerchant.
+message PaymentServicePrepareMerchantRequest {
+  // From.
+  PaymentSource source = 1;
+  // Scanned code or till number. Type: personal.
+  string code = 2;
+  // Amount.
+  optional Money amount = 3;
+  // Tip.
+  optional Money tip = 4;
+}
+
+// Answer of PrepareMerchant.
+message PaymentServicePrepareMerchantResponse {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+  // The quote of movement, unchanged.
+  PaymentQuote quote = 2;
+  // Shop. Type: personal.
+  string merchant_name = 3;
+}
+
+// Request of GetToken.
+message PaymentServiceGetTokenRequest {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+}
+
+// Answer of GetToken.
+message PaymentServiceGetTokenResponse {
+  // State.
+  PaymentTokenState state = 1;
+  // The token. Type: token.
+  optional string token = 2;
+  // Units. Type: decimal.
+  optional string units = 3;
+  // Unit. Type: code.
+  optional string unit = 4;
+  // Deductions.
+  repeated PaymentDeduction deductions = 5;
+}
+
+// Request of SendToken.
+message PaymentServiceSendTokenRequest {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+}
+
+// Answer of SendToken.
+message PaymentServiceSendTokenResponse {
+  // Purchase. Type: uuid.
+  string purchase_id = 1;
+  // Left today.
+  uint32 resends_left = 2;
+}
+
+// Request of ListPurchases.
+message PaymentServiceListPurchasesRequest {
+  // For staff: whose purchases. Type: pty_.
+  optional string party_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListPurchases.
+message PaymentServiceListPurchasesResponse {
+  // Purchases.
+  repeated PaymentPurchase purchases = 1;
+  // For the next page. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of SaveBiller.
+message PaymentServiceSaveBillerRequest {
+  // Biller. Type: bil_.
+  string biller_id = 1;
+  // Entered values. At most 20.
+  repeated PaymentFieldValue values = 2;
+  // Own name. Type: personal.
+  optional string nickname = 3;
+  // Reminders on.
+  bool reminders = 4;
+}
+
+// Answer of SaveBiller.
+message PaymentServiceSaveBillerResponse {
+  // The entry.
+  PaymentSavedBiller saved = 1;
+}
+
+// Request of ListSavedBillers.
+message PaymentServiceListSavedBillersRequest {}
+
+// Answer of ListSavedBillers.
+message PaymentServiceListSavedBillersResponse {
+  // Saved billers.
+  repeated PaymentSavedBiller billers = 1;
+  // Favourite numbers.
+  repeated PaymentFavourite favourites = 2;
+}
+
+// Request of RemoveBiller.
+message PaymentServiceRemoveBillerRequest {
+  // Entry. Type: sbl_.
+  string saved_id = 1;
+}
+
+// Answer of RemoveBiller.
+message PaymentServiceRemoveBillerResponse {
+  // Entry. Type: sbl_.
+  string saved_id = 1;
+}
+
+// Request of SaveFavourite.
+message PaymentServiceSaveFavouriteRequest {
+  // Number. Type: personal.
+  string number = 1;
+  // Own name. Type: personal.
+  optional string nickname = 2;
+}
+
+// Answer of SaveFavourite.
+message PaymentServiceSaveFavouriteResponse {
+  // The entry.
+  PaymentFavourite favourite = 1;
+}
+
+// Request of RemoveFavourite.
+message PaymentServiceRemoveFavouriteRequest {
+  // Entry. Type: uuid.
+  string favourite_id = 1;
+}
+
+// Answer of RemoveFavourite.
+message PaymentServiceRemoveFavouriteResponse {
+  // Entry. Type: uuid.
+  string favourite_id = 1;
+}
+
+// Request of SetAutoPay.
+message PaymentServiceSetAutoPayRequest {
+  // Saved biller. Type: sbl_.
+  string saved_id = 1;
+  // From.
+  PaymentSource source = 2;
+  // Largest amount.
+  Money amount_limit = 3;
+}
+
+// Answer of SetAutoPay.
+message PaymentServiceSetAutoPayResponse {
+  // The automatic payment.
+  PaymentAutoPay auto_pay = 1;
+}
+
+// Request of SkipAutoPay.
+message PaymentServiceSkipAutoPayRequest {
+  // Run. Type: uuid.
+  string run_id = 1;
+}
+
+// Answer of SkipAutoPay.
+message PaymentServiceSkipAutoPayResponse {
+  // Run. Type: uuid.
+  string run_id = 1;
+  // State.
+  PaymentRunState state = 2;
+}
+
+// Request of PauseAutoPay.
+message PaymentServicePauseAutoPayRequest {
+  // Saved biller. Type: sbl_.
+  string saved_id = 1;
+}
+
+// Answer of PauseAutoPay.
+message PaymentServicePauseAutoPayResponse {
+  // The automatic payment.
+  PaymentAutoPay auto_pay = 1;
+}
+
+// Request of ResumeAutoPay.
+message PaymentServiceResumeAutoPayRequest {
+  // Saved biller. Type: sbl_.
+  string saved_id = 1;
+}
+
+// Answer of ResumeAutoPay.
+message PaymentServiceResumeAutoPayResponse {
+  // The automatic payment.
+  PaymentAutoPay auto_pay = 1;
+}
+
+// Request of CancelAutoPay.
+message PaymentServiceCancelAutoPayRequest {
+  // Saved biller. Type: sbl_.
+  string saved_id = 1;
+}
+
+// Answer of CancelAutoPay.
+message PaymentServiceCancelAutoPayResponse {
+  // The automatic payment.
+  PaymentAutoPay auto_pay = 1;
+}
+
+// Request of ListDebits.
+message PaymentServiceListDebitsRequest {
+  // For staff: whose debits. Type: pty_.
+  optional string party_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListDebits.
+message PaymentServiceListDebitsResponse {
+  // Payees.
+  repeated PaymentDebitPayee payees = 1;
+  // Debits.
+  repeated PaymentDebit debits = 2;
+  // Own choice.
+  PaymentDebitMode mode = 3;
+  // For the next page. Type: token.
+  optional string next_page_token = 4;
+}
+
+// Request of AnswerDebitMandate.
+message PaymentServiceAnswerDebitMandateRequest {
+  // Mandate. Type: mnd_.
+  string mandate_id = 1;
+  // Confirm or decline.
+  bool accept = 2;
+}
+
+// Answer of AnswerDebitMandate.
+message PaymentServiceAnswerDebitMandateResponse {
+  // The payee.
+  PaymentDebitPayee payee = 1;
+}
+
+// Request of BlockDebits.
+message PaymentServiceBlockDebitsRequest {
+  // Payee to block. Type: hash.
+  optional string payee_id = 1;
+  // New choice.
+  optional PaymentDebitMode mode = 2;
+}
+
+// Answer of BlockDebits.
+message PaymentServiceBlockDebitsResponse {
+  // Own choice.
+  PaymentDebitMode mode = 1;
+}
+
+// Request of AllowDebits.
+message PaymentServiceAllowDebitsRequest {
+  // Payee. Type: hash.
+  optional string payee_id = 1;
+  // New choice.
+  optional PaymentDebitMode mode = 2;
+}
+
+// Answer of AllowDebits.
+message PaymentServiceAllowDebitsResponse {
+  // Own choice.
+  PaymentDebitMode mode = 1;
+}
+
+// Request of ReclaimDebit.
+message PaymentServiceReclaimDebitRequest {
+  // Debit. Type: uuid.
+  string debit_id = 1;
+}
+
+// Answer of ReclaimDebit.
+message PaymentServiceReclaimDebitResponse {
+  // The debit.
+  PaymentDebit debit = 1;
+}
+
+// Request of SetBillerState.
+message PaymentServiceSetBillerStateRequest {
+  // Biller. Type: bil_.
+  string biller_id = 1;
+  // New state.
+  PaymentBillerState state = 2;
+  // Why. Type: code.
+  string reason = 3;
+}
+
+// Answer of SetBillerState.
+message PaymentServiceSetBillerStateResponse {
+  // The biller.
+  PaymentBiller biller = 1;
+}
+
+// Request of GetBillerStatistics.
+message PaymentServiceGetBillerStatisticsRequest {
+  // Biller. Type: bil_.
+  string biller_id = 1;
+}
+
+// Answer of GetBillerStatistics.
+message PaymentServiceGetBillerStatisticsResponse {
+  // Ended payments in the window.
+  uint32 payments = 1;
+  // Confirmed.
+  uint32 confirmed = 2;
+  // Failed.
+  uint32 failed = 3;
+  // Tokens that are missing.
+  uint32 missing_tokens = 4;
+  // Time to confirm.
+  uint32 median_seconds = 5;
+}
