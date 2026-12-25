@@ -15,11 +15,15 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod deposits;
 mod door;
 mod goals;
 mod interest;
 mod interface;
 mod outside;
+mod posting;
+mod repairs;
+mod rules;
 mod stage;
 mod world;
 

@@ -350,19 +350,31 @@ pub const CALLS: &[(&str, &[&str])] = &[
         "wallet.LiftRestriction",
         "wallet.SetRestriction",
     ]),
+    ("savings.CloseDeposit", &[
+        "movement.Submit",
+    ]),
     ("savings.CloseGoal", &[
         "ledger.CloseAccount",
+        "movement.EndMandate",
+        "movement.Submit",
         "wallet.Close",
     ]),
     ("savings.CreateGoal", &[
         "ledger.OpenAccount",
         "wallet.Open",
     ]),
+    ("savings.OpenDeposit", &[
+        "movement.Submit",
+    ]),
     ("savings.PrepareContribution", &[
         "movement.Quote",
     ]),
     ("savings.PrepareWithdrawal", &[
         "movement.Quote",
+    ]),
+    ("savings.PutRule", &[
+        "movement.EndMandate",
+        "movement.PutMandate",
     ]),
     ("settlement.ApproveBatch", &[
         "ledger.PlaceHold",

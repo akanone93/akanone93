@@ -1,13 +1,4 @@
-PutRule
 EndRule
-GetInterestStatement
-ListDepositTerms
-GetDeposit
-ListDeposits
-OpenDeposit
-CloseDeposit
-SetMaturityChoice
-VerifyCertificate
 CreateGroup
 ProposeRules
 InviteMember

@@ -95,23 +95,6 @@ fn listed<T: kit_contract::Declared>(
     }
 }
 
-/// An operation whose change stands in the transaction of the caller: one answer for each key.
-macro_rules! once {
-    ($tx:ident, $admitted:ident, $request:ident, $work:block) => {
-        async {
-            let once = Once::of($admitted, &$request)?;
-            if let Some(first) = once.first($tx).await? {
-                return Ok(first);
-            }
-            let answer = $work;
-            once.keep($tx, &answer).await?;
-            Ok::<_, Fault>(answer)
-        }
-        .await
-        .map_err(refusal)
-    };
-}
-
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
         async fn $method(
@@ -164,14 +147,17 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     }
     async fn update_goal(
         &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::UpdateGoal>,
         request: UpdateGoalRequest,
-    ) -> Result<UpdateGoalResponse, Refusal<SavingsError>> {
-        once!(tx, admitted, request, {
-            let goal = self.update_goal_flow(tx, admitted, request.clone()).await?;
-            UpdateGoalResponse { goal }
-        })
+    ) -> Result<UpdateGoalResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.update_goal_flow(ctx, &once, party, request)
+            .await
+            .map_err(halt)
     }
     async fn close_goal(
         &self,
@@ -199,10 +185,8 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         let party = reader(admitted).map_err(refusal)?;
         let goal = self.get_goal_flow(ctx, party, request.goal_id).await;
         let goal = goal.map_err(refusal)?;
-        Ok(GetGoalResponse {
-            goal,
-            rules: Vec::new(),
-        })
+        let rules = self.rules_of(ctx, goal.id).await.map_err(refusal)?;
+        Ok(GetGoalResponse { goal, rules })
     }
     async fn list_goals(
         &self,
@@ -257,39 +241,152 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     }
     async fn request_emergency_exit(
         &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::RequestEmergencyExit>,
         request: RequestEmergencyExitRequest,
-    ) -> Result<RequestEmergencyExitResponse, Refusal<SavingsError>> {
-        once!(tx, admitted, request, {
-            let party = person(admitted)?;
-            let goal = self.request_exit_flow(tx, party, request.goal_id).await?;
-            RequestEmergencyExitResponse { goal }
+    ) -> Result<RequestEmergencyExitResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let goal = self
+            .request_exit_flow(ctx, &once, party, request.goal_id)
+            .await;
+        Ok(RequestEmergencyExitResponse {
+            goal: goal.map_err(halt)?,
         })
     }
     async fn cancel_emergency_exit(
         &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::CancelEmergencyExit>,
         request: CancelEmergencyExitRequest,
-    ) -> Result<CancelEmergencyExitResponse, Refusal<SavingsError>> {
-        once!(tx, admitted, request, {
-            let party = person(admitted)?;
-            let goal = self.cancel_exit_flow(tx, party, request.goal_id).await?;
-            CancelEmergencyExitResponse { goal }
+    ) -> Result<CancelEmergencyExitResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let goal = self
+            .cancel_exit_flow(ctx, &once, party, request.goal_id)
+            .await;
+        Ok(CancelEmergencyExitResponse {
+            goal: goal.map_err(halt)?,
         })
     }
 
-    unbuilt!(acts put_rule(op::PutRule, PutRuleRequest) -> PutRuleResponse);
+    async fn put_rule(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PutRule>,
+        request: PutRuleRequest,
+    ) -> Result<PutRuleResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.put_rule_flow(ctx, admitted, &once, party, request)
+            .await
+            .map_err(halt)
+    }
     unbuilt!(acts end_rule(op::EndRule, EndRuleRequest) -> EndRuleResponse);
-    unbuilt!(reads get_interest_statement(op::GetInterestStatement, GetInterestStatementRequest) -> GetInterestStatementResponse);
-    unbuilt!(reads list_deposit_terms(op::ListDepositTerms, ListDepositTermsRequest) -> ListDepositTermsResponse);
-    unbuilt!(reads get_deposit(op::GetDeposit, GetDepositRequest) -> GetDepositResponse);
-    unbuilt!(reads list_deposits(op::ListDeposits, ListDepositsRequest) -> ListDepositsResponse);
-    unbuilt!(acts open_deposit(op::OpenDeposit, OpenDepositRequest) -> OpenDepositResponse);
-    unbuilt!(acts close_deposit(op::CloseDeposit, CloseDepositRequest) -> CloseDepositResponse);
-    unbuilt!(writes set_maturity_choice(op::SetMaturityChoice, SetMaturityChoiceRequest) -> SetMaturityChoiceResponse);
-    unbuilt!(reads verify_certificate(op::VerifyCertificate, VerifyCertificateRequest) -> VerifyCertificateResponse);
+    async fn get_interest_statement(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetInterestStatement>,
+        request: GetInterestStatementRequest,
+    ) -> Result<GetInterestStatementResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        self.statement_flow(ctx, party, request)
+            .await
+            .map_err(refusal)
+    }
+    async fn list_deposit_terms(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListDepositTerms>,
+        request: ListDepositTermsRequest,
+    ) -> Result<ListDepositTermsResponse, Refusal<SavingsError>> {
+        let _ = (ctx, admitted);
+        self.list_terms_flow(&request).map_err(refusal)
+    }
+    async fn get_deposit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetDeposit>,
+        request: GetDepositRequest,
+    ) -> Result<GetDepositResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        self.get_deposit_flow(ctx, party, request.deposit_id, request.closing_amount)
+            .await
+            .map_err(refusal)
+    }
+    async fn list_deposits(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListDeposits>,
+        request: ListDepositsRequest,
+    ) -> Result<ListDepositsResponse, Refusal<SavingsError>> {
+        let party = listed(admitted, request.party_id).map_err(refusal)?;
+        self.list_deposits_flow(ctx, party, request)
+            .await
+            .map_err(refusal)
+    }
+    async fn open_deposit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::OpenDeposit>,
+        request: OpenDepositRequest,
+    ) -> Result<OpenDepositResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.open_deposit_flow(ctx, &once, party, request)
+            .await
+            .map_err(halt)
+    }
+    async fn close_deposit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CloseDeposit>,
+        request: CloseDepositRequest,
+    ) -> Result<CloseDepositResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.close_deposit_flow(ctx, &once, party, request)
+            .await
+            .map_err(halt)
+    }
+    async fn set_maturity_choice(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetMaturityChoice>,
+        request: SetMaturityChoiceRequest,
+    ) -> Result<SetMaturityChoiceResponse, Refusal<SavingsError>> {
+        let work = async {
+            let once = Once::of(admitted, &request)?;
+            if let Some(first) = once.first(tx).await? {
+                return Ok(first);
+            }
+            let party = person(admitted)?;
+            let answer = self.set_choice_flow(tx, party, &request).await?;
+            once.keep(tx, &answer).await?;
+            Ok::<_, Fault>(answer)
+        };
+        work.await.map_err(refusal)
+    }
+    async fn verify_certificate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::VerifyCertificate>,
+        request: VerifyCertificateRequest,
+    ) -> Result<VerifyCertificateResponse, Refusal<SavingsError>> {
+        let _ = admitted;
+        let code = request.code.as_str().to_owned();
+        self.verify_flow(ctx, code).await.map_err(refusal)
+    }
     unbuilt!(acts create_group(op::CreateGroup, CreateGroupRequest) -> CreateGroupResponse);
     unbuilt!(writes propose_rules(op::ProposeRules, ProposeRulesRequest) -> ProposeRulesResponse);
     unbuilt!(writes invite_member(op::InviteMember, InviteMemberRequest) -> InviteMemberResponse);

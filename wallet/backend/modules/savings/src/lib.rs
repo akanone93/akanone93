@@ -7,6 +7,9 @@
 //! `docs/modules/savings.md`.
 
 mod common;
+mod deposit_jobs;
+mod deposit_row;
+mod deposits;
 mod fault;
 mod goal_change;
 mod goal_money;
@@ -15,11 +18,15 @@ mod interest;
 mod interface;
 mod module;
 mod ports;
+mod posting;
 mod queries;
+mod rules;
+mod runs;
+mod statement;
 mod tell;
 mod terms;
 
-pub use goal_money::GoalMovement;
+pub use goal_money::{AtSubmission, GoalMovement};
 pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, year_days};
 pub use interface::*;
 pub use module::SavingsModule;
@@ -27,6 +34,7 @@ pub use ports::{
     Answer, Mandate, MoveKind, Moved, Outside, ProviderState, Settings, Transfer, Unanswered,
     WalletFacts, WalletRole,
 };
+pub use runs::{IncomeOrigin, Seen};
 pub use terms::{DayCount, ProductTerms, Protection, Tier};
 
 kit_db::module!(
@@ -38,11 +46,33 @@ use kit_db::Migration;
 use kit_errors::codes::savings::Savings as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    260,
-    "0260_savings",
-    include_str!("../../../migrations/0260_savings.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        260,
+        "0260_savings",
+        include_str!("../../../migrations/0260_savings.sql"),
+    ),
+    Migration::new(
+        261,
+        "0261_savings_repairs",
+        include_str!("../../../migrations/0261_savings_repairs.sql"),
+    ),
+    Migration::new(
+        262,
+        "0262_savings_rules",
+        include_str!("../../../migrations/0262_savings_rules.sql"),
+    ),
+    Migration::new(
+        263,
+        "0263_savings_interest",
+        include_str!("../../../migrations/0263_savings_interest.sql"),
+    ),
+    Migration::new(
+        264,
+        "0264_savings_deposits",
+        include_str!("../../../migrations/0264_savings_deposits.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -28,7 +28,7 @@ service SavingsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["update_goal"]
     };
   }
@@ -110,7 +110,7 @@ service SavingsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["change:emergency_exit:code"]
       steps: ["request_emergency_exit"]
     };
@@ -121,7 +121,7 @@ service SavingsService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["cancel_emergency_exit"]
     };
   }

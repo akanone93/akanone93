@@ -177,3 +177,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `identity` and `staff` do not publish their signed lists yet, and `identity` does not read what the request hands on (phone key without a token, browser key, signatures of staff).
 - The register of calls (`registers/calls`) was filled from the ports of the modules. A second person has to go through it: a line too many widens what a module that is taken over can do.
 - Closed on 2026-12-25: a pass counts for its own operation and the registered ones only; no part keeps keys of persons; `settlement.EndPayoutAccount` is built.
+
+## Savings, part 2 (found 2026-12-25)
+
+- `savings.EndRule` stays switched off. savings.md §6 reads "`session`, `approve` to create or raise", so ending needs a session only; the interface declares the approval as dependent on the content, and the shared suite then demands an approval that ending never asks. Maintainer: may the owner end a rule with a session alone?
+- Only stand-ins stand for `movement`, `ledger`, `parties`, the provider and the part `worker`; nothing calls the typed function for withdrawals yet. A lock that is set between that question and the booking holds from the next submission on.
+- Tests are missing for: the handover at full age ends the rules of the guardian (`SAV-067`); posting waits for a pot that cannot receive.

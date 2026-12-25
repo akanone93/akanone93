@@ -32,7 +32,7 @@ pub(super) const CREATE_GOAL: Operation = Operation {
 pub(super) const UPDATE_GOAL: Operation = Operation {
     name: "UpdateGoal",
     full_name: "savings.UpdateGoal",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
@@ -186,7 +186,7 @@ pub(super) const PREPARE_WITHDRAWAL: Operation = Operation {
 pub(super) const REQUEST_EMERGENCY_EXIT: Operation = Operation {
     name: "RequestEmergencyExit",
     full_name: "savings.RequestEmergencyExit",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Approve]),
     ],
@@ -205,7 +205,7 @@ pub(super) const REQUEST_EMERGENCY_EXIT: Operation = Operation {
 pub(super) const CANCEL_EMERGENCY_EXIT: Operation = Operation {
     name: "CancelEmergencyExit",
     full_name: "savings.CancelEmergencyExit",
-    effect: Effect::Writes,
+    effect: Effect::Acts,
     access: &[
         Access::new(Caller::Customer, &[Approval::Session]),
     ],
