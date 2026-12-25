@@ -134,6 +134,7 @@ kit_contract::module_errors! {
 /// The checks that every implementation of [`PaymentApi`] passes.
 #[cfg(feature = "suite")]
 pub mod suite {
+    use kit_contract::ContractError;
     use kit_contract::suite::{Bench, run as run_all};
 
     use crate::{CASES, OPERATIONS, PaymentError};
@@ -141,5 +142,30 @@ pub mod suite {
     /// Runs all checks and returns what was found; an empty list is a pass.
     pub async fn run(bench: &impl Bench) -> Vec<String> {
         run_all::<_, PaymentError>(bench, OPERATIONS, CASES, &[]).await
+    }
+
+    /// The checks of the named operations only, for an implementation that has built no
+    /// other; `elsewhere` are the last digits of the errors that only the others give.
+    pub async fn run_only(bench: &impl Bench, built: &[&str], elsewhere: &[&str]) -> Vec<String> {
+        let elsewhere: Vec<_> = <PaymentError as ContractError>::codes()
+            .into_iter()
+            .filter(|code| elsewhere.iter().any(|end| code.to_string().ends_with(end)))
+            .collect();
+        let table: Vec<_> = OPERATIONS
+            .iter()
+            .filter(|o| built.contains(&o.name))
+            .copied()
+            .collect();
+        let cases: Vec<serde_json::Value> = serde_json::from_str(CASES).unwrap_or_default();
+        let cases: Vec<_> = cases
+            .into_iter()
+            .filter(|case| {
+                case["operation"]
+                    .as_str()
+                    .is_some_and(|name| built.contains(&name))
+            })
+            .collect();
+        let cases = serde_json::Value::Array(cases).to_string();
+        run_all::<_, PaymentError>(bench, table.leak(), &cases, &elsewhere).await
     }
 }

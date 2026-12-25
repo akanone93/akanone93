@@ -10,7 +10,7 @@ use kit_db::{Digest, RowId, Tx};
 use kit_errors::GeneralError;
 
 use crate::fault::{Fault, invalid};
-use crate::queries::{InsertKey, KeepAnswer, ReadKey};
+use crate::queries::{InsertKey, KeepAnswer, LockKey, ReadKey};
 
 /// The key of the keyed hashes, handed in when the module is built.
 pub(crate) struct Keys(hmac::Key);
@@ -92,6 +92,12 @@ impl Once {
             return Err(Fault::General(GeneralError::KeyReused));
         }
         Ok(answer)
+    }
+
+    /// Waits for a twin of this request that is about to write, and gives its answer.
+    pub(crate) async fn claim(&self, tx: &mut Tx<'_>) -> Result<Option<String>, Fault> {
+        tx.lock::<LockKey>(&[self.key]).await?;
+        self.take(tx).await
     }
 
     /// Keeps the answer, unless one is kept already; gives the one that counts.

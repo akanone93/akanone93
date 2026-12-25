@@ -69,4 +69,5 @@ queries! {
     write InsertReminder = "queries/insert_reminder.sql": (&'a str, Digest, &'a str, &'a str, i32) -> ();
     read BillerOfOperator = "queries/biller_of_operator.sql": (&'a str, &'a str) -> (String);
     read ProductById = "queries/product_by_id.sql": (&'a str) -> (String, i64, String, String);
+    lock(1) LockKey = "queries/lock_key.sql": (&'a [RowId]) -> (RowId);
 }

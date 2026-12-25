@@ -16,6 +16,7 @@
 mod airtime;
 mod bills;
 mod catalogue;
+mod interface;
 mod paying;
 mod saved;
 mod stubs;

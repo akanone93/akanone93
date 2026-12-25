@@ -219,6 +219,9 @@ impl<O: Outside> PaymentModule<O> {
         let (id, held, lookup) = (id.as_str(), held.as_str(), lookup.as_str());
         ctx.transaction_boxed(Cause::operation(NAME), |tx| {
             Box::pin(async move {
+                if let Some(first) = once.claim(tx).await? {
+                    return answer(&first);
+                }
                 let bill = read.bill.as_ref();
                 let params = (
                     row(lookup)?,

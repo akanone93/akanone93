@@ -68,3 +68,6 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION payment.favourite_room(text, bytea, int) TO payment_write;
+
+-- Twins of one request wait here for each other.
+CREATE INDEX request_key_twin ON payment.request_key (key);

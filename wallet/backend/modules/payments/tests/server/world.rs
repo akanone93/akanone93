@@ -21,7 +21,7 @@ pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) stub: Arc<Stub>,
     pub(crate) module: Module,
-    keys: AtomicU32,
+    pub(crate) keys: AtomicU32,
 }
 
 impl World {

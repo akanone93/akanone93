@@ -199,7 +199,12 @@ impl<O: Outside> PaymentModule<O> {
         source: &PaymentSource,
         plan: &Plan,
     ) -> Result<(kit_contract::UuidText, PaymentQuote), Fault> {
-        self.free(ctx, plan).await?;
+        // A twin of this request may hold the bill by now: then it is ours, not another's.
+        if let Err(fault) = self.free(ctx, plan).await
+            && self.begin(ctx, once, name).await?.is_none()
+        {
+            return Err(fault);
+        }
         let purchase = uuid(once.derive(&self.keys, "purchase"))?;
         let ask = plan.ask(source, purchase.as_str());
         let quote = self.quote_of(admitted, once, &ask).await?;
@@ -207,6 +212,9 @@ impl<O: Outside> PaymentModule<O> {
         let held = &quote;
         ctx.transaction_boxed(Cause::operation(name), |tx| {
             Box::pin(async move {
+                if once.claim(tx).await?.is_some() {
+                    return Ok(());
+                }
                 judge(tx, plan).await?;
                 let expires = held.expires_at.to_string();
                 let quote_id = held.quote_id.to_string();
