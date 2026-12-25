@@ -231,14 +231,19 @@ async fn answered(
     Ok(true)
 }
 
+/// `TRS-084`: a lift and a looser choice need a level that is known and permits them.
+pub(crate) fn permits_loosening(level: Option<ServiceLevel>) -> Result<(), Fault> {
+    match level {
+        Some(ServiceLevel::Normal | ServiceLevel::Tightened) => Ok(()),
+        Some(_) => Err(Fault::General(GeneralError::ReducedService)),
+        None => Err(Fault::unanswered()),
+    }
+}
+
 impl<P: Ports> TrustModule<P> {
     /// `TRS-084`: a lift needs a service level that is known and permits it.
     async fn level_permits_lift(&self) -> Result<(), Fault> {
-        match self.ask(self.ports.service_level()).await {
-            Some(ServiceLevel::Normal | ServiceLevel::Tightened) => Ok(()),
-            Some(_) => Err(Fault::General(GeneralError::ReducedService)),
-            None => Err(Fault::unanswered()),
-        }
+        permits_loosening(self.ask(self.ports.service_level()).await)
     }
 
     /// `TRS-019`: the phone is older than the stop, and neither cooling nor quiet.

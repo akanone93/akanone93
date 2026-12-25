@@ -12,6 +12,7 @@ use kit_ids::PartyId;
 
 use crate::change::{Given, keep_proof, spend};
 use crate::fault::Fault;
+use crate::lift::permits_loosening;
 use crate::module::{TrustModule, row};
 use crate::once::Once;
 use crate::ports::Ports;
@@ -235,6 +236,7 @@ impl<P: Ports> TrustModule<P> {
         {
             return Err(Fault::invalid("firstPaymentWait"));
         }
+        permits_loosening(self.ask(self.ports.service_level()).await)?;
         self.may_loosen(ctx, admitted, party).await?;
         let given = self.confirmation(admitted, request).await?;
         Ok(Loosening {

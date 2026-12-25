@@ -1,17 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The built operations pass the checks of their interface on a real database. One database
-//! serves all samples and is put back by statements before each.
+//! Every operation passes the checks of its interface on a real database. What a sample has
+//! as fixed ID or time is staged by statements, for the situation and the operation.
 
-use core::future::{Future, ready};
-use std::sync::Arc;
+use core::future::Future;
+use std::sync::{Mutex, PoisonError};
 
 use kit_contract::suite::Bench;
 use kit_contract::testing::{Ask, COMPANY, PERSON};
 use kit_contract::{
     ActingFor, Admitted, Approval, Body, Call, Caller, Code, Declared, Door, EntityRef, Halted,
-    Operation, Refusal, enter, leave,
+    Language, Operation, Refusal, enter, leave,
 };
 use kit_db::Cause;
 use kit_errors::GeneralError;
@@ -19,18 +19,8 @@ use serde_json::Value;
 use trust::{CASES, OPERATIONS, TrustApi, TrustError, TrustStep, op};
 
 use crate::calls::{Stop, nothing};
-use crate::world::{OWNER, PHONE_2, World, hex, key, party, person};
-
-const BUILT: [&str; 8] = [
-    "GetSecurityOverview",
-    "PutOffPoint",
-    "SetEmergencyStop",
-    "GetEmergencyStop",
-    "KeepStop",
-    "LiftEmergencyStop",
-    "CreateStopCode",
-    "EndStopCode",
-];
+use crate::rows::{counted, known, put, rows_of};
+use crate::world::{OWNER, PHONE_2, World, key, person};
 
 /// The stop code stands in the first answer alone (`TRS-016`), so a repeat of
 /// `CreateStopCode` cannot equal it. These two findings, and no others, follow from that.
@@ -38,6 +28,10 @@ const SHOWN_ONCE: [&str; 2] = [
     "trust.CreateStopCode: a repeat does not get the first answer",
     "trust.CreateStopCode: two at the same time do not get one answer",
 ];
+
+/// Refusals that `movement` gives for this module: no operation here does, so their samples
+/// are for the fake and for `movement`.
+const GIVEN_BY_MOVEMENT: [&str; 3] = ["WLT-2411", "WLT-2412", "WLT-2420"];
 
 /// What the request layer adds after it has checked the right of a company.
 fn with_right(call: &Call) -> Call {
@@ -54,28 +48,11 @@ fn with_right(call: &Call) -> Call {
     }
 }
 
-fn built() -> &'static [Operation] {
-    let built = OPERATIONS.iter().copied();
-    let built: Vec<Operation> = built.filter(|o| BUILT.contains(&o.name)).collect();
-    Box::leak(built.into_boxed_slice())
-}
-
-/// What the stage counts as done: stops, lifts, confirmations used, points put off, codes
-/// ended and requests answered.
-fn counted(world: &World) -> usize {
-    let count = world.ask(
-        "SELECT (SELECT coalesce(sum(stop_no + lift_no), 0) FROM trust.protection)
-            + (SELECT count(*) FROM trust.used_approval)
-            + (SELECT count(*) FROM trust.put_off)
-            + (SELECT count(*) FROM trust.stop_code WHERE code_mac IS NULL)
-            + (SELECT count(*) FROM trust.request WHERE answer IS NOT NULL)",
-    );
-    count.parse().unwrap()
-}
-
-struct Real {
-    world: Arc<World>,
-    before: usize,
+pub(crate) struct Real {
+    world: World,
+    given: String,
+    /// What was counted when the rows were in place; nothing before the first call.
+    before: Mutex<Option<usize>>,
 }
 
 macro_rules! acts {
@@ -104,13 +81,98 @@ macro_rules! reads {
     }};
 }
 
+macro_rules! writes {
+    ($world:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let name = <op::$op as Declared>::OPERATION.full_name;
+        let api = &$world.module;
+        let mut context = $world.context();
+        let answer = context
+            .transaction_boxed(Cause::operation(name), |tx| {
+                let (admitted, request) = (&admitted, request.clone());
+                Box::pin(
+                    async move { api.$method(tx, admitted, request).await.map_err(Stop::from) },
+                )
+            })
+            .await
+            .map_err(|stop| Halted::from(stop.refusal().pass()))?;
+        Ok(leave(&answer))
+    }};
+}
+
+impl Real {
+    /// The rows that the samples of this operation name, once.
+    fn ready(&self, call: &Call, operation: &str) {
+        let mut before = self.before.lock().unwrap_or_else(PoisonError::into_inner);
+        if before.is_some() {
+            return;
+        }
+        let company = call.principal().caller() == Caller::Business;
+        let owner = if company { COMPANY } else { PERSON };
+        known(&self.world, owner, &self.given);
+        put(&self.world, &rows_of(operation, &self.given, owner));
+        *before = Some(counted(&self.world));
+    }
+
+    async fn call_more(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
+        let world = &self.world;
+        match operation {
+            "GetProtection" => reads!(world, call, request, GetProtection, get_protection),
+            "SetProtection" => acts!(world, call, request, SetProtection, set_protection),
+            "InviteTrustedPerson" => acts!(
+                world,
+                call,
+                request,
+                InviteTrustedPerson,
+                invite_trusted_person
+            ),
+            "RemoveTrustedPerson" => acts!(
+                world,
+                call,
+                request,
+                RemoveTrustedPerson,
+                remove_trusted_person
+            ),
+            "AnswerInvitation" => {
+                acts!(world, call, request, AnswerInvitation, answer_invitation)
+            }
+            "Resign" => acts!(world, call, request, Resign, resign),
+            "GetWarning" => reads!(world, call, request, GetWarning, get_warning),
+            "AnswerWarning" => acts!(world, call, request, AnswerWarning, answer_warning),
+            "ReportFraud" => acts!(world, call, request, ReportFraud, report_fraud),
+            "AddToReport" => acts!(world, call, request, AddToReport, add_to_report),
+            "WithdrawReport" => acts!(world, call, request, WithdrawReport, withdraw_report),
+            "GetReport" => reads!(world, call, request, GetReport, get_report),
+            "ListReports" => reads!(world, call, request, ListReports, list_reports),
+            "ReportFor" => acts!(world, call, request, ReportFor, report_for),
+            "PublishFraudNotice" => writes!(
+                world,
+                call,
+                request,
+                PublishFraudNotice,
+                publish_fraud_notice
+            ),
+            "EndFraudNotice" => {
+                writes!(world, call, request, EndFraudNotice, end_fraud_notice)
+            }
+            "GetWarningReport" => {
+                reads!(world, call, request, GetWarningReport, get_warning_report)
+            }
+            _ => Err(Halted::from(
+                Refusal::<TrustError>::from(GeneralError::NotFound).pass(),
+            )),
+        }
+    }
+}
+
 impl Door for Real {
     fn operations(&self) -> &'static [Operation] {
-        built()
+        OPERATIONS
     }
 
     async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
         let call = &with_right(call);
+        self.ready(call, operation);
         let world = &self.world;
         match operation {
             "GetSecurityOverview" => reads!(
@@ -120,24 +182,7 @@ impl Door for Real {
                 GetSecurityOverview,
                 get_security_overview
             ),
-            "PutOffPoint" => {
-                let (admitted, request) = enter::<op::PutOffPoint>(call, request)?;
-                let name = <op::PutOffPoint as Declared>::OPERATION.full_name;
-                let api = &world.module;
-                let mut context = world.context();
-                let answer = context
-                    .transaction_boxed(Cause::operation(name), |tx| {
-                        let (admitted, request) = (&admitted, request.clone());
-                        Box::pin(async move {
-                            api.put_off_point(tx, admitted, request)
-                                .await
-                                .map_err(Stop::from)
-                        })
-                    })
-                    .await
-                    .map_err(|stop| Halted::from(stop.refusal().pass()))?;
-                Ok(leave(&answer))
-            }
+            "PutOffPoint" => writes!(world, call, request, PutOffPoint, put_off_point),
             "SetEmergencyStop" => {
                 acts!(world, call, request, SetEmergencyStop, set_emergency_stop)
             }
@@ -150,9 +195,7 @@ impl Door for Real {
             }
             "CreateStopCode" => acts!(world, call, request, CreateStopCode, create_stop_code),
             "EndStopCode" => acts!(world, call, request, EndStopCode, end_stop_code),
-            _ => Err(Halted::from(
-                Refusal::<TrustError>::from(GeneralError::NotFound).pass(),
-            )),
+            _ => self.call_more(call, operation, request).await,
         }
     }
 }
@@ -212,46 +255,63 @@ async fn prepare(world: &World, given: &str) {
     }
 }
 
-struct Stage {
-    world: Arc<World>,
+/// Every situation has a database of its own. They are made ahead beside the test, because one
+/// after the other they take most of its time.
+pub(crate) struct Stage {
+    ready: tokio::sync::Mutex<tokio::sync::mpsc::Receiver<World>>,
+    _makers: kit_jobs::Tasks,
+}
+
+impl Stage {
+    pub(crate) fn new() -> Self {
+        let mut makers = kit_jobs::Tasks::new();
+        let (ahead, ready) = tokio::sync::mpsc::channel(3);
+        for _ in 0..3 {
+            let ahead = ahead.clone();
+            makers.start(async move { while ahead.send(World::new().await).await.is_ok() {} });
+        }
+        Self {
+            ready: tokio::sync::Mutex::new(ready),
+            _makers: makers,
+        }
+    }
+
+    pub(crate) async fn world(&self) -> World {
+        self.ready.lock().await.recv().await.unwrap()
+    }
 }
 
 impl Bench for Stage {
     type Door = Real;
 
     async fn stage(&self, given: &str) -> Real {
-        let world = Arc::clone(&self.world);
-        world.reset();
-        world.stub.restore();
-        let owner = hex(&party(PERSON).to_bytes());
-        world.force(
-            "stop_code",
-            &format!(
-                "INSERT INTO trust.stop_code (party_id, code_mac, cause_id)
-                 VALUES ('{owner}', sha256('code'), gen_random_uuid())"
-            ),
-        );
+        let world = self.world().await;
         world.stub.need("pin");
+        // The samples of a notice have English alone.
+        world.stub.state().languages = Some(vec![Language::parse("en").unwrap()]);
         prepare(&world, given).await;
-        let before = counted(&world);
-        Real { world, before }
+        Real {
+            world,
+            given: given.to_owned(),
+            before: Mutex::new(None),
+        }
     }
 
     fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {
-        ready(counted(&door.world).saturating_sub(door.before))
+        let before = *door.before.lock().unwrap_or_else(PoisonError::into_inner);
+        let now = before.map(|before| counted(&door.world).saturating_sub(before));
+        core::future::ready(now.unwrap_or(0))
     }
-}
-
-fn sample_of_built(case: &Value) -> bool {
-    let operation = case.get("operation").and_then(Value::as_str);
-    operation.is_some_and(|o| BUILT.contains(&o))
 }
 
 // Verifies: ARC-070, ARC-036.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_built_operations_pass_the_suite() {
+async fn every_operation_passes_the_suite() {
     let mut cases: Value = serde_json::from_str(CASES).unwrap();
-    cases.as_array_mut().unwrap().retain(sample_of_built);
+    cases.as_array_mut().unwrap().retain(|case| {
+        let code = case.pointer("/refusal/code").and_then(Value::as_str);
+        !code.is_some_and(|code| GIVEN_BY_MOVEMENT.contains(&code))
+    });
     let shown: Vec<String> = cases
         .as_array()
         .unwrap()
@@ -265,15 +325,10 @@ async fn the_built_operations_pass_the_suite() {
             .copied()
             .filter(|code| !shown.contains(&code.to_string()))
             .collect();
-    let stage = Stage {
-        world: Arc::new(World::new().await),
-    };
+    let stage = Stage::new();
     let cases = cases.to_string();
     let found = Box::pin(kit_contract::suite::run::<_, TrustError>(
-        &stage,
-        built(),
-        &cases,
-        &elsewhere,
+        &stage, OPERATIONS, &cases, &elsewhere,
     ))
     .await;
     assert_eq!(found, SHOWN_ONCE);

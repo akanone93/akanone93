@@ -10,15 +10,21 @@
     reason = "a test may stop at a broken answer and stands in for the request layer"
 )]
 
+mod abuse;
 mod calls;
 mod database;
 mod helper;
 mod interface;
+mod interface_closing;
 mod lift;
 mod notice;
 mod overview;
 mod people;
 mod protect;
+mod report;
+mod report_attacks;
+mod report_keep;
+mod rows;
 mod stop;
 mod stub;
 mod trusted;

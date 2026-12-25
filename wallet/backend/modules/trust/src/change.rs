@@ -18,11 +18,11 @@ use crate::queries::{NoteProof, UseApproval};
 
 /// The confirmation as it is stored.
 pub(crate) struct Given {
-    approval: RowId,
-    content: String,
-    request: String,
-    device: Option<RowId>,
-    session: RowId,
+    pub(crate) approval: RowId,
+    pub(crate) content: String,
+    pub(crate) request: String,
+    pub(crate) device: Option<RowId>,
+    pub(crate) session: RowId,
 }
 
 /// Uses the confirmation; a second use is as if there were none.

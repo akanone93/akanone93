@@ -7,6 +7,7 @@
 //! `docs/modules/trust.md`.
 
 mod change;
+mod closing;
 mod code;
 mod fault;
 mod helper;
@@ -21,6 +22,14 @@ mod protect;
 mod push;
 mod queries;
 mod relations;
+mod report;
+mod report_change;
+mod report_end;
+mod report_keep;
+mod report_plan;
+mod report_ports;
+mod report_run;
+mod report_view;
 mod secrets;
 mod steps;
 mod stop;
@@ -36,6 +45,10 @@ pub use ports::{
     Attention, ChangeContent, ChangeProof, Enforcer, LiftContent, LiftProof, NoticeLimits,
     PartyStanding, PhoneStanding, Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel,
     Settings, SignedOrder, StepDone, StepOrder, Unjoined, WarningRecord,
+};
+pub use report_ports::{
+    KeepAsk, KeepRules, PaymentFacts, Receiver, ReportAction, ReportDone, ReportOrder, ReportPorts,
+    ReportSettings,
 };
 pub use secrets::Keys;
 pub use sweep::SweepFailed;
@@ -73,6 +86,21 @@ pub const MIGRATIONS: &[Migration] = &[
         "0293_trust_notices",
         include_str!("../../../migrations/0293_trust_notices.sql"),
     ),
+    Migration::new(
+        294,
+        "0294_trust_reports",
+        include_str!("../../../migrations/0294_trust_reports.sql"),
+    ),
+    Migration::new(
+        295,
+        "0295_trust_kept",
+        include_str!("../../../migrations/0295_trust_kept.sql"),
+    ),
+    Migration::new(
+        296,
+        "0296_trust_closing",
+        include_str!("../../../migrations/0296_trust_closing.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -81,6 +109,7 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::PROTECTIONS,
     queries::WARNINGS,
     queries::NOTICES,
+    queries::REPORTS,
 ];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.

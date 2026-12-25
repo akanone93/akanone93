@@ -12,8 +12,10 @@ use kit_money::{Currency, Money};
 
 use crate::change::{Given, keep_proof, spend};
 use crate::fault::Fault;
+use crate::lift::permits_loosening;
 use crate::module::{party_of, row};
 use crate::ports::Protective;
+use crate::ports::ServiceLevel;
 use crate::protect::changed;
 use crate::queries::{
     AcceptRelation, BumpSend, EndRelation, EnsureChoice, ExpireOwn, InsertRelation, LeaveRelation,
@@ -139,7 +141,7 @@ pub(crate) async fn rescope(
     tx: &mut Tx<'_>,
     scope: &Scope,
     relation: RelationId,
-    settings: &Protective,
+    (settings, level): (&Protective, Option<ServiceLevel>),
     given: &Given,
 ) -> Result<bool, Fault> {
     let old = found(tx, relation).await?;
@@ -168,6 +170,8 @@ pub(crate) async fn rescope(
         tell(tx, scope.party, event).await?;
         mark(tx, scope.party).await?;
     } else {
+        // The whole change is taken back with this refusal.
+        permits_loosening(level)?;
         keep_proof(tx, party, "trusted_person", given).await?;
         let wait = seconds(settings.loosen_wait)?;
         let next = (id, wait, Some(scope.above), Some(&scope.also[..]));

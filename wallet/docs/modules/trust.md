@@ -300,18 +300,18 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-050` | A report **MUST** be possible from every movement, card, payee, message and call page, from the overview, through the help line and at a branch, and **MUST** be accepted while the emergency stop is active. | E | High | SPEC |
-| `TRS-051` | The steps "at once" of §17 **MUST** start within 2 s after the kind and the payments were chosen, before any other question. Each result **MUST** be shown; a step that fails **MUST** be repeated and shown as not yet done. | E, F, L | High | SPEC |
-| `TRS-052` | For each reported payment to another institution, the recall with the reason `fraud` **MUST** leave within 60 s, and the notice to the receiving institution within `complaints.fraudNotifyMinutes`. | E, C, L | High | SPEC |
-| `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | SPEC |
+| `TRS-050` | A report **MUST** be possible from every movement, card, payee, message and call page, from the overview, through the help line and at a branch, and **MUST** be accepted while the emergency stop is active. | E | High | WIP |
+| `TRS-051` | The steps "at once" of §17 **MUST** start within 2 s after the kind and the payments were chosen, before any other question. Each result **MUST** be shown; a step that fails **MUST** be repeated and shown as not yet done. | E, F, L | High | WIP |
+| `TRS-052` | For each reported payment to another institution, the recall with the reason `fraud` **MUST** leave within 60 s, and the notice to the receiving institution within `complaints.fraudNotifyMinutes`. | E, C, L | High | WIP |
+| `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | WIP |
 | `TRS-054` | The person **MUST** receive a number, the time of the next answer and what is being done, at once in the app and as a message. Every step and the result **MUST** be told. | E | High | SPEC |
 | `TRS-055` | The page **MUST** state that the return of the money is not certain and **MUST NOT** ask for a PIN, code or payment in connection with a report. | E, R | High | SPEC |
-| `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | SPEC |
-| `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | SPEC |
-| `TRS-058` | When a case ends as `false_report`, a kept amount **MUST** be free within 1 min and the receiver told. After two such results in 12 months, reports of this person **MUST NOT** keep amounts any more; they **MUST** still be worked on. | I, E | High | SPEC |
-| `TRS-059` | If two or more persons report the same receiver within 7 days, then the module **MUST** join the cases, raise their priority and tell the fraud desk at once. | I | High | SPEC |
-| `TRS-060` | A member of staff who enters a report for a caller **MUST** first prove the caller with `support`; without proof only the emergency stop and a report without payments **MUST** be possible. | S, E | High | SPEC |
-| `TRS-061` | When the result is `confirmed`, the module **MUST** block the payee for this person, offer new secrets where the kind was `secret_told`, and publish `trust.fraudReportDecided`, so that `risk` counts it. | I, E | Medium | SPEC |
+| `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | WIP |
+| `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | WIP |
+| `TRS-058` | When a case ends as `false_report`, a kept amount **MUST** be free within 1 min and the receiver told. After two such results in 12 months, reports of this person **MUST NOT** keep amounts any more; they **MUST** still be worked on. | I, E | High | WIP |
+| `TRS-059` | If two or more persons report the same receiver within 7 days, then the module **MUST** join the cases, raise their priority and tell the fraud desk at once. | I | High | WIP |
+| `TRS-060` | A member of staff who enters a report for a caller **MUST** first prove the caller with `support`; without proof only the emergency stop and a report without payments **MUST** be possible. | S, E | High | WIP |
+| `TRS-061` | When the result is `confirmed`, the module **MUST** block the payee for this person, offer new secrets where the kind was `secret_told`, and publish `trust.fraudReportDecided`, so that `risk` counts it. | I, E | Medium | WIP |
 
 ### 5.6 Notices and hints
 
@@ -328,12 +328,12 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-080` | A person **MUST** see and change only the own protection and reports, those of a ward, and those of a company with the right `manage`; everything else **MUST** be answered with `WLT-0004`. | S | High | SPEC |
+| `TRS-080` | A person **MUST** see and change only the own protection and reports, those of a ward, and those of a company with the right `manage`; everything else **MUST** be answered with `WLT-0004`. | S | High | WIP |
 | `TRS-081` | More than `trust.stopsPerNetwork` stops without a signed request from one network address, outlet or member of staff in an hour **MUST** be refused with the text of §4.2 and reported to `risk`. | S, U | High | WIP |
-| `TRS-082` | If this module does not work, then `watch`, `identity.BlockAccess`, `card.Freeze` and USSD **MUST** still be able to stop access and money, and an active stop **MUST** stay in force. | F, E | High | SPEC |
-| `TRS-083` | If a warning cannot be loaded, then the payment **MUST NOT** go on without it; the page **MUST** offer to try again and to call the institution. | F, E | High | SPEC |
-| `TRS-084` | At the service levels `safe` and `read_only`, stop, "keep the stop" and reports **MUST** work, and a lift or looser choice **MUST** be refused with `WLT-0017`. | F, E | High | SPEC |
-| `TRS-085` | As a `ClosureParticipant` the module **MUST** list open reports and kept amounts as obligations, and at closing end relations of trusted persons and the stop code. | I | Medium | SPEC |
+| `TRS-082` | If this module does not work, then `watch`, `identity.BlockAccess`, `card.Freeze` and USSD **MUST** still be able to stop access and money, and an active stop **MUST** stay in force. | F, E | High | WIP |
+| `TRS-083` | If a warning cannot be loaded, then the payment **MUST NOT** go on without it; the page **MUST** offer to try again and to call the institution. | F, E | High | WIP |
+| `TRS-084` | At the service levels `safe` and `read_only`, stop, "keep the stop" and reports **MUST** work, and a lift or looser choice **MUST** be refused with `WLT-0017`. | F, E | High | WIP |
+| `TRS-085` | As a `ClosureParticipant` the module **MUST** list open reports and kept amounts as obligations, and at closing end relations of trusted persons and the stop code. | I | Medium | WIP |
 
 ## 6. Operations
 
@@ -521,6 +521,21 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Where `trust.warningPause` is not known it is 60 s; an answer in a language that is not active is refused | Unknown never makes the way shorter; a text that does not exist was not read | `TRS-041`, `TRS-046` |
 | An answer is final; the same answer is handed to `risk` again until it has taken it, and counts only then | `TRS-042`, `TRS-043` | `trust.AnswerWarning` |
 | A notice counts against `trust.noticeMax` from its publishing until its end, also before it begins; its texts cannot be added to later | The second person signed what stands there | `trust.PublishFraudNotice` |
+| A payment of somebody else is answered with `WLT-0004`; one of the future, too old or already returned, and a change to a withdrawn or closed report, with `WLT-2430` | `TRS-080` is a `MUST`; the text of `WLT-2430` fits the rest | §8 |
+| A payment stays named by a decided or closed report (`WLT-2431`); only a withdrawal frees it | One case and one dispute for each lost payment | `TRS-053` |
+| Every report opens one case, also `suspicious_contact`, which names no payment | `TRS-053` | §17 |
+| Without the answer of `movement` a report with payments is refused (`WLT-0010`) | Who paid is not known | `TRS-053` |
+| A withdrawal ends neither the emergency stop nor what was already sent; steps not yet done are dropped | The document names no way to take them back | §3.3 |
+| For a caller who is not proved, staff get the stop and the case; no other step acts | `TRS-060` | `TRS-060` |
+| Staff read and enter no report whose reporter or receiver is themselves or a relative | The receiver never learns who reported | `TRS-057` |
+| An amount is kept only for the kinds `not_me` and `tricked`, and not for a report that staff entered | §17 names the kept amount for these two; staff have no confirmation of the person | §17 |
+| Where keeping is off or `identity` does not answer, the report is taken, nothing is kept and the step says why | A report is urgent; unknown is never a yes | `TRS-056` |
+| Withdrawing a report that keeps an amount needs `approve` | §6 names `approve` for keeping; giving it up is as strong | `trust.WithdrawReport` |
+| At its end a kept amount is marked free only when `risk` says that it holds nothing | Staff may have prolonged it | `TRS-056` |
+| A looser choice is a looser choice for first payments, a removal or a looser scope of a trusted person; making and ending a stop code are not | `TRS-084` names lifts and looser choices | `TRS-084` |
+| Closing ends relations on both sides and the stop code, and leaves reports and kept amounts as they are; a receiver's kept amount is an obligation without a reference | Work on a fraud goes on; the receiver never learns who reported | `TRS-085` |
+| An addition to an open report with nothing new answers with the report and changes nothing | The sample of the interface asks it; a phone that sends again after a lost answer gets no refusal | `trust.AddToReport` |
+| The key of `ReportFor` belongs to the staff member, so the same key for another caller is `WLT-0007` | One key is one intention of one caller of the operation | `trust.ReportFor` |
 
 ## 15. Hints of the phone
 
