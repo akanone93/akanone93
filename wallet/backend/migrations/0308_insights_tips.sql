@@ -47,6 +47,7 @@ BEGIN
     DELETE FROM insight.budget WHERE party_id = p_party;
     DELETE FROM insight.part WHERE party_id = p_party;
     DELETE FROM insight.entry WHERE party_id = p_party;
+    DELETE FROM insight.tally WHERE party_id = p_party;
     DELETE FROM insight.receiver_rule WHERE party_id = p_party;
     UPDATE insight.status SET state = 'off', erase_due_at = NULL, consent_record_id = NULL
     WHERE party_id = p_party;

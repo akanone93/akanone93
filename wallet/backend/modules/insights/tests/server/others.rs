@@ -69,6 +69,7 @@ pub(crate) struct Said {
     pub(crate) alerts: Vec<PartyId>,
     /// The history service does not answer.
     pub(crate) history_silent: bool,
+    pub(crate) consent_hangs: bool,
     /// Nothing: the accounts do not answer.
     pub(crate) accounts: Option<Vec<OwnAccount>>,
     pub(crate) upcoming: Vec<Upcoming>,
@@ -118,6 +119,9 @@ fn ready<'a, T: Send + 'a>(answer: Option<T>) -> Answer<'a, T> {
 impl Others for StandIn {
     fn consent(&self, _: PartyId) -> Answer<'_, Consented> {
         let mut said = self.said();
+        if said.consent_hangs {
+            return Box::pin(core::future::pending());
+        }
         if said.consent_first.is_empty() {
             ready(said.consent)
         } else {

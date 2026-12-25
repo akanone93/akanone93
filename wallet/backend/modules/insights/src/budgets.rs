@@ -11,6 +11,7 @@ use crate::bounds::{one_more, whole};
 use crate::budget_data::{Row, figures, refresh, view, window};
 use crate::category::{exists, is_main};
 use crate::gate::require;
+use crate::gate::whole_history;
 use crate::module::session_party;
 use crate::once::Once;
 use crate::queries::{
@@ -245,6 +246,9 @@ impl InsightModule {
         };
         let bound = self.settings.sum_rows;
         refresh(tx, party, number, self.today()?, bound).await?;
+        if !whole_history(tx, &person).await? {
+            return Err(InsightError::NotReady.into());
+        }
         self.boundaries.step_boundary(kit_flow::Boundary::new(
             "insight.SetBudget",
             "store",
@@ -276,6 +280,9 @@ impl InsightModule {
             .await?;
         let params = (&*person, id, row.3, row.8, "ended");
         tx.run::<ChangeBudget>(params).await?;
+        if !whole_history(tx, &person).await? {
+            return Err(InsightError::NotReady.into());
+        }
         self.boundaries.step_boundary(kit_flow::Boundary::new(
             "insight.DeleteBudget",
             "store",

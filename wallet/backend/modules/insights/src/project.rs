@@ -133,4 +133,38 @@ mod tests {
         assert!(project(0, &[1, 1], 1, &[]).is_err());
         assert!(project(0, &[], 0, &[]).is_err());
     }
+
+    /// The formulas of §4 once more, day by day over every day, with no shortcut.
+    #[test]
+    fn a_plain_second_calculation_gives_the_same_days() {
+        for seed in 1..40_i64 {
+            let days = 30 + u32::try_from(seed * 7 % 61).unwrap();
+            let daily: Vec<i64> = (0..i64::from(days) / 2)
+                .map(|n| (n * seed * 7_919) % 50_000)
+                .collect();
+            let known = [(1, -seed * 1_000), (7, 250_000), (7, -13), (30, -1)];
+            let found = project(1_000_000, &daily, days, &known).unwrap();
+            let n = i128::from(days);
+            let mut every = vec![0_i128; usize::try_from(days).unwrap()];
+            for (to, spent) in every.iter_mut().zip(&daily) {
+                *to = i128::from(*spent);
+            }
+            let sum: i128 = every.iter().sum();
+            // The variance is `apart / n³`.
+            let apart: i128 = every.iter().map(|d| (n * d - sum).pow(2)).sum();
+            for (t, day) in (1..).zip(&found) {
+                let flow: i64 = known.iter().filter(|k| k.0 <= t).map(|k| k.1).sum();
+                let t = i128::from(t);
+                let spent = i128::from(1_000_000 + flow - day.expected);
+                assert!((spent * n - t * sum).abs() * 2 <= n, "{seed} {t}");
+                // (1.28 s √t)² lies between (band ∓ 1)².
+                let band = i128::from(day.high - day.expected);
+                let squared = 16_384 * apart * t;
+                let unit = 10_000 * n.pow(3);
+                assert!((band - 1).max(0).pow(2) * unit <= squared, "{seed} {t}");
+                assert!(squared <= (band + 1).pow(2) * unit, "{seed} {t}");
+                assert_eq!(day.high - day.expected, day.expected - day.low);
+            }
+        }
+    }
 }

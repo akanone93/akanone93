@@ -82,7 +82,7 @@ impl InsightModule {
     pub(crate) async fn standing(&self, flow: &'static str, party: PartyId) -> Standing {
         self.boundaries
             .step_boundary(Boundary::new(flow, "consent", Moment::BeforeChange));
-        let (record, by_guardian) = match self.others.consent(party).await {
+        let (record, by_guardian) = match self.in_time(self.others.consent(party)).await {
             Ok(Consented::Yes {
                 record,
                 by_guardian,
@@ -92,11 +92,27 @@ impl InsightModule {
         };
         self.boundaries
             .step_boundary(Boundary::new(flow, "age", Moment::BeforeChange));
-        match self.others.minor(party).await {
+        match self.in_time(self.others.minor(party)).await {
             Ok(false) => Standing::Allowed(record),
             Ok(true) if by_guardian => Standing::Allowed(record),
             _ => Standing::Refused,
         }
+    }
+
+    /// Refuses an answer whose consent ended, or became unclear, while a part was asked.
+    pub(crate) async fn still(
+        &self,
+        ctx: &mut Context,
+        flow: &'static str,
+        party: PartyId,
+        number: i64,
+    ) -> Result<(), Fault> {
+        let now = self.standing(flow, party).await;
+        let found = self.analysis(ctx, &party.to_string()).await?;
+        if require(&found, now)? != number {
+            return Err(Fault::no_consent());
+        }
+        Ok(())
     }
 
     pub(crate) async fn analysis(&self, ctx: &mut Context, party: &str) -> Result<Analysis, Fault> {
@@ -129,6 +145,12 @@ impl InsightModule {
 
 /// Holds the status until the end of the transaction, or refuses where the consent of this
 /// number has ended meanwhile.
+/// Whether the history is read to its end: only then is a sum whole.
+pub(crate) async fn whole_history(tx: &mut Tx<'_>, party: &str) -> Result<bool, Fault> {
+    let found = analysis(tx.optional::<Status>((party,)).await?)?;
+    Ok(found.state == InsightState::Ready)
+}
+
 pub(crate) async fn hold(tx: &mut Tx<'_>, party: &str, number: i64) -> Result<(), Fault> {
     match tx.optional::<Hold>((party, number)).await? {
         Some((true,)) => Ok(()),

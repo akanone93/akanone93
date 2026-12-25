@@ -43,7 +43,8 @@ BEGIN
         OR NEW.category <> OLD.category OR NEW.currency <> OLD.currency
         OR NEW.period <> OLD.period OR NEW.start_day <> OLD.start_day
         OR NEW.from_date IS DISTINCT FROM OLD.from_date
-        OR NEW.to_date IS DISTINCT FROM OLD.to_date OR NEW.created_on <> OLD.created_on) THEN
+        OR NEW.to_date IS DISTINCT FROM OLD.to_date OR NEW.created_on <> OLD.created_on
+        OR NEW.etag < OLD.etag) THEN
         RAISE EXCEPTION 'a budget does not change in this way' USING ERRCODE = 'WC003';
     END IF;
     IF TG_OP = 'INSERT' AND (SELECT count(*) FROM insight.budget AS b
@@ -89,6 +90,11 @@ ALTER TABLE insight.budget_period ENABLE ALWAYS TRIGGER a_consent;
 CREATE FUNCTION insight.guard_period() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
+    -- A row that moved to another period would free its period for a second alert.
+    IF NEW.budget_id <> OLD.budget_id OR NEW.start_date <> OLD.start_date
+        OR NEW.party_id <> OLD.party_id THEN
+        RAISE EXCEPTION 'a period stays the period it is' USING ERRCODE = 'WC003';
+    END IF;
     IF (OLD.alerted_80 AND NOT NEW.alerted_80) OR (OLD.alerted_100 AND NOT NEW.alerted_100) THEN
         RAISE EXCEPTION 'an alert that was sent stays sent' USING ERRCODE = 'WC003';
     END IF;

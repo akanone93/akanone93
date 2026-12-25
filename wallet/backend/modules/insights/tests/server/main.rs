@@ -11,12 +11,16 @@
     reason = "a test may stop at a broken answer, and reads answers and counts plainly"
 )]
 
+mod attack;
 mod bounds;
 mod budgets;
 mod categories;
+mod consent;
 mod forecast;
 mod interface;
 mod life;
+mod load;
+mod numbers;
 mod operation;
 mod others;
 mod privacy;

@@ -336,3 +336,6 @@ A code is written as main and sub with a point, for example `food.groceries`. `i
 | No tip can be dismissed: §6 has no operation for it (open) | Who may call what stands in the document | Add `insight.DismissTip` to §6 |
 | A recalculation is asked under the person's consent and only drops the entries that the customer did not correct; views answer `WLT-2351` until the history is read again | Corrections and budgets stay (`INS-070`); a part of the history gives no sum | — |
 | An opened overview or spending page reads at most two pages of older history, the job the rest; a person never read is left to the job | The page answers in time (`INS-071`) | — |
+| `SetBudget` and `DeleteBudget` answer `WLT-2351` until the history is read to its end, and thresholds are judged only then | Their answer has no field that says a sum is partial (`INS-031`) | Add such a field |
+| Staff figures count only analyses that are building or ready, from counts that the database keeps for each person | An ended consent is read by nobody (`INS-004`); no page reads every entry | — |
+| The answers of consent, age and history are awaited no longer than other parts; after accounts are asked, consent is asked again before anything is answered | Silence is no yes, and a consent may end meanwhile (`INS-001`) | — |

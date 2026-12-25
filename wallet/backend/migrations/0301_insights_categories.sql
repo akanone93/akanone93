@@ -97,6 +97,66 @@ CREATE TRIGGER b_guard BEFORE UPDATE ON insight.entry
     FOR EACH ROW EXECUTE FUNCTION insight.guard_entry();
 ALTER TABLE insight.entry ENABLE ALWAYS TRIGGER b_guard;
 
+-- The staff figures of every page must not read every entry: one row of counts for a person,
+-- kept by the database in the statement that writes the entries.
+CREATE TABLE insight.tally (
+    party_id text PRIMARY KEY CHECK (party_id ~ '^pty_[0-9a-z]{26}$'),
+    total bigint NOT NULL CHECK (total >= 0),
+    corrected bigint NOT NULL CHECK (corrected >= 0 AND corrected <= total),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('insight.tally', 'passing');
+
+CREATE FUNCTION insight.count_added() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO insight.tally AS t (party_id, total, corrected)
+    SELECT a.party_id, count(*), count(*) FILTER (WHERE a.source = 'customer')
+    FROM added AS a GROUP BY a.party_id
+    ON CONFLICT (party_id) DO UPDATE
+        SET total = t.total + excluded.total, corrected = t.corrected + excluded.corrected;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER tally_added AFTER INSERT ON insight.entry
+    REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION insight.count_added();
+ALTER TABLE insight.entry ENABLE ALWAYS TRIGGER tally_added;
+
+CREATE FUNCTION insight.count_changed() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE insight.tally AS t SET corrected = t.corrected + d.more
+    FROM (SELECT x.party_id, sum(x.one) AS more FROM (
+            SELECT n.party_id, 1 AS one FROM after_change AS n WHERE n.source = 'customer'
+            UNION ALL
+            SELECT o.party_id, -1 FROM before_change AS o WHERE o.source = 'customer') AS x
+        GROUP BY x.party_id HAVING sum(x.one) <> 0) AS d
+    WHERE t.party_id = d.party_id;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER tally_changed AFTER UPDATE ON insight.entry
+    REFERENCING OLD TABLE AS before_change NEW TABLE AS after_change
+    FOR EACH STATEMENT EXECUTE FUNCTION insight.count_changed();
+ALTER TABLE insight.entry ENABLE ALWAYS TRIGGER tally_changed;
+
+CREATE FUNCTION insight.count_removed() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE insight.tally AS t SET total = t.total - d.total, corrected = t.corrected - d.corrected
+    FROM (SELECT r.party_id, count(*) AS total,
+            count(*) FILTER (WHERE r.source = 'customer') AS corrected
+        FROM removed AS r GROUP BY r.party_id) AS d
+    WHERE t.party_id = d.party_id;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER tally_removed AFTER DELETE ON insight.entry
+    REFERENCING OLD TABLE AS removed FOR EACH STATEMENT
+    EXECUTE FUNCTION insight.count_removed();
+ALTER TABLE insight.entry ENABLE ALWAYS TRIGGER tally_removed;
+REVOKE INSERT, UPDATE, DELETE ON insight.tally FROM insight_write;
+
 CREATE TABLE insight.receiver_rule (
     party_id text NOT NULL,
     receiver_key text NOT NULL,

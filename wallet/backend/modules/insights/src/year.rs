@@ -185,7 +185,7 @@ impl InsightModule {
         let person = party.to_string();
         let standing = self.standing("insight.GetYearSummary", party).await;
         let found = self.analysis(ctx, &person).await?;
-        require(&found, standing)?;
+        let number = require(&found, standing)?;
         if found.state != InsightState::Ready {
             return Err(InsightError::NotReady.into());
         }
@@ -198,10 +198,15 @@ impl InsightModule {
         let from = Date::new(year, 1, 1).map_err(damaged)?;
         let to = Date::new(year, 12, 31).map_err(damaged)?;
         let rows = self.sums(ctx, &person, from, to).await?;
+        let saved_months_tenths = self.saved_months(ctx, party).await?;
+        let tip_codes = self.offered(ctx, &person).await?;
+        // The accounts were asked: the consent may have ended since.
+        self.still(ctx, "insight.GetYearSummary", party, number)
+            .await?;
         Ok(GetYearSummaryResponse {
             totals: year_totals(&rows)?,
-            saved_months_tenths: self.saved_months(ctx, party).await?,
-            tip_codes: self.offered(ctx, &person).await?,
+            saved_months_tenths,
+            tip_codes,
             months: months(&rows)?,
         })
     }

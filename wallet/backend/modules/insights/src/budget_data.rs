@@ -11,6 +11,7 @@ use kit_ids::PartyId;
 use crate::bounds::{one_more, whole};
 use crate::calendar::{date, month_end};
 use crate::entries::{code, day, money};
+use crate::gate::whole_history;
 use crate::periods::{Period, Plan, Stored, month_start, periods};
 use crate::queries::{Budgets, EndBudgets, Periods, Spent, StorePeriods};
 use crate::{
@@ -196,7 +197,8 @@ pub(crate) async fn refresh(
 ) -> Result<(), Fault> {
     let id = party.to_string();
     let budgets = tx.all::<Budgets>((&id,)).await?;
-    if budgets.is_empty() {
+    // Half a history gives no sum, and a later refund would take an alert's reason away.
+    if budgets.is_empty() || !whole_history(tx, &id).await? {
         return Ok(());
     }
     let stored = tx.all::<Periods>((&id,)).await?;

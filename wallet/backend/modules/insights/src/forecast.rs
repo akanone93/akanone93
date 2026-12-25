@@ -16,7 +16,7 @@ use kit_money::{Currency, Money};
 
 use crate::calendar::date;
 use crate::entries::{day, money};
-use crate::gate::{Standing, hold, require};
+use crate::gate::{hold, require};
 use crate::module::{instant, session_party};
 use crate::outlook::{Ask, Outlook};
 use crate::project::Day;
@@ -274,9 +274,11 @@ impl InsightModule {
     async fn old(
         &self,
         ctx: &mut Context,
-        party: PartyId,
+        (party, number): (PartyId, i64),
         account: &str,
     ) -> Result<GetForecastResponse, Fault> {
+        self.still(ctx, "insight.GetForecast", party, number)
+            .await?;
         let (person, account) = (party.to_string(), account.to_owned());
         let rows = ctx
             .read_boxed(|rx| {
@@ -323,13 +325,13 @@ impl InsightModule {
         }
         let asked = request.account_id.as_str();
         let Ok(accounts) = self.accounts(FLOW, party).await else {
-            return self.old(ctx, party, asked).await;
+            return self.old(ctx, (party, number), asked).await;
         };
         // An account of somebody else looks like one that does not exist.
         let account = accounts.into_iter().find(|a| a.id == asked);
         let account = account.ok_or_else(Fault::not_found)?;
         let Some(balance) = account.balance else {
-            return self.old(ctx, party, asked).await;
+            return self.old(ctx, (party, number), asked).await;
         };
         let today = self.today()?;
         let ask = Ask {
@@ -341,11 +343,7 @@ impl InsightModule {
         };
         let outlook = self.outlook(ctx, ask).await?;
         // The consent may have ended while the figures were gathered.
-        let now = self.standing(FLOW, party).await;
-        let found = self.analysis(ctx, &party.to_string()).await?;
-        if now == Standing::Refused || require(&found, now)? != number {
-            return Err(Fault::no_consent());
-        }
+        self.still(ctx, FLOW, party, number).await?;
         let currency = balance.amount.currency().code();
         match outlook {
             Outlook::Soon(from) => {
