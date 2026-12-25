@@ -8,7 +8,8 @@ use kit_db::Tx;
 use kit_errors::GeneralError;
 
 use crate::Fault;
-use crate::queries::{KeepAnswer, TakeKey};
+use crate::module::session_party;
+use crate::queries::{KeepAnswer, RecordAction, TakeKey};
 
 /// A change that was asked for under a key: either its first answer, or the right to make it.
 pub(crate) struct Once {
@@ -16,6 +17,8 @@ pub(crate) struct Once {
     operation: &'static str,
     key: String,
     content: String,
+    /// The organisation and the person, where a person acts for a company (BUS-114).
+    record: Option<(String, String)>,
 }
 
 impl Once {
@@ -30,6 +33,11 @@ impl Once {
             operation: O::OPERATION.name,
             key: scope.key,
             content: request.write().to_string(),
+            record: admitted
+                .principal()
+                .acting_for()
+                .map(|whom| whom.whom().to_string())
+                .zip(session_party(admitted).ok().map(|p| p.to_string())),
         })
     }
 
@@ -59,6 +67,10 @@ impl Once {
             &*answer,
         );
         tx.optional::<KeepAnswer>(params).await?;
+        if let Some((organisation, person)) = &self.record {
+            let params = (&**organisation, &**person, self.operation, &*self.content);
+            tx.optional::<RecordAction>(params).await?;
+        }
         Ok(())
     }
 }

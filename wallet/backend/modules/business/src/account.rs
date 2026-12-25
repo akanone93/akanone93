@@ -56,7 +56,9 @@ impl BusinessModule {
                 Box::pin(async move { rx.optional::<GetAccountRecord>((account,)).await })
             })
             .await?;
-        read_answer(&row.ok_or(Fault::not_found())?.0)
+        let mut answer: GetAccountResponse = read_answer(&row.ok_or(Fault::not_found())?.0)?;
+        answer.attention = self.attention(ctx, admitted, &account).await?;
+        Ok(answer)
     }
 
     pub(crate) async fn do_list_accounts(

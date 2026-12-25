@@ -174,29 +174,26 @@ pub(crate) async fn tell(
     Ok(())
 }
 
-/// Closing is built with a later part.
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl ClosureParticipant for BusinessModule {
     type Store = DbStore;
 
     async fn list_obligations(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<closure::ListObligations>,
-        _: ListObligationsRequest,
+        request: ListObligationsRequest,
     ) -> Result<ListObligationsResponse, Refusal<NoError>> {
-        Err(GeneralError::FeatureDisabled.into())
+        let found = self.obligations_of(ctx, request).await;
+        found.map_err(crate::fault::closing_refusal)
     }
 
     async fn close(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<closure::Close>,
-        _: CloseRequest,
+        request: CloseRequest,
     ) -> Result<CloseResponse, Halt<NoError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        let done = self.close_company(ctx, request).await;
+        done.map_err(|fault| crate::fault::closing_refusal(fault).into())
     }
 }

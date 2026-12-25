@@ -406,9 +406,9 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-012` | A vote **MUST** count only from an active user with `approve` for the service and account and with a ceiling of at least the amount; for a file the amount is the file total. | U, S | High | WIP |
 | `BUS-013` | Where the order is `fixed`, a vote of group `B` before the group `A` minimum is met **MUST** be refused with `WLT-2156`. | U | Medium | WIP |
 | `BUS-014` | An administrator **MUST** be able to name a substitute with dates; the substitute **MUST** count in the group and with the ceiling of the absent person only within those dates, and never for an order the substitute created. | U, E | High | WIP |
-| `BUS-015` | A change of rules, users, rights or substitutes **MUST** need a second administrator, both approving the same content; in `single_owner` mode it **MUST** need `approve+` of the owner and takes effect after `business.ownerChangeDelay`, during which it can be withdrawn. When a change of rules or users is asked for, takes effect or is withdrawn, the module **MUST** announce it to all administrators. | I, S | High | SPEC |
+| `BUS-015` | A change of rules, users, rights or substitutes **MUST** need a second administrator, both approving the same content; in `single_owner` mode it **MUST** need `approve+` of the owner and takes effect after `business.ownerChangeDelay`, during which it can be withdrawn. When a change of rules or users is asked for, takes effect or is withdrawn, the module **MUST** announce it to all administrators. | I, S | High | WIP |
 | `BUS-016` | An administrator **MUST** be able to choose the own values of the company for the settings of §9 that name `Customer`, within their bounds, with `business.SetOptions`. A longer `business.approvalLifetime`, a shorter `business.supplierWait` and a higher `business.technicalDailyLimit` loosen a protection and **MUST** be changes under `BUS-015`. | U, S | Medium | SPEC |
-| `BUS-018` | When rules, approvers or their keys change, the module **MUST** hand the new version with the evidence of the administrators to the guard (`guard.RegisterCompanyRule`) before it takes effect. If the guard refuses it, then the old version **MUST** stay in force and the administrators **MUST** be told. | I, S | High | SPEC |
+| `BUS-018` | When rules, approvers or their keys change, the module **MUST** hand the new version with the evidence of the administrators to the guard (`guard.RegisterCompanyRule`) before it takes effect. If the guard refuses it, then the old version **MUST** stay in force and the administrators **MUST** be told. | I, S | High | WIP |
 | `BUS-019` | Which right opens which operation **MUST** be taken from §10.2, for the operations of all modules that a company or a partner may call. An operation that no row names **MUST** be refused to every user with `WLT-2150`. The map in the programs **MUST** be generated from the table. | C, S | High | SPEC |
 | `BUS-017` | If a company has too few eligible approvers for the requirement of an order, then the module **MUST** refuse sending it for approval with `WLT-2153` and name what is missing. | U, E | Medium | SPEC |
 | `BUS-025` | `business.TryRules` **MUST** say for proposed rules, users and rights: for each payment of the last 90 days whether more or fewer approvers would have been asked for; for each band of amounts the smallest number of persons who can release a payment together, and who they are; and every person who can both enter a supplier and pay it without another person. The proposal **MUST** show this answer to the second administrator. | U, P, E | Medium | SPEC |
@@ -513,18 +513,18 @@ All rules whose conditions match are combined: the required total is the largest
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `BUS-110` | Sign-in to the business portal **MUST** be by a QR code confirmed in the app or by a passkey; a session **MUST** end after `business.sessionIdle` without action. | S, E | High | SPEC |
-| `BUS-111` | Every release of money **MUST** need a new approval; an earlier approval or a signed-in session **MUST NOT** be enough. | S | High | SPEC |
-| `BUS-113` | Once per `business.userReviewPeriod` the module **MUST** ask administrators to confirm each user; users not confirmed within `business.userReviewGrace` **MUST** be `suspended`, never the last administrator. | I, F | Medium | SPEC |
+| `BUS-111` | Every release of money **MUST** need a new approval; an earlier approval or a signed-in session **MUST NOT** be enough. | S | High | WIP |
+| `BUS-113` | Once per `business.userReviewPeriod` the module **MUST** ask administrators to confirm each user; users not confirmed within `business.userReviewGrace` **MUST** be `suspended`, never the last administrator. | I, F | Medium | WIP |
 | `BUS-114` | The module **MUST** record every action of users and technical users with actor, content and time, show it to administrators and export it; nobody **MUST** be able to change or delete it. Administrators **MUST** see for each user the places and kinds of device of the sign-ins for this company (`business.ListSignIns`), never a web address or an ID of a device. | I, E, S | High | SPEC |
-| `BUS-115` | `business.ConfirmUsers` **MUST** confirm the access of users for the review of `BUS-113`. Nobody **MUST** be able to confirm the own access while another administrator is active. | U, S | Medium | SPEC |
+| `BUS-115` | `business.ConfirmUsers` **MUST** confirm the access of users for the review of `BUS-113`. Nobody **MUST** be able to confirm the own access while another administrator is active. | U, S | Medium | WIP |
 | `BUS-116` | For a user with `company.manage`, `business.GetAccount` **MUST** also name what needs attention, most important first, each as a code with its values and one action: a requirement that too few persons can meet (`BUS-017`), a person who can pay an own new supplier alone (`BUS-025`), a sign-in of the last 7 days from a country that is new for the user, a user without a sign-in for 90 days, a review that is due, a key of company software that is unused for 90 days or older than a year, a statement that was not delivered. It **MUST NOT** return a score. | U, E | Medium | SPEC |
 
 ### 5.13 Closing, owner and access by phone
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | SPEC |
-| `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | SPEC |
+| `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | WIP |
+| `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | WIP |
 | `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this payment alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
 
 ## 6. Operations
@@ -578,6 +578,8 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.userInvited` | A person was invited | Company ID, party ID |
 | `business.userRemoved` | A user was removed or suspended | Company ID, party ID, reason code |
 | `business.changeRequested`, `business.changeApplied` | Change of rules or users asked for or in force | Company ID, change ID, kind, effective time |
+| `business.changeNotApplied` | A change was withdrawn, or the guard did not take it | Company ID, change ID, kind, reason code |
+| `business.reviewDue` | Administrators are asked to confirm users (`BUS-113`) | Company ID, party IDs |
 | `business.approvalNeeded` | An order waits for persons, also on reminders | Company ID, order ID, eligible party IDs, total, number, deadline, urgent |
 | `business.orderDecided` | Approved, declined, expired or withdrawn | Order ID, outcome |
 | `business.bulkChecked` | Lines of a file have results | File ID, counts per result |
@@ -811,3 +813,9 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | An order of a file that expires discards the file; it is uploaded again | An old approval can never meet a new content | Change the trigger of the order and the index of the order content |
 | Only the creator of a file sends it for approval, and the ceiling of a user is checked against the largest line | Who uploaded must not approve the own lines as a second person | Decision record |
 | The same payments are the same targets and amounts; references do not count | A new reference must not make a second payment look new | Decision record |
+| The record of `GetAudit` holds each kept change of a person with the hash of its content; its pages are the export. An actor or subject that is no entity is shown as the account | No operation of the interface exports it | A field or operation |
+| An answer of `RequestClosure` with open items of other parts leaves the state; an open item of this module is `WLT-2185` | Nothing closes while anything is open | `BUS-120` |
+| `Close` of a company with open items is refused and the company stays `closing`; no operation withdraws a closing | A way back was not named | Question to the lead |
+| A closing by a `suspended` company is possible; while `closing` or `closed` nothing new begins | §3.1 names it; the database holds it | Change `business.not_closing` |
+| New owners take effect only as `onboarding` answers for the application; `business.ownerChangeDelay` does not apply to them | `BUS-121` | Question to the lead |
+| The last administrator who misses the review stays active and keeps being asked | `BUS-113` | — |

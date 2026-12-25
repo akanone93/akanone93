@@ -95,10 +95,16 @@ impl BusinessModule {
         let mut waiting = waiting(&value)?;
         let approved = admitted.evidence().approval().ok_or(Fault::not_allowed())?;
         waiting.approvals.push(confirmed(who.person, approved)?);
-        if self.tell_guard(&change, &waiting).await? {
-            Ok(())
-        } else {
-            Err(Fault::not_allowed())
+        match self.tell_guard(&change, &waiting).await {
+            Ok(true) => Ok(()),
+            Ok(false) => {
+                self.tell_untaken(ctx, &change, "guard_refused").await?;
+                Err(Fault::not_allowed())
+            }
+            Err(fault) => {
+                self.tell_untaken(ctx, &change, "guard_silent").await?;
+                Err(fault)
+            }
         }
     }
 
@@ -129,9 +135,16 @@ impl BusinessModule {
             return Ok(true);
         }
         match self.tell_guard(change, &waiting(&value)?).await {
-            Ok(taken) => Ok(taken),
+            Ok(true) => Ok(true),
+            Ok(false) => {
+                self.tell_untaken(ctx, change, "guard_refused").await?;
+                Ok(false)
+            }
             // No answer: it waits for the next run.
-            Err(Fault::General(_)) => Ok(false),
+            Err(Fault::General(_)) => {
+                self.tell_untaken(ctx, change, "guard_silent").await?;
+                Ok(false)
+            }
             Err(fault) => Err(fault),
         }
     }

@@ -42,6 +42,10 @@ pub struct Settings {
     pub delivery_retry: Duration,
     /// `business.lateShift`.
     pub late_shift: Duration,
+    /// `business.userReviewPeriod`.
+    pub user_review_period: Duration,
+    /// `business.userReviewGrace`.
+    pub user_review_grace: Duration,
 }
 
 impl Default for Settings {
@@ -61,6 +65,8 @@ impl Default for Settings {
             reminder_days: &[3, 10, 20],
             delivery_retry: Duration::from_secs(2 * DAY),
             late_shift: Duration::from_secs(14 * DAY),
+            user_review_period: Duration::from_secs(365 * DAY),
+            user_review_grace: Duration::from_secs(30 * DAY),
         }
     }
 }
@@ -105,6 +111,12 @@ impl Settings {
         }
         if !within(self.late_shift, DAY, 90 * DAY) {
             return Err("business.lateShift");
+        }
+        if !within(self.user_review_period, 90 * DAY, 365 * DAY) {
+            return Err("business.userReviewPeriod");
+        }
+        if !within(self.user_review_grace, 7 * DAY, 90 * DAY) {
+            return Err("business.userReviewGrace");
         }
         let days = self.reminder_days;
         let rising = days.windows(2).all(|pair| pair.first() < pair.last());

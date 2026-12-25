@@ -44,6 +44,24 @@ kit_contract::message! {
         /// Effective time.
         effective_at: kit_ids::Instant,
     }
+    /// `business.changeNotApplied`: a change was withdrawn or the guard did not take it.
+    pub struct BusinessChangeNotApplied {
+        /// Company.
+        company_id: kit_ids::CompanyAccountId,
+        /// Change.
+        change_id: kit_contract::UuidText,
+        /// Kind.
+        kind: super::BusinessChangeKind,
+        /// Why.
+        reason_code: kit_contract::Code,
+    }
+    /// `business.reviewDue`: administrators are asked to confirm users.
+    pub struct BusinessReviewDue {
+        /// Company.
+        company_id: kit_ids::CompanyAccountId,
+        /// Users to confirm.
+        party_ids: Vec<kit_ids::PartyId>,
+    }
     /// `business.approvalNeeded`: an order waits for persons.
     pub struct BusinessApprovalNeeded {
         /// Company.
@@ -142,6 +160,10 @@ kit_contract::events! {
         ChangeRequested(BusinessChangeRequested) = "business.changeRequested.v1";
         /// `business.changeApplied`.
         ChangeApplied(BusinessChangeApplied) = "business.changeApplied.v1";
+        /// `business.changeNotApplied`.
+        ChangeNotApplied(BusinessChangeNotApplied) = "business.changeNotApplied.v1";
+        /// `business.reviewDue`.
+        ReviewDue(BusinessReviewDue) = "business.reviewDue.v1";
         /// `business.approvalNeeded`.
         ApprovalNeeded(BusinessApprovalNeeded) = "business.approvalNeeded.v1";
         /// `business.orderDecided`.

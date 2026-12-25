@@ -8,11 +8,12 @@ use core::fmt::Write as _;
 use core::future::{Future, ready};
 
 use business::{
-    BusinessApi, BusinessError, BusinessNameCheck, CASES, OPERATIONS, OutsideAccount, op,
+    BusinessApi, BusinessError, BusinessNameCheck, BusinessSignIn, CASES, OPERATIONS,
+    OutsideAccount, op,
 };
 use kit_contract::suite::Bench;
 use kit_contract::testing::{Ask, PERSON};
-use kit_contract::{Body, Call, Door, Halted, Masked, Operation, Refusal, enter, leave};
+use kit_contract::{Body, Call, Door, Halted, Masked, Operation, Refusal, Wire as _, enter, leave};
 use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
 use serde_json::Value;
@@ -251,15 +252,8 @@ async fn situation(given: &str) -> World {
         )
         .unwrap();
     }
-    for end in ["a", "h"] {
-        let account = OutsideAccount {
-            masked: Masked::parse("****1234").unwrap(),
-            hash: [end.as_bytes()[0]; 32],
-            name_check: BusinessNameCheck::Match,
-        };
-        let mut said = world.others.said();
-        said.engine.accounts.insert(id("xac", end), account);
-    }
+    rows.push_str(&record(&world));
+    saved_accounts(&world);
     match given {
         "the content has changed" => {
             rows.push_str("UPDATE business.orders SET content_version = 2;");
@@ -279,8 +273,47 @@ async fn situation(given: &str) -> World {
         _ => {}
     }
     rows.push_str(&crate::billing_world::samples(given));
+    rows.push_str(elsewhere(&world, given));
     world.seed(&rows);
     world
+}
+
+/// A sign-in and an action, as the samples of the record name them.
+fn record(world: &World) -> String {
+    let seen = serde_json::json!({ "at": "2026-12-01T09:15:04.120Z",
+        "deviceKind": "doc.sample" });
+    world.others.said().engine.sign_ins = vec![BusinessSignIn::accept(seen).unwrap()];
+    format!(
+        "INSERT INTO business.audit (account_id, actor, action, subject, at, cause_id)
+         VALUES ('{0}', '{PERSON}', 'doc.sample', '{0}', '2026-12-01T09:15:04.120Z',
+         gen_random_uuid());",
+        id("biz", "a")
+    )
+}
+
+/// The bank accounts that `parties` knows.
+fn saved_accounts(world: &World) {
+    for end in ["a", "h"] {
+        let account = OutsideAccount {
+            masked: Masked::parse("****1234").unwrap(),
+            hash: [end.as_bytes()[0]; 32],
+            name_check: BusinessNameCheck::Match,
+        };
+        let mut said = world.others.said();
+        said.engine.accounts.insert(id("xac", end), account);
+    }
+}
+
+/// Where only another part holds something open, as the samples of a closing name it.
+fn elsewhere(world: &World, given: &str) -> &'static str {
+    if given != "only money is elsewhere" {
+        return "";
+    }
+    let item = kit_contract::EntityRef::parse(&id("xac", "a")).unwrap();
+    world.others.said().engine.obligations = vec![item];
+    "UPDATE business.orders SET state = 'done';
+     UPDATE business.invoice SET state = 'cancelled';
+     UPDATE business.collection SET state = 'closed';"
 }
 
 struct Staged {
@@ -330,17 +363,13 @@ const UNSAMPLED: [&str; 8] = [
 // Suppliers, invoices and collections.
 const SUPPLIERS_AND_INVOICES: [&str; 0] = [];
 // Exports, position, company software, security and closing.
-const THE_REST: [&str; 10] = [
-    "GetAudit",
-    "ListSignIns",
-    "ConfirmUsers",
+const THE_REST: [&str; 6] = [
     "CreateTechnicalUser",
     "RevokeTechnicalUser",
     "ListTechnicalUsers",
     "ApiCreatePayment",
     "ApiUploadFile",
     "ApiGetStatus",
-    "RequestClosure",
 ];
 
 fn later() -> Vec<&'static str> {

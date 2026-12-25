@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use kit_contract::{Halt, Refusal};
+use kit_contract::{Halt, NoError, Refusal};
 use kit_db::{Constraint, DbError};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
 
@@ -99,4 +99,22 @@ pub(crate) fn halt(fault: Fault, record: &str) -> Halt<BusinessError> {
         return Halt::Unknown(Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, read));
     }
     refusal(fault).into()
+}
+
+/// The shared interface of closing has no codes of this module: what is still open is a state
+/// that does not fit, and the list says what.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "as `refusal`, handed to `map_err`"
+)]
+pub(crate) fn closing_refusal(fault: Fault) -> Refusal<NoError> {
+    match fault {
+        Fault::Refused(_) => GeneralError::ChangedMeanwhile.into(),
+        Fault::General(error) => error.into(),
+        Fault::Database(_) | Fault::Passed(_) => GeneralError::DependencyUnavailable {
+            after: Duration::from_secs(1),
+        }
+        .into(),
+        Fault::Damaged(_) => GeneralError::StoppedForSafety.into(),
+    }
 }

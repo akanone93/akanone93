@@ -11,8 +11,10 @@ mod account;
 mod billing;
 mod billing_ports;
 mod changes;
+mod closing;
 mod collections;
 mod decide;
+mod ended;
 mod engine;
 mod fault;
 mod file_answer;
@@ -38,8 +40,10 @@ mod ports;
 mod position;
 mod queries;
 mod reading;
+mod record;
 mod register;
 mod release;
+mod review;
 mod rights;
 mod rules;
 mod seal;
@@ -110,6 +114,11 @@ pub const MIGRATIONS: &[Migration] = &[
         347,
         "0347_business_billing_functions",
         include_str!("../../../migrations/0347_business_billing_functions.sql"),
+    ),
+    Migration::new(
+        348,
+        "0348_business_closing",
+        include_str!("../../../migrations/0348_business_closing.sql"),
     ),
 ];
 

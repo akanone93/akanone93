@@ -188,4 +188,18 @@ queries! {
         (&'a str, &'a str, &'a str, &'a str, bool) -> (String,);
     write CopyLines = "queries/file_copy_lines.sql": (&'a str, bool) -> (String,);
     write RefuseFile = "queries/file_refuse.sql": (&'a str,) -> (Option<String>,);
+    write TakeEnded = "queries/take_ended.sql": () -> (String,);
+    write Untaken = "queries/untaken.sql": (&'a str,) -> (String,);
+    write ReviewRun = "queries/review_run.sql": (i64, i64) -> (String,);
+    write ConfirmTheUsers = "queries/confirm_users.sql":
+        (&'a str, &'a str, &'a [&'a str]) -> (String,);
+    write RecordAction = "queries/record_action.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    read Attention = "queries/attention.sql": (&'a str, &'a str) -> (String,);
+    read AuditRows = "queries/audit_list.sql": (&'a str, Option<&'a str>) -> (String,);
+    write StartClosure = "queries/start_closure.sql": (&'a str, &'a str) -> (String,);
+    read ClosureFacts = "queries/closure_facts.sql": (&'a str,) -> (Option<String>,);
+    write CloseAccount = "queries/close_account.sql": (&'a str,) -> (String,);
+    write ChangeOwners = "queries/change_owners.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
 }

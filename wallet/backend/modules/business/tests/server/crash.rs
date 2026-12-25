@@ -38,6 +38,7 @@ enum Flow {
     Writes,
     Work,
     Orders,
+    Closing,
 }
 
 async fn start(flow: Flow) -> World {
@@ -99,6 +100,13 @@ async fn run(world: World, flow: Flow) {
         }
         Flow::Writes => writes(&world, &account).await,
         Flow::Orders => orders(&world).await,
+        Flow::Closing => {
+            world.does("RequestClosure", 1, json!({})).await.unwrap();
+            let request = json!({ "partyId": COMPANY, "closureId": id("cas", "a") });
+            crate::closing::closure(&world, "Close", request)
+                .await
+                .unwrap();
+        }
         Flow::Work => {
             let request = json!({ "partyId": id("pty", "k") });
             world.does("SuspendUser", 1, request).await.unwrap();
@@ -202,7 +210,8 @@ fn once(flow: Flow) -> (&'static str, &'static str) {
         ),
         Flow::Writes => (
             "SELECT string_agg(action, ' ' ORDER BY action) FROM business.audit",
-            "account.suspended change.asked change.asked change.asked change.withdrawn",
+            "account.suspended change.asked change.asked change.asked change.withdrawn \
+             op.add_user op.change_user op.remove_user op.withdraw_change",
         ),
         Flow::Orders => (
             "SELECT concat_ws(' ',
@@ -210,6 +219,11 @@ fn once(flow: Flow) -> (&'static str, &'static str) {
              (SELECT count(*) FROM business.vote), (SELECT count(*) FROM business.comment),
              (SELECT string_agg(state, ',') FROM business.supplier))",
             "executing,withdrawn 2 1 removed",
+        ),
+        Flow::Closing => (
+            "SELECT concat_ws(' ', (SELECT state FROM business.account),
+             (SELECT count(*) FROM business.audit WHERE action = 'account.closed'))",
+            "closed 1",
         ),
         Flow::Work => (
             "SELECT concat_ws(' ', count(*), count(*) FILTER (WHERE done)) FROM business.task",
@@ -271,4 +285,10 @@ async fn changes_and_the_work_after_them_survive_a_stop_at_every_step() {
 #[tokio::test(flavor = "multi_thread")]
 async fn orders_and_suppliers_survive_a_stop_at_every_step() {
     survives(Flow::Orders).await;
+}
+
+// Verifies: BUS-120.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_closing_survives_a_stop_at_every_step() {
+    survives(Flow::Closing).await;
 }
