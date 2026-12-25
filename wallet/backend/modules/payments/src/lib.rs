@@ -20,7 +20,9 @@ mod pay;
 mod ports;
 mod queries;
 mod records;
+mod seal;
 mod text;
+mod tokens;
 
 pub use catalogue::check_biller;
 pub use interface::*;
@@ -55,6 +57,11 @@ pub const MIGRATIONS: &[Migration] = &[
         212,
         "0212_payment_purchases",
         include_str!("../../../migrations/0212_payment_purchases.sql"),
+    ),
+    Migration::new(
+        213,
+        "0213_payment_tokens",
+        include_str!("../../../migrations/0213_payment_tokens.sql"),
     ),
 ];
 

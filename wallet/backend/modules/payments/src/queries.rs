@@ -42,4 +42,17 @@ queries! {
     write Flag = "queries/flag.sql": (i64, i64, i64) -> (String, i64);
     write Recover = "queries/recover.sql": (i64, i64, i64) -> ();
     read Statistics = "queries/statistics.sql": (&'a str, i64) -> (i64, i64, i64, i64, i64);
+    take TakeDue = "queries/take_due.sql": (i64, i64) -> (RowId, String, String, Option<String>, bool, bool, i32, bool, i64, Option<String>);
+    write NextAsk = "queries/next_ask.sql": (RowId, Option<i64>) -> ();
+    write StoreRefs = "queries/store_refs.sql": (RowId, Option<&'a str>, Option<&'a str>) -> ();
+    write ReadyToken = "queries/ready_token.sql": (RowId, &'a [u8], Option<&'a str>, Option<&'a str>, &'a str, i64) -> ();
+    write MissingToken = "queries/missing_token.sql": (RowId) -> ();
+    read SealedOf = "queries/sealed_of.sql": (RowId) -> (Option<Vec<u8>>);
+    read Unsent = "queries/unsent.sql": (i64) -> (RowId, String, Option<Vec<u8>>);
+    read Untold = "queries/untold.sql": (i64) -> (RowId, String);
+    write MarkSent = "queries/mark_sent.sql": (RowId) -> ();
+    write MarkTold = "queries/mark_told.sql": (RowId) -> ();
+    write PurgeTokens = "queries/purge_tokens.sql": (i64) -> ();
+    read TokenOf = "queries/token_of.sql": (RowId) -> (String, String, bool, Option<String>, Option<Vec<u8>>, Option<String>, Option<String>, Option<String>);
+    write CountResend = "queries/count_resend.sql": (RowId, RowId, i32) -> (i32);
 }

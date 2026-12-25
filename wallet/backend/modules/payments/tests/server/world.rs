@@ -34,6 +34,7 @@ impl World {
             Arc::new(SeededRandom::new(7)),
             stub.clone(),
             &[7; 32],
+            &[9; 32],
         );
         Self {
             db,

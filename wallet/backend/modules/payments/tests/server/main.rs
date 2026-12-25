@@ -17,6 +17,7 @@ mod bills;
 mod catalogue;
 mod paying;
 mod stubs;
+mod tokens;
 mod world;
 
 use kit_db::{check_queries, unused_files};

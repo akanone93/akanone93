@@ -36,6 +36,7 @@ pub struct PaymentModule<O> {
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) keys: Keys,
+    pub(crate) seal: crate::seal::Seal,
     pub(crate) outside: Arc<O>,
 }
 
@@ -68,8 +69,10 @@ impl<O: Outside> PaymentModule<O> {
         random: Arc<dyn Random>,
         outside: Arc<O>,
         secret: &[u8],
+        seal: &[u8; 32],
     ) -> Self {
         Self {
+            seal: crate::seal::Seal::new(seal),
             clock,
             random,
             keys: Keys::new(secret),
@@ -199,6 +202,24 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.statistics(ctx, request).await?)
     }
 
+    async fn get_token(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetToken>,
+        request: GetTokenRequest,
+    ) -> Result<GetTokenResponse, Refusal<PaymentError>> {
+        Ok(Box::pin(self.read_token(ctx, admitted, request)).await?)
+    }
+
+    async fn send_token(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SendToken>,
+        request: SendTokenRequest,
+    ) -> Result<SendTokenResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.resend_token(ctx, admitted, request)).await?)
+    }
+
     async fn set_biller_state(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -210,8 +231,6 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
 
     unbuilt!(acts prepare_airtime(PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse);
     unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
-    unbuilt!(reads get_token(GetToken, GetTokenRequest) -> GetTokenResponse);
-    unbuilt!(acts send_token(SendToken, SendTokenRequest) -> SendTokenResponse);
     unbuilt!(acts save_biller(SaveBiller, SaveBillerRequest) -> SaveBillerResponse);
     unbuilt!(reads list_saved_billers(ListSavedBillers, ListSavedBillersRequest) -> ListSavedBillersResponse);
     unbuilt!(writes remove_biller(RemoveBiller, RemoveBillerRequest) -> RemoveBillerResponse);
