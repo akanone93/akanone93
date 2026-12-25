@@ -8,14 +8,16 @@
 
 use core::future::{Future, ready};
 use core::pin::Pin;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use core::time::Duration;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::thread::JoinHandle;
 
 use identity::{IdentityApi, OPERATIONS, op};
 use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, DbStore, Declared, Door, Halted, Operation, Value, enter, leave};
 use kit_db::Cause;
+use kit_jobs::Tasks;
+use tokio::sync::mpsc;
 
 use crate::stage::{self, Staged};
 
@@ -196,12 +198,12 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
-        let staged = self.staged(operation);
         let mut request = request.into_value();
+        let staged = self.staged(&stage::shape(operation, &request));
         stage::before(staged, operation, &request);
         swap(&mut request, &staged.swaps);
         let asked = request.get("after").cloned();
-        let signed_in = stage::with_session(operation, call);
+        let signed_in = stage::as_called(staged, operation, call);
         let call = signed_in.as_ref().unwrap_or(call);
         let answer = carry_out(
             &staged.world.sign_in,
@@ -242,34 +244,57 @@ impl Bench for Database {
     }
 }
 
-/// Makes the situations of the samples on two more threads, in the order in which the checks
-/// ask for them, so that a run stays within its minute.
-fn ahead(kept: &Kept) -> Vec<JoinHandle<()>> {
+/// Makes the situations of the samples beside the test, in the order in which the checks ask
+/// for them, so that a run stays within its minute and a half.
+fn ahead(kept: &Kept) -> Tasks {
     let cases: Value = serde_json::from_str(include_str!("../../cases.json")).unwrap();
-    let wanted = cases.as_array().unwrap().iter().map(|case| {
-        let text = |name: &str| case.get(name).and_then(Value::as_str).unwrap_or_default();
-        (text("given").to_owned(), text("operation").to_owned())
+    let wanted: Vec<_> = cases.as_array().unwrap().iter().map(wanted).collect();
+    let (give, take) = mpsc::channel::<(String, String)>(3);
+    let mut tasks = Tasks::new();
+    tasks.start(async move {
+        for next in wanted {
+            if give.send(next).await.is_err() {
+                break;
+            }
+        }
     });
-    let wanted = Arc::new(Mutex::new(wanted.collect::<VecDeque<_>>()));
-    let maker = || {
-        let (kept, wanted) = (kept.clone(), wanted.clone());
-        let runtime = tokio::runtime::Handle::current();
-        std::thread::spawn(move || {
+    let take = Arc::new(tokio::sync::Mutex::new(take));
+    for _ in 0..3 {
+        let (kept, take) = (kept.clone(), take.clone());
+        tasks.start(async move {
             loop {
-                let next = wanted.lock().unwrap().pop_front();
+                let next = take.lock().await.recv().await;
                 let Some((given, operation)) = next else {
                     break;
                 };
                 let name = format!("{given}/{operation}");
                 if kept.claimed.lock().unwrap().insert(name.clone()) {
-                    let made = runtime.block_on(stage::situation(&given, &operation));
-                    let mut ready = kept.ready.lock().unwrap();
-                    ready.entry(name).or_default().push(Arc::new(made));
+                    // A situation cannot move between threads while it is made.
+                    let runtime = tokio::runtime::Handle::current();
+                    let made = tokio::task::spawn_blocking(move || {
+                        runtime.block_on(stage::situation(&given, &operation))
+                    });
+                    let made = Arc::new(made.await.unwrap());
+                    kept.ready
+                        .lock()
+                        .unwrap()
+                        .entry(name)
+                        .or_default()
+                        .push(made);
                 }
             }
-        })
-    };
-    vec![maker(), maker()]
+        });
+    }
+    tasks
+}
+
+/// The situation and the operation of one sample.
+fn wanted(case: &Value) -> (String, String) {
+    let text = |name: &str| case.get(name).and_then(Value::as_str).unwrap_or_default();
+    let none = Value::Null;
+    let request = case.get("request").unwrap_or(&none);
+    let shape = stage::shape(text("operation"), request);
+    (text("given").to_owned(), shape)
 }
 
 // Verifies: DLV-006, IDN-073.
@@ -278,9 +303,7 @@ async fn the_module_passes_the_checks_of_its_interface() {
     let bench = Database::default();
     let made_ahead = ahead(&bench.0);
     let found = Box::pin(identity::suite::run(&bench)).await;
-    for thread in made_ahead {
-        thread.join().unwrap();
-    }
+    made_ahead.end(Duration::from_secs(30)).await;
     let found: BTreeSet<String> = found.into_iter().collect();
     // A line that begins with `~` holds only sometimes: which of two requests at one time is
     // faster decides it.

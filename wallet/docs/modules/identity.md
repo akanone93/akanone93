@@ -1051,6 +1051,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | Another session or channel of the same person that uses a key is refused with `WLT-0007` | A key is one intention of one session; nothing is carried out twice and no answer is handed on | Name the session in contracts/types.md §6 |
 | A caller that is `public` is known by the cell alone; the request has to hold the same content, so that who asks must know the sign-in or object | The declaration knows nothing else of them | — |
 | A request that did not end holds its key for 30 s; then the same content runs again, as a first request would | A stop of the program must not block a person for 7 days | ADR |
+| On a phone, `AnswerApproval` allows only with a signature that `VerifyApproval` has kept for this question; the approval of the call alone allows nothing | Without a kept signature nothing is granted | Say who keeps the signature of the call |
+| How the session of another person ended is not told: `WLT-1370` | A pass for somebody else's session learns nothing | — |
 
 
 ## 15. Signals to risk and the watch
