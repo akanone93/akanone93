@@ -1521,6 +1521,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-flow",
  "kit-ids",
  "kit-money",
  "proptest",

@@ -18,12 +18,13 @@ suite = ["dep:serde"]
 # The script behind the fakes. For the crates below fakes/ only.
 fake = ["dep:serde"]
 # The store of kit-db, for modules that are implemented with it.
-database = ["dep:kit-db"]
+database = ["dep:kit-db", "dep:kit-flow"]
 
 [dependencies]
 kit-class = { path = "../class" }
 kit-db = { path = "../db", optional = true }
 kit-errors = { path = "../errors" }
+kit-flow = { path = "../flow", optional = true }
 kit-ids = { path = "../ids" }
 kit-money = { path = "../money" }
 serde = { version = "1.0.230", default-features = false, features = ["derive", "std"], optional = true }

@@ -36,6 +36,8 @@ mod script;
 pub mod shared;
 mod shared_messages;
 mod store;
+#[cfg(feature = "database")]
+pub mod stored;
 #[cfg(feature = "suite")]
 pub mod suite;
 #[cfg(any(feature = "suite", feature = "fake"))]
@@ -68,6 +70,8 @@ pub use store::Commits;
 #[cfg(feature = "database")]
 pub use store::DbStore;
 pub use store::{CommitWith, NoStore, Store};
+#[cfg(feature = "database")]
+pub use stored::{Host, Undone};
 pub use text::{
     Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, Malformed, Masked,
     PartContent, PersonalNote, PersonalText, Token, UuidText, WebAddress,
