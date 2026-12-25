@@ -164,3 +164,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - Data that an agent captured go to whoever proves the number that the agent typed. The person has to confirm the masked name before the data are taken over.
 - While a participant is silent, the closing of a customer waits with the wallets restricted, and nobody is alerted.
 - Savings: rules, deposits, posting and statement are not built. `UpdateGoal` and the exit operations ask other modules inside the transaction; a quote made before a new lock can still be submitted until `movement` asks savings.
+
+## Lending after part 2 (found 2026-12-25)
+
+- `movement` has no definition `loan_excess_return` (`LND-064`: what was paid too much goes back within one business day). The definition has to be added with the program that joins both.
+- The daily run is not built: interest to the ledger, penalties, `overdue`. `LND-067` (another person pays) and the connected mode (`LND-069`) are open; until then the acceptance has to refuse the connected mode.
+- Stops at the steps of `DecideApplication`, `SetAutoRepayment` and the return of an excess are not proven, nor `LND-018` at acceptance.
