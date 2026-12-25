@@ -24,9 +24,9 @@ closes it. No real money moves before the list is empty and the reviews are done
 | ussd | The menu page `1 Change PIN` (reach.md §15) asks for a word that proofs.md §2.5 keeps off every page without a signed content: the page is refused until the maintainer rewords one of them. The program and image `ussd` (`PLT-089`) belong to the platform | maintainer, platform |
 | configuration | `risk` may not call `config.PutTrial`, so releases with `risk_rules` stay refused; no operation shows pack differences; no program wires `PersonValues`; fee schedules and `minor:XXX` pack units are missing | maintainer (access), pricing-limits |
 | configuration | Ed25519 stands in for the security keys of staff | with staff |
-| connectors | Every country's weekend is taken as Saturday and Sunday, holidays are unknown: the business days must come from the calendar of the country pack | connectors part 3 |
+| connectors, configuration | `connectors` uses `sign`, `json` and `calendar` of the crate `configuration`: code that two parts share belongs into the kit | frame part 2 |
 | cards | Day and month of a card limit are those of UTC, not of the institution's calendar; a hold that ends (`CRD-017`), the 5 s of `CRD-030` and the race of a late answer (`CRD-042`) are not proven; no adapters for its ports | cards part 2 |
-| connectors | A delivery names no target, so any active target of the caller counts (field in `connector.StoreCall`); a changed line of a file comes without its earlier value; no queue and breaker for each target (`CNX-076`); reports, lists and conformance runs not built; the real module does not run the suite | connectors part 3 |
+| connectors | The checks of §15.2 for description, credentials, translations, statement file, declarations and personal data have no test of their refusal; `Ports` has no real adapters; the suite does not run on the real module (ordered) | connectors part 4 |
 | messages | The words of each language are not yet delivered with the text packs | configuration and reach |
 | consent | Few tests (`suite::run`, repeats, deadlines, approval) | consent part 2 (ordered) |
 | parties | `PTY-001` not met: `account.link.nickname` and `message.message.values` are `personal` in `core` | accounts, messages, maintainer |
