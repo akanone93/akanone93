@@ -57,7 +57,6 @@ pub(crate) struct Spread {
 
 impl Spread {
     /// Every boundary: the full run.
-    #[allow(dead_code, reason = "used by the full run")]
     pub(crate) const FULL: Self = Self {
         single: 1,
         lost: 1,

@@ -213,3 +213,22 @@ fn the_sample_flow_survives_a_kill_at_every_boundary() {
     };
     sound(single, true);
 }
+
+// Verifies: VER-053.
+#[test]
+fn the_sample_flow_survives_second_stops_and_lost_services() {
+    let spread = Spread {
+        single: 0,
+        lost: 3,
+        second: 4,
+        first_only: false,
+    };
+    sound(spread, false);
+}
+
+// Verifies: VER-051, VER-052, VER-053.
+#[test]
+#[ignore = "the full run: every boundary, every loss, every second stop"]
+fn full_sample() {
+    sound(Spread::FULL, true);
+}
