@@ -144,3 +144,44 @@ async fn the_database_holds_the_widest_limits() {
     );
     assert!(write(&world, &own).unwrap().contains("signers"));
 }
+
+// Verifies: STF-021, STF-050.
+#[tokio::test]
+async fn two_different_contents_never_give_one_signed_text() {
+    let world = World::new().await;
+    let role = |rights: &str| format!("SELECT staff.role_text('r', {rights})");
+    let assignment = |units: &str, places: &str| {
+        format!(
+            "SELECT staff.assignment_text('{PERSON}', 'r', {units}, {places}, NULL, NULL, \
+             '2026-01-01', '2026-02-01')"
+        )
+    };
+    let client = |addresses: &str| {
+        format!("SELECT staff.client_text('{PERSON}', 'n', {addresses}, '{{cell}}', '\\x01')")
+    };
+    let pairs = [
+        (role("ARRAY['a,b']"), role("ARRAY['a','b']")),
+        (
+            assignment("ARRAY['a,b']", "'{}'"),
+            assignment("ARRAY['a','b']", "'{}'"),
+        ),
+        (
+            assignment("ARRAY['a']", "'{}'"),
+            assignment("'{}'", "ARRAY['a']"),
+        ),
+        (client("ARRAY['a b']"), client("ARRAY['a','b']")),
+    ];
+    for (one, other) in pairs {
+        assert_ne!(world.db.ask(&one), world.db.ask(&other), "{one}");
+    }
+    for statement in [
+        role("ARRAY[E'a\\nb']"),
+        assignment("ARRAY[E'a\\tb']", "'{}'"),
+        assignment("'{}'", "ARRAY[E'a\\x7f']"),
+        client("ARRAY[E'a\\rb']"),
+    ] {
+        let refused = write(&world, &statement).unwrap_err();
+        assert!(refused.contains("WC003"), "{refused}");
+        assert!(refused.contains("a control character"), "{refused}");
+    }
+}

@@ -213,8 +213,8 @@ CREATE FUNCTION staff.client_text(p_id uuid, p_name text, p_addresses text[], p_
     p_key bytea
 ) RETURNS text
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
-    SELECT concat_ws(E'\n', 'client', p_id::text, p_name, array_to_string(p_addresses, ' '),
-        array_to_string(p_groups, ','), encode(p_key, 'hex'));
+    SELECT staff.signed_text(jsonb_build_array('client', p_id, p_name, to_jsonb(p_addresses),
+        to_jsonb(p_groups), encode(p_key, 'hex')));
 $$;
 
 CREATE FUNCTION staff.put_client(p_id uuid, p_name text, p_addresses text[], p_groups text[],

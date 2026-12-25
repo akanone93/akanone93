@@ -454,22 +454,34 @@ BEGIN
 END;
 $$;
 
--- The texts whose digest is signed. One form, made here, so that nothing else is ever applied.
+-- The one form of a text whose digest is signed: the text of a JSON array, in which two different
+-- contents never give the same bytes. A control character in a value is refused.
+CREATE FUNCTION staff.signed_text(p_parts jsonb) RETURNS text
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF jsonb_path_exists(p_parts,
+            'strict $.** ? (@.type() == "string" && @ like_regex "[[:cntrl:]]")') THEN
+        RAISE EXCEPTION 'a control character in a signed text' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN p_parts::text;
+END;
+$$;
+
+-- The texts are made here only, so that nothing else is ever applied.
 CREATE FUNCTION staff.role_text(p_code text, p_rights text[]) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    SELECT concat_ws(E'\n', 'role', p_code,
-        (SELECT string_agg(DISTINCT r, ',' ORDER BY r) FROM unnest(p_rights) AS r));
+    SELECT staff.signed_text(jsonb_build_array('role', p_code,
+        to_jsonb(ARRAY(SELECT DISTINCT r FROM unnest(p_rights) AS r ORDER BY r))));
 $$;
 
 CREATE FUNCTION staff.assignment_text(p_person uuid, p_role text, p_units text[], p_places text[],
     p_step bigint, p_currency text, p_from date, p_until date
 ) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    SELECT concat_ws(E'\n', 'assignment', p_person::text, p_role,
-        (SELECT string_agg(r, ',' ORDER BY r) FROM staff.role AS o, unnest(o.rights) AS r
-            WHERE o.code = p_role),
-        'units:' || array_to_string(p_units, ','), 'places:' || array_to_string(p_places, ','),
-        'step:' || coalesce(p_step::text || ' ' || p_currency, ''), p_from::text, p_until::text);
+    SELECT staff.signed_text(jsonb_build_array('assignment', p_person, p_role,
+        to_jsonb(ARRAY(SELECT r FROM staff.role AS o, unnest(o.rights) AS r
+            WHERE o.code = p_role ORDER BY r)),
+        to_jsonb(p_units), to_jsonb(p_places), p_step, p_currency, p_from, p_until));
 $$;
 
 CREATE FUNCTION staff.put_role(p_code text, p_rights text[], p_ref text) RETURNS text
@@ -524,7 +536,7 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION staff.role_text(text, text[]),
+GRANT EXECUTE ON FUNCTION staff.signed_text(jsonb), staff.role_text(text, text[]),
     staff.assignment_text(uuid, text, text[], text[], bigint, text, date, date)
     TO staff_write, staff_read;
 GRANT EXECUTE ON FUNCTION
