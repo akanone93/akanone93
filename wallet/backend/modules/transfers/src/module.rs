@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One that is not built yet answers `FeatureDisabled`: its
-//! line leaves the list when its function is written.
+//! The module and its operations.
 
 use std::sync::Arc;
 
@@ -135,43 +134,6 @@ impl<O: Outside> TransferModule<O> {
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ident, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<TransferError>> {
-            Err(crate::fault::unbuilt().into())
-        }
-    };
-    (writes $method:ident($op:ident, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<TransferError>> {
-            Err(crate::fault::unbuilt().into())
-        }
-    };
-    (acts $method:ident($op:ident, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<TransferError>> {
-            Err(crate::fault::unbuilt().into())
-        }
-    };
-}
-
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl<O: Outside> TransferApi for TransferModule<O> {
     type Store = DbStore;
 
@@ -427,7 +389,31 @@ impl<O: Outside> TransferApi for TransferModule<O> {
         Ok(Box::pin(self.list_recalls_of(ctx, admitted, request)).await?)
     }
 
-    unbuilt!(reads list_corridors(ListCorridors, ListCorridorsRequest) -> ListCorridorsResponse);
-    unbuilt!(reads get_remittance(GetRemittance, GetRemittanceRequest) -> GetRemittanceResponse);
-    unbuilt!(acts cancel_remittance(CancelRemittance, CancelRemittanceRequest) -> CancelRemittanceResponse);
+    async fn list_corridors(
+        &self,
+        _: &mut Context,
+        admitted: &Admitted<op::ListCorridors>,
+        _: ListCorridorsRequest,
+    ) -> Result<ListCorridorsResponse, Refusal<TransferError>> {
+        customer(admitted)?;
+        Ok(self.corridors_of().await?)
+    }
+
+    async fn get_remittance(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetRemittance>,
+        request: GetRemittanceRequest,
+    ) -> Result<GetRemittanceResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.get_remittance_of(ctx, admitted, request)).await?)
+    }
+
+    async fn cancel_remittance(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CancelRemittance>,
+        request: CancelRemittanceRequest,
+    ) -> Result<CancelRemittanceResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.cancel_remittance_of(ctx, admitted, request)).await?)
+    }
 }

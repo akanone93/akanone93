@@ -121,6 +121,7 @@ impl<O: Outside> TransferModule<O> {
             check: None,
             next_batch: None,
             claim: Some((reference, hash)),
+            remit: None,
         })
     }
 

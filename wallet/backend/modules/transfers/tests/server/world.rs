@@ -99,6 +99,10 @@ pub(crate) struct State {
     pub(crate) engine_runs: crate::engine::Runs,
     /// Whether quotes are far from running out.
     pub(crate) lasting: bool,
+    pub(crate) corridor_open: bool,
+    /// How the partner answers a cancellation and what it holds.
+    pub(crate) cancels: CancelOutcome,
+    pub(crate) partner: Option<RemitReport>,
 }
 
 impl State {
@@ -154,12 +158,16 @@ impl State {
                 recall_window: Duration::from_hours(720),
                 recall_answer_time: Duration::from_hours(168),
                 claim_lifetime: Duration::from_hours(168),
+                return_at_original_rate: true,
             },
             today: "2026-12-01".to_owned(),
             minute: 540,
             closed: Vec::new(),
             engine_runs: crate::engine::Runs::default(),
             lasting: false,
+            corridor_open: true,
+            cancels: CancelOutcome::Unclear,
+            partner: None,
             bank_name: "Abeba Bekele".to_owned(),
         }
     }

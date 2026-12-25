@@ -6,6 +6,8 @@
 //! Other modules see [`TransferApi`], its types and [`TransferError`]. The operations stand in
 //! `docs/modules/transfers.md`.
 
+mod abroad;
+mod abroad_ports;
 mod answers;
 mod check;
 mod claims;
@@ -31,6 +33,7 @@ mod schedule;
 mod schedule_manage;
 mod splits;
 
+pub use abroad_ports::*;
 pub use claims::ClaimOffer;
 pub use interface::*;
 pub use module::TransferModule;
@@ -73,6 +76,11 @@ pub const MIGRATIONS: &[Migration] = &[
         204,
         "0204_transfers_claims",
         include_str!("../../../migrations/0204_transfers_claims.sql"),
+    ),
+    Migration::new(
+        205,
+        "0205_transfers_abroad",
+        include_str!("../../../migrations/0205_transfers_abroad.sql"),
     ),
 ];
 

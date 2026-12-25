@@ -11,6 +11,7 @@ use kit_ids::{Instant, QuoteId};
 use kit_money::{Currency, Money};
 use serde_json::Value;
 
+use crate::abroad::RemitTerms;
 use crate::check::{Stored, needs_confirmation, typed};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
 use crate::module::{TransferModule, customer};
@@ -42,6 +43,8 @@ pub(crate) struct Plan {
     pub(crate) next_batch: Option<String>,
     /// For a claim: the reference and keyed hash of the number.
     pub(crate) claim: Option<(String, [u8; 32])>,
+    /// For a transfer abroad: what was asked for.
+    pub(crate) remit: Option<RemitTerms>,
 }
 
 pub(crate) fn wallet_end(wallet: &str) -> Endpoint {
@@ -76,6 +79,7 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
         check: None,
         next_batch: None,
         claim: None,
+        remit: None,
     })
 }
 
@@ -91,7 +95,8 @@ impl<O: Outside> TransferModule<O> {
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             return self.replay(ctx, admitted, &once, &first).await;
         }
-        if request.return_of.is_some() && request.request_id.is_some() {
+        let back_too = request.request_id.is_some() || request.abroad.is_some();
+        if request.return_of.is_some() && back_too {
             return Err(unbuilt());
         }
         if request.amount.minor_units() <= 0 {
@@ -115,6 +120,9 @@ impl<O: Outside> TransferModule<O> {
         if let Some(claim) = &plan.claim {
             let quote = quoted.quote.quote_id.to_string();
             self.record_claim(ctx, &quote, claim).await?;
+        }
+        if let Some(terms) = &plan.remit {
+            self.record_remit(ctx, &quoted.quote, terms).await?;
         }
         if let Some(asked) = &asked {
             self.hold(ctx, asked, &quoted.quote).await?;
@@ -178,6 +186,14 @@ impl<O: Outside> TransferModule<O> {
             return self
                 .way_back(ctx, party, once, source, &back, request.amount)
                 .await;
+        }
+        if let Some(order) = &request.abroad {
+            let named = request.receiver.is_some() || request.name.is_some();
+            if named || request.route.is_some() || request.request_id.is_some() {
+                return Err(invalid("receiver"));
+            }
+            let amount = request.amount;
+            return self.abroad_plan(party, once, source, order, amount).await;
         }
         let receiver = request.receiver.as_ref().ok_or(invalid("receiver"))?;
         let name = typed(request.name.as_ref())?;
@@ -271,6 +287,7 @@ impl<O: Outside> TransferModule<O> {
             check: None,
             next_batch,
             claim: None,
+            remit: None,
         })
     }
 
@@ -382,7 +399,7 @@ impl<O: Outside> TransferModule<O> {
         };
         let payee_id = plan.payee.as_deref().map(kit_ids::PayeeId::parse);
         Ok(PrepareResponse {
-            warnings: if plan.ask.movement_type == "claim_transfer" {
+            warnings: if matches!(&*plan.ask.movement_type, "claim_transfer" | "remit_out") {
                 vec![code("name_not_checked")?]
             } else {
                 warnings(plan.check.as_ref(), plan.next_batch.is_some())?
@@ -442,6 +459,7 @@ impl<O: Outside> TransferModule<O> {
             check,
             next_batch: text("batch").map(str::to_owned),
             claim: None,
+            remit: None,
         };
         let quoted = self.ask_movement(admitted, once, &plan).await?;
         if quoted.quote.quote_id

@@ -272,6 +272,28 @@ kit_contract::message! {
         /// The fields that must be given.
         required: Vec<kit_contract::Code>,
     }
+    /// One item of data that a corridor lists.
+    pub struct TransferField {
+        /// Which item.
+        code: kit_contract::Code,
+        /// Its value.
+        value: kit_contract::PersonalText,
+    }
+    /// What a transfer abroad needs beside source and amount.
+    pub struct TransferAbroad {
+        /// The country.
+        country: kit_contract::Country,
+        /// The method.
+        method: kit_contract::Code,
+        /// Why it is sent.
+        purpose_code: Option<kit_contract::Code>,
+        /// How the receiver is related to the sender.
+        relation_code: Option<kit_contract::Code>,
+        /// Where the money is from.
+        source_of_funds_code: Option<kit_contract::Code>,
+        /// The data of sender and receiver that the corridor lists.
+        fields: Vec<super::TransferField>,
+    }
     /// A transfer abroad.
     pub struct TransferRemittance {
         /// The movement.
@@ -467,6 +489,8 @@ kit_contract::message! {
         request_id: Option<kit_ids::PaymentRequestId>,
         /// The movement whose money goes back.
         return_of: Option<kit_ids::MovementId>,
+        /// A transfer abroad; then no receiver is named.
+        abroad: Option<super::TransferAbroad>,
     }
     /// Answer of Prepare.
     pub struct PrepareResponse {

@@ -10,7 +10,7 @@ use core::time::Duration;
 use kit_contract::{Admitted, Halted};
 use kit_money::{Currency, Money};
 
-use crate::{Calendar, Mandates, TransferFindable, TransferQuote, op};
+use crate::{Calendar, Mandates, Remittances, TransferFindable, TransferQuote, op};
 
 /// The other part gave no usable answer.
 #[derive(Clone, Copy, Debug)]
@@ -272,6 +272,8 @@ pub struct Rules {
     pub recall_answer_time: Duration,
     /// `transfer.claimLifetime`.
     pub claim_lifetime: Duration,
+    /// Whether `transfer.remitReturnRate` is `original`.
+    pub return_at_original_rate: bool,
 }
 
 /// `configuration`.
@@ -281,6 +283,12 @@ pub trait Settings: Send + Sync {
 }
 
 /// Everything around the module.
-pub trait Outside: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar {}
+pub trait Outside:
+    Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+{
+}
 
-impl<T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar> Outside for T {}
+impl<T> Outside for T where
+    T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar + Remittances
+{
+}

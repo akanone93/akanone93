@@ -102,5 +102,9 @@ queries! {
     write ClaimMoved = "queries/claim_moved.sql": (&'a str, &'a str, &'a str, i32) -> (String);
     write MatchClaim = "queries/match_claim.sql": (&'a str, &'a str, &'a str, &'a str) -> (String);
     read ClaimOffers = "queries/claim_offers.sql": (&'a str, &'a str, &'a str) -> (String);
+    write RemitQuote = "queries/remit_quote.sql": (&'a str, &'a str) -> ();
+    write RemitReported = "queries/remit_report.sql": (&'a str, Option<&'a str>, Option<i64>, Option<&'a str>, &'a str) -> (String);
+    write RemitCancel = "queries/remit_cancel.sql": (&'a str, Option<&'a str>) -> (String);
+    read RemitView = "queries/remit_view.sql": (&'a str,) -> (String, String);
     write SetFindableOf = "queries/set_findable.sql": (&'a str, &'a str) -> ();
 }

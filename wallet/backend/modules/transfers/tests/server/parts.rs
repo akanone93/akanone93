@@ -200,7 +200,8 @@ impl Around {
             Engine::OldQuote => 1,
             _ => *state.quotes.entry(key).or_insert(next),
         };
-        let currency = if ask.destination.reference == wallet_id(4) {
+        let abroad = ask.movement_type == "remit_out";
+        let currency = if ask.destination.reference == wallet_id(4) || abroad {
             "USD"
         } else {
             "ETB"
@@ -284,5 +285,34 @@ fn quote(ask: &QuoteAsk, number: u32, amount: Money, received: Money) -> Transfe
 impl Settings for Around {
     fn rules(&self) -> Rules {
         self.state().rules
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Remittances for Around {
+    async fn corridors(&self) -> Answered<Vec<Corridor>> {
+        Ok(vec![Corridor {
+            country: "XA".to_owned(),
+            methods: vec!["account".to_owned()],
+            required: vec!["receiver_name".to_owned()],
+            open: self.state().corridor_open,
+            most: crate::world::birr(100_000),
+            currency: kit_money::Currency::parse("USD").unwrap(),
+        }])
+    }
+
+    async fn keep_receiver(&self, _: &str, _: &AbroadReceiver, key: [u8; 16]) -> Answered<String> {
+        Ok(self.reference("xac", key))
+    }
+
+    async fn remittance(&self, _: &str) -> Answered<Option<RemitReport>> {
+        Ok(self.state().partner.clone())
+    }
+
+    async fn cancel_remittance(&self, _: &str) -> Answered<CancelOutcome> {
+        Ok(self.state().cancels)
     }
 }
