@@ -32,7 +32,7 @@ pub(crate) const LABEL: &str = "person-code";
 
 /// Who confirms.
 enum By {
-    Staff(RowId, RowId),
+    Staff(RowId, RowId, Vec<u8>),
     Agent {
         party: PartyId,
         outlet: RowId,
@@ -43,7 +43,7 @@ enum By {
 impl By {
     fn confirmer(&self) -> RowId {
         match self {
-            Self::Staff(first, _) => *first,
+            Self::Staff(first, ..) => *first,
             Self::Agent { party, .. } => row(party.to_bytes()),
         }
     }
@@ -142,7 +142,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     async fn confirmer_of(&self, ctx: &mut Context, who: &Principal) -> Result<By, Fault> {
         if who.staff_id().is_some() {
             let (first, second) = two(who.evidence().signed())?;
-            return Ok(By::Staff(first, second));
+            let proof = crate::decide::proof_of_two(who)?;
+            return Ok(By::Staff(first, second, proof));
         }
         if !self.settings.agents_confirm {
             return Err(NOT_ALLOWED);
@@ -342,7 +343,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     return Err(WRONG_CODE);
                 }
                 let (second, outlet, evidence) = match by {
-                    By::Staff(_, second) => (Some(*second), None, None),
+                    By::Staff(_, second, proof) => (Some(*second), None, Some(&proof[..])),
                     By::Agent {
                         outlet, evidence, ..
                     } => (None, Some(*outlet), Some(&evidence[..])),

@@ -104,6 +104,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(380, "0380_identity_passkey_counter"),
     migration!(382, "0382_identity_code_view"),
     migration!(385, "0385_identity_signed_lists"),
+    migration!(387, "0387_identity_staff_evidence"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

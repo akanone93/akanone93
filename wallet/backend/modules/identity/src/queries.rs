@@ -284,7 +284,12 @@ kit_db::queries! {
     /// Who has confirmed a recovery.
     read RecoveryConfirmers = "queries/recovery_confirmers.sql": (RowId) -> (RowId, Option<RowId>);
     /// The evidence of the agent.
-    read ConfirmationEvidence = "queries/confirmation_evidence.sql": (RowId) -> (Option<Vec<u8>>,);
+    read ConfirmationEvidence = "queries/confirmation_evidence.sql":
+        (RowId, &'a str) -> (Option<Vec<u8>>,);
+    /// The signatures of the two who allowed a recovery in review.
+    read ReviewEvidence = "queries/review_evidence.sql": (RowId) -> (Vec<u8>,);
+    /// The person of a trusted phone with this key.
+    read PhoneKeyOwner = "queries/phone_key_owner.sql": (&'a str) -> (RowId,);
     /// Whether this agent has confirmed this person before.
     read ConfirmedBefore = "queries/confirmed_before.sql": (RowId, RowId) -> (RowId,);
     /// A confirmer, held by this change alone.
@@ -292,7 +297,7 @@ kit_db::queries! {
     /// Confirmations of one agent in a day.
     read ConfirmationsToday = "queries/confirmations_today.sql": (RowId) -> (i64,);
     /// Stores a decision of two members of staff.
-    write AddReview = "queries/add_review.sql": (RowId, RowId, RowId, bool) -> ();
+    write AddReview = "queries/add_review.sql": (RowId, RowId, RowId, bool, &'a [u8]) -> ();
     /// Enters an agent who may confirm persons.
     write SetConfirmerRow = "queries/set_confirmer.sql": (RowId, RowId, RowId, RowId) -> ();
     /// Ends an agent who may confirm persons.

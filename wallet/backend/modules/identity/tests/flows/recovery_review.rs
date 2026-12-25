@@ -3,9 +3,11 @@
 
 //! The decision of two members of staff about a recovery in review.
 
+use crate::world::CELL;
 use identity::{DecideRecoveryRequest, IdentityError as E, IdentityRecoveryState as State};
 use identity::{IdentityReviewDecision, op};
 use kit_contract::testing::{OTHER_STAFF, STAFF};
+use kit_contract::{Admitted, Call, Evidence, Principal, UuidText};
 use kit_contract::{Halt, NoStore};
 use kit_ids::{ApprovalId, StaffId};
 use pin::PinApi;
@@ -77,8 +79,8 @@ async fn two_others_decide_what_staff_had_blocked() {
     refuses(
         &world,
         &format!(
-            "INSERT INTO identity.recovery_review (recovery_id, decider, second, allowed)
-             VALUES ('{RID}', '{}', gen_random_uuid(), true)",
+            "INSERT INTO identity.recovery_review (recovery_id, decider, second, allowed, evidence)
+             VALUES ('{RID}', '{}', gen_random_uuid(), true, 'x')",
             staff_uuid(STAFF)
         ),
         "WC003: who started or confirmed does not decide",
@@ -86,8 +88,8 @@ async fn two_others_decide_what_staff_had_blocked() {
     refuses(
         &world,
         &format!(
-            "INSERT INTO identity.recovery_review (recovery_id, decider, second, allowed)
-             VALUES ('{RID}', '{SECOND}', '{SECOND}', true)"
+            "INSERT INTO identity.recovery_review (recovery_id, decider, second, allowed, evidence)
+             VALUES ('{RID}', '{SECOND}', '{SECOND}', true, 'x')"
         ),
         "23514",
     );
@@ -114,4 +116,44 @@ async fn a_refusal_of_staff_is_final() {
     let shown = look(&world, id).await;
     assert_eq!(shown.state, State::Refused);
     assert_eq!(shown.end_reason.unwrap().as_str(), "review");
+}
+
+// Verifies: IDN-102.
+#[tokio::test]
+async fn two_signatures_of_one_key_and_a_call_without_signatures_decide_nothing() {
+    let world = World::new().await;
+    let _phone = trusted(&world);
+    let id = in_review(&world);
+    let two = staff_two::<op::DecideRecovery>(THIRD, FOURTH);
+    let one = two.principal().staff_signatures()[0].clone();
+    let same = two.principal().clone();
+    // Two names, one key: the signatures are those of one person.
+    let same = same.with_staff_signatures([one.clone(), one]);
+    let alone = two.principal().evidence().clone();
+    for principal in [same, without_signatures(alone)] {
+        let until = two.deadline();
+        let key = UuidText::parse("01890000-0000-7000-8000-000000000001").unwrap();
+        let admitted = Admitted::check(&Call::new(principal, until).with_key(key)).unwrap();
+        let request = identity::DecideRecoveryRequest {
+            approval_id: id,
+            decision: IdentityReviewDecision::Allow,
+        };
+        let mut context = world.context();
+        let done = world
+            .sign_in
+            .decide_recovery(&mut context, &admitted, request);
+        assert!(done.await.is_err());
+    }
+    assert_eq!(look(&world, id).await.state, State::Review);
+    let rows = "SELECT count(*) FROM identity.recovery_review";
+    assert_eq!(world.db.ask(rows), "0");
+}
+
+/// The same two members of staff, without what they signed.
+fn without_signatures(evidence: Evidence) -> Principal {
+    let Evidence::Staff(signed) = evidence else {
+        panic!("staff")
+    };
+    let cell = kit_ids::CellId::parse(CELL).unwrap();
+    Principal::staff(cell, signed)
 }

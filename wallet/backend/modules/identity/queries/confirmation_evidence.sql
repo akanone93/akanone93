@@ -2,5 +2,5 @@
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
 SELECT evidence FROM identity.recovery_confirmation
-WHERE recovery_id = $1 AND kind = 'agent'
+WHERE recovery_id = $1 AND kind = $2
 LIMIT 1

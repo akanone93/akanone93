@@ -365,14 +365,14 @@ async fn the_database_takes_no_confirmation_that_breaks_a_rule() {
     refuses(&world, &agent_row, "WC003: not a confirmer");
     let one_person = format!(
         "INSERT INTO identity.recovery_confirmation (recovery_id, kind, confirmer, second,
-         document_kind, expires_at) VALUES ('{id}', 'branch', '{id}', '{id}', 'passport',
+         document_kind, evidence, expires_at) VALUES ('{id}', 'branch', '{id}', '{id}', 'passport', 'x',
          now() + interval '30 minutes')"
     );
     refuses(&world, &one_person, "23514");
     let long = format!(
         "INSERT INTO identity.recovery_confirmation (recovery_id, kind, confirmer, second,
-         document_kind, expires_at) VALUES ('{id}', 'branch', gen_random_uuid(),
-         gen_random_uuid(), 'passport', now() + interval '3 hours')"
+         document_kind, evidence, expires_at) VALUES ('{id}', 'branch', gen_random_uuid(),
+         gen_random_uuid(), 'passport', 'x', now() + interval '3 hours')"
     );
     refuses(&world, &long, "23514");
     let party = row_id(PARTY);

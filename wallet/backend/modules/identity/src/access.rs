@@ -10,8 +10,10 @@ use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::module::{Fault, Outside, SignIn, row};
+use crate::queries::PhoneKeyOwner;
 use crate::queries::{CloseAccess, EndSessions, LiveSessions, LockAccessAlone, LockDeviceAlone};
 use crate::queries::{LockSession, OpenAccess, ReadOnlyAccess, UnblockPhones};
+use crate::secrets::{bytes_of, url64};
 use crate::session::{Asking, Need};
 use crate::stops::Gives;
 use crate::tell::tell;
@@ -58,7 +60,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if request.read_until.is_some() && by != "party" {
             return Err(Fault::invalid("read_until"));
         }
-        let party = if by == "customer" {
+        let party = if let Some(key) = principal.blocking_key() {
+            // A pass of the phone key alone names nobody: the key names its own person.
+            let party = self.owner_of(ctx, key).await?;
+            if by != "customer" || request.party_id.is_some_and(|named| named != party) {
+                return Err(Fault::invalid("party_id"));
+            }
+            party
+        } else if by == "customer" {
             let asking = Asking::of(principal)?;
             if request.party_id.is_some_and(|party| party != asking.party) {
                 return Err(Fault::invalid("party_id"));
@@ -72,6 +81,28 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         store_block(&self.boundaries, ctx, party, by, request).await?;
         let access = self.access_of(ctx, party).await?;
         Ok(BlockAccessResponse { access })
+    }
+
+    /// The person of the trusted phone with this key; refused for every other key.
+    async fn owner_of(
+        &self,
+        ctx: &mut Context,
+        key: &kit_contract::Hash,
+    ) -> Result<PartyId, Fault> {
+        let refused = || Fault::invalid("party_id");
+        let thumbprint = url64(&bytes_of(key.as_str()).ok_or_else(refused)?);
+        let thumbprint = thumbprint.ok_or_else(Fault::damaged)?;
+        let found = ctx
+            .read_boxed(|rx| {
+                let thumbprint = thumbprint.clone();
+                Box::pin(async move {
+                    let found = rx.optional::<PhoneKeyOwner>((&thumbprint,)).await;
+                    found.map_err(Fault::from)
+                })
+            })
+            .await?;
+        let (party,) = found.ok_or_else(refused)?;
+        PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::damaged())
     }
 
     /// `identity.UnblockAccess`, of staff with a second person. Also lifts the block of the
