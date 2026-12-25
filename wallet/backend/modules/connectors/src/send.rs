@@ -7,15 +7,16 @@
 use core::time::Duration;
 use std::sync::Arc;
 
-use kit_contract::{Value, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_ids::{Instant, MovementId};
+use kit_ids::Instant;
 use serde_json::json;
 use tokio::task::JoinSet;
 
 use crate::answer::{Outcome, Sent};
+use crate::decode::{movement, parsed, unbase64};
 use crate::fault::{Fault, refusal};
 use crate::gate::{Permission, Work};
+use crate::lane::{Target, lane, target_of};
 use crate::module::{ConnectorModule, hex};
 use crate::outside::{Alarm, Exchange, Program};
 use crate::queries::{AddAttempt, Bind, Due, ScopeStopped, Settle, Stale, Used};
@@ -33,6 +34,9 @@ use crate::{
 const OWNER_TIME: Duration = Duration::from_secs(10);
 /// When a call that cannot be sent now is looked at again.
 const LATER: Duration = Duration::from_secs(1);
+
+/// The call, its facts and since when its slots recover.
+type Waiting = (Json, Facts, Option<i64>);
 
 /// A stored call that is about to be sent.
 pub(crate) struct Ready {
@@ -117,7 +121,7 @@ impl ConnectorModule {
             recovered,
         } = ready;
         // Without a free slot, or above the count of the minute, the call waits its turn.
-        let Some(_slot) = self.slot(&exchange.connector_id, recovered) else {
+        let Some(_slot) = self.slot(&lane(&exchange), recovered) else {
             return Ok(());
         };
         if order.is_none() && !self.counted(ctx, &exchange).await? {
@@ -141,7 +145,7 @@ impl ConnectorModule {
         ctx: &mut Context,
         id: RowId,
     ) -> Result<Option<Ready>, Fault> {
-        let Some((call, found)) = self.waiting(ctx, id).await? else {
+        let Some((call, found, recovered)) = self.waiting(ctx, id).await? else {
             return Ok(None);
         };
         let connector = call.text("connector_id")?;
@@ -188,11 +192,12 @@ impl ConnectorModule {
             self.end(ctx, id, fault, None).await?;
             return Ok(None);
         }
-        self.ready(ctx, id, &call, &found, program, built).await
+        self.ready(ctx, id, &call, (&found, recovered), program, built)
+            .await
     }
 
     /// The call and its facts, if it may be sent now.
-    async fn waiting(&self, ctx: &mut Context, id: RowId) -> Result<Option<(Json, Facts)>, Fault> {
+    async fn waiting(&self, ctx: &mut Context, id: RowId) -> Result<Option<Waiting>, Fault> {
         let now = self.0.clock.now();
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
             Box::pin(async move {
@@ -209,12 +214,26 @@ impl ConnectorModule {
                 }
                 let connector = call.json.text("connector_id")?;
                 let found = facts(tx, &connector, &call.json.text("operation")?).await?;
-                if found.permits(Work::StoredWaiting) != Permission::Send {
+                let target = match call.json.optional("target_ref") {
+                    Some(reference) => target_of(tx, &reference, &call.json).await?,
+                    None => Target::Open(found.recovered()),
+                };
+                if target == Target::Gone {
+                    let update = ended(now, Some("WLT-1619"), None);
+                    tx.run::<Settle>((id, &update)).await?;
+                    return Ok(None);
+                }
+                if target == Target::Held || found.permits(Work::StoredWaiting) != Permission::Send
+                {
                     let update = json!({"next_attempt_at": later_by(now, LATER), "enquired": 0});
                     tx.run::<Settle>((id, &update.to_string())).await?;
                     return Ok(None);
                 }
-                Ok(Some((call.json, found)))
+                let recovered = match target {
+                    Target::Open(recovered) => recovered,
+                    Target::Held | Target::Gone => None,
+                };
+                Ok(Some((call.json, found, recovered)))
             })
         });
         done.await
@@ -225,7 +244,7 @@ impl ConnectorModule {
         ctx: &mut Context,
         id: RowId,
         call: &Json,
-        found: &Facts,
+        (found, recovered): (&Facts, Option<i64>),
         program: Arc<dyn Program>,
         built: ConnectorBuildContentResponse,
     ) -> Result<Option<Ready>, Fault> {
@@ -270,6 +289,7 @@ impl ConnectorModule {
             instruction: instruction.filter(|_| value),
             permit: permit.filter(|_| value),
             purpose: call.optional("purpose"),
+            target_ref: call.optional("target_ref"),
             content: built.content_parts,
         };
         Ok(Some(Ready {
@@ -277,7 +297,7 @@ impl ConnectorModule {
             exchange,
             order,
             timeout,
-            recovered: found.recovered(),
+            recovered,
         }))
     }
 
@@ -372,7 +392,13 @@ impl ConnectorModule {
                 };
                 let connector = call.json.text("connector_id")?;
                 let found = facts(tx, &connector, &exchange.operation).await?;
-                if found.permits(Work::StoredWaiting) != Permission::Send {
+                let target = match &exchange.target_ref {
+                    Some(reference) => target_of(tx, reference, &call.json).await?,
+                    None => Target::Open(None),
+                };
+                if !matches!(target, Target::Open(_))
+                    || found.permits(Work::StoredWaiting) != Permission::Send
+                {
                     return Ok(Some(false));
                 }
                 if let Some(order) = order {
@@ -443,46 +469,11 @@ pub(crate) async fn permit_refused(tx: &mut Tx<'_>, call: &Call) -> Result<(), F
     let event = ConnectorEvent::PermitRefused(ConnectorPermitRefused {
         connector_id: parsed(&call.json.text("connector_id")?)?,
         call_id: parsed(&uuid(call.id))?,
-        movement_id: movement.as_deref().map(self::movement).transpose()?,
+        movement_id: movement
+            .as_deref()
+            .map(crate::decode::movement)
+            .transpose()?,
         piece: ConnectorPiece::Program,
     });
     tell(tx, &uuid(call.id), &event).await
-}
-
-/// A text of the contract from a column of the database.
-pub(crate) fn parsed<T: Wire>(text: &str) -> Result<T, Fault> {
-    T::accept(Value::String(text.to_owned())).map_err(|_| Fault::Damaged)
-}
-
-fn movement(text: &str) -> Result<MovementId, Fault> {
-    parsed(text)
-}
-
-/// Standard base64, as the interface carries a statement.
-pub(crate) fn unbase64(text: &str) -> Option<String> {
-    let (mut held, mut bits, mut bytes) = (0_u32, 0_u32, Vec::new());
-    for sign in text.bytes().take_while(|sign| *sign != b'=') {
-        let value = match sign {
-            b'A'..=b'Z' => sign.wrapping_sub(b'A'),
-            b'a'..=b'z' => sign.wrapping_sub(b'a').wrapping_add(26),
-            b'0'..=b'9' => sign.wrapping_sub(b'0').wrapping_add(52),
-            b'+' => 62,
-            b'/' => 63,
-            _ => return None,
-        };
-        held = (held << 6 | u32::from(value)) & 0x3fff;
-        bits = bits.saturating_add(6);
-        if bits >= 8 {
-            bits = bits.saturating_sub(8);
-            bytes.push(u8::try_from((held >> bits) & 0xff).ok()?);
-        }
-    }
-    String::from_utf8(bytes).ok()
-}
-
-pub(crate) fn unhex(text: &str) -> Option<Vec<u8>> {
-    let pairs = text.as_bytes().chunks(2);
-    pairs
-        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok())
-        .collect()
 }

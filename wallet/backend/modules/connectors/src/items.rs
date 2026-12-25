@@ -8,6 +8,7 @@ use kit_db::{At, Context, Tx};
 use kit_errors::GeneralError;
 use serde_json::json;
 
+use crate::decode::parsed;
 use crate::fault::Fault;
 use crate::module::ConnectorModule;
 use crate::queries::{
@@ -16,7 +17,7 @@ use crate::queries::{
 };
 use crate::records::{locked, row, uuid};
 use crate::registry::read_json;
-use crate::send::{millis, parsed};
+use crate::send::millis;
 use crate::tell::tell;
 use crate::{
     ConnectorCallState as State, ConnectorDecision as Decision, ConnectorError, ConnectorEvent,
@@ -213,7 +214,7 @@ fn decides(kind: &str, decision: Decision) -> bool {
         "file_missing" | "file_gap" => &[Decision::Wait, Decision::Skip],
         "file_refused" => &[Decision::AskAgain, Decision::Dismiss],
         "file_changed" => &[Decision::Accept, Decision::Dismiss],
-        "code_unmapped" => &[Decision::Dismiss],
+        "code_unmapped" | "calendar_missing" => &[Decision::Dismiss],
         _ => &[],
     };
     allowed.contains(&decision)

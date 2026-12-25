@@ -9,13 +9,13 @@ use kit_db::{Context, RowId, Tx};
 use kit_errors::GeneralError;
 use serde_json::{Value, json};
 
+use crate::decode::parsed;
 use crate::fault::Fault;
 use crate::module::ConnectorModule;
 use crate::outside::Reply;
 use crate::queries::{IsAssistant, Masked, RecordAttempt, Translated};
 use crate::records::{row, uuid};
 use crate::registry::read_json;
-use crate::send::parsed;
 use crate::tell::tell;
 use crate::{
     ConnectorAttemptKind, ConnectorCodeUnmapped, ConnectorEvent, ConnectorMaskedMessage,

@@ -235,8 +235,11 @@ service ConnectorService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
-      steps: ["add_file"]
+      effect: EFFECT_ACTS
+      steps: [
+        "read_file",
+        "add_file"
+      ]
     };
   }
   // Decides an item; two people where the kind asks for it.
@@ -688,6 +691,8 @@ enum ConnectorItemKind {
   CONNECTOR_ITEM_KIND_FILE_CHANGED = 8;
   // Code unmapped.
   CONNECTOR_ITEM_KIND_CODE_UNMAPPED = 9;
+  // Calendar missing.
+  CONNECTOR_ITEM_KIND_CALENDAR_MISSING = 10;
 }
 
 // The state of an item.
@@ -882,6 +887,8 @@ message ConnectorServiceStoreCallRequest {
   optional string consent_id = 9;
   // Latest instant of sending; with money the end of the permit. Type: instant.
   string send_before = 10;
+  // Target of a delivery; a delivery names one of the caller. Type: code.
+  optional string target_ref = 11;
 }
 
 // Answer of StoreCall.
@@ -1780,6 +1787,10 @@ message ConnectorLine {
   repeated string content_parts = 2;
   // Signed statement, where one is needed. Type: base64.
   optional string statement = 3;
+  // File that held the earlier value of a changed line. Type: uuid.
+  optional string earlier_file_id = 4;
+  // Position of the earlier value in that file.
+  optional int64 earlier_line = 5;
 }
 
 // Up to 500 lines of a file with their positions (FileHandler).

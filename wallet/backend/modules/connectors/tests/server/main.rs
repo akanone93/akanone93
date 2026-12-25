@@ -35,13 +35,17 @@ mod credentials;
 mod files;
 mod foreign;
 mod leftovers;
+mod live;
 mod money;
 mod outcomes;
 mod protection;
 mod registry;
+mod reports;
 mod several;
+mod signed;
 mod signer;
 mod sim;
+mod targets;
 mod world;
 
 use kit_db::{check_queries, unused_files};

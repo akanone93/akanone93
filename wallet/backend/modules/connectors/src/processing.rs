@@ -11,6 +11,7 @@ use kit_db::{Cause, Context, RowId, Tx};
 use serde_json::{Value, json};
 
 use crate::classify::Passing;
+use crate::decode::parsed;
 use crate::fault::{Fault, refusal};
 use crate::files::Arrived;
 use crate::module::{CHECK_TIME, ConnectorModule};
@@ -20,12 +21,14 @@ use crate::queries::{
 };
 use crate::records::uuid;
 use crate::registry::read_json;
-use crate::send::parsed;
 use crate::tell::tell;
 use crate::{
     ConnectorError, ConnectorEvent, ConnectorFile, ConnectorFileProcessed, ConnectorFileRefused,
     ConnectorHandleLinesRequest, ConnectorLine, ConnectorLineFault,
 };
+
+/// Line and code of each fault.
+pub(crate) type Faults = Vec<(i64, String)>;
 
 /// The most lines of one hand-over.
 const PART: usize = 500;
@@ -167,15 +170,8 @@ fn chained(
 }
 
 impl ConnectorModule {
-    /// Places a received file by what its reading says (§3.6), in the transaction that
-    /// stored or found it.
-    pub(crate) async fn place(
-        &self,
-        tx: &mut Tx<'_>,
-        id: RowId,
-        file: &Arrived<'_>,
-        read: &FileRead,
-    ) -> Result<(), Fault> {
+    /// What a reading says about a file, as the database takes it, with its faults.
+    pub(crate) fn read_row(&self, file: &Arrived<'_>, read: &FileRead) -> (Faults, Value) {
         let most = self.ports().settings().file_lines;
         let (faults, mut row) = checked(file, read, most);
         let listed: Vec<Value> = faults
@@ -185,6 +181,19 @@ impl ConnectorModule {
         if let Some(row) = row.as_object_mut() {
             row.insert("faults".to_owned(), Value::Array(listed));
         }
+        (faults, row)
+    }
+
+    /// Places a received file by what its reading says (§3.6), in the transaction that
+    /// stored or found it.
+    pub(crate) async fn place(
+        &self,
+        tx: &mut Tx<'_>,
+        id: RowId,
+        file: &Arrived<'_>,
+        read: &FileRead,
+    ) -> Result<(), Fault> {
+        let (faults, row) = self.read_row(file, read);
         let word = tx.optional::<PlaceFile>((id, &row.to_string())).await?;
         let (item, refused) = match word.ok_or(Fault::Damaged)?.0.as_str() {
             "refused" => ("file_refused", true),
@@ -293,7 +302,10 @@ impl ConnectorModule {
             Box::pin(async move { Ok::<_, Fault>(rx.optional::<EarlierLines>((id,)).await?) })
         });
         // Of an accepted changed file only the new and changed lines are handed over.
-        let earlier = earlier.await?.and_then(|r| r.0).unwrap_or_default();
+        let (earlier_file, earlier) = match earlier.await? {
+            Some((file, hashes)) => (Some(file), hashes.unwrap_or_default()),
+            None => (None, Vec::new()),
+        };
         let hashes: Vec<String> = read.lines.iter().map(|l| self.line_hash(l)).collect();
         let rest = read.lines.get(done..).unwrap_or_default();
         for part in rest.chunks(PART) {
@@ -304,7 +316,10 @@ impl ConnectorModule {
                 lines: part
                     .iter()
                     .filter(|l| is_new(&hashes, &earlier, l.line))
-                    .map(line)
+                    .map(|l| {
+                        let before = earlier_file.filter(|_| changed(&hashes, &earlier, l.line));
+                        line(l, before)
+                    })
                     .collect::<Result<_, _>>()?,
             };
             if !lines.lines.is_empty() {
@@ -391,11 +406,26 @@ type FileRow = (
     i64,
 );
 
-fn line(read: &ReadLine) -> Result<ConnectorLine, Fault> {
+/// Whether the earlier file had at this position a line that the new one no longer holds, so
+/// that this line replaces it.
+fn changed(hashes: &[String], earlier: &[String], line: i64) -> bool {
+    let place = usize::try_from(line.saturating_sub(1)).ok();
+    let Some(before) = place.and_then(|p| earlier.get(p)) else {
+        return false;
+    };
+    let count = |list: &[String]| list.iter().filter(|h| *h == before).count();
+    count(hashes) < count(earlier)
+}
+
+/// A line with where its earlier value stood; the owner holds that value, the content of the
+/// earlier file is gone (`CNX-085`).
+fn line(read: &ReadLine, before: Option<RowId>) -> Result<ConnectorLine, Fault> {
     let statement = read.statement.as_deref();
     Ok(ConnectorLine {
         line: read.line,
         content_parts: read.content.clone(),
         statement: statement.map(parsed).transpose()?,
+        earlier_file_id: before.map(|file| parsed(&uuid(file))).transpose()?,
+        earlier_line: before.map(|_| read.line),
     })
 }

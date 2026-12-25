@@ -2,6 +2,7 @@ SELECT true
 FROM connector.operation AS o CROSS JOIN LATERAL (
     SELECT a.answered_at - a.sent_at AS took FROM connector.attempt AS a
     WHERE a.connector_id = o.connector_id AND a.operation = o.name AND a.answered_at IS NOT NULL
+        AND a.target_ref IS NULL
         AND a.kind IN ('request', 'read')
     ORDER BY a.answered_at DESC LIMIT 100) AS l
 WHERE o.connector_id = $1

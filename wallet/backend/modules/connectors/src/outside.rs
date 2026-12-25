@@ -84,6 +84,8 @@ pub struct Exchange {
     pub permit: Option<String>,
     /// Registered purpose, only without money.
     pub purpose: Option<String>,
+    /// Registered target of a delivery, to which alone the gate sends it.
+    pub target_ref: Option<String>,
     /// The content.
     pub content: Vec<PersonalText>,
 }
@@ -384,6 +386,8 @@ pub struct Settings {
     pub credential_warning: Vec<u32>,
     /// Age at which an open call without a movement is reported.
     pub unknown_alert_age: Duration,
+    /// `connector.reportMaxAge`.
+    pub report_max_age: Duration,
 }
 
 impl Default for Settings {
@@ -405,6 +409,7 @@ impl Default for Settings {
             retry_longest: seconds(30),
             enquiry_schedule: [10, 30, 120, 600, 1800].into_iter().map(seconds).collect(),
             unknown_alert_age: seconds(1800),
+            report_max_age: seconds(180 * 86_400),
             callback_bytes: 1 << 20,
             refusal_limit: 20,
             match_wait: seconds(120),
@@ -417,8 +422,39 @@ impl Default for Settings {
     }
 }
 
+/// What the register of processing says about one entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Processing {
+    /// No such entry for this receiver.
+    Unknown,
+    /// The receiver is in a place that is not permitted.
+    PlaceNotPermitted,
+    /// Registered, in a permitted place.
+    Permitted,
+}
+
+/// The conformance suite, a program of its own.
+pub trait Suite: Send + Sync {
+    /// Runs every case for a connector against its simulator or test system and returns the
+    /// signed report.
+    fn run(
+        &self,
+        connector_id: String,
+        against: String,
+    ) -> Later<'_, Option<crate::ConnectorReport>>;
+}
+
 /// The parts around the module.
 pub trait Ports: Send + Sync + 'static {
+    /// The part's own copy of what proves a signature of a release.
+    fn signers(&self) -> Arc<dyn configuration::sign::Trust>;
+    /// Whether a text key has its text in all languages.
+    fn text_complete(&self, text_key: &str) -> bool;
+    /// Whether a program or one of its hosts is known to belong to a simulator.
+    fn simulated(&self, program: &str, hosts: &[&str]) -> bool;
+    /// What the register of processing says about an entry, its receiver and its place
+    /// (`CNS-070`).
+    fn processing(&self, entry: &str, receiver: &str, location: &str) -> Processing;
     /// The settings in force.
     fn settings(&self) -> Arc<Settings>;
     /// The program of a connector.
@@ -431,8 +467,15 @@ pub trait Ports: Send + Sync + 'static {
     fn lines(&self, module: &str) -> Option<Arc<dyn Lines>>;
     /// The keys with which statements are proven.
     fn trust(&self) -> Arc<Trust>;
+    /// The `calendar` document in force for the country and institution of a connector
+    /// (`CFG-100`); none where none is in force.
+    fn calendar(&self, connector_id: &str) -> Option<Arc<serde_json::Value>>;
     /// Connections for work that goes on after the caller has its answer.
     fn context(&self) -> Context;
     /// Alerts staff and watch.
     fn alarm(&self, connector_id: &str, what: Alarm);
+    /// The suite, where one runs in this cell.
+    fn suite(&self) -> Option<Arc<dyn Suite>>;
+    /// The Ed25519 public keys of the environment `test` that sign conformance reports.
+    fn report_keys(&self) -> Vec<[u8; 32]>;
 }

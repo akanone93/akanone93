@@ -1,4 +1,4 @@
-SELECT p.line_hashes
+SELECT p.id, p.line_hashes
 FROM connector.file AS f
 JOIN connector.file AS p ON p.connector_id = f.connector_id AND p.kind = f.kind
     AND p.state = 'processed' AND p.id <> f.id

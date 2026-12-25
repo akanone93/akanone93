@@ -29,7 +29,7 @@ pub struct FileSpec {
     pub owner: String,
     /// Minute of the day (UTC) at which it is expected.
     pub due_minute: u16,
-    /// Whether only Monday to Friday bring one.
+    /// Whether only the business days of the calendar bring one.
     pub business_days: bool,
 }
 
@@ -59,6 +59,8 @@ pub struct Rules {
     pub translations: Vec<Translation>,
     /// Operations with `way: file`: their requests leave only in a payment file.
     pub outgoing: Vec<String>,
+    /// Whether payment files leave every day; otherwise on business days only.
+    pub payment_files_every_day: bool,
 }
 
 impl Rules {
@@ -83,7 +85,7 @@ impl Rules {
             .collect();
         json!({"hours": self.hours, "sender_addresses": self.sender_addresses,
             "callbacks": callbacks, "files": files, "translations": translations,
-            "outgoing": self.outgoing})
+            "outgoing": self.outgoing, "payment_files_every_day": self.payment_files_every_day})
     }
 }
 

@@ -12,13 +12,14 @@ use serde_json::json;
 use tokio::sync::oneshot;
 
 use crate::classify::{After, Before, after, judged};
+use crate::decode::unhex;
 use crate::fault::Fault;
 use crate::module::ConnectorModule;
 use crate::outside::{Alarm, Later, Reply};
 use crate::queries::{AnswerAttempt, Settle};
 use crate::records::{Call, Facts, facts, locked};
 use crate::registry::OperationKind;
-use crate::send::{later_by, millis, permit_refused, unhex};
+use crate::send::{later_by, millis, permit_refused};
 use crate::{
     ConnectorAnswerClass as Class, ConnectorCallState as State, ConnectorDetail as Detail,
 };
@@ -234,9 +235,12 @@ impl ConnectorModule {
         tx.run::<AnswerAttempt>(row).await?;
         Self::record_answer(tx, (sent.call, kind, sent.number), reply).await?;
         if !sent.enquiry {
-            let operation = call.json.text("operation")?;
-            self.tally(tx, &connector, &operation, failed, &found)
-                .await?;
+            // A delivery counts for its target alone, so that a slow one stops no other.
+            let scope = match call.json.optional("target_ref") {
+                Some(target) => format!("target:{target}"),
+                None => call.json.text("operation")?,
+            };
+            self.tally(tx, &connector, &scope, failed, &found).await?;
         }
         Ok((verdict.0, connector, alerts))
     }

@@ -9,7 +9,7 @@ use kit_errors::GeneralError;
 use kit_ids::Instant;
 use serde_json::json;
 
-use crate::classify::Passing;
+use crate::decode::parsed;
 use crate::fault::{Fault, refusal};
 use crate::items::page;
 use crate::module::{CHECK_TIME, ConnectorModule};
@@ -20,10 +20,9 @@ use crate::queries::{
 };
 use crate::records::{row, uuid};
 use crate::registry::read_json;
-use crate::send::parsed;
 use crate::tell::tell;
 use crate::{
-    AddFileRequest, ConnectorDecision as Decision, ConnectorError, ConnectorEvent, ConnectorFile,
+    ConnectorDecision as Decision, ConnectorError, ConnectorEvent, ConnectorFile,
     ConnectorFileMissing, ConnectorFileState, ListFilesRequest, ListFilesResponse,
 };
 
@@ -48,8 +47,8 @@ pub(crate) struct Arrived<'a> {
 
 impl ConnectorModule {
     /// Creates what the calendar expects today, fetches what the external system offers,
-    /// checks it, and reports what is late (`CNX-050`). Saturday and Sunday are no business
-    /// days; holidays are not known here.
+    /// checks it, and reports what is late (`CNX-050`). Business days are those of the
+    /// calendar; a date it does not answer for expects nothing and opens an item.
     ///
     /// # Errors
     /// An unavailable database.
@@ -95,17 +94,17 @@ impl ConnectorModule {
         (due, business): (i64, bool),
     ) -> Result<(), Fault> {
         let now = self.0.clock.now().unix_millis();
-        let day = now.div_euclid(86_400_000);
-        // Day 0 was a Thursday; 2 and 3 are Saturday and Sunday.
-        let weekend = matches!(day.rem_euclid(7), 2 | 3);
-        let at = day.saturating_mul(86_400_000);
+        let at = now.div_euclid(86_400_000).saturating_mul(86_400_000);
         let at = at.saturating_add(due.saturating_mul(60_000));
-        if (business && weekend) || now < at {
+        if now < at {
             return Ok(());
         }
         let at = Instant::from_unix_millis(at).map_err(|_| Fault::Damaged)?;
         let date = at.to_string();
         let date = date.get(..10).ok_or(Fault::Damaged)?;
+        if business && !self.business_day(ctx, connector, kind, date).await? {
+            return Ok(());
+        }
         let id = self.new_row();
         let done = ctx.transaction_boxed(Cause::operation("connector.FetchFiles"), |tx| {
             Box::pin(async move {
@@ -290,61 +289,6 @@ impl ConnectorModule {
             })
         });
         done.await
-    }
-
-    /// Takes a file that staff bring where no file server exists. It is read and checked as a
-    /// fetched one; an unchanged repeat returns the first.
-    pub(crate) async fn added_file(
-        &self,
-        tx: &mut Tx<'_>,
-        by: &str,
-        request: &AddFileRequest,
-    ) -> Result<ConnectorFile, Fault> {
-        let connector = request.connector_id.as_str();
-        let kind = request.kind.as_str();
-        let name = request.name.reveal_for(&Passing).as_str();
-        if !safe_name(name) {
-            return Err(Fault::invalid("name"));
-        }
-        let size = u64::try_from(request.size).map_err(|_| Fault::invalid("size"))?;
-        if size > self.ports().settings().file_bytes {
-            return Err(Fault::invalid("size"));
-        }
-        let specs = tx.optional::<FileSpecs>((connector,)).await?;
-        let specs = specs
-            .and_then(|r| r.0)
-            .ok_or(ConnectorError::ConnectorUnknown)?;
-        let owner = owner_of(&specs, kind).ok_or(Fault::invalid("kind"))?;
-        let sha = request.sha256.as_str();
-        let known = tx
-            .optional::<KnownFile>((connector, kind, Some(sha), name))
-            .await?;
-        let id = if let Some((id,)) = known {
-            id
-        } else {
-            let sealed: Vec<String> = request
-                .sealed_parts
-                .iter()
-                .map(|p| p.as_str().to_owned())
-                .collect();
-            let id = self.new_row();
-            let row = (
-                id,
-                connector,
-                kind,
-                owner.as_str(),
-                name,
-                Some(sha),
-                &sealed[..],
-                self.now(),
-                request.size,
-                Some(by),
-            );
-            tx.run::<AddFile>(row).await?;
-            id
-        };
-        let text = tx.optional::<FileJson>((id,)).await?.and_then(|r| r.0);
-        read_json(&text.ok_or(Fault::Damaged)?)
     }
 
     pub(crate) async fn file(

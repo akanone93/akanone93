@@ -83,6 +83,8 @@ pub(crate) struct Sim {
     pub(crate) credentials: Mutex<Vec<CredentialReport>>,
     /// Whether the gate refuses the next change, and why.
     pub(crate) gate_refuses: Mutex<Option<bool>>,
+    /// A target that never answers.
+    pub(crate) stuck: Mutex<Option<String>>,
     /// Stop orders that arrived.
     pub(crate) stops: Mutex<Vec<String>>,
 }
@@ -99,6 +101,7 @@ impl Sim {
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
             stops: Mutex::default(),
+            stuck: Mutex::new(None),
             credentials: Mutex::default(),
             gate_refuses: Mutex::new(None),
             answer: Mutex::new(None),
@@ -228,7 +231,12 @@ impl Program for Sim {
     fn send(&self, request: Exchange) -> Later<'_, Option<Reply>> {
         let mode = *self.mode.lock().unwrap();
         self.received.lock().unwrap().push(request.clone());
+        let stuck =
+            request.target_ref.is_some() && *self.stuck.lock().unwrap() == request.target_ref;
         Box::pin(async move {
+            if stuck {
+                pending::<()>().await;
+            }
             match mode {
                 Mode::Silent => pending().await,
                 Mode::Slow(millis) => tokio::time::sleep(Duration::from_millis(millis)).await,
@@ -286,7 +294,7 @@ impl Program for Sim {
             .lock()
             .unwrap()
             .iter()
-            .find(|f| f.0.name == sealed[0])
+            .find(|f| f.0.name == sealed[0] || crate::calls::base64(&f.0.name) == sealed[0])
             .cloned();
         Box::pin(async move {
             match found {

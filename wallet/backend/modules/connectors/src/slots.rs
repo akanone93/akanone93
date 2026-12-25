@@ -51,6 +51,14 @@ impl ConnectorModule {
             .clone()
     }
 
+    /// Slots in use and in all of this instance for a connector.
+    pub(crate) fn slots_of(&self, connector: &str) -> (u32, u32) {
+        let lane = self.lane(connector);
+        let used = lane.share.saturating_sub(lane.slots.available_permits());
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        (count(used), count(lane.share))
+    }
+
     /// A free slot, or none. After a breaker has closed, `recovered` is when: the slots start
     /// at a tenth and double every 10 s (`CNX-034`).
     pub(crate) fn slot(

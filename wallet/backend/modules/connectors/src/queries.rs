@@ -8,7 +8,7 @@ use kit_db::{At, RowId};
 kit_db::queries! {
     module = "connector", list = ALL;
     write PutRegistration = "queries/put_registration.sql":
-        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str) -> ();
+        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str, &'a str) -> ();
     write DropOperations = "queries/drop_operations.sql": (&'a str) -> ();
     write PutOperations = "queries/put_operations.sql": (&'a str, &'a str) -> ();
     write AddHealth = "queries/add_health.sql": (&'a str, At) -> ();
@@ -25,7 +25,7 @@ kit_db::queries! {
     read FindFacts = "queries/facts.sql": (&'a str, &'a str) -> (String);
     write NextNumber = "queries/next_number.sql": (&'a str) -> (i64);
     read FindByKey = "queries/find_by_key.sql":
-        (&'a str, RowId) -> (RowId, String, String, String, String);
+        (&'a str, RowId) -> (RowId, String, String, String, String, String);
     write InsertCall = "queries/insert_call.sql": (&'a str) -> ();
     read Used = "queries/used.sql": (RowId, &'a str, &'a str) -> (RowId);
     write Bind = "queries/bind.sql": (RowId, &'a str) -> ();
@@ -82,7 +82,7 @@ kit_db::queries! {
     write PlaceFile = "queries/place_file.sql": (RowId, &'a str) -> (String);
     write StartFiles = "queries/start_files.sql": () -> (i32);
     read FileSpecs = "queries/file_specs.sql": (&'a str) -> (Option<String>, Option<bool>);
-    read EarlierLines = "queries/earlier_lines.sql": (RowId) -> (Option<Vec<String>>);
+    read EarlierLines = "queries/earlier_lines.sql": (RowId) -> (RowId, Option<Vec<String>>);
     write Translated = "queries/translated.sql":
         (&'a str, &'a str, &'a str) -> (Option<String>, Option<bool>);
     write RecordAttempt = "queries/record_attempt.sql": (RowId, &'a str, i32, &'a str) -> ();
@@ -98,10 +98,12 @@ kit_db::queries! {
     read FindTarget = "queries/find_target.sql": (&'a str) -> (String, String, String, RowId);
     write SetTarget = "queries/set_target.sql": (&'a str, &'a str, At, RowId) -> ();
     read TargetJson = "queries/target_json.sql": (&'a str) -> (Option<String>);
-    read ActiveTarget = "queries/active_target.sql": (&'a str, &'a str) -> (String);
+    read TargetState = "queries/target_state.sql":
+        (&'a str) -> (String, String, String, i64, bool, Option<i64>);
     read OpenWork = "queries/open_work.sql":
         (&'a str, At) -> (Option<i32>, Option<i32>, Option<i32>, Option<bool>);
     read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);
+    read PaymentDaily = "queries/payment_daily.sql": (&'a str) -> (bool);
     read FileRequests = "queries/file_requests.sql": (&'a str, &'a str, At, i64) -> (RowId);
     write AddOutgoing = "queries/add_outgoing.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();
     write SentFile = "queries/sent_file.sql": (&'a str, &'a str, At) -> ();
@@ -125,4 +127,19 @@ kit_db::queries! {
     write SkipFiles = "queries/skip_files.sql": (RowId) -> ();
     write FileState = "queries/file_state.sql": (RowId, &'a str, &'a str) -> ();
     read Due = "queries/due.sql": (At, i64) -> (RowId);
+    write ReadBrought = "queries/read_brought.sql": (RowId, &'a str) -> (String);
+    write AddReport = "queries/add_report.sql": (RowId, &'a str, At) -> ();
+    read FindReport = "queries/find_report.sql": (RowId) -> (Option<String>);
+    read SameReport = "queries/same_report.sql": (RowId, &'a str) -> (bool);
+    read ListReportsQuery = "queries/list_reports.sql":
+        (Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<String>);
+    read ListConnectorsQuery = "queries/list_connectors.sql":
+        (Option<&'a str>, Option<&'a str>, i64) -> (String, Option<String>);
+    read ListCallsQuery = "queries/list_calls.sql":
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<At>,
+            Option<At>, Option<RowId>, Option<&'a str>, i64) -> (RowId, Option<String>);
+    read ProvingReport = "queries/proving_report.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a [String]) -> (RowId, Option<String>);
+    write InForce = "queries/in_force.sql": (&'a str) -> (String, String);
+    read ActiveTypes = "queries/active_types.sql": () -> (String);
 }

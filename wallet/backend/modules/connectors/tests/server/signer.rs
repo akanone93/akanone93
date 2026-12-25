@@ -221,3 +221,31 @@ pub(crate) fn outcome(
         &body,
     )
 }
+
+const REPORTS: u8 = 6;
+
+/// The public key that signs conformance reports.
+pub(crate) fn report_key() -> [u8; 32] {
+    pair(REPORTS).public_key().as_ref().try_into().unwrap()
+}
+
+/// Signs a report as the build with this key does.
+pub(crate) fn sign_report(report: &mut connectors::ConnectorReport, seed: u8) {
+    let signature = pair(seed).sign(&connectors::report_content(report));
+    let text = crate::calls::bytes_base64(signature.as_ref());
+    report.signature = kit_contract::Base64::parse(&text).unwrap();
+}
+
+/// A suite that returns one report.
+pub(crate) struct Suite(pub(crate) connectors::ConnectorReport);
+
+impl connectors::Suite for Suite {
+    fn run(
+        &self,
+        _: String,
+        _: String,
+    ) -> connectors::Later<'_, Option<connectors::ConnectorReport>> {
+        let report = self.0.clone();
+        Box::pin(async move { Some(report) })
+    }
+}

@@ -24,11 +24,7 @@ async fn both() -> World {
     world.open("net-a").await;
     let mut ctx = world.context();
     let prepared = registration("sms-a");
-    world
-        .module
-        .register(&mut ctx, &prepared, Use::Prepared)
-        .await
-        .unwrap();
+    world.release(&prepared, Use::Prepared).await.unwrap();
     for _ in 0..3 {
         world.module.check(&mut ctx, "sms-a").await.unwrap();
     }
@@ -52,15 +48,13 @@ async fn a_release_switches_in_one_step_and_open_work_stays() {
     round(&world).await;
     assert!(state(&world, &open).starts_with("unknown"));
 
-    let mut ctx = world.context();
     // Half of a release does not take effect.
     let broken = pair(Use::Draining, Use::Draining);
-    let refused = world.module.release(&mut ctx, &broken).await;
+    let refused = world.release_all(&broken).await;
     assert!(format!("{refused:?}").contains("1613"), "{refused:?}");
     assert_eq!(uses(&world), "net-a:active sms-a:prepared");
     world
-        .module
-        .release(&mut ctx, &pair(Use::Draining, Use::Active))
+        .release_all(&pair(Use::Draining, Use::Active))
         .await
         .unwrap();
     assert_eq!(uses(&world), "net-a:draining sms-a:active");
@@ -82,7 +76,7 @@ async fn a_release_switches_in_one_step_and_open_work_stays() {
 
     world.advance(8 * DAY);
     let drained = [(registration("net-a"), Use::Retired)];
-    let early = world.module.release(&mut ctx, &drained).await;
+    let early = world.release_all(&drained).await;
     assert!(format!("{early:?}").contains("1616"), "{early:?}");
     let forced = world
         .by_hand("UPDATE connector.registration SET use = 'retired' WHERE connector_id = 'net-a'");
@@ -93,14 +87,13 @@ async fn a_release_switches_in_one_step_and_open_work_stays() {
 #[tokio::test]
 async fn a_connector_drains_for_its_time_before_it_is_retired() {
     let world = both().await;
-    let mut ctx = world.context();
     let switch = pair(Use::Draining, Use::Active);
-    world.module.release(&mut ctx, &switch).await.unwrap();
+    world.release_all(&switch).await.unwrap();
     world.advance(7 * DAY - 1000);
     let drained = [(registration("net-a"), Use::Retired)];
-    let early = world.module.release(&mut ctx, &drained).await;
+    let early = world.release_all(&drained).await;
     assert!(format!("{early:?}").contains("1616"), "{early:?}");
     world.advance(2000);
-    world.module.release(&mut ctx, &drained).await.unwrap();
+    world.release_all(&drained).await.unwrap();
     assert_eq!(uses(&world), "net-a:retired sms-a:active");
 }

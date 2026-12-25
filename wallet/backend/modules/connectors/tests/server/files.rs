@@ -4,15 +4,15 @@
 //! Files from outside, refused as a whole or handed over in order, and payment files.
 
 use connectors::{
-    AddFileRequest, ConnectorDecision as Decision, DecideOpenItemRequest, FileRead, ListedFile,
-    OperationKind, ReadFile, ReadLine, op,
+    AddFileRequest, ConnectorApi as _, ConnectorDecision as Decision, DecideOpenItemRequest,
+    FileRead, ListedFile, OperationKind, ReadFile, ReadLine, op,
 };
 use kit_contract::testing::Ask;
 use kit_contract::{
     Admitted, Approval, Base64, Caller, Code, Hash, Module, PersonalText, UuidText,
 };
 
-use crate::calls::{built, key, payment, state, store, stored};
+use crate::calls::{base64, built, key, payment, state, store, stored};
 use crate::sim::Mode;
 use crate::world::{World, good, operation, registration};
 
@@ -269,7 +269,7 @@ async fn an_expected_file_that_does_not_come_is_missing() {
 #[tokio::test]
 async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
     let world = ready().await;
-    offer(&world, "hand.xml", Some(chained(1, &sha(8), 2)));
+    offer(&world, "hand.xml", Some(chained(1, &sha(1), 2)));
     let request = AddFileRequest {
         connector_id: Code::parse("net-a").unwrap(),
         kind: Code::parse("account_statement").unwrap(),
@@ -285,24 +285,50 @@ async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
     )
     .unwrap();
     let staff: Admitted<op::AddFile> = Admitted::check(&ask.call().unwrap()).unwrap();
-    let added = change!(world, op::AddFile, add_file, staff, request);
-    assert!(added.is_ok());
-    assert_eq!(states(&world), "hand.xml:received");
+    let mut ctx = world.context();
+    let mut add = async |request: AddFileRequest| {
+        let done = world.module.add_file(&mut ctx, &staff, request).await;
+        done.map(|a| a.file.file_number)
+            .map_err(|halt| format!("{halt:?}"))
+    };
+    // The reader finds another checksum: refused at once, and kept as a fetched one.
+    let mut wrong = request.clone();
+    wrong.sha256 = Hash::parse(&sha(2)).unwrap();
+    assert!(add(wrong.clone()).await.unwrap_err().contains("1630"));
+    assert!(add(wrong).await.unwrap_err().contains("1630"));
+    assert_eq!(states(&world), "hand.xml:refused");
+    assert_eq!(add(request.clone()).await, Ok(1));
+    assert_eq!(add(request.clone()).await, Ok(1));
+    assert_eq!(states(&world), "hand.xml:received hand.xml:refused");
+    let mut round = world.context();
+    world.module.process_files(&mut round).await.unwrap();
+    assert_eq!(states(&world), "hand.xml:processed hand.xml:refused");
+    // Number 3 before number 2, and number 1 again with other content.
+    for (name, number, content, code) in [("third.xml", 3, 3, "1632"), ("again.xml", 1, 4, "1631")]
+    {
+        offer(&world, name, Some(chained(number, &sha(content), 2)));
+        let mut other = request.clone();
+        other.name = PersonalText::new(name.to_owned());
+        other.sha256 = Hash::parse(&sha(content)).unwrap();
+        other.sealed_parts = vec![Base64::parse(&base64(name)).unwrap()];
+        let refused = add(other).await.unwrap_err();
+        assert!(refused.contains(code), "{refused}");
+    }
 }
 
 fn batch() -> connectors::Registration {
     let mut registration = registration("net-a");
     registration
         .operations
-        .push(operation("PayBatch", OperationKind::Value));
-    registration.rules.outgoing = vec!["PayBatch".to_owned()];
+        .push(operation("CollectDebit", OperationKind::Value));
+    registration.rules.outgoing = vec!["CollectDebit".to_owned()];
     registration
 }
 
 async fn pay_in_file(world: &World, n: u8) -> String {
     let key = key(n);
     let payment = payment(n, &key);
-    let (instruction, permit) = payment.statements_as("PayBatch");
+    let (instruction, permit) = payment.statements_as("CollectDebit");
     let content = built(Some((&instruction, &permit)));
     world
         .around
@@ -312,7 +338,7 @@ async fn pay_in_file(world: &World, n: u8) -> String {
         .unwrap()
         .push((key.clone(), content));
     let mut request = stored(world, &payment, crate::calls::BODY);
-    request.operation = Code::parse("PayBatch").unwrap();
+    request.operation = Code::parse("CollectDebit").unwrap();
     store(world, Module::Movement, request).await.unwrap()
 }
 
@@ -353,4 +379,90 @@ async fn a_payment_file_holds_each_request_once() {
     assert!(state(&world, &three).starts_with("unknown"));
     assert_eq!(world.around.sim.sent_files.lock().unwrap().len(), 2);
     assert_eq!(world.around.sim.payments(), 3);
+}
+
+// Verifies: CFG-100.
+// The weekend is Friday and Saturday, the holiday moves, and no weekday stands in the code.
+#[tokio::test]
+async fn files_are_expected_on_the_business_days_of_the_calendar() {
+    let world = World::new().await;
+    world.open("net-a").await;
+    let mut ctx = world.context();
+    let day = 86_400_000;
+    let expected = || {
+        world.db.ask(
+            "SELECT coalesce(string_agg(day::text, ' ' ORDER BY day), '-') FROM connector.file",
+        )
+    };
+    let calendar = |holiday: &str| {
+        Some(serde_json::json!({"weekend": [5, 6], "holidays": [{"date": holiday}]}))
+    };
+    // Monday 2026-11-30 is a holiday; then it moves to Tuesday.
+    *world.around.calendar.lock().unwrap() = calendar("2026-11-30");
+    world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+    assert_eq!(expected(), "-");
+    *world.around.calendar.lock().unwrap() = calendar("2026-12-01");
+    world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+    assert_eq!(expected(), "2026-11-30");
+    // Tuesday to Sunday: the holiday and the weekend bring nothing, Sunday is a working day.
+    for _ in 0..6 {
+        world.advance(day);
+        world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+    }
+    assert_eq!(expected(), "2026-11-30 2026-12-02 2026-12-03 2026-12-06");
+}
+
+// Verifies: CFG-100.
+#[tokio::test]
+async fn a_date_without_a_calendar_stops_the_file_time_with_an_item() {
+    let world = World::new().await;
+    world.open("net-a").await;
+    let mut ctx = world.context();
+    // No calendar, and one that calls every day a business day.
+    for calendar in [
+        None,
+        Some(serde_json::json!({"weekend": [], "holidays": []})),
+        Some(serde_json::json!({"weekend": [6, 7], "holidays": [{"date": "2025-01-01"}]})),
+    ] {
+        *world.around.calendar.lock().unwrap() = calendar;
+        world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+        world.module.send_files(&mut ctx, "net-a").await.unwrap();
+    }
+    assert_eq!(world.db.ask("SELECT count(*) FROM connector.file"), "0");
+    let items = world.db.ask(
+        "SELECT string_agg(subject_ref, ' ' ORDER BY subject_ref) FROM connector.open_item \
+         WHERE kind = 'calendar_missing'",
+    );
+    assert_eq!(
+        items,
+        "account_statement:2026-11-30 payment_file:2026-11-30"
+    );
+}
+
+// Verifies: CNX-052.
+#[tokio::test]
+async fn a_changed_line_names_where_its_earlier_value_stands() {
+    let world = ready().await;
+    offer(&world, "a.xml", Some(chained(1, &sha(1), 3)));
+    run(&world).await;
+    let mut changed = chained(1, &sha(2), 4);
+    changed.lines[1].content = vec![PersonalText::new("{\"ref\":\"other\"}".to_owned())];
+    offer(&world, "a.xml", Some(changed));
+    run(&world).await;
+    assert!(decide(&world, "file_changed", Decision::Accept).await);
+    run(&world).await;
+    let first = world
+        .db
+        .ask("SELECT id FROM connector.file WHERE state = 'processed' AND NOT accepted");
+    let lines = world.around.book.lines.lock().unwrap();
+    let found: Vec<_> = lines[1]
+        .lines
+        .iter()
+        .map(|l| {
+            let file = l.earlier_file_id.as_ref().map(|f| f.as_str().to_owned());
+            (l.line, file, l.earlier_line)
+        })
+        .collect();
+    // The second line replaces the second one; the fourth is an addition.
+    assert_eq!(found, vec![(2, Some(first), Some(2)), (4, None, None)]);
 }
