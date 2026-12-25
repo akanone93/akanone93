@@ -11,12 +11,10 @@ use crate::queries::BillerById;
 use crate::{PaymentBiller, PaymentBillerSource, PaymentBillerState, PaymentError};
 
 /// A stored biller.
-#[expect(dead_code, reason = "used by the next part")]
 pub(crate) struct Biller {
     pub(crate) shown: PaymentBiller,
     pub(crate) external_code: String,
     pub(crate) version: i32,
-    pub(crate) set_by: Option<String>,
     pub(crate) currency: String,
     pub(crate) minimum: Option<i64>,
     pub(crate) maximum: Option<i64>,
@@ -48,13 +46,12 @@ pub(crate) fn view(
 pub(crate) async fn load(rx: &mut impl Reader, id: &str) -> Result<Biller, Fault> {
     let row = rx.biller(id).await?;
     let row = row.ok_or(Fault::Own(PaymentError::BillerNotAvailable))?;
-    let (details, source, state, external_code, version, set_by, _fee, currency) =
+    let (details, source, state, external_code, version, _set_by, _fee, currency) =
         (row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7);
     Ok(Biller {
         shown: view(id, &details, &source, &state)?,
         external_code,
         version,
-        set_by,
         currency,
         minimum: row.8,
         maximum: row.9,

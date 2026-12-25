@@ -15,6 +15,7 @@
 
 mod bills;
 mod catalogue;
+mod paying;
 mod stubs;
 mod world;
 

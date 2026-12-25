@@ -11,9 +11,12 @@ mod catalogue;
 mod check;
 mod fault;
 mod fields;
+mod history;
 mod interface;
 mod module;
 mod once;
+mod outcome;
+mod pay;
 mod ports;
 mod queries;
 mod records;
@@ -22,6 +25,7 @@ mod text;
 pub use catalogue::check_biller;
 pub use interface::*;
 pub use module::PaymentModule;
+pub use outcome::MovementSeen;
 pub use ports::*;
 
 use kit_contract::Code;
@@ -46,6 +50,11 @@ pub const MIGRATIONS: &[Migration] = &[
         211,
         "0211_payment_checks",
         include_str!("../../../migrations/0211_payment_checks.sql"),
+    ),
+    Migration::new(
+        212,
+        "0212_payment_purchases",
+        include_str!("../../../migrations/0212_payment_purchases.sql"),
     ),
 ];
 

@@ -10,6 +10,7 @@ use core::future::Future;
 use kit_contract::{Admitted, Wire};
 use kit_db::{Cause, Context, Digest, Tx};
 use kit_ids::{BillerId, CalendarDate};
+use kit_money::Money;
 use serde_json::{Value, json};
 
 use crate::biller::{Biller, load};
@@ -274,4 +275,10 @@ impl<O: Outside> PaymentModule<O> {
         once.keep(tx, &response.write().to_string()).await?;
         Ok(response)
     }
+}
+
+/// The money of a stored amount.
+pub(crate) fn stored(currency: &str, minor_units: i64) -> Result<Money, Fault> {
+    let currency = kit_money::Currency::parse(currency).map_err(|_| Fault::Damaged("currency"))?;
+    Ok(Money::new(currency, minor_units))
 }

@@ -172,6 +172,33 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.report_mismatch(tx, admitted, request).await?)
     }
 
+    async fn prepare_bill(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareBill>,
+        request: PrepareBillRequest,
+    ) -> Result<PrepareBillResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.prepare_the_bill(ctx, admitted, request)).await?)
+    }
+
+    async fn list_purchases(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListPurchases>,
+        request: ListPurchasesRequest,
+    ) -> Result<ListPurchasesResponse, Refusal<PaymentError>> {
+        Ok(self.purchases(ctx, admitted, request).await?)
+    }
+
+    async fn get_biller_statistics(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetBillerStatistics>,
+        request: GetBillerStatisticsRequest,
+    ) -> Result<GetBillerStatisticsResponse, Refusal<PaymentError>> {
+        Ok(self.statistics(ctx, request).await?)
+    }
+
     async fn set_biller_state(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -181,12 +208,10 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.set_state(tx, admitted, request).await?)
     }
 
-    unbuilt!(acts prepare_bill(PrepareBill, PrepareBillRequest) -> PrepareBillResponse);
     unbuilt!(acts prepare_airtime(PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse);
     unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
     unbuilt!(reads get_token(GetToken, GetTokenRequest) -> GetTokenResponse);
     unbuilt!(acts send_token(SendToken, SendTokenRequest) -> SendTokenResponse);
-    unbuilt!(reads list_purchases(ListPurchases, ListPurchasesRequest) -> ListPurchasesResponse);
     unbuilt!(acts save_biller(SaveBiller, SaveBillerRequest) -> SaveBillerResponse);
     unbuilt!(reads list_saved_billers(ListSavedBillers, ListSavedBillersRequest) -> ListSavedBillersResponse);
     unbuilt!(writes remove_biller(RemoveBiller, RemoveBillerRequest) -> RemoveBillerResponse);
@@ -202,5 +227,4 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
     unbuilt!(writes block_debits(BlockDebits, BlockDebitsRequest) -> BlockDebitsResponse);
     unbuilt!(writes allow_debits(AllowDebits, AllowDebitsRequest) -> AllowDebitsResponse);
     unbuilt!(acts reclaim_debit(ReclaimDebit, ReclaimDebitRequest) -> ReclaimDebitResponse);
-    unbuilt!(reads get_biller_statistics(GetBillerStatistics, GetBillerStatisticsRequest) -> GetBillerStatisticsResponse);
 }

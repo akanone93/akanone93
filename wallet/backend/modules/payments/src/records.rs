@@ -29,3 +29,7 @@ pub(crate) fn row(id: &str) -> Result<RowId, Fault> {
     let number = u128::from_str_radix(&digits, 16).map_err(|_| Fault::Damaged("uuid"))?;
     Ok(RowId::new(number.to_be_bytes()))
 }
+
+pub(crate) fn code(text: &str) -> Result<kit_contract::Code, Fault> {
+    kit_contract::Code::parse(text).map_err(|_| Fault::Damaged("code"))
+}

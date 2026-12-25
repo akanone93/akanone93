@@ -27,4 +27,19 @@ queries! {
     write InsertLookup = "queries/insert_lookup.sql": (RowId, &'a str, &'a str, i32, &'a str, Digest, &'a str, Option<&'a str>, Option<&'a str>, Option<i64>, &'a str, Option<&'a str>, i64) -> (String, String);
     read LookupOf = "queries/lookup_of.sql": (RowId, &'a str) -> (String, String, Digest, String, Option<String>, Option<String>, Option<i64>, String, Option<String>, bool);
     write InsertMismatch = "queries/insert_mismatch.sql": (RowId, &'a str) -> ();
+    write BillState = "queries/bill_state.sql": (Digest, &'a str, bool, bool, Option<RowId>) -> (String);
+    write InsertPurchase = "queries/insert_purchase.sql": (RowId, &'a str, &'a str, &'a str, Option<&'a str>, Option<RowId>, &'a str, Digest, &'a str, Digest, bool, i64, &'a str, &'a str, &'a str) -> ();
+    read PurchaseById = "queries/purchase_by_id.sql": (RowId, &'a str) -> (String, String, String, String, i64, String, String, Option<String>);
+    write PurchaseByQuote = "queries/purchase_by_quote.sql": (&'a str) -> (RowId, String, String, String, Option<String>, String, i64, String, bool);
+    read ExpiredOfBill = "queries/expired_of_bill.sql": (Digest) -> (String);
+    take TakeOpen = "queries/take_open.sql": (i64) -> (String);
+    write Submit = "queries/submit.sql": (RowId, &'a str) -> ();
+    write Abandon = "queries/abandon.sql": (RowId) -> ();
+    write Succeed = "queries/succeed.sql": (RowId, &'a str) -> ();
+    write Fail = "queries/fail.sql": (RowId, &'a str, &'a str) -> ();
+    write AwaitToken = "queries/await_token.sql": (RowId) -> ();
+    read PurchasePage = "queries/purchase_page.sql": (&'a str, Option<RowId>, i64) -> (RowId, String, String, String, i64, String, String, Option<String>, Option<String>, Option<String>, String);
+    write Flag = "queries/flag.sql": (i64, i64, i64) -> (String, i64);
+    write Recover = "queries/recover.sql": (i64, i64, i64) -> ();
+    read Statistics = "queries/statistics.sql": (&'a str, i64) -> (i64, i64, i64, i64, i64);
 }
