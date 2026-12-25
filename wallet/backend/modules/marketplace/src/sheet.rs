@@ -7,9 +7,10 @@
 use kit_contract::{Admitted, PersonalText};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{MiniAppId, PartnerId, PartyId, PaymentRequestId, ShopId};
+use kit_ids::{MiniAppId, PartnerId, PartyId, ShopId};
 use kit_money::Money;
 
+use crate::coupons::Discount;
 use crate::module::session_party;
 use crate::once::Once;
 use crate::payments::lock;
@@ -25,6 +26,7 @@ struct Sheet {
     partner: PartnerId,
     name: PersonalText,
     amount: Money,
+    discount: Discount,
     quote: Quote,
 }
 
@@ -54,11 +56,8 @@ impl MarketModule {
             first.partner_name = self.name_of_partner(ctx, &partner).await?;
             return Ok(first);
         }
-        if request.coupon_code.is_some() {
-            return Err(MarketError::CouponInvalid.into());
-        }
         let sheet = self
-            .sheet(ctx, person, (&app, &partner, amount), &request.request_id)
+            .sheet(ctx, person, (&app, &partner, amount), request)
             .await?;
         self.boundaries.step_boundary(Boundary::new(
             "market.PreparePayment",
@@ -126,8 +125,10 @@ impl MarketModule {
         ctx: &mut Context,
         person: PartyId,
         (app, partner, amount): (&str, &str, Money),
-        request: &PaymentRequestId,
+        request: &PreparePaymentRequest,
     ) -> Result<Sheet, Fault> {
+        let code = request.coupon_code.as_ref();
+        let request = &request.request_id;
         let row = ctx
             .read_boxed(|rx| {
                 Box::pin(async move { rx.optional::<PaymentParties>((partner,)).await })
@@ -141,11 +142,15 @@ impl MarketModule {
         let name = self.name_of_party(&owner).await?;
         let partner = PartnerId::parse(partner).map_err(|_| Fault::Damaged("partner"))?;
         let shop = self.shop_of(ctx, partner).await?;
+        let discount = self
+            .discount(ctx, person, &partner.to_string(), amount, code)
+            .await?;
+        let total = amount.minor_units().saturating_sub(discount.minor);
         let ask = QuoteAsk {
             request: *request,
             payer: person,
             shop,
-            amount,
+            amount: Money::new(amount.currency(), total),
             fee_code: fee_code.ok_or(Fault::Damaged("fee"))?,
         };
         self.boundaries.step_boundary(Boundary::new(
@@ -158,6 +163,7 @@ impl MarketModule {
             partner,
             name,
             amount,
+            discount,
             quote,
         })
     }
@@ -238,7 +244,9 @@ impl MarketModule {
         }
         let quote = sheet.quote.id.to_string();
         let until = sheet.quote.expires_at.to_string();
-        tx.run::<ReviewRequest>((id, party, &quote, &until)).await?;
+        let (off, hash) = (sheet.discount.minor, sheet.discount.hash.as_deref());
+        tx.run::<ReviewRequest>((id, party, &quote, &until, off, hash))
+            .await?;
         let partner = sheet.partner.to_string();
         tx.optional::<NumberPayer>((party, &partner, number))
             .await?;
@@ -247,8 +255,8 @@ impl MarketModule {
             // A name is not kept with the answer; it is asked again.
             partner_name: PersonalText::new("-".to_owned()),
             amount,
-            discount: Money::new(amount.currency(), 0),
-            total: amount,
+            discount: Money::new(amount.currency(), off),
+            total: Money::new(amount.currency(), amount.minor_units().saturating_sub(off)),
             quote_id: sheet.quote.id,
         };
         once.keep(tx, &answer).await?;

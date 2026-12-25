@@ -47,7 +47,8 @@ pub(crate) struct World {
 
 pub(crate) fn settings() -> Settings {
     let currency = Currency::parse("XAF").unwrap();
-    let mut settings = Settings::new(Money::new(currency, 100_000));
+    let points = Currency::parse_points("XPA").unwrap();
+    let mut settings = Settings::new(Money::new(currency, 100_000), points);
     settings.test_addresses = vec!["https://test.example".to_owned()];
     settings.capabilities = vec!["camera".to_owned()];
     settings

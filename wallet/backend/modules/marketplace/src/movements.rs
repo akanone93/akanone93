@@ -11,7 +11,9 @@ use kit_ids::{MovementId, PartyId, PaymentRequestId};
 use kit_money::Money;
 
 use crate::payments::{finished, lock};
-use crate::queries::{FinishCharge, FinishRefund, FinishRequest, SubmitRequest};
+use crate::queries::{
+    FinishCharge, FinishRefund, FinishRequest, FinishTake, SettleDiscount, SubmitRequest,
+};
 use crate::{Fault, MarketError, MarketModule, MarketPaymentState};
 
 /// A movement that `movement` is about to submit for a request.
@@ -55,7 +57,7 @@ impl MarketModule {
                     let found = lock(tx, Some(id), None).await?.ok_or(Fault::not_found())?;
                     let same = found.quote.as_ref() == Some(quote)
                         && found.party.as_ref() == Some(payer)
-                        && found.amount == paid.amount;
+                        && found.total() == paid.amount;
                     if same && found.movement.as_ref() == Some(movement) {
                         return Ok(());
                     }
@@ -76,7 +78,8 @@ impl MarketModule {
         }
     }
 
-    /// Takes the final state of a movement: of a payment, a refund or a charge (`MKT-045`). Only this
+    /// Takes the final state of a movement of a payment, refund, charge, benefit or redemption
+    /// (`MKT-045`). Only this
     /// makes a request `paid`. A repeat and an unknown movement change nothing.
     ///
     /// # Errors
@@ -94,13 +97,15 @@ impl MarketModule {
             }));
         }
         let text = movement.to_string();
+        // For a discount of the institution, which is owed to the shop.
+        let reward = MovementId::new(&*self.clock, &*self.random).to_string();
         self.boundaries.step_boundary(Boundary::new(
             "market.movementFinished",
             "finish",
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::event("market.movementFinished"), |tx| {
-            let text = &text;
+            let (text, reward) = (&text, &reward);
             Box::pin(async move {
                 let found = lock(tx, None, Some(text)).await?;
                 if let Some(found) = found.filter(|row| row.state == "processing") {
@@ -114,12 +119,16 @@ impl MarketModule {
                     }
                     let kept = if completed { fee.minor_units() } else { 0 };
                     tx.run::<FinishRequest>((&found.id, word, kept)).await?;
+                    tx.optional::<SettleDiscount>((&found.id, reward)).await?;
                     finished(tx, &found.id, &found.partner, Some(movement), state).await?;
                 }
                 let currency = Some(fee.currency().code());
                 let values = (&**text, completed, fee.minor_units(), currency);
                 tx.optional::<FinishRefund>(values).await?;
                 tx.optional::<FinishCharge>(values).await?;
+                self.finish_reward(tx, text, completed).await?;
+                self.finish_redemption(tx, text, completed).await?;
+                tx.optional::<FinishTake>((text, completed)).await?;
                 Ok::<_, Fault>(())
             })
         })

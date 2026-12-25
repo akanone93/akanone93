@@ -12,7 +12,7 @@
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
-use kit_ids::PartnerId;
+use kit_ids::{MovementId, OfferId, PartnerId};
 
 use crate::MarketModule;
 use crate::fault::{halt, refusal};
@@ -406,13 +406,75 @@ impl MarketApi for MarketModule {
             .await
             .map_err(refusal)
     }
-    unbuilt!(reads list_offers(op::ListOffers, ListOffersRequest) -> ListOffersResponse);
-    unbuilt!(acts put_offer(op::PutOffer, PutOfferRequest) -> PutOfferResponse);
-    unbuilt!(writes pause_offer(op::PauseOffer, PauseOfferRequest) -> PauseOfferResponse);
-    unbuilt!(reads list_all_offers(op::ListAllOffers, ListAllOffersRequest) -> ListAllOffersResponse);
-    unbuilt!(reads get_offer_report(op::GetOfferReport, GetOfferReportRequest) -> GetOfferReportResponse);
-    unbuilt!(reads get_points(op::GetPoints, GetPointsRequest) -> GetPointsResponse);
-    unbuilt!(acts redeem_points(op::RedeemPoints, RedeemPointsRequest) -> RedeemPointsResponse);
+    async fn list_offers(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListOffers>,
+        request: ListOffersRequest,
+    ) -> Result<ListOffersResponse, Refusal<MarketError>> {
+        self.offers_for(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn put_offer(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PutOffer>,
+        request: PutOfferRequest,
+    ) -> Result<PutOfferResponse, Halt<MarketError>> {
+        let id = OfferId::new(&*self.clock, &*self.random);
+        let record = request.offer_id.unwrap_or(id).to_string();
+        let done = self.put_offer_of(ctx, admitted, &request, id).await;
+        done.map_err(|fault| halt(fault, &record))
+    }
+
+    async fn pause_offer(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PauseOffer>,
+        request: PauseOfferRequest,
+    ) -> Result<PauseOfferResponse, Refusal<MarketError>> {
+        self.pause(tx, admitted, &request).await.map_err(refusal)
+    }
+
+    async fn list_all_offers(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListAllOffers>,
+        request: ListAllOffersRequest,
+    ) -> Result<ListAllOffersResponse, Refusal<MarketError>> {
+        self.all_offers(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn get_offer_report(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetOfferReport>,
+        request: GetOfferReportRequest,
+    ) -> Result<GetOfferReportResponse, Refusal<MarketError>> {
+        self.offer_report(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn get_points(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetPoints>,
+        request: GetPointsRequest,
+    ) -> Result<GetPointsResponse, Refusal<MarketError>> {
+        self.points(ctx, admitted, &request).await.map_err(refusal)
+    }
+
+    async fn redeem_points(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RedeemPoints>,
+        request: RedeemPointsRequest,
+    ) -> Result<RedeemPointsResponse, Halt<MarketError>> {
+        let id = MovementId::new(&*self.clock, &*self.random);
+        let done = self.redeem(ctx, admitted, &request, id).await;
+        done.map_err(|fault| halt(fault, &id.to_string()))
+    }
     unbuilt!(writes create_referral(op::CreateReferral, CreateReferralRequest) -> CreateReferralResponse);
     unbuilt!(writes rotate_key(op::RotateKey, RotateKeyRequest) -> RotateKeyResponse);
 }

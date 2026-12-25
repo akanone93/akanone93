@@ -6,7 +6,7 @@ WITH days AS (
         (($3::text)::date + 1)::timestamp AT TIME ZONE 'UTC'
             - make_interval(mins => ($4::bigint)::integer) AS past
 ), moved AS (
-    SELECT r.amount AS paid, 0::bigint AS back, r.fee FROM market.payment_request AS r, days AS d
+    SELECT r.amount - r.discount AS paid, 0::bigint AS back, r.fee FROM market.payment_request AS r, days AS d
     WHERE r.partner_id = $1 AND r.state = 'paid'
         AND r.finished_at >= d.first AND r.finished_at < d.past
     UNION ALL

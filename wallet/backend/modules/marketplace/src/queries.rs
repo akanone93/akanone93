@@ -164,11 +164,12 @@ queries! {
     read PaymentState = "queries/payment_state.sql":
         (&'a str, &'a str) -> (String,);
     write LockRequest = "queries/lock_request.sql":
-        (Option<&'a str>, Option<&'a str>) -> (String, String, String, String, Option<String>, Option<String>, Option<String>, String, i64, bool, bool);
+        (Option<&'a str>, Option<&'a str>) -> (String, String, String, String, Option<String>,
+            Option<String>, Option<String>, String, i64, i64, bool, bool);
     write CancelRequest = "queries/cancel_request.sql":
         (&'a str,) -> ();
     write ReviewRequest = "queries/review_request.sql":
-        (&'a str, &'a str, &'a str, &'a str) -> ();
+        (&'a str, &'a str, &'a str, &'a str, i64, Option<&'a str>) -> ();
     write SubmitRequest = "queries/submit_request.sql":
         (&'a str, &'a str) -> ();
     write FinishRequest = "queries/finish_request.sql":
@@ -205,4 +206,55 @@ queries! {
         (&'a str, &'a str, &'a str, i64) -> (String,);
     read Health = "queries/health.sql":
         (&'a str,) -> (String,);
+    write PutCampaign = "queries/put_campaign.sql":
+        (bool, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, &'a str)
+            -> (String, Option<String>);
+    write PauseOfferOf = "queries/pause_offer.sql":
+        (&'a str, &'a str, &'a str) -> (String,);
+    read ListOfferRows = "queries/list_offers.sql":
+        (&'a str, Option<&'a str>, &'a [&'a str], &'a [&'a str], Option<&'a str>, i64)
+            -> (String, String);
+    read ListAllOfferRows = "queries/list_all_offers.sql":
+        (Option<&'a str>, i64) -> (String, String);
+    read OfferReport = "queries/offer_report.sql":
+        (&'a str,) -> (String,);
+    read MatchingOffers = "queries/matching_offers.sql":
+        (&'a str, &'a str) -> (String, String);
+    write GrantBenefits = "queries/grant_benefits.sql":
+        (&'a [&'a str], &'a [&'a str], &'a str, &'a str, &'a str, i64, &'a str, i64, &'a str,
+            Option<&'a str>, &'a [&'a str], &'a [&'a str]) -> (String, String);
+    write IssueCoupons = "queries/issue_coupons.sql":
+        (&'a [&'a str], &'a [&'a str], &'a str, &'a str, &'a str, i64, &'a str, &'a str,
+            Option<&'a str>, &'a [&'a str], &'a [&'a str]) -> (String,);
+    write LinkSource = "queries/link_source.sql":
+        (&'a str, &'a str, i64, &'a str, &'a str) -> (String,);
+    write StartRewards = "queries/start_rewards.sql":
+        (i64,) -> (String, String, String, Option<String>, String, i64);
+    write FinishReward = "queries/finish_reward.sql":
+        (&'a str, bool, i64, &'a str) -> (String, String, String, String, i64, i64, bool);
+    write FinishTake = "queries/finish_take.sql":
+        (&'a str, bool) -> (i64,);
+    read OpenTakes = "queries/open_takes.sql":
+        (i64,) -> (String, String, String, i64);
+    write RedeemPointsOf = "queries/redeem_points.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, i64, &'a str, i64, &'a str)
+            -> (String, Option<String>, Option<i64>, Option<String>);
+    write FinishRedemption = "queries/finish_redemption.sql":
+        (&'a str, bool, &'a str) -> (String, i64);
+    write ExpirePoints = "queries/expire_points.sql":
+        (&'a [&'a str],) -> (i64,);
+    write NoticeExpiring = "queries/notice_expiring.sql":
+        (i64, i64) -> (String, i64, String);
+    read PointsOf = "queries/points_of.sql":
+        (&'a str, Option<i64>) -> (String,);
+    read PointsTotals = "queries/points_totals.sql":
+        () -> (i64, i64);
+    write TryCoupon = "queries/try_coupon.sql":
+        (&'a str, &'a str, &'a str, i64, &'a str, i64) -> (String, Option<i64>);
+    write SettleDiscount = "queries/settle_discount.sql":
+        (&'a str, &'a str) -> (i64,);
+    read RunningAudience = "queries/running_audience.sql":
+        (&'a str,) -> (Option<String>, Option<String>, Vec<String>);
+    write ClaimNotices = "queries/claim_notices.sql":
+        (&'a str, &'a [&'a str]) -> (String,);
 }

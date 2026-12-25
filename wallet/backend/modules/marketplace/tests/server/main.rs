@@ -13,14 +13,17 @@
 
 mod access;
 mod apps;
+mod coupons;
 mod crash;
 mod database;
 mod interface;
 mod listing;
 mod mandates;
+mod offers;
 mod others;
 mod partners;
 mod payments;
+mod points;
 mod seeds;
 mod stops;
 mod world;
