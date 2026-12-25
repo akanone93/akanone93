@@ -13,8 +13,9 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Item | Value |
 |---|---|
-| Stage | Specification written; wave 0 has begun |
-| Next | Interfaces and fakes of all modules, `W0-13` of the [build plan](docs/build-plan.md) |
+| Stage | Waves 0 to 6 in work by three sessions; work of an area reaches `plux3_cld` only after the leading session has checked it |
+| Next | Area money: transfers, payments, then agents, merchants, savings. Area people: support, trust, then business, insights. Leading session: programs over the network, marketplace, lending, cards |
+| Joined on 2026-12-25 | First tasks of both areas (`feat/m1-core`, `feat/p1-access`); open points in [open-findings.md](notes/open-findings.md) |
 
 ## Packages in work
 
