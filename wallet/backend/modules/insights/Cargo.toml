@@ -20,10 +20,16 @@ suite = ["kit-contract/suite"]
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-events = { path = "../../kit/events" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 insights = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

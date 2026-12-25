@@ -6,14 +6,32 @@
 //! Other modules see [`InsightApi`], its types and [`InsightError`]. The operations stand in
 //! `docs/modules/insights.md`.
 
+mod fault;
+mod gate;
 mod interface;
 mod module;
+mod once;
+mod overview;
+mod ports;
+mod privacy;
 mod queries;
+mod settings;
 
+pub use fault::Fault;
 pub use interface::*;
 pub use module::InsightModule;
+pub use ports::{
+    Answer, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage, EntryState, Others,
+    Unavailable, Unjoined,
+};
+pub use privacy::Swept;
+pub use settings::Settings;
 
 use kit_db::Migration;
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "insight"
+);
 use kit_errors::codes::insights::Insights as Codes;
 use kit_money::Money;
 
@@ -29,6 +47,8 @@ pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
+
+kit_events::published!(InsightEvent: source = "insights", module = crate::Storage, subscribers = []);
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
@@ -58,6 +78,10 @@ pub mod suite {
     use kit_contract::suite::{Bench, run as run_all};
 
     use kit_errors::Code;
+    kit_db::module!(
+        /// The storage of the module, to which its events belong.
+        pub Storage = "insight"
+    );
     use kit_errors::codes::insights::Insights;
 
     use crate::{CASES, InsightError, OPERATIONS};

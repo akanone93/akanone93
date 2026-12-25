@@ -1,32 +1,92 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
+//! The module and its operations. One that is not built answers `FeatureDisabled`.
 
 #![allow(
     clippy::unused_async_trait_impl,
     reason = "the unbuilt operations await nothing"
 )]
 
-use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
+use std::sync::Arc;
+
+use kit_contract::{Admitted, DbStore, Declared, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
+use kit_ids::{Clock, Instant, PartyId};
 
+use crate::fault::refusal;
 use crate::{
-    DeleteBudgetRequest, DeleteBudgetResponse, ExportRequest, ExportResponse,
+    DeleteBudgetRequest, DeleteBudgetResponse, ExportRequest, ExportResponse, Fault,
     GetCreditScoreRequest, GetCreditScoreResponse, GetForecastRequest, GetForecastResponse,
     GetOverviewRequest, GetOverviewResponse, GetQualityRequest, GetQualityResponse,
     GetSpendingRequest, GetSpendingResponse, GetYearSummaryRequest, GetYearSummaryResponse,
     InsightApi, InsightError, ListBudgetsRequest, ListBudgetsResponse, ListRecurringRequest,
-    ListRecurringResponse, RecalculateRequest, RecalculateResponse, SetBudgetRequest,
+    ListRecurringResponse, Others, RecalculateRequest, RecalculateResponse, SetBudgetRequest,
     SetBudgetResponse, SetCategoryRequest, SetCategoryResponse, SetRecurringRequest,
-    SetRecurringResponse, op,
+    SetRecurringResponse, Settings, op,
 };
 
-/// The module over its database.
-#[derive(Debug, Default)]
-pub struct InsightModule;
+/// The module over its database. It keeps nothing in memory.
+#[derive(Clone)]
+pub struct InsightModule {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) settings: Arc<Settings>,
+    pub(crate) others: Arc<dyn Others>,
+    pub(crate) boundaries: Boundaries,
+}
+
+impl InsightModule {
+    /// The module with its settings and the others that it asks.
+    ///
+    /// # Errors
+    /// The key of a setting that is out of its bounds.
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        settings: Settings,
+        others: Arc<dyn Others>,
+    ) -> Result<Self, &'static str> {
+        settings.check()?;
+        Ok(Self {
+            clock,
+            settings: Arc::new(settings),
+            others,
+            boundaries: Boundaries::default(),
+        })
+    }
+
+    /// The same module, whose step boundaries a test watches.
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+}
+
+impl core::fmt::Debug for InsightModule {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("InsightModule")
+    }
+}
+
+/// The person who has signed in: every result that is read or changed is that person's own
+/// (`INS-007`).
+pub(crate) fn session_party<O: Declared>(admitted: &Admitted<O>) -> Result<PartyId, Fault> {
+    let session = admitted.evidence().session();
+    session
+        .map(kit_contract::Session::party)
+        .ok_or(Fault::General(GeneralError::NotAuthenticated))
+}
+
+/// A time of the database in the form of the interface.
+pub(crate) fn instant(text: &str) -> Result<Instant, Fault> {
+    let text = text.replacen(' ', "T", 1);
+    let text = text
+        .strip_suffix("+00")
+        .map_or_else(|| text.clone(), |t| format!("{t}Z"));
+    Instant::parse(&text).map_err(|_| Fault::Damaged("time"))
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -61,29 +121,30 @@ macro_rules! unbuilt {
     };
 }
 
-macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl InsightApi for InsightModule {
-            type Store = DbStore;
+impl InsightApi for InsightModule {
+    type Store = DbStore;
 
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
-        }
-    };
-}
+    async fn get_overview(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetOverview>,
+        _: GetOverviewRequest,
+    ) -> Result<GetOverviewResponse, Refusal<InsightError>> {
+        self.overview(ctx, admitted).await.map_err(refusal)
+    }
 
-operations! {
-    reads get_overview(op::GetOverview, GetOverviewRequest) -> GetOverviewResponse;
-    reads get_spending(op::GetSpending, GetSpendingRequest) -> GetSpendingResponse;
-    writes set_category(op::SetCategory, SetCategoryRequest) -> SetCategoryResponse;
-    reads export(op::Export, ExportRequest) -> ExportResponse;
-    writes set_budget(op::SetBudget, SetBudgetRequest) -> SetBudgetResponse;
-    writes delete_budget(op::DeleteBudget, DeleteBudgetRequest) -> DeleteBudgetResponse;
-    reads list_budgets(op::ListBudgets, ListBudgetsRequest) -> ListBudgetsResponse;
-    reads list_recurring(op::ListRecurring, ListRecurringRequest) -> ListRecurringResponse;
-    writes set_recurring(op::SetRecurring, SetRecurringRequest) -> SetRecurringResponse;
-    reads get_forecast(op::GetForecast, GetForecastRequest) -> GetForecastResponse;
-    acts get_credit_score(op::GetCreditScore, GetCreditScoreRequest) -> GetCreditScoreResponse;
-    reads get_year_summary(op::GetYearSummary, GetYearSummaryRequest) -> GetYearSummaryResponse;
-    writes recalculate(op::Recalculate, RecalculateRequest) -> RecalculateResponse;
-    reads get_quality(op::GetQuality, GetQualityRequest) -> GetQualityResponse;
+    // The one list of the operations that are not built.
+    unbuilt!(reads get_spending(op::GetSpending, GetSpendingRequest) -> GetSpendingResponse);
+    unbuilt!(writes set_category(op::SetCategory, SetCategoryRequest) -> SetCategoryResponse);
+    unbuilt!(reads export(op::Export, ExportRequest) -> ExportResponse);
+    unbuilt!(writes set_budget(op::SetBudget, SetBudgetRequest) -> SetBudgetResponse);
+    unbuilt!(writes delete_budget(op::DeleteBudget, DeleteBudgetRequest) -> DeleteBudgetResponse);
+    unbuilt!(reads list_budgets(op::ListBudgets, ListBudgetsRequest) -> ListBudgetsResponse);
+    unbuilt!(reads list_recurring(op::ListRecurring, ListRecurringRequest) -> ListRecurringResponse);
+    unbuilt!(writes set_recurring(op::SetRecurring, SetRecurringRequest) -> SetRecurringResponse);
+    unbuilt!(reads get_forecast(op::GetForecast, GetForecastRequest) -> GetForecastResponse);
+    unbuilt!(acts get_credit_score(op::GetCreditScore, GetCreditScoreRequest) -> GetCreditScoreResponse);
+    unbuilt!(reads get_year_summary(op::GetYearSummary, GetYearSummaryRequest) -> GetYearSummaryResponse);
+    unbuilt!(writes recalculate(op::Recalculate, RecalculateRequest) -> RecalculateResponse);
+    unbuilt!(reads get_quality(op::GetQuality, GetQualityRequest) -> GetQualityResponse);
 }
