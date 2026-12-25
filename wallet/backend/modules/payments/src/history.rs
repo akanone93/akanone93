@@ -21,8 +21,20 @@ use crate::{
 type Row = <PurchasePage as kit_db::Query>::Row;
 
 fn purchase(row: Row) -> Result<PaymentPurchase, Fault> {
-    let (id, kind, biller, masked, amount, currency, state, movement, receipt, biller_ref, at) =
-        row;
+    let (
+        id,
+        kind,
+        biller,
+        masked,
+        amount,
+        currency,
+        state,
+        movement,
+        receipt,
+        biller_ref,
+        merchant,
+        at,
+    ) = row;
     let damaged = || Fault::Damaged("purchase");
     let money = crate::check::stored(&currency, amount)?;
     let kind = PaymentKind::of(&kind).ok_or_else(damaged)?;
@@ -31,7 +43,7 @@ fn purchase(row: Row) -> Result<PaymentPurchase, Fault> {
         "purchaseId": uuid(*id.as_bytes())?.as_str(), "kind": kind.write(), "billerId": biller,
         "targetMasked": masked, "amount": money.write(), "state": state.write(),
         "movementId": movement, "officialReceiptNo": receipt, "billerRef": biller_ref,
-        "createdAt": at,
+        "merchantId": merchant, "createdAt": at,
     });
     if let Some(object) = value.as_object_mut() {
         object.retain(|_, v| !matches!(v, Value::Null));

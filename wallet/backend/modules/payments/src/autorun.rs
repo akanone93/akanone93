@@ -493,6 +493,8 @@ impl<O: Outside> PaymentModule<O> {
                 target_ref: run.reference_ref.clone(),
                 purchase_id: purchase.as_str().to_owned(),
                 amount: run.amount,
+                tip: None,
+                shop: None,
             },
         })
     }

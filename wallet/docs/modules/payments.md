@@ -317,13 +317,13 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-060` | A scanned code, stored picture, till number or payment link **MUST** be resolved only with `merchant.ResolveCode`, which gives name, category, shop, verified mark and amount; the name shown **MUST** be that answer, never the text inside the code. | C, S | High | SPEC |
+| `PMT-060` | A scanned code, stored picture, till number or payment link **MUST** be resolved only with `merchant.ResolveCode`, which gives name, category, shop, verified mark and amount; the name shown **MUST** be that answer, never the text inside the code. | C, S | High | WIP |
 | `PMT-061` | The shop name **MUST** be shown large and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E | High | SPEC |
 | `PMT-062` | The review **MUST** warn when the merchant is younger than `payment.newMerchantAge` or unverified, when the name inside the code differs from the registered name, or when it differs from the name the customer entered. | U, E | High | SPEC |
 | `PMT-063` | If the code is a receive code of a person, then the module **MUST NOT** prepare a merchant payment, **MUST** answer `WLT-1868` and offer a transfer with a warning that this is not a shop. | E, S | High | SPEC |
-| `PMT-064` | If a code or link is expired, already paid, unknown, or its merchant or shop is not active, then the module **MUST** refuse with `WLT-1869`; a code of an unsupported scheme or one with a web address **MUST** be refused with `WLT-1870` and the address never opened. | U, S, C | High | SPEC |
-| `PMT-065` | Where the code fixes the amount, a different amount **MUST** be refused with `WLT-1857`; a single-use code **MUST** be paid at most once, also when two customers prepare it together. | P, F | High | SPEC |
-| `PMT-066` | A tip **MUST** be offered only where the merchant accepts tips, be shown apart from the price in the summary and be at most `payment.tipMax` of it, else `WLT-1871`; a note follows the rule for notes of `party.PutNote`. | U, E | Medium | SPEC |
+| `PMT-064` | If a code or link is expired, already paid, unknown, or its merchant or shop is not active, then the module **MUST** refuse with `WLT-1869`; a code of an unsupported scheme or one with a web address **MUST** be refused with `WLT-1870` and the address never opened. | U, S, C | High | WIP |
+| `PMT-065` | Where the code fixes the amount, a different amount **MUST** be refused with `WLT-1857`; a single-use code **MUST** be paid at most once, also when two customers prepare it together. | P, F | High | WIP |
+| `PMT-066` | A tip **MUST** be offered only where the merchant accepts tips, be shown apart from the price in the summary and be at most `payment.tipMax` of it, else `WLT-1871`; a note follows the rule for notes of `party.PutNote`. | U, E | Medium | WIP |
 | `PMT-067` | A payment link opened from a message **MUST** open the app, ask for sign-in first where needed, and never a web form that asks for data. | E, S | High | SPEC |
 | `PMT-068` | The code shown by the customer **MUST** be made online with `identity.CreatePayerCode` after approval of a ceiling, shown only while the phone is unlocked, removed when its lifetime ends and never stored for offline use. | S, E | High | SPEC |
 | `PMT-069` | Where the device, the card feature and the scheme allow contactless payment, the page **MUST** open the card part; this module **MUST NOT** handle card data. | E, S | High | SPEC |
@@ -529,3 +529,9 @@ Billers, their state and service level, catalogue documents, purchases and token
 | An automatic payment is tried on its pay date only; later it fails | A late payment may meet a changed bill | — |
 | A bill that the party paid here is not paid again by automatic payment, even if the biller still shows it | A biller may be behind | `PMT-045` |
 | A party that is not `active` has its automatic payments paused; only the customer or staff resume them | A new state of the party is no consent | `PMT-048` |
+| A code that holds a web address or a scheme of its own is refused before `merchants` is asked; a payment link is handed over as its code | Nothing names a scheme of the institution | Name it here |
+| A name with invisible or directing characters, look-alike forms, or Latin mixed with Greek, Cyrillic, Armenian or Cherokee letters is not shown; the code is refused and staff are alerted | A name must not deceive | — |
+| A code that was tried counts against `payment.lookupLimit` | Till numbers must not be searched by trial | `PMT-015` |
+| A shop payment without the confirmation answers `WLT-1861` and no name | An error holds no name; no operation names a shop before the preparation | Specify one |
+| A single-use code is held by one prepared payment until that ends | Two must not pay it | `PMT-065` |
+| The tip is at most the price, whatever `payment.tipMax` says; a tip of zero is none | The bound of the setting is 100% | — |

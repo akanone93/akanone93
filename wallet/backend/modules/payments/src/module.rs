@@ -283,7 +283,6 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.set_state(tx, admitted, request).await?)
     }
 
-    unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
     async fn set_auto_pay(
         &self,
         ctx: &mut Context,
@@ -327,6 +326,15 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         request: ResumeAutoPayRequest,
     ) -> Result<ResumeAutoPayResponse, Refusal<PaymentError>> {
         Ok(self.resume(tx, admitted, request).await?)
+    }
+
+    async fn prepare_merchant(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PrepareMerchant>,
+        request: PrepareMerchantRequest,
+    ) -> Result<PrepareMerchantResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.prepare_the_shop(ctx, admitted, request)).await?)
     }
 
     unbuilt!(reads list_debits(ListDebits, ListDebitsRequest) -> ListDebitsResponse);

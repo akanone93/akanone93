@@ -514,6 +514,20 @@ enum PaymentDebitPayeeState {
   PAYMENT_DEBIT_PAYEE_STATE_BLOCKED = 3;
 }
 
+// What the review of a shop payment warns of.
+enum PaymentShopWarning {
+  // Not given; refused.
+  PAYMENT_SHOP_WARNING_UNSPECIFIED = 0;
+  // The merchant is new.
+  PAYMENT_SHOP_WARNING_NEW_MERCHANT = 1;
+  // The merchant is not verified.
+  PAYMENT_SHOP_WARNING_UNVERIFIED = 2;
+  // The name inside the code is another one.
+  PAYMENT_SHOP_WARNING_CODE_NAME_DIFFERS = 3;
+  // The name that was entered is another one.
+  PAYMENT_SHOP_WARNING_ENTERED_NAME_DIFFERS = 4;
+}
+
 // Which payees may charge.
 enum PaymentDebitMode {
   // Not given; refused.
@@ -751,10 +765,10 @@ message PaymentPurchase {
   string purchase_id = 1;
   // Kind.
   PaymentKind kind = 2;
-  // Biller. Type: bil_.
-  string biller_id = 3;
-  // Number or reference. Type: masked.
-  string target_masked = 4;
+  // Biller; absent for a shop. Type: bil_.
+  optional string biller_id = 3;
+  // Number or reference; absent for a shop. Type: masked.
+  optional string target_masked = 4;
   // Amount.
   Money amount = 5;
   // State.
@@ -767,6 +781,8 @@ message PaymentPurchase {
   optional string biller_ref = 9;
   // Prepared at. Type: instant.
   string created_at = 10;
+  // Merchant, for a shop. Type: mer_.
+  optional string merchant_id = 11;
 }
 
 // An automatic payment.
@@ -961,6 +977,12 @@ message PaymentServicePrepareMerchantRequest {
   optional Money amount = 3;
   // Tip.
   optional Money tip = 4;
+  // The shop name was shown large and confirmed.
+  bool name_confirmed = 5;
+  // Name of the shop as the customer entered it. Type: personal.
+  optional string entered_name = 6;
+  // Private note. Type: personal.
+  optional string note = 7;
 }
 
 // Answer of PrepareMerchant.
@@ -971,6 +993,16 @@ message PaymentServicePrepareMerchantResponse {
   PaymentQuote quote = 2;
   // Shop. Type: personal.
   string merchant_name = 3;
+  // What the review warns of.
+  repeated PaymentShopWarning warnings = 4;
+  // Category. Type: code.
+  string category = 5;
+  // Branch of the shop. Type: personal.
+  optional string shop_name = 6;
+  // Whether the merchant is verified.
+  bool verified = 7;
+  // Tip, part of the amount of the quote.
+  optional Money tip = 8;
 }
 
 // Request of GetToken.

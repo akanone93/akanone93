@@ -20,6 +20,7 @@ mod catalogue;
 mod interface;
 mod paying;
 mod saved;
+mod shops;
 mod stubs;
 mod tokens;
 mod world;

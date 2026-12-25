@@ -28,6 +28,7 @@ pub(crate) const fn movement_of(kind: PaymentKind) -> (&'static str, &'static st
     match kind {
         PaymentKind::Bill => ("bill_payment", "payment_bill"),
         PaymentKind::Prepaid => ("prepaid_purchase", "payment_bill"),
+        PaymentKind::Merchant => ("merchant_payment", "payment_shop"),
         _ => ("airtime_purchase", "payment_airtime"),
     }
 }
@@ -57,6 +58,8 @@ impl Plan {
             target_ref: self.target_ref.clone(),
             purchase_id: purchase.to_owned(),
             amount: self.amount,
+            tip: None,
+            shop: None,
         }
     }
 }
@@ -67,10 +70,13 @@ pub(crate) fn verify(quoted: &Quoted, ask: &QuoteAsk) -> Result<(), Fault> {
     let (currency, asked) = (ask.amount.currency(), ask.amount.minor_units());
     let act = match ask.movement_type {
         "airtime_purchase" => "payment_airtime",
+        "merchant_payment" => "payment_shop",
         _ => "payment_bill",
     };
     let same = quoted.source == ask.source
         && quoted.biller_id == ask.biller_id
+        && quoted.shop == ask.shop
+        && quoted.tip == ask.tip
         && quote.movement_type.as_str() == ask.movement_type
         && quote.amount == ask.amount;
     let sums = quote.total.currency() == currency
@@ -123,7 +129,7 @@ pub(crate) fn allowed(
 
 impl<O: Outside> PaymentModule<O> {
     /// The quote of the plan, checked.
-    async fn quote_of<D: Declared>(
+    pub(crate) async fn quote_of<D: Declared>(
         &self,
         admitted: &Admitted<D>,
         once: &Once,
@@ -136,7 +142,7 @@ impl<O: Outside> PaymentModule<O> {
     }
 
     /// Frees a bill whose earlier quote ended without a movement, then asks whether it is free.
-    async fn free(&self, ctx: &mut Context, plan: &Plan) -> Result<(), Fault> {
+    pub(crate) async fn free(&self, ctx: &mut Context, plan: &Plan) -> Result<(), Fault> {
         let key = plan.bill_key;
         let ended = ctx
             .read_boxed(|rx| {
@@ -180,6 +186,8 @@ impl<O: Outside> PaymentModule<O> {
             target_ref,
             purchase_id: purchase.to_owned(),
             amount: crate::check::stored(&currency, amount)?,
+            tip: None,
+            shop: None,
         };
         let quote = self.quote_of(admitted, once, &ask).await?;
         if quote.quote_id.to_string() != quote_id {
@@ -418,7 +426,7 @@ struct Lookup {
 }
 
 /// Refuses a bill that is being paid, was paid, or whose check was used (PMT-022, PMT-014).
-async fn judge(tx: &mut kit_db::Tx<'_>, plan: &Plan) -> Result<(), Fault> {
+pub(crate) async fn judge(tx: &mut kit_db::Tx<'_>, plan: &Plan) -> Result<(), Fault> {
     let params = (
         plan.bill_key,
         plan.party.as_str(),

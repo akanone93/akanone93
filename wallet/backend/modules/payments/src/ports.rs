@@ -154,16 +154,83 @@ pub struct QuoteAsk {
     pub target_ref: String,
     /// The purchase, as the structured reference of the movement.
     pub purchase_id: String,
-    /// The amount that is sent.
+    /// The amount that is sent, the tip included.
     pub amount: Money,
+    /// The part of it that is a tip, shown apart.
+    pub tip: Option<Money>,
+    /// For `merchant_payment`: where in the merchant; the destination is the `mer_` ID.
+    pub shop: Option<ShopRef>,
+}
+
+/// The place of a shop payment.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ShopRef {
+    /// The `sto_` ID.
+    pub shop_id: String,
+    /// The `til_` ID, where the code is of a till.
+    pub till_id: Option<String>,
+    /// The `qrc_`, `lnk_` or `til_` ID of what was resolved.
+    pub code_id: String,
+}
+
+/// What a code leads to, as `merchant.ResolveCode` answers it (PMT-060).
+#[derive(Clone)]
+pub struct Shop {
+    /// The `mer_` ID.
+    pub merchant_id: String,
+    /// The place.
+    pub place: ShopRef,
+    /// The registered name that customers see.
+    pub name: String,
+    /// The name written inside the code, where there is one.
+    pub name_in_code: Option<String>,
+    /// The category.
+    pub category: String,
+    /// The name of the branch.
+    pub shop_name: Option<String>,
+    /// Whether the merchant is verified.
+    pub verified: bool,
+    /// How long the merchant is registered, in days.
+    pub age_days: u32,
+    /// The currency of the merchant.
+    pub currency: Currency,
+    /// The amount that the code fixes.
+    pub fixed: Option<Money>,
+    /// Whether the code is paid once only.
+    pub single_use: bool,
+    /// Whether the merchant takes tips.
+    pub tips: bool,
+}
+
+/// The answer to a code, a till number or a link.
+#[derive(Clone)]
+pub enum Resolved {
+    /// A shop that may be paid.
+    Shop(Box<Shop>),
+    /// The receive code of a person.
+    Person,
+    /// Expired, paid, unknown, or its merchant or shop is not active.
+    NotPayable,
+    /// Another scheme.
+    NotSupported,
+}
+
+/// The module `merchants`.
+pub trait Merchants: Send + Sync {
+    /// `merchant.ResolveCode`.
+    fn resolve_code(&self, code: &str) -> impl Future<Output = Answered<Resolved>> + Send;
 }
 
 /// What `movement` answered.
 pub struct Quoted {
     /// The source of the quote.
     pub source: PaymentSource,
-    /// The biller of its destination.
+    /// The biller or merchant of its destination.
     pub biller_id: String,
+    /// The place in the merchant, for a shop.
+    pub shop: Option<ShopRef>,
+    /// The tip that the quote shows apart.
+    pub tip: Option<Money>,
     /// The quote as it goes to the customer.
     pub quote: PaymentQuote,
 }
@@ -406,6 +473,10 @@ pub struct Rules {
     pub auto_pay_pause_after: u32,
     /// The local time of the institution, in minutes after midnight.
     pub minute_of_day: u32,
+    /// `payment.newMerchantAge`, in days.
+    pub new_merchant_age_days: u32,
+    /// `payment.tipMax`, in percent of the price.
+    pub tip_max_percent: u32,
     /// The day of the institution, `YYYY-MM-DD`.
     pub today: String,
     /// The languages that every document of a biller has.
@@ -450,6 +521,8 @@ impl Rules {
         times.dedup();
         times.truncate(5);
         self.auto_pay_pause_after = self.auto_pay_pause_after.clamp(1, 10);
+        self.new_merchant_age_days = self.new_merchant_age_days.clamp(1, 365);
+        self.tip_max_percent = self.tip_max_percent.min(100);
         self.token_missing_retry = held(self.token_missing_retry, 3_600, 7 * DAY);
         self
     }
@@ -470,6 +543,12 @@ pub trait Staff: Send + Sync {
 }
 
 /// Everything around the module.
-pub trait Outside: Billers + Payments + Mandates + Parties + Messages + Settings + Staff {}
+pub trait Outside:
+    Billers + Merchants + Payments + Mandates + Parties + Messages + Settings + Staff
+{
+}
 
-impl<T: Billers + Payments + Mandates + Parties + Messages + Settings + Staff> Outside for T {}
+impl<T: Billers + Merchants + Payments + Mandates + Parties + Messages + Settings + Staff> Outside
+    for T
+{
+}

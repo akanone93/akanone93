@@ -26,6 +26,7 @@ mod records;
 mod remind;
 mod saved;
 mod seal;
+mod shop;
 mod text;
 mod tokens;
 
@@ -83,6 +84,11 @@ pub const MIGRATIONS: &[Migration] = &[
         216,
         "0216_payment_auto",
         include_str!("../../../migrations/0216_payment_auto.sql"),
+    ),
+    Migration::new(
+        217,
+        "0217_payment_shops",
+        include_str!("../../../migrations/0217_payment_shops.sql"),
     ),
 ];
 

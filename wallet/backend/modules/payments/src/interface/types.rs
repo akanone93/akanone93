@@ -148,6 +148,17 @@ kit_contract::codes! {
         /// Blocked.
         Blocked = "PAYMENT_DEBIT_PAYEE_STATE_BLOCKED", "blocked";
     }
+    /// What the review of a shop payment warns of.
+    pub enum PaymentShopWarning {
+        /// The merchant is new.
+        NewMerchant = "PAYMENT_SHOP_WARNING_NEW_MERCHANT", "new_merchant";
+        /// The merchant is not verified.
+        Unverified = "PAYMENT_SHOP_WARNING_UNVERIFIED", "unverified";
+        /// The name inside the code is another one.
+        CodeNameDiffers = "PAYMENT_SHOP_WARNING_CODE_NAME_DIFFERS", "code_name_differs";
+        /// The name that was entered is another one.
+        EnteredNameDiffers = "PAYMENT_SHOP_WARNING_ENTERED_NAME_DIFFERS", "entered_name_differs";
+    }
     /// Which payees may charge.
     pub enum PaymentDebitMode {
         /// All.
@@ -362,10 +373,10 @@ kit_contract::message! {
         purchase_id: kit_contract::UuidText,
         /// Kind.
         kind: super::PaymentKind,
-        /// Biller.
-        biller_id: kit_ids::BillerId,
-        /// Number or reference.
-        target_masked: kit_contract::Masked,
+        /// Biller; absent for a shop.
+        biller_id: Option<kit_ids::BillerId>,
+        /// Number or reference; absent for a shop.
+        target_masked: Option<kit_contract::Masked>,
         /// Amount.
         amount: kit_money::Money,
         /// State.
@@ -378,6 +389,8 @@ kit_contract::message! {
         biller_ref: Option<kit_contract::Token>,
         /// Prepared at.
         created_at: kit_ids::Instant,
+        /// Merchant, for a shop.
+        merchant_id: Option<kit_ids::MerchantId>,
     }
     /// An automatic payment.
     pub struct PaymentAutoPay {
@@ -554,6 +567,12 @@ kit_contract::message! {
         amount: Option<kit_money::Money>,
         /// Tip.
         tip: Option<kit_money::Money>,
+        /// The shop name was shown large and confirmed.
+        name_confirmed: bool,
+        /// Name of the shop as the customer entered it.
+        entered_name: Option<kit_contract::PersonalText>,
+        /// Private note.
+        note: Option<kit_contract::PersonalText>,
     }
     /// Answer of `PrepareMerchant`.
     pub struct PrepareMerchantResponse {
@@ -563,6 +582,16 @@ kit_contract::message! {
         quote: super::PaymentQuote,
         /// Shop.
         merchant_name: kit_contract::PersonalText,
+        /// What the review warns of.
+        warnings: Vec<super::PaymentShopWarning>,
+        /// Category.
+        category: kit_contract::Code,
+        /// Branch of the shop.
+        shop_name: Option<kit_contract::PersonalText>,
+        /// Whether the merchant is verified.
+        verified: bool,
+        /// Tip, part of the amount of the quote.
+        tip: Option<kit_money::Money>,
     }
     /// Request of `GetToken`.
     pub struct GetTokenRequest {

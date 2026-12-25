@@ -38,7 +38,7 @@ queries! {
     write Succeed = "queries/succeed.sql": (RowId, &'a str) -> ();
     write Fail = "queries/fail.sql": (RowId, &'a str, &'a str) -> ();
     write AwaitToken = "queries/await_token.sql": (RowId) -> ();
-    read PurchasePage = "queries/purchase_page.sql": (&'a str, Option<RowId>, i64) -> (RowId, String, String, String, i64, String, String, Option<String>, Option<String>, Option<String>, String);
+    read PurchasePage = "queries/purchase_page.sql": (&'a str, Option<RowId>, i64) -> (RowId, String, Option<String>, Option<String>, i64, String, String, Option<String>, Option<String>, Option<String>, Option<String>, String);
     write Flag = "queries/flag.sql": (i64, i64, i64) -> (String, i64);
     write Recover = "queries/recover.sql": (i64, i64, i64) -> ();
     read Statistics = "queries/statistics.sql": (&'a str, i64) -> (i64, i64, i64, i64, i64);
@@ -98,5 +98,7 @@ queries! {
     write CloseRun = "queries/close_run.sql": (RowId, &'a str, &'a str, i32) -> (bool);
     read Obligations = "queries/obligations.sql": (&'a str, i64) -> (String, String);
     write RemoveAllSaved = "queries/remove_all_saved.sql": (&'a str) -> ();
+    write InsertShop = "queries/insert_shop.sql": (RowId, &'a str, &'a str, &'a str, Option<&'a str>, &'a str, bool, Digest, i64, &'a str, i64, Option<&'a str>, &'a str, &'a str) -> ();
+    read ShopHeld = "queries/shop_held.sql": (RowId, &'a str) -> (Option<String>, Option<String>, i64, i64);
     lock(1) LockKey = "queries/lock_key.sql": (&'a [RowId]) -> (RowId);
 }

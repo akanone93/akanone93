@@ -12,9 +12,9 @@ use kit_contract::{Admitted, Declared, Halted, Wire};
 use kit_money::{Currency, Money};
 use payments::{
     Answered, AutoTerms, BillFound, BillerPayment, Billers, Down, Holder, ImportedBiller,
-    ImportedProduct, Mandated, Mandates, Messages, MovementNews, Operator, Parties, PaymentQuote,
-    PaymentSource, Payments, QuoteAsk, Quoted, Rules, RunAsk, RunRefusal, RunSent, Settings, Staff,
-    Standing,
+    ImportedProduct, Mandated, Mandates, Merchants, Messages, MovementNews, Operator, Parties,
+    PaymentQuote, PaymentSource, Payments, QuoteAsk, Quoted, Resolved, Rules, RunAsk, RunRefusal,
+    RunSent, Settings, Staff, Standing,
 };
 use serde_json::json;
 
@@ -31,6 +31,8 @@ pub(crate) struct Says {
     pub(crate) standing: BTreeMap<String, Standing>,
     pub(crate) references: BTreeMap<String, String>,
     pub(crate) notes: BTreeMap<String, String>,
+    /// What a code leads to; unknown codes cannot be paid.
+    pub(crate) codes: BTreeMap<String, Resolved>,
     /// Mandates that were put, and whether each is in force.
     pub(crate) mandates: BTreeMap<String, bool>,
     pub(crate) ended: Vec<String>,
@@ -86,6 +88,8 @@ pub(crate) fn rules() -> Rules {
         resends_per_day: 5,
         reminder_lead_days: 3,
         favourites_max: 20,
+        new_merchant_age_days: 30,
+        tip_max_percent: 30,
         auto_pay_notice_days: 2,
         auto_pay_minute: 360,
         auto_pay_retry_minutes: vec![720, 1_080],
@@ -173,10 +177,10 @@ impl Billers for Stub {
 fn quoted(number: u32, ask: &QuoteAsk) -> Quoted {
     let id = format!("qte_01m8qedc00e00800000000{number:04}");
     let amount = ask.amount.write();
-    let act = if ask.movement_type == "airtime_purchase" {
-        "payment_airtime"
-    } else {
-        "payment_bill"
+    let act = match ask.movement_type {
+        "airtime_purchase" => "payment_airtime",
+        "merchant_payment" => "payment_shop",
+        _ => "payment_bill",
     };
     let value = json!({
         "quoteId": id, "movementType": ask.movement_type, "amount": amount,
@@ -188,6 +192,8 @@ fn quoted(number: u32, ask: &QuoteAsk) -> Quoted {
     Quoted {
         source: ask.source.clone(),
         biller_id: ask.biller_id.clone(),
+        shop: ask.shop.clone(),
+        tip: ask.tip,
         quote: PaymentQuote::accept(value).unwrap(),
     }
 }
@@ -218,6 +224,13 @@ impl Payments for Stub {
             may_follow: false,
         };
         Ok(self.set(|s| s.standing.get(quote_id).cloned().unwrap_or(open)))
+    }
+}
+
+impl Merchants for Stub {
+    async fn resolve_code(&self, code: &str) -> Answered<Resolved> {
+        self.biller().await?;
+        Ok(self.set(|s| s.codes.get(code).cloned().unwrap_or(Resolved::NotPayable)))
     }
 }
 
