@@ -5,157 +5,24 @@
 
 use core::fmt::Write as _;
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use aws_lc_rs::digest::{SHA256, digest};
-use business::{
-    BusinessLineState, BusinessNameCheck, Container, FileWork, KnownLine, Payee, Price, RawLine,
-    Scanned, Secrets, Taken, Unavailable,
-};
+use business::{BusinessLineState, Secrets};
 use core::panic::Location;
 use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 use kit_contract::{
     ActingFor, Approval, Approved, Assurance, Body, Call, Caller, Channel, Code, Device, EntityRef,
-    Hash, KeptApproval, Principal, Session, Strength, UuidText,
+    Hash, Principal, Session, Strength, UuidText,
 };
-use kit_db::Work;
 use kit_flow::{Boundaries, Boundary, Watch};
-use kit_ids::{ApprovalId, CellId, DeviceId, Instant, PartyId, SessionId, WalletId};
-use kit_money::Money;
+use kit_ids::{ApprovalId, CellId, DeviceId, Instant, SessionId};
 use serde_json::{Value, json};
 
 use crate::asking::party;
 use crate::asking::refused;
+use crate::files_vault::Vault;
 use crate::world::{World, caller, id, member, operation};
-
-/// The scanner, the vault and `movement` of files.
-#[derive(Default)]
-#[expect(clippy::struct_excessive_bools, reason = "switches of a stand-in")]
-pub(crate) struct Said {
-    pub(crate) down: bool,
-    pub(crate) infected: bool,
-    pub(crate) poor: bool,
-    pub(crate) dearer: bool,
-    pub(crate) refuses: bool,
-    pub(crate) silent_names: bool,
-    /// The containers that `movement` has taken, by the ID of the file.
-    pub(crate) containers: BTreeSet<String>,
-    pub(crate) submits: usize,
-    /// The rows that `movement` says it never sent.
-    pub(crate) unsent: Vec<u32>,
-}
-
-#[derive(Default)]
-pub(crate) struct Vault(Mutex<Said>);
-
-impl Vault {
-    pub(crate) fn said(&self) -> MutexGuard<'_, Said> {
-        self.0.lock().unwrap()
-    }
-
-    fn answer<'a, T: Send + 'a>(
-        &self,
-        with: impl FnOnce(&mut Said) -> T,
-    ) -> Work<'a, T, Unavailable> {
-        let mut said = self.said();
-        let answered = if said.down {
-            Err(Unavailable)
-        } else {
-            Ok(with(&mut said))
-        };
-        Box::pin(core::future::ready(answered))
-    }
-}
-
-fn payee(row: u32, account: &str, said: &Said) -> Payee {
-    Payee {
-        row,
-        target: Some(id("xac", account)),
-        masked: None,
-        hash: Some([account.as_bytes()[0]; 32]),
-        reference_ref: None,
-        name_check: if said.silent_names {
-            BusinessNameCheck::NotAvailable
-        } else {
-            BusinessNameCheck::Match
-        },
-        over_limit: false,
-        paid_recently: false,
-    }
-}
-
-impl FileWork for Vault {
-    fn scan<'a>(&'a self, _: &'a [u8]) -> Work<'a, Scanned, Unavailable> {
-        self.answer(|said| {
-            if said.infected {
-                Scanned::Infected
-            } else {
-                Scanned::Clean
-            }
-        })
-    }
-
-    fn take_lines<'a>(
-        &'a self,
-        _: PartyId,
-        _: WalletId,
-        lines: &'a [RawLine],
-    ) -> Work<'a, Vec<Payee>, Unavailable> {
-        self.answer(|said| {
-            lines
-                .iter()
-                .map(|line| payee(line.row, &line.account, said))
-                .collect()
-        })
-    }
-
-    fn check_known<'a>(
-        &'a self,
-        _: PartyId,
-        _: WalletId,
-        lines: &'a [KnownLine],
-    ) -> Work<'a, Vec<Payee>, Unavailable> {
-        self.answer(|said| {
-            lines
-                .iter()
-                .map(|line| payee(line.row, &line.target[line.target.len() - 1..], said))
-                .collect()
-        })
-    }
-
-    fn price<'a>(&'a self, _: PartyId, c: &'a Container) -> Work<'a, Price, Unavailable> {
-        self.answer(|said| Price {
-            content_hash: "0".repeat(64),
-            fee_total: Money::new(c.total.currency(), if said.dearer { 9 } else { 2 }),
-        })
-    }
-
-    fn covered(&self, _: PartyId, _: WalletId, _: Money) -> Work<'_, bool, Unavailable> {
-        self.answer(|said| !said.poor)
-    }
-
-    fn cancel_container<'a>(&'a self, _: PartyId, _: &'a str) -> Work<'a, Vec<u32>, Unavailable> {
-        self.answer(|said| said.unsent.clone())
-    }
-
-    fn submit_container<'a>(
-        &'a self,
-        _: PartyId,
-        c: &'a Container,
-        approvals: &'a [KeptApproval],
-    ) -> Work<'a, Taken, Unavailable> {
-        assert_eq!(approvals.len(), 2);
-        self.answer(|said| {
-            said.submits += 1;
-            if said.refuses {
-                Taken::Refused
-            } else {
-                said.containers.insert(c.file_id.clone());
-                Taken::Accepted
-            }
-        })
-    }
-}
 
 /// This person approves the order of a file with an approval of its own.
 #[expect(
@@ -208,7 +75,7 @@ pub(crate) async fn both_approve(world: &World, key: u32, order: &str) {
 
 /// Stops once at each boundary that it has not yet seen.
 #[derive(Default)]
-struct Once(Mutex<BTreeSet<String>>);
+pub(crate) struct Once(Mutex<BTreeSet<String>>);
 
 impl Watch for Once {
     fn reached(&self, at: Boundary, place: &'static Location<'static>) {
@@ -441,7 +308,6 @@ async fn a_file_is_approved_as_one_and_every_line_is_paid_once() {
     assert_eq!(world.submit(key, &file).await.unwrap(), sent);
     let order = sent["orderId"].as_str().unwrap().to_owned();
     refused(world.does("CorrectLine", 9, out).await, "WLT-2154");
-    // What is written past the module is refused as well.
     let change = format!("UPDATE business.file SET total_minor = 1 WHERE id = '{file}'");
     assert!(world.as_module(&change).unwrap_err().contains("42501"));
     let same = world

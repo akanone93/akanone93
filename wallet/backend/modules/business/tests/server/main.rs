@@ -21,6 +21,8 @@ mod engine;
 mod files;
 mod files_formats;
 mod files_more;
+mod files_salaries;
+mod files_vault;
 mod interface;
 mod orders;
 mod others;

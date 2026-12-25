@@ -67,6 +67,8 @@ pub struct Payee {
     pub over_limit: bool,
     /// A payment of the company outside this file says the same.
     pub paid_recently: bool,
+    /// The person that the line names has no wallet: the line is not paid (BUS-052).
+    pub no_wallet: bool,
 }
 
 /// One item of a container.
@@ -93,6 +95,10 @@ pub struct Container {
     pub total: Money,
     /// The items.
     pub items: Vec<Item>,
+    /// Salaries: each statement gets the neutral text of the company, which says nothing of
+    /// the file or of others, and no message names a salary (BUS-051). Items have no
+    /// reference.
+    pub neutral_text: bool,
 }
 
 /// The price of a container and the hash that every approver confirms.
@@ -156,6 +162,10 @@ pub trait FileWork: Send + Sync {
         _organisation: PartyId,
         _file_id: &'a str,
     ) -> Work<'a, Vec<u32>, Unavailable> {
+        silent()
+    }
+    /// Invites a person without a wallet by message (BUS-052).
+    fn invite(&self, _organisation: PartyId, _person: PartyId) -> Work<'_, (), Unavailable> {
         silent()
     }
     /// `movement.SubmitContainer`, once for each file ID.

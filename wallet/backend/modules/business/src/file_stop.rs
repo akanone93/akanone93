@@ -80,6 +80,11 @@ impl BusinessModule {
         if let Some(done) = self.stop_step(ctx, who, &once, &file, None).await? {
             return Ok(done);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            STOP,
+            "cancel_container",
+            Moment::BeforeChange,
+        ));
         let organisation = ctx
             .transaction_boxed(Cause::operation(STOP), |tx| {
                 let file = &file;

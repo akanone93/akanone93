@@ -430,13 +430,13 @@ All rules whose conditions match are combined: the required total is the largest
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BUS-030` | The module **MUST** accept payment files of the kinds and formats of §2.8, in the portal, up to `business.maxFileLines` lines and `business.maxFileSize`; above either limit the upload **MUST** be refused with `WLT-2160`. | C, I | High | SPEC |
-| `BUS-031` | If a file fails the virus check or does not parse as one of the formats, then the module **MUST** set it `rejected`, delete it and name the first faults with their rows (`WLT-2161`, `WLT-2162`). | S, U | High | SPEC |
-| `BUS-032` | A cell that a spreadsheet would read as a formula **MUST** be made harmless on import and in every export, without changing its visible text. | S, P | High | SPEC |
+| `BUS-030` | The module **MUST** accept payment files of the kinds and formats of §2.8, in the portal, up to `business.maxFileLines` lines and `business.maxFileSize`; above either limit the upload **MUST** be refused with `WLT-2160`. | C, I | High | WIP |
+| `BUS-031` | If a file fails the virus check or does not parse as one of the formats, then the module **MUST** set it `rejected`, delete it and name the first faults with their rows (`WLT-2161`, `WLT-2162`). | S, U | High | WIP |
+| `BUS-032` | A cell that a spreadsheet would read as a formula **MUST** be made harmless on import and in every export, without changing its visible text. | S, P | High | WIP |
 | `BUS-033` | The module **MUST** check every line for account format, name with a result per line through `transfer.CheckPayee`, amount, limits, currency and supplier details, and give it `good`, `warning` or `faulty`. If the name check is unavailable, then the line **MUST** be a `warning` with `name_unavailable`, never `good`. | I, C, F | High | WIP |
 | `BUS-035` | The module **MUST** mark a line that repeats account and amount within the file, or that matches a completed or waiting payment of the company in the last `business.similarPaymentDays` days. | U, I | High | WIP |
 | `BUS-036` | If a file with the same items hash and source wallet was submitted before, then the module **MUST** refuse submission with `WLT-2163` and name the earlier file, unless the creator confirms it with a reason and the approvers are shown that warning. | I, E | High | WIP |
-| `BUS-037` | A user **MUST** be able to correct a line online or leave it out with a note; each correction **MUST** run the checks of the line again. A file with a `faulty` line that is neither corrected nor left out **MUST NOT** be submitted (`WLT-2164`). | U, E | High | SPEC |
+| `BUS-037` | A user **MUST** be able to correct a line online or leave it out with a note; each correction **MUST** run the checks of the line again. A file with a `faulty` line that is neither corrected nor left out **MUST NOT** be submitted (`WLT-2164`). | U, E | High | WIP |
 | `BUS-039` | Before submission the module **MUST** show the number of lines, total, fee total calculated with `movement.Quote`, number of warnings and lines left out. | E | High | WIP |
 
 ### 5.5 Execution of files
@@ -445,18 +445,18 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-040` | When the order of a file is approved, the module **MUST** submit one container with `movement.SubmitContainer`, with one idempotency key per file, at once or on the execution date. | I, F | High | WIP |
 | `BUS-041` | If at execution a line, limit, supplier state or content differs from what was approved, or the fee total is higher, then the module **MUST NOT** submit; the file returns to `checked`, the votes are discarded and the creator is told. | I | High | WIP |
-| `BUS-042` | If the source wallet cannot cover the total plus fees at execution, then the module **MUST NOT** submit any line, **MUST** keep the file `scheduled`, tell the creator, and try again until the end of the execution day, then set it `discarded` with `WLT-2165`. | I, F | High | SPEC |
-| `BUS-043` | The module **MUST** show the state of each line and the number and sum per state at any time, from `movement` events. When a file finishes, the module **MUST** produce the answer in the format of the upload, `pain.002` for `pain001` and CSV otherwise, with the state and reason of every line. | I, C, E | Medium | SPEC |
-| `BUS-044` | When lines fail or are refused, the module **MUST** offer one action that creates a new file from exactly those lines, which needs a new check and approval. | E | Medium | SPEC |
-| `BUS-045` | A user with `create` or `approve` **MUST** be able to stop a file before or during execution; lines not yet sent **MUST** be `cancelled`, sent lines follow `movement` and the result names both numbers. | E, F | High | SPEC |
+| `BUS-042` | If the source wallet cannot cover the total plus fees at execution, then the module **MUST NOT** submit any line, **MUST** keep the file `scheduled`, tell the creator, and try again until the end of the execution day, then set it `discarded` with `WLT-2165`. | I, F | High | WIP |
+| `BUS-043` | The module **MUST** show the state of each line and the number and sum per state at any time, from `movement` events. When a file finishes, the module **MUST** produce the answer in the format of the upload, `pain.002` for `pain001` and CSV otherwise, with the state and reason of every line. | I, C, E | Medium | WIP |
+| `BUS-044` | When lines fail or are refused, the module **MUST** offer one action that creates a new file from exactly those lines, which needs a new check and approval. | E | Medium | WIP |
+| `BUS-045` | A user with `create` or `approve` **MUST** be able to stop a file before or during execution; lines not yet sent **MUST** be `cancelled`, sent lines follow `movement` and the result names both numbers. | E, F | High | WIP |
 
 ### 5.6 Salaries
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BUS-050` | Names and amounts of a salary file **MUST** be shown only to users with `view` of the service `salary`; others, also approvers without it, **MUST** see only number of lines and total. An approver **MUST** hold that right to approve a salary file. | S, E | High | SPEC |
-| `BUS-051` | The statement text of a salary payment **MUST** be a neutral text of the company with no amount of others and no word on the content of the file, and push messages **MUST NOT** name it salary on a locked screen. | U, S | Medium | SPEC |
-| `BUS-052` | The module **MUST** be able to make the next salary file from the last finished one, marking lines whose account or name check changed since. If a salary line names a person without a wallet, then the module **MUST** let a user with `create` invite the person by message, and **MUST NOT** pay until the person has a wallet or the line names a bank account. | E | Medium | SPEC |
+| `BUS-050` | Names and amounts of a salary file **MUST** be shown only to users with `view` of the service `salary`; others, also approvers without it, **MUST** see only number of lines and total. An approver **MUST** hold that right to approve a salary file. | S, E | High | WIP |
+| `BUS-051` | The statement text of a salary payment **MUST** be a neutral text of the company with no amount of others and no word on the content of the file, and push messages **MUST NOT** name it salary on a locked screen. | U, S | Medium | WIP |
+| `BUS-052` | The module **MUST** be able to make the next salary file from the last finished one, marking lines whose account or name check changed since. If a salary line names a person without a wallet, then the module **MUST** let a user with `create` invite the person by message, and **MUST NOT** pay until the person has a wallet or the line names a bank account. | E | Medium | WIP |
 
 ### 5.7 Suppliers
 
@@ -798,8 +798,16 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A statement is delivered for every calendar day; after a failure nothing later of that account and target goes | No day is passed over | `BUS-091` |
 | An export covers at most 367 days; the position line is over the accounts in the currency of the first | An answer has one currency per point and a bounded size | `BUS-090`, `BUS-093` |
 | No operation charges the payers of a collection: `BUS-084` and `BUS-085` are refused | The charge is a file of kind collections with the approvals of a payment file, which the files and approval parts build | Question to the lead |
-| Payment files of the kind `salaries`, the formats `spreadsheet_csv` and `pain001`, the next file from the last one, stopping and repeating failed lines are not built and are refused | What is not built is refused, never half done | Build the parts of `BUS-030`, `BUS-044`, `BUS-045`, `BUS-050` |
-| A line can only be left out; a changed line is refused. A file that was sent for approval cannot be corrected | A changed line needs its checks and the vault again | Build the rest of `BUS-037` |
+| A file that was sent for approval cannot be corrected or changed online | An approved content never changes; `submitted` to `checked` of §3.4 happens only by expiry or at execution | `BUS-037` |
+| `pain001` is read by a strict reader of its own: no document type, comment or processing instruction, five entities, depth 12; a requested execution day after that of the upload rejects the file | A file is input of an attacker; nothing is paid earlier than the file asks | Decision record |
+| `spreadsheet_csv`: byte order mark, comma or semicolon, the five columns in any order, empty rows; a decimal comma is no amount | A guessed amount is worse than a refused one | `BUS-030` |
+| The faulty rows of a rejected file are the value `rows` of `WLT-2162`, at most ten, told to every later check | The file has no currency, so no file can be shown | `BUS-031` |
+| The answer file comes in parts with `GetFile`, field `answerPart`; a transaction is named by its row; receivers are masked and references are IDs of the vault | No operation returns a file; account numbers and references stay in the vault | `BUS-043` |
+| Added to the interface: `answerPart`, `BusinessLine.reasonCode`, `BusinessOrder.lineCount`, the event `business.fileNotCovered` | `BUS-042`, `BUS-043`, `BUS-050` | Decision record |
+| A file on its way is stopped only after `movement` has taken the container, and only the rows that it names as never sent are cancelled | A stopped line was provably not sent | `BUS-045` |
+| Failed lines are paid again by one living new file; a new file is checked line by line again and a changed receiver is faulty | Nothing is paid twice or to a receiver who changed | `BUS-044`, `BUS-052` |
+| All work on a salary file needs the right on `salary`; to see or change a line needs `view` as well; a finished salary file reports no sums in its event | A sum of one line is one salary | `BUS-050` |
+| A salary container carries no reference and asks for the neutral text of the company | A reference could name the content of the file | `BUS-051` |
 | An order of a file that expires discards the file; it is uploaded again | An old approval can never meet a new content | Change the trigger of the order and the index of the order content |
 | Only the creator of a file sends it for approval, and the ceiling of a user is checked against the largest line | Who uploaded must not approve the own lines as a second person | Decision record |
 | The same payments are the same targets and amounts; references do not count | A new reference must not make a second payment look new | Decision record |

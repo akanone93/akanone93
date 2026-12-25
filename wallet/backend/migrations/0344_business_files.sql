@@ -9,7 +9,7 @@ CREATE TABLE business.file (
     id text PRIMARY KEY CHECK (id ~ '^blk_[0-9a-hjkmnp-tv-z]{26}$'),
     account_id text NOT NULL REFERENCES business.account (id),
     creator_id text NOT NULL CHECK (creator_id ~ '^pty_'),
-    kind text NOT NULL CHECK (kind IN ('suppliers', 'refunds', 'collections')),
+    kind text NOT NULL CHECK (kind IN ('suppliers', 'salaries', 'refunds', 'collections')),
     format text NOT NULL CHECK (format IN ('template_csv', 'spreadsheet_csv', 'pain001')),
     state text NOT NULL CHECK (state IN ('uploaded', 'rejected', 'checked', 'submitted',
         'approved', 'scheduled', 'executing', 'finished', 'stopped', 'discarded')),
@@ -37,6 +37,8 @@ CREATE TABLE business.file (
 CREATE UNIQUE INDEX file_repeat ON business.file (copy_of)
     WHERE copy_failed AND state NOT IN ('rejected', 'discarded');
 CREATE INDEX file_account ON business.file (account_id, id);
+CREATE INDEX file_salaries ON business.file (account_id, source_wallet, created_at, id)
+    WHERE kind = 'salaries' AND state = 'finished';
 CREATE INDEX file_items ON business.file (account_id, items_hash, source_wallet);
 SELECT kit.keep('business.file', 'state');
 

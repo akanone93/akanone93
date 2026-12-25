@@ -5,12 +5,12 @@
 
 use kit_contract::{Admitted, Halt};
 use kit_db::{Cause, Context, Tx};
-use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
+use kit_ids::PartyId;
 use kit_money::Money;
 use serde_json::{Value, json};
 
-use crate::access::Acting;
+use crate::access::{Acting, Member};
 use crate::file_head::{Head, closed, mark};
 use crate::module::{accept, acting, said};
 use crate::once::Once;
@@ -82,12 +82,11 @@ impl BusinessModule {
         admitted: &Admitted<op::CorrectLine>,
         request: CorrectLineRequest,
     ) -> Result<CorrectLineResponse, Fault> {
-        // Inviting the person of a line belongs to salary files.
-        if request.invite {
-            return Err(Fault::General(GeneralError::FeatureDisabled));
-        }
         let who = acting(admitted)?;
         let once = Once::of(admitted, &request)?;
+        if request.invite {
+            return self.invite(ctx, who, &once, &request).await;
+        }
         let asked = Asked::of(&request)?;
         let checked = if asked.leave_out {
             None
@@ -109,6 +108,83 @@ impl BusinessModule {
         .await
     }
 
+    /// The answer shows a line: of a salary file only to who may see it (BUS-050).
+    async fn may_change(
+        &self,
+        tx: &mut Tx<'_>,
+        who: Acting,
+        file: &str,
+        amount: Option<i64>,
+    ) -> Result<(Member, Head), Fault> {
+        let (member, found) = self.may_file(tx, who, file, amount).await?;
+        if found.service() == "salary" {
+            self.may_file_as(tx, who, file, amount, &["view"]).await?;
+        }
+        Ok((member, found))
+    }
+
+    /// Asks the person of a salary line who has no wallet to open one (BUS-052). The line
+    /// stays faulty until a check finds a wallet or the line names a bank account.
+    async fn invite(
+        &self,
+        ctx: &mut Context,
+        who: Acting,
+        once: &Once,
+        request: &CorrectLineRequest,
+    ) -> Result<CorrectLineResponse, Fault> {
+        let changed = request.target_id.is_some()
+            || request.amount.is_some()
+            || request.reference_ref.is_some();
+        if changed || request.leave_out {
+            return Err(Fault::invalid("invite"));
+        }
+        let file = request.file_id.to_string();
+        let row = i32::try_from(request.row).map_err(|_| Fault::invalid("row"))?;
+        self.boundaries
+            .step_boundary(Boundary::new(FLOW, "check_line", Moment::BeforeChange));
+        let (first, asked) = ctx
+            .transaction_boxed(Cause::operation(FLOW), |tx| {
+                let file = &file;
+                Box::pin(async move {
+                    if let Some(first) = once.first::<CorrectLineResponse>(tx).await? {
+                        return Ok((Some(first), None));
+                    }
+                    let (_, found) = self.may_change(tx, who, file, None).await?;
+                    if found.service() != "salary" || found.word("state") != "checked" {
+                        return Err(BusinessError::OrderNotOpen.into());
+                    }
+                    let line = tx.optional::<FileLine>((file, row)).await?;
+                    let line = parsed(&line.ok_or(Fault::not_found())?.0)?;
+                    let person = PartyId::parse(said(&line, "target"));
+                    let person = person.map_err(|_| Fault::invalid("row"))?;
+                    Ok::<_, Fault>((None, Some((found.organisation()?, person))))
+                })
+            })
+            .await?;
+        if let Some(first) = first {
+            return Ok(first);
+        }
+        let (organisation, person) = asked.ok_or(Fault::Damaged("line"))?;
+        self.boundaries
+            .step_boundary(Boundary::new(FLOW, "check_line", Moment::BeforeSending));
+        self.file_work.invite(organisation, person).await?;
+        self.boundaries
+            .step_boundary(Boundary::new(FLOW, "check_line", Moment::BeforeChange));
+        ctx.transaction_boxed(Cause::operation(FLOW), |tx| {
+            let file = &file;
+            Box::pin(async move {
+                if let Some(first) = once.first(tx).await? {
+                    return Ok(first);
+                }
+                self.may_change(tx, who, file, None).await?;
+                let answer = shown_line(tx, file, row).await?;
+                once.keep(tx, &answer).await?;
+                Ok::<_, Fault>(answer)
+            })
+        })
+        .await
+    }
+
     async fn write_line(
         &self,
         tx: &mut Tx<'_>,
@@ -121,7 +197,7 @@ impl BusinessModule {
             return Ok(first);
         }
         let amount = asked.amount.map(Money::minor_units);
-        let (member, _) = self.may_file(tx, who, &asked.file, amount).await?;
+        let (member, _) = self.may_change(tx, who, &asked.file, amount).await?;
         let (account, file, row) = (&*member.account, &*asked.file, asked.row);
         let done = if let Some(line) = checked {
             let days = i32::try_from(self.settings.files.similar_days).unwrap_or(i32::MAX);
@@ -162,7 +238,7 @@ impl BusinessModule {
                         return Ok((Some(first), None));
                     }
                     let amount = asked.amount.map(Money::minor_units);
-                    let (_, found) = self.may_file(tx, who, &asked.file, amount).await?;
+                    let (_, found) = self.may_change(tx, who, &asked.file, amount).await?;
                     if found.word("state") != "checked" {
                         return Err(closed(&found));
                     }

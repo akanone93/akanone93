@@ -3,13 +3,16 @@
 
 //! Stopping a file, paying failed lines again, waiting for cover and the answer file.
 
+use std::sync::Arc;
+
 use business::BusinessLineState::{Completed, Failed};
 use kit_contract::Approval;
 use kit_contract::testing::PERSON;
+use kit_flow::Boundaries;
 use serde_json::{Value, json};
 
 use crate::asking::refused;
-use crate::files::{RIGHTS, THREE, both_approve, company};
+use crate::files::{Once, RIGHTS, THREE, both_approve, company};
 use crate::world::{World, caller, id};
 
 /// A submitted file of three lines and its order.
@@ -190,4 +193,47 @@ async fn stopping_and_repeating_keep_to_right_account_and_ceiling() {
         );
     }
     assert_eq!(world.one("SELECT count(*) FROM business.file"), "1");
+}
+
+/// Calls until no boundary is new, each time in a task of its own that may die.
+#[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+async fn retried(world: &World, name: &'static str, key: u32, request: Value) -> Value {
+    for _ in 0..40 {
+        let (world, request) = (world.clone(), request.clone());
+        let done = tokio::spawn(async move {
+            let approval = if name == "StopFile" {
+                caller(name).showing(&[Approval::Session])
+            } else {
+                caller(name)
+            };
+            world.ask(&approval, name, key, request).await
+        });
+        if let Ok(done) = done.await {
+            return done.unwrap();
+        }
+    }
+    panic!("{name} never ends");
+}
+
+// Verifies: BUS-044, BUS-045. A stop after every step: one effect, nothing half done.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_at_every_step_of_stopping_and_copying_has_one_effect() {
+    let (world, vault) = company().await;
+    let (file, order) = submitted(&world, 1).await;
+    both_approve(&world, 4, &order).await;
+    let mut watched = world.clone();
+    let watch = Arc::new(Once::default());
+    watched.module = world.module.clone().watched_by(Boundaries::watched(watch));
+    vault.said().unsent = vec![3];
+    let request = json!({ "fileId": file });
+    let done = retried(&watched, "StopFile", 6, request.clone()).await;
+    assert_eq!(done["cancelled"], 1);
+    assert_eq!(world.lines(&file), "sending,cancelled,sending");
+    reports(&world, &file, &[(2, Failed), (4, Failed)]).await;
+    let made = retried(&watched, "RepeatFailedLines", 7, request).await;
+    let copy = made["fileId"].clone();
+    let checked = retried(&watched, "CheckFile", 8, json!({ "fileId": copy })).await;
+    assert_eq!(checked["file"]["number"], 2);
+    assert_eq!(world.one("SELECT count(*) FROM business.file"), "2");
+    assert_eq!(world.one("SELECT count(*) FROM business.file_line"), "5");
 }

@@ -69,6 +69,7 @@ pub(crate) async fn container(
     head: &Head,
 ) -> Result<Container, Fault> {
     let total = head.money("total")?;
+    let neutral_text = head.service() == "salary";
     let row = tx.optional::<FileItems>((file,)).await?;
     let all = parsed(&row.ok_or(Fault::Damaged("answer"))?.0)?;
     let items = all.as_array().ok_or(Fault::Damaged("answer"))?.iter();
@@ -84,6 +85,7 @@ pub(crate) async fn container(
             reference_ref: one
                 .get("reference")
                 .and_then(Value::as_str)
+                .filter(|_| !neutral_text)
                 .map(str::to_owned),
         })
     });
@@ -92,6 +94,7 @@ pub(crate) async fn container(
         wallet: head.wallet()?,
         total,
         items: items.collect::<Result<_, Fault>>()?,
+        neutral_text,
     })
 }
 
@@ -132,7 +135,8 @@ pub(crate) fn mark(
         BusinessNameCheck::NotAvailable => codes.push("name_unavailable"),
     }
     let target = found.and_then(|p| p.target.as_deref());
-    if target.is_none() {
+    let no_wallet = found.is_some_and(|p| p.no_wallet);
+    if target.is_none() || no_wallet {
         codes.push("account_invalid");
     }
     if amount.is_none() {
@@ -150,5 +154,5 @@ pub(crate) fn mark(
         "target_hash": found.and_then(|p| p.hash).map(|h| hex(&h)),
         "amount_minor": amount.map(Money::minor_units),
         "reference_ref": reference.or_else(|| found.and_then(|p| p.reference_ref.as_deref())),
-        "codes": codes, "faulty": over })
+        "codes": codes, "faulty": over || no_wallet })
 }

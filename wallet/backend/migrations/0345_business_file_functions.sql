@@ -368,7 +368,7 @@ BEGIN
     WHERE f.id = p_file AND (f.state = 'executing' OR (f.state = 'stopped' AND EXISTS (
         SELECT 1 FROM business.orders o WHERE o.content_id = p_file
         AND o.state IN ('approved', 'executing'))))
-    RETURNING f.account_id, f.currency INTO done;
+    RETURNING f.account_id, f.currency, f.kind INTO done;
     IF done.account_id IS NULL THEN
         RETURN NULL;
     END IF;
@@ -380,13 +380,14 @@ BEGIN
         WHEN count(*) FILTER (WHERE l.state = 'completed') = 0 THEN 'failed'
         ELSE 'partly' END)
     FROM business.file_line l WHERE l.file_id = p_file AND NOT l.left_out;
-    RETURN jsonb_build_object('account', done.account_id, 'sums', (SELECT jsonb_agg(
+    RETURN jsonb_build_object('account', done.account_id, 'sums', CASE
+        WHEN done.kind <> 'salaries' THEN (SELECT jsonb_agg(
         jsonb_build_object('state', 'BUSINESS_LINE_STATE_' || upper(s.state), 'count', s.n,
             'sum', jsonb_build_object('currencyCode', done.currency,
                 'minorUnits', s.total::text)) ORDER BY s.state)
         FROM (SELECT l.state, count(*) AS n, sum(l.amount_minor) AS total
             FROM business.file_line l WHERE l.file_id = p_file AND NOT l.left_out
-            GROUP BY l.state) AS s));
+            GROUP BY l.state) AS s) ELSE '[]'::jsonb END);
 END $$;
 
 -- What movement reports of one line; a final state never changes.
@@ -484,6 +485,12 @@ BEGIN
             AND l.state IN ('failed', 'refused')) THEN
             RETURN jsonb_build_object('outcome', 'NOT_OPEN');
         END IF;
+    ELSIF source.kind <> 'salaries' OR source.state <> 'finished' OR EXISTS (
+        SELECT 1 FROM business.file f WHERE f.account_id = p_account AND f.kind = 'salaries'
+        AND f.source_wallet = source.source_wallet AND f.state = 'finished'
+        AND (f.created_at, f.id) > (source.created_at, source.id)) THEN
+        -- The next salary file begins with the last finished one (BUS-052).
+        RETURN jsonb_build_object('outcome', 'NOT_OPEN');
     END IF;
     INSERT INTO business.file (id, account_id, creator_id, kind, format, state,
         source_wallet, currency, file_hash, copy_of, copy_failed)

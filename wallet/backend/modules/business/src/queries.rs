@@ -163,7 +163,8 @@ queries! {
     write FilePage = "queries/file_page.sql": (&'a str, i32, i64) -> (String,);
     write FileShown = "queries/file_sums.sql": (&'a str,) -> (String,);
     read ListFileRows = "queries/file_list.sql":
-        (&'a str, Option<&'a str>, Option<&'a [&'a str]>, Option<&'a str>) -> (String,);
+        (&'a str, Option<&'a str>, Option<&'a [&'a str]>, Option<&'a str>,
+            Option<&'a [&'a str]>) -> (String,);
     write RejectFile = "queries/file_reject.sql": (&'a str, &'a str, &'a [i32]) -> (Option<String>,);
     write PutLines = "queries/file_put_lines.sql":
         (&'a str, &'a str, &'a str, i32) -> (String,);
