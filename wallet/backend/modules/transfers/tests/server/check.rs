@@ -63,6 +63,9 @@ async fn a_name_that_differs_is_confirmed_by_the_check_that_was_shown() {
     let paid = world.prepare(4, to(receiver.clone(), near, Some(&accepted)));
     let paid = paid.await.unwrap();
     assert_eq!(warned(&paid), ["name_differs"]);
+    let evidence = "SELECT c.result || ' ' || p.confirmed FROM transfer.prepared p \
+         JOIN transfer.name_check c ON c.id = p.check_id";
+    assert_eq!(world.db.ask(evidence), "close_match true");
     // Another name after the confirmation is another check.
     let changed = to(receiver, "Zed Other", Some(&accepted));
     assert_eq!(code(world.prepare(5, changed).await), "WLT-1804");
@@ -122,8 +125,8 @@ fn silent(world: &World, names: Names) {
     state.rules.check_timeout = Duration::from_millis(100);
 }
 
-// Verifies: TRF-014.
-// Example: TRF-014/a.
+// Verifies: TRF-015.
+// Example: TRF-015/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_answer_is_told_and_never_taken_as_a_match() {
     let world = World::new().await;
@@ -149,7 +152,7 @@ async fn no_answer_is_told_and_never_taken_as_a_match() {
     assert_eq!(world.count("prepared"), 2);
 }
 
-// Verifies: TRF-012, TRF-014.
+// Verifies: TRF-012, TRF-015.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_answer_does_not_wash_away_a_mismatch() {
     let world = World::new().await;
@@ -163,7 +166,7 @@ async fn no_answer_does_not_wash_away_a_mismatch() {
     assert_eq!(kept.check_id.as_str(), first.check_id.as_str());
 }
 
-// Verifies: TRF-015.
+// Verifies: TRF-011.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_bank_that_offers_no_check_is_named_as_such() {
     let world = World::new().await;

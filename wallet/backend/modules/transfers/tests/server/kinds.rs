@@ -49,6 +49,7 @@ async fn between_own_wallets_there_is_no_payee_and_no_name_check() {
 }
 
 // Verifies: TRF-021, TRF-027, TRF-028.
+// Example: TRF-021/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_way_follows_the_receiver_the_bank_the_limit_and_the_choice() {
     let world = World::new().await;
@@ -71,6 +72,11 @@ async fn the_way_follows_the_receiver_the_bank_the_limit_and_the_choice() {
         .unwrap();
     assert_eq!(moved(&world), "bank_transfer_out");
     assert!(off.warnings.iter().any(|c| text(c) == "next_batch"));
+    let mut instant = payment(account("BANKA"), 500);
+    if let Some(fields) = instant.as_object_mut() {
+        fields.insert("route".to_owned(), "TRANSFER_ROUTE_INSTANT".into());
+    }
+    assert_eq!(code(world.prepare(8, instant).await), "WLT-1808");
 }
 
 // Verifies: TRF-029.

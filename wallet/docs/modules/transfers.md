@@ -311,40 +311,40 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-001` | When a payment is prepared for a receiver that is not in the list of the customer, the module **MUST** create a payee with `saved` false; it **MUST** appear in the saved list only after the customer chooses to save it. | I, E | Medium | SPEC |
-| `TRF-002` | If a payee is added whose kind and target equal those of a payee that is not `removed`, then the module **MUST** return the existing payee and create no second one, also when both requests arrive at the same moment. | I, P | Medium | SPEC |
-| `TRF-003` | The module **MUST** store receiver data only through `party.PutExternalAccount`; its schema, events and logs **MUST NOT** contain a name, phone number or account number in full. | S, I | High | SPEC |
+| `TRF-001` | When a payment is prepared for a receiver that is not in the list of the customer, the module **MUST** create a payee with `saved` false; it **MUST** appear in the saved list only after the customer chooses to save it. | I, E | Medium | WIP |
+| `TRF-002` | If a payee is added whose kind and target equal those of a payee that is not `removed`, then the module **MUST** return the existing payee and create no second one, also when both requests arrive at the same moment. | I, P | Medium | WIP |
+| `TRF-003` | The module **MUST** store receiver data only through `party.PutExternalAccount`; its schema, events and logs **MUST NOT** contain a name, phone number or account number in full. | S, I | High | WIP |
 | `TRF-004` | If a principal uses a payee, request, schedule, split or recall of another party, then the module **MUST** answer `WLT-0004`; for another party's company or child it **MUST** first pass `party.CheckRight`. | S | High | SPEC |
 | `TRF-005` | A receiver **MUST** be findable by phone number, wallet number, bank and account number, QR code, contact of the phone, recent payee and saved payee. For a phone number the module **MUST** look first among own customers and then in the national alias service with `payment_network.ResolveAlias`. | U, C, E | Medium | SPEC |
-| `TRF-006` | If an account number fails the check-digit rule of its country or its bank is not in the list of participants, then the module **MUST** refuse with `WLT-1801` before any name check or quote. | U, C | Medium | SPEC |
+| `TRF-006` | If an account number fails the check-digit rule of its country or its bank is not in the list of participants, then the module **MUST** refuse with `WLT-1801` before any name check or quote. | U, C | Medium | WIP |
 | `TRF-007` | When a phone number cannot receive directly, the answer **MUST** be `WLT-1800` with the alternatives that the institution offers, and **MUST** be the same for an unknown number and for a customer who may not be found, in content and in response time within the tolerance of the security test. | S, E | High | SPEC |
-| `TRF-008` | If a party looks up more different phone numbers or aliases than `transfer.lookupLimit` allows, then the module **MUST** refuse with `WLT-1802` and publish `transfer.lookupLimitReached`. | S, I | High | SPEC |
+| `TRF-008` | If a party looks up more different phone numbers or aliases than `transfer.lookupLimit` allows, then the module **MUST** refuse with `WLT-1802` and publish `transfer.lookupLimitReached`. | S, I | High | WIP |
 | `TRF-009` | Contacts of the phone **MUST** be matched only through `party.MatchContacts`; if the consent is missing, then the app **MUST** offer manual entry and ask for no contact data. | S, E | High | SPEC |
-| `TRF-010` | If a scanned or stored QR picture is neither an own receive code nor the national format, or it holds a web address, then the module **MUST** refuse with `WLT-1803` and **MUST NOT** open the address. | U, S | High | SPEC |
+| `TRF-010` | If a scanned or stored QR picture is neither an own receive code nor the national format, or it holds a web address, then the module **MUST** refuse with `WLT-1803` and **MUST NOT** open the address. | U, S | High | WIP |
 
 ### 5.2 Name check
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-011` | Before the first payment to a payee, and when the last check is older than `transfer.checkMaxAge` or the details changed, the module **MUST** check the name with `payment_network.CheckPayee`, or with the registered name for an own customer, and store the result and time; where the network offers no check, the result **MUST** be `not_possible` and the review sheet **MUST** say so. | C, I | High | SPEC |
-| `TRF-012` | A result of `close_match` **MUST** show the correct name, and `close_match` and `no_match` **MUST** need a second, explicit confirmation on the review sheet; without it `transfer.Prepare` **MUST** answer `WLT-1804`. | E, S | High | SPEC |
+| `TRF-011` | Before the first payment to a payee, and when the last check is older than `transfer.checkMaxAge` or the details changed, the module **MUST** check the name with `payment_network.CheckPayee`, or with the registered name for an own customer, and store the result and time; where the network offers no check, the result **MUST** be `not_possible` and the review sheet **MUST** say so. | C, I | High | WIP |
+| `TRF-012` | A result of `close_match` **MUST** show the correct name, and `close_match` and `no_match` **MUST** need a second, explicit confirmation on the review sheet; without it `transfer.Prepare` **MUST** answer `WLT-1804`. | E, S | High | WIP |
 | `TRF-013` | The module **MUST** store the result, the returned name by reference, the choice of the sender, the time, the quote and the movement as evidence of who bears a loss; these records **MUST NOT** be changed afterwards. | I, S | High | SPEC |
-| `TRF-015` | If the check gets no answer within `transfer.checkTimeout`, then the module **MUST** follow `transfer.checkOnTimeout`: record `timeout` and warn, or refuse with `WLT-1805`. | F | High | SPEC |
+| `TRF-015` | If the check gets no answer within `transfer.checkTimeout`, then the module **MUST** follow `transfer.checkOnTimeout`: record `timeout` and warn, or refuse with `WLT-1805`. | F | High | WIP |
 
 ### 5.3 Preparing and the kinds of transfer
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-020` | `transfer.Prepare` **MUST** call `movement.Quote` and return the quote unchanged with its `content`, the route, the expected arrival, the name check and the warnings, and pass a limit refusal on with the amount still possible and the time of the reset. The module **MUST NOT** submit, change or approve a movement for a customer. | C, E | High | SPEC |
-| `TRF-021` | A customer **MUST** be able to switch instant payments to other institutions off and on, each change with `approve+`; where the country pack asks for this choice (`devices.instantOptOut`), the institution **MUST NOT** be able to remove it. While it is off, the module **MUST** offer only the other routes and refuse an instant one with `WLT-1808`. | S, E | High | SPEC |
-| `TRF-022` | Between wallets and accounts of the same customer the module **MUST** prepare `own_transfer`, and between two currencies `fx_conversion`, without a payee and without a name check. | U, E | Medium | SPEC |
+| `TRF-021` | A customer **MUST** be able to switch instant payments to other institutions off and on, each change with `approve+`; where the country pack asks for this choice (`devices.instantOptOut`), the institution **MUST NOT** be able to remove it. While it is off, the module **MUST** offer only the other routes and refuse an instant one with `WLT-1808`. | S, E | High | WIP |
+| `TRF-022` | Between wallets and accounts of the same customer the module **MUST** prepare `own_transfer`, and between two currencies `fx_conversion`, without a payee and without a name check. | U, E | Medium | WIP |
 | `TRF-023` | For a phone number without a wallet the module **MUST** prepare `claim_transfer` and, when the movement waits for the claim, publish `transfer.claimWaiting` so that an SMS with the amount, the deadline and the way to claim is sent. | E, I | High | SPEC |
 | `TRF-024` | When a party with a verified phone number whose keyed hash equals that of a waiting claim reaches a level that may receive, the module **MUST** offer the claim, and acceptance **MUST** be `movement.DecideApproval` by that party. | I, S, E | High | SPEC |
 | `TRF-025` | If a claim is not accepted within `transfer.claimLifetime`, then the money **MUST** return to the sender through expiry of the movement, the fee following the fee rule shown in the quote, and the claim **MUST** become `returned`. | I, F | High | SPEC |
 | `TRF-026` | If the claim and the expiry, or a claim and a cancellation by the sender, happen at the same time, then exactly one **MUST** take effect; a later attempt **MUST** get `WLT-1807`. | P, F | High | SPEC |
-| `TRF-027` | To another bank the module **MUST** prepare `instant_out` when the receiver's bank is reachable on the instant network and the amount is within its range, and otherwise `bank_transfer_out` with the date of the next batch shown before approval. | C, E | Medium | SPEC |
-| `TRF-028` | From an account of the core the module **MUST** prepare `account_transfer` for a linked account that the customer may debit. | C, I | High | SPEC |
-| `TRF-029` | If the payee is `removed` or `blocked`, or the receiver is one that may not receive, then `transfer.Prepare` **MUST** refuse with `WLT-1806`. | U, S | High | SPEC |
+| `TRF-027` | To another bank the module **MUST** prepare `instant_out` when the receiver's bank is reachable on the instant network and the amount is within its range, and otherwise `bank_transfer_out` with the date of the next batch shown before approval. | C, E | Medium | WIP |
+| `TRF-028` | From an account of the core the module **MUST** prepare `account_transfer` for a linked account that the customer may debit. | C, I | High | WIP |
+| `TRF-029` | If the payee is `removed` or `blocked`, or the receiver is one that may not receive, then `transfer.Prepare` **MUST** refuse with `WLT-1806`. | U, S | High | WIP |
 
 ### 5.4 Transfers abroad
 
@@ -560,6 +560,11 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| A look-up counts for every typed value: phone, wallet number, account number and code; the same value within an hour counts once | A guess through any of them tells who holds it | `transfer.lookupLimit` |
+| Until the right that a shop, a company or a parent needs for each operation is stated, only a customer acting for themself is served; every other caller gets `WLT-0004` | Refuse what is not known | State the `party.CheckRight` right per operation |
+| A name check with no name to compare is `no_match`; the right name is shown for `close_match` only | A missing name must never count as a yes | — |
+| A saved payee whose phone number went to another person is refused with `WLT-1806` and its check is void | The customer chose a person, not a number | — |
+| No answer to a repeated name check keeps an earlier `close_match` or `no_match` of the same details | Silence must not remove a warning | — |
 | Sending money back is a new transfer approved by the receiver, not a reversal | No money leaves a wallet without its owner or a decision | Specify a new movement definition |
 | A hidden customer and an unknown number give the same answer, and a claim transfer may be made to either | The answer must not reveal who is a customer | — |
 | The rate of a transfer abroad is that of the movement quote; the partner's quote gives availability, fields and arrival | One place calculates rates (`PRL-020`) | Change `pricing-limits` to take partner rates |
