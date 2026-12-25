@@ -19,7 +19,10 @@ service TransferService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["count_lookup", "resolve"]
+      steps: [
+        "count_lookup",
+        "resolve"
+      ]
     };
   }
   // The payee list, masked.
@@ -39,7 +42,10 @@ service TransferService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["resolve", "store_payee"]
+      steps: [
+        "resolve",
+        "store_payee"
+      ]
     };
   }
   // Removes a payee.
@@ -59,7 +65,10 @@ service TransferService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["resolve", "check_name"]
+      steps: [
+        "resolve",
+        "check_name"
+      ]
     };
   }
   // The quote of a transfer, the payment of a request or a return. Submits nothing.
@@ -69,7 +78,11 @@ service TransferService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["resolve", "check_name", "quote"]
+      steps: [
+        "resolve",
+        "check_name",
+        "quote"
+      ]
     };
   }
   // Corridors, methods and required fields.
@@ -110,7 +123,10 @@ service TransferService {
       approval: APPROVAL_REQUIREMENT_REQUIRED
       act: ["mandate"]
       effect: EFFECT_ACTS
-      steps: ["store_schedule", "put_mandate"]
+      steps: [
+        "store_schedule",
+        "put_mandate"
+      ]
     };
   }
   // Changes a schedule.
@@ -121,7 +137,10 @@ service TransferService {
       approval: APPROVAL_REQUIREMENT_REQUIRED
       act: ["mandate"]
       effect: EFFECT_ACTS
-      steps: ["store_schedule", "put_mandate"]
+      steps: [
+        "store_schedule",
+        "put_mandate"
+      ]
     };
   }
   // Schedules with their next dates.
@@ -164,7 +183,10 @@ service TransferService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["cancel", "end_mandate"]
+      steps: [
+        "cancel",
+        "end_mandate"
+      ]
     };
   }
   // Asks for money.
@@ -926,8 +948,7 @@ message TransferServicePrepareResponse {
 }
 
 // Request of ListCorridors.
-message TransferServiceListCorridorsRequest {
-}
+message TransferServiceListCorridorsRequest {}
 
 // Answer of ListCorridors.
 message TransferServiceListCorridorsResponse {
