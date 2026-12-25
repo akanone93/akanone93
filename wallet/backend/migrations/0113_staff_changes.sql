@@ -613,6 +613,7 @@ INSERT INTO staff.action (op, min_class, max_class, preparers, signers, approver
     ('movement.Cancel', 1, 1, '{wallet.movement.cancel}', '{wallet.movement.cancel}', 1),
     ('movement.Resolve', 2, 3, '{wallet.movement.resolve}', '{wallet.movement.resolve}', 1),
     ('movement.Reverse', 2, 3, '{wallet.movement.reverse}', '{wallet.movement.reverse}', 1),
+    ('onboarding.ApproveDataReview', 1, 1, '{wallet.onboarding.approve_review}', '{wallet.onboarding.approve}', 1),
     ('onboarding.DecideApplication', 1, 2, '{wallet.onboarding.decide}', '{wallet.onboarding.approve}', 1),
     ('onboarding.LinkCustomer', 2, 2, '{wallet.onboarding.assist}', '{wallet.onboarding.assist}', 1),
     ('onboarding.RequestClosure', 2, 2, '{wallet.onboarding.close}', '{wallet.onboarding.close}', 1),

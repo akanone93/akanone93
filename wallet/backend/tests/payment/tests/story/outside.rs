@@ -17,7 +17,7 @@ use kit_contract::testing::admitted;
 use kit_contract::{Base64, Caller, Code, Confirmation, EntityRef, PersonalText, Refused};
 use kit_db::{Database, DbError, Tx, Work};
 use kit_errors::GeneralError;
-use kit_ids::{ApprovalId, DeviceId, Instant, MandateId, PartyId};
+use kit_ids::{ApprovalId, DeviceId, Instant, MandateId, PartyId, StaffId};
 use kit_money::Money;
 use ledger::LedgerEvent;
 use movement::{MandateGuard, Screened, Screening};
@@ -39,6 +39,15 @@ pub(crate) struct Around {
 }
 
 impl Outside for Around {
+    /// Nobody of the staff stands in this story.
+    async fn related_to(&self, _: StaffId, _: PartyId) -> Option<bool> {
+        None
+    }
+
+    async fn masked_name(&self, _: PartyId) -> Option<PersonalText> {
+        None
+    }
+
     /// Real: `party.FindByValue`.
     async fn person_of(&self, phone: &PersonalText) -> Option<PartyId> {
         let request = FindByValueRequest {
