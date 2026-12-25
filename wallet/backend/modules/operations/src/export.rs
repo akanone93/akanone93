@@ -123,6 +123,10 @@ impl<P: Peers> OpsModule<P> {
         if !holds(principal, right) {
             return Err(Fault::General(GeneralError::NotAllowed));
         }
+        // Names and numbers of people ask for the right of `parties` as well (its §10).
+        if request.personal_columns && !holds(principal, "wallet.party.export") {
+            return Err(Fault::General(GeneralError::NotAllowed));
+        }
         if audit || request.personal_columns {
             let two = [Approval::FourEyes, Approval::Reason];
             admitted.demand(&two).map_err(Fault::General)?;

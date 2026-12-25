@@ -65,6 +65,28 @@ impl From<kit_db::DbError> for Stop {
     }
 }
 
+// Verifies: OPS-100.
+#[tokio::test]
+async fn personal_columns_ask_for_the_right_to_the_data_of_people_too() {
+    let world = World::new().await;
+    // Signed by two, but without the right to the data of people; then with both.
+    let mut signed = export_request();
+    signed.personal_columns = true;
+    signed.change_id = kit_ids::StaffChangeId::parse(CHANGE).ok();
+    for (rights, opens) in [
+        (&["wallet.ops.export"][..], false),
+        (&["wallet.ops.export", "wallet.party.export"][..], true),
+    ] {
+        let admitted = twice::<op::RequestExport>(ME, rights);
+        let mut context = world.context();
+        let done = world
+            .module
+            .request_export(&mut context, &admitted, signed.clone())
+            .await;
+        assert_eq!(done.is_ok(), opens, "{rights:?} {done:?}");
+    }
+}
+
 // Verifies: OPS-100, OPS-101, OPS-102.
 // Example: OPS-102/a.
 #[tokio::test]

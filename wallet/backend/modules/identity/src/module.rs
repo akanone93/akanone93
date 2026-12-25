@@ -421,13 +421,7 @@ impl Fault {
             Self::Refused(error) => error.into(),
             Self::General(error) => error.into(),
             Self::Below(halted) => halted.into(),
-            Self::Database(error) => match (
-                {
-                    eprintln!("{error:?}");
-                    &error
-                },
-                RecordId::parse(&session.to_string()),
-            ) {
+            Self::Database(error) => match (&error, RecordId::parse(&session.to_string())) {
                 (DbError::OutcomeUnknown { .. }, Some(record)) => {
                     Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, record).into()
                 }

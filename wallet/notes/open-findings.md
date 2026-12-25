@@ -132,3 +132,11 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
   for a whole file in `guard`, `pin`, `configuration`, `consent`, `messages`, `risk`, `staff`.
 - `wallet-errors-check` stops at `docs/modules/connectors.md:688` (a code outside an error table);
   `wallet-registers-check` finds `registers/settings/risk.json` out of date.
+
+## Areas money and people after their first tasks (found 2026-12-25)
+
+- `VER-050`: 129 calls that write or send in `identity` (47), `onboarding` (23), `risk` (22), `settlement` (14), `consent` (10), `staff` (8), `wallets` (4) and `movement` (1) came in without a step boundary, because the branches are older than the check. Each area marks its own modules in its next task and gives every flow of several steps the test that stops at each boundary.
+- Each decision in the tables of the module documents that reads a requirement more strictly than written waits for the maintainer; none of them opens an access.
+- No independent review of these two tasks has been made.
+- Closed on 2026-12-25: `ops.RequestExport` with personal columns did not ask for `wallet.party.export` (parties.md §10); `identity` printed database errors, which can name values, to its error output.
+- The lines for `accounts`, `cards`, `operations` and `reporting` in `modules/consent/register.tsv` are a first reading; the compliance officer confirms each.

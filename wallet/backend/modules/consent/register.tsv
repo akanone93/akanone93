@@ -3,6 +3,22 @@
 # The register of processing (CNS-070): one line for every field marked personal in the
 # interface definitions. build.rs refuses the build for a field without a line and for a line
 # without a field. Columns: source, retention category, purpose, legal basis, receivers.
+accounts.account.masked_number	movements	accounts	contract
+accounts.account.nickname	movements	accounts	contract
+accounts.account_entry.counterparty_name	movements	accounts	contract
+accounts.account_service_get_entry_response.note	movements	accounts	contract
+accounts.account_service_link_bank_account_request.account_number	movements	accounts	contract
+accounts.account_service_request_statement_request.password	movements	accounts	contract
+accounts.account_service_search_request.query	movements	accounts	contract
+accounts.account_service_set_nickname_request.nickname	movements	accounts	contract
+accounts.account_service_set_note_request.note	movements	accounts	contract
+accounts.account_service_share_response.holder_name	movements	accounts	contract
+accounts.account_service_share_response.number	movements	accounts	contract
+accounts.account_service_share_response.receive_code	movements	accounts	contract
+accounts.account_service_verify_document_response.masked_number	movements	accounts	contract
+accounts.account_service_verify_document_response.masked_parties	movements	accounts	contract
+cards.card_merchant.name	movements	cards	contract
+cards.card_name_form.name	movements	cards	contract
 configuration.config_feature.reason	logs	administration	legitimate_interest
 configuration.config_institution.legal_name	logs	administration	legitimate_interest
 configuration.config_release.reason	logs	administration	legitimate_interest
@@ -127,6 +143,11 @@ onboarding.onboarding_service_link_customer_request.phone	identity_documents	ide
 onboarding.onboarding_service_start_assisted_request.phone	identity_documents	identity_check	law
 onboarding.onboarding_service_start_request.phone	identity_documents	identity_check	law
 onboarding.onboarding_tax_residence.tax_number	identity_documents	identity_check	law
+operations.ops_announcement.text	logs	administration	legitimate_interest
+operations.ops_service_publish_announcement_request.text	logs	administration	legitimate_interest
+operations.ops_service_reveal_value_response.value	logs	administration	legitimate_interest
+operations.ops_service_search_customers_request.name_part	logs	administration	legitimate_interest
+operations.ops_service_search_customers_request.value	logs	administration	legitimate_interest
 parties.party_address_part.value	identity_documents	identity	law
 parties.party_contact.value	identity_documents	identity	law
 parties.party_contact_match.display_name	identity_documents	identity	law
@@ -183,6 +204,7 @@ parties.party_stored_account.display	identity_documents	identity	law
 parties.party_text_line.text	identity_documents	identity	law
 pin.pin_service_set_pin_request.birth_date	logs	sign_in	contract
 pin.pin_service_set_pin_request.phone	logs	sign_in	contract
+reporting.report_service_submit_report_request.late_reason	logs	reporting	law
 risk.risk_file_part.data	cases	fraud_prevention	law
 risk.risk_service_answer_information_request_request.text	cases	fraud_prevention	law
 risk.risk_service_find_list_entries_request.account	cases	fraud_prevention	law

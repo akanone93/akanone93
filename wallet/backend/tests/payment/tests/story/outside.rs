@@ -9,12 +9,15 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use identity::{IdentityLevel, IdentityPinState, Outside, Sim, TokenClaims};
+use identity::{
+    Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, ServiceLevel, Sim,
+    StopState, TokenClaims,
+};
 use kit_contract::testing::admitted;
-use kit_contract::{Base64, Caller, Code, Confirmation, PersonalText, Refused};
+use kit_contract::{Base64, Caller, Code, Confirmation, EntityRef, PersonalText, Refused};
 use kit_db::{Database, DbError, Tx, Work};
 use kit_errors::GeneralError;
-use kit_ids::{ApprovalId, DeviceId, MandateId, PartyId, SessionId};
+use kit_ids::{ApprovalId, DeviceId, Instant, MandateId, PartyId};
 use kit_money::Money;
 use ledger::LedgerEvent;
 use movement::{MandateGuard, Screened, Screening};
@@ -88,8 +91,27 @@ impl Outside for Around {
         Some(())
     }
 
-    async fn allows(&self, _: PartyId, _: SessionId) -> Option<bool> {
-        Some(true)
+    async fn stops(&self, _: Option<PartyId>, _: Option<&str>) -> Option<StopState> {
+        Some(StopState {
+            stopped: false,
+            level: ServiceLevel::Normal,
+        })
+    }
+
+    async fn decide(&self, _: &RiskQuestion) -> Option<String> {
+        Some("allow".to_owned())
+    }
+
+    async fn check_right(&self, _: PartyId, _: IdentityRole, _: &EntityRef) -> Option<bool> {
+        None
+    }
+
+    async fn receives(&self, _: &EntityRef) -> Option<bool> {
+        None
+    }
+
+    async fn change_phone(&self, _: PartyId, _: &PersonalText, _: &str) -> Option<Instant> {
+        None
     }
 
     async fn token(&self, _: &TokenClaims) -> Option<Base64> {
@@ -100,12 +122,7 @@ impl Outside for Around {
         Some(true)
     }
 
-    async fn declared(
-        &self,
-        _: &str,
-        _: &[u8],
-        _: &proofs::Binding,
-    ) -> Option<(proofs::Content, IdentityLevel)> {
+    async fn declared(&self, _: &str, _: &[u8], _: &proofs::Binding) -> Option<Declaration> {
         None
     }
 

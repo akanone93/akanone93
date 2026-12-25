@@ -13,8 +13,8 @@ use kit_db::{DbError, Tx, Work};
 use kit_ids::{BusinessZone, CellId, ClosingTime, DeviceId, PartyId, QuoteId, SessionId, WalletId};
 use kit_money::{Currency, Money};
 use movement::{
-    Configuration, Directory, Engine, Fault, Parts, Rules, Screened, Screening, SubmitRequest,
-    WalletFacts, op,
+    Configuration, Directory, Ends, EndsPage, Engine, Fault, NoAnswer, Parts, Rules, Screened,
+    Screening, SubmitRequest, WalletFacts, op,
 };
 use pricing_limits::PricingLimits;
 use wallets::NativeProvider;
@@ -70,6 +70,13 @@ impl Screening for Announced {
     }
 }
 
+impl Ends for Announced {
+    fn since<'a>(&'a self, after: Option<&'a str>) -> Work<'a, EndsPage, NoAnswer> {
+        self.call("ends.since");
+        self.inner.since(after)
+    }
+}
+
 /// The engine of the world with its other parts announced.
 fn engine(world: &World, line: &Arc<Line>) -> Engine {
     let announced = Arc::new(Announced {
@@ -85,7 +92,8 @@ fn engine(world: &World, line: &Arc<Line>) -> Engine {
         pricing: PricingLimits::new(world.clock.clone()),
         configuration: announced.clone(),
         directory: announced.clone(),
-        screening: announced,
+        screening: announced.clone(),
+        ends: announced,
         pins: world.outside.clone(),
         guard: world.outside.clone(),
         clock: world.clock.clone(),

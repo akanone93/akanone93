@@ -18,6 +18,8 @@ migration.RollbackRun: wallet.migration.leave prepares and no table names it so
 migration.SignOpeningBalances: wallet.migration.approve prepares and no table names it so
 migration.SignOpeningBalances: wallet.migration.leave prepares and no table names it so
 ops.ApproveAdjustment: wallet.ops.adjust.prepare prepares and no table names it so
+# Asked on top of the own right when an export has personal columns; alone it opens nothing.
+ops.RequestExport: a table opens to wallet.party.export, the program not
 ops.PrepareAdjustment: wallet.ops.adjust.approve prepares and no table names it so
 report.ApproveSubmission: wallet.report.regulatory.prepare prepares and no table names it so
 report.PrepareSubmission: wallet.report.regulatory.approve prepares and no table names it so
