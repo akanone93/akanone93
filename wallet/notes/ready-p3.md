@@ -5,16 +5,11 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # P3: hand-over to the lead
 
-Branch `feat/p3-business`: `business` (0340 to 0347, 42 of 79 `WIP`), `marketplace` (0336 to 0339, 66 of 67, of them 26 new), `insights` (0300 to 0309, 37 of 40). The notes `w6-04`, `w6-04b`, `w6-04c`, `w6-05` and `w7-01` hold the details.
+Branch `feat/p3-business`: `business` (0340 to 0349, 72 of 79 `WIP`), `marketplace` (0336 to 0339, 66 of 67, of them 26 new), `insights` (0300 to 0309, 37 of 40). The notes `w6-04`, `w6-04b`, `w6-04c`, `w6-05` and `w7-01` hold the details.
 
 ## Not built, all still `SPEC` and refused
 
-The work was cut short on purpose: the user asked to finish at once. The order `o-business-5.md` describes the rest.
-
-- Business, sign-in and rights: `BUS-003`, `BUS-015` to `BUS-019`, `BUS-110`, `BUS-111`, `BUS-113` to `BUS-116`. Of these the second administrator and the waiting time of a single owner are built and tested in part.
-- Business, orders and suppliers: `BUS-021`, `BUS-023`, `BUS-025`, `BUS-027`, `BUS-061`, `BUS-062`.
-- Business, files and salaries: `BUS-030` (only the own template is read, not `pain001` or a spreadsheet), `BUS-031`, `BUS-032`, `BUS-037` (a line can be left out, not changed), `BUS-042` to `BUS-045` (state `scheduled`, answer file, repeat of failed lines, stop) and `BUS-050` to `BUS-052` (salaries).
-- Business, charge of a collection: `BUS-084`, `BUS-085`. Technical users: `BUS-100` to `BUS-102`. Closing, change of owner and USSD: `BUS-120` to `BUS-122`.
+- Business: `BUS-003`, `BUS-019`, `BUS-084`, `BUS-085`, `BUS-110` wait for an answer below; `BUS-016` lacks own reminder plans and a daily limit of software above zero; `BUS-102` (payments of software without a person) is not built.
 - Marketplace: `MKT-125`; paid places of `MKT-060` (`paid` is always false).
 - Insights: `INS-061`, `INS-062`, `INS-071`.
 
@@ -27,7 +22,7 @@ The work was cut short on purpose: the user asked to finish at once. The order `
 | 3 | `support.UploadFile` is written with its module in §10.2, because the bare name opened `business.UploadFile` to every active user. Keep? | Yes |
 | 4 | How does a company come back to `single_owner`? No operation does it except `ResetAdministrator` | An own operation under `BUS-015` |
 | 5 | Dates and ages are counted in UTC: a time zone setting? | Yes |
-| 6 | `BUS-021`, `027`, `061`, `062` need fields and events that the interface lacks | Add them |
+| 6 | Fields and events were added to the interface of `business` for `BUS-021`, `023`, `027`, `042`, `043`, `050`, `062` (rows in §14). Right? | Yes |
 | 7 | `BUS-084`, `085`: is a charge a file of the kind collections with the approvals of a payment file? | Yes |
 | 8 | The link of a cancelled invoice stays readable for 90 days, as `BUS-076` says. Keep? | Yes |
 | 9 | Who sells and sets a paid place, and where do the ranking rules stand? | Two of the staff, by an own operation |
@@ -41,6 +36,17 @@ The work was cut short on purpose: the user asked to finish at once. The order `
 | 17 | `INS-061`: an operation `insight.DismissTip`? | Yes |
 | 18 | Which error code for the score of a minor? Now `WLT-0005` | An own code |
 | 19 | Delete the stored score view when the consent for the bureau ends? Now it is kept and hidden | Delete |
+| 20 | `BUS-110`: portal sign-in by QR code or passkey, and the end of a session: which module keeps the session? Nothing is built | `identity`; `business` sets only the idle time |
+| 21 | Company users are refused in other modules, because §10.2 is read for `business` only (`BUS-019`). Read it for all? | Yes |
+| 22 | No operation withdraws a closing; a company stays `closing` | An operation for an owner with `approve+` |
+| 23 | `paid_recently` tells a user without the right on `salary` that a salary has the same receiver and amount (`BUS-035` against `BUS-050`) | Privacy: show it only with the right |
+| 24 | An approver without `view` of `salary` does not see a salary order; `BUS-050/a` expects lines and total | Show these two numbers |
+| 25 | Does revoking software withdraw its waiting orders? Now persons decide them | Yes, withdraw |
+| 26 | The allowed time difference of a signed call (5 minutes) has no key in §9 | Add one |
+| 27 | `BUS-102`: build payments of software without a person now, or after `guard` is joined? | After the joining |
+| 28 | Who sends a payment file of company software for approval? Nobody can now | A person with `create`, who then may not approve it |
+| 29 | An order that a sole owner approved keeps that one approval if the company becomes a team before the release. Return it to `draft`? | Yes |
+| 30 | How long does the closing keep new owners waiting: does `business.ownerChangeDelay` apply to a change of owner? Now not | Keep, `onboarding` has checked them |
 
 ## Weak spots
 
@@ -51,12 +57,16 @@ The work was cut short on purpose: the user asked to finish at once. The order `
 - `account.ListEntries` lacks fields that insights need: merchant category, biller, refund link and mark of an own transfer.
 - At most 200 offers for each movement type; a refund of a refund is followed one level; a refund that arrives while its cashback is being paid is not taken back.
 - `market.partner_call` grows until a job of the platform clears it.
-- The six file operations are tested in `tests/server/files.rs`, not by the shared suite: its samples name uploads that cannot be made. The real `FileWork` must send one container for each file ID and refuse a repeat of another content.
+- The operations on files and software are tested in `tests/server/files.rs` and `software.rs`, not by the shared suite: its samples name uploads that cannot be made. The real `FileWork` must send one container for each file ID and refuse a repeat of another content.
 - A taken-over `business` can report line results and incoming payments that never were, and price a file wrongly; it cannot send a file without the approvals for its account, wallet, currency, total and content.
-- `business.TryRules` is thinly tested. Of the rules of the partner keys none was broken by hand.
+- The database trusts the module for the owners that `onboarding` names and for the mark that a vote came by USSD.
+- `business.software_call` grows until a job of the platform clears it.
+- The attention list names every person who may add suppliers and pay, also where a team asks for a second person; sign-ins are asked for at most 100 users.
+- Test removed: `the_operations_of_later_parts_are_switched_off` of `business`, because no operation of a later part is left.
+- Of the rules of the partner keys none was broken by hand.
 - `clippy -p marketplace-fake` alone fails in `kit/flow/src/boundary.rs:84`, as before.
 
 ## Last run
 
-On this branch, joined with `plux3_cld` `ed1fed54`, all without a fault: `business` 11 + 2 + 70 tests, `marketplace` 1 + 2 + 83, `insights` 8 + 1 + 50, their fakes 1 each, `consent the_register` 1, crash register 3 (1 ignored as before; `lacking.txt` unchanged at 540 lines), clippy of the three modules, `make wallet-registers-check` and `make wallet-fakes-check`.
+On this branch, joined with `plux3_cld` `ed1fed54`, all without a fault: `business` 15 + 2 + 114 tests, `marketplace` 1 + 2 + 83, `insights` 8 + 1 + 50, their fakes 1 each, `consent the_register` 1, crash register 3 (1 ignored as before; `lacking.txt` unchanged at 540 lines), clippy of the three modules, `make wallet-registers-check` and `make wallet-fakes-check`.
 Not run: load tests and tests over joined modules.
