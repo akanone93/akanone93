@@ -10,6 +10,7 @@ mod assistant;
 mod calls;
 mod case_view;
 mod cases;
+mod compensation;
 mod complaint;
 mod content;
 mod convo;
@@ -21,6 +22,7 @@ mod hours;
 mod interface;
 mod module;
 mod once;
+mod own;
 mod ports;
 mod queries;
 mod seal;
@@ -35,9 +37,11 @@ mod view;
 mod watch;
 
 pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, Source};
+pub use compensation::{Adjustment, AdjustmentAnswer, Compensation};
 pub use desk::DeskUpdate;
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
+pub use own::ReportRow;
 pub use ports::{
     About, Alert, AnswerDocument, Article, Calendar, CallbackWanted, Deadline, DeskMessage,
     Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
@@ -80,6 +84,11 @@ pub const MIGRATIONS: &[Migration] = &[
         274,
         "0274_support_complaint",
         include_str!("../../../migrations/0274_support_complaint.sql"),
+    ),
+    Migration::new(
+        275,
+        "0275_support_compensation",
+        include_str!("../../../migrations/0275_support_compensation.sql"),
     ),
 ];
 

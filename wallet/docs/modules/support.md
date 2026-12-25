@@ -286,10 +286,10 @@ sequenceDiagram
 | `SUP-044` | At 50% of the time without a claim the module **MUST** alert the team lead; at 80% without an answer it **MUST** raise the priority and alert the lead; at 100% it **MUST** set `escalated`, alert the head of complaints and publish `support.complaintEscalated`. | U, F | High | WIP |
 | `SUP-045` | When `support.noticeBefore` remains and no answer is released, the module **MUST** send one intermediate notice with the reason and date, through `support.complaintDelayed`. | E, F | High | WIP |
 | `SUP-046` | An answer **MUST** be written, state the finding, the reason and the way to the body named in the country pack, and be released as a document and inbox entry; a release without reason code and root cause **MUST** be refused with `WLT-2311`. | E | High | WIP |
-| `SUP-047` | A complaint **MUST** be reopenable within `support.reopenWindow`, with a new date of answer of `support.reopenTime`; later `support.ReopenComplaint` **MUST** refuse with `WLT-2312` and offer a new linked complaint. | U, E | Medium | SPEC |
-| `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | SPEC |
-| `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | SPEC |
-| `SUP-050` | Every complaint **MUST** carry category and root cause at closing, and the module **MUST** give a monthly report of numbers, times, outcomes, reopened and root causes for `reporting`. | I | Medium | SPEC |
+| `SUP-047` | A complaint **MUST** be reopenable within `support.reopenWindow`, with a new date of answer of `support.reopenTime`; later `support.ReopenComplaint` **MUST** refuse with `WLT-2312` and offer a new linked complaint. | U, E | Medium | WIP |
+| `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | WIP |
+| `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | WIP |
+| `SUP-050` | Every complaint **MUST** carry category and root cause at closing, and the module **MUST** give a monthly report of numbers, times, outcomes, reopened and root causes for `reporting`. | I | Medium | WIP |
 | `SUP-051` | `support.ListOwnCases` **MUST** list every complaint and dispute of the party for which the person acts, open ones first, with number, state and date of answer. For a company it **MUST** name the user who opened each. | E, S | Low | SPEC |
 
 ### 5.6 Disputes
@@ -513,6 +513,9 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | No operation asks the customer a question or claims a complaint: `waiting_customer` is entered by none, and a claim comes from the program through `assigned` | §3.2 names both, the table of operations neither | An operation for each |
 | A withdrawn complaint without a root cause gets `withdrawn`; staff who answered a complaint do not answer it again after it is reopened (`WLT-2313`) | `SUP-050` asks for a root cause at closing; a second look needs another person | — |
 | Intermediate notice, escalation, end of waiting and end of the window come from the sweep by the clock of the database | One clock for what time brings | — |
+| A complaint is reopened once, only from `answered`; a second try or one after the window gets `WLT-2312`, and a new complaint about the same matter is linked to it | The stricter reading of `SUP-047` | — |
+| `support.reopenTime` without a value is half the days of the category, rounded down, never below 1 | §9 | The setting |
+| Compensation has no operation of support: the program calls `compensate`, which asks the owner of the money under the complaint as key; one amount for each complaint, none for a rejected or withdrawn one; the approver is another person than the one who asked | `SUP-048`; who starts it is not said | An operation |
 
 ## 15. Dispute kinds
 

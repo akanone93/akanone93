@@ -161,6 +161,17 @@ kit_db::queries! {
          Option<String>, Option<Vec<u8>>, Option<String>, Option<RowId>);
     write CaseDelivered = "queries/case_delivered.sql": (i64, Option<&'a str>) -> ();
     read GroupOpen = "queries/group_open.sql": (&'a str) -> (bool);
+    write ReopenCase = "queries/reopen_case.sql": (RowId, At, &'a str, i64) -> ();
+    read OpenSame = "queries/open_same.sql": (RowId) -> (String);
+    read ListOwnCaseRows = "queries/list_own_cases.sql": (&'a str, bool, RowId) ->
+        (RowId, String, String, i32, At, bool, Option<String>);
+    write AskCompensation = "queries/ask_compensation.sql": (RowId, i64, &'a str, &'a str, i64) ->
+        (String, Option<String>, Option<RowId>);
+    write RefuseCompensation = "queries/refuse_compensation.sql": (RowId) -> ();
+    write ApproveCompensation = "queries/approve_compensation.sql": (RowId, &'a str, RowId) -> ();
+    write LinkCompensation = "queries/link_compensation.sql": (RowId, RowId) -> ();
+    read Report = "queries/report.sql": (At, At) ->
+        (String, Option<String>, Option<String>, i64, i64, i64, i64);
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,

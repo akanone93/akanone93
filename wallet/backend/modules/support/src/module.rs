@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One of a later part (disputes, reopening) answers
+//! The module and its operations. One of a later part (disputes) answers
 //! `FeatureDisabled`: its line leaves the list when its function is written.
 
 #![allow(
@@ -434,14 +434,30 @@ macro_rules! operations {
         Ok(self.list_cases_now(ctx, admitted, request).await?)
     }
 
+    async fn reopen_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReopenComplaint>,
+        request: ReopenComplaintRequest,
+    ) -> Result<ReopenComplaintResponse, Refusal<SupportError>> {
+        Ok(self.reopen_complaint_now(tx, admitted, request).await?)
+    }
+
+    async fn list_own_cases(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListOwnCases>,
+        request: ListOwnCasesRequest,
+    ) -> Result<ListOwnCasesResponse, Refusal<SupportError>> {
+        Ok(self.list_own_cases_now(ctx, admitted, request).await?)
+    }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    writes reopen_complaint(op::ReopenComplaint, ReopenComplaintRequest) -> ReopenComplaintResponse;
-    reads list_own_cases(op::ListOwnCases, ListOwnCasesRequest) -> ListOwnCasesResponse;
     reads get_dispute(op::GetDispute, GetDisputeRequest) -> GetDisputeResponse;
     writes open_dispute(op::OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse;
     writes appeal_dispute(op::AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse;

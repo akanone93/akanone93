@@ -12,7 +12,9 @@ use kit_contract::{Caller, Code, Language, PersonalNote, Token, UuidText};
 use kit_ids::{ComplaintId, Instant, MovementId, PartyId, ServiceNoticeId, StaffId};
 use kit_money::Money;
 
-use crate::{AssistantAnswer, AssistantQuestion, SecretWords, SupportNotice};
+use crate::{
+    Adjustment, AdjustmentAnswer, AssistantAnswer, AssistantQuestion, SecretWords, SupportNotice,
+};
 
 /// The released settings of the module (support.md §9).
 #[derive(Clone, Debug)]
@@ -427,6 +429,14 @@ pub trait Ports: Send + Sync + 'static {
         &self,
         _document: AnswerDocument,
     ) -> impl Future<Output = Option<Token>> + Send {
+        ready(None)
+    }
+    /// Asks the owner of the money for an adjustment (`ops.PrepareAdjustment` and its second
+    /// person). A repeat with the same complaint never pays twice.
+    fn adjustment(
+        &self,
+        _adjustment: Adjustment,
+    ) -> impl Future<Output = Option<AdjustmentAnswer>> + Send {
         ready(None)
     }
     /// `support_desk.CloseTicket`.

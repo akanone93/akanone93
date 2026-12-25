@@ -19,9 +19,10 @@ use kit_ids::{
 };
 use kit_testdb::TestDb;
 use support::{
-    About, Alert, AnswerDocument, Article, AssistantAnswer, AssistantQuestion, Calendar,
-    CallbackWanted, Confidence, Deadline, DeskMessage, Finding, Keys, Ports, SecretWords, Settings,
-    StaffView, SupportError, SupportModule, SupportNotice, Team, Verdict,
+    About, Adjustment, AdjustmentAnswer, Alert, AnswerDocument, Article, AssistantAnswer,
+    AssistantQuestion, Calendar, CallbackWanted, Confidence, Deadline, DeskMessage, Finding, Keys,
+    Ports, SecretWords, Settings, StaffView, SupportError, SupportModule, SupportNotice, Team,
+    Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
@@ -86,6 +87,10 @@ pub(crate) struct State {
     pub(crate) withdrawn: Vec<String>,
     /// Released answers: outcome, words, authority.
     pub(crate) released: Vec<(String, String, String)>,
+    /// What the owner of the money says; nothing while it does not answer.
+    pub(crate) adjustment: Option<AdjustmentAnswer>,
+    /// What it was asked: amount in minor units and who asked.
+    pub(crate) adjustments: Vec<(i64, StaffId)>,
 }
 
 pub(crate) struct Stub(Mutex<State>);
@@ -375,6 +380,15 @@ impl Ports for Stub {
         }
         ready(up.then(|| Token::parse("doc-1").unwrap()))
     }
+    fn adjustment(
+        &self,
+        adjustment: Adjustment,
+    ) -> impl Future<Output = Option<AdjustmentAnswer>> + Send {
+        let mut state = self.state();
+        let asked = (adjustment.amount.minor_units(), adjustment.asked_by);
+        state.adjustments.push(asked);
+        ready(state.adjustment)
+    }
     fn close_ticket(&self, ticket: &str) -> impl Future<Output = Option<()>> + Send {
         let mut state = self.state();
         let up = state.desk_up;
@@ -524,6 +538,8 @@ impl World {
             queued: Vec::new(),
             withdrawn: Vec::new(),
             released: Vec::new(),
+            adjustment: None,
+            adjustments: Vec::new(),
         })));
         let now = Instant::parse(T).unwrap();
         let module = SupportModule::new(
