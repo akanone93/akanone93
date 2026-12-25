@@ -170,6 +170,7 @@ impl<P: Ports> OnboardingModule<P> {
         id: ApplicationId,
         step: &str,
         file: File,
+        captured_by: &'static str,
     ) -> Result<(), Fault> {
         let mut bytes = [0_u8; 16];
         self.random.fill(&mut bytes);
@@ -199,6 +200,7 @@ impl<P: Ports> OnboardingModule<P> {
                         &**reference,
                         hash.as_ref(),
                         &**until,
+                        captured_by,
                     );
                     tx.run::<AddDocument>(params).await?;
                     tx.run::<DropParts>((row(id), Some(step))).await?;

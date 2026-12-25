@@ -8,8 +8,10 @@
 use core::future::Future;
 
 use kit_contract::Wire;
-use kit_ids::{ApplicationId, BusinessDate, PartyId, StaffId, VerificationId};
+use kit_contract::shared::closure::Obligation;
+use kit_ids::{ApplicationId, BusinessDate, CaseId, Instant, PartyId, StaffId, VerificationId};
 
+use crate::ports_people::{Agents, BankLink, Relations};
 use crate::{OnboardingDocumentKind, OnboardingKind};
 
 /// The rules of the country pack and the settings (`configuration`).
@@ -29,10 +31,25 @@ pub struct Pack {
     pub purposes: Vec<String>,
     /// Lowest age of a new customer, in years.
     pub minimum_age: u16,
+    /// The rule for minors; `None` where the country allows none.
+    pub minor: Option<MinorRule>,
     /// Today's business date.
     pub today: BusinessDate,
+    /// The level that each class of bank data supports, as `(class, level)` (`ONB-052`).
+    pub link_levels: Vec<(String, String)>,
+    /// `onboarding.reviewFallbackLevel`.
+    pub review_fallback_level: String,
     /// Values of the settings `onboarding.*`.
     pub settings: Settings,
+}
+
+/// What the country pack states about minors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MinorRule {
+    /// Lowest age of a minor who may be registered.
+    pub lowest_age: u16,
+    /// Below this age a guardian is needed.
+    pub guardian_below: u16,
 }
 
 /// What the pack states for a kind of application and a level.
@@ -77,6 +94,26 @@ pub struct Settings {
     pub check_wait: i64,
     /// `onboarding.reviewDeadline`, business days turned into time by the calendar.
     pub review_deadline: i64,
+    /// `onboarding.closureWait`.
+    pub closure_wait: i64,
+    /// `onboarding.closureNotice`; the value of the country, never below its minimum.
+    pub closure_notice: i64,
+    /// `onboarding.formerAccess`.
+    pub former_access: i64,
+    /// `onboarding.reviewInterval` for a high rating, in days.
+    pub review_days_high: i32,
+    /// The same for a medium rating.
+    pub review_days_medium: i32,
+    /// The same for a low rating.
+    pub review_days_low: i32,
+    /// `onboarding.reviewReminder`, in days.
+    pub review_reminder_days: i32,
+    /// `onboarding.reviewGrace`, in days.
+    pub review_grace_days: i32,
+    /// `onboarding.assistedPerDay`.
+    pub assisted_per_day: i32,
+    /// `onboarding.handoverLifetime`.
+    pub handover_lifetime: i64,
     /// Largest image or recording, in bytes.
     pub max_image_bytes: u64,
 }
@@ -186,10 +223,35 @@ pub enum ScreenResult {
     Unavailable,
 }
 
+/// The rating of a customer by `risk`, which sets how often the data is reviewed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReviewRating {
+    /// Low risk.
+    Low,
+    /// Medium risk.
+    Medium,
+    /// High risk.
+    High,
+}
+
+impl ReviewRating {
+    /// The word as the database holds it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
+}
+
 /// The module `risk`.
 pub trait Screening {
     /// Screens the person.
     fn screen(&self, party: PartyId) -> impl Future<Output = ScreenResult> + Send;
+    /// The rating of the party; `None` if not known.
+    fn rating(&self, party: PartyId) -> impl Future<Output = Option<ReviewRating>> + Send;
     /// Whether the rating of the party is high; `None` if not known.
     fn high_rating(&self, party: PartyId) -> impl Future<Output = Option<bool>> + Send;
 }
@@ -225,6 +287,18 @@ pub enum Notice {
     InReview(i64),
     /// The neutral refusal that names the right to visit a branch.
     Refused,
+    /// A closing was asked for; it takes effect at this time, in milliseconds since 1970.
+    ClosingAsked(i64),
+    /// The closing was undone.
+    ClosingUndone,
+    /// Something must be settled; the relationship is not closed.
+    ClosingHeld,
+    /// The relationship is closed.
+    Closed,
+    /// The data of the customer has to be reviewed.
+    ReviewDue,
+    /// A minor has come of age; the steps of an adult are missing.
+    AdultSteps,
     /// Registration is done.
     Completed,
 }
@@ -236,6 +310,65 @@ pub trait Messages {
     /// Tells the applicant.
     fn notify(&self, application: ApplicationId, notice: Notice)
     -> impl Future<Output = ()> + Send;
+    /// Tells a customer.
+    fn notify_party(&self, party: PartyId, notice: Notice) -> impl Future<Output = ()> + Send;
+}
+
+/// A step of the end of a relationship, in its order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EndStep {
+    /// `ClosureParticipant.Close` of `wallets`.
+    Wallets,
+    /// `ClosureParticipant.Close` of `cards`.
+    Cards,
+    /// `ClosureParticipant.Close` of every other participant.
+    Others,
+    /// `identity.BlockAccess`.
+    Sessions,
+    /// The party becomes `closed`.
+    Party,
+    /// Deletion under the rules of `consent`.
+    Deletion,
+}
+
+impl EndStep {
+    /// The word as the database holds it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Wallets => "wallets",
+            Self::Cards => "cards",
+            Self::Others => "others",
+            Self::Sessions => "sessions",
+            Self::Party => "party",
+            Self::Deletion => "deletion",
+        }
+    }
+}
+
+/// What the end of a relationship needs from the modules that hold something of the customer.
+pub trait Leaving {
+    /// Every obligation of every participant; `None` if any of them did not answer.
+    fn obligations(&self, party: PartyId) -> impl Future<Output = Option<Vec<Obligation>>> + Send;
+    /// `wallet.SetRestriction` in both directions for this closing, set or lifted. A lift
+    /// touches no restriction of another closing or cause.
+    fn restrict(
+        &self,
+        party: PartyId,
+        closure: CaseId,
+        on: bool,
+    ) -> impl Future<Output = Option<()>> + Send;
+    /// One step of the end. A repeat carries the same key and has no further effect; `None`
+    /// means that the step may or may not have happened. `history_until` is given with the
+    /// deletion: the history stays accessible until then (`ONB-076`).
+    fn end(
+        &self,
+        step: EndStep,
+        party: PartyId,
+        closure: CaseId,
+        key: [u8; 16],
+        history_until: Option<Instant>,
+    ) -> impl Future<Output = Option<()>> + Send;
 }
 
 /// The object store and the retention rule of `consent.retention`.
@@ -271,6 +404,10 @@ pub trait Staff {
     ) -> impl Future<Output = Option<()>> + Send;
     /// Alerts staff that the deadline passed.
     fn overdue(&self, application: ApplicationId) -> impl Future<Output = ()> + Send;
+    /// Whether the person of the staff is the customer or a relative; `None` if not known.
+    fn related(&self, staff: StaffId, party: PartyId) -> impl Future<Output = Option<bool>> + Send;
+    /// Alerts staff that a closing cannot go on.
+    fn closure_held(&self, closure: CaseId) -> impl Future<Output = ()> + Send;
 }
 
 /// Everything that the module needs from others.
@@ -284,6 +421,10 @@ pub trait Ports:
     + Messages
     + Vault
     + Staff
+    + Leaving
+    + BankLink
+    + Agents
+    + Relations
     + Send
     + Sync
     + 'static
@@ -300,6 +441,10 @@ impl<P> Ports for P where
         + Messages
         + Vault
         + Staff
+        + Leaving
+        + BankLink
+        + Agents
+        + Relations
         + Send
         + Sync
         + 'static

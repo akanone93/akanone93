@@ -15,10 +15,10 @@ use crate::once::Once;
 use crate::ports::{Pack, Ports};
 use crate::queries::{
     AddApplication, CopySteps, CountAttempt, CurrentJourney, FindOpen, FindPartyOpen, Moment,
-    PutCode, PutStep,
+    OpenReview, PutCode, PutStep, StillMinor,
 };
 use crate::rules::{higher, is_phone, masked, new_code};
-use crate::views::{owns, view};
+use crate::views::{owns, state_only, view};
 use crate::{
     CancelApplicationRequest, CancelApplicationResponse, OnboardingChannel, OnboardingError,
     OnboardingKind, OnboardingState, ResumeRequest, ResumeResponse, StartRequest, StartResponse,
@@ -28,6 +28,9 @@ use crate::{
 /// What a `Start` needs inside its transaction.
 struct Beginning {
     once: Once,
+    kind: OnboardingKind,
+    /// The guardian, for a minor.
+    acting: Option<String>,
     pack: Pack,
     id: ApplicationId,
     level: String,
@@ -44,11 +47,11 @@ impl<P: Ports> OnboardingModule<P> {
         request: StartRequest,
     ) -> Result<StartResponse, Fault> {
         match request.kind {
-            OnboardingKind::NewCustomer => {}
+            OnboardingKind::NewCustomer | OnboardingKind::Minor => {}
             OnboardingKind::LinkCustomer | OnboardingKind::Upgrade => {
                 return Err(Fault::invalid("kind"));
             }
-            _ => return Err(GeneralError::FeatureDisabled.into()),
+            _ => return self.start_organisation(ctx, admitted, &request).await,
         }
         let principal = admitted.principal();
         match principal.channel() {
@@ -68,9 +71,16 @@ impl<P: Ports> OnboardingModule<P> {
         if !pack.levels.contains(&level) {
             return Err(Fault::invalid("target_level"));
         }
+        let acting = if request.kind == OnboardingKind::Minor {
+            Some(self.guardian(admitted, &pack).await?.to_string())
+        } else {
+            None
+        };
         let code = new_code(&*self.random, pack.settings.code_length);
         let beginning = Beginning {
             once: self.once(admitted, &request)?,
+            kind: request.kind,
+            acting,
             id: ApplicationId::new(&*self.clock, &*self.random),
             device: device.id.to_string(),
             pack,
@@ -157,7 +167,7 @@ impl<P: Ports> OnboardingModule<P> {
         beginning: &Beginning,
     ) -> Result<ApplicationId, Fault> {
         let hash = self.secrets.hash("phone", &[beginning.phone.as_bytes()])?;
-        let kind = OnboardingKind::NewCustomer.code();
+        let kind = beginning.kind.code();
         let found = tx
             .optional::<FindOpen>((&hash.as_bytes()[..], kind))
             .await?;
@@ -165,6 +175,11 @@ impl<P: Ports> OnboardingModule<P> {
             let id = application_of(found)?;
             let app = lock_app(tx, id).await?.ok_or(Fault::Damaged("open"))?;
             if !app.has_run_out() {
+                // Another guardian's application is not taken over.
+                if app.acting != beginning.acting {
+                    return Err(GeneralError::NotAllowed.into());
+                }
+                self.own_phone(tx, &app, &beginning.device, None).await?;
                 return Ok(id);
             }
             self.expire(tx, app).await?;
@@ -177,7 +192,8 @@ impl<P: Ports> OnboardingModule<P> {
                 &beginning.pack,
                 NewApplication {
                     id: beginning.id,
-                    kind: OnboardingKind::NewCustomer,
+                    kind: beginning.kind,
+                    acting: beginning.acting.as_deref(),
                     party: None,
                     phone: Some((&sealed, &hash.as_bytes()[..], masked(&beginning.phone))),
                     device: None,
@@ -196,7 +212,7 @@ impl<P: Ports> OnboardingModule<P> {
         application_of(found.ok_or(GeneralError::ChangedMeanwhile)?.0)
     }
 
-    async fn add(
+    pub(crate) async fn add(
         &self,
         tx: &mut Tx<'_>,
         pack: &Pack,
@@ -222,6 +238,7 @@ impl<P: Ports> OnboardingModule<P> {
             version,
             new.channel,
             pack.settings.application_lifetime,
+            new.acting,
         );
         if tx.optional::<AddApplication>(params).await?.is_none() {
             return Ok(false);
@@ -254,6 +271,17 @@ impl<P: Ports> OnboardingModule<P> {
             return Err(Fault::invalid("target_level"));
         }
         let holder = party.to_string();
+        // A level taken for a missed review does not come back through an upgrade.
+        let review = tx.optional::<OpenReview>((&*holder,)).await?;
+        if review.is_some_and(|review| review.1 == "overdue") {
+            return Err(GeneralError::NotAllowed.into());
+        }
+        // Adult services are not given to a minor (`ONB-062`).
+        let today = pack.today.to_string();
+        let minor = tx.optional::<StillMinor>((&*holder, &today)).await?;
+        if minor.is_some() {
+            return Err(GeneralError::NotAllowed.into());
+        }
         let kind = OnboardingKind::Upgrade;
         let open = tx
             .optional::<FindPartyOpen>((&*holder, kind.code()))
@@ -295,6 +323,7 @@ impl<P: Ports> OnboardingModule<P> {
         let new = NewApplication {
             id,
             kind: OnboardingKind::Upgrade,
+            acting: None,
             party: Some(holder),
             phone: None,
             device: device.as_deref(),
@@ -377,29 +406,30 @@ impl<P: Ports> OnboardingModule<P> {
         admitted: &Admitted<op::Resume>,
         request: ResumeRequest,
     ) -> Result<ResumeResponse, Fault> {
-        // Capture for another person is not built yet.
-        if admitted.principal().caller() != Caller::Customer {
-            return Err(GeneralError::FeatureDisabled.into());
-        }
+        let caller = admitted.principal().caller();
         let found = self.whole(ctx, request.application_id).await?;
         let (app, journey, steps) = found
             .filter(|(app, ..)| owns(app, admitted))
             .ok_or(GeneralError::NotFound)?;
         debug_assert!(OnboardingChannel::of(&app.channel).is_some());
         Ok(ResumeResponse {
-            application: view(&app, &journey, &steps, false)?,
+            application: match caller {
+                Caller::Customer => view(&app, &journey, &steps, false)?,
+                _ => state_only(view(&app, &journey, &steps, false)?, &journey, &steps),
+            },
         })
     }
 }
 
 /// What a new row of an application holds.
-struct NewApplication<'a> {
-    id: ApplicationId,
-    kind: OnboardingKind,
-    party: Option<&'a str>,
+pub(crate) struct NewApplication<'a> {
+    pub(crate) id: ApplicationId,
+    pub(crate) kind: OnboardingKind,
+    pub(crate) acting: Option<&'a str>,
+    pub(crate) party: Option<&'a str>,
     /// Sealed number, keyed hash and masked form.
-    phone: Option<(&'a [u8], &'a [u8], String)>,
-    device: Option<&'a str>,
-    level: &'a str,
-    channel: &'a str,
+    pub(crate) phone: Option<(&'a [u8], &'a [u8], String)>,
+    pub(crate) device: Option<&'a str>,
+    pub(crate) level: &'a str,
+    pub(crate) channel: &'a str,
 }

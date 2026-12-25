@@ -304,6 +304,72 @@
     },
     {
       "acts": [
+        "change:caller_identification:code"
+      ],
+      "operation": "support.AnswerCallConfirmation"
+    },
+    {
+      "acts": [
+        "change:trust_report_addition:code"
+      ],
+      "operation": "trust.AddToReport"
+    },
+    {
+      "acts": [
+        "change:trust_invitation:code"
+      ],
+      "operation": "trust.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:trust_stop_code:code"
+      ],
+      "operation": "trust.CreateStopCode"
+    },
+    {
+      "acts": [
+        "change:trust_trusted_person:code"
+      ],
+      "operation": "trust.InviteTrustedPerson"
+    },
+    {
+      "acts": [
+        "change:trust_stop_undo:code"
+      ],
+      "operation": "trust.KeepStop"
+    },
+    {
+      "acts": [
+        "change:trust_stop_lift:code"
+      ],
+      "operation": "trust.LiftEmergencyStop"
+    },
+    {
+      "acts": [
+        "change:trust_trusted_removal:code"
+      ],
+      "operation": "trust.RemoveTrustedPerson"
+    },
+    {
+      "acts": [
+        "change:trust_report_keep:code"
+      ],
+      "operation": "trust.ReportFraud"
+    },
+    {
+      "acts": [
+        "change:trust_protection:code"
+      ],
+      "operation": "trust.SetProtection"
+    },
+    {
+      "acts": [
+        "change:trust_report_withdrawal:code"
+      ],
+      "operation": "trust.WithdrawReport"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"

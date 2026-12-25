@@ -27,7 +27,7 @@ fn millis(at: u64) -> proofs::Instant {
     proofs::Instant::from_millis(at).unwrap()
 }
 
-fn common(issuer: &str, now: Instant, life: u64) -> Common {
+pub(crate) fn common(issuer: &str, now: Instant, life: u64) -> Common {
     let now = u64::try_from(now.unix_millis()).unwrap();
     Common {
         iss: Word::read(issuer).unwrap(),
@@ -210,7 +210,17 @@ async fn a_child_a_blocked_person_and_a_flood_get_no_session() {
 
 /// The page `view` of a session, and the statement over the envelope typed on a line.
 fn page(world: &World, session: SessionId, operator: &str) -> IdentitySealedPin {
-    let until = (u64::try_from(world.now().unix_millis()).unwrap() / 1000 + 60) * 1000;
+    page_for(world, session, operator, 60)
+}
+
+/// The same page, confirmed for this many seconds.
+pub(crate) fn page_for(
+    world: &World,
+    session: SessionId,
+    operator: &str,
+    seconds: u64,
+) -> IdentitySealedPin {
+    let until = (u64::try_from(world.now().unix_millis()).unwrap() / 1000 + seconds) * 1000;
     let binding = Binding {
         reference: Reference::read(&session.to_string()).unwrap(),
         until: millis(until),
@@ -230,7 +240,7 @@ fn page(world: &World, session: SessionId, operator: &str) -> IdentitySealedPin 
 }
 
 /// A PIN service that answers exactly this request with a proof for this purpose and channel.
-fn answering(
+pub(crate) fn answering(
     world: World,
     sealed: &IdentitySealedPin,
     (purpose, channel): (PinPurpose, PinChannel),
