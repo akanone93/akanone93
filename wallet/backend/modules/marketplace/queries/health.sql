@@ -1,0 +1,21 @@
+-- SPDX-FileCopyrightText: 2026 Plux contributors
+-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+WITH reported AS (
+    SELECT coalesce(sum(h.calls), 0) AS calls, coalesce(sum(h.errors), 0) AS errors,
+        coalesce(sum(h.complaints), 0) AS complaints
+    FROM market.mini_app AS a JOIN market.health_report AS h ON h.mini_app_id = a.id
+    WHERE a.partner_id = $1 AND h.received_at > transaction_timestamp() - interval '24 hours'
+), asked AS (
+    SELECT count(*) AS requests, count(*) FILTER (WHERE r.state = 'paid') AS paid,
+        count(*) FILTER (WHERE r.state IN ('paid', 'not_paid')) AS ended
+    FROM market.payment_request AS r
+    WHERE r.partner_id = $1 AND r.created_at > transaction_timestamp() - interval '24 hours'
+)
+SELECT jsonb_build_object('calls', reported.calls::text, 'errors', reported.errors::text,
+    'complaints', reported.complaints::text, 'paymentRequests', asked.requests::text,
+    'paymentSuccess', jsonb_build_object('value',
+        coalesce(asked.paid * 1000000 / nullif(asked.ended, 0), 0)),
+    'availability', jsonb_build_object('value', coalesce(
+        div((reported.calls - reported.errors) * 1000000, nullif(reported.calls, 0)), 0)))::text
+FROM reported, asked
+LIMIT 1

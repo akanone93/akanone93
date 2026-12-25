@@ -378,7 +378,34 @@ impl MarketApi for MarketModule {
         let done = self.end_terms(ctx, admitted, &request).await;
         done.map_err(|fault| halt(fault, ""))
     }
-    unbuilt!(reads list_mini_apps(op::ListMiniApps, ListMiniAppsRequest) -> ListMiniAppsResponse);
+    async fn list_mini_apps(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListMiniApps>,
+        request: ListMiniAppsRequest,
+    ) -> Result<ListMiniAppsResponse, Refusal<MarketError>> {
+        self.listing(ctx, admitted, &request).await.map_err(refusal)
+    }
+    async fn get_health(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetHealth>,
+        request: GetHealthRequest,
+    ) -> Result<GetHealthResponse, Refusal<MarketError>> {
+        self.partner_health(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+    async fn get_statement(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetStatement>,
+        request: GetStatementRequest,
+    ) -> Result<GetStatementResponse, Refusal<MarketError>> {
+        self.statement(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
     unbuilt!(reads list_offers(op::ListOffers, ListOffersRequest) -> ListOffersResponse);
     unbuilt!(acts put_offer(op::PutOffer, PutOfferRequest) -> PutOfferResponse);
     unbuilt!(writes pause_offer(op::PauseOffer, PauseOfferRequest) -> PauseOfferResponse);
@@ -387,7 +414,5 @@ impl MarketApi for MarketModule {
     unbuilt!(reads get_points(op::GetPoints, GetPointsRequest) -> GetPointsResponse);
     unbuilt!(acts redeem_points(op::RedeemPoints, RedeemPointsRequest) -> RedeemPointsResponse);
     unbuilt!(writes create_referral(op::CreateReferral, CreateReferralRequest) -> CreateReferralResponse);
-    unbuilt!(reads get_health(op::GetHealth, GetHealthRequest) -> GetHealthResponse);
-    unbuilt!(reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse);
     unbuilt!(writes rotate_key(op::RotateKey, RotateKeyRequest) -> RotateKeyResponse);
 }

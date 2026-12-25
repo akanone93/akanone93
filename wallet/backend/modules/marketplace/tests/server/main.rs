@@ -16,6 +16,7 @@ mod apps;
 mod crash;
 mod database;
 mod interface;
+mod listing;
 mod mandates;
 mod others;
 mod partners;

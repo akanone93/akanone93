@@ -169,6 +169,16 @@ async fn situation(given: &str) -> World {
             );
         }
         "a mandate" => world.mandates(1000),
+        "a report" => {
+            world.payments("paid");
+            world.seed(
+                "market.health_report",
+                "INSERT INTO market.health_report (report_id, mini_app_id, calls, errors,
+                    complaints, received_at, cause_id)
+                 SELECT 'r-1', id, 100, 1, 2, transaction_timestamp(), gen_random_uuid()
+                 FROM market.mini_app WHERE id LIKE '%0a'",
+            );
+        }
         "WLT-2210" => world.mandates(400),
         "WLT-2208" => world.with_limits(400),
         "WLT-2209" => world.payments("cancelled"),
@@ -234,14 +244,11 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 12] = [
+const LATER: [&str; 9] = [
     "CreateReferral",
-    "GetHealth",
     "GetOfferReport",
     "GetPoints",
-    "GetStatement",
     "ListAllOffers",
-    "ListMiniApps",
     "ListOffers",
     "PauseOffer",
     "PutOffer",

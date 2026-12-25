@@ -199,4 +199,10 @@ queries! {
         (&'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>);
     write FinishCharge = "queries/finish_charge.sql":
         (&'a str, bool, i64) -> (String,);
+    read Listed = "queries/listed.sql":
+        (Option<&'a str>, Option<i64>, Option<&'a str>, i64) -> (String, String, String);
+    read Statement = "queries/statement.sql":
+        (&'a str, &'a str, &'a str, i64) -> (String,);
+    read Health = "queries/health.sql":
+        (&'a str,) -> (String,);
 }
