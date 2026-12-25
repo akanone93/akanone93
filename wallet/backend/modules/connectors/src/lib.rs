@@ -9,6 +9,7 @@
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
 mod answer;
+mod calendar;
 mod callbacks;
 mod calls;
 mod classify;
@@ -113,6 +114,11 @@ pub const MIGRATIONS: &[Migration] = &[
         189,
         "0189_connector_release",
         include_str!("../../../migrations/0189_connector_release.sql"),
+    ),
+    Migration::new(
+        190,
+        "0190_connector_calendar",
+        include_str!("../../../migrations/0190_connector_calendar.sql"),
     ),
 ];
 

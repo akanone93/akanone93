@@ -431,6 +431,9 @@ pub trait Ports: Send + Sync + 'static {
     fn lines(&self, module: &str) -> Option<Arc<dyn Lines>>;
     /// The keys with which statements are proven.
     fn trust(&self) -> Arc<Trust>;
+    /// The `calendar` document in force for the country and institution of a connector
+    /// (`CFG-100`); none where none is in force.
+    fn calendar(&self, connector_id: &str) -> Option<Arc<serde_json::Value>>;
     /// Connections for work that goes on after the caller has its answer.
     fn context(&self) -> Context;
     /// Alerts staff and watch.

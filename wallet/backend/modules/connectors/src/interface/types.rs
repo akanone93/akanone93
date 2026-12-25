@@ -284,6 +284,8 @@ kit_contract::codes! {
         FileChanged = "CONNECTOR_ITEM_KIND_FILE_CHANGED", "file_changed";
         /// Code unmapped.
         CodeUnmapped = "CONNECTOR_ITEM_KIND_CODE_UNMAPPED", "code_unmapped";
+        /// Calendar missing.
+        CalendarMissing = "CONNECTOR_ITEM_KIND_CALENDAR_MISSING", "calendar_missing";
     }
     /// The state of an item.
     pub enum ConnectorItemState {

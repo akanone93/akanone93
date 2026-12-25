@@ -700,7 +700,8 @@ The external system is `wallet-sim` (contract §9).
 | Slots, queue and counts are held by each instance as an equal share; the breaker is judged from the attempts | The cell has one log | — |
 | Lines of an accepted changed file are new if the earlier file had fewer lines with that content up to their position; the earlier value of a changed line is not handed over | The content of the earlier file is deleted when it is final (`CNX-085`), and a line has no field for it | A field in `ConnectorLine` and kept sealed content |
 | A file name is letters, digits, `.`, `_` and `-`; a fault code outside the closed list becomes `line` | Foreign text reaches no page, path or record | — |
-| Only Saturday and Sunday are no business days; an operation with way `file` is named in the registration (`outgoing`) and leaves when the calendar calls `send_files` | No holiday calendar and no `way` reach this module yet | Hand both over with the registration |
+| Business days come from the `calendar` document through a port; a calendar that names no weekend or every weekday as weekend, and a working weekday of a year without holidays, give no answer: nothing is expected or sent, and an item `calendar_missing` opens. Dates are those of UTC, as the file times are | `CFG-101` marks such a date provisional; a file time is never guessed | Act on the provisional answer |
+| Payment files leave on business days unless the registration says every day | The calendar of the kind of file is not handed over beside this flag | Hand over `connector.fileCalendar` |
 | An answer to a payment file names every line, each with its own statement; a shorter one counts as no answer | A result for money needs a statement (`CNX-023`) | — |
 | A connector of type `assistant` takes no content with personal data, whoever runs the model; a word of 8 capitals and digits counts as a reference | The registration does not say who runs it | A field that says so |
 | A delivery is taken only while the caller has an active target on the connector | A stored call does not name its target | A field for the target in `connector.StoreCall` |
@@ -768,5 +769,6 @@ All are written in Rust with the SDK crate. In `live`, program and gate run in a
 | `file_refused` | A file failed a check | `ask_again`, `dismiss` | No |
 | `file_changed` | A processed file came again with other content | `accept`, `dismiss` | For `accept` |
 | `code_unmapped` | An external code has no translation | Closed by a translation; `dismiss` | No |
+| `calendar_missing` | A file time needs a date that the calendar does not answer for | `dismiss` | No |
 
 An unknown outcome of a movement is decided with `movement.Resolve`, never here. Accepting a changed file processes only its new and changed lines; the owner receives the earlier value with a changed line.

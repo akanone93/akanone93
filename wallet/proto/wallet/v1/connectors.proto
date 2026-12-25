@@ -688,6 +688,8 @@ enum ConnectorItemKind {
   CONNECTOR_ITEM_KIND_FILE_CHANGED = 8;
   // Code unmapped.
   CONNECTOR_ITEM_KIND_CODE_UNMAPPED = 9;
+  // Calendar missing.
+  CONNECTOR_ITEM_KIND_CALENDAR_MISSING = 10;
 }
 
 // The state of an item.

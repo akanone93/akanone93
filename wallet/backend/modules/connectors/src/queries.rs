@@ -102,6 +102,7 @@ kit_db::queries! {
     read OpenWork = "queries/open_work.sql":
         (&'a str, At) -> (Option<i32>, Option<i32>, Option<i32>, Option<bool>);
     read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);
+    read PaymentDaily = "queries/payment_daily.sql": (&'a str) -> (bool);
     read FileRequests = "queries/file_requests.sql": (&'a str, &'a str, At, i64) -> (RowId);
     write AddOutgoing = "queries/add_outgoing.sql": (RowId, &'a str, &'a str, &'a str, i64) -> ();
     write SentFile = "queries/sent_file.sql": (&'a str, &'a str, At) -> ();

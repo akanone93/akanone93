@@ -48,8 +48,8 @@ pub(crate) struct Arrived<'a> {
 
 impl ConnectorModule {
     /// Creates what the calendar expects today, fetches what the external system offers,
-    /// checks it, and reports what is late (`CNX-050`). Saturday and Sunday are no business
-    /// days; holidays are not known here.
+    /// checks it, and reports what is late (`CNX-050`). Business days are those of the
+    /// calendar; a date it does not answer for expects nothing and opens an item.
     ///
     /// # Errors
     /// An unavailable database.
@@ -95,17 +95,17 @@ impl ConnectorModule {
         (due, business): (i64, bool),
     ) -> Result<(), Fault> {
         let now = self.0.clock.now().unix_millis();
-        let day = now.div_euclid(86_400_000);
-        // Day 0 was a Thursday; 2 and 3 are Saturday and Sunday.
-        let weekend = matches!(day.rem_euclid(7), 2 | 3);
-        let at = day.saturating_mul(86_400_000);
+        let at = now.div_euclid(86_400_000).saturating_mul(86_400_000);
         let at = at.saturating_add(due.saturating_mul(60_000));
-        if (business && weekend) || now < at {
+        if now < at {
             return Ok(());
         }
         let at = Instant::from_unix_millis(at).map_err(|_| Fault::Damaged)?;
         let date = at.to_string();
         let date = date.get(..10).ok_or(Fault::Damaged)?;
+        if business && !self.business_day(ctx, connector, kind, date).await? {
+            return Ok(());
+        }
         let id = self.new_row();
         let done = ctx.transaction_boxed(Cause::operation("connector.FetchFiles"), |tx| {
             Box::pin(async move {

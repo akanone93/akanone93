@@ -220,6 +220,7 @@ name = "connectors"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "configuration",
  "connectors",
  "kit-class",
  "kit-contract",

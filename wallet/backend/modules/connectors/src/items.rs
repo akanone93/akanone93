@@ -213,7 +213,7 @@ fn decides(kind: &str, decision: Decision) -> bool {
         "file_missing" | "file_gap" => &[Decision::Wait, Decision::Skip],
         "file_refused" => &[Decision::AskAgain, Decision::Dismiss],
         "file_changed" => &[Decision::Accept, Decision::Dismiss],
-        "code_unmapped" => &[Decision::Dismiss],
+        "code_unmapped" | "calendar_missing" => &[Decision::Dismiss],
         _ => &[],
     };
     allowed.contains(&decision)

@@ -354,3 +354,61 @@ async fn a_payment_file_holds_each_request_once() {
     assert_eq!(world.around.sim.sent_files.lock().unwrap().len(), 2);
     assert_eq!(world.around.sim.payments(), 3);
 }
+
+// Verifies: CFG-100.
+// The weekend is Friday and Saturday, the holiday moves, and no weekday stands in the code.
+#[tokio::test]
+async fn files_are_expected_on_the_business_days_of_the_calendar() {
+    let world = World::new().await;
+    world.open("net-a").await;
+    let mut ctx = world.context();
+    let day = 86_400_000;
+    let expected = || {
+        world.db.ask(
+            "SELECT coalesce(string_agg(day::text, ' ' ORDER BY day), '-') FROM connector.file",
+        )
+    };
+    let calendar = |holiday: &str| {
+        Some(serde_json::json!({"weekend": [5, 6], "holidays": [{"date": holiday}]}))
+    };
+    // Monday 2026-11-30 is a holiday; then it moves to Tuesday.
+    *world.around.calendar.lock().unwrap() = calendar("2026-11-30");
+    world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+    assert_eq!(expected(), "-");
+    *world.around.calendar.lock().unwrap() = calendar("2026-12-01");
+    world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+    assert_eq!(expected(), "2026-11-30");
+    // Tuesday to Sunday: the holiday and the weekend bring nothing, Sunday is a working day.
+    for _ in 0..6 {
+        world.advance(day);
+        world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+    }
+    assert_eq!(expected(), "2026-11-30 2026-12-02 2026-12-03 2026-12-06");
+}
+
+// Verifies: CFG-100.
+#[tokio::test]
+async fn a_date_without_a_calendar_stops_the_file_time_with_an_item() {
+    let world = World::new().await;
+    world.open("net-a").await;
+    let mut ctx = world.context();
+    // No calendar, and one that calls every day a business day.
+    for calendar in [
+        None,
+        Some(serde_json::json!({"weekend": [], "holidays": []})),
+        Some(serde_json::json!({"weekend": [6, 7], "holidays": [{"date": "2025-01-01"}]})),
+    ] {
+        *world.around.calendar.lock().unwrap() = calendar;
+        world.module.fetch_due(&mut ctx, "net-a").await.unwrap();
+        world.module.send_files(&mut ctx, "net-a").await.unwrap();
+    }
+    assert_eq!(world.db.ask("SELECT count(*) FROM connector.file"), "0");
+    let items = world.db.ask(
+        "SELECT string_agg(subject_ref, ' ' ORDER BY subject_ref) FROM connector.open_item \
+         WHERE kind = 'calendar_missing'",
+    );
+    assert_eq!(
+        items,
+        "account_statement:2026-11-30 payment_file:2026-11-30"
+    );
+}

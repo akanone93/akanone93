@@ -12,7 +12,7 @@ use crate::classify::Passing;
 use crate::fault::{Fault, refusal};
 use crate::module::ConnectorModule;
 use crate::outside::{Exchange, Reply};
-use crate::queries::{AddOutgoing, FileRequests, Outgoing, SentFile};
+use crate::queries::{AddOutgoing, FileRequests, Outgoing, PaymentDaily, SentFile};
 use crate::{ConnectorAnswerClass as Class, ConnectorError};
 
 /// The most requests of one file.
@@ -41,6 +41,9 @@ impl ConnectorModule {
     }
 
     async fn files_sent(&self, ctx: &mut Context, connector: &str) -> Result<(), Fault> {
+        if !self.payment_day(ctx, connector).await? {
+            return Ok(());
+        }
         let operations = ctx.read_boxed(|rx| {
             Box::pin(async move { Ok::<_, Fault>(rx.all::<Outgoing>((connector,)).await?) })
         });
@@ -48,6 +51,23 @@ impl ConnectorModule {
             self.one_file(ctx, connector, &operation).await?;
         }
         Ok(())
+    }
+
+    /// Whether payment files leave today (`connector.fileCalendar`).
+    async fn payment_day(&self, ctx: &mut Context, connector: &str) -> Result<bool, Fault> {
+        let daily = ctx.read_boxed(|rx| {
+            Box::pin(async move {
+                let found = rx.optional::<PaymentDaily>((connector,)).await?;
+                Ok::<_, Fault>(found.is_some())
+            })
+        });
+        if daily.await? {
+            return Ok(true);
+        }
+        let today = self.0.clock.now().to_string();
+        let today = today.get(..10).ok_or(Fault::Damaged)?;
+        self.business_day(ctx, connector, "payment_file", today)
+            .await
     }
 
     async fn one_file(

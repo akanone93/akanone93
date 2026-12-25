@@ -132,6 +132,8 @@ pub(crate) struct Around {
     /// A second connector with a program of its own.
     pub(crate) other: Arc<Sim>,
     pub(crate) book: Arc<Book>,
+    /// The calendar document in force.
+    pub(crate) calendar: Mutex<Option<serde_json::Value>>,
     pub(crate) alarms: Mutex<Vec<(String, Alarm)>>,
     db: Arc<TestDb>,
 }
@@ -176,6 +178,10 @@ impl Ports for Around {
 
     fn trust(&self) -> Arc<Trust> {
         Arc::new(trust())
+    }
+
+    fn calendar(&self, _: &str) -> Option<Arc<serde_json::Value>> {
+        self.calendar.lock().unwrap().clone().map(Arc::new)
     }
 
     fn context(&self) -> Context {
@@ -295,6 +301,9 @@ impl World {
             sim: Arc::new(Sim::new(answer.clone())),
             other: Arc::new(Sim::new(answer)),
             book: Arc::default(),
+            calendar: Mutex::new(Some(serde_json::json!(
+                {"weekend": [6, 7], "holidays": [{"date": "2026-01-01"}]}
+            ))),
             alarms: Mutex::new(Vec::new()),
             db: db.clone(),
         });
