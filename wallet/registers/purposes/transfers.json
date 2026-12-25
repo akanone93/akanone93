@@ -1,0 +1,109 @@
+{
+  "callers": [
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "transfers",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "insights",
+        "trust",
+        "migration",
+        "transfers"
+      ],
+      "operation": "transfer.ResolveReceiver",
+      "purpose": "Find a receiver from a number, account, alias or code",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "insights",
+        "trust",
+        "migration",
+        "transfers"
+      ],
+      "operation": "transfer.Prepare",
+      "purpose": "Quote of a transfer, request payment, return",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "transfer.RequestRecall",
+      "purpose": "Ask for money back; `trust` with the reason `fraud` and the pass of the person who reports",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "transfer.ResolveReceiver",
+    "transfer.ListPayees",
+    "transfer.AddPayee",
+    "transfer.RemovePayee",
+    "transfer.CheckPayee",
+    "transfer.Prepare",
+    "transfer.ListCorridors",
+    "transfer.GetRemittance",
+    "transfer.CancelRemittance",
+    "transfer.CreateSchedule",
+    "transfer.ChangeSchedule",
+    "transfer.ListSchedules",
+    "transfer.PauseSchedule",
+    "transfer.ResumeSchedule",
+    "transfer.CancelSchedule",
+    "transfer.CreateRequest",
+    "transfer.ListRequests",
+    "transfer.AnswerRequest",
+    "transfer.RemindRequest",
+    "transfer.CancelRequest",
+    "transfer.CreateSplit",
+    "transfer.CloseSplit",
+    "transfer.BlockSender",
+    "transfer.UnblockSender",
+    "transfer.SetFindable",
+    "transfer.SetInstantPayments",
+    "transfer.RequestRecall",
+    "transfer.AnswerRecall",
+    "transfer.EscalateRecall",
+    "transfer.ListEvidence",
+    "transfer.ListRecalls"
+  ]
+}

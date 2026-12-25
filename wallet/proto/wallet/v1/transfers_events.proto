@@ -1,0 +1,112 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of transfers. No event holds a name, a number or a note.
+package wallet.v1;
+
+import "wallet/v1/transfers.proto";
+import "wallet/v1/types.proto";
+
+// transfer.payeeAdded: a payee was created.
+message TransferPayeeAdded {
+  // Payee ID. Type: pye_.
+  string payee_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Kind.
+  TransferPayeeKind kind = 3;
+}
+
+// transfer.payeeChecked: a name check ended.
+message TransferPayeeChecked {
+  // Payee ID. Type: pye_.
+  string payee_id = 1;
+  // Result.
+  TransferNameResult result = 2;
+  // Check ID. Type: uuid.
+  string check_id = 3;
+}
+
+// transfer.requestReceived: a request reached a payer.
+message TransferRequestReceived {
+  // Request ID. Type: req_.
+  string request_id = 1;
+  // Payer ID. Type: pty_.
+  string payer_id = 2;
+  // Origin. Type: code.
+  string origin = 3;
+  // Amount.
+  optional Money amount = 4;
+}
+
+// transfer.requestAnswered: a request was paid, declined, expired or cancelled.
+message TransferRequestAnswered {
+  // Request ID. Type: req_.
+  string request_id = 1;
+  // Answer. Type: code.
+  string answer = 2;
+  // Movement ID. Type: mov_.
+  optional string movement_id = 3;
+}
+
+// transfer.scheduleCreated: a schedule started.
+message TransferScheduleCreated {
+  // Schedule ID. Type: sch_.
+  string schedule_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Next date. Type: calendar date.
+  string next_date = 3;
+}
+
+// transfer.scheduleFailed: a run failed.
+message TransferScheduleFailed {
+  // Schedule ID. Type: sch_.
+  string schedule_id = 1;
+  // Due date. Type: calendar date.
+  string due_date = 2;
+  // Amount.
+  Money amount = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// transfer.schedulePaused: the module paused a schedule.
+message TransferSchedulePaused {
+  // Schedule ID. Type: sch_.
+  string schedule_id = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+}
+
+// transfer.claimWaiting: a transfer waits for a claim.
+message TransferClaimWaiting {
+  // Movement ID. Type: mov_.
+  string movement_id = 1;
+  // Receiver reference. Type: xac_.
+  string receiver_ref = 2;
+  // Amount.
+  Money amount = 3;
+  // Deadline. Type: instant.
+  string deadline = 4;
+}
+
+// transfer.recallChanged: a recall changed state.
+message TransferRecallChanged {
+  // Recall ID. Type: uuid.
+  string recall_id = 1;
+  // Movement ID. Type: mov_.
+  string movement_id = 2;
+  // State.
+  TransferRecallState state = 3;
+}
+
+// transfer.lookupLimitReached: a look-up limit refused.
+message TransferLookupLimitReached {
+  // Party ID. Type: pty_.
+  string party_id = 1;
+  // Count.
+  uint32 count = 2;
+}

@@ -1,0 +1,1264 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Transfers: payees, finding the receiver, the name check, preparation, schedules, money
+// requests, splits, returns and recalls. Every text field ends its comment with "Type:".
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Prepares each payment and keeps the meaning around it; movement carries the money.
+service TransferService {
+  // Finds a receiver from a number, account, alias or code.
+  rpc ResolveReceiver(TransferServiceResolveReceiverRequest) returns (TransferServiceResolveReceiverResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["count_lookup", "resolve"]
+    };
+  }
+  // The payee list, masked.
+  rpc ListPayees(TransferServiceListPayeesRequest) returns (TransferServiceListPayeesResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Saves a payee.
+  rpc AddPayee(TransferServiceAddPayeeRequest) returns (TransferServiceAddPayeeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["resolve", "store_payee"]
+    };
+  }
+  // Removes a payee.
+  rpc RemovePayee(TransferServiceRemovePayeeRequest) returns (TransferServiceRemovePayeeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["remove_payee"]
+    };
+  }
+  // Checks the name of a receiver.
+  rpc CheckPayee(TransferServiceCheckPayeeRequest) returns (TransferServiceCheckPayeeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["resolve", "check_name"]
+    };
+  }
+  // The quote of a transfer, the payment of a request or a return. Submits nothing.
+  rpc Prepare(TransferServicePrepareRequest) returns (TransferServicePrepareResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["resolve", "check_name", "quote"]
+    };
+  }
+  // Corridors, methods and required fields.
+  rpc ListCorridors(TransferServiceListCorridorsRequest) returns (TransferServiceListCorridorsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // State and pick-up code.
+  rpc GetRemittance(TransferServiceGetRemittanceRequest) returns (TransferServiceGetRemittanceResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks the partner to cancel.
+  rpc CancelRemittance(TransferServiceCancelRemittanceRequest) returns (TransferServiceCancelRemittanceResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["ask_partner"]
+    };
+  }
+  // Sets up a schedule.
+  rpc CreateSchedule(TransferServiceCreateScheduleRequest) returns (TransferServiceCreateScheduleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["mandate"]
+      effect: EFFECT_ACTS
+      steps: ["store_schedule", "put_mandate"]
+    };
+  }
+  // Changes a schedule.
+  rpc ChangeSchedule(TransferServiceChangeScheduleRequest) returns (TransferServiceChangeScheduleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["mandate"]
+      effect: EFFECT_ACTS
+      steps: ["store_schedule", "put_mandate"]
+    };
+  }
+  // Schedules with their next dates.
+  rpc ListSchedules(TransferServiceListSchedulesRequest) returns (TransferServiceListSchedulesResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Pauses a schedule.
+  rpc PauseSchedule(TransferServicePauseScheduleRequest) returns (TransferServicePauseScheduleResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["pause"]
+    };
+  }
+  // Resumes a schedule.
+  rpc ResumeSchedule(TransferServiceResumeScheduleRequest) returns (TransferServiceResumeScheduleResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["resume"]
+    };
+  }
+  // Cancels a schedule.
+  rpc CancelSchedule(TransferServiceCancelScheduleRequest) returns (TransferServiceCancelScheduleResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["cancel", "end_mandate"]
+    };
+  }
+  // Asks for money.
+  rpc CreateRequest(TransferServiceCreateRequestRequest) returns (TransferServiceCreateRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_request"]
+    };
+  }
+  // Money requests.
+  rpc ListRequests(TransferServiceListRequestsRequest) returns (TransferServiceListRequestsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Pays or declines a request.
+  rpc AnswerRequest(TransferServiceAnswerRequestRequest) returns (TransferServiceAnswerRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["answer"]
+    };
+  }
+  // Reminds the payer.
+  rpc RemindRequest(TransferServiceRemindRequestRequest) returns (TransferServiceRemindRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["remind"]
+    };
+  }
+  // Withdraws a request.
+  rpc CancelRequest(TransferServiceCancelRequestRequest) returns (TransferServiceCancelRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["cancel"]
+    };
+  }
+  // Splits an amount.
+  rpc CreateSplit(TransferServiceCreateSplitRequest) returns (TransferServiceCreateSplitResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_split"]
+    };
+  }
+  // Closes a split.
+  rpc CloseSplit(TransferServiceCloseSplitRequest) returns (TransferServiceCloseSplitResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["close_split"]
+    };
+  }
+  // Blocks a sender.
+  rpc BlockSender(TransferServiceBlockSenderRequest) returns (TransferServiceBlockSenderResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["block"]
+    };
+  }
+  // Ends a block.
+  rpc UnblockSender(TransferServiceUnblockSenderRequest) returns (TransferServiceUnblockSenderResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["unblock"]
+    };
+  }
+  // Who may find the customer.
+  rpc SetFindable(TransferServiceSetFindableRequest) returns (TransferServiceSetFindableResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_findable"]
+    };
+  }
+  // Switches instant payments off or on.
+  rpc SetInstantPayments(TransferServiceSetInstantPaymentsRequest) returns (TransferServiceSetInstantPaymentsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: ["change:transfer_instant_payments:code"]
+      effect: EFFECT_WRITES
+      steps: ["set_instant"]
+    };
+  }
+  // Asks for money back.
+  rpc RequestRecall(TransferServiceRequestRecallRequest) returns (TransferServiceRequestRecallResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["ask"]
+    };
+  }
+  // The answer of the receiver.
+  rpc AnswerRecall(TransferServiceAnswerRecallRequest) returns (TransferServiceAnswerRecallResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["answer"]
+    };
+  }
+  // Hands a refused recall to staff.
+  rpc EscalateRecall(TransferServiceEscalateRecallRequest) returns (TransferServiceEscalateRecallResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["escalate"]
+    };
+  }
+  // Name checks and choices of a movement.
+  rpc ListEvidence(TransferServiceListEvidenceRequest) returns (TransferServiceListEvidenceResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.evidence"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Recalls with their state.
+  rpc ListRecalls(TransferServiceListRecallsRequest) returns (TransferServiceListRecallsResponse) {
+    option (declaration) = {
+      permission: ["wallet.transfer.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// What a payee is.
+enum TransferPayeeKind {
+  // Not given; refused.
+  TRANSFER_PAYEE_KIND_UNSPECIFIED = 0;
+  // Customer.
+  TRANSFER_PAYEE_KIND_CUSTOMER = 1;
+  // Wallet.
+  TRANSFER_PAYEE_KIND_WALLET = 2;
+  // Bank account.
+  TRANSFER_PAYEE_KIND_BANK_ACCOUNT = 3;
+  // Alias.
+  TRANSFER_PAYEE_KIND_ALIAS = 4;
+  // Abroad.
+  TRANSFER_PAYEE_KIND_ABROAD = 5;
+}
+
+// State of a payee.
+enum TransferPayeeState {
+  // Not given; refused.
+  TRANSFER_PAYEE_STATE_UNSPECIFIED = 0;
+  // New.
+  TRANSFER_PAYEE_STATE_NEW = 1;
+  // Confirmed.
+  TRANSFER_PAYEE_STATE_CONFIRMED = 2;
+  // Removed.
+  TRANSFER_PAYEE_STATE_REMOVED = 3;
+  // Blocked.
+  TRANSFER_PAYEE_STATE_BLOCKED = 4;
+}
+
+// Result of a name check.
+enum TransferNameResult {
+  // Not given; refused.
+  TRANSFER_NAME_RESULT_UNSPECIFIED = 0;
+  // Match.
+  TRANSFER_NAME_RESULT_MATCH = 1;
+  // Close match.
+  TRANSFER_NAME_RESULT_CLOSE_MATCH = 2;
+  // No match.
+  TRANSFER_NAME_RESULT_NO_MATCH = 3;
+  // Not possible.
+  TRANSFER_NAME_RESULT_NOT_POSSIBLE = 4;
+  // Timeout.
+  TRANSFER_NAME_RESULT_TIMEOUT = 5;
+}
+
+// Route to another bank.
+enum TransferRoute {
+  // Not given; refused.
+  TRANSFER_ROUTE_UNSPECIFIED = 0;
+  // Instant.
+  TRANSFER_ROUTE_INSTANT = 1;
+  // Batch.
+  TRANSFER_ROUTE_BATCH = 2;
+}
+
+// How often a schedule runs.
+enum TransferFrequency {
+  // Not given; refused.
+  TRANSFER_FREQUENCY_UNSPECIFIED = 0;
+  // Once.
+  TRANSFER_FREQUENCY_ONCE = 1;
+  // Daily.
+  TRANSFER_FREQUENCY_DAILY = 2;
+  // Weekly.
+  TRANSFER_FREQUENCY_WEEKLY = 3;
+  // Monthly.
+  TRANSFER_FREQUENCY_MONTHLY = 4;
+  // Yearly.
+  TRANSFER_FREQUENCY_YEARLY = 5;
+}
+
+// A day without business.
+enum TransferDayRule {
+  // Not given; refused.
+  TRANSFER_DAY_RULE_UNSPECIFIED = 0;
+  // Before.
+  TRANSFER_DAY_RULE_BEFORE = 1;
+  // After.
+  TRANSFER_DAY_RULE_AFTER = 2;
+  // Same day.
+  TRANSFER_DAY_RULE_SAME_DAY = 3;
+}
+
+// State of a schedule.
+enum TransferScheduleState {
+  // Not given; refused.
+  TRANSFER_SCHEDULE_STATE_UNSPECIFIED = 0;
+  // Active.
+  TRANSFER_SCHEDULE_STATE_ACTIVE = 1;
+  // Paused.
+  TRANSFER_SCHEDULE_STATE_PAUSED = 2;
+  // Cancelled.
+  TRANSFER_SCHEDULE_STATE_CANCELLED = 3;
+  // Finished.
+  TRANSFER_SCHEDULE_STATE_FINISHED = 4;
+}
+
+// State of a money request.
+enum TransferRequestState {
+  // Not given; refused.
+  TRANSFER_REQUEST_STATE_UNSPECIFIED = 0;
+  // Open.
+  TRANSFER_REQUEST_STATE_OPEN = 1;
+  // Paid.
+  TRANSFER_REQUEST_STATE_PAID = 2;
+  // Declined.
+  TRANSFER_REQUEST_STATE_DECLINED = 3;
+  // Expired.
+  TRANSFER_REQUEST_STATE_EXPIRED = 4;
+  // Cancelled.
+  TRANSFER_REQUEST_STATE_CANCELLED = 5;
+}
+
+// Answer of a payer.
+enum TransferAnswer {
+  // Not given; refused.
+  TRANSFER_ANSWER_UNSPECIFIED = 0;
+  // Pay.
+  TRANSFER_ANSWER_PAY = 1;
+  // Decline.
+  TRANSFER_ANSWER_DECLINE = 2;
+  // Decline and block.
+  TRANSFER_ANSWER_DECLINE_AND_BLOCK = 3;
+}
+
+// How a total is split.
+enum TransferSplitMode {
+  // Not given; refused.
+  TRANSFER_SPLIT_MODE_UNSPECIFIED = 0;
+  // Equal.
+  TRANSFER_SPLIT_MODE_EQUAL = 1;
+  // Individual.
+  TRANSFER_SPLIT_MODE_INDIVIDUAL = 2;
+}
+
+// Who may find a customer by phone number.
+enum TransferFindable {
+  // Not given; refused.
+  TRANSFER_FINDABLE_UNSPECIFIED = 0;
+  // Everyone.
+  TRANSFER_FINDABLE_EVERYONE = 1;
+  // Known.
+  TRANSFER_FINDABLE_KNOWN = 2;
+  // Nobody.
+  TRANSFER_FINDABLE_NOBODY = 3;
+}
+
+// State of a recall.
+enum TransferRecallState {
+  // Not given; refused.
+  TRANSFER_RECALL_STATE_UNSPECIFIED = 0;
+  // Asked.
+  TRANSFER_RECALL_STATE_ASKED = 1;
+  // Accepted.
+  TRANSFER_RECALL_STATE_ACCEPTED = 2;
+  // Refused.
+  TRANSFER_RECALL_STATE_REFUSED = 3;
+  // No answer.
+  TRANSFER_RECALL_STATE_NO_ANSWER = 4;
+  // Case.
+  TRANSFER_RECALL_STATE_CASE = 5;
+}
+
+// State of a transfer abroad.
+enum TransferRemittanceState {
+  // Not given; refused.
+  TRANSFER_REMITTANCE_STATE_UNSPECIFIED = 0;
+  // Sent.
+  TRANSFER_REMITTANCE_STATE_SENT = 1;
+  // Ready.
+  TRANSFER_REMITTANCE_STATE_READY = 2;
+  // Paid out.
+  TRANSFER_REMITTANCE_STATE_PAID_OUT = 3;
+  // Cancel requested.
+  TRANSFER_REMITTANCE_STATE_CANCEL_REQUESTED = 4;
+  // Returned.
+  TRANSFER_REMITTANCE_STATE_RETURNED = 5;
+}
+
+// An account at a bank.
+message TransferBankAccount {
+  // The bank. Type: code.
+  string bank_code = 1;
+  // The account number. Type: personal.
+  string number = 2;
+}
+
+// A receiver: exactly one way to name them.
+message TransferReceiver {
+  // A receiver: exactly one way to name them.
+  oneof way {
+    // A saved or recent payee. Type: pye_.
+    string payee_id = 1;
+    // A phone number, with the country code. Type: personal.
+    string phone = 2;
+    // A wallet number. Type: personal.
+    string wallet_number = 3;
+    // A bank and account number.
+    TransferBankAccount bank_account = 4;
+    // The text of a scanned code. Type: personal.
+    string code = 5;
+    // An own wallet. Type: wal_.
+    string own_wallet_id = 6;
+  }
+}
+
+// Where money comes from: exactly one.
+message TransferSource {
+  // Where money comes from: exactly one.
+  oneof from {
+    // An own wallet. Type: wal_.
+    string wallet_id = 1;
+    // A linked account. Type: lac_.
+    string account_id = 2;
+  }
+}
+
+// A payee, masked.
+message TransferPayee {
+  // Its ID. Type: pye_.
+  string id = 1;
+  // What it is.
+  TransferPayeeKind kind = 2;
+  // Its state.
+  TransferPayeeState state = 3;
+  // The own name for it. Type: personal.
+  optional string nickname = 4;
+  // Number or account, masked. Type: masked.
+  string masked = 5;
+  // The bank. Type: code.
+  optional string bank_code = 6;
+  // Whether it is in the saved list.
+  bool saved = 7;
+  // The last name check.
+  optional TransferNameResult last_result = 8;
+  // First completed payment. Type: instant.
+  optional string first_paid_at = 9;
+  // Last completed payment. Type: instant.
+  optional string last_paid_at = 10;
+  // Completed payments.
+  uint32 payment_count = 11;
+  // When it was added. Type: instant.
+  string created_at = 12;
+  // Its version. Type: code.
+  string etag = 13;
+}
+
+// A name check.
+message TransferNameCheck {
+  // The check. Type: uuid.
+  string check_id = 1;
+  // The result.
+  TransferNameResult result = 2;
+  // The right name, for a close match. Type: personal.
+  optional string correct_name = 3;
+  // When. Type: instant.
+  string checked_at = 4;
+}
+
+// A fee or tax of a quote.
+message TransferCharge {
+  // What it is. Type: code.
+  string code = 1;
+  // How much.
+  Money amount = 2;
+  // Who pays it. Type: code.
+  string payer = 3;
+}
+
+// A row of what a person confirms.
+message TransferContentRow {
+  // The key. Type: code.
+  string key = 1;
+  // The type of the value. Type: code.
+  string type = 2;
+  // The value. Type: personal.
+  string value = 3;
+}
+
+// What a person confirms.
+message TransferContent {
+  // Version of the form. Type: code.
+  string version = 1;
+  // What is done. Type: code.
+  string act = 2;
+  // What is shown.
+  repeated TransferContentRow rows = 3;
+  // The quote. Type: code.
+  string ref = 4;
+  // Hash of the content. Type: hash.
+  optional string hash = 5;
+  // Until when. Type: instant.
+  string until = 6;
+}
+
+// The quote of movement, unchanged.
+message TransferQuote {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // The type. Type: code.
+  string movement_type = 2;
+  // The amount sent.
+  Money amount = 3;
+  // What arrives.
+  Money received = 4;
+  // Fees and taxes.
+  repeated TransferCharge charges = 5;
+  // What leaves the source.
+  Money total = 6;
+  // The rate between two currencies.
+  optional Rate rate = 7;
+  // The route. Type: code.
+  optional string route = 8;
+  // Earliest arrival. Type: instant.
+  string arrives_from = 9;
+  // Latest arrival. Type: instant.
+  string arrives_to = 10;
+  // The day of the batch. Type: calendar date.
+  optional string executes_on = 11;
+  // The approval it needs. Type: code.
+  string approval_level = 12;
+  // What the person confirms.
+  optional TransferContent content = 13;
+  // Warnings of movement. Type: code.
+  repeated string warnings = 14;
+  // When it ends. Type: instant.
+  string expires_at = 15;
+}
+
+// A way to send abroad.
+message TransferCorridor {
+  // The country. Type: country.
+  string country = 1;
+  // The methods. Type: code.
+  repeated string methods = 2;
+  // The fields that must be given. Type: code.
+  repeated string required = 3;
+}
+
+// A transfer abroad.
+message TransferRemittance {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Its state.
+  TransferRemittanceState state = 2;
+  // The pick-up code, for the sender. Type: personal.
+  optional string pickup_code = 3;
+}
+
+// A schedule.
+message TransferSchedule {
+  // Its ID. Type: sch_.
+  string id = 1;
+  // The payee. Type: pye_.
+  string payee_id = 2;
+  // The amount.
+  Money amount = 3;
+  // How often.
+  TransferFrequency frequency = 4;
+  // Its state.
+  TransferScheduleState state = 5;
+  // The next run. Type: calendar date.
+  optional string next_date = 6;
+  // The dates after it. Type: calendar date.
+  repeated string next_dates = 7;
+  // Why it is paused. Type: code.
+  optional string pause_reason = 8;
+  // Its version. Type: code.
+  string etag = 9;
+}
+
+// A money request.
+message TransferMoneyRequest {
+  // Its ID. Type: req_.
+  string id = 1;
+  // Its state.
+  TransferRequestState state = 2;
+  // The amount.
+  optional Money amount = 3;
+  // When it is due. Type: calendar date.
+  optional string due_date = 4;
+  // When it ends. Type: instant.
+  string expires_at = 5;
+  // The payment. Type: mov_.
+  optional string movement_id = 6;
+  // Never paid by or to the requester.
+  bool unknown_requester = 7;
+}
+
+// A share of a split.
+message TransferShare {
+  // The person. Type: pty_.
+  optional string party_id = 1;
+  // The share.
+  optional Money amount = 2;
+  // Its state. Type: code.
+  optional string state = 3;
+  // Its request. Type: req_.
+  optional string request_id = 4;
+}
+
+// A split.
+message TransferSplit {
+  // Its ID. Type: uuid.
+  string id = 1;
+  // What is split.
+  Money total = 2;
+  // The shares.
+  repeated TransferShare shares = 3;
+  // Whether it is closed.
+  bool closed = 4;
+}
+
+// A recall.
+message TransferRecall {
+  // Its ID. Type: uuid.
+  string id = 1;
+  // The movement. Type: mov_.
+  string movement_id = 2;
+  // Its state.
+  TransferRecallState state = 3;
+  // Until when an answer is expected. Type: instant.
+  string answer_due_at = 4;
+  // Always false: a return is never certain.
+  bool certain = 5;
+}
+
+// A name check and the choice of the sender.
+message TransferEvidence {
+  // The check. Type: uuid.
+  string check_id = 1;
+  // The payee. Type: pye_.
+  string payee_id = 2;
+  // The sender. Type: pty_.
+  string party_id = 3;
+  // The result.
+  TransferNameResult result = 4;
+  // What was typed. Type: nte_.
+  optional string checked_name_ref = 5;
+  // What the other side returned. Type: nte_.
+  optional string returned_name_ref = 6;
+  // When. Type: instant.
+  string checked_at = 7;
+  // When the sender chose to continue. Type: instant.
+  optional string accepted_at = 8;
+  // The quote. Type: qte_.
+  optional string quote_id = 9;
+  // The movement. Type: mov_.
+  optional string movement_id = 10;
+}
+
+// Request of ResolveReceiver.
+message TransferServiceResolveReceiverRequest {
+  // Who is looked for.
+  TransferReceiver receiver = 1;
+}
+
+// Answer of ResolveReceiver.
+message TransferServiceResolveReceiverResponse {
+  // What was found.
+  TransferPayeeKind kind = 1;
+  // The number or account, masked. Type: masked.
+  string masked = 2;
+  // The name, masked. Type: masked.
+  optional string name_masked = 3;
+  // The bank, where it is one. Type: code.
+  optional string bank_code = 4;
+}
+
+// Request of ListPayees.
+message TransferServiceListPayeesRequest {
+  // Whose list, for staff only. Type: pty_.
+  optional string party_id = 1;
+  // Those paid before, saved or not, instead of the saved ones.
+  bool recent = 2;
+  // Entries in one page, at most 100.
+  uint32 page_size = 3;
+  // Where the page begins. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListPayees.
+message TransferServiceListPayeesResponse {
+  // Saved payees.
+  repeated TransferPayee payees = 1;
+  // Where the next page begins. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of AddPayee.
+message TransferServiceAddPayeeRequest {
+  // Who is saved.
+  TransferReceiver receiver = 1;
+  // The own name for the payee. Type: personal.
+  optional string nickname = 2;
+}
+
+// Answer of AddPayee.
+message TransferServiceAddPayeeResponse {
+  // The payee after the change.
+  TransferPayee payee = 1;
+}
+
+// Request of RemovePayee.
+message TransferServiceRemovePayeeRequest {
+  // The payee. Type: pye_.
+  string payee_id = 1;
+}
+
+// Answer of RemovePayee.
+message TransferServiceRemovePayeeResponse {
+  // The payee after the change.
+  TransferPayee payee = 1;
+}
+
+// Request of CheckPayee.
+message TransferServiceCheckPayeeRequest {
+  // Whose name is checked.
+  TransferReceiver receiver = 1;
+  // The name that the sender expects. Type: personal.
+  optional string name = 2;
+}
+
+// Answer of CheckPayee.
+message TransferServiceCheckPayeeResponse {
+  // The payee. Type: pye_.
+  string payee_id = 1;
+  // The result.
+  TransferNameCheck check = 2;
+}
+
+// Request of Prepare.
+message TransferServicePrepareRequest {
+  // Where the money comes from.
+  TransferSource source = 1;
+  // Where it goes.
+  TransferReceiver receiver = 2;
+  // The amount that is sent.
+  Money amount = 3;
+  // The name that the sender expects. Type: personal.
+  optional string name = 4;
+  // The name check that the sender saw and accepts. Type: uuid.
+  optional string accepted_check_id = 5;
+  // The route that the sender asks for.
+  optional TransferRoute route = 6;
+  // The request that is paid. Type: req_.
+  optional string request_id = 7;
+  // The movement whose money goes back. Type: mov_.
+  optional string return_of = 8;
+}
+
+// Answer of Prepare.
+message TransferServicePrepareResponse {
+  // The quote of movement, unchanged.
+  TransferQuote quote = 1;
+  // The payee. Type: pye_.
+  optional string payee_id = 2;
+  // The name check.
+  optional TransferNameCheck check = 3;
+  // What the review sheet shows. Type: code.
+  repeated string warnings = 4;
+  // When the next batch goes. Type: calendar date.
+  optional string next_batch_date = 5;
+}
+
+// Request of ListCorridors.
+message TransferServiceListCorridorsRequest {
+}
+
+// Answer of ListCorridors.
+message TransferServiceListCorridorsResponse {
+  // Open corridors.
+  repeated TransferCorridor corridors = 1;
+}
+
+// Request of GetRemittance.
+message TransferServiceGetRemittanceRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of GetRemittance.
+message TransferServiceGetRemittanceResponse {
+  // The transfer abroad.
+  TransferRemittance remittance = 1;
+}
+
+// Request of CancelRemittance.
+message TransferServiceCancelRemittanceRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of CancelRemittance.
+message TransferServiceCancelRemittanceResponse {
+  // The transfer abroad.
+  TransferRemittance remittance = 1;
+}
+
+// Request of CreateSchedule.
+message TransferServiceCreateScheduleRequest {
+  // Where the money comes from.
+  TransferSource source = 1;
+  // The payee. Type: pye_.
+  string payee_id = 2;
+  // The amount.
+  Money amount = 3;
+  // The upper limit that is approved.
+  optional Money amount_limit = 4;
+  // How often.
+  TransferFrequency frequency = 5;
+  // The first date. Type: calendar date.
+  string start_date = 6;
+  // The day of the month; 32 is the last day.
+  optional uint32 day_of_month = 7;
+  // The last date. Type: calendar date.
+  optional string end_date = 8;
+  // How many runs.
+  optional uint32 count = 9;
+  // What happens on a day without business.
+  TransferDayRule non_business_day = 10;
+}
+
+// Answer of CreateSchedule.
+message TransferServiceCreateScheduleResponse {
+  // The schedule after the change.
+  TransferSchedule schedule = 1;
+}
+
+// Request of ChangeSchedule.
+message TransferServiceChangeScheduleRequest {
+  // The schedule. Type: sch_.
+  string schedule_id = 1;
+  // The version that is changed. Type: code.
+  string etag = 2;
+  // The new amount.
+  optional Money amount = 3;
+  // The new upper limit.
+  optional Money amount_limit = 4;
+  // The new payee. Type: pye_.
+  optional string payee_id = 5;
+}
+
+// Answer of ChangeSchedule.
+message TransferServiceChangeScheduleResponse {
+  // The schedule after the change.
+  TransferSchedule schedule = 1;
+}
+
+// Request of ListSchedules.
+message TransferServiceListSchedulesRequest {
+  // Whose list, for staff only. Type: pty_.
+  optional string party_id = 1;
+  // Entries in one page, at most 100.
+  uint32 page_size = 2;
+  // Where the page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListSchedules.
+message TransferServiceListSchedulesResponse {
+  // The schedules.
+  repeated TransferSchedule schedules = 1;
+  // Where the next page begins. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of PauseSchedule.
+message TransferServicePauseScheduleRequest {
+  // The schedule. Type: sch_.
+  string schedule_id = 1;
+}
+
+// Answer of PauseSchedule.
+message TransferServicePauseScheduleResponse {
+  // The schedule after the change.
+  TransferSchedule schedule = 1;
+}
+
+// Request of ResumeSchedule.
+message TransferServiceResumeScheduleRequest {
+  // The schedule. Type: sch_.
+  string schedule_id = 1;
+}
+
+// Answer of ResumeSchedule.
+message TransferServiceResumeScheduleResponse {
+  // The schedule after the change.
+  TransferSchedule schedule = 1;
+}
+
+// Request of CancelSchedule.
+message TransferServiceCancelScheduleRequest {
+  // The schedule. Type: sch_.
+  string schedule_id = 1;
+}
+
+// Answer of CancelSchedule.
+message TransferServiceCancelScheduleResponse {
+  // The schedule after the change.
+  TransferSchedule schedule = 1;
+}
+
+// Request of CreateRequest.
+message TransferServiceCreateRequestRequest {
+  // Where the money goes. Type: wal_.
+  string wallet_id = 1;
+  // Who is asked; absent for a link.
+  optional TransferReceiver payer = 2;
+  // The amount; absent if the payer chooses.
+  optional Money amount = 3;
+  // When it is due. Type: calendar date.
+  optional string due_date = 4;
+}
+
+// Answer of CreateRequest.
+message TransferServiceCreateRequestResponse {
+  // The request after the change.
+  TransferMoneyRequest request = 1;
+}
+
+// Request of ListRequests.
+message TransferServiceListRequestsRequest {
+  // Those received instead of those sent.
+  bool received = 1;
+  // Entries in one page, at most 100.
+  uint32 page_size = 2;
+  // Where the page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListRequests.
+message TransferServiceListRequestsResponse {
+  // The requests.
+  repeated TransferMoneyRequest requests = 1;
+  // Where the next page begins. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of AnswerRequest.
+message TransferServiceAnswerRequestRequest {
+  // The request. Type: req_.
+  string request_id = 1;
+  // What the payer does.
+  TransferAnswer answer = 2;
+  // Where the money comes from.
+  optional TransferSource source = 3;
+}
+
+// Answer of AnswerRequest.
+message TransferServiceAnswerRequestResponse {
+  // The request after the change.
+  TransferMoneyRequest request = 1;
+  // The quote, to pay.
+  optional TransferQuote quote = 2;
+}
+
+// Request of RemindRequest.
+message TransferServiceRemindRequestRequest {
+  // The request. Type: req_.
+  string request_id = 1;
+}
+
+// Answer of RemindRequest.
+message TransferServiceRemindRequestResponse {
+  // The request after the change.
+  TransferMoneyRequest request = 1;
+}
+
+// Request of CancelRequest.
+message TransferServiceCancelRequestRequest {
+  // The request. Type: req_.
+  string request_id = 1;
+}
+
+// Answer of CancelRequest.
+message TransferServiceCancelRequestResponse {
+  // The request after the change.
+  TransferMoneyRequest request = 1;
+}
+
+// Request of CreateSplit.
+message TransferServiceCreateSplitRequest {
+  // A past payment. Type: mov_.
+  optional string source_movement_id = 1;
+  // What is split.
+  Money total = 2;
+  // Equal or individual shares.
+  TransferSplitMode mode = 3;
+  // The people.
+  repeated TransferShare shares = 4;
+}
+
+// Answer of CreateSplit.
+message TransferServiceCreateSplitResponse {
+  // The split.
+  TransferSplit split = 1;
+}
+
+// Request of CloseSplit.
+message TransferServiceCloseSplitRequest {
+  // The split. Type: uuid.
+  string split_id = 1;
+}
+
+// Answer of CloseSplit.
+message TransferServiceCloseSplitResponse {
+  // The split.
+  TransferSplit split = 1;
+}
+
+// Request of BlockSender.
+message TransferServiceBlockSenderRequest {
+  // The sender. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of BlockSender.
+message TransferServiceBlockSenderResponse {
+  // Whether the sender is blocked.
+  bool blocked = 1;
+}
+
+// Request of UnblockSender.
+message TransferServiceUnblockSenderRequest {
+  // The sender. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of UnblockSender.
+message TransferServiceUnblockSenderResponse {
+  // Whether the sender is blocked.
+  bool blocked = 1;
+}
+
+// Request of SetFindable.
+message TransferServiceSetFindableRequest {
+  // The choice.
+  TransferFindable findable_by = 1;
+}
+
+// Answer of SetFindable.
+message TransferServiceSetFindableResponse {
+  // The choice that counts.
+  TransferFindable findable_by = 1;
+}
+
+// Request of SetInstantPayments.
+message TransferServiceSetInstantPaymentsRequest {
+  // Whether instant payments are on.
+  bool on = 1;
+}
+
+// Answer of SetInstantPayments.
+message TransferServiceSetInstantPaymentsResponse {
+  // Whether instant payments are on.
+  bool on = 1;
+}
+
+// Request of RequestRecall.
+message TransferServiceRequestRecallRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Why. Type: code.
+  string reason = 2;
+}
+
+// Answer of RequestRecall.
+message TransferServiceRequestRecallResponse {
+  // The recall after the change.
+  TransferRecall recall = 1;
+}
+
+// Request of AnswerRecall.
+message TransferServiceAnswerRecallRequest {
+  // The recall. Type: uuid.
+  string recall_id = 1;
+  // Whether the money is sent back.
+  bool accept = 2;
+}
+
+// Answer of AnswerRecall.
+message TransferServiceAnswerRecallResponse {
+  // The recall after the change.
+  TransferRecall recall = 1;
+  // The quote of the return.
+  optional TransferQuote quote = 2;
+}
+
+// Request of EscalateRecall.
+message TransferServiceEscalateRecallRequest {
+  // The recall. Type: uuid.
+  string recall_id = 1;
+}
+
+// Answer of EscalateRecall.
+message TransferServiceEscalateRecallResponse {
+  // The recall after the change.
+  TransferRecall recall = 1;
+}
+
+// Request of ListEvidence.
+message TransferServiceListEvidenceRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of ListEvidence.
+message TransferServiceListEvidenceResponse {
+  // The records.
+  repeated TransferEvidence evidence = 1;
+}
+
+// Request of ListRecalls.
+message TransferServiceListRecallsRequest {
+  // Whose list, for staff only. Type: pty_.
+  optional string party_id = 1;
+  // Of this movement. Type: mov_.
+  optional string movement_id = 2;
+  // Entries in one page, at most 100.
+  uint32 page_size = 3;
+  // Where the page begins. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListRecalls.
+message TransferServiceListRecallsResponse {
+  // The recalls.
+  repeated TransferRecall recalls = 1;
+  // Where the next page begins. Type: token.
+  optional string next_page_token = 2;
+}

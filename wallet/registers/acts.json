@@ -148,6 +148,24 @@
     },
     {
       "acts": [
+        "mandate"
+      ],
+      "operation": "transfer.ChangeSchedule"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "transfer.CreateSchedule"
+    },
+    {
+      "acts": [
+        "change:transfer_instant_payments:code"
+      ],
+      "operation": "transfer.SetInstantPayments"
+    },
+    {
+      "acts": [
         "change:wallet_invitation:code"
       ],
       "operation": "wallet.AnswerInvitation"
