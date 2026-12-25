@@ -326,3 +326,24 @@ pub(crate) fn decode(text: &str) -> Vec<u8> {
     }
     out
 }
+
+/// The declarations of the parts, as the program would collect them.
+pub(crate) fn declaration(
+    operation: &str,
+    binding: &proofs::Binding,
+) -> Option<(proofs::Content, identity::IdentityLevel)> {
+    let level = match operation {
+        "movement.Submit" | "movement.Resolve" | "agents.Submit" => {
+            identity::IdentityLevel::Approve
+        }
+        "movement.Reverse" => identity::IdentityLevel::ApprovePlus,
+        _ => return None,
+    };
+    let facts = proofs::PayerCode {
+        purpose: Word::read("balance_print").unwrap(),
+        most: proofs::Money::new(0, Word::read("ETB").unwrap()).unwrap(),
+        only: None,
+    };
+    let content = proofs::content(&facts, binding, proofs::Channel::App).unwrap();
+    Some((content, level))
+}

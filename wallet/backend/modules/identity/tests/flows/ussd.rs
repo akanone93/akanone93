@@ -41,7 +41,7 @@ fn common(issuer: &str, now: Instant, life: u64) -> Common {
 }
 
 /// The statement of a gateway with this key.
-fn said(world: &World, key: &PhoneKey, body: &UssdInput) -> String {
+pub(crate) fn said(world: &World, key: &PhoneKey, body: &UssdInput) -> String {
     let kid = Word::read("gw-1").unwrap();
     let common = common("ussd", world.now(), 60_000);
     let draft = Draft::new(Algorithm::Es256, &kid, &common, body).unwrap();
@@ -49,11 +49,11 @@ fn said(world: &World, key: &PhoneKey, body: &UssdInput) -> String {
     draft.sign(&signature).unwrap().as_str().to_owned()
 }
 
-fn gateway(world: &World) -> &PhoneKey {
+pub(crate) fn gateway(world: &World) -> &PhoneKey {
     world.answers.gateway.get().unwrap()
 }
 
-fn dialled(line: &str, number: &str) -> UssdInput {
+pub(crate) fn dialled(line: &str, number: &str) -> UssdInput {
     let number = proofs::Phone::read(number).unwrap();
     UssdInput::start(Word::read(line).unwrap(), &number)
 }

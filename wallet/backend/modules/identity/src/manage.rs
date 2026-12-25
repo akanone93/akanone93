@@ -107,6 +107,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     if let Err(error) = verdict {
                         return Ok::<_, Fault>(Err(error));
                     }
+                    // Naming a session of somebody else is not an end of nothing (`WLT-0004`).
+                    if let Which::One(one) = which
+                        && targets.is_empty()
+                    {
+                        let owner = tx.optional::<SessionOwner>((one,)).await?;
+                        if owner.and_then(|(party,)| party) != Some(person) {
+                            return Err(Fault::General(GeneralError::NotFound));
+                        }
+                    }
                     let ended = tx.run::<EndSessions>((&targets, "signed_out")).await?;
                     tell(tx).await?;
                     Ok(Ok(ended))

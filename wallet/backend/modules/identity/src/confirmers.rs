@@ -13,7 +13,9 @@ use pin::PinApi;
 use crate::advance::Keyed;
 use crate::decide::two;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
-use crate::queries::{AddGuardian, EndConfirmer, GuardianOf, SetConfirmerRow, ViewConfirmer};
+use crate::queries::{
+    AddGuardian, EndConfirmer, FindAccess, GuardianOf, SetConfirmerRow, ViewConfirmer,
+};
 use crate::recovery::UNKNOWN;
 use crate::stops::Gives;
 use crate::{ExpectPersonRequest, ExpectPersonResponse, IdentityConfirmer, IdentityError};
@@ -38,6 +40,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let done = async {
             let staff = two(admitted.principal().evidence().signed())?;
             if request.state == Entry::Active {
+                // Ending an entry only takes away, so it asks nothing more.
+                self.has_access(ctx, request.party_id).await?;
                 let who = (Some(request.party_id), None);
                 self.may_give(ctx, who, Gives::Access).await?;
             }
@@ -45,6 +49,17 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             Ok::<_, Fault>(SetConfirmerResponse { confirmer })
         };
         done.await.map_err(|fault| Halt::from(fault.refusal()))
+    }
+
+    /// A person without access confirms nobody, and is not entered.
+    async fn has_access(&self, ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
+        let person = row(party.to_bytes());
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.optional::<FindAccess>((person,)).await?) })
+            })
+            .await?;
+        found.map(drop).ok_or(UNKNOWN)
     }
 
     async fn entered(
