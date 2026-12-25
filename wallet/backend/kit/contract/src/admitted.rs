@@ -149,10 +149,27 @@ impl<O: Declared> Admitted<O> {
         held(O::OPERATION, self.principal())
     }
 
-    /// Whether the caller holds this permission or right, which the declaration must name.
+    /// Which of the widening permissions or rights of the declaration the signed session
+    /// holds. None of them opens the operation; without one the module answers less.
+    #[must_use]
+    pub fn widened(&self) -> Vec<&'static str> {
+        let principal = self.principal();
+        let widening = self.access.widening.iter().copied();
+        let of_staff = |name: &&str| name.starts_with("wallet.");
+        match (principal.evidence().signed(), principal.acting_for()) {
+            (Some(signed), _) => widening
+                .filter(|n| of_staff(n) && signed.holds(n))
+                .collect(),
+            (None, Some(whom)) => widening.filter(|n| !of_staff(n) && whom.holds(n)).collect(),
+            (None, None) => Vec::new(),
+        }
+    }
+
+    /// Whether the caller holds this permission or right, which the declaration must name, to
+    /// open the operation or to widen its answer.
     #[must_use]
     pub fn holds(&self, name: &str) -> bool {
-        self.held().contains(&name)
+        self.held().contains(&name) || self.widened().contains(&name)
     }
 
     /// Where the first answer to the key is kept; nothing without a key.

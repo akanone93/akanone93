@@ -45,6 +45,13 @@ pub struct DeclarationView<'a> {
     ///
     /// Field 9: `confirmation`
     pub confirmation: &'a str,
+    /// Further permissions and rights that open nothing by themselves and widen
+    /// the answer for a caller who one of `permission` has admitted: the module
+    /// learns which of them the signed session holds, and without them it answers
+    /// less. Each stands in the permission table of the module.
+    ///
+    /// Field 10: `widens`
+    pub widens: ::buffa::RepeatedView<'a, &'a str>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
@@ -151,6 +158,17 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                 )?;
                 view.act.push(__elem);
             }
+            10u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.widens.push(__elem);
+            }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
                 let span_len = before_tag.len() - cur.len();
@@ -181,6 +199,7 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
             effect: self.effect,
             act: self.act.iter().map(|s| s.to_string()).collect(),
             confirmation: self.confirmation.to_string(),
+            widens: self.widens.iter().map(|s| s.to_string()).collect(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -224,6 +243,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         }
         if !self.confirmation.is_empty() {
             size += 1u64 + ::buffa::types::string_encoded_len(&self.confirmation) as u64;
+        }
+        for v in &self.widens {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -269,6 +291,9 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         if !self.confirmation.is_empty() {
             ::buffa::types::put_string_field(9u32, &self.confirmation, buf);
         }
+        for v in &self.widens {
+            ::buffa::types::put_string_field(10u32, v, buf);
+        }
         self.__buffa_unknown_fields.write_to(buf);
     }
 }
@@ -313,6 +338,9 @@ impl<'__a> ::serde::Serialize for DeclarationView<'__a> {
         }
         if !::buffa::json_helpers::skip_if::is_empty_str(self.confirmation) {
             __map.serialize_entry("confirmation", self.confirmation)?;
+        }
+        if !self.widens.is_empty() {
+            __map.serialize_entry("widens", &*self.widens)?;
         }
         __map.end()
     }
@@ -467,6 +495,16 @@ impl DeclarationOwnedView {
     #[must_use]
     pub fn confirmation(&self) -> &'_ str {
         self.0.reborrow().confirmation
+    }
+    /// Further permissions and rights that open nothing by themselves and widen
+    /// the answer for a caller who one of `permission` has admitted: the module
+    /// learns which of them the signed session holds, and without them it answers
+    /// less. Each stands in the permission table of the module.
+    ///
+    /// Field 10: `widens`
+    #[must_use]
+    pub fn widens(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().widens
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<DeclarationView<'static>>>

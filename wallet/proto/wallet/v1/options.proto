@@ -79,6 +79,11 @@ message Declaration {
   // module hands on. It is checked as if the person had called. Empty
   // everywhere else.
   string confirmation = 9;
+  // Further permissions and rights that open nothing by themselves and widen
+  // the answer for a caller who one of `permission` has admitted: the module
+  // learns which of them the signed session holds, and without them it answers
+  // less. Each stands in the permission table of the module.
+  repeated string widens = 10;
 }
 
 extend google.protobuf.MethodOptions {

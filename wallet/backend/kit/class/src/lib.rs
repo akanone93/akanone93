@@ -146,12 +146,14 @@
 //! let bare: &str = phone.value;
 //! ```
 
+mod class;
 mod free_text;
 mod personal;
 mod purpose;
 mod secret;
 mod sensitive;
 
+pub use class::{Class, Classed};
 pub use free_text::{CardNumberFound, FreeText};
 pub use personal::Personal;
 pub use purpose::Purpose;

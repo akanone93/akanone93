@@ -1004,10 +1004,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "kit-request"
+name = "kit-record"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
@@ -1016,6 +1017,36 @@ dependencies = [
  "proofs",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "kit-request"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-record",
+ "kit-testdb",
+ "proofs",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "kit-telemetry"
+version = "0.0.0"
+dependencies = [
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-request",
+ "proofs",
+ "serde_json",
 ]
 
 [[package]]

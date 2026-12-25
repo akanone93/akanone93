@@ -549,7 +549,7 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-009` | A connector program and its gate **MUST** each refuse a request marked `value` without a valid instruction and a valid permit that fit each other and the request, with the detail `PERMIT_INVALID`. Nothing **MUST** reach the external system. | C, S | High | WIP |
 | `PRF-010` | When a statement of the type `wallet-stop` with a higher number arrives, a part **MUST** act on it within 1 s and confirm it. A gap in the numbers **MUST** be treated as a stop of the whole scope until the missing orders are read. | F, S | High | WIP |
 | `PRF-011` | A change of data without a cause, or with a cause that does not fit its rows, **MUST** be refused by the database for all parts, and **MUST** raise an alarm in the watch when it appears nevertheless. | I, S | High | WIP |
-| `PRF-012` | A record **MUST NOT** contain a name, a number of a phone, account, card or document, an address, a text of a person or a secret. The type of a record **MUST** make this impossible to compile. | U, S | High | SPEC |
+| `PRF-012` | A record **MUST NOT** contain a name, a number of a phone, account, card or document, an address, a text of a person or a secret. The type of a record **MUST** make this impossible to compile. | U, S | High | WIP |
 | `PRF-013` | Every movement type **MUST** have a proof class of §13. The build **MUST** compare the table with the delivered definitions and fail on a difference. | U | High | WIP |
 | `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same signed bytes. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | WIP |
 | `PRF-016` | A pass **MUST** be accepted for at most 60 s, for its operation and content, with a nonce not seen before by the first part that changes something. | S, P | High | WIP |
@@ -603,3 +603,9 @@ A new movement type names its class in its definition. A definition without a cl
 | A nonce counts once for the operation of the pass; a step below is accepted again only with the same idempotency key | A repeat of a step is needed (`ARC-098`), a second effect is not | `PRF-016` |
 | On USSD the assertion must cover the bytes that the phone would have signed; a menu without PIN gives no session | Operation, time and nonce would otherwise be anybody's words | §2.5 |
 | A module that runs in a process of its own has the identity `service/<module>` or `staff/<module>`; `operations` does not call `reporting` | The part `business` and the module of that name must differ; the two "every module" rows are otherwise a cycle (`ARC-004`) | Module map |
+| Each module of an instance has a chain of its own, named `<instance>.<module>`, and the database holds its head | Modules have schemas of their own; a chain cannot begin again or lose a record that the watch lacks | Decision record |
+| The head of a chain is locked last: a record is the last statement of its transaction | One order of locks | — |
+| Above 1,000,000 records that wait, work is refused; signals and the stop have 1,000,000 more | A full disk must not end in changes without a record | Table `kit_record_limit` |
+| A record of a signal also carries principal and trace | `SCR-120` | — |
+| Until the watch passes signals on, the part delivers them from its database | They must wait 72 h and arrive in order | Security §5 |
+| A trace begins at the edge with a new ID; an ID from outside is never taken over | It could join two persons | `QLT-040` |

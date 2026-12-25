@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-telemetry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kit-contract = { path = "../contract" }
+kit-db = { path = "../db" }
+kit-errors = { path = "../errors" }
+kit-ids = { path = "../ids" }
+kit-request = { path = "../request" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+proofs = { path = "../../../proofs" }
+kit-class = { path = "../class" }
+kit-ids = { path = "../ids", features = ["testing"] }

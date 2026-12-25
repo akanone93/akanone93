@@ -745,8 +745,8 @@ Customers lose more money through deception than through a break-in, and program
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-120` | Every signal of §5 **MUST** be recorded with time, part, instance, build, principal ID, object ID, result and trace ID, and without personal data, secrets or content of messages. A test **MUST** cause each of them. | U, S | High | SPEC |
-| `SCR-121` | Signals **MUST** reach `server.monitoringTarget` within 10 s, as OCSF records over syslog with TLS. If the target cannot be reached, then they **MUST** be kept for at least 72 h and delivered afterwards in order. | C, F | High | SPEC |
+| `SCR-120` | Every signal of §5 **MUST** be recorded with time, part, instance, build, principal ID, object ID, result and trace ID, and without personal data, secrets or content of messages. A test **MUST** cause each of them. | U, S | High | WIP |
+| `SCR-121` | Signals **MUST** reach `server.monitoringTarget` within 10 s, as OCSF records over syslog with TLS. If the target cannot be reached, then they **MUST** be kept for at least 72 h and delivered afterwards in order. | C, F | High | WIP |
 | `SCR-122` | Signals **MUST** be kept for the period `retention.logs` of the country pack, at least 12 months, in the archive of the watch. | S, R | High | SPEC |
 | `SCR-123` | For every technique of the ATT&CK list of §1, `attack.json` **MUST** name the signal or finding that shows it, or the property that makes it impossible, and the test of either. | S, R | Medium | SPEC |
 
@@ -779,7 +779,7 @@ Customers lose more money through deception than through a break-in, and program
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-160` | Every field of a table, interface, event, record, log entry and file **MUST** have one class of §6.1. A field without a class, or stored or sent against §6.2, **MUST** fail the build. | U, S | High | SPEC |
+| `SCR-160` | Every field of a table, interface, event, record, log entry and file **MUST** have one class of §6.1. A field without a class, or stored or sent against §6.2, **MUST** fail the build. | U, S | High | WIP |
 | `SCR-161` | A value of the class personal, sensitive or secret **MUST** have a type that cannot be turned into text for a log, metric, trace, event, record or error. | U, S | High | WIP |
 | `SCR-162` | Before a part writes, copies or sends data, it **MUST** find a row of the residency table (§6.4) for class, use and the place proven by the machine or registered for the receiver. Without a row it **MUST** refuse and raise a signal. | S, U | High | SPEC |
 | `SCR-163` | The compliance officer **MUST** be told 90 d and 30 d before a permit of the table ends. When it has ended, sending **MUST** stop, new copies at this place **MUST** stop, and a task **MUST** list what still lies there. | I, F | High | SPEC |

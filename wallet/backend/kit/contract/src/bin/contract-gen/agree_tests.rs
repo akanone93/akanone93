@@ -392,3 +392,29 @@ fn a_comment_gives_the_form_of_a_text_and_the_length_of_a_list() {
     let fault = read("Hashes. At most a few. Type: hash.").unwrap_err();
     assert!(fault.contains("is no number of entries"), "{fault}");
 }
+
+// Verifies: ARC-036.
+#[test]
+fn a_widening_name_is_one_of_the_table_that_does_not_admit() {
+    let map = Map::read(MAP).unwrap();
+    let file = format!("{FILE}| `wallet.note.all` | See all | The same for every record |\n");
+    let document = document::read("notes", "notes.md", &file, &map).unwrap();
+    let widened = |names: &[&str]| {
+        let mut image = sample();
+        let declared = "/file/0/service/0/method/0/options/[wallet.v1.declaration]";
+        image.pointer_mut(declared).unwrap()["widens"] = json!(names);
+        let interfaces = image::read(&image.to_string()).unwrap();
+        let interface = interfaces.first().unwrap();
+        let method = interface.methods.first().unwrap();
+        let operation = document.operations.first().unwrap();
+        super::widened(&document, operation, method)
+    };
+    assert_eq!(widened(&["wallet.note.all"]), None);
+    for names in [
+        &["wallet.note.none"][..],
+        &["wallet.note.write"],
+        &["wallet.note.all", "wallet.note.all"],
+    ] {
+        assert!(widened(names).is_some(), "{names:?}");
+    }
+}

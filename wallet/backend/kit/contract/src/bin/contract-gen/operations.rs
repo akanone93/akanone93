@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use kit_contract::{Approval, Effect};
+use kit_contract::{Approval, Caller, Effect};
 
 use crate::access::Access;
 use crate::agree::capital;
@@ -39,7 +39,17 @@ fn modules(access: &Access, effect: Effect) -> Vec<String> {
     all
 }
 
-fn access(one: &Access, effect: Effect) -> String {
+/// The widening names that a caller of this kind can hold: permissions for staff, rights for a
+/// person who may act for somebody else.
+fn widening<'a>(one: &Access, widens: &'a [String]) -> Vec<&'a str> {
+    let staff = one.caller == Caller::Staff;
+    let person = staff || one.caller.is_person();
+    let all = widens.iter().map(String::as_str);
+    all.filter(|name| person && name.starts_with("wallet.") == staff)
+        .collect()
+}
+
+fn access(one: &Access, effect: Effect, widens: &[String]) -> String {
     let needs = approvals(&one.needs);
     let modules: Vec<String> = modules(one, effect)
         .iter()
@@ -67,6 +77,10 @@ fn access(one: &Access, effect: Effect) -> String {
             .collect();
         out = format!("{out}.heavier(&[{}])", all.join(", "));
     }
+    let widens = widening(one, widens);
+    if !widens.is_empty() {
+        out = format!("{out}.widening(&{widens:?})");
+    }
     out
 }
 
@@ -81,7 +95,7 @@ fn operation(
     let all: Vec<String> = own
         .access
         .iter()
-        .map(|a| access(a, method.effect))
+        .map(|a| access(a, method.effect, &method.widens))
         .collect();
     let request = format!("{name}Request");
     let request = interface.messages.iter().find(|m| m.name == request);

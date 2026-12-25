@@ -43,6 +43,29 @@ fn opened(document: &Document, declared: &[String], operation: &str) -> Option<S
         .then(|| format!("{operation}: permission {given:?} instead of {wanted:?}"))
 }
 
+/// A permission or right that only widens: one of the module's table that does not also admit,
+/// each once, and some caller of the operation can hold it.
+fn widened(document: &Document, operation: &Operation, method: &Method) -> Option<String> {
+    let grants = document.permissions.iter().chain(&document.rights);
+    let known: BTreeSet<&str> = grants.map(|grant| grant.name.as_str()).collect();
+    let mut seen = BTreeSet::new();
+    let fits = |name: &String| {
+        let of_staff = name.starts_with("wallet.");
+        operation.access.iter().any(|a| {
+            (a.caller == Caller::Staff) == of_staff
+                && (of_staff || a.caller.is_person())
+                && a.caller != Caller::Public
+        })
+    };
+    let wrong = method.widens.iter().find(|name| {
+        !known.contains(name.as_str())
+            || method.permissions.contains(name)
+            || !seen.insert(name.as_str())
+            || !fits(name)
+    });
+    wrong.map(|name| format!("{}: {name} cannot widen the answer", operation.name))
+}
+
 /// Whether a person or a second person has to confirm this.
 fn is_signed(set: &[Approval]) -> bool {
     let words = [Approval::Approve, Approval::ApprovePlus, Approval::FourEyes];
@@ -106,6 +129,7 @@ fn method(
     let name = format!("{}.{}", document.package, operation.name);
     let mut found = Vec::new();
     found.extend(opened(document, &method.permissions, &name));
+    found.extend(widened(document, operation, method));
     let mut find = |fault: &str| found.push(format!("{name}: {fault}"));
     let wanted = signature(operation);
     if wanted != method.approval {

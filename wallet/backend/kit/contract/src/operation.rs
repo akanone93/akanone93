@@ -102,6 +102,9 @@ pub struct Access {
     pub needs: &'static [Approval],
     /// What the module demands beyond it with [`Admitted::demand`](crate::Admitted::demand).
     pub heavier: &'static [Heavier],
+    /// Permissions or rights that open nothing and only widen the answer; see
+    /// [`Admitted::widened`](crate::Admitted::widened).
+    pub widening: &'static [&'static str],
 }
 
 impl Access {
@@ -114,6 +117,7 @@ impl Access {
             connectors: &[],
             needs,
             heavier: &[],
+            widening: &[],
         }
     }
 
@@ -130,6 +134,12 @@ impl Access {
     #[must_use]
     pub const fn heavier(self, heavier: &'static [Heavier]) -> Self {
         Self { heavier, ..self }
+    }
+
+    /// The same with permissions or rights that only widen the answer.
+    #[must_use]
+    pub const fn widening(self, widening: &'static [&'static str]) -> Self {
+        Self { widening, ..self }
     }
 
     /// The same for these connectors only.
