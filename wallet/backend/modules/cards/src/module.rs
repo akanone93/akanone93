@@ -146,6 +146,7 @@ impl CardApi for CardModule {
 
     built!(reads list(List, ListRequest) -> ListResponse = list_cards);
     built!(reads get(Get, GetRequest) -> GetResponse = get_card);
+    built!(reads get_masked(GetMasked, GetMaskedRequest) -> GetMaskedResponse = masked_card);
     built!(acts request(Request, RequestRequest) -> RequestResponse = request_card);
     built!(acts activate(Activate, ActivateRequest) -> ActivateResponse = activate_card);
     built!(acts freeze(Freeze, FreezeRequest) -> FreezeResponse = freeze_card);

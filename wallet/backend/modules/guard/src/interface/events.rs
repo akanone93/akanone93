@@ -44,7 +44,7 @@ kit_contract::message! {
         /// The person.
         party_id: kit_ids::PartyId,
         /// Thumbprint.
-        thumbprint: kit_contract::Token,
+        thumbprint: kit_contract::Hash,
         /// End of the quiet period.
         quiet_until: kit_ids::Instant,
     }
@@ -53,7 +53,7 @@ kit_contract::message! {
         /// The person.
         party_id: kit_ids::PartyId,
         /// Thumbprint.
-        thumbprint: kit_contract::Token,
+        thumbprint: kit_contract::Hash,
         /// End of the quiet period; absent if none runs.
         quiet_until: Option<kit_ids::Instant>,
     }

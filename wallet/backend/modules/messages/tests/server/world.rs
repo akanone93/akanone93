@@ -10,11 +10,11 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
 use kit_db::Context;
-use kit_ids::{DeviceId, FixedClock, Instant, PartyId, SeededRandom};
+use kit_ids::{CardId, DeviceId, FixedClock, Instant, PartyId, SeededRandom};
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use messages::{
-    Answer, Audience, Book, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
+    Answer, Audience, Book, Cards, Choice, Documents, FileFacts, Keys, Kind, MessageCategory,
     MessageChannel, MessageModule, MessageTopic, Parcel, People, Provider, Reach, Rule, Standing,
     Step, Timing, Waiting, Words,
 };
@@ -302,6 +302,28 @@ impl Documents for Files {
     }
 }
 
+/// `card.GetMasked` as the test sets it: the digits of a card, or no answer ever; a card that
+/// is not here is unknown.
+#[derive(Default)]
+pub(crate) struct Deck {
+    pub(crate) cards: Mutex<BTreeMap<CardId, Option<String>>>,
+    pub(crate) asked: Mutex<Vec<CardId>>,
+}
+
+impl Cards for Deck {
+    fn last_four(&self, card: CardId) -> Waiting<'_, Option<PersonalText>> {
+        self.asked.lock().unwrap().push(card);
+        let found = self.cards.lock().unwrap().get(&card).cloned();
+        Box::pin(async move {
+            match found {
+                Some(Some(digits)) => Some(PersonalText::new(digits)),
+                Some(None) => core::future::pending().await,
+                None => None,
+            }
+        })
+    }
+}
+
 /// The audience: everybody listed, for the one known criterion.
 #[derive(Default)]
 pub(crate) struct Listed(pub(crate) Mutex<Vec<PartyId>>);
@@ -321,6 +343,7 @@ pub(crate) struct World {
     pub(crate) module: Arc<MessageModule>,
     pub(crate) files: Arc<Files>,
     pub(crate) audience: Arc<Listed>,
+    pub(crate) deck: Arc<Deck>,
     /// `push-1`, `sms-1` and `sms-2`.
     pub(crate) providers: Vec<Arc<Line>>,
     pub(crate) mail: Arc<Line>,
@@ -351,6 +374,7 @@ impl World {
         let mail = Arc::new(Line::new("mail-1", MessageChannel::Email));
         let files = Arc::new(Files::default());
         let audience = Arc::new(Listed::default());
+        let deck = Arc::new(Deck::default());
         let module = Arc::new(
             MessageModule::new(
                 book.clone(),
@@ -367,6 +391,7 @@ impl World {
             )
             .with_audience(audience.clone())
             .with_documents(files.clone())
+            .with_cards(deck.clone())
             .with_counter(db.context("message", "stf_1")),
         );
         Self {
@@ -376,6 +401,7 @@ impl World {
             module,
             files,
             audience,
+            deck,
             providers,
             mail,
             clock,

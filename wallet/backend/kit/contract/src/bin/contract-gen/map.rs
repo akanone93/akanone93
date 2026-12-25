@@ -11,6 +11,10 @@ const EVERY: &str = "every module of the cell";
 /// Words that bind such a module to the staff person who asks: it never calls as itself.
 const WITH_PASS: &str = "only with the pass of the staff person";
 
+/// Words before operations that a module may read beside its calls: they call nothing further,
+/// so they are no calls of the order of dependency.
+const ONE_READ: &str = "One read beside the calls: ";
+
 /// A module that may be called.
 #[derive(Debug)]
 struct Call {
@@ -26,6 +30,8 @@ pub(crate) struct Module {
     /// The parts in which it runs.
     parts: Vec<String>,
     calls: Vec<Call>,
+    /// The operations that it may read without calling the module.
+    reads: Vec<String>,
     /// The words about calls to every module, if it has such a right.
     every: Option<String>,
 }
@@ -58,12 +64,17 @@ fn module(header: &[String], row: &[String]) -> Option<Result<Module, String>> {
     let parts = noted.or_else(|| column("Part").map(terms));
     let every = calls.starts_with(EVERY).then(|| without_links(calls));
     let own = terms(package).into_iter().next();
+    let beside = calls
+        .split(". ")
+        .filter_map(|part| part.strip_prefix(ONE_READ));
+    let reads = beside.flat_map(terms).collect();
     Some(match own {
         Some(package) => calls_of(calls).map(|calls| Module {
             name,
             package,
             parts: parts.unwrap_or_else(|| vec!["service".to_owned()]),
             calls,
+            reads,
             every,
         }),
         None => Err(format!("docs/module-map.md: no package of {name}")),
@@ -150,6 +161,38 @@ impl Map {
             .filter(calls)
             .map(|m| m.name.clone())
             .collect()
+    }
+
+    /// Whether the map lets `from` read something of `module` without calling it.
+    pub(crate) fn reads_of(&self, from: &str, module: &str) -> bool {
+        let package = self.module(module).map(|m| format!("{}.", m.package));
+        let reads = self.module(from).map(|m| m.reads.as_slice());
+        let into = |read: &String| package.as_ref().is_some_and(|p| read.starts_with(p));
+        reads.unwrap_or_default().iter().any(into)
+    }
+
+    /// The first module of `callers` that has none of these operations of `module` as a call or
+    /// as a read of its own: a read beside the calls opens no other operation.
+    pub(crate) fn beyond_reads(
+        &self,
+        module: &str,
+        operations: &[String],
+        callers: &[String],
+    ) -> Option<String> {
+        let called = self.callers(module);
+        let only_reads = |from: &&String| {
+            self.reads_of(from, module) && !called.iter().any(|c| c.module == **from)
+        };
+        let package = self.module(module).map(|m| m.package.as_str());
+        let named = |from: &&String| {
+            let reads = self.module(from).map(|m| m.reads.as_slice());
+            operations.iter().all(|operation| {
+                let full = package.map(|p| format!("{p}.{operation}"));
+                full.is_some_and(|full| reads.unwrap_or_default().contains(&full))
+            })
+        };
+        let mut limited = callers.iter().filter(only_reads);
+        limited.find(|from| !named(from)).cloned()
     }
 
     /// The modules that may use the interface of this one.

@@ -11,6 +11,7 @@ use kit_db::{At, Cause, Context, Reason, RowId, Tx};
 use kit_ids::{MessageId, PartyId};
 use kit_jobs::Plan;
 
+use crate::cards::with_card;
 use crate::content;
 use crate::fault::Fault;
 use crate::ports::{FileFacts, Happening, Reach, Rule, Standing, Step};
@@ -178,7 +179,10 @@ impl MessageModule {
     ) -> Result<Vec<MessageId>, kit_contract::Refusal<MessageError>> {
         let mut made = Vec::new();
         let mut first_fault = None;
-        for rule in self.book.rules(&happening.event) {
+        let rules = self.book.rules(&happening.event);
+        let card = self.card_of(&rules, happening.card).await;
+        for rule in rules {
+            let values = with_card(&rule, &happening.values, card.as_ref());
             let persons = happening
                 .persons
                 .iter()
@@ -190,7 +194,7 @@ impl MessageModule {
                     party: *party,
                     subject: &happening.subject,
                     happened: happening.at.unix_millis(),
-                    values: &happening.values,
+                    values: &values,
                     documents: &[],
                     campaign: None,
                 };
@@ -269,7 +273,10 @@ impl MessageModule {
         let mut language = reach.language.clone();
         let complete = |language: &Language| {
             let mut all = channels.iter();
-            all.all(|channel| self.book.text(&release, key, *channel, language).is_some())
+            all.all(|channel| {
+                let text = self.book.text(&release, key, *channel, language);
+                text.is_some_and(|text| self.card_covered(rule, &release, language, &text))
+            })
         };
         let mut untranslated = None;
         if !complete(&language) {

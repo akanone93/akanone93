@@ -200,7 +200,10 @@ fn listed(module: &str, note: &str, map: &Map) -> Result<(Vec<String>, Vec<Strin
         let (name, words) = term.ok_or(format!(
             "\"{part}\" is no module: brackets behind `system` hold names of modules or parts"
         ))?;
-        let known = |name: &str| callers.iter().any(|c| c.module == name) || name == module;
+        let known = |name: &str| {
+            let called = callers.iter().any(|c| c.module == name);
+            called || name == module || map.reads_of(name, module)
+        };
         if map.module(name).is_some() {
             if !known(name) {
                 return Err(format!("the module map does not let {name} call {module}"));

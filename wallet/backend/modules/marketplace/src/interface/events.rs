@@ -104,7 +104,7 @@ kit_contract::message! {
         /// Points.
         points: i64,
         /// Day of expiry.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
     }
     /// `market.referralCompleted`: both rewards paid.
     pub struct MarketReferralCompleted {

@@ -188,7 +188,6 @@ impl ConsentModule {
             party_id: stored.party_id,
             r#type: stored.r#type,
             state: stored.state,
-            file_ref: stored.file_ref,
         });
         kit_events::write(tx, stored.party_id, &event).await?;
         Ok(())

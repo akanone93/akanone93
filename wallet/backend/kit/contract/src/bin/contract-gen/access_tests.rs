@@ -252,3 +252,40 @@ fn a_map_that_names_a_stranger_is_refused() {
     let reporting = map.module("reporting").unwrap();
     assert_eq!(map.may_call(reporting).len(), 5);
 }
+
+// Verifies: ARC-004, ARC-036.
+#[test]
+fn a_read_beside_the_calls_opens_its_operation_only_and_is_no_call() {
+    let beside =
+        "| notes (only `Get`); for upcoming items also pay-outs. It ends one day, or later |";
+    let with = beside.replace("later |", "later. One read beside the calls: `note.Peek` |");
+    let text = MAP.replace(beside, &with);
+    let map = Map::read(&text).unwrap();
+    assert!(map.reads_of("cards", "notes") && !map.reads_of("cards", "movement"));
+    assert!(!map.reads_of("movement", "cards"));
+    assert_eq!(
+        map.may_call(map.module("cards").unwrap()),
+        ["notes", "pay-outs"]
+    );
+    let text = MAP.replace(
+        "| — | Out |",
+        "| —. One read beside the calls: `note.Peek` | Out |",
+    );
+    let map = Map::read(&text).unwrap();
+    let pay_outs = map.module("pay-outs").unwrap();
+    assert_eq!(map.may_call(pay_outs), Vec::<String>::new());
+    let note = "`system` (`pay-outs`)";
+    let access = read("notes", note, "`none`", false, &map).unwrap();
+    assert_eq!(access.first().unwrap().modules, ["pay-outs"]);
+    let callers = ["pay-outs".to_owned()];
+    let beyond = |names: &[&str]| {
+        let names: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
+        map.beyond_reads("notes", &names, &callers)
+    };
+    assert_eq!(beyond(&["Peek"]), None);
+    assert_eq!(beyond(&["Peek", "Get"]).as_deref(), Some("pay-outs"));
+    assert_eq!(beyond(&["Get"]).as_deref(), Some("pay-outs"));
+    let bare = read("notes", "`system`", "`none`", false, &map).unwrap();
+    let bare = bare.first().unwrap();
+    assert!(!bare.modules.contains(&"pay-outs".to_owned()));
+}

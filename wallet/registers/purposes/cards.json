@@ -24,6 +24,17 @@
       "condition": null,
       "connectors": [],
       "modules": [
+        "messages"
+      ],
+      "operation": "card.GetMasked",
+      "purpose": "Kind and last four digits of one card by its ID, nothing else",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
         "trust"
       ],
       "operation": "card.Freeze",
@@ -97,6 +108,7 @@
   "purposes": [
     "card.List",
     "card.Get",
+    "card.GetMasked",
     "card.Request",
     "card.Activate",
     "card.Freeze",

@@ -6,6 +6,7 @@
 
 use kit_contract::Language;
 
+use crate::cards;
 use crate::content::{self, Filled};
 use crate::ports::{Kind, Rule};
 use crate::words::{self, Guard};
@@ -117,6 +118,13 @@ impl MessageModule {
             let named = value.party_id?;
             own = order.own == Some(named);
             party = self.people.name(named, order.language).await;
+        }
+        if kind == Kind::MaskedAccount && cards::unanswered(name, order.values) {
+            let word = self.card_word(order.release, order.language)?;
+            return Some(Filled {
+                kind,
+                ..plain(name, &word)
+            });
         }
         let language = order.language.as_str();
         let filled = content::filled(name, kind, order.values, party.as_deref(), language)?;

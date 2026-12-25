@@ -71,7 +71,7 @@ message LendingInstalmentDue {
   string party_id = 2;
   // Amount.
   Money amount = 3;
-  // Pay date. Type: calendar date.
+  // Pay date. Type: business date.
   string date = 4;
 }
 

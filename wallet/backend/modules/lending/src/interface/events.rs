@@ -64,7 +64,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
         /// Pay date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
     }
     /// lending.overdue: a loan became overdue or changed class.
     pub struct LendingOverdue {

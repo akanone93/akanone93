@@ -117,7 +117,7 @@ message MarketPointsExpiring {
   string party_id = 1;
   // Points.
   int64 points = 2;
-  // Day of expiry. Type: calendar date.
+  // Day of expiry. Type: business date.
   string date = 3;
 }
 

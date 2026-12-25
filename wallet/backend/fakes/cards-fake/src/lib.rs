@@ -11,6 +11,7 @@ kit_contract::fake! {
     pub struct CardFake for cards: CardApi(CardError);
         reads List fn list(ListRequest) -> ListResponse;
         reads Get fn get(GetRequest) -> GetResponse;
+        reads GetMasked fn get_masked(GetMaskedRequest) -> GetMaskedResponse;
         acts Request fn request(RequestRequest) -> RequestResponse;
         acts Activate fn activate(ActivateRequest) -> ActivateResponse;
         acts Freeze fn freeze(FreezeRequest) -> FreezeResponse;

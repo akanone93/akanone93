@@ -107,6 +107,12 @@ fn operations(
         ));
     }
     let access = access::read(module, row.cell(1), row.cell(3), listed > 0, map)?;
+    let all = access.iter().flat_map(|a| a.modules.clone());
+    if let Some(from) = map.beyond_reads(module, &names, &all.collect::<Vec<_>>()) {
+        return Err(format!(
+            "the module map lets {from} read something else of {module}"
+        ));
+    }
     let one = |name| Operation {
         name,
         purpose: without_links(row.cell(2)),

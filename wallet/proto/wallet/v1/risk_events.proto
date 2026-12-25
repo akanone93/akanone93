@@ -58,7 +58,7 @@ message RiskPartyRatingChanged {
   RiskRating rating = 2;
   // State.
   RiskRatingState state = 3;
-  // Next review. Type: calendar date.
+  // Next review. Type: business date.
   string review_date = 4;
 }
 

@@ -7,11 +7,14 @@ use core::future::ready;
 
 use cards::{CASES, CardApi, CardError, OPERATIONS, op};
 use kit_contract::suite::{Bench, run};
-use kit_contract::{Body, Call, Door, Halted, Operation, enter, leave, unknown_operation};
+use kit_contract::testing::Ask;
+use kit_contract::{
+    Body, Call, Caller, Door, Halted, Module, Operation, enter, leave, unknown_operation,
+};
 use kit_db::Cause;
 use serde_json::Value;
 
-use crate::world::{OTHER, World, card};
+use crate::world::{OTHER, Who, World, card};
 
 macro_rules! doors {
     ($world:ident, $call:ident, $name:ident, $request:ident;
@@ -66,7 +69,8 @@ pub(crate) async fn dispatch(
         acts HandleOnlineApprovalRequest handle_online_approval_request
         acts HandleTokenChange handle_token_change
         acts HandleDisputeChange handle_dispute_change;
-        reads List list reads Get get reads StartPinChange start_pin_change
+        reads List list reads Get get reads GetMasked get_masked
+        reads StartPinChange start_pin_change
         reads StartDetailsView start_details_view reads ListTokens list_tokens
         reads ListAuthorisations list_authorisations reads ListRecurring list_recurring;
         writes ReleaseActivation release_activation writes BlockMerchant block_merchant
@@ -198,4 +202,34 @@ async fn the_module_passes_the_suite_for_what_is_built() {
     let cases = serde_json::to_string(&cases).unwrap();
     let found = Box::pin(run::<_, CardError>(&Stage, OPERATIONS, &cases, &[])).await;
     assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
+// Verifies: ARC-004, ARC-071.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_card_for_a_message_is_two_fields_and_only_the_messages_module_asks() {
+    let world = World::seeded().await;
+    let request = || serde_json::json!({ "cardId": card(1) });
+    let answer = world.by(Who::Messages, "GetMasked", request()).await;
+    let answer = answer.unwrap();
+    let fields: Vec<&str> = answer
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(fields, ["kind", "lastFour"]);
+    let unknown = serde_json::json!({ "cardId": card(0) });
+    let unknown = world.by(Who::Messages, "GetMasked", unknown).await;
+    assert_eq!(unknown.unwrap_err(), "WLT-0004");
+    let found = OPERATIONS.iter().find(|o| o.name == "GetMasked").unwrap();
+    for module in Module::ALL.iter().filter(|m| **m != Module::Messages) {
+        let ask = Ask::new(found, Caller::System)
+            .unwrap()
+            .from_module(*module);
+        let Some(call) = ask.call() else { continue };
+        let done = dispatch(&world, &call, "GetMasked", Body::new(request())).await;
+        let refused =
+            matches!(done, Err(Halted::Refused(r)) if r.failure.code().to_string() == "WLT-0005");
+        assert!(refused, "{}", module.name());
+    }
 }

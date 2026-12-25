@@ -23,15 +23,10 @@ pub(crate) struct PhoneKeys {
 }
 
 impl Confirmed {
-    /// Reads the exact bytes and refuses every form that the contract does not know.
+    /// Reads the exact bytes through the library of proofs, which is the only reader: it refuses
+    /// every form that the contract does not know.
     pub(crate) fn read(bytes: &[u8]) -> Option<Self> {
-        let (content, first) = match Content::read(bytes) {
-            Ok(content) => {
-                let first = content.hash();
-                (content, first)
-            }
-            Err(_) => with_entry(bytes)?,
-        };
+        let content = Content::read(bytes).ok()?;
         let key = |key| content.row(key).map(|value| Hash::read(&value.write()));
         let phone = match content.act() {
             ActCode::PhoneAdd => Some(PhoneKeys {
@@ -43,7 +38,7 @@ impl Confirmed {
         Some(Self {
             act: content.act(),
             reference: content.binding().reference.clone(),
-            first,
+            first: content.hash(),
             phone,
         })
     }
@@ -54,53 +49,54 @@ impl Confirmed {
     }
 }
 
-/// At a registration the content `phone_add` names the hash of the first envelope. The library
-/// knows this act only without the member `hash`. In the canonical form it stands right after
-/// the act, so it is read here and the rest is read by the library.
-fn with_entry(bytes: &[u8]) -> Option<(Content, Option<Hash>)> {
-    const ACT: &str = r#"{"act":"phone_add","#;
-    let rest = std::str::from_utf8(bytes).ok()?.strip_prefix(ACT)?;
-    let (hash, rest) = rest.strip_prefix(r#""hash":""#)?.split_once(r#"","#)?;
-    let hash = Hash::read(hash).ok()?;
-    let content = Content::read(format!("{ACT}{rest}").as_bytes()).ok()?;
-    (content.act() == ActCode::PhoneAdd).then_some((content, Some(hash)))
-}
-
 #[cfg(test)]
 #[allow(clippy::manual_assert_eq)]
 mod tests {
     use super::Confirmed;
     use proofs::{Binding, Channel, Entry, Hash, PhoneAdd, Word as _, content};
 
-    fn binding() -> Binding {
+    const SESSION: &str = "ses_01jv0000000000000000000000";
+    const APPROVAL: &str = "apr_01jv0000000000000000000000";
+    const REGISTRATION: &str = "app_01jv0000000000000000000000";
+
+    fn binding(reference: &str) -> Binding {
         Binding {
-            reference: proofs::Reference::read("ses_01jv0000000000000000000000").unwrap(),
+            reference: proofs::Reference::read(reference).unwrap(),
             until: proofs::Instant::read("2026-12-22T09:20:04.120Z").unwrap(),
         }
     }
 
-    // Verifies: IDN-115.
-    #[test]
-    fn an_enrolment_with_the_hash_of_the_first_entry_is_read_in_one_form_only() {
+    fn enrolment(first_envelope: Option<Hash>, reference: &str) -> String {
         let facts = PhoneAdd {
             model: proofs::Line::read("Model 1").unwrap(),
             phone_key: Hash::of(b"phone"),
             approval_key: Some(Hash::of(b"approval")),
-            first_envelope: None,
+            first_envelope,
         };
-        let plain = content(&facts, &binding(), Channel::App).unwrap();
-        let plain = plain.write().unwrap();
-        let read = Confirmed::read(plain.as_bytes()).unwrap();
-        assert!(read.first.is_none());
-        assert!(read.phone.unwrap().phone_key == Hash::of(b"phone"));
+        let content = content(&facts, &binding(reference), Channel::App).unwrap();
+        content.write().unwrap()
+    }
 
-        let hash = Hash::of(b"envelope").write();
-        let act = r#"{"act":"phone_add","#;
-        let named = plain.replace(act, &format!(r#"{act}"hash":"{hash}","#));
+    // Verifies: IDN-115.
+    #[test]
+    fn an_enrolment_names_the_first_entry_at_a_registration_only() {
+        let envelope = Hash::of(b"envelope");
+        let named = enrolment(Some(envelope), REGISTRATION);
         let read = Confirmed::read(named.as_bytes()).unwrap();
-        assert_eq!(read.first, Some(Hash::of(b"envelope")));
+        assert_eq!(read.first, Some(envelope));
         assert!(read.phone.unwrap().approval_key == Some(Hash::of(b"approval")));
 
+        for further in [SESSION, APPROVAL] {
+            let plain = enrolment(None, further);
+            let read = Confirmed::read(plain.as_bytes()).unwrap();
+            assert!(read.first.is_none());
+            assert!(read.phone.unwrap().phone_key == Hash::of(b"phone"));
+            let moved = named.replace(REGISTRATION, further);
+            assert!(Confirmed::read(moved.as_bytes()).is_none(), "{further}");
+        }
+
+        let hash = envelope.write();
+        let act = r#"{"act":"phone_add","#;
         for wrong in [
             named.replace(&hash, &format!("{hash}=")),
             named.replace(&hash, ""),
@@ -116,7 +112,7 @@ mod tests {
     #[test]
     fn a_later_entry_names_the_first_and_the_first_names_none() {
         let written = |entry: Entry| {
-            let content = content(&entry, &binding(), Channel::Ussd).unwrap();
+            let content = content(&entry, &binding(SESSION), Channel::Ussd).unwrap();
             content.write().unwrap()
         };
         let first = Hash::of(b"envelope");

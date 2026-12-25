@@ -48,6 +48,25 @@ pub(super) const GET: Operation = Operation {
     takes_id: true,
 };
 
+/// `card.GetMasked`.
+#[rustfmt::skip]
+pub(super) const GET_MASKED: Operation = Operation {
+    name: "GetMasked",
+    full_name: "card.GetMasked",
+    effect: Effect::Reads,
+    access: &[
+        Access::modules(&[Module::Messages], &[Approval::None]),
+    ],
+    permissions: &[],
+    feature: "cards",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `card.Request`.
 #[rustfmt::skip]
 pub(super) const REQUEST: Operation = Operation {

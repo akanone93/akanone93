@@ -18,8 +18,6 @@ message CardIssued {
   CardKind kind = 2;
   // Form.
   CardForm form = 3;
-  // The card with all but the last four digits hidden. Type: masked.
-  string masked_card = 4;
 }
 
 // card.activated: a card was activated.
@@ -86,7 +84,7 @@ message CardDeliveryChanged {
 message CardActivationDue {
   // The card. Type: crd_.
   string card_id = 1;
-  // Last date to activate. Type: calendar date.
+  // Last date to activate. Type: business date.
   string last_date = 2;
 }
 

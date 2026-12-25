@@ -380,7 +380,6 @@ impl CardModule {
         let card = json!({
             "cardId": row.id, "kind": format!("CARD_KIND_{}", row.kind.to_ascii_uppercase()),
             "form": format!("CARD_FORM_{}", row.form.to_ascii_uppercase()),
-            "maskedCard": format!("•••• {}", row.last_four.as_deref().unwrap_or_default()),
         });
         tell(tx, &row.id, CardEvent::Issued, card).await?;
         if !physical {

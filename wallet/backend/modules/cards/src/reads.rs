@@ -20,9 +20,10 @@ use crate::request::forms_of;
 use crate::store::{Fault, Row, controls, message, moment, not_found, read, refused};
 use crate::text::holds_card_number;
 use crate::{
-    CardError, GetRequest, GetResponse, ListAuthorisationsRequest, ListAuthorisationsResponse,
-    ListRequest, ListResponse, StartDetailsViewRequest, StartDetailsViewResponse,
-    StartPinChangeRequest, StartPinChangeResponse, op,
+    CardError, GetMaskedRequest, GetMaskedResponse, GetRequest, GetResponse,
+    ListAuthorisationsRequest, ListAuthorisationsResponse, ListRequest, ListResponse,
+    StartDetailsViewRequest, StartDetailsViewResponse, StartPinChangeRequest,
+    StartPinChangeResponse, op,
 };
 
 fn page(size: Option<u32>) -> i64 {
@@ -111,6 +112,25 @@ impl CardModule {
             let (module, admitted) = (module.clone(), admitted);
             let id = request.card_id;
             Box::pin(async move { module.one(tx, admitted, id, now).await })
+        })
+        .await
+    }
+
+    /// Kind and last four digits for a message about the card, and nothing else.
+    pub(crate) async fn masked_card(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetMasked>,
+        request: GetMaskedRequest,
+    ) -> Result<GetMaskedResponse, Fault> {
+        let id = request.card_id.to_string();
+        transaction(ctx, "card.GetMasked", move |tx| {
+            let id = id.clone();
+            Box::pin(async move {
+                let row = read(tx, &id).await?;
+                let kind = format!("CARD_KIND_{}", row.kind.to_ascii_uppercase());
+                message(json!({ "kind": kind, "lastFour": row.last_four }))
+            })
         })
         .await
     }

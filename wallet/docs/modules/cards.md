@@ -373,6 +373,7 @@ Staff operations carry the permission of §10.
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `card.List`, `card.Get` | `customer`, `staff` | Cards, state, controls, payments | `session`, `permission` |
+| `card.GetMasked` | `system` (`messages`) | Kind and last four digits of one card by its ID, nothing else | `none` |
 | `card.Request` | `customer` | Ask for a card | `approve` |
 | `card.Activate` | `customer` | Activate a physical card | `approve` |
 | `card.Freeze` | `customer`, `system` (`trust`) | Freeze | `session` |
@@ -398,7 +399,7 @@ Staff operations carry the permission of §10.
 
 | Event | When | Content |
 |---|---|---|
-| `card.issued` | A card was issued | Card ID, kind, form, masked card |
+| `card.issued` | A card was issued | Card ID, kind, form |
 | `card.activated` | Activated | Card ID |
 | `card.frozen`, `card.unfrozen` | Freeze set or lifted | Card ID, reason |
 | `card.blocked` | Blocked or unblocked | Card ID, reason, state |
@@ -576,6 +577,7 @@ Card search and detail with block and release, authorisations and debts, process
 | `card.topupCardMax` counts for one outside card and day; both top-up maxima are 0 until set; the day begins up to a quarter hour early | Stricter reading | `CRD-076` |
 | A top-up is credited only after an enquiry confirms it; a payment that the processor takes back later is not handled | No requirement or movement type names it | `CRD-075` |
 | Closing and obligations are methods of the module; an unknown used credit is listed as an obligation | Unknown stays unknown | `CRD-077` |
+| `card.GetMasked` is a read beside the calls of the [module map](../module-map.md), not a call: `cards` reaches `messages` through `movement` and `identity`, so a call would close a cycle (`ARC-004`). It answers kind and last four digits, the digits absent while the card has none | No cycle, and no other operation is opened | Module map and §6 |
 
 ## 15. Refusal reasons of an authorisation
 
