@@ -71,6 +71,16 @@ impl Once {
         })
     }
 
+    /// The keys of a job, the same each time it does this step.
+    pub(crate) fn job(keys: &Keys, operation: &'static str, parts: &[&[u8]]) -> Self {
+        Self {
+            caller: "job".to_owned(),
+            operation,
+            key: RowId::new(keys.short(operation, parts)),
+            content: Digest::new(keys.hash("content", parts)),
+        }
+    }
+
     /// A key for another part, the same for every repeat of this request.
     pub(crate) fn derive(&self, keys: &Keys, label: &str) -> [u8; 16] {
         let parts: [&[u8]; 3] = [

@@ -363,41 +363,41 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-040` | A schedule **MUST** be created only with an approval that fixes the source, payee, amount or upper limit, frequency and end; a change of amount, limit or payee **MUST** need a new approval, else `WLT-1820`. The module **MUST** hand it to the engine as a mandate with `movement.PutMandate`, start no run before it is `active`, and end it with `movement.EndMandate` when the schedule ends. | S, I | High | SPEC |
-| `TRF-041` | The module **MUST** support one future date and repetition daily, weekly, monthly on day 1 to 31 or the last day, and yearly, with an end by date, number or none, and **MUST** return the next `transfer.previewCount` dates. | U, P | Medium | SPEC |
-| `TRF-042` | A day that a month does not have **MUST** be taken as its last day, without changing the day of later months. | P | Medium | SPEC |
-| `TRF-043` | On a non-business day of `config.calendar` the run **MUST** be moved before or after as chosen, or kept for `same_day` on an instant route; a run moved across a month end **MUST** keep its `due_date`. | U, P | Medium | SPEC |
-| `TRF-044` | Run dates **MUST** be dates in the time zone of the institution, started at `transfer.scheduleRunTime`; a local time that does not exist **MUST** run at the next existing time and a repeated one only the first time. | P, F | High | SPEC |
-| `TRF-045` | For one schedule and due date at most one movement **MUST** complete, also with several tasks, a crash at any step and a change of the clock; each attempt **MUST** use an idempotency key derived from schedule, due date and attempt number stored before submission. | P, F | High | SPEC |
-| `TRF-046` | Every run **MUST** be a normal movement with the schedule's approval, fresh limits, risk decision and, where `transfer.checkMaxAge` has passed, a fresh name check. A result that is no longer `match` or `not_possible` **MUST** fail the run and pause the schedule. | I, S | High | SPEC |
-| `TRF-047` | If a run is refused for missing funds, then the module **MUST** try again at the times of `transfer.scheduleRetryTimes` on the same day and then fail it, publish `transfer.scheduleFailed` and keep the next date. | F, E | Medium | SPEC |
-| `TRF-048` | When `transfer.schedulePauseAfter` runs in a row have failed, the module **MUST** pause the schedule and publish `transfer.schedulePaused`; a completed run **MUST** reset the count. | I | Medium | SPEC |
-| `TRF-049` | If the outcome of a run is pending or unknown, then the module **MUST NOT** make another attempt for that due date. | F | High | SPEC |
-| `TRF-050` | The customer **MUST** be able to pause, resume, change and cancel. Cancelling **MUST** stop every run that is not yet submitted; a submitted one **MUST** be answered with `WLT-1821`. Dates that passed while paused **MUST NOT** be made up. | I, E, F | Medium | SPEC |
+| `TRF-041` | The module **MUST** support one future date and repetition daily, weekly, monthly on day 1 to 31 or the last day, and yearly, with an end by date, number or none, and **MUST** return the next `transfer.previewCount` dates. | U, P | Medium | WIP |
+| `TRF-042` | A day that a month does not have **MUST** be taken as its last day, without changing the day of later months. | P | Medium | WIP |
+| `TRF-043` | On a non-business day of `config.calendar` the run **MUST** be moved before or after as chosen, or kept for `same_day` on an instant route; a run moved across a month end **MUST** keep its `due_date`. | U, P | Medium | WIP |
+| `TRF-044` | Run dates **MUST** be dates in the time zone of the institution, started at `transfer.scheduleRunTime`; a local time that does not exist **MUST** run at the next existing time and a repeated one only the first time. | P, F | High | WIP |
+| `TRF-045` | For one schedule and due date at most one movement **MUST** complete, also with several tasks, a crash at any step and a change of the clock; each attempt **MUST** use an idempotency key derived from schedule, due date and attempt number stored before submission. | P, F | High | WIP |
+| `TRF-046` | Every run **MUST** be a normal movement with the schedule's approval, fresh limits, risk decision and, where `transfer.checkMaxAge` has passed, a fresh name check. A result that is no longer `match` or `not_possible` **MUST** fail the run and pause the schedule. | I, S | High | WIP |
+| `TRF-047` | If a run is refused for missing funds, then the module **MUST** try again at the times of `transfer.scheduleRetryTimes` on the same day and then fail it, publish `transfer.scheduleFailed` and keep the next date. | F, E | Medium | WIP |
+| `TRF-048` | When `transfer.schedulePauseAfter` runs in a row have failed, the module **MUST** pause the schedule and publish `transfer.schedulePaused`; a completed run **MUST** reset the count. | I | Medium | WIP |
+| `TRF-049` | If the outcome of a run is pending or unknown, then the module **MUST NOT** make another attempt for that due date. | F | High | WIP |
+| `TRF-050` | The customer **MUST** be able to pause, resume, change and cancel. Cancelling **MUST** stop every run that is not yet submitted; a submitted one **MUST** be answered with `WLT-1821`. Dates that passed while paused **MUST NOT** be made up. | I, E, F | Medium | WIP |
 
 ### 5.6 Requests and splits
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-060` | A request **MUST** go to a customer or be made as a link, with a fixed or open amount, a note, a due date and an expiry of `transfer.requestLifetime`; it **MUST NOT** ever be paid without the approval of the payer. | E, S | High | SPEC |
-| `TRF-061` | The payer **MUST** be able to pay, decline or decline and block the sender, and a request **MUST** show a warning when the requester was never paid by or paid the payer. | E | High | SPEC |
-| `TRF-062` | While one quote for a request is unexpired or its movement is not final, another preparation **MUST** be refused with `WLT-1831`, so that one request is paid once; a final request **MUST** be refused with `WLT-1830`. | P, F | High | SPEC |
-| `TRF-064` | If a requester creates more requests than `transfer.requestsPerDay`, or more for one receiver than `transfer.requestsPerReceiver`, then the module **MUST** refuse with `WLT-1832`. | S | Medium | SPEC |
-| `TRF-065` | A requester **MUST** be able to send at most one reminder per day and three in total for a request; more **MUST** be refused with `WLT-1833`. | U, E | Low | SPEC |
+| `TRF-061` | The payer **MUST** be able to pay, decline or decline and block the sender, and a request **MUST** show a warning when the requester was never paid by or paid the payer. | E | High | WIP |
+| `TRF-062` | While one quote for a request is unexpired or its movement is not final, another preparation **MUST** be refused with `WLT-1831`, so that one request is paid once; a final request **MUST** be refused with `WLT-1830`. | P, F | High | WIP |
+| `TRF-064` | If a requester creates more requests than `transfer.requestsPerDay`, or more for one receiver than `transfer.requestsPerReceiver`, then the module **MUST** refuse with `WLT-1832`. | S | Medium | WIP |
+| `TRF-065` | A requester **MUST** be able to send at most one reminder per day and three in total for a request; more **MUST** be refused with `WLT-1833`. | U, E | Low | WIP |
 | `TRF-066` | When `payment_network.RequestPayment` reports a request from the national network, the module **MUST** create one request per network reference and treat it like any other, paid by `instant_out` with that reference. | C, P | Medium | SPEC |
-| `TRF-067` | A split of a completed payment of the owner or of a new amount **MUST** have 2 to 30 people, equal or individual shares that add up to the total, with the rounding difference on position 1, else `WLT-1834`. | P, U | Medium | SPEC |
-| `TRF-068` | Each share of another person **MUST** be a money request; the split **MUST** show the state of each, allow reminders under `TRF-065`, and close when all are final or the owner closes it, which cancels open requests. | I, E | Low | SPEC |
+| `TRF-067` | A split of a completed payment of the owner or of a new amount **MUST** have 2 to 30 people, equal or individual shares that add up to the total, with the rounding difference on position 1, else `WLT-1834`. | P, U | Medium | WIP |
+| `TRF-068` | Each share of another person **MUST** be a money request; the split **MUST** show the state of each, allow reminders under `TRF-065`, and close when all are final or the owner closes it, which cancels open requests. | I, E | Low | WIP |
 
 ### 5.7 Sending back, blocking, being found, recalls and notes
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-070` | For a received transfer the customer **MUST** be offered one action that prepares a transfer of the received amount back to the sender; it **MUST** be approved like any payment, and the sum sent back **MUST NOT** exceed the amount received, else `WLT-1840`. | P, E | High | SPEC |
-| `TRF-071` | A blocked sender **MUST NOT** be able to send requests or find the customer, and the answers to the sender **MUST** be those of `TRF-007`. | S | Medium | SPEC |
-| `TRF-072` | A customer **MUST** be able to choose who may find them by phone number: everyone, only known parties, or nobody; the choice **MUST** apply within 5 s. | I, S | High | SPEC |
+| `TRF-071` | A blocked sender **MUST NOT** be able to send requests or find the customer, and the answers to the sender **MUST** be those of `TRF-007`. | S | Medium | WIP |
+| `TRF-072` | A customer **MUST** be able to choose who may find them by phone number: everyone, only known parties, or nobody; the choice **MUST** apply within 5 s. | I, S | High | WIP |
 | `TRF-073` | A recall of a completed transfer **MUST** be possible within `transfer.recallWindow`: inside as a request to the receiver, outside with `payment_network.RequestReturn`; a second open recall for one movement, or one outside the window, **MUST** be refused with `WLT-1841`. | I, C | High | SPEC |
-| `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval, a decision made outside this module, or the rule of the country under `TRF-083`. | S, E | High | SPEC |
-| `TRF-075` | When a recall is not answered within `transfer.recallAnswerTime`, the module **MUST** set `no_answer`, publish `transfer.recallChanged` and offer a case in support; a later acceptance **MUST** still complete the return. | F, E | Medium | SPEC |
-| `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | SPEC |
+| `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval, a decision made outside this module, or the rule of the country under `TRF-083`. | S, E | High | WIP |
+| `TRF-075` | When a recall is not answered within `transfer.recallAnswerTime`, the module **MUST** set `no_answer`, publish `transfer.recallChanged` and offer a case in support; a later acceptance **MUST** still complete the return. | F, E | Medium | WIP |
+| `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | WIP |
 | `TRF-077` | When a note from a sender who is not known to the receiver holds a link or a phone number, the app **MUST** show it as plain text that cannot be activated, with a warning. | U, E | High | SPEC |
 | `TRF-083` | When a network reports a received payment as fraud and asks for the money, the module **MUST** have what is still there held for at most `recalls.holdDays`, tell the customer with the reason, and send back all or a part after the decision. When the hold ends without a decision, the money **MUST** be free again without an act of staff. | F, E | High | SPEC |
 
@@ -569,5 +569,15 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A hidden customer and an unknown number give the same answer, and a claim transfer may be made to either | The answer must not reveal who is a customer | — |
 | The rate of a transfer abroad is that of the movement quote; the partner's quote gives availability, fields and arrival | One place calculates rates (`PRL-020`) | Change `pricing-limits` to take partner rates |
 | The default on a name-check time-out is to continue with a warning | A network outage would otherwise stop all first payments | `transfer.checkOnTimeout` |
+| A request and a share of another person go only to a saved payee; a typed phone or alias is refused | A refused request would undo the count of a look-up, and requests must not find or flood people | Count look-ups of requests apart |
+| Paying a request checks no typed name: a standing mismatch refuses, otherwise the check is `not_possible` | The payer typed no name; the warning of an unknown requester stands | Ask the payer for the name |
+| A declined, cancelled or expired request is told by no event, and a quote that ran out is held again only after `movement` told nothing about it | A late movement must not be paid twice | — |
+| A payment movement is split once | Its amount must not be asked for twice | Sum of splits up to the amount |
+| A payment is recalled once, ever; after a refusal or no answer it is only handed to staff (state `case`) | A second recall would press the receiver again for the same money | Allow a new recall after a refusal |
+| A recall is `accepted` only when the approved return has completed; it cannot be refused while that return can still arrive | The state must not say that money went back when it did not | — |
+| Returns and recalls exist only for a completed payment to a customer that this module prepared; others are not found, and `system` (`trust`) and staff are refused | Nothing else can be checked against what was received | Ports to `movement`, `trust` and permissions |
+| A run is paid on its run date only; a date that passed, also for an outage, is skipped and told as `missed` | Money must not leave days later than the customer expects, nor several payments at once | Allow a catch-up time as a setting |
+| A schedule needs a payee whose current name check is `match` or `not_possible`; later runs pause on every other result, `timeout` included | No confirmation field exists for a schedule | Add `accepted_check_id` to `CreateSchedule` |
+| A task holds a run for a lease of 30 s to 1 h before another may take it over | Two tasks must not work on one attempt | A setting of the module |
 | Schedules keep dates, not instants | Daylight-saving changes and calendars then cannot create or lose a run | — |
 | Changing the frequency or end of a schedule needs a new approval as well | The approval fixes them | — |

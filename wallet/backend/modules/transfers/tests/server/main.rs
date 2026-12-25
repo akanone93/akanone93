@@ -7,10 +7,14 @@
 
 mod check;
 mod database;
+mod engine;
 mod interface;
 mod kinds;
 mod parts;
 mod payees;
+mod recalls;
+mod requests;
+mod schedules;
 mod world;
 
 use kit_db::{check_queries, unused_files};

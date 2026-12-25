@@ -5,6 +5,7 @@
 
 use kit_contract::{Admitted, Halted, Wire};
 use kit_errors::{GeneralError, UnknownCode, Unresolved};
+use kit_ids::Instant;
 use kit_ids::MovementId;
 use kit_money::{Currency, Money};
 use serde_json::json;
@@ -173,17 +174,8 @@ impl Network for Around {
     }
 }
 
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "a part that the tests play waits for nothing"
-)]
-impl Payments for Around {
-    async fn quote(
-        &self,
-        _: &Admitted<op::Prepare>,
-        key: [u8; 16],
-        ask: &QuoteAsk,
-    ) -> Result<Quoted, Halted> {
+impl Around {
+    fn quoted(&self, key: [u8; 16], ask: &QuoteAsk) -> Result<Quoted, Halted> {
         let mut state = self.state();
         state.calls.push("quote");
         state.asks.push(ask.clone());
@@ -221,17 +213,54 @@ impl Payments for Around {
             Engine::OtherReceiver => destination.reference = wallet_id(6),
             _ => {}
         }
-        let quote = quote(
+        let mut quote = quote(
             ask,
             number,
             amount,
             Money::new(Currency::parse(currency).unwrap(), received),
         );
+        if state.lasting {
+            quote.expires_at = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();
+        }
         Ok(Quoted {
             source: ask.source.clone(),
             destination,
             quote,
         })
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Payments for Around {
+    async fn quote(
+        &self,
+        _: &Admitted<op::Prepare>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> Result<Quoted, Halted> {
+        self.quoted(key, ask)
+    }
+
+    async fn quote_answer(
+        &self,
+        _: &Admitted<op::AnswerRequest>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> Result<Quoted, Halted> {
+        self.state().lasting = true;
+        self.quoted(key, ask)
+    }
+
+    async fn quote_return(
+        &self,
+        _: &Admitted<op::AnswerRecall>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> Result<Quoted, Halted> {
+        self.quoted(key, ask)
     }
 }
 

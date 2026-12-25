@@ -27,21 +27,21 @@ use crate::{
 const NAME: &str = "transfer.Prepare";
 
 /// Where the money comes from, after it was checked to be the sender's.
-struct Source {
-    end: Endpoint,
+pub(crate) struct Source {
+    pub(crate) end: Endpoint,
 }
 
 /// What is about to be quoted.
-struct Plan {
-    ask: QuoteAsk,
+pub(crate) struct Plan {
+    pub(crate) ask: QuoteAsk,
     /// The currency of what arrives.
-    received: Currency,
-    payee: Option<String>,
-    check: Option<Stored>,
-    next_batch: Option<String>,
+    pub(crate) received: Currency,
+    pub(crate) payee: Option<String>,
+    pub(crate) check: Option<Stored>,
+    pub(crate) next_batch: Option<String>,
 }
 
-fn wallet_end(wallet: &str) -> Endpoint {
+pub(crate) fn wallet_end(wallet: &str) -> Endpoint {
     Endpoint {
         kind: "wallet".to_owned(),
         reference: wallet.to_owned(),
@@ -76,7 +76,7 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
 }
 
 /// Whether the quote of movement is the one that was asked for.
-fn verify(quoted: &Quoted, plan: &Plan) -> Result<(), Fault> {
+pub(crate) fn verify(quoted: &Quoted, plan: &Plan) -> Result<(), Fault> {
     let (ask, quote) = (&plan.ask, &quoted.quote);
     let act = match ask.movement_type.as_str() {
         "own_transfer" | "fx_conversion" => "payment_own",
@@ -147,17 +147,33 @@ impl<O: Outside> TransferModule<O> {
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             return self.replay(ctx, admitted, &once, &first).await;
         }
-        // Requests and money that goes back come with their own steps.
-        if request.request_id.is_some() || request.return_of.is_some() {
+        if request.return_of.is_some() && request.request_id.is_some() {
             return Err(unbuilt());
         }
         if request.amount.minor_units() <= 0 {
             return Err(invalid("amount"));
         }
-        let source = self.source(&party, &request).await?;
+        let asked = match &request.request_id {
+            Some(id) => Some(self.payable(ctx, &party, &id.to_string()).await?),
+            None => None,
+        };
+        let back = request.return_of.map(|movement| movement.to_string());
+        if let Some(back) = &back {
+            self.returnable(ctx, &party, back, "").await?;
+        }
+        let source = self.source(&party, &request.source, request.amount).await?;
         let plan = self.plan(ctx, &party, &once, source, &request).await?;
+        if let Some(asked) = &asked {
+            asked.fits(&plan.ask)?;
+        }
         let quoted = self.ask_movement(admitted, &once, &plan).await?;
         self.record(ctx, &party, &plan, &quoted.quote).await?;
+        if let Some(asked) = &asked {
+            self.hold(ctx, asked, &quoted.quote).await?;
+        }
+        if let Some(back) = &back {
+            self.hold_return(ctx, back, &quoted.quote).await?;
+        }
         let mark = marker(&plan, &quoted.quote.quote_id.to_string());
         let kept = self.end(ctx, &once, NAME, mark.clone()).await?;
         if kept != mark {
@@ -166,8 +182,13 @@ impl<O: Outside> TransferModule<O> {
         self.respond(&plan, quoted.quote).await
     }
 
-    async fn source(&self, party: &str, request: &PrepareRequest) -> Result<Source, Fault> {
-        let (end, currency) = match &request.source {
+    pub(crate) async fn source(
+        &self,
+        party: &str,
+        source: &TransferSource,
+        amount: Money,
+    ) -> Result<Source, Fault> {
+        let (end, currency) = match source {
             TransferSource::WalletId(id) => {
                 let id = id.to_string();
                 let wallet = self.outside.by_id(&id).await?;
@@ -186,7 +207,7 @@ impl<O: Outside> TransferModule<O> {
                 (end, account.currency)
             }
         };
-        if currency != request.amount.currency() {
+        if currency != amount.currency() {
             return Err(invalid("amount"));
         }
         Ok(Source { end })
@@ -333,7 +354,7 @@ impl<O: Outside> TransferModule<O> {
 
     /// Stores what the quote was asked for. A quote that already stands for something else
     /// is refused.
-    async fn record(
+    pub(crate) async fn record(
         &self,
         ctx: &mut Context,
         party: &str,
@@ -381,7 +402,11 @@ impl<O: Outside> TransferModule<O> {
         .await
     }
 
-    async fn respond(&self, plan: &Plan, quote: TransferQuote) -> Result<PrepareResponse, Fault> {
+    pub(crate) async fn respond(
+        &self,
+        plan: &Plan,
+        quote: TransferQuote,
+    ) -> Result<PrepareResponse, Fault> {
         let check = match &plan.check {
             Some(check) => Some(self.check_view(check).await?),
             None => None,

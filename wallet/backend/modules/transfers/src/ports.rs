@@ -10,7 +10,7 @@ use core::time::Duration;
 use kit_contract::{Admitted, Halted};
 use kit_money::{Currency, Money};
 
-use crate::{TransferFindable, TransferQuote, op};
+use crate::{Calendar, Mandates, TransferFindable, TransferQuote, op};
 
 /// The other part gave no usable answer.
 #[derive(Clone, Copy, Debug)]
@@ -212,6 +212,20 @@ pub trait Payments: Send + Sync {
         key: [u8; 16],
         ask: &QuoteAsk,
     ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
+    /// The same for a payer who answers a request with `pay`.
+    fn quote_answer(
+        &self,
+        admitted: &Admitted<op::AnswerRequest>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
+    /// The same for a receiver who accepts a recall.
+    fn quote_return(
+        &self,
+        admitted: &Admitted<op::AnswerRecall>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
 }
 
 /// The settings of the module as they count now.
@@ -229,6 +243,26 @@ pub struct Rules {
     pub lookups_per_day: u32,
     /// `transfer.findableDefault`.
     pub findable_default: TransferFindable,
+    /// `transfer.scheduleRunTime`, in minutes after midnight.
+    pub run_minute: u32,
+    /// `transfer.scheduleRetryTimes`, in minutes after midnight.
+    pub retry_minutes: [Option<u32>; 5],
+    /// `transfer.schedulePauseAfter`.
+    pub pause_after: u32,
+    /// `transfer.previewCount`.
+    pub preview_count: u32,
+    /// How long a task holds a run before another one may take it over.
+    pub run_lease: Duration,
+    /// `transfer.requestLifetime`.
+    pub request_lifetime: Duration,
+    /// `transfer.requestsPerDay`.
+    pub requests_per_day: u32,
+    /// `transfer.requestsPerReceiver`.
+    pub requests_per_receiver: u32,
+    /// `transfer.recallWindow`.
+    pub recall_window: Duration,
+    /// `transfer.recallAnswerTime`.
+    pub recall_answer_time: Duration,
 }
 
 /// `configuration`.
@@ -238,6 +272,6 @@ pub trait Settings: Send + Sync {
 }
 
 /// Everything around the module.
-pub trait Outside: Parties + Wallets + Network + Payments + Settings {}
+pub trait Outside: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar {}
 
-impl<T: Parties + Wallets + Network + Payments + Settings> Outside for T {}
+impl<T: Parties + Wallets + Network + Payments + Settings + Mandates + Calendar> Outside for T {}

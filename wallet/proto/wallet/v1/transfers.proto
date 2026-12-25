@@ -717,6 +717,8 @@ message TransferMoneyRequest {
   optional string movement_id = 6;
   // Never paid by or to the requester.
   bool unknown_requester = 7;
+  // The note of the requester. Type: personal.
+  optional string note = 8;
 }
 
 // A share of a split.
@@ -1043,6 +1045,8 @@ message TransferServiceCreateRequestRequest {
   optional Money amount = 3;
   // When it is due. Type: calendar date.
   optional string due_date = 4;
+  // A note for the payer, at most 140 characters. Type: personal.
+  optional string note = 5;
 }
 
 // Answer of CreateRequest.
