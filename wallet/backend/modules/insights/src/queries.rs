@@ -26,7 +26,7 @@ queries! {
     write UpsertEntries = "queries/upsert_entries.sql":
         (&'a str, i64, i32, &'a [String], &'a [i16], &'a [&'a str], &'a [&'a str], &'a [i64],
          &'a [String], &'a [Option<String>], &'a [String], &'a [&'a str], &'a [&'a str],
-         &'a [Option<String>]) -> (String, String);
+         &'a [Option<String>], &'a [String]) -> (String, String);
     write Advance = "queries/advance.sql":
         (&'a str, i64, Option<&'a str>, Option<&'a str>, bool) -> (bool,);
     write AddRules = "queries/add_rules.sql": (i32, &'a str, i64, i64) -> ();
@@ -54,7 +54,7 @@ queries! {
     read Periods = "queries/periods.sql":
         (&'a str,) -> (String, String, i64, i64, bool, bool);
     read Spent = "queries/spent.sql":
-        (&'a str, &'a str, &'a str) -> (String, String, String, i64);
+        (&'a str, &'a str, &'a str, i64) -> (String, String, String, i64);
     write AddBudget = "queries/add_budget.sql":
         (&'a str, i64, &'a str, &'a str, i64, &'a str, i16, Option<&'a str>, Option<&'a str>,
          bool, &'a str, &'a str) -> (String,);
@@ -68,13 +68,58 @@ queries! {
          &'a [i64], &'a [bool], &'a [bool]) -> ();
     write EndBudgets = "queries/end_budgets.sql": (&'a str, &'a str) -> ();
     read MonthSums = "queries/month_sums.sql":
-        (&'a str, &'a str, &'a str) -> (String, String, String, String, Option<String>, i64);
+        (&'a str, &'a str, &'a str, i64) -> (String, String, String, String, Option<String>, i64);
     read HistoryStart = "queries/history_start.sql": (&'a str,) -> (String,);
     read MonthEntries = "queries/month_entries.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>,
          Option<&'a str>, i64) -> (String, String, String, String, i64, String, String, String,
          Option<String>, i64, i16);
     read ExportRows = "queries/export.sql":
-        (&'a str, &'a str) -> (String, String, String, String, String, i64, i16, String,
+        (&'a str, &'a str, i64) -> (String, String, String, String, String, i64, i16, String,
          Option<String>);
+    read ReceiverPayments = "queries/receiver_payments.sql":
+        (&'a str, &'a [String], &'a str, i64) -> (String, String, String, i64, Option<String>);
+    read Recurring = "queries/recurring.sql":
+        (&'a str,) -> (String, String, String, String, i64, String, String, String,
+         Option<String>);
+    write AddRecurring = "queries/add_recurring.sql":
+        (&'a str, i64, &'a str, &'a str, &'a str, Option<&'a str>, i64, &'a str, &'a str)
+        -> (String,);
+    write MoveRecurring = "queries/move_recurring.sql":
+        (&'a str, &'a str, i64, &'a str, &'a str, Option<&'a str>) -> ();
+    write DecideRecurring = "queries/set_recurring.sql":
+        (&'a str, &'a str, &'a str) -> (String,);
+    write StopRecurring = "queries/stop_recurring.sql": (&'a str, &'a str, i32) -> ();
+    read AccountStart = "queries/account_start.sql": (&'a str, &'a str) -> (Option<String>,);
+    read DailySpending = "queries/daily_spending.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i32) -> (i64,);
+    write SaveForecast = "queries/save_forecast.sql":
+        (&'a str, &'a str, &'a str, i64, &'a str, &'a str, bool, &'a [i64], &'a [i64],
+         &'a [i64]) -> ();
+    read LastForecast = "queries/last_forecast.sql":
+        (&'a str, &'a str) -> (String, String, String, i64, i64, i64);
+    write CompareForecast = "queries/compare_forecast.sql":
+        (&'a str, &'a str, i64, &'a str, &'a str) -> ();
+    write DropForecasts = "queries/drop_forecasts.sql": (&'a str, &'a str) -> (bool,);
+    read Warned = "queries/warned.sql": (&'a str, &'a str, &'a str) -> (i64,);
+    write AddWarning = "queries/add_warning.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    read ForecastErrors = "queries/forecast_errors.sql": (&'a str,) -> (String, i64, i64);
+    read ScoreKey = "queries/score_key.sql":
+        (&'a str, &'a str, &'a str)
+        -> (String, String, Option<i32>, Option<i32>, Option<String>, Option<String>, bool);
+    read ScoreUsed = "queries/score_used.sql": (&'a str, &'a str, &'a str) -> (i64,);
+    read ScoreLast = "queries/score_last.sql": (&'a str,) -> (i32, i32, String, String);
+    write ScoreAsk = "queries/score_ask.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, &'a str, &'a str, i32) -> ();
+    write ScoreForget = "queries/score_forget.sql": (&'a str,) -> ();
+    write ScoreShown = "queries/score_shown.sql":
+        (&'a str, &'a str, i32, i32, &'a str, &'a str) -> (String,);
+    write ScoreFailed = "queries/score_failed.sql": (&'a str, &'a str) -> ();
+    read Tips = "queries/tips.sql": (&'a str, &'a str) -> (String, bool);
+    write AddTip = "queries/add_tip.sql": (&'a str, &'a str, i64, &'a str) -> ();
+    write Rebuild = "queries/rebuild.sql": (&'a str, i64) -> (bool,);
+    read Stale = "queries/stale.sql": (&'a str, i32) -> (bool,);
+    read Due = "queries/due.sql": (&'a str, i32, i64) -> (String,);
+    read Analysed = "queries/analysed.sql": (&'a str, i64) -> (String,);
 }

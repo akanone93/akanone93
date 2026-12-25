@@ -11,14 +11,20 @@
     reason = "a test may stop at a broken answer, and reads answers and counts plainly"
 )]
 
+mod bounds;
 mod budgets;
 mod categories;
+mod forecast;
 mod interface;
+mod life;
+mod operation;
 mod others;
 mod privacy;
+mod score;
 mod stops;
 mod views;
 mod world;
+mod year;
 
 use kit_db::{check_queries, unused_files};
 use world::World;

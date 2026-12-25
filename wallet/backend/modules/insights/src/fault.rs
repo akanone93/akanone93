@@ -24,6 +24,9 @@ pub enum Fault {
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
+    /// More rows than a sum is made from: a part of them would give a wrong figure.
+    #[error("too many rows for a whole figure")]
+    TooMany,
     /// A stored value does not have the form that this program writes.
     #[error("the stored value {0} does not have its form")]
     Damaged(&'static str),
@@ -69,6 +72,6 @@ pub(crate) fn refusal(fault: Fault) -> Refusal<InsightError> {
             after: Duration::from_secs(1),
         }
         .into(),
-        Fault::Damaged(_) => GeneralError::StoppedForSafety.into(),
+        Fault::TooMany | Fault::Damaged(_) => GeneralError::StoppedForSafety.into(),
     }
 }

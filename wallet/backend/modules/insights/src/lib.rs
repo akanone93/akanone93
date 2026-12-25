@@ -6,6 +6,7 @@
 //! Other modules see [`InsightApi`], its types and [`InsightError`]. The operations stand in
 //! `docs/modules/insights.md`.
 
+mod bounds;
 mod budget_data;
 mod budgets;
 mod calendar;
@@ -14,33 +15,45 @@ mod correct;
 mod entries;
 mod export;
 mod fault;
+mod forecast;
 mod gate;
 mod interface;
 mod module;
 mod once;
+mod operation;
+mod outlook;
 mod overview;
 mod periods;
 mod ports;
 mod privacy;
+mod project;
 mod quality;
 mod queries;
+mod recurring;
+mod recurring_data;
 mod rules;
+mod score;
 mod settings;
 mod spending;
 mod summary;
 mod sync;
+mod tips;
+mod year;
 
 pub use category::{CategoryRules, Sample, TREE};
 pub use fault::Fault;
 pub use interface::*;
 pub use module::InsightModule;
+pub use operation::Passed;
 pub use ports::{
-    Answer, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage, EntryState, Others,
-    Unavailable, Unjoined,
+    Answer, Balance, BureauReport, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage,
+    EntryState, Holding, Others, OwnAccount, Source, Unavailable, Unjoined, Upcoming,
+    UpcomingSource,
 };
 pub use privacy::Swept;
 pub use settings::Settings;
 pub use sync::Synced;
+pub use tips::{TipKind, TipRule, TipRules};
 
 use kit_db::Migration;
 kit_db::module!(
@@ -66,6 +79,31 @@ pub const MIGRATIONS: &[Migration] = &[
         302,
         "0302_insights_budgets",
         include_str!("../../../migrations/0302_insights_budgets.sql"),
+    ),
+    Migration::new(
+        305,
+        "0305_insights_recurring",
+        include_str!("../../../migrations/0305_insights_recurring.sql"),
+    ),
+    Migration::new(
+        306,
+        "0306_insights_forecast",
+        include_str!("../../../migrations/0306_insights_forecast.sql"),
+    ),
+    Migration::new(
+        307,
+        "0307_insights_score",
+        include_str!("../../../migrations/0307_insights_score.sql"),
+    ),
+    Migration::new(
+        308,
+        "0308_insights_tips",
+        include_str!("../../../migrations/0308_insights_tips.sql"),
+    ),
+    Migration::new(
+        309,
+        "0309_insights_operation",
+        include_str!("../../../migrations/0309_insights_operation.sql"),
     ),
 ];
 

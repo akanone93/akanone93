@@ -439,6 +439,8 @@ message InsightServiceGetSpendingResponse {
   repeated InsightEntry entries = 4;
   // Token of the next page; absent at the end. Type: token.
   optional string next_page_token = 5;
+  // Time to which the history is processed. Type: instant.
+  optional string as_of = 6;
 }
 
 // Request of SetCategory.
@@ -569,6 +571,10 @@ message InsightServiceGetForecastResponse {
   bool incomplete = 2;
   // Made. Type: instant.
   string made_at = 3;
+  // What is missing where the forecast is incomplete or old. At most 10. Type: code.
+  repeated string missing = 4;
+  // From which day a forecast can be made, where the history is too short. Type: calendar date.
+  optional string available_from = 5;
 }
 
 // Request of GetCreditScore.
@@ -599,10 +605,21 @@ message InsightServiceGetYearSummaryRequest {
 message InsightServiceGetYearSummaryResponse {
   // By currency. At most 50.
   repeated InsightTotals totals = 1;
-  // Months in which less was spent than came in.
-  uint32 saved_months = 2;
+  // Months of expenses that savings and wallet balances cover, in tenths; absent where they
+  // cannot be said.
+  optional uint32 saved_months_tenths = 2;
   // Tips. At most 20. Type: code.
   repeated string tip_codes = 3;
+  // The year by month and main category. At most 12.
+  repeated InsightMonthView months = 4;
+}
+
+// One month of the year.
+message InsightMonthView {
+  // First day of the month. Type: calendar date.
+  string month = 1;
+  // By main category and currency. At most 200.
+  repeated InsightCategoryAmount categories = 2;
 }
 
 // Request of Recalculate.

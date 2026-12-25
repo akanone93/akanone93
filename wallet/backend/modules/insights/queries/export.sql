@@ -7,4 +7,4 @@ JOIN insight.status AS s ON s.party_id = x.party_id AND s.consent_no = x.consent
     AND s.state IN ('building', 'ready')
 LEFT JOIN insight.part AS p ON p.entry_id = x.entry_id
 WHERE x.party_id = $1 AND x.booked_on >= $2::text::date
-ORDER BY x.booked_on, x.entry_id, p.position LIMIT 500000
+ORDER BY x.booked_on, x.entry_id, p.position LIMIT $3

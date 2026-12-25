@@ -7,6 +7,7 @@ use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Admitted, FileHead, FilePart, Hash, PartContent};
 use kit_db::Context;
 
+use crate::bounds::{one_more, whole};
 use crate::calendar::add_months;
 use crate::entries::code;
 use crate::gate::require;
@@ -111,12 +112,16 @@ impl InsightModule {
         let back = i32::try_from(months.saturating_sub(1)).map_err(|_| Fault::invalid("months"))?;
         let first = add_months(self.today()?.first_of_month(), back.saturating_neg())?;
         let first = first.to_string();
+        let bound = self.settings.export_rows;
         let rows = ctx
             .read_boxed(|rx| {
                 let (person, first) = (person.clone(), first.clone());
-                Box::pin(
-                    async move { Ok::<_, Fault>(rx.all::<ExportRows>((&person, &first)).await?) },
-                )
+                Box::pin(async move {
+                    Ok::<_, Fault>(
+                        rx.all::<ExportRows>((&person, &first, one_more(bound)))
+                            .await?,
+                    )
+                })
             })
             .await?;
         let mut file = line(&[
@@ -130,7 +135,7 @@ impl InsightModule {
             "kind",
             "receiver",
         ]);
-        for row in rows {
+        for row in whole(rows, bound)? {
             let amount = row.5.to_string();
             let state = match row.6 {
                 1 => "pending",

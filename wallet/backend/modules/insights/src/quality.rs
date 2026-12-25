@@ -39,7 +39,7 @@ impl InsightModule {
             corrected_share: share(corrected, total)?,
             test_share,
             rules_version,
-            forecast_errors: Vec::new(),
+            forecast_errors: self.errors(ctx).await?.into_iter().map(|e| e.0).collect(),
         })
     }
 }

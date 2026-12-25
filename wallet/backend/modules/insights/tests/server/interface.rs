@@ -7,7 +7,7 @@
 use core::future::{Future, ready};
 
 use insights::{
-    CASES, Consented, Counterparty, Entry, EntryKind, InsightApi, InsightError, OPERATIONS, op,
+    Consented, Counterparty, Entry, EntryKind, InsightApi, InsightError, OPERATIONS, op,
 };
 use kit_contract::suite::Bench;
 use kit_contract::testing::{Ask, OTHER_PERSON, PERSON};
@@ -16,7 +16,7 @@ use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
 use serde_json::Value;
 
-use crate::others::entry;
+use crate::others::{ACCOUNT, entry};
 use crate::world::{World, other, person};
 
 macro_rules! reads {
@@ -122,16 +122,6 @@ impl World {
     }
 }
 
-/// Operations of the later order; the list only gets shorter.
-const LATER: [&str; 6] = [
-    "ListRecurring",
-    "SetRecurring",
-    "GetForecast",
-    "GetCreditScore",
-    "GetYearSummary",
-    "Recalculate",
-];
-
 /// Entry `e1`, a payment of 1000, and `e2`, cash of 500; budgets `b1` and `b2`; and an entry
 /// and a budget of another person.
 async fn situation(given: &str) -> World {
@@ -164,6 +154,22 @@ async fn situation(given: &str) -> World {
     // The entry of the other person.
     world.others.said().history = vec![shop("f1", 100)];
     world.module.sync(&mut context, other(), 5).await.unwrap();
+    world.others.said().accounts = Some(vec![crate::others::account(ACCOUNT, 1000)]);
+    seed_view(
+        &world,
+        if given == "view used" {
+            "2026-12-01"
+        } else {
+            "2026-11-01"
+        },
+    );
+    {
+        let mut said = world.others.said();
+        said.bureau_consent = Some(given != "no bureau consent");
+        said.report = (given != "bureau down").then(crate::score::report);
+    }
+    seed_recurring(&world, "c1", PERSON);
+    seed_recurring(&world, "f3", OTHER_PERSON);
     seed_budget(&world, "b1", PERSON, "transport");
     seed_budget(&world, "b2", PERSON, "leisure");
     seed_budget(&world, "f2", OTHER_PERSON, "leisure");
@@ -184,11 +190,39 @@ fn seed_budget(world: &World, id: &str, party: &str, category: &str) {
     ));
 }
 
+fn seed_recurring(world: &World, id: &str, party: &str) {
+    world.one(&format!(
+        "ALTER TABLE insight.recurring DISABLE TRIGGER USER;
+         INSERT INTO insight.recurring (id, party_id, consent_no, receiver_key, currency, every,
+             account_id, usual_amount, last_date, next_date, state, cause_id)
+         VALUES ('019b0000-0000-7000-8000-0000000000{id}', '{party}', 0, '{OTHER_PERSON}', 'XAF',
+             'month', '{ACCOUNT}', 9900, '2026-12-01', '2026-12-31', 'detected',
+             gen_random_uuid());
+         ALTER TABLE insight.recurring ENABLE TRIGGER USER"
+    ));
+}
+
+fn seed_view(world: &World, month: &str) {
+    world.one(&format!(
+        "ALTER TABLE insight.score_view DISABLE TRIGGER USER;
+         INSERT INTO insight.score_view (caller, key, content, party_id, consent_no, month, state,
+             asked_at, allowed, score, scale, as_of, factor_codes, cause_id)
+         VALUES ('earlier', '00000000-0000-4000-8000-00000000000a', repeat('a', 64),
+             '{PERSON}', 0, '{month}', 'shown', '{month}T10:00:00Z', 1, 500, 1000,
+             '2026-12-01', 'history', gen_random_uuid());
+         ALTER TABLE insight.score_view ENABLE TRIGGER USER"
+    ));
+}
+
 /// The rows that a change of a customer moves.
 fn changes(world: &World) -> usize {
     let sum = world.one(
         "SELECT (SELECT coalesce(sum(etag), 0) FROM insight.entry)
-            + (SELECT coalesce(sum(etag), 0) FROM insight.budget)",
+            + (SELECT coalesce(sum(etag), 0) FROM insight.budget)
+            + (SELECT count(*) FROM insight.recurring WHERE state <> 'detected')
+            + (SELECT count(*) FROM insight.score_view WHERE state = 'shown')
+            + 1000 * (SELECT count(*) FROM insight.status WHERE state = 'building')
+            + (SELECT count(*) FROM insight.request WHERE operation = 'Recalculate')",
     );
     sum.trim().parse().unwrap()
 }
@@ -229,28 +263,9 @@ impl Bench for Real {
 
 // Verifies: DLV-004, DLV-006, INS-007.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_module_passes_the_suite_and_the_later_operations_are_off() {
-    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    let later: Vec<String> = cases
-        .iter()
-        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
-        .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
-        .chain(LATER.iter().map(|name| format!("insight.{name}: ")))
-        .collect();
-    let mut findings = Box::pin(insights::suite::run(&Real)).await;
-    findings.retain(|finding| !later.iter().any(|name| finding.starts_with(name)));
+async fn the_module_passes_the_suite() {
+    let findings = Box::pin(insights::suite::run(&Real)).await;
     assert!(findings.is_empty(), "{}", findings.join("\n"));
-    let world = World::new().await;
-    for name in LATER {
-        let case = cases
-            .iter()
-            .find(|c| c["operation"] == name && c.get("answer").is_some())
-            .unwrap();
-        let operation = Operation::find(OPERATIONS, name).unwrap();
-        let ask = Ask::by(operation, operation.access.first().unwrap());
-        let done = world.call_as(&ask, name, 1, case["request"].clone()).await;
-        assert_eq!(done, Err("WLT-0013".to_owned()), "{name}");
-    }
 }
 
 pub(crate) fn caller(name: &str, kind: Caller) -> Ask {

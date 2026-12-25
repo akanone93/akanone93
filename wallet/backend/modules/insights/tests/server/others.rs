@@ -7,12 +7,14 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use insights::{
-    Answer, CategoryRules, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage,
-    EntryState, Others, Unavailable,
+    Answer, Balance, BureauReport, CategoryRules, Consented, Counterparty, Direction, Entry,
+    EntryKind, EntryPage, EntryState, Holding, Others, OwnAccount, Source, Unavailable, Upcoming,
+    UpcomingSource,
 };
 use kit_ids::{CalendarDate, ConsentId, Instant, PartyId};
 use kit_money::{Currency, Money};
 
+pub(crate) const ACCOUNT: &str = "wal_01jv000000e00800000000000a";
 pub(crate) const RECORD: &str = "cns_01jv000000e00800000000000a";
 pub(crate) const NEXT_RECORD: &str = "cns_01jv000000e00800000000000g";
 
@@ -20,6 +22,7 @@ pub(crate) const NEXT_RECORD: &str = "cns_01jv000000e00800000000000g";
 pub(crate) fn entry(n: u32, amount: i64, day: &str) -> Entry {
     Entry {
         id: entry_id(n),
+        account: ACCOUNT.to_owned(),
         movement_type: "wallet.payment".to_owned(),
         state: EntryState::Completed,
         direction: Direction::Out,
@@ -64,6 +67,25 @@ pub(crate) struct Said {
     /// The history in the order in which it is delivered.
     pub(crate) history: Vec<Entry>,
     pub(crate) alerts: Vec<PartyId>,
+    /// The history service does not answer.
+    pub(crate) history_silent: bool,
+    /// Nothing: the accounts do not answer.
+    pub(crate) accounts: Option<Vec<OwnAccount>>,
+    pub(crate) upcoming: Vec<Upcoming>,
+    pub(crate) silent_sources: Vec<Source>,
+    /// Sources that never answer.
+    pub(crate) slow_sources: Vec<Source>,
+    pub(crate) forecasts_off: Vec<Money>,
+    /// Nothing: the answer is that no consent can be told.
+    pub(crate) bureau_consent: Option<bool>,
+    /// Nothing: the bureau does not answer.
+    pub(crate) report: Option<BureauReport>,
+    /// The bureau never answers.
+    pub(crate) bureau_slow: bool,
+    /// The requests that reached the bureau.
+    pub(crate) bureau_asked: Vec<String>,
+    /// The consent ends while this source is asked.
+    pub(crate) ends_at: Option<Source>,
 }
 
 pub(crate) struct StandIn(Mutex<Said>);
@@ -114,6 +136,9 @@ impl Others for StandIn {
         limit: u32,
     ) -> Answer<'a, EntryPage> {
         let said = self.said();
+        if said.history_silent {
+            return ready(None);
+        }
         let from: usize = cursor.map_or(0, |cursor| cursor.parse().unwrap());
         let limit = usize::try_from(limit).unwrap();
         let entries: Vec<Entry> = said
@@ -131,8 +156,66 @@ impl Others for StandIn {
         }))
     }
 
+    fn accounts(&self, _: PartyId) -> Answer<'_, Vec<OwnAccount>> {
+        ready(self.said().accounts.clone())
+    }
+
+    fn forecast_off(&self, _: Currency, median: Money) -> Answer<'_, ()> {
+        self.said().forecasts_off.push(median);
+        ready(Some(()))
+    }
+
+    fn bureau_consent(&self, _: PartyId) -> Answer<'_, bool> {
+        ready(self.said().bureau_consent)
+    }
+
+    fn bureau_report<'a>(&'a self, _: PartyId, request: &'a str) -> Answer<'a, BureauReport> {
+        let mut said = self.said();
+        said.bureau_asked.push(request.to_owned());
+        if said.bureau_slow {
+            return Box::pin(core::future::pending());
+        }
+        ready(said.report.clone())
+    }
+
     fn erasure_late(&self, party: PartyId, _: Instant) -> Answer<'_, ()> {
         self.said().alerts.push(party);
         ready(Some(()))
+    }
+}
+
+/// One of the three sources of upcoming items.
+pub(crate) struct Named(pub(crate) Source, pub(crate) std::sync::Arc<StandIn>);
+
+impl UpcomingSource for Named {
+    fn list_upcoming(&self, _: PartyId, _: CalendarDate) -> Answer<'_, Vec<Upcoming>> {
+        let mut said = self.1.said();
+        if said.ends_at == Some(self.0) {
+            said.consent = Some(Consented::No);
+        }
+        if said.slow_sources.contains(&self.0) {
+            return Box::pin(core::future::pending());
+        }
+        if said.silent_sources.contains(&self.0) {
+            return ready(None);
+        }
+        let due = if self.0 == Source::Lending {
+            said.upcoming.clone()
+        } else {
+            Vec::new()
+        };
+        ready(Some(due))
+    }
+}
+
+/// An account with this balance of now.
+pub(crate) fn account(id: &str, minor: i64) -> OwnAccount {
+    OwnAccount {
+        id: id.to_owned(),
+        holding: Holding::Wallet,
+        balance: Some(Balance {
+            amount: Money::new(Currency::parse("XAF").unwrap(), minor),
+            current: true,
+        }),
     }
 }

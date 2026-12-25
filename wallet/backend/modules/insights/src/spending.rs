@@ -7,6 +7,7 @@ use jiff::civil::Date;
 use kit_contract::{Admitted, Token};
 use kit_db::Context;
 
+use crate::bounds::{one_more, whole};
 use crate::calendar::{add_months, date, month_end};
 use crate::entries::{Row, day, token, view};
 use crate::gate::require;
@@ -49,6 +50,7 @@ struct Asked {
     receiver: Option<String>,
     after: Option<(String, String)>,
     size: u32,
+    rows: u32,
 }
 
 impl InsightModule {
@@ -74,6 +76,7 @@ impl InsightModule {
             receiver: request.receiver_key.as_ref().map(|t| t.as_str().to_owned()),
             after: place(request.page_token.as_ref())?,
             size,
+            rows: self.settings.sum_rows,
         };
         Ok((asked, month))
     }
@@ -86,6 +89,7 @@ impl InsightModule {
     ) -> Result<GetSpendingResponse, Fault> {
         let party = session_party(admitted)?;
         let person = party.to_string();
+        self.freshen(ctx, party).await?;
         let standing = self.standing("insight.GetSpending", party).await;
         let found = self.analysis(ctx, &person).await?;
         require(&found, standing)?;
@@ -112,9 +116,11 @@ impl InsightModule {
             .take(size)
             .map(|row| view(row, &divided))
             .collect::<Result<Vec<InsightEntry>, _>>()?;
+        let as_of = found.synced_to.as_deref().map(crate::module::instant);
         Ok(GetSpendingResponse {
+            as_of: as_of.transpose()?,
             month: day(&asked.month)?,
-            currencies: views(&sums, &asked.month, compare)?,
+            currencies: views(&whole(sums, asked.rows)?, &asked.month, compare)?,
             comparable_from: (!compare).then(|| day(&from.to_string())).transpose()?,
             entries,
             next_page_token: next,
@@ -134,7 +140,7 @@ async fn read(ctx: &mut Context, asked: &Asked) -> Result<Read, Fault> {
         Box::pin(async move {
             let party = asked.party.clone();
             let sums = rx
-                .all::<MonthSums>((&party, &asked.since, &asked.end))
+                .all::<MonthSums>((&party, &asked.since, &asked.end, one_more(asked.rows)))
                 .await?;
             let start = rx.optional::<HistoryStart>((&party,)).await?;
             let after = asked.after.clone();

@@ -9,6 +9,7 @@ use kit_db::Context;
 use kit_money::{Currency, Money};
 
 use crate::InsightTotals;
+use crate::bounds::{one_more, whole};
 use crate::calendar::month_end;
 use crate::gate::Standing;
 use crate::module::session_party;
@@ -61,15 +62,19 @@ impl InsightModule {
     ) -> Result<Vec<InsightTotals>, Fault> {
         let first = self.today()?.first_of_month();
         let (from, to) = (first.to_string(), month_end(first)?.to_string());
+        let bound = self.settings.sum_rows;
         let rows = ctx
             .read_boxed(|rx| {
                 let (party, from, to) = (party.to_owned(), from.clone(), to.clone());
-                Box::pin(
-                    async move { Ok::<_, Fault>(rx.all::<MonthSums>((&party, &from, &to)).await?) },
-                )
+                Box::pin(async move {
+                    Ok::<_, Fault>(
+                        rx.all::<MonthSums>((&party, &from, &to, one_more(bound)))
+                            .await?,
+                    )
+                })
             })
             .await?;
-        totals(&rows, &from)
+        totals(&whole(rows, bound)?, &from)
     }
 
     pub(crate) async fn overview(
@@ -78,6 +83,7 @@ impl InsightModule {
         admitted: &Admitted<op::GetOverview>,
     ) -> Result<GetOverviewResponse, Fault> {
         let party = session_party(admitted)?;
+        self.freshen(ctx, party).await?;
         let found = self.analysis(ctx, &party.to_string()).await?;
         if found.state == InsightState::Erasing {
             return self.explanation(InsightState::Erasing);
