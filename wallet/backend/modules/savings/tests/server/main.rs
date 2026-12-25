@@ -21,6 +21,7 @@ mod interest;
 mod interface;
 mod outside;
 mod repairs;
+mod rules;
 mod stage;
 mod world;
 

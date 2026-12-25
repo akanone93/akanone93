@@ -16,6 +16,8 @@ mod interface;
 mod module;
 mod ports;
 mod queries;
+mod rules;
+mod runs;
 mod tell;
 mod terms;
 
@@ -27,6 +29,7 @@ pub use ports::{
     Answer, Mandate, MoveKind, Moved, Outside, ProviderState, Settings, Transfer, Unanswered,
     WalletFacts, WalletRole,
 };
+pub use runs::{IncomeOrigin, Seen};
 pub use terms::{DayCount, ProductTerms, Protection, Tier};
 
 kit_db::module!(
@@ -48,6 +51,11 @@ pub const MIGRATIONS: &[Migration] = &[
         261,
         "0261_savings_repairs",
         include_str!("../../../migrations/0261_savings_repairs.sql"),
+    ),
+    Migration::new(
+        262,
+        "0262_savings_rules",
+        include_str!("../../../migrations/0262_savings_rules.sql"),
     ),
 ];
 

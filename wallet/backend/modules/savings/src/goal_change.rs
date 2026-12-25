@@ -15,7 +15,7 @@ use crate::fault::{Fault, NOT_FOUND};
 use crate::goals::load;
 use crate::ports::Outside;
 use crate::queries::{
-    AskExit, ChangeGoal, CloseGoal as CloseRow, HandOver, HoldsGoal, TakeBackExit,
+    AskExit, ChangeGoal, CloseGoal as CloseRow, EndRules, HandOver, HoldsGoal, TakeBackExit,
 };
 use crate::tell::{SavingsEvent, tell};
 use crate::{
@@ -203,7 +203,8 @@ impl<O: Outside> SavingsModule<O> {
             })
         })
         .await
-        .map_err(crate::fault::refusal)
+        .map_err(crate::fault::refusal)?;
+        self.drop_mandates(ctx).await.map_err(crate::fault::refusal)
     }
 
     /// Closes an empty goal: the pot first, which `wallets` refuses with money in it.
@@ -240,19 +241,23 @@ impl<O: Outside> SavingsModule<O> {
             "close_goal",
             Moment::BeforeChange,
         ));
-        ctx.transaction_boxed(Cause::operation("savings.CloseGoal"), |tx| {
-            Box::pin(async move {
-                if once.first::<crate::CloseGoalResponse>(tx).await?.is_none() {
-                    tx.run::<CloseRow>((rid!(goal),)).await?;
+        let closed = ctx
+            .transaction_boxed(Cause::operation("savings.CloseGoal"), |tx| {
+                Box::pin(async move {
+                    if once.first::<crate::CloseGoalResponse>(tx).await?.is_none() {
+                        tx.run::<CloseRow>((rid!(goal),)).await?;
+                        tx.optional::<EndRules>((rid!(goal), None)).await?;
+                        let row = load(tx, rid!(goal)).await?;
+                        let shown = self.shown_with(&row, row.money(0)?)?;
+                        once.keep(tx, &crate::CloseGoalResponse { goal: shown })
+                            .await?;
+                    }
                     let row = load(tx, rid!(goal)).await?;
-                    let shown = self.shown_with(&row, row.money(0)?)?;
-                    once.keep(tx, &crate::CloseGoalResponse { goal: shown })
-                        .await?;
-                }
-                let row = load(tx, rid!(goal)).await?;
-                self.shown_with(&row, row.money(0)?)
+                    self.shown_with(&row, row.money(0)?)
+                })
             })
-        })
-        .await
+            .await?;
+        self.drop_mandates(ctx).await?;
+        Ok(closed)
     }
 }

@@ -12,3 +12,9 @@ savings.CreateGoal	ledger.OpenAccount
 savings.PrepareContribution	movement.Quote
 # savings.PrepareWithdrawal: ports.rs Outside::quote
 savings.PrepareWithdrawal	movement.Quote
+# savings.PutRule: ports.rs Outside::put_mandate
+savings.PutRule	movement.PutMandate
+# savings.PutRule: ports.rs Outside::end_mandate, for the mandate that was replaced
+savings.PutRule	movement.EndMandate
+# savings.CloseGoal: ports.rs Outside::end_mandate, the rules of the goal end
+savings.CloseGoal	movement.EndMandate

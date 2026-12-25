@@ -185,10 +185,8 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         let party = reader(admitted).map_err(refusal)?;
         let goal = self.get_goal_flow(ctx, party, request.goal_id).await;
         let goal = goal.map_err(refusal)?;
-        Ok(GetGoalResponse {
-            goal,
-            rules: Vec::new(),
-        })
+        let rules = self.rules_of(ctx, goal.id).await.map_err(refusal)?;
+        Ok(GetGoalResponse { goal, rules })
     }
     async fn list_goals(
         &self,
@@ -276,7 +274,20 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         })
     }
 
-    unbuilt!(acts put_rule(op::PutRule, PutRuleRequest) -> PutRuleResponse);
+    async fn put_rule(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PutRule>,
+        request: PutRuleRequest,
+    ) -> Result<PutRuleResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.put_rule_flow(ctx, admitted, &once, party, request)
+            .await
+            .map_err(halt)
+    }
     unbuilt!(acts end_rule(op::EndRule, EndRuleRequest) -> EndRuleResponse);
     unbuilt!(reads get_interest_statement(op::GetInterestStatement, GetInterestStatementRequest) -> GetInterestStatementResponse);
     unbuilt!(reads list_deposit_terms(op::ListDepositTerms, ListDepositTermsRequest) -> ListDepositTermsResponse);

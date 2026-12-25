@@ -29,4 +29,24 @@ kit_db::queries! {
     write NoteEntry = "queries/note_entry.sql": (RowId, RowId, i64, &'a str) -> (RowId);
     write ReachGoal = "queries/reach_goal.sql": (RowId, i64) -> (i64);
     read NetSaved = "queries/net_saved.sql": (RowId, &'a str) -> (i64);
+    write PlanMandate = "queries/plan_mandate.sql":
+        (RowId, Option<RowId>, &'a str, &'a str) -> (String);
+    write ApplyRule = "queries/apply_rule.sql": (&'a str) -> (String);
+    write EndRules = "queries/end_rules.sql": (RowId, Option<RowId>) -> (i64);
+    write RetireMandates = "queries/retire_mandates.sql": () -> (String);
+    write MandateEnded = "queries/mandate_ended.sql": (RowId) -> (String);
+    write PlanRuns = "queries/plan_runs.sql": (&'a str, &'a str) -> (i64);
+    write PlanRoundups = "queries/plan_roundups.sql": (&'a str) -> (i64);
+    write NotePayment = "queries/note_payment.sql": (RowId, RowId, i64, &'a str) -> (String);
+    write NoteReturn = "queries/note_return.sql": (RowId) -> (String);
+    write NoteIncome = "queries/note_income.sql": (RowId, RowId, i64, &'a str) -> (String);
+    write ClaimRun = "queries/claim_run.sql": (RowId, &'a str) -> (String);
+    write SendRun = "queries/send_run.sql": (RowId, &'a str, i64) -> (String);
+    write FinishRun = "queries/finish_run.sql":
+        (RowId, &'a str, &'a str, Text<'a>, Option<RowId>, i64) -> (String);
+    read RuleById = "queries/rule_by_id.sql": (RowId) -> (String);
+    write RuleInTx = "queries/rule_in_tx.sql": (RowId) -> (String);
+    read RulesOf = "queries/rules_of.sql": (RowId) -> (String);
+    read PlannedRules = "queries/planned_rules.sql": (Option<RowId>) -> (String);
+    read OpenRuns = "queries/open_runs.sql": () -> (String);
 }

@@ -1,4 +1,3 @@
-PutRule
 EndRule
 GetInterestStatement
 ListDepositTerms

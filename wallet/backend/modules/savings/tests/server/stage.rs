@@ -68,11 +68,34 @@ pub(crate) async fn stage(given: String) -> World {
     seed_goal(&world, "01", ME, "05", lock);
     seed_goal(&world, "02", ME, "06", lock);
     seed_goal(&world, "99", OTHER, "95", "NULL");
+    seed_rule(&world, 1, "01", "01");
+    seed_rule(&world, 2, "02", "02");
+    seed_rule(&world, 99, "99", "99");
     if given == "an exit asked" {
         ask_exit(&world);
     }
     world.mark(effects(&world));
     world
+}
+
+/// A paused plan of the goal, approved earlier.
+fn seed_rule(world: &World, number: u32, goal: &str, source: &str) {
+    let id = format!("00000000-0000-4000-8000-{number:012}");
+    let actor = if goal == "99" { OTHER } else { ME };
+    let _ = world.db.ask(&format!(
+        "SELECT kit.open_cause('by-hand', sha256('a'), 'savings.Seed',
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL);
+         INSERT INTO savings.mandate (id, rule_id, request_key, request_content, state)
+         VALUES ('{id}', '{id}', 'seed{number}', '', 'live');
+         INSERT INTO savings.rule (id, goal_id, actor, source_wallet, kind, period, day, amount,
+             max_per_run, max_per_month, approval_id, mandate_id, state, start_date)
+         VALUES ('{id}', '{}', '{}', '{}', 'fixed_plan', 'monthly', 1, 5000, 5000, 9000,
+             '{}', '{id}', 'paused', '2026-12-01')",
+        uuid(goal),
+        party_uuid(actor),
+        wallet_uuid(source),
+        uuid("01"),
+    ));
 }
 
 /// What a second effect of a repeat would add to.
