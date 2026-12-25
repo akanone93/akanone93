@@ -156,3 +156,11 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `MKT-125` is not built. `MKT-061` lacks the contact and complaint way, `MKT-065` the alert at a missed service level, `MKT-060` categories and paid places; `MKT-123` (end of a partnership) is open, so an ended partner cannot refund yet.
 - A server call of a partner names no mini app, so a partner sees the union of what a customer granted to its live mini apps. Say so on the consent page, or let the call name the mini app.
 - `configuration` does not call `lending::product::check` for `loan_products`.
+
+## Support, security centre, onboarding, savings after joining (found 2026-12-25)
+
+- Seven new abilities of staff wait for the maintainer (W-0022, last part).
+- The list of calls without a step boundary went from 481 to 600, because support, trust and onboarding were built before the check. The packages people-3 and people-4 bring it down.
+- Data that an agent captured go to whoever proves the number that the agent typed. The person has to confirm the masked name before the data are taken over.
+- While a participant is silent, the closing of a customer waits with the wallets restricted, and nobody is alerted.
+- Savings: rules, deposits, posting and statement are not built. `UpdateGoal` and the exit operations ask other modules inside the transaction; a quote made before a new lock can still be submitted until `movement` asks savings.
