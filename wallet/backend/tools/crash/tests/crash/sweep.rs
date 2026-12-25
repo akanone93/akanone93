@@ -314,6 +314,11 @@ fn spread(last: usize, step: usize) -> Vec<usize> {
     picked
 }
 
+/// What one run with these stops finds.
+pub(crate) fn one(subject: &dyn Subject, stops: &[Stop]) -> Vec<String> {
+    Worker::new(subject).run(stops).findings
+}
+
 /// Runs a flow with the stops of this spread and tells what is wrong.
 pub(crate) fn sweep(subject: &dyn Subject, how: Spread) -> Report {
     let first = Worker::new(subject).run(&[]);

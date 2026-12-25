@@ -232,3 +232,92 @@ fn the_sample_flow_survives_second_stops_and_lost_services() {
 fn full_sample() {
     sound(Spread::FULL, true);
 }
+
+/// The test of the test: a planted fault that no run finds is a fault of the crash test. Each
+/// has to be found for its own reason, not because a program merely failed.
+fn found(fault: Fault, reason: &str) {
+    let spread = Spread {
+        first_only: true,
+        ..Spread::FULL
+    };
+    found_by(fault, reason, spread);
+}
+
+fn found_by(fault: Fault, reason: &str, spread: Spread) {
+    let subject = Sample {
+        fault,
+        refusing: fault == Fault::ForgottenRelease,
+        upstream: crate::sweep::server_port(),
+    };
+    let report = sweep(&subject, spread);
+    let found = report.findings.join("\n");
+    assert!(found.contains(reason), "{fault:?} was not found: {found}");
+}
+
+// Verifies: VER-051.
+#[test]
+fn a_request_sent_before_it_is_recorded_is_found() {
+    found(Fault::EffectBeforeRecord, "an effect without its record");
+}
+
+// Verifies: VER-051.
+#[test]
+fn a_record_of_success_without_the_effect_is_found() {
+    found(Fault::RecordWithoutEffect, "completed without the effect");
+}
+
+// Verifies: VER-051.
+#[test]
+fn a_repeat_with_a_new_number_is_found() {
+    found(
+        Fault::RepeatWithNewNumber,
+        "an effect without its record: n-k1-1",
+    );
+}
+
+// Verifies: VER-051.
+#[test]
+fn held_money_that_is_never_released_is_found() {
+    found(Fault::ForgottenRelease, "a final payment still holds money");
+}
+
+// Verifies: VER-053.
+#[test]
+fn a_wrong_order_in_the_recovery_is_found_by_the_second_stop() {
+    found(
+        Fault::WrongOrderAfterRecovery,
+        "an open payment holds nothing",
+    );
+}
+
+// Verifies: VER-053.
+#[test]
+fn a_lost_answer_taken_as_a_refusal_is_found() {
+    // A loss before the request left is a finding of its own; all losses are run.
+    let spread = Spread {
+        second: 0,
+        ..Spread::FULL
+    };
+    found_by(
+        Fault::LostAnswerAsRefusal,
+        "failed although the money left",
+        spread,
+    );
+}
+
+// Verifies: VER-052.
+#[test]
+fn a_planned_stop_that_no_run_reaches_fails_the_run() {
+    let subject = Sample {
+        fault: Fault::None,
+        refusing: false,
+        upstream: crate::sweep::server_port(),
+    };
+    let stop = crate::judge::Stop {
+        at: 999,
+        action: crate::judge::Action::Kill,
+    };
+    let findings = crate::sweep::one(&subject, &[stop]);
+    let found = findings.join("\n");
+    assert!(found.contains("no run of the boundary"), "{found}");
+}
