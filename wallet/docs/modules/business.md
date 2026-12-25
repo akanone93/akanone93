@@ -85,7 +85,7 @@ Service and action together are the name of the right, for example `company.paym
 | `account_id`, `creator_id` | | |
 | `kind` | `payment`, `file`, `mandate` | `mandate`: standing order, automatic payment and every other permission for repeated payments |
 | `movement_id`, `file_id` or `mandate_id` | `mov_`, `blk_`, `mnd_` | |
-| `content_hash`, `content_version` | hash, integer | Hash of the content that every approver confirms: the `approval_summary` of the movement or container |
+| `content_hash`, `content_version` | hash, integer | Hash of the content that every approver confirms: the `content` of the movement or container |
 | `requirement` | copy of the required approvers and order | Fixed when the order enters `waiting` |
 | `state`, `result` | §3.3 | `result`: `completed`, `failed`, `refused`, `partly` |
 | `urgent` | boolean | |
@@ -488,6 +488,9 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-081` | When a payment carries the reference of a payer, the module **MUST** book it to that payer only, once, including partial and excess amounts as for invoices. | I, F | High | SPEC |
 | `BUS-082` | Reminders **MUST** go only to payers with an open amount, and a payer **MUST** be able to see only the own line. If a user removes a payer who has paid, then the module **MUST** refuse with `WLT-2175`; money received stays recorded. | U, E, S | High | SPEC |
 | `BUS-083` | A user with `company.collections.create` **MUST** be able to add payers, and to change or remove lines on which nothing was paid, with `business.ChangeCollection`. A payer whose line changed **MUST** be told. | U, E | Medium | SPEC |
+| `BUS-084` | Where `debits.allowed` and the feature `direct_debit` are on, a company **MUST** be able to charge the payers of a collection through a network with `payment_network.CollectDebit`, only on a mandate that it has uploaded or that the payer has confirmed, announced `debits.noticeDays` before the day. The file **MUST** need the same approvals as a payment file. | E, S | High | SPEC |
+| `BUS-085` | Money of a debit **MUST** stay reserved in the amount that `business.debitReserve` sets, until the payer can no longer take it back; a debit that comes back **MUST** be booked against the reserve first, then against the wallet of the company, and reopen the line with the reason of the network. | P, F | High | SPEC |
+| `BUS-086` | An invoice or receipt of a kind that `taxes.documents` names **MUST** be registered through `tax_documents` before it is handed out, or within the period of the pack where the law allows it afterwards, and **MUST** carry the number, signature and code of the authority. While the authority is not reachable, the module **MUST** act as the pack says and register later, once each. | F, E | High | SPEC |
 
 ### 5.10 Statements, exports and cash position
 
@@ -514,7 +517,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-113` | Once per `business.userReviewPeriod` the module **MUST** ask administrators to confirm each user; users not confirmed within `business.userReviewGrace` **MUST** be `suspended`, never the last administrator. | I, F | Medium | SPEC |
 | `BUS-114` | The module **MUST** record every action of users and technical users with actor, content and time, show it to administrators and export it; nobody **MUST** be able to change or delete it. Administrators **MUST** see for each user the places and kinds of device of the sign-ins for this company (`business.ListSignIns`), never a web address or an ID of a device. | I, E, S | High | SPEC |
 | `BUS-115` | `business.ConfirmUsers` **MUST** confirm the access of users for the review of `BUS-113`. Nobody **MUST** be able to confirm the own access while another administrator is active. | U, S | Medium | SPEC |
-| `BUS-116` | For a user with `company.manage`, `business.GetAccount` **MUST** also name what needs attention, most important first, each with one sentence and one action: a requirement that too few persons can meet (`BUS-017`), a person who can pay an own new supplier alone (`BUS-025`), a sign-in of the last 7 days from a country that is new for the user, a user without a sign-in for 90 days, a review that is due, a key of company software that is unused for 90 days or older than a year, a statement that was not delivered. It **MUST NOT** return a score. | U, E | Medium | SPEC |
+| `BUS-116` | For a user with `company.manage`, `business.GetAccount` **MUST** also name what needs attention, most important first, each as a code with its values and one action: a requirement that too few persons can meet (`BUS-017`), a person who can pay an own new supplier alone (`BUS-025`), a sign-in of the last 7 days from a country that is new for the user, a user without a sign-in for 90 days, a review that is due, a key of company software that is unused for 90 days or older than a year, a statement that was not delivered. It **MUST NOT** return a score. | U, E | Medium | SPEC |
 
 ### 5.13 Closing, owner and access by phone
 
@@ -522,7 +525,7 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | SPEC |
 | `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | SPEC |
-| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this page alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
+| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this payment alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
 
 ## 6. Operations
 
@@ -538,7 +541,8 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.AcceptInvitation` | `customer` | Join a company | `approve` |
 | `business.TryRules` | `business` | What proposed rules would have asked for, and who could release money under them | `session` |
 | `business.SetRules` | `business` | Propose approval rules | `approve+` |
-| `business.DecideChange`, `WithdrawChange` | `business` | Second administrator, or owner during the wait | `approve+`, `session` to refuse or withdraw |
+| `business.DecideChange` | `business` | Second administrator, or owner during the wait | `approve+`, `session` to refuse |
+| `business.WithdrawChange` | `business` | Withdraw an own change | `session` |
 | `business.PreparePayment` | `business` | Resolve rules and supplier, return a quote | `session` |
 | `business.ListWaiting` | `business` | Orders that wait for this person | `session` |
 | `business.ListOrders`, `GetOrder` | `business`, `staff` | Orders with content, votes and comments; for staff with masked names | `session`, `permission` |
@@ -554,7 +558,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.ConfirmSupplier` | `business` | Second person | `approve+` |
 | `business.ListInvoices`, `GetInvoice`, `ListUnmatched` | `business` | Invoices and credit notes with open amounts; payments that no invoice claims | `session` |
 | `business.CreateInvoice`, `ChangeInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment` | `business` | Invoices | `session` |
-| `business.OpenInvoice` | anyone | Read an invoice through its link | `none` |
+| `business.OpenInvoice` | `public` | Read an invoice through its link | `none` |
 | `business.CreateCollection`, `ChangeCollection`, `CloseCollection`, `ListCollections`, `GetCollection` | `business` | Collections | `session` |
 | `business.RequestExport`, `GetExport` | `business` | Statements and exports | `session` |
 | `business.SetDelivery`, `CreateTechnicalUser` | `business` | Delivery and interface | `approve+` |
@@ -633,6 +637,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.lateShift` | 14 d | 1–90 d | Customer | Live |
 | `business.technicalDailyLimit` | zero | zero to the country limit | Institution, Customer | Four-eyes |
 | `business.reminderPlan` | 3, 10 and 20 days after due date | 0–5 reminders | Institution, Customer | Live |
+| `business.debitReserve` | 10% of the debits that can still come back | 0–100% | Country, Institution | Four-eyes |
 
 A company (role Customer) may only make a setting stricter than the institution. The approval rules of one company are data of §2.4, not a setting.
 
@@ -654,6 +659,7 @@ Given to a user by the administrators (§2.3), for named accounts and up to an a
 |---|---|---|
 | `company.user` | See the company, what waits for the own person, messages, help; report fraud | `business.GetAccount`, `ListWaiting`, `AddComment`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop` |
 | `company.payments.view` | Accounts, entries, orders, standing orders, payees, limits | `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits` |
+| `company.debits` | See who may charge the account; confirm, block, allow, take back | `payment.ListDebits`, `AnswerDebitMandate`, `BlockDebits`, `AllowDebits`, `ReclaimDebit` |
 | `company.payments.create` | Prepare payments, standing orders, bills and requests for money; withdraw the own ones | `business.PreparePayment`, `WithdrawOrder`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning` |
 | `company.payments.approve` | Decide on payments and standing orders | `business.DecideApproval`, `GetOrder`, `trust.GetWarning`, `AnswerWarning` |
 | `company.files.view` | Files for suppliers, refunds and collections | `business.ListFiles`, `GetFile`, `movement.GetContainer` |
@@ -697,7 +703,7 @@ The main place is the business portal. The plugin `business_tools` covers approv
 
 **Approvals.** A tab bar "Waiting" and "Done"; an `InfiniteList` of cards with amount (`MoneyText`), masked receiver, creator, urgency mark and time left. A tap opens the order.
 
-**Order.** Amount, receiver (`MaskedText`), charges, warnings, comments, approvers so far on a `StatusTimeline`. Actions "Approve" (host screen of `wallet_identity`) and "Decline" with a reason. A changed or expired order shows its state and no actions. A salary file without the `salary` right shows only number and total.
+**Order.** Amount, receiver (`MaskedText`), charges, warnings, comments, approvers so far on a `StatusTimeline`. Actions "Approve" (confirmation of the platform) and "Decline" with a reason. A changed or expired order shows its state and no actions. A salary file without the `salary` right shows only number and total.
 
 **Invoices.** `WizardForm` with customer, lines and due date (`DualCalendarDatePicker`); then a preview and "Send" with a `QrCodeView` and a link.
 

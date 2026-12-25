@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "wallet-sim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

@@ -126,7 +126,7 @@ A customer opens only after a reason has been chosen (`OPS-013`): the box leads 
 | **Record** | One movement, journal, batch, card, call | Title with number, state and actions; hero with the main fact; proofs; two columns 1.35 : 1 with facts, checks, history; links onward | One column |
 | **Dossier** | Customer, agent, merchant, company, partner | `SubjectBar` that stays under the header; tabs; sections with their own right | Subject bar in two lines; tabs scroll |
 | **Change** | Everything that needs a signature | Title with `NeedNote` and state; `StateTrack`; what changes; what it would have done; checks; signatures; reason; dock | One column; signatures before the trial run |
-| **Editor** | Configuration documents, texts, templates | Standard §13.4: list of sections 200 px, sticky bar with the number of changes, rows with origin and default; result beside it from 1280 px | Sections as a rail; result as a tab |
+| **Editor** | Configuration documents, releases and their texts, message rules | Standard §13.4: list of sections 200 px, sticky bar with the number of changes, rows with origin and default; result beside it from 1280 px | Sections as a rail; result as a tab |
 | **Steps** | Long forms: application, new institution, import, restore | List of steps on the left with their state; one step per page; a step can be left and continued | Step as "2 of 6" above the title |
 | **Wall** | Large screen in the operations room | No navigation, no person, no action, no personal data; 1920 × 1080 without scrolling | Not offered |
 | **Safety** | Pages of the console | `SafetyFrame`; otherwise Overview, Record or Change | Works from 360 px; stopping and looking must be possible from a phone |
@@ -259,7 +259,7 @@ A new state in a module file needs its word in the same change; `checks/words.mj
 
 - Money: code, a space, grouped digits, all decimals of the currency. Shortened figures (`1.87 bn`) only in charts and tiles; the exact value opens with a press.
 - Times: time zone of the institution, 24 hours; `UTC` in the hint. Dates in the calendar of the person's language, with the Gregorian date in the hint where they differ.
-- References as `K7QM-4T2X-9PC`, IDs short as `mov_…t2m4`; both always run left to right.
+- References as `K7QM-4T2X-9PW`, IDs short as `mov_…t2m4`; both always run left to right.
 - Masked values keep their length and show a lock.
 
 ## 9. Signing on a page
@@ -376,8 +376,8 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-001` | A portal page **MUST** use only tokens, classes and parts of the kit. A colour, font, radius, shadow, easing or icon set from elsewhere **MUST** fail the build. | C, R | Medium | SPEC |
-| `UIX-002` | The files of the standard's appendices **MUST** be taken from `portal-ui-standard.md` by program, with only the additions of §3.2. A difference **MUST** fail the build. | C | Medium | SPEC |
+| `UIX-001` | A portal page **MUST** use only tokens, classes and parts of the kit. A colour, font, radius, shadow, easing or icon set from elsewhere **MUST** fail the build. | C, R | Medium | WIP |
+| `UIX-002` | The files of the standard's appendices **MUST** be taken from `portal-ui-standard.md` by program, with only the additions of §3.2. A difference **MUST** fail the build. | C | Medium | WIP |
 | `UIX-003` | Every part of §7 **MUST** have a sample in the reference and tests for its states, for right-to-left text, for a phone and for reduced motion. | E, A | Medium | SPEC |
 | `UIX-004` | The kit **MUST NOT** call an operation or contain a business rule. It receives values and hands back actions. | R, C | Medium | SPEC |
 

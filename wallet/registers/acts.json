@@ -1,0 +1,318 @@
+{
+  "operations": [
+    {
+      "acts": [
+        "change:account_bank_link:account"
+      ],
+      "operation": "account.LinkBankAccount"
+    },
+    {
+      "acts": [
+        "change:card_activation:code"
+      ],
+      "operation": "card.Activate"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "card.AnswerOnlineApproval"
+    },
+    {
+      "acts": [
+        "change:card_cancel:code"
+      ],
+      "operation": "card.Cancel"
+    },
+    {
+      "acts": [
+        "change:card_replace:code"
+      ],
+      "operation": "card.Replace"
+    },
+    {
+      "acts": [
+        "change:card_request:text"
+      ],
+      "operation": "card.Request"
+    },
+    {
+      "acts": [
+        "change:card_controls:text"
+      ],
+      "operation": "card.SetControls"
+    },
+    {
+      "acts": [
+        "change:card_limits:amount"
+      ],
+      "operation": "card.SetLimits"
+    },
+    {
+      "acts": [
+        "change:card_details:code"
+      ],
+      "operation": "card.StartDetailsView"
+    },
+    {
+      "acts": [
+        "change:card_pin:code"
+      ],
+      "operation": "card.StartPinChange"
+    },
+    {
+      "acts": [
+        "change:card_phone_wallet:code"
+      ],
+      "operation": "card.StartWalletProvisioning"
+    },
+    {
+      "acts": [
+        "change:card_unfreeze:code"
+      ],
+      "operation": "card.Unfreeze"
+    },
+    {
+      "acts": [
+        "document"
+      ],
+      "operation": "consent.Give"
+    },
+    {
+      "acts": [
+        "change:consent_account_deletion:code"
+      ],
+      "operation": "consent.StartPrivacyRequest"
+    },
+    {
+      "acts": [
+        "change:identity_passkey:text"
+      ],
+      "operation": "identity.AddPasskey"
+    },
+    {
+      "acts": [
+        "phone_add",
+        "sign_in",
+        "change:identity_recovery:code"
+      ],
+      "operation": "identity.AnswerApproval"
+    },
+    {
+      "acts": [
+        "change:identity_phone:phone"
+      ],
+      "operation": "identity.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:identity_person:code"
+      ],
+      "operation": "identity.ConfirmPerson"
+    },
+    {
+      "acts": [
+        "payer_code"
+      ],
+      "operation": "identity.CreatePayerCode"
+    },
+    {
+      "acts": [
+        "phone_add"
+      ],
+      "operation": "identity.ReplaceKey"
+    },
+    {
+      "acts": [
+        "change:partner_application:code"
+      ],
+      "operation": "market.ApplyAsPartner"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "market.ApproveMandate"
+    },
+    {
+      "acts": [
+        "change:partner_contacts:text"
+      ],
+      "operation": "market.PutContacts"
+    },
+    {
+      "acts": [
+        "points_redeem"
+      ],
+      "operation": "market.RedeemPoints"
+    },
+    {
+      "acts": [
+        "change:partner_key:code"
+      ],
+      "operation": "market.RotateKey"
+    },
+    {
+      "acts": [
+        "change:mini_app_stop:code"
+      ],
+      "operation": "market.StopMiniApp"
+    },
+    {
+      "acts": [
+        "change:migration_go_back:code"
+      ],
+      "operation": "migration.GoBack"
+    },
+    {
+      "acts": [
+        "change:migration_switch:code"
+      ],
+      "operation": "migration.StartSwitch"
+    },
+    {
+      "acts": [
+        "card_online"
+      ],
+      "operation": "movement.ApproveOnlineCard"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.ApproveWithPin"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.DecideApproval"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "movement.PutMandate"
+    },
+    {
+      "acts": [
+        "payment"
+      ],
+      "operation": "movement.Submit"
+    },
+    {
+      "acts": [
+        "payment_file"
+      ],
+      "operation": "movement.SubmitContainer"
+    },
+    {
+      "acts": [
+        "change:onboarding_closure:code"
+      ],
+      "operation": "onboarding.RequestClosure"
+    },
+    {
+      "acts": [
+        "change:party_relation_accept:code"
+      ],
+      "operation": "party.AcceptRelation"
+    },
+    {
+      "acts": [
+        "change:party_relation:text"
+      ],
+      "operation": "party.AddRelation"
+    },
+    {
+      "acts": [
+        "change:party_phone_cancel:phone"
+      ],
+      "operation": "party.CancelPhoneChange"
+    },
+    {
+      "acts": [
+        "change:party_phone:phone"
+      ],
+      "operation": "party.ChangePhone"
+    },
+    {
+      "acts": [
+        "change:party_relation_end:code"
+      ],
+      "operation": "party.EndRelation"
+    },
+    {
+      "acts": [
+        "change:party_nominee:text"
+      ],
+      "operation": "party.PutNominee"
+    },
+    {
+      "acts": [
+        "change:party_ownership:text"
+      ],
+      "operation": "party.SetOwnership"
+    },
+    {
+      "acts": [
+        "change:reach_window_leave:code"
+      ],
+      "operation": "reach.LeaveWindow"
+    },
+    {
+      "acts": [
+        "change:reach_window_join:code"
+      ],
+      "operation": "reach.SwitchWindow"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_now:amount"
+      ],
+      "operation": "settlement.PayOutNow"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_account:account"
+      ],
+      "operation": "settlement.SetPayoutAccount"
+    },
+    {
+      "acts": [
+        "change:wallet_invitation:code"
+      ],
+      "operation": "wallet.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:wallet_claim:amount"
+      ],
+      "operation": "wallet.Claim"
+    },
+    {
+      "acts": [
+        "change:wallet_close:account"
+      ],
+      "operation": "wallet.Close"
+    },
+    {
+      "acts": [
+        "change:wallet_open:code"
+      ],
+      "operation": "wallet.Open"
+    },
+    {
+      "acts": [
+        "change:wallet_reactivate:account"
+      ],
+      "operation": "wallet.Reactivate"
+    },
+    {
+      "acts": [
+        "change:wallet_holders:text"
+      ],
+      "operation": "wallet.SetHolders"
+    }
+  ]
+}

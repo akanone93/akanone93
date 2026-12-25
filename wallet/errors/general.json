@@ -1,0 +1,194 @@
+{
+  "module": "general",
+  "range": [
+    1,
+    99
+  ],
+  "errors": [
+    {
+      "code": "WLT-0001",
+      "reason": "INTERNAL",
+      "when": "An unexpected fault; always logged and alerted",
+      "customer": "Something went wrong. Nothing was charged unless a receipt is shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0002",
+      "reason": "INVALID_REQUEST",
+      "when": "A field is missing, malformed or out of range; the field is named",
+      "customer": "The field is marked with its rule",
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "field",
+          "kind": "field"
+        }
+      ],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0003",
+      "reason": "NOT_AUTHENTICATED",
+      "when": "No valid principal; pass, token or cell do not fit",
+      "customer": "Sign in again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0004",
+      "reason": "NOT_FOUND",
+      "when": "The entity does not exist or belongs to someone else",
+      "customer": "This could not be found",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0005",
+      "reason": "NOT_ALLOWED",
+      "when": "The principal lacks the right, role or feature",
+      "customer": "This service is not available for this account",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0006",
+      "reason": "CHANGED_MEANWHILE",
+      "when": "The version sent is no longer current",
+      "customer": "The information has changed. Please check it again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0007",
+      "reason": "KEY_REUSED",
+      "when": "An idempotency key was used with other content",
+      "customer": null,
+      "note": "(programming fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0008",
+      "reason": "STILL_RUNNING",
+      "when": "The first request with this key has not finished",
+      "customer": "Still working on it",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0009",
+      "reason": "TOO_MANY_REQUESTS",
+      "when": "A rate limit was reached",
+      "customer": "Too many attempts. Try again at the time shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0010",
+      "reason": "DEPENDENCY_UNAVAILABLE",
+      "when": "An external system or internal dependency is down",
+      "customer": "This service is not available at the moment. Nothing was charged",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0011",
+      "reason": "DEADLINE_EXCEEDED",
+      "when": "The request ran out of time",
+      "customer": "The result is not known yet. Check the history before trying again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0012",
+      "reason": "APPROVAL_REQUIRED",
+      "when": "The operation needs an approval that is missing or too weak",
+      "customer": "Approval screen",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0013",
+      "reason": "FEATURE_DISABLED",
+      "when": "The institution has switched the feature off",
+      "customer": "This service is not offered",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0014",
+      "reason": "MAINTENANCE",
+      "when": "The institution or the installation is in maintenance",
+      "customer": "Maintenance until the time shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0015",
+      "reason": "ASSURANCE_TOO_LOW",
+      "when": "The device does not reach the integrity level needed",
+      "customer": "This phone does not meet the security needs of this service, with alternatives",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0016",
+      "reason": "STAFF_APPROVAL_PENDING",
+      "when": "A second person must approve; the request has been recorded",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0017",
+      "reason": "REDUCED_SERVICE",
+      "when": "The service level of the cell does not allow the operation (recovery §5)",
+      "customer": "The text of the level: what works now and when the next news comes",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-0018",
+      "reason": "STOPPED_FOR_SAFETY",
+      "when": "A stop order covers the person, account, module or exit",
+      "customer": "This is stopped for safety reasons, with the way to help",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

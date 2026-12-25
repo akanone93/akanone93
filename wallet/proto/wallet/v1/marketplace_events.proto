@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the marketplace.
+package wallet.v1;
+
+import "wallet/v1/marketplace.proto";
+import "wallet/v1/types.proto";
+
+// market.partnerApproved: a partner was approved.
+message MarketPartnerApproved {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+}
+
+// market.partnerStatusChanged: suspended, restored or ended.
+message MarketPartnerStatusChanged {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // State now.
+  MarketPartnerState state = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// market.miniAppListed: a mini app went live.
+message MarketMiniAppListed {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // The version.
+  uint32 version = 2;
+  // Why. Type: code.
+  optional string reason_code = 3;
+}
+
+// market.miniAppRemoved: a mini app was stopped or retired.
+message MarketMiniAppRemoved {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // The version; absent for the whole mini app.
+  optional uint32 version = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// market.paymentFinished: a request reached a final state.
+message MarketPaymentFinished {
+  // The payment request. Type: req_.
+  string request_id = 1;
+  // The partner. Type: ptn_.
+  string partner_id = 2;
+  // Movement. Type: mov_.
+  optional string movement_id = 3;
+  // State.
+  MarketPaymentState state = 4;
+}
+
+// market.mandateChanged: approved or ended.
+message MarketMandateChanged {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The partner. Type: ptn_.
+  string partner_id = 2;
+  // State.
+  MarketMandateState state = 3;
+}
+
+// market.accessRemoved: data access ended.
+message MarketAccessRemoved {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The partner. Type: ptn_.
+  string partner_id = 2;
+  // Scopes.
+  repeated MarketScope scopes = 3;
+}
+
+// market.deletionOverdue: deletion not confirmed.
+message MarketDeletionOverdue {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Count of persons.
+  uint64 count = 2;
+}
+
+// market.benefitGranted: a grant was paid.
+message MarketBenefitGranted {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The offer. Type: ofr_.
+  string offer_id = 2;
+  // Value.
+  Money value = 3;
+}
+
+// market.pointsEarned: points booked.
+message MarketPointsEarned {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Points.
+  int64 points = 2;
+}
+
+// market.pointsRedeemed: points spent.
+message MarketPointsRedeemed {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Points.
+  int64 points = 2;
+}
+
+// market.pointsExpiring: notice before expiry.
+message MarketPointsExpiring {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Points.
+  int64 points = 2;
+  // Day of expiry. Type: calendar date.
+  string date = 3;
+}
+
+// market.referralCompleted: both rewards paid.
+message MarketReferralCompleted {
+  // Referrer. Type: pty_.
+  string referrer_id = 1;
+  // Referee. Type: pty_.
+  string referee_id = 2;
+}
+
+// market.referralRefused: a check failed.
+message MarketReferralRefused {
+  // Referral. Type: uuid.
+  string referral_id = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+}

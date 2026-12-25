@@ -1,0 +1,131 @@
+{
+  "module": "consent",
+  "settings": [
+    {
+      "bounds": "1–90 d, not above the law",
+      "change": "Dated",
+      "default": "country value, 30 d",
+      "keys": [
+        "consent.requestDeadline"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "1–3 points",
+      "change": "Live",
+      "default": "50%, 80% of the period",
+      "keys": [
+        "consent.reminderPoints"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Live",
+      "default": "14 d",
+      "keys": [
+        "consent.identityConfirmLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Restart",
+      "default": "24 h",
+      "keys": [
+        "consent.partTimeout"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "7–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "consent.exportLifetime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–30 d",
+      "change": "Live",
+      "default": "72 h",
+      "keys": [
+        "consent.receiverNoticeRetry"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–1 095 d or none",
+      "change": "Dated",
+      "default": "365 d, per purpose; none for marketing",
+      "keys": [
+        "consent.lifetime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "not below the law",
+      "change": "Dated",
+      "default": "country pack, §16",
+      "keys": [
+        "consent.retention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "list of countries",
+      "change": "Four-eyes",
+      "default": "the country of the institution",
+      "keys": [
+        "consent.dataLocations"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–720 h",
+      "change": "Dated",
+      "default": "72 h",
+      "keys": [
+        "consent.incidentNoticePeriod"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "0–90 d",
+      "change": "Dated",
+      "default": "30 d",
+      "keys": [
+        "consent.majorityGrace"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    }
+  ]
+}

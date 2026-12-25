@@ -1,0 +1,252 @@
+{
+  "callers": [
+    {
+      "module": "movement",
+      "only": null
+    },
+    {
+      "module": "identity",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "risk",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "identity",
+        "onboarding",
+        "lending",
+        "agents",
+        "merchants",
+        "support",
+        "trust",
+        "risk"
+      ],
+      "operation": "risk.Decide",
+      "purpose": "Decide an act, or preview it for a quote",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "risk.SetProtection",
+      "purpose": "Stop, trusted person, choice for first payments; looser only with evidence (`RSK-009`)",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "risk.RecordWarningAnswer",
+      "purpose": "Answer to a warning with the pass of the person",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "risk.KeepAmount",
+      "purpose": "Keep an amount at a receiver for an open report",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "risk.ReleaseAmount",
+      "purpose": "Free a kept amount, `system` when the report ends; staff also prolong it",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "identity",
+        "onboarding",
+        "lending",
+        "agents",
+        "merchants",
+        "support",
+        "trust",
+        "risk"
+      ],
+      "operation": "risk.Screen",
+      "purpose": "Screen a party or both sides of a payment; answers `clear` or `unclear`",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "identity",
+        "onboarding",
+        "lending",
+        "agents",
+        "merchants",
+        "support",
+        "trust",
+        "risk"
+      ],
+      "operation": "risk.GetPartyRating",
+      "purpose": "Rating, its state and review date",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "identity",
+        "onboarding",
+        "lending",
+        "agents",
+        "merchants",
+        "support",
+        "trust",
+        "risk"
+      ],
+      "operation": "risk.OpenCase",
+      "purpose": "Open a case for another module or by hand, with a text and files",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement",
+        "identity",
+        "onboarding",
+        "lending",
+        "agents",
+        "merchants",
+        "support",
+        "trust",
+        "risk"
+      ],
+      "operation": "risk.GetSuspicionReport",
+      "purpose": "Read; `reporting` takes it over and gives its report ID",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "risk.ReceiveListUpdate",
+      "purpose": "Callbacks of the connector `screening`",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "risk.ReceiveScreeningResult",
+      "purpose": "Callbacks of the connector `screening`",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "risk.Decide",
+    "risk.SetProtection",
+    "risk.RecordWarningAnswer",
+    "risk.KeepAmount",
+    "risk.ReleaseAmount",
+    "risk.Screen",
+    "risk.GetPartyRating",
+    "risk.SetRating",
+    "risk.GetDecision",
+    "risk.OpenCase",
+    "risk.ListCases",
+    "risk.GetCase",
+    "risk.AssignCase",
+    "risk.ReturnCase",
+    "risk.LinkCases",
+    "risk.AddEvidence",
+    "risk.DecideCase",
+    "risk.RequestInformation",
+    "risk.CloseInformationRequest",
+    "risk.GetInformationRequest",
+    "risk.AnswerInformationRequest",
+    "risk.PutListEntry",
+    "risk.ConfirmListEntry",
+    "risk.EndListEntry",
+    "risk.FindListEntries",
+    "risk.TrialRules",
+    "risk.StartSilentRun",
+    "risk.StopSilentRun",
+    "risk.GetRuleQuality",
+    "risk.ApproveSuspicionReport",
+    "risk.GetSuspicionReport",
+    "risk.PutStaffLink",
+    "risk.ListStaffLinks",
+    "risk.ListSuspicionReports",
+    "risk.ReceiveListUpdate",
+    "risk.ReceiveScreeningResult"
+  ]
+}

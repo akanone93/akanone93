@@ -1,0 +1,57 @@
+{
+  "module": "consent",
+  "permissions": [
+    {
+      "allows": "Read records, requests, register and retention reports",
+      "name": "wallet.consent.view",
+      "operations": [
+        "consent.List",
+        "consent.ListPartnerAccess",
+        "consent.ListPrivacyRequests",
+        "consent.GetPrivacyRequest",
+        "consent.GetRetentionReport",
+        "consent.GetRegister",
+        "consent.ListHolds"
+      ],
+      "text": "`consent.List`, `ListPartnerAccess`, `ListPrivacyRequests`, `GetPrivacyRequest`, `GetRetentionReport`, `GetRegister`, `ListHolds`"
+    },
+    {
+      "allows": "Handle privacy requests",
+      "name": "wallet.consent.request",
+      "operations": [
+        "consent.StartPrivacyRequest",
+        "consent.DecidePrivacyRequest"
+      ],
+      "text": "`consent.StartPrivacyRequest`, `DecidePrivacyRequest`"
+    },
+    {
+      "allows": "Withdraw on behalf of a person with a reason",
+      "name": "wallet.consent.withdraw",
+      "operations": [
+        "consent.Withdraw"
+      ],
+      "text": "`consent.Withdraw`"
+    },
+    {
+      "allows": "Place and lift legal holds",
+      "name": "wallet.consent.hold",
+      "operations": [
+        "consent.PlaceHold",
+        "consent.LiftHold"
+      ],
+      "text": "`consent.PlaceHold`, `LiftHold`"
+    },
+    {
+      "allows": "Record incidents and read the list of persons",
+      "name": "wallet.consent.incident",
+      "operations": [
+        "consent.RecordIncident",
+        "consent.UpdateIncident",
+        "consent.ListIncidents",
+        "consent.ListAffected"
+      ],
+      "text": "`consent.RecordIncident`, `UpdateIncident`, `ListIncidents`, `ListAffected`"
+    }
+  ],
+  "rights": []
+}

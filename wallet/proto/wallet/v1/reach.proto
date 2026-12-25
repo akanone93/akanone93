@@ -1,0 +1,420 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Languages, preferences, access to USSD and the window of a customer. Every
+// text field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Makes the product usable by everyone it is meant for.
+service ReachService {
+  // Languages of the institution with script, direction, calendar and formats.
+  rpc GetLanguages(ReachServiceGetLanguagesRequest) returns (ReachServiceGetLanguagesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The preferences of the person who asks.
+  rpc GetPreferences(ReachServiceGetPreferencesRequest) returns (ReachServiceGetPreferencesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Changes the preferences of the person who asks.
+  rpc SetPreferences(ReachServiceSetPreferencesRequest) returns (ReachServiceSetPreferencesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["set_preferences"]
+      effect: EFFECT_WRITES
+    };
+  }
+  // Whether country, institution and customer allow USSD.
+  rpc CheckUssdAccess(ReachServiceCheckUssdAccessRequest) returns (ReachServiceCheckUssdAccessResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether the window of a customer blocks a merchant category.
+  rpc CheckMerchantCategory(ReachServiceCheckMerchantCategoryRequest) returns (ReachServiceCheckMerchantCategoryResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Products and terms of the window.
+  rpc GetWindowOffer(ReachServiceGetWindowOfferRequest) returns (ReachServiceGetWindowOfferResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Joins the window.
+  rpc SwitchWindow(ReachServiceSwitchWindowRequest) returns (ReachServiceSwitchWindowResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["switch_window"]
+      effect: EFFECT_WRITES
+      act: ["change:reach_window_join:code"]
+    };
+  }
+  // Leaves the window.
+  rpc LeaveWindow(ReachServiceLeaveWindowRequest) returns (ReachServiceLeaveWindowResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["leave_window"]
+      effect: EFFECT_WRITES
+      act: ["change:reach_window_leave:code"]
+    };
+  }
+  // The report of the board on the Islamic products.
+  rpc GetBoardReport(ReachServiceGetBoardReportRequest) returns (ReachServiceGetBoardReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.reach.islamic"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Counts of access by group and task.
+  rpc GetAccessMeasures(ReachServiceGetAccessMeasuresRequest) returns (ReachServiceGetAccessMeasuresResponse) {
+    option (declaration) = {
+      permission: ["wallet.reach.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// Direction of writing.
+enum ReachDirection {
+  // Not given.
+  REACH_DIRECTION_UNSPECIFIED = 0;
+  // Left to right.
+  REACH_DIRECTION_LEFT_TO_RIGHT = 1;
+  // Right to left.
+  REACH_DIRECTION_RIGHT_TO_LEFT = 2;
+}
+
+// Standard or simple mode.
+enum ReachMode {
+  // Not given.
+  REACH_MODE_UNSPECIFIED = 0;
+  // Standard.
+  REACH_MODE_STANDARD = 1;
+  // Simple.
+  REACH_MODE_SIMPLE = 2;
+}
+
+// Light mode.
+enum ReachLight {
+  // Not given.
+  REACH_LIGHT_UNSPECIFIED = 0;
+  // Auto.
+  REACH_LIGHT_AUTO = 1;
+  // On.
+  REACH_LIGHT_ON = 2;
+  // Off.
+  REACH_LIGHT_OFF = 3;
+}
+
+// The calendar that is shown.
+enum ReachCalendar {
+  // Not given.
+  REACH_CALENDAR_UNSPECIFIED = 0;
+  // Local.
+  REACH_CALENDAR_LOCAL = 1;
+  // Gregorian.
+  REACH_CALENDAR_GREGORIAN = 2;
+}
+
+// Whether the customer wants USSD.
+enum ReachUssd {
+  // Not given.
+  REACH_USSD_UNSPECIFIED = 0;
+  // On.
+  REACH_USSD_ON = 1;
+  // Off.
+  REACH_USSD_OFF = 2;
+}
+
+// Contract type of a product of the window.
+enum ReachContractType {
+  // Not given.
+  REACH_CONTRACT_TYPE_UNSPECIFIED = 0;
+  // Safekeeping.
+  REACH_CONTRACT_TYPE_SAFEKEEPING = 1;
+  // Interest free loan.
+  REACH_CONTRACT_TYPE_INTEREST_FREE_LOAN = 2;
+  // Profit sharing.
+  REACH_CONTRACT_TYPE_PROFIT_SHARING = 3;
+  // Sale with markup.
+  REACH_CONTRACT_TYPE_SALE_WITH_MARKUP = 4;
+  // Lease.
+  REACH_CONTRACT_TYPE_LEASE = 5;
+  // Mutual insurance.
+  REACH_CONTRACT_TYPE_MUTUAL_INSURANCE = 6;
+}
+
+// Where a customer stands in a window.
+enum ReachWindowState {
+  // Not given.
+  REACH_WINDOW_STATE_UNSPECIFIED = 0;
+  // None.
+  REACH_WINDOW_STATE_NONE = 1;
+  // Member.
+  REACH_WINDOW_STATE_MEMBER = 2;
+  // Leaving.
+  REACH_WINDOW_STATE_LEAVING = 3;
+}
+
+// One language of the institution.
+message ReachLanguage {
+  // BCP 47 code. Type: language.
+  string code = 1;
+  // Script. Type: code.
+  string script = 2;
+  // Direction.
+  ReachDirection direction = 3;
+  // Calendar.
+  ReachCalendar calendar = 4;
+  // Language from which a missing text is taken. Type: language.
+  optional string parent = 5;
+  // Binding for legal texts.
+  bool binding = 6;
+}
+
+// The preferences of one person.
+message ReachPreference {
+  // Mode.
+  ReachMode mode = 1;
+  // Light mode.
+  ReachLight light = 2;
+  // Calendar.
+  ReachCalendar calendar = 3;
+  // Reading aloud.
+  bool read_aloud = 4;
+  // Speaking the digits of a PIN.
+  bool speak_pin_digits = 5;
+  // USSD; absent counts as the country says.
+  optional ReachUssd ussd = 6;
+  // Window of the customer. Type: code.
+  optional string window = 7;
+  // Version. Type: code.
+  string etag = 8;
+}
+
+// One product of the window.
+message ReachWindowProduct {
+  // Product. Type: code.
+  string product_code = 1;
+  // Contract.
+  ReachContractType contract_type = 2;
+  // Approval document. Type: code.
+  string approval_ref = 3;
+  // Window. Type: code.
+  string window_code = 4;
+  // Version of the terms of the window, which a switch approves. Type: code.
+  string terms = 5;
+}
+
+// Profit of a sharing product in a period.
+message ReachProfitLine {
+  // Product. Type: code.
+  string product_code = 1;
+  // First day. Type: calendar date.
+  string from = 2;
+  // Last day. Type: calendar date.
+  string to = 3;
+  // Expected, not guaranteed.
+  Money expected = 4;
+  // Actual, once known.
+  optional Money actual = 5;
+}
+
+// Counts of one group and task.
+message ReachAccessMeasure {
+  // Language. Type: language.
+  string language = 1;
+  // Mode. Type: code.
+  string mode_code = 2;
+  // Channel. Type: code.
+  string channel_code = 3;
+  // Screen reader in use.
+  bool screen_reader = 4;
+  // Task. Type: code.
+  string task_code = 5;
+  // Started.
+  uint32 started = 6;
+  // Succeeded.
+  uint32 succeeded = 7;
+  // Abandoned.
+  uint32 abandoned = 8;
+}
+
+// Request of GetLanguages.
+message ReachServiceGetLanguagesRequest {}
+
+// Answer of GetLanguages.
+message ReachServiceGetLanguagesResponse {
+  // Languages offered.
+  repeated ReachLanguage languages = 1;
+}
+
+// Request of GetPreferences.
+message ReachServiceGetPreferencesRequest {}
+
+// Answer of GetPreferences.
+message ReachServiceGetPreferencesResponse {
+  // Preferences.
+  ReachPreference preference = 1;
+}
+
+// Request of SetPreferences.
+message ReachServiceSetPreferencesRequest {
+  // Version read. Type: code.
+  string etag = 1;
+  // Mode.
+  optional ReachMode mode = 2;
+  // Light mode.
+  optional ReachLight light = 3;
+  // Calendar.
+  optional ReachCalendar calendar = 4;
+  // Reading aloud.
+  optional bool read_aloud = 5;
+  // Speaking digits.
+  optional bool speak_pin_digits = 6;
+  // USSD.
+  optional ReachUssd ussd = 7;
+}
+
+// Answer of SetPreferences.
+message ReachServiceSetPreferencesResponse {
+  // Preferences.
+  ReachPreference preference = 1;
+}
+
+// Request of CheckUssdAccess.
+message ReachServiceCheckUssdAccessRequest {
+  // Person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of CheckUssdAccess.
+message ReachServiceCheckUssdAccessResponse {
+  // Longest life of the token of a session.
+  uint32 session_limit_seconds = 1;
+}
+
+// Request of CheckMerchantCategory.
+message ReachServiceCheckMerchantCategoryRequest {
+  // Person. Type: pty_.
+  string party_id = 1;
+  // Category. Type: code.
+  string category_code = 2;
+}
+
+// Answer of CheckMerchantCategory.
+message ReachServiceCheckMerchantCategoryResponse {}
+
+// Request of GetWindowOffer.
+message ReachServiceGetWindowOfferRequest {}
+
+// Answer of GetWindowOffer.
+message ReachServiceGetWindowOfferResponse {
+  // Products.
+  repeated ReachWindowProduct products = 1;
+}
+
+// Request of SwitchWindow.
+message ReachServiceSwitchWindowRequest {
+  // Window. Type: code.
+  string window_code = 1;
+  // Version of the terms that are approved. Type: code.
+  string terms = 2;
+}
+
+// Answer of SwitchWindow.
+message ReachServiceSwitchWindowResponse {
+  // State.
+  ReachWindowState state = 1;
+}
+
+// Request of LeaveWindow.
+message ReachServiceLeaveWindowRequest {
+  // Window. Type: code.
+  string window_code = 1;
+}
+
+// Answer of LeaveWindow.
+message ReachServiceLeaveWindowResponse {
+  // State.
+  ReachWindowState state = 1;
+}
+
+// Request of GetBoardReport.
+message ReachServiceGetBoardReportRequest {
+  // Window. Type: code.
+  string window_code = 1;
+  // First day. Type: calendar date.
+  string from = 2;
+  // Last day. Type: calendar date.
+  string to = 3;
+}
+
+// Answer of GetBoardReport.
+message ReachServiceGetBoardReportResponse {
+  // Products offered.
+  uint32 products = 1;
+  // Refused sales.
+  uint32 refused_sales = 2;
+  // Attempts at a blocked merchant category.
+  uint32 blocked_attempts = 3;
+  // Late amounts for charity, one for each currency.
+  repeated Money charity = 4;
+  // Profit expected and actual.
+  repeated ReachProfitLine profit = 5;
+  // Balances of the window products, one for each currency.
+  repeated Money balances = 6;
+  // Whether the balances could be told; an empty list otherwise means nothing.
+  bool balances_known = 7;
+}
+
+// Request of GetAccessMeasures.
+message ReachServiceGetAccessMeasuresRequest {
+  // First day. Type: calendar date.
+  string from = 1;
+  // Last day. Type: calendar date.
+  string to = 2;
+}
+
+// Answer of GetAccessMeasures.
+message ReachServiceGetAccessMeasuresResponse {
+  // Counts.
+  repeated ReachAccessMeasure measures = 1;
+}

@@ -119,9 +119,12 @@ The module stores party IDs, codes and references; free text of requests and inc
 |---|---|---|
 | `id`, `found_at` | | |
 | `categories`, `persons_count` | | |
+| `filter` | list of field, operation, value | Finds the persons concerned in the records (`CNS-082`) |
 | `affected_ref` | object reference | `personal`; list of party IDs |
 | `description`, `measures` | text | `personal` |
-| `authority_deadline_at`, `authority_notified_at` | instant | |
+| `class` | code of [security](../security.md) §8.1 | Also incidents without personal data are recorded here |
+| `authority_deadline_at`, `authority_notified_at` | instant | The first step for the authority for data protection |
+| `steps` | list of receiver, form, `due_at`, `sent_at`, receipt | From `incidents.steps` of the country pack (`CNS-085`) |
 | `customer_text_id` | reference | |
 | `state` | `open`, `assessed`, `notified`, `closed` | §3.5 |
 
@@ -225,102 +228,104 @@ The last three are final.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-001` | The module **MUST** store acceptance of terms and consent as different kinds; an acceptance **MUST NOT** be withdrawn by `consent.Withdraw`, which answers `WLT-1500`. | U | High | SPEC |
-| `CNS-002` | Every record **MUST** hold purpose, text version and language, method, proof, channel, time, receiver, scope and expiry as they were when given. | I | High | SPEC |
-| `CNS-003` | If the text version shown is not the current version for the language, then `consent.Give` **MUST** refuse with `WLT-1501` and return the current version. | I | High | SPEC |
-| `CNS-004` | A consent **MUST NOT** be pre-ticked, **MUST NOT** be combined with another purpose or with terms in one action, and each purpose **MUST** be given by its own action. | E, R | High | SPEC |
+| `CNS-001` | The module **MUST** store acceptance of terms and consent as different kinds; an acceptance **MUST NOT** be withdrawn by `consent.Withdraw`, which answers `WLT-1500`. | U | High | WIP |
+| `CNS-002` | Every record **MUST** hold purpose, text version and language, method, proof, channel, time, receiver, scope and expiry as they were when given. | I | High | WIP |
+| `CNS-003` | If the text version shown is not the current version for the language, then `consent.Give` **MUST** refuse with `WLT-1501` and return the current version. | I | High | WIP |
+| `CNS-004` | A consent **MUST NOT** be pre-ticked, **MUST NOT** be combined with another purpose or with terms in one action, and each purpose **MUST** be given by its own action. | E, R | High | WIP |
 | `CNS-005` | A service that does not need a consent **MUST** be usable without it; a module **MUST NOT** refuse such a service when `consent.Check` answers no. | E, R | High | SPEC |
-| `CNS-006` | Where a record is given by approval, the module **MUST** store the approval ID and **MUST** refuse, with `WLT-1502`, an approval that was not verified for this content and party or was already used. | S | High | SPEC |
-| `CNS-007` | Where a record is given with help of an agent, the module **MUST** require the proof of the person's own action (signature or one-time code) and the ID of the agent; the agent alone **MUST NOT** give it. | S, E | High | SPEC |
-| `CNS-008` | `consent.Check` **MUST** answer yes only as §4 states, treating a record past `expires_at` as expired before the job has run, within 50 ms at the 95th percentile and from no cached answer older than 5 s. | P, L | High | SPEC |
-| `CNS-009` | If `consent.Check` cannot be answered, then the caller **MUST** treat it as no, and the use **MUST NOT** happen. | F | High | SPEC |
-| `CNS-011` | A repeated `consent.Give` with the same content **MUST** return the record already `given`; of two different records for one person, purpose and receiver, the later **MUST** be `given` and the earlier `replaced`, never two in `given`. | P, I | High | SPEC |
+| `CNS-006` | Where a record is given by approval, the module **MUST** store the approval ID and **MUST** refuse, with `WLT-1502`, an approval that was not verified for this content and party or was already used. | S | High | WIP |
+| `CNS-007` | Where a record is given with help of an agent, the module **MUST** require the proof of the person's own action (signature or one-time code) and the ID of the agent; the agent alone **MUST NOT** give it. | S, E | High | WIP |
+| `CNS-008` | `consent.Check` **MUST** answer yes only as §4 states, treating a record past `expires_at` as expired before the job has run, within 50 ms at the 95th percentile and from no cached answer older than 5 s. | P, L | High | WIP |
+| `CNS-009` | If `consent.Check` cannot be answered, then the caller **MUST** treat it as no, and the use **MUST NOT** happen. | F | High | WIP |
+| `CNS-011` | A repeated `consent.Give` with the same content **MUST** return the record already `given`; of two different records for one person, purpose and receiver, the later **MUST** be `given` and the earlier `replaced`, never two in `given`. | P, I | High | WIP |
 
 ### 5.2 Withdrawal and partners
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-020` | Withdrawal **MUST** be possible in no more steps than giving, from the list of consents and from the list of partners, with `session` only and without a reason. | E, R | High | SPEC |
-| `CNS-021` | A withdrawal **MUST** apply to every `consent.Check` at once and **MUST** publish `consent.withdrawn` so that the receiver is informed within 10 s. | E, L | High | SPEC |
-| `CNS-022` | If the receiver does not confirm, then the module **MUST** keep the withdrawal valid, repeat the notice until `consent.receiverNoticeRetry` ends and then alert staff. | F | High | SPEC |
-| `CNS-023` | If a use of data arrives from a receiver after withdrawal, then the module **MUST** answer no, record the attempt and publish an alert to staff. | S | High | SPEC |
-| `CNS-024` | `consent.ListPartnerAccess` **MUST** show for each partner what it may access, since when, the last use, and the control to remove it. | E | Medium | SPEC |
-| `CNS-025` | When a partner is suspended or removed, the module **MUST** end every record with that receiver as `withdrawn` with reason `partner_removed` and inform the persons. | I | High | SPEC |
+| `CNS-020` | Withdrawal **MUST** be possible in no more steps than giving, from the list of consents and from the list of partners, with `session` only and without a reason. | E, R | High | WIP |
+| `CNS-021` | A withdrawal **MUST** apply to every `consent.Check` at once and **MUST** publish `consent.withdrawn` so that the receiver is informed within 10 s. | E, L | High | WIP |
+| `CNS-022` | If the receiver does not confirm, then the module **MUST** keep the withdrawal valid, repeat the notice until `consent.receiverNoticeRetry` ends and then alert staff. | F | High | WIP |
+| `CNS-023` | If a receiver uses data after a withdrawal, then `consent.ReportUse` **MUST** answer no, record the attempt and publish an alert to staff. `consent.Check` answers no and records nothing. | S | High | WIP |
+| `CNS-024` | `consent.ListPartnerAccess` **MUST** show for each partner what it may access, since when, the last use, and the control to remove it. | E | Medium | WIP |
+| `CNS-025` | When a partner is suspended or removed, the module **MUST** end every record with that receiver as `withdrawn` with reason `partner_removed` and inform the persons. | I | High | WIP |
 
 ### 5.3 Terms
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-030` | A new version of terms with mode `notice` **MUST** be shown and recorded as seen without blocking any service; for `must_accept` the customer **MUST** be told the date before `accept_by` and be able to read the text and the difference to the accepted version. | E | Medium | SPEC |
-| `CNS-031` | While a `must_accept` version is past `accept_by` and not accepted, `consent.Check` for `terms` **MUST** answer no and the modules **MUST** refuse new money actions with `WLT-1503`; viewing, withdrawing money to the own account, support, privacy requests and closing **MUST** stay possible. | E, S | High | SPEC |
+| `CNS-030` | A new version of terms with mode `notice` **MUST** be shown and recorded as seen without blocking any service; for `must_accept` the customer **MUST** be told the date before `accept_by` and be able to read the text and the difference to the accepted version. | E | Medium | WIP |
+| `CNS-031` | While a `must_accept` version is past `accept_by` and not accepted, `consent.Check` for `terms` **MUST** answer no and the modules **MUST** refuse new money actions with `WLT-1503`; viewing, withdrawing money to the own account, support, privacy requests and closing **MUST** stay possible. | E, S | High | WIP |
 
 ### 5.4 Privacy requests
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-040` | `consent.StartPrivacyRequest` **MUST** store the request with `deadline_at` = `received_at` plus `consent.requestDeadline` and publish `consent.privacyRequestReceived`. | I | High | SPEC |
-| `CNS-041` | A request **MUST NOT** run before the identity of the requester is confirmed; a wrong or missing proof **MUST** be refused with `WLT-1504` and disclose nothing about any party. | S, E | High | SPEC |
-| `CNS-042` | If a request of the same type of the same party is open, then a second one **MUST** be refused with `WLT-1505` and name the open one. | I | Medium | SPEC |
-| `CNS-043` | Every change of state **MUST** follow §3.2 and be shown to the customer with the date and, for `refused` and `waiting`, the reason. | M, E | High | SPEC |
-| `CNS-044` | The module **MUST** place every request in the queue `privacy_requests` when it needs a person, remind staff at `consent.reminderPoints` of the period and alert at the deadline. | I, F | High | SPEC |
-| `CNS-045` | A copy **MUST** be one encrypted file holding a readable PDF and machine-readable JSON of every part from every module, collected in the inbox and deleted after `consent.exportLifetime`. | E, S | High | SPEC |
-| `CNS-046` | If a module has not delivered its part within `consent.partTimeout`, then the request **MUST** become `waiting`, the part `failed`, and staff alerted; an incomplete file **MUST NOT** be delivered as complete. | F | High | SPEC |
-| `CNS-047` | A copy or portability file **MUST NOT** contain data of another person, except masked counterpart names that the customer already sees. | S | High | SPEC |
-| `CNS-048` | A correction request **MUST** be decided by staff; for a verified field it **MUST** require new evidence, and a refusal **MUST** carry a reason. | I | Medium | SPEC |
-| `CNS-049` | A restriction or objection, once accepted, **MUST** make `consent.Check` answer no for the purposes named, except uses with legal basis `law` or `contract`. | I | High | SPEC |
+| `CNS-040` | `consent.StartPrivacyRequest` **MUST** store the request with `deadline_at` = `received_at` plus `consent.requestDeadline` and publish `consent.privacyRequestReceived`. | I | High | WIP |
+| `CNS-041` | A request **MUST NOT** run before the identity of the requester is confirmed; a wrong or missing proof **MUST** be refused with `WLT-1504` and disclose nothing about any party. | S, E | High | WIP |
+| `CNS-042` | If a request of the same type of the same party is open, then a second one **MUST** be refused with `WLT-1505` and name the open one. | I | Medium | WIP |
+| `CNS-043` | Every change of state **MUST** follow §3.2 and be shown to the customer with the date and, for `refused` and `waiting`, the reason. | M, E | High | WIP |
+| `CNS-044` | The module **MUST** place every request in the queue `privacy_requests` when it needs a person, remind staff at `consent.reminderPoints` of the period and alert at the deadline. | I, F | High | WIP |
+| `CNS-045` | A copy **MUST** be one encrypted file holding a readable PDF and machine-readable JSON of every part from every module, collected in the inbox and deleted after `consent.exportLifetime`. | E, S | High | WIP |
+| `CNS-046` | If a module has not delivered its part within `consent.partTimeout`, then the request **MUST** become `waiting`, the part `failed`, and staff alerted; an incomplete file **MUST NOT** be delivered as complete. | F | High | WIP |
+| `CNS-047` | A copy or portability file **MUST NOT** contain data of another person, except masked counterpart names that the customer already sees. | S | High | WIP |
+| `CNS-048` | A correction request **MUST** be decided by staff; for a verified field it **MUST** require new evidence, and a refusal **MUST** carry a reason. | I | Medium | WIP |
+| `CNS-049` | A restriction or objection, once accepted, **MUST** make `consent.Check` answer no for the purposes named, except uses with legal basis `law` or `contract`. | I | High | WIP |
 
 ### 5.5 Deletion of the account
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-050` | The app **MUST** offer deletion; the module **MUST** show before confirmation what is deleted at once, what is kept, why and until when. | E | High | SPEC |
-| `CNS-051` | A deletion needs `approve`; the module **MUST** then publish `consent.erasureStarted`, wait in `waiting` until `onboarding` reports the relationship closed, and **MUST NOT** delete while money, a loan, a dispute or a hold exists. | E, F | High | SPEC |
-| `CNS-052` | After closing, the module **MUST** end all consents and ask every module to delete what no law needs, within `consent.requestDeadline`. | I, E | High | SPEC |
-| `CNS-053` | When the last retention period of a party has ended and no hold exists, the module **MUST** call `party.Erase`, ask for deletion of images and messages and record a deletion certificate; while any module has failed, it **MUST** retry, alert staff and issue no certificate. | I, F | High | SPEC |
-| `CNS-054` | The ledger **MUST** keep its entries with the party ID only; the certificate **MUST** list every category kept with its law and end date. | I | High | SPEC |
+| `CNS-050` | The app **MUST** offer deletion; the module **MUST** show before confirmation what is deleted at once, what is kept, why and until when. | E | High | WIP |
+| `CNS-051` | A deletion needs `approve`; the module **MUST** then publish `consent.erasureStarted`, wait in `waiting` until `onboarding` reports the relationship closed, and **MUST NOT** delete while money, a loan, a dispute or a hold exists. | E, F | High | WIP |
+| `CNS-052` | After closing, the module **MUST** end all consents and ask every module to delete what no law needs, within `consent.requestDeadline`. | I, E | High | WIP |
+| `CNS-053` | When the last retention period of a party has ended and no hold exists, the module **MUST** call `party.Erase`, ask for deletion of images and messages and record a deletion certificate; while any module has failed, it **MUST** retry, alert staff and issue no certificate. | I, F | High | WIP |
+| `CNS-054` | The ledger **MUST** keep its entries with the party ID only; the certificate **MUST** list every category kept with its law and end date. | I | High | WIP |
 
 ### 5.6 Retention and holds
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-060` | A nightly job **MUST** apply every rule of §16 to items whose period has ended, and report per category and module the counts of found, done, held and failed. | I | High | SPEC |
-| `CNS-061` | If a category has no rule or a rule lacks period, start event or action, then the job **MUST** delete nothing at all, end `failed` with `WLT-1506` and alert staff. | U, F | High | SPEC |
-| `CNS-062` | The job **MUST** be repeatable: a run stopped by a crash continues and no item is counted or acted on twice. | F | High | SPEC |
-| `CNS-063` | While a legal hold is `active`, the module **MUST NOT** delete, anonymise or erase anything covered by it, whatever asks, and **MUST** tell the customer only that data is kept by law. | I, S | High | SPEC |
-| `CNS-064` | A hold **MUST** be placed with a reason by authorised staff and lifted only with a second person. | S | High | SPEC |
-| `CNS-065` | A period **MUST NOT** be shorter than the legal minimum of the country pack; a configuration that tries it **MUST** be refused. | U | High | SPEC |
+| `CNS-060` | A nightly job **MUST** apply every rule of §16 to items whose period has ended, and report per category and module the counts of found, done, held and failed. | I | High | WIP |
+| `CNS-061` | If a category has no rule or a rule lacks period, start event or action, then the job **MUST** delete nothing at all, end `failed` with `WLT-1506` and alert staff. | U, F | High | WIP |
+| `CNS-062` | The job **MUST** be repeatable: a run stopped by a crash continues and no item is counted or acted on twice. | F | High | WIP |
+| `CNS-063` | While a legal hold is `active`, the module **MUST NOT** delete, anonymise or erase anything covered by it, whatever asks, and **MUST** tell the customer only that data is kept by law. | I, S | High | WIP |
+| `CNS-064` | A hold **MUST** be placed with a reason by authorised staff and lifted only with a second person. | S | High | WIP |
+| `CNS-065` | A period **MUST NOT** be shorter than the legal minimum of the country pack; a configuration that tries it **MUST** be refused. | U | High | WIP |
 
 ### 5.7 Register, location and minors
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-070` | The register of processing **MUST** be generated from the source, holding every field marked personal of every module, partner and connector with category, purpose, legal basis, receivers, location and period. | U | High | SPEC |
-| `CNS-071` | If a field marked personal has no register entry, then the build **MUST** fail and name the field. | U | High | SPEC |
-| `CNS-072` | Where `consent.dataLocations` limits where data may go, a connector whose declared receivers are outside **MUST NOT** be activated, and the refusal names `WLT-1507`. | U, C | High | SPEC |
-| `CNS-073` | While a party is below the majority age, a consent **MUST** be given by an active guardian; a consent of the minor alone **MUST** be refused with `WLT-1508`. | S, I | High | SPEC |
-| `CNS-074` | When the party reaches majority, every consent given by a guardian **MUST** expire after `consent.majorityGrace`, and the party **MUST** be asked to give it anew. | F, U | High | SPEC |
+| `CNS-070` | The register of processing **MUST** be generated from the source, holding every field marked personal of every module, partner and connector with category, purpose, legal basis, receivers, location and period. | U | High | WIP |
+| `CNS-071` | If a field marked personal has no register entry, then the build **MUST** fail and name the field. | U | High | WIP |
+| `CNS-072` | Where `consent.dataLocations` limits where data may go, a connector whose declared receivers are outside **MUST NOT** be activated, and the refusal names `WLT-1507`. | U, C | High | WIP |
+| `CNS-073` | While a party is below the majority age, a consent **MUST** be given by an active guardian; a consent of the minor alone **MUST** be refused with `WLT-1508`. | S, I | High | WIP |
+| `CNS-074` | When the party reaches majority, every consent given by a guardian **MUST** expire after `consent.majorityGrace`, and the party **MUST** be asked to give it anew. | F, U | High | WIP |
 
 ### 5.8 Incidents and marketing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNS-080` | A data incident **MUST** record time found, categories, persons, measures, and set `authority_deadline_at` from `consent.incidentNoticePeriod`. | I | High | SPEC |
-| `CNS-081` | The module **MUST** alert at half and at the end of the notice period while the authority notice is not recorded. | F | High | SPEC |
-| `CNS-082` | The list of persons concerned **MUST** be produced from audit records by the filter of the incident, encrypted, visible only with `wallet.consent.incident`. | I, S | High | SPEC |
-| `CNS-083` | Marketing consent **MUST** be separate per channel group, off by default and never obtained by silence. | E | High | SPEC |
-| `CNS-084` | For every marketing message the sender **MUST** hold the record ID returned by `consent.Check` at sending time; a message without it **MUST NOT** be sent. | I, S | High | SPEC |
+| `CNS-080` | A data incident **MUST** record time found, categories, persons, measures, and set `authority_deadline_at` from `consent.incidentNoticePeriod`. | I | High | WIP |
+| `CNS-081` | The module **MUST** alert at half and at the end of the notice period while the authority notice is not recorded. | F | High | WIP |
+| `CNS-082` | The list of persons concerned **MUST** be produced from audit records by the filter of the incident, encrypted, visible only with `wallet.consent.incident`. | I, S | High | WIP |
+| `CNS-085` | When an incident is recorded or its class changes, the module **MUST** open every step of `incidents.steps` for the class with receiver, form and deadline, counted in hours, business days or months as the pack says (a month ends on the same day of the next month, or on its last day), alert as in `CNS-081` for each, and keep what was sent with its receipt. A step with `without_delay` **MUST** be shown as due at once. An incident **MUST NOT** be closed while a step is open. | F, E | High | WIP |
+| `CNS-083` | Marketing consent **MUST** be separate per channel group, off by default and never obtained by silence. | E | High | WIP |
+| `CNS-084` | For every marketing message the sender **MUST** hold the record ID returned by `consent.Check` at sending time; a message without it **MUST NOT** be sent. | I, S | High | WIP |
 
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `consent.Give` | `customer`, `agent`, `system` | Record acceptance or consent | `session`, `approve` |
+| `consent.Give` | `customer`, `agent`, `system` | Record acceptance or consent | `session`, `approve` with the method `approval` |
 | `consent.Withdraw` | `customer`, `staff`, `system` | End a consent | `session`, `permission+reason` |
 | `consent.Check` | `system` | May this use happen | `none` |
 | `consent.List` | `customer`, `staff`, `system` | Records and pending terms | `session`, `permission` |
 | `consent.ListPartnerAccess` | `customer`, `staff` | Partners with access | `session`, `permission` |
 | `consent.ReportUse` | `system` | Record the last use | `none` |
-| `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve`, `permission+reason` |
+| `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve` for a deletion, `permission+reason` |
+| `consent.PreviewDeletion` | `customer` | What a deletion removes at once, what is kept, by which law and until when (`CNS-050`) | `session` |
 | `consent.GetPrivacyRequest`, `consent.ListPrivacyRequests` | `customer`, `staff` | State and result | `session`, `permission` |
 | `consent.CancelPrivacyRequest` | `customer` | Withdraw a request | `session` |
 | `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason`, `four-eyes+reason` for erasure |
@@ -403,7 +408,7 @@ The last three are final.
 
 **Partners with access.** Cards per partner from `consent.ListPartnerAccess`: name, what it may see, since when, last use, and "Remove access". Removal shows a confirmation sheet; the card then disappears and a message confirms it.
 
-**My data.** Requests with `StatusTimeline`: state, date, deadline, reason. Buttons for copy, correction, restriction, objection, portability and deletion. Deletion opens a `WizardForm`: what is deleted now, what is kept with law and end date, the effect on money and loans, then approval. A finished copy links to the inbox.
+**My data.** Requests with `StatusTimeline`: state, date, deadline, reason. Buttons for copy, correction, restriction, objection, portability and deletion. Deletion opens a `WizardForm` with `consent.PreviewDeletion`: what is deleted now, what is kept with law and end date, the effect on money and loans, then approval. A finished copy links to the inbox.
 
 On USSD: withdrawal of marketing consent and the state of a request; no copy or deletion.
 
@@ -428,6 +433,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | `CNS-061/a` | The category `location` has no period | The nightly job runs | The run is `failed` with `WLT-1506`; no item of any category is deleted |
 | `CNS-063/a` | A hold covers a party and its movements period has ended | The job runs | The item is counted as held and stays |
 | `CNS-073/a` | A party aged 15 | The minor gives marketing consent alone | `WLT-1508` |
+| `CNS-085/a` | Steps 4 h, 72 h and 1 month to the supervisor, `without_delay` to the persons | An incident of class I1 is recorded at 09:00 | Four open steps, the one to the persons due at once; closing is refused until all are recorded |
 | `CNS-081/a` | An incident found on 1 March at 09:00 with 72 h | No notice is recorded | Alerts on 2 March at 21:00 and 4 March at 09:00 |
 | `CNS-084/a` | A customer withdrew SMS marketing yesterday | A campaign sends to the customer | The message is not sent and no record ID is held |
 
@@ -442,6 +448,27 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | An approval is verified before the request reaches the module, and the module stores its ID | The module map gives no call to `identity` | Module map |
 | Partner consents expire after 365 days by default; marketing does not | Access by a third party should be renewed; marketing is ended by the person at any time | `consent.lifetime` |
 | Incomplete retention configuration deletes nothing | Wrong deletion cannot be undone | — |
+| The composition supplies current texts, age and guardians, identity and agent proofs, the holders of personal data and the delivery outside (`Ports`, `Outside`); an unknown answer refuses | The module reads no other module's data | `ports.rs` |
+| The request deadline counts calendar time (`consent.requestDeadline` is a duration) | It is the earlier date of the two readings | `CNS-040` |
+| A customer's request with a session only stays `received` until staff run it after an identity check | A session alone is no approval | §3.2 |
+| A hold on the party, of any category, stops the whole deletion of the account; the retention job holds only the covered category | Deletion cannot be undone | `CNS-051`, `CNS-063` |
+| A hold on a case stops the deletion of the accounts that the case concerns; while that is not known, of all | Unknown is never a yes | `CNS-063`, `Ports::cases_concern` |
+| Once the account is closed no consent is given for it any more (`WLT-1512`) | `CNS-052` ends them all | — |
+| The report `consent.ConfirmClosed` is taken only if `onboarding` itself says the relationship is closed (`Ports`), whatever module calls | A report of another module must not start a deletion | `deletion.rs` |
+| A deletion that staff record waits for two persons (`consent.DecidePrivacyRequest`); a person's own needs the approval | A deletion needs `approve` | `CNS-051`, §6 |
+| What a law asks for is kept until the closing of the account plus the period of its category, which is never earlier than the end of any item | The longest possible end; nothing is cut short | `CNS-054` |
+| The request of a deletion finishes when every module has deleted what no law needs; the certificate follows after the last period | The request has a deadline of days, the periods of years | `CNS-052`, `CNS-053` |
+| Holding modules are asked through a trait (`Holders`), not through `consent.SubmitPart` | Who may call `SubmitPart` is not settled | Module map |
+| The register is made at build time from the personal fields of the interface definitions and `modules/consent/register.tsv`; partners and connectors come from `Ports` | A field without a line stops the build | `CNS-070`, `CNS-071` |
+| The category, purpose and legal basis in `register.tsv` are set per module | A first reading; the compliance officer has to confirm each line | `register.tsv` |
+| An incident without a class counts as I1; steps that are not known keep it from being closed; an unknown business day calendar makes a step due at once | In doubt the higher class and the earlier time | `CNS-085`, security §8.1 |
+| The interface has `incident_class`, `steps`, `filter` and `sent` for incidents | `CNS-082` and `CNS-085` need them and no field held them | `consent.proto` |
+| Marketing consent names exactly one channel group in `scope`, and `consent.Check` must name it | Separate consent per group | `CNS-083` |
+| The nightly job takes on at most `consent.retentionClaim` items (default 10, 1 to 100) after each look at the holds and calls for all of them at once; no call follows a hold placed before the look | A hold stops what is not yet acted on, without a query for each item | `Settings::retention_claim` |
+| Where data lies (`SCR-162`) is not decided here: the module only refuses connector places outside `consent.dataLocations` and tells staff of ending permits | The residency table and the writing parts are elsewhere | security §6.4 |
+| A retention run belongs to one program for five minutes without a sign of life; then another goes on | A stopped run is finished | `consent` settings |
+| A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |
+| The keyed hash of a request and the sealed answer are kept for a repeated key | Requests and answers hold what a person wrote | `once.rs` |
 
 ## 15. Purposes
 

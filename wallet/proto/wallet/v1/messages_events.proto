@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the messages. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/messages.proto";
+
+// message.sent: a provider accepted a delivery.
+message MessageSent {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // Owner. Type: pty_.
+  string party_id = 2;
+  // Key of the text. Type: code.
+  string template_key = 3;
+  // Topic.
+  MessageTopic topic = 4;
+  // Channel.
+  MessageChannel channel = 5;
+}
+
+// message.delivered: delivery was confirmed.
+message MessageDelivered {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // Channel.
+  MessageChannel channel = 2;
+}
+
+// message.failed: every channel failed.
+message MessageFailed {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// message.read: opened, or a letter confirmed.
+message MessageRead {
+  // The message. Type: msg_.
+  string message_id = 1;
+  // Owner. Type: pty_.
+  string party_id = 2;
+  // When. Type: instant.
+  string read_at = 3;
+}

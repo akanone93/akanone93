@@ -280,91 +280,91 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-001` | The module **MUST NOT** receive, store, log, publish or return a full card number, a security code or a card PIN. Any input that contains a digit sequence of 13 to 19 digits, with or without spaces or hyphens, whose check digit is valid **MUST** be refused with `WLT-0002` and **MUST NOT** be logged. | S, P | High | SPEC |
-| `CRD-002` | A test **MUST** send generated card numbers to every operation, callback and log path and **MUST** fail if any of them appears in a table, log, trace, event or answer. | S | High | SPEC |
-| `CRD-003` | When a holder asks to see card details or to set or change the PIN, the module **MUST** require an approval, **MUST** obtain a session from `card_processor.StartDetailsView` or `card_processor.StartPinChange` that is usable once and lasts `card.secureSessionLifetime`, and **MUST** return only that session to a page marked secure; a used or ended session **MUST** be refused with `WLT-1909`. | S, E | High | SPEC |
+| `CRD-001` | The module **MUST NOT** receive, store, log, publish or return a full card number, a security code or a card PIN. Any input that contains a digit sequence of 13 to 19 digits, with or without spaces or hyphens, whose check digit is valid **MUST** be refused with `WLT-0002` and **MUST NOT** be logged. | S, P | High | WIP |
+| `CRD-002` | A test **MUST** send generated card numbers to every operation, callback and log path and **MUST** fail if any of them appears in a table, log, trace, event or answer. | S | High | WIP |
+| `CRD-003` | When a holder asks to see card details or to set or change the PIN, the module **MUST** require an approval, **MUST** obtain a session from `card_processor.StartDetailsView` or `card_processor.StartPinChange` that is usable once and lasts `card.secureSessionLifetime`, and **MUST** return only that session to a page marked secure; a used or ended session **MUST** be refused with `WLT-1909`. | S, E | High | WIP |
 
 ### 5.2 Request and delivery
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-010` | When a customer requests a card, the module **MUST** check the product, the level of the party, the funding source and the number of live cards against `card.maxPerPerson`, and **MUST** refuse with `WLT-1901` or `WLT-1902` as fits. | U, I | Medium | SPEC |
-| `CRD-011` | The name on a card **MUST** be formed from the verified name read with `party.Get`, in Latin letters, at most 21 characters. If the full name is longer or not Latin, then the module **MUST** offer the permitted shortened or transliterated forms; a free name **MUST** be refused with `WLT-1903`. | U, E | High | SPEC |
-| `CRD-012` | A physical card **MUST** be delivered to a verified address or a branch of the institution; another place **MUST** be refused with `WLT-1904`. | U, S | High | SPEC |
-| `CRD-013` | Where a fee applies, the module **MUST** quote it with `movement.Quote` as type `fee` with `service_step` and show it before approval. It **MUST** move the card to `approved` when the fee is reserved, have it booked when the processor has accepted the card, and end the reservation when the card is `cancelled` before that. | I, E | High | SPEC |
-| `CRD-014` | When a card request is repeated with the same key, the module **MUST** return the first card and **MUST NOT** issue a second one; the call to `card_processor.IssueCard` **MUST** carry the card ID as its unique key. | I, F | High | SPEC |
-| `CRD-015` | When a virtual card is `approved`, the module **MUST** make it `active` at once and publish `card.issued` and `card.activated`. | E | Medium | SPEC |
-| `CRD-016` | When the processor reports production or dispatch, the module **MUST** update the state and tracking, and a repeated or older report **MUST** change nothing. | C, P | Medium | SPEC |
-| `CRD-017` | A single-use virtual card **MUST** accept one approved authorisation only, **MUST** become `cancelled` when that authorisation is cleared, reversed or expired, and **MUST** expire unused after `card.singleUseLifetime`. | U, I | High | SPEC |
-| `CRD-018` | Where a card is for a child, the module **MUST** issue it only at the request of the guardian, checked with `party.CheckRight`, and **MUST** let only the guardian widen its controls; an attempt by the child **MUST** be refused with `WLT-1920`. | S, E | High | SPEC |
+| `CRD-010` | When a customer requests a card, the module **MUST** check the product, the level of the party, the funding source and the number of live cards against `card.maxPerPerson`, and **MUST** refuse with `WLT-1901` or `WLT-1902` as fits. | U, I | Medium | WIP |
+| `CRD-011` | The name on a card **MUST** be formed from the verified name read with `party.Get`, in Latin letters, at most 21 characters. If the full name is longer or not Latin, then the module **MUST** offer the permitted shortened or transliterated forms; a free name **MUST** be refused with `WLT-1903`. | U, E | High | WIP |
+| `CRD-012` | A physical card **MUST** be delivered to a verified address or a branch of the institution; another place **MUST** be refused with `WLT-1904`. | U, S | High | WIP |
+| `CRD-013` | Where a fee applies, the module **MUST** quote it with `movement.Quote` as type `fee` with `service_step` and show it before approval. It **MUST** move the card to `approved` when the fee is reserved, have it booked when the processor has accepted the card, and end the reservation when the card is `cancelled` before that. | I, E | High | WIP |
+| `CRD-014` | When a card request is repeated with the same key, the module **MUST** return the first card and **MUST NOT** issue a second one; the call to `card_processor.IssueCard` **MUST** carry the card ID as its unique key. | I, F | High | WIP |
+| `CRD-015` | When a virtual card is `approved`, the module **MUST** make it `active` at once and publish `card.issued` and `card.activated`. | E | Medium | WIP |
+| `CRD-016` | When the processor reports production or dispatch, the module **MUST** update the state and tracking, and a repeated or older report **MUST** change nothing. | C, P | Medium | WIP |
+| `CRD-017` | A single-use virtual card **MUST** accept one approved authorisation only, **MUST** become `cancelled` when that authorisation is cleared, reversed or expired, and **MUST** expire unused after `card.singleUseLifetime`. | U, I | High | WIP |
+| `CRD-018` | Where a card is for a child, the module **MUST** issue it only at the request of the guardian, checked with `party.CheckRight`, and **MUST** let only the guardian widen its controls; an attempt by the child **MUST** be refused with `WLT-1920`. | S, E | High | WIP |
 
 ### 5.3 Activation and life of a card
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-020` | A physical card **MUST** be activated only by its holder, with an approval and either the last four digits or the phone reading the card in the component of the processor. | S, E | High | SPEC |
-| `CRD-021` | If activation fails `card.activationAttempts` times, then the module **MUST** refuse further attempts with `WLT-1906` until staff release the card. | S | High | SPEC |
-| `CRD-022` | A card that is not activated `card.activationReminder` after dispatch **MUST** cause the event `card.activationDue`; after `card.activationLifetime` the module **MUST** cancel it at the processor and publish `card.cancelled`. | F, U | Medium | SPEC |
-| `CRD-023` | A holder or controller **MUST** be able to freeze an active card with a session only. The module **MUST** refuse all new authorisations from the moment of the answer, also while the processor is unreachable, and **MUST** repeat `card_processor.SetCardState` until confirmed. | I, F | High | SPEC |
-| `CRD-024` | Only the person who froze, or the controller, **MUST** be able to lift a freeze, with an approval. If the card is `blocked`, then the answer **MUST** be `WLT-1907`. | S | High | SPEC |
-| `CRD-025` | When a holder reports a card lost or stolen, the module **MUST** block it with reason `lost` or `stolen`, make it `replaced` when a new card is requested or `cancelled` otherwise, and **MUST NOT** return it to `active` for any person. | S, M | High | SPEC |
-| `CRD-026` | When a card is replaced for damage or renewal, the old card **MUST** stay usable until the new card is activated, and the controls **MUST** pass to the new card. | I | Medium | SPEC |
-| `CRD-027` | `card.renewalLead` before the end of the expiry month the module **MUST** request the renewal card for each active card, unless the holder cancelled renewal or the product ends it, and **MUST** publish `card.expiring`. | U, I | Medium | SPEC |
-| `CRD-028` | Every state change of a card **MUST** follow §3.1; a command for a state that does not allow it **MUST** be refused with `WLT-1900`, and a stale `etag` with `WLT-0006`. | M, I | High | SPEC |
-| `CRD-029` | When `card_processor.CardStateChanged` reports a state more restrictive than the own one, the module **MUST** adopt it. A less restrictive report **MUST** change nothing and **MUST** raise an alert. | C, F | High | SPEC |
+| `CRD-020` | A physical card **MUST** be activated only by its holder, with an approval and either the last four digits or the phone reading the card in the component of the processor. | S, E | High | WIP |
+| `CRD-021` | If activation fails `card.activationAttempts` times, then the module **MUST** refuse further attempts with `WLT-1906` until staff release the card. | S | High | WIP |
+| `CRD-022` | A card that is not activated `card.activationReminder` after dispatch **MUST** cause the event `card.activationDue`; after `card.activationLifetime` the module **MUST** cancel it at the processor and publish `card.cancelled`. | F, U | Medium | WIP |
+| `CRD-023` | A holder or controller **MUST** be able to freeze an active card with a session only. The module **MUST** refuse all new authorisations from the moment of the answer, also while the processor is unreachable, and **MUST** repeat `card_processor.SetCardState` until confirmed. | I, F | High | WIP |
+| `CRD-024` | Only the person who froze, or the controller, **MUST** be able to lift a freeze, with an approval. If the card is `blocked`, then the answer **MUST** be `WLT-1907`. | S | High | WIP |
+| `CRD-025` | When a holder reports a card lost or stolen, the module **MUST** block it with reason `lost` or `stolen`, make it `replaced` when a new card is requested or `cancelled` otherwise, and **MUST NOT** return it to `active` for any person. | S, M | High | WIP |
+| `CRD-026` | When a card is replaced for damage or renewal, the old card **MUST** stay usable until the new card is activated, and the controls **MUST** pass to the new card. | I | Medium | WIP |
+| `CRD-027` | `card.renewalLead` before the end of the expiry month the module **MUST** request the renewal card for each active card, unless the holder cancelled renewal or the product ends it, and **MUST** publish `card.expiring`. | U, I | Medium | WIP |
+| `CRD-028` | Every state change of a card **MUST** follow §3.1; a command for a state that does not allow it **MUST** be refused with `WLT-1900`, and a stale `etag` with `WLT-0006`. | M, I | High | WIP |
+| `CRD-029` | When `card_processor.CardStateChanged` reports a state more restrictive than the own one, the module **MUST** adopt it. A less restrictive report **MUST** change nothing and **MUST** raise an alert. | C, F | High | WIP |
 
 ### 5.4 Controls and limits
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-030` | A change of a control, limit, region or blocked shop **MUST** apply to authorisations decided 5 s after the answer at the latest, through `card_processor.SetControls` for `debit` and `credit` cards and in this module for `wallet` cards. | E, L | High | SPEC |
-| `CRD-031` | A change that restricts **MUST** need only a session; a change that widens **MUST** need an approval. | S | High | SPEC |
-| `CRD-032` | If the processor does not confirm a widening change, then the module **MUST** keep the old value and answer `WLT-1908`. If it does not confirm a restriction, the module **MUST** keep the restriction and retry. | F | High | SPEC |
-| `CRD-033` | A card limit **MUST NOT** exceed the maximum of the product or the country pack; a higher value **MUST** be refused with `WLT-1910` and name the maximum. The limits of `pricing` apply besides. | U | High | SPEC |
-| `CRD-034` | When a blocked category listed in `card.delayedCategories` is switched on, the module **MUST** apply it only after `card.categoryUnlockDelay`, show the time, and allow the holder to cancel the switch-on at once. | U, E | High | SPEC |
-| `CRD-035` | A temporary permission **MUST** end at its end time without any action, and **MUST NOT** last longer than `card.temporaryMaxDuration`. | U, F | Medium | SPEC |
+| `CRD-030` | A change of a control, limit, region or blocked shop **MUST** apply to authorisations decided 5 s after the answer at the latest, through `card_processor.SetControls` for `debit` and `credit` cards and in this module for `wallet` cards. | E, L | High | WIP |
+| `CRD-031` | A change that restricts **MUST** need only a session; a change that widens **MUST** need an approval. | S | High | WIP |
+| `CRD-032` | If the processor does not confirm a widening change, then the module **MUST** keep the old value and answer `WLT-1908`. If it does not confirm a restriction, the module **MUST** keep the restriction and retry. | F | High | WIP |
+| `CRD-033` | A card limit **MUST NOT** exceed the maximum of the product or the country pack; a higher value **MUST** be refused with `WLT-1910` and name the maximum. The limits of `pricing` apply besides. | U | High | WIP |
+| `CRD-034` | When a blocked category listed in `card.delayedCategories` is switched on, the module **MUST** apply it only after `card.categoryUnlockDelay`, show the time, and allow the holder to cancel the switch-on at once. | U, E | High | WIP |
+| `CRD-035` | A temporary permission **MUST** end at its end time without any action, and **MUST NOT** last longer than `card.temporaryMaxDuration`. | U, F | Medium | WIP |
 
 ### 5.5 Authorisation and clearing of prepaid cards
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-040` | The module **MUST** answer `card_processor.AuthorisationRequested` within `card.authorisationDeadline`, after checking in this order: repeat, card state, controls, card limits, then risk, limits and funds by `movement`. An approval **MUST** reserve the money with a `card_payment` or `card_withdrawal` movement. | E, L, C | High | SPEC |
-| `CRD-041` | When an authorisation request with the same `processor_auth_ref` and content arrives again, the module **MUST** give the same answer and **MUST NOT** place a second hold, also after a crash. Other content under the same reference **MUST** be refused and alerted. | P, F | High | SPEC |
-| `CRD-042` | If the module cannot decide within the deadline, then it **MUST** refuse, or give no answer, and **MUST** release any hold it placed. A movement that risk would `hold` or that needs a second person counts as a refusal. A late approval **MUST NOT** be sent. | F | High | SPEC |
-| `CRD-043` | A refusal **MUST** carry a reason of §15, and the module **MUST** publish `card.paymentRefused` so that the app can show the reason and the action that removes it. | E | Medium | SPEC |
-| `CRD-044` | When the processor reverses an authorisation wholly or partly, the module **MUST** release that part of the hold once, however often it is reported. | P, C | High | SPEC |
-| `CRD-045` | When clearing arrives, the module **MUST** book the cleared amount and release the rest. A cleared amount above the reserved amount **MUST** be booked: the part up to `card.clearingTolerance` of the authorised amount by the same movement, a larger excess by a further linked `card_payment` movement with an alert. | I, P | High | SPEC |
-| `CRD-046` | A hold **MUST** end after `card.holdLifetime`, or `card.holdLifetimeLong` for the categories of `card.longHoldCategories`, releasing the money. | U, F | High | SPEC |
-| `CRD-047` | If clearing arrives without a matching authorisation, after its expiry, or above the available balance, then the module **MUST** book it, post the missing part to account `1320` as a `debt`, publish `card.debtBooked` and **MUST NOT** refuse it. | I, F | High | SPEC |
-| `CRD-048` | While a debt is `open`, the module **MUST** refuse new authorisations of that holder with reason `debt`, and **MUST** recover the debt from money arriving in the wallet, oldest debt first, never below zero and never twice, with movements of the type `debt_recovery`. | P, I | High | SPEC |
-| `CRD-049` | The processor **MUST** be given stand-in limits of `card.standInPaymentMax` and `card.standInDayMax`, which are 0 as delivered, so that it declines while this system gives no answer. If an institution raises them, then stand-in **MUST** never be used for a frozen or blocked card. | C | High | SPEC |
-| `CRD-050` | When stand-in reports arrive, the module **MUST** book them in the order of their decision time at the processor, mark them `stand_in`, and treat a shortfall as in `CRD-047`. | F, C | High | SPEC |
+| `CRD-040` | The module **MUST** answer `card_processor.AuthorisationRequested` within `card.authorisationDeadline`, after checking in this order: repeat, card state, controls, card limits, then risk, limits and funds by `movement`. An approval **MUST** reserve the money with a `card_payment` or `card_withdrawal` movement. | E, L, C | High | WIP |
+| `CRD-041` | When an authorisation request with the same `processor_auth_ref` and content arrives again, the module **MUST** give the same answer and **MUST NOT** place a second hold, also after a crash. Other content under the same reference **MUST** be refused and alerted. | P, F | High | WIP |
+| `CRD-042` | If the module cannot decide within the deadline, then it **MUST** refuse, or give no answer, and **MUST** release any hold it placed. A movement that risk would `hold` or that needs a second person counts as a refusal. A late approval **MUST NOT** be sent. | F | High | WIP |
+| `CRD-043` | A refusal **MUST** carry a reason of §15, and the module **MUST** publish `card.paymentRefused` so that the app can show the reason and the action that removes it. | E | Medium | WIP |
+| `CRD-044` | When the processor reverses an authorisation wholly or partly, the module **MUST** release that part of the hold once, however often it is reported. | P, C | High | WIP |
+| `CRD-045` | When clearing arrives, the module **MUST** book the cleared amount and release the rest. A cleared amount above the reserved amount **MUST** be booked: the part up to `card.clearingTolerance` of the authorised amount by the same movement, a larger excess by a further linked `card_payment` movement with an alert. | I, P | High | WIP |
+| `CRD-046` | A hold **MUST** end after `card.holdLifetime`, or `card.holdLifetimeLong` for the categories of `card.longHoldCategories`, releasing the money. | U, F | High | WIP |
+| `CRD-047` | If clearing arrives without a matching authorisation, after its expiry, or above the available balance, then the module **MUST** book it, post the missing part to account `1320` as a `debt`, publish `card.debtBooked` and **MUST NOT** refuse it. | I, F | High | WIP |
+| `CRD-048` | While a debt is `open`, the module **MUST** refuse new authorisations of that holder with reason `debt`, and **MUST** recover the debt from money arriving in the wallet, oldest debt first, never below zero and never twice, with movements of the type `debt_recovery`. | P, I | High | WIP |
+| `CRD-049` | The processor **MUST** be given stand-in limits of `card.standInPaymentMax` and `card.standInDayMax`, which are 0 as delivered, so that it declines while this system gives no answer. If an institution raises them, then stand-in **MUST** never be used for a frozen or blocked card. | C | High | WIP |
+| `CRD-050` | When stand-in reports arrive, the module **MUST** book them in the order of their decision time at the processor, mark them `stand_in`, and treat a shortfall as in `CRD-047`. | F, C | High | WIP |
 
 ### 5.6 Online payments, phone wallets, recurring payments
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-060` | When `card_processor.OnlineApprovalRequested` arrives, the module **MUST** publish `card.onlineApprovalRequested` with amount, shop, currency and deadline, and **MUST** send the answer with `card_processor.AnswerOnlineApproval` only after the holder approved that exact content. An approval **MUST** go through `movement.ApproveOnlineCard`, so that the gate sends it only with a permit; a decline needs none. | E, S | High | SPEC |
-| `CRD-061` | If no answer is given within `card.onlineApprovalLifetime`, or the answer comes twice or late, then the module **MUST** decline and answer the caller `WLT-1912`; the first final answer **MUST** win. | F, P | High | SPEC |
-| `CRD-062` | When the holder chooses "This was not me", the module **MUST** decline, freeze the card with reason `not_me`, and publish `card.fraudSuspected` for `trust` and `risk`. | E | High | SPEC |
-| `CRD-063` | If the holder has no usable app, then the module **MUST** use the method that `card.onlineFallback` allows; `sms_code` **MUST** be offered only where the country pack permits it. | U, S | High | SPEC |
-| `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor (`card_processor.RemoveToken`). A token that the phone wallet, scheme or processor adds or removes **MUST** be taken over from `TokenChanged`. Every change **MUST** publish `card.tokenChanged`, and the holder **MUST** be told of every new one. | E, S | High | SPEC |
-| `CRD-065` | When a card is replaced, tokens **MUST** move to the new card where the scheme allows and be removed otherwise; on `cancelled`, `expired`, `lost` or `stolen` all tokens of the old card **MUST** be removed. | I, C | High | SPEC |
+| `CRD-060` | When `card_processor.OnlineApprovalRequested` arrives, the module **MUST** publish `card.onlineApprovalRequested` with amount, shop, currency and deadline, and **MUST** send the answer with `card_processor.AnswerOnlineApproval` only after the holder approved that exact content. An approval **MUST** go through `movement.ApproveOnlineCard`, so that the gate sends it only with a permit; a decline needs none. | E, S | High | WIP |
+| `CRD-061` | If no answer is given within `card.onlineApprovalLifetime`, or the answer comes twice or late, then the module **MUST** decline and answer the caller `WLT-1912`; the first final answer **MUST** win. | F, P | High | WIP |
+| `CRD-062` | When the holder chooses "This was not me", the module **MUST** decline, freeze the card with reason `not_me`, and publish `card.fraudSuspected` for `trust` and `risk`. | E | High | WIP |
+| `CRD-063` | If the holder has no usable app, then the module **MUST** use the method that `card.onlineFallback` allows; `sms_code` **MUST** be offered only where the country pack permits it. | U, S | High | WIP |
+| `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor (`card_processor.RemoveToken`). A token that the phone wallet, scheme or processor adds or removes **MUST** be taken over from `TokenChanged`. Every change **MUST** publish `card.tokenChanged`, and the holder **MUST** be told of every new one. | E, S | High | WIP |
+| `CRD-065` | When a card is replaced, tokens **MUST** move to the new card where the scheme allows and be removed otherwise; on `cancelled`, `expired`, `lost` or `stolen` all tokens of the old card **MUST** be removed. | I, C | High | WIP |
 | `CRD-066` | For a payment in another currency the module **MUST** show the original amount, the amount in the card currency, the rate, the fee and the margin, and **MUST** give a statement of exchange cost for any period. | E | Medium | SPEC |
-| `CRD-067` | The module **MUST** list the shops that store the card, with the next expected amount and date from earlier payments, and **MUST** let the holder block one shop; later authorisations of that shop are refused with reason `merchant_blocked`. | I, E | Medium | SPEC |
+| `CRD-067` | The module **MUST** list the shops that store the card, with the next expected amount and date from earlier payments, and **MUST** let the holder block one shop; later authorisations of that shop are refused with reason `merchant_blocked`. | I, E | Medium | WIP |
 
 ### 5.7 Disputes, top-up, closing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-070` | A dispute **MUST** be raised from a payment of the own card within `card.disputeWindow`, with at most 6 questions that depend on the reason, and evidence upload; outside the window or for a payment not `completed`, `WLT-1913`; a second open dispute for it, `WLT-1914`. | U, E | High | SPEC |
-| `CRD-071` | When a dispute is raised, the module **MUST** publish `card.disputeRaised`, send it with `card_processor.RaiseDispute` once, record the deadline of the scheme, and publish `card.disputeChanged` for each change. | I, F | High | SPEC |
-| `CRD-072` | If evidence asked for is missing when the deadline of the scheme passes, then the module **MUST** send what it has, set `lost` unless the processor reports otherwise, and inform the holder; a reminder is due `card.evidenceReminder` before. | F | Medium | SPEC |
-| `CRD-073` | Where `card.provisionalCredit` applies, the module **MUST** credit the amount with a `dispute_credit` movement within that time; if the dispute is `lost`, it **MUST** take it back with a `dispute_credit_back` movement after `card.provisionalDebitNotice`, a shortfall becoming a debt. | I, E | High | SPEC |
-| `CRD-074` | When a dispute is `won`, the module **MUST** book one `chargeback` movement, to the holder or, where a provisional credit was given, against that credit, however often the result is reported. | P | High | SPEC |
-| `CRD-075` | When a customer tops up a wallet with an outside card, the module **MUST** quote `card_topup`, take the card only in the component of the processor (`card_acceptance.StartPayment`), and credit the wallet only on `card_acceptance.PaymentFinished` or an enquiry that confirms success. | E, C, F | High | SPEC |
-| `CRD-076` | If the name of the outside card does not match the customer, the card is refused, or `card.topupDayMax`, `card.topupCardMax` or the waiting amount `card.newCardMax` during `card.newCardWaiting` would be exceeded, then the module **MUST** refuse with `WLT-1917` or `WLT-1918` before money moves. | S, I | High | SPEC |
-| `CRD-077` | As `ClosureParticipant`, the module **MUST** list as obligations: cards not in a final state, holds not cleared, open debts, open disputes and a used credit amount above zero. At closing it **MUST** cancel every card and remove every token. | I, E | High | SPEC |
+| `CRD-070` | A dispute **MUST** be raised from a payment of the own card within `card.disputeWindow`, with at most 6 questions that depend on the reason, and evidence upload; outside the window or for a payment not `completed`, `WLT-1913`; a second open dispute for it, `WLT-1914`. | U, E | High | WIP |
+| `CRD-071` | When a dispute is raised, the module **MUST** publish `card.disputeRaised`, send it with `card_processor.RaiseDispute` once, record the deadline of the scheme, and publish `card.disputeChanged` for each change. | I, F | High | WIP |
+| `CRD-072` | If evidence asked for is missing when the deadline of the scheme passes, then the module **MUST** send what it has, set `lost` unless the processor reports otherwise, and inform the holder; a reminder is due `card.evidenceReminder` before. | F | Medium | WIP |
+| `CRD-073` | Where `card.provisionalCredit` applies, the module **MUST** credit the amount with a `dispute_credit` movement within that time; if the dispute is `lost`, it **MUST** take it back with a `dispute_credit_back` movement after `card.provisionalDebitNotice`, a shortfall becoming a debt. | I, E | High | WIP |
+| `CRD-074` | When a dispute is `won`, the module **MUST** book one `chargeback` movement, to the holder or, where a provisional credit was given, against that credit, however often the result is reported. | P | High | WIP |
+| `CRD-075` | When a customer tops up a wallet with an outside card, the module **MUST** quote `card_topup`, take the card only in the component of the processor (`card_acceptance.StartPayment`), and credit the wallet only on `card_acceptance.PaymentFinished` or an enquiry that confirms success. | E, C, F | High | WIP |
+| `CRD-076` | If the name of the outside card does not match the customer, the card is refused, or `card.topupDayMax`, `card.topupCardMax` or the waiting amount `card.newCardMax` during `card.newCardWaiting` would be exceeded, then the module **MUST** refuse with `WLT-1917` or `WLT-1918` before money moves. | S, I | High | WIP |
+| `CRD-077` | As `ClosureParticipant`, the module **MUST** list as obligations: cards not in a final state, holds not cleared, open debts, open disputes and a used credit amount above zero. At closing it **MUST** cancel every card and remove every token. | I, E | High | WIP |
 
 ## 6. Operations
 
@@ -377,19 +377,20 @@ Staff operations carry the permission of §10.
 | `card.Activate` | `customer` | Activate a physical card | `approve` |
 | `card.Freeze` | `customer`, `system` (`trust`) | Freeze | `session` |
 | `card.Unfreeze` | `customer` | Lift a freeze | `approve` |
-| `card.Replace` | `customer`, `staff` | Loss, theft, damage | `session` for loss and theft, `approve` otherwise; `permission+reason` |
+| `card.Replace` | `customer`, `staff` | Loss, theft, damage | `approve`, `session` for loss and theft, `permission+reason` |
 | `card.Cancel` | `customer`, `staff` | End a card | `approve`, `permission+reason` |
-| `card.SetControls`, `card.SetLimits` | `customer` | Controls, shops, limits | `session` to restrict, `approve` to widen |
+| `card.SetControls`, `card.SetLimits` | `customer` | Controls, shops, limits | `session`, `approve` to widen |
 | `card.StartPinChange`, `card.StartDetailsView` | `customer` | Session of the processor component | `approve` |
 | `card.StartWalletProvisioning` | `customer` | Add to the phone wallet | `approve` |
 | `card.ListTokens` | `customer`, `staff` | Tokens of a card | `session`, `permission` |
 | `card.ListAuthorisations` | `staff` | Authorisations of a card with decision, reason, hold and state; open debts | `permission` |
 | `card.RemoveToken` | `customer`, `staff` | Remove a token | `session`, `permission+reason` |
 | `card.ListRecurring`, `card.BlockMerchant` | `customer` | Stored-card shops | `session` |
-| `card.AnswerOnlineApproval` | `customer` | Approve, decline, "not me" | `approve` to approve, `session` otherwise |
+| `card.AnswerOnlineApproval` | `customer` | Approve, decline, "not me" | `session`, `approve` to approve |
 | `card.RaiseDispute`, `card.AddDisputeEvidence`, `card.WithdrawDispute` | `customer` | Disputes | `session` |
 | `card.PrepareTopUp` | `customer` | Quote a top-up by an outside card | `session` |
-| `card.Block`, `card.Unblock`, `card.ReleaseActivation` | `staff` | Block, lift, reset attempts | `permission+reason`; `four-eyes+reason` for `card.Unblock` |
+| `card.Block`, `card.ReleaseActivation` | `staff` | Block; reset attempts | `permission+reason` |
+| `card.Unblock` | `staff` | Lift | `four-eyes+reason` |
 | `card.HandleAuthorisation`, `card.HandleReversal`, `card.HandleClearing` | `connector` | Authorisation traffic, including stand-in reports | `none` |
 | `card.HandleOnlineApprovalRequest`, `card.HandleStateChange`, `card.HandleTokenChange`, `card.HandleDisputeChange` | `connector` | Other callbacks | `none` |
 
@@ -546,6 +547,35 @@ Card search and detail with block and release, authorisations and debts, process
 | A late clearing is always booked and becomes a debt | The scheme obliges the issuer to pay | — |
 | Provisional credit is taken back by an ordinary `card_payment` movement | Only delivered movement types are used | New movement type in `movement` |
 | SMS alone is never a default for online approval | SIM takeover | `card.onlineFallback` with the country pack |
+| A repeat of a request or replacement goes on with the same card; its answer is kept after the steps at the processor | A repeat never makes a second card, also after a stop | `CRD-014` |
+| A yes that is not written in time is reversed and never sent, unless a repeat of the call was already told yes | A late approval must not exist on one side only | `CRD-042` |
+| A reversal of an unknown authorisation is refused, so that the processor sends it again | Nothing is released on a guess | `CRD-044` |
+| A child reports a loss at once and gets no new card; widening and lifting by a controller need the guardian right of today | A former guardian has no say | `CRD-018` |
+| Listing a category as blocked cancels its waiting switch-on | Cancelling restricts, so a session is enough | `CRD-034` |
+| The fee in the request is exactly the fee of the product | What is approved is what was shown | `CRD-013` |
+| A freeze by the processor is a block of the issuer | The holder cannot lift it | `CRD-029` |
+| An activation attempt counts before the processor is asked, also without an answer | Guesses at once or lost answers gain nothing | `CRD-021` |
+| Cash, by kind or by channel, needs the cash switch; abroad is every other country than that of the institution | Stricter reading | `CRD-030` |
+| Day and month of a card limit are those of the calendar of the institution, in the zone of its configuration port; an unknown zone refuses | The request never says when it is | `CRD-030` |
+| The hold of a yes that was told to a repeat stays when the first call is late; every other late hold is released | The processor has a yes and counts on the money | `CRD-042` |
+| A renewal that was cancelled is not asked for again | The holder has said no | `CRD-027` |
+| Numbers as well as texts are read for card numbers; a large amount with a valid check digit is refused | `CRD-001` says any input | `CRD-001` |
+| A clearing in another currency than the card, of zero or less, for a card that is not prepaid, or with a known reference and other content is refused and alerted | Money is not booked on a guess | `CRD-047` |
+| A clearing for a reversed, refused or cleared authorisation is booked anew and alerted; one above the tolerance is booked and alerted | The scheme obliges the issuer to pay; staff look | `CRD-045` |
+| A stand-in report is recorded and booked by the next run, oldest decision first; a run stops at the first without an answer. It carries `decided_at` | Order of decisions | `CRD-050` |
+| A stand-in report outside the limits or on a stopped card is booked and alerted | `CRD-050` obliges to book | `CRD-049` |
+| A stand-in that cannot be held is booked at once, what is missing as a debt; its reversal is left to staff, with an alert | Nothing is given back on a guess | `CRD-050` |
+| `card.onlineApprovalRequested` names no shop yet: the table of §7 gives the event no such content | The generator refuses content that the table does not name; `CRD-060` asks for the shop, so it stays `WIP` | Add the shop to the table of §7 |
+| Approving an online payment repeats the amount and the shop that were shown; both must match | The approval covers exactly them | `CRD-060` |
+| A fallback method that does not confirm, or one that is not permitted, declines | No silent yes | `CRD-063` |
+| Only shops with two or more online payments are listed, the next amount and date from the last two | A shop is not guessed to store a card from one payment | `CRD-067` |
+| A token that is removed never returns; a lost or replaced phone removes all tokens of the holder | A token is bound to one device | `CRD-064` |
+| Rate, fee, margin and the statement of exchange cost are not built: nothing in the interface carries them to the customer | Nothing is invented | `CRD-066` |
+| A dispute that was decided, or gave money, is not raised again; one for a movement that is not a cleared payment of the card is refused | Nothing is refunded twice | `CRD-070` |
+| A withdrawn dispute takes a provisional credit back like a lost one | No money for a claim that was dropped | `CRD-073` |
+| `card.topupCardMax` counts for one outside card and day; both top-up maxima are 0 until set; the day begins up to a quarter hour early | Stricter reading | `CRD-076` |
+| A top-up is credited only after an enquiry confirms it; a payment that the processor takes back later is not handled | No requirement or movement type names it | `CRD-075` |
+| Closing and obligations are methods of the module; an unknown used credit is listed as an obligation | Unknown stays unknown | `CRD-077` |
 
 ## 15. Refusal reasons of an authorisation
 

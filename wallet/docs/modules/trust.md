@@ -61,7 +61,7 @@ One row per party, also for companies.
 | Field | Type | Notes |
 |---|---|---|
 | `quote_id`, `party_id` | `qte_`, `pty_` | One row per quote and warning |
-| `warning`, `text_version`, `language`, `channel` | codes | §16 |
+| `warning`, `text_version`, `language`, `channel` | codes | §16; `text_version` is the digest of the plugin release that showed the text |
 | `shown_at`, `answered_at` | instants | |
 | `answer` | `stopped`, `told_by_someone`, `goes_on` | Empty when the person left without an answer |
 | `pass_hash` | bytes | Hash of the pass of the request that carried the answer |
@@ -89,7 +89,7 @@ One row per party, also for companies.
 | Field | Type | Notes |
 |---|---|---|
 | `id`, `state` | UUID; `draft`, `active`, `over` | |
-| `text_key` | template of `messages` | Title and at most 60 words in every active language |
+| `texts` | language → title, text | Title and at most 60 words in every active language, written by staff and approved with the notice |
 | `warnings` | codes of §16 | Shown also inside these warnings |
 | `from`, `until` | instants | At most `trust.noticeLife` |
 
@@ -200,9 +200,9 @@ sequenceDiagram
   S->>M: Quote
   M->>R: Decide (preview)
   R-->>M: challenge, warning fake_bank_employee
-  M-->>A: quote, approval_summary, warning
+  M-->>A: quote with content, code of the warning
   A->>T: GetWarning (quote)
-  T-->>A: text, question, notices
+  T-->>A: codes of warning and question, notices
   A->>T: AnswerWarning (goes_on), signed by the phone key
   T->>R: RecordWarningAnswer with this pass
   A->>M: Submit with the confirmation
@@ -247,7 +247,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-001` | `trust.GetSecurityOverview` **MUST** return the points of §18 that need attention, most important first, each with one sentence, one action and the page where it is done. If nothing needs attention, then it **MUST** say so. It **MUST NOT** return a score. | U, E | Medium | SPEC |
+| `TRS-001` | `trust.GetSecurityOverview` **MUST** return the points of §18 that need attention, most important first, each as a code with its values, one action and the page where it is done; the page shows one sentence for each. If nothing needs attention, then it **MUST** say so. It **MUST NOT** return a score. | U, E | Medium | SPEC |
 | `TRS-002` | If a module that gives a point does not answer within 500 ms, then the overview **MUST** come without this point and say that it is incomplete. | F, L | Low | SPEC |
 | `TRS-003` | A person **MUST** be able to put off a point for 90 days; points marked "always" in §18 **MUST** stay. | U, E | Low | SPEC |
 | `TRS-004` | Emergency stop and report of a fraud **MUST** be the first two actions of the page and **MUST** work while every other part of the page fails. | F, E, A | High | SPEC |
@@ -260,7 +260,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-011` | Each step of §4.1 **MUST** be recorded with its result. A step that fails **MUST** be repeated until it is done, also after a restart, and **MUST NOT** keep another step waiting. | F, I | High | SPEC |
 | `TRS-012` | A second request while a stop is active **MUST** succeed, change nothing and answer with the present state; while it is being lifted, it **MUST** set the stop back to `active`. | P, I | High | SPEC |
 | `TRS-013` | The app **MUST** show a stop as confirmed only after it has checked the order of the watch for this person ([proofs](../contracts/proofs.md) §10). Without the order after 10 s it **MUST** call `identity.BlockAccess`, repeat the stop, and show the number of the help line. | E, F, S | High | SPEC |
-| `TRS-014` | A stop **MUST NOT** need a PIN, finger, face or code on a phone of the person or on USSD from the person's number, and **MUST** be possible on the start screen of the app without sign-in and without a plugin. | E, A | High | SPEC |
+| `TRS-014` | A stop **MUST NOT** need a PIN, finger, face or code on a phone of the person or on USSD from the person's number, and **MUST** be possible on the start page of the app without sign-in and without loading anything: the plugin `access` is part of the installed app. | E, A | High | SPEC |
 | `TRS-015` | A request of a helper **MUST** be answered with the same text in the same time whether the number, code and data are right or not. After `trust.stopCodeTries` wrong attempts for one number in 24 h, only the other ways of §4.2 **MUST** work. | S, U | High | SPEC |
 | `TRS-016` | The stop code **MUST** be able to do one thing: set a stop. It **MUST** be shown once, stored as a keyed hash, and end when the person makes a new one or ends it. | S, U | Medium | SPEC |
 | `TRS-017` | A lift **MUST** act only with the evidence of §4.3. The module **MUST** hand this evidence to `risk` and `watch`, which check it themselves; without it they **MUST** refuse. | S, E | High | SPEC |
@@ -287,13 +287,13 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-040` | When a quote carries a warning, the module **MUST** return for this quote the text of §16 in the language of the person, the question, the active notices that belong to it, and a form for USSD of at most 140 characters. | U, C, E | High | SPEC |
+| `TRS-040` | When a quote carries a warning, the module **MUST** return for this quote the codes of the warning and of its question (§16) and the active notices that belong to it. The page **MUST** show their texts in the language of the person, on USSD in a form of at most 140 characters. | U, C, E | High | SPEC |
 | `TRS-041` | The page of a warning **MUST** cover the whole screen and name what may be happening in the first line. "Stop this payment" **MUST** be the main button; the way on **MUST** be a plain button that works only after `trust.warningPause` and after the question is answered. | E, A | High | SPEC |
 | `TRS-042` | An answer **MUST** count only when it arrives as a request with a pass of the person's phone for this quote and this warning, or from the person's USSD session. `risk` **MUST** check this itself; an answer that only the app or this module states **MUST NOT** count. | S, P | High | SPEC |
 | `TRS-043` | An answer **MUST** be valid for one quote. A new quote **MUST** ask again, also for the same payee and amount. | P | Medium | SPEC |
 | `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | SPEC |
 | `TRS-045` | The module **MUST** report per warning and week: shown, stopped, told by someone, gone on, later reported as fraud. If more than `trust.warningShare` of all payments of a day carry a warning, then staff **MUST** be told, because a warning that is seen often is not read. | I, U | Medium | SPEC |
-| `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the second language of the institution, never none. | U, E, A | High | SPEC |
+| `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the first language of the institution, never none. | U, E, A | High | SPEC |
 | `TRS-047` | On USSD the question of the warning **MUST** be a step of its own before the PIN, with "Stop" as choice 1. | E | High | SPEC |
 
 ### 5.5 Reports
@@ -344,16 +344,19 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.GetEmergencyStop` | `customer`, `business`, `staff` | State, steps, signed order | `session`, `permission` |
 | `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve` for the undo |
 | `trust.LiftEmergencyStop` | `customer`, `business`, `staff` | Lift | `approve+`, `four-eyes+reason` |
-| `trust.CreateStopCode`, `EndStopCode` | `customer` | New stop code, shown once; end it | `approve`, `session` |
+| `trust.CreateStopCode` | `customer` | New stop code, shown once | `approve` |
+| `trust.EndStopCode` | `customer` | End the stop code | `session` |
 | `trust.GetProtection` | `customer`, `business`, `staff` | Stop, trusted persons, choice for first payments; for staff also the answers to warnings | `session`, `permission` |
 | `trust.SetProtection` | `customer`, `business` | Choose for first payments | `session`, `approve+` when looser |
 | `trust.InviteTrustedPerson`, `RemoveTrustedPerson` | `customer` | Name, change or remove a trusted person | `approve+` |
-| `trust.AnswerInvitation`, `Resign` | `customer` | The trusted person accepts, declines, resigns | `approve`, `session` |
-| `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business` | Text for a quote; answer | `session` |
+| `trust.AnswerInvitation` | `customer` | The trusted person accepts or declines | `approve` |
+| `trust.Resign` | `customer` | The trusted person resigns | `session` |
+| `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business` | Codes and notices for a quote; answer | `session` |
 | `trust.ReportFraud`, `AddToReport`, `WithdrawReport` | `customer`, `business`, `agent`, `merchant` | Report, later facts, withdrawal | `session`, `approve` to keep an amount |
 | `trust.GetReport`, `ListReports` | `customer`, `business`, `agent`, `merchant`, `staff` | State with steps | `session`, `permission` |
 | `trust.ReportFor` | `staff` | Report for a caller or visitor | `permission+reason` |
-| `trust.PublishFraudNotice`, `EndFraudNotice` | `staff` | Notice about a current fraud | `four-eyes`, `permission+reason` |
+| `trust.PublishFraudNotice` | `staff` | Notice about a current fraud | `four-eyes` |
+| `trust.EndFraudNotice` | `staff` | End the notice | `permission+reason` |
 | `trust.GetWarningReport` | `staff` | Effect of warnings | `permission` |
 | `trust.ListObligations`, `CloseAll` | `system` | `ClosureParticipant` | `none` |
 
@@ -445,13 +448,13 @@ Staff decide the case of a report with `risk.DecideCase`.
 
 **`security` / `overview`.** Top to bottom: the button "Stop everything" in the full width and "Report a fraud" below it; one sentence on the state; at most three points as cards with one action each, the rest behind "Show all"; links as a `SettingsList`: phones and sessions, sign-in methods, limits, protections, cards, consents and partners, who has looked at the data, own data, "Is the bank calling?"; the text "The bank never asks for a PIN, a code or a payment" always at the end. With an active stop, the top shows since when it works, what still works, and "End the stop".
 
-**`security` / `stop`.** Before: what stops and what goes on, in two short lists, and one button. The start screen of the app and the lock screen carry the same button as part of the host package `wallet_identity`, so that it works without sign-in and without a plugin. After: a `StatusTimeline` with each step and its time, "Confirmed by the safety service" with the time of the signed order, payments of the last 24 h with "This was not me", then "Report a fraud" and "End the stop".
+**`security` / `stop`.** Before: what stops and what goes on, in two short lists, and one button. The start page and the lock page of the plugin `access` carry the same button. This plugin is part of the installed app, so that the button works without sign-in and without loading anything. After: a `StatusTimeline` with each step and its time, "Confirmed by the safety service" with the time of the signed order, payments of the last 24 h with "This was not me", then "Report a fraud" and "End the stop".
 
 **`security` / `warning`.** Whole screen in the warning colour, no way back by gesture. Large first line (§16), two or three sentences, active notice, a speaker button; the question with two equal choices; then "Stop this payment" as main button and, after `trust.warningPause` with a visible countdown, "Go on anyway" as plain text button. The amount and the name of the receiver stand at the top. After "Somebody told me to": the text changes to "Hang up now. The bank, the police and authorities never do this", with "Call the bank" and "Stop this payment"; "Go on anyway" stays, and the payment is checked by staff.
 
 **`security` / `report`.** First page: kinds as large cards in plain words ("I did not make this payment", "I was tricked"), then the payments with check marks. Second page: the steps as they are done, each with a tick or a repeat sign, and buttons for the offered ones. Third page: questions, note, files (`FileUploader`), "Send later" possible. End: number, next answer, the number of the police or authority from the contact list, what to do and not to do now.
 
-**`security` / `trusted_person`.** Explanation with an example, choice from known payees or by phone number, amount (`AmountInput`), kinds as switches, confirmation. The trusted person sees invitation and requests with `StatusTimeline`; each request opens the confirmation of `wallet_identity`.
+**`security` / `trusted_person`.** Explanation with an example, choice from known payees or by phone number, amount (`AmountInput`), kinds as switches, confirmation. The trusted person sees invitation and requests with `StatusTimeline`; each request opens the confirmation of the platform.
 
 **USSD.** Emergency stop, keep the stop, warning before a payment, trusted person's answer. Report and lift need the app, the help line or a branch.
 
@@ -501,7 +504,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 
 ## 15. Hints of the phone
 
-Collected by the host package `wallet_identity`, without a permission that the person has to give. They are neither complete nor certain.
+Read from the runtime of the platform, which gives them to a page on request, without a permission that the person has to give. They are neither complete nor certain. A hint that the runtime does not give counts as `unknown`.
 
 | Hint | Android | iOS | `yes` when |
 |---|---|---|---|
@@ -512,11 +515,11 @@ Collected by the host package `wallet_identity`, without a permission that the p
 | `system_outdated` | `Build.VERSION.SECURITY_PATCH` | Version of the system | Older than `trust.outdatedAfter` |
 
 - The list of known aids (screen readers, switch control) is part of the release. A person who uses one is not disturbed.
-- Pages for PIN, codes and confirmation hide themselves from pictures and refuse covered touches in any case; the hints do not replace this.
+- Secret input, confirmation and pages with codes hide themselves from pictures and refuse covered touches in any case; the hints do not replace this.
 
 ## 16. Warnings
 
-The texts are the English base. Each is a template of `messages` with a version. The question is always "Did somebody ask for this payment or explain how to do it?" with "Nobody" and "Somebody told me to", unless the table names another.
+The module sends the code. The texts below are the English base of the translations, which belong to the plugins that show a payment. The call with the answer names release and language, and so the text that was read. The question is always "Did somebody ask for this payment or explain how to do it?" with "Nobody" and "Somebody told me to", unless the table names another.
 
 | Code | First line | Text | Question of its own |
 |---|---|---|---|

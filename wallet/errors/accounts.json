@@ -1,0 +1,109 @@
+{
+  "module": "accounts",
+  "range": [
+    1750,
+    1799
+  ],
+  "errors": [
+    {
+      "code": "WLT-1750",
+      "reason": "SOURCE_UNAVAILABLE",
+      "when": "No value can be read and none is known",
+      "customer": "The balance cannot be read at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1751",
+      "reason": "BALANCE_TOO_OLD",
+      "when": "Value older than the limit",
+      "customer": "Paying from this account is paused until it can be read again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1752",
+      "reason": "LINK_NOT_POSSIBLE",
+      "when": "Account not the customer's, unknown or closed",
+      "customer": "This account cannot be linked. A branch can help",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1753",
+      "reason": "ACCOUNT_LIMITED",
+      "when": "Blocked, dormant or closed",
+      "customer": "The reason and what to do",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1754",
+      "reason": "RIGHT_TOO_LOW",
+      "when": "A viewer tries an owner action",
+      "customer": "This action needs the account holder",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1755",
+      "reason": "NO_RECEIPT_YET",
+      "when": "Movement not completed",
+      "customer": "A receipt exists when the payment is completed",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1756",
+      "reason": "PERIOD_INVALID",
+      "when": "Period too long or in the future",
+      "customer": "Choose up to 12 months in the past",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1757",
+      "reason": "MINI_STATEMENT_LIMIT",
+      "when": "Daily number reached",
+      "customer": "The limit of today is reached",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1758",
+      "reason": "DOCUMENT_FAILED",
+      "when": "Production failed",
+      "customer": "The document could not be made. It will be tried again or the fee returned",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1759",
+      "reason": "HISTORY_PREPARING",
+      "when": "Older period not yet ready",
+      "customer": "The older history is being prepared",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

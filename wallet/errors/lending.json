@@ -1,0 +1,239 @@
+{
+  "module": "lending",
+  "range": [
+    1950,
+    1999
+  ],
+  "errors": [
+    {
+      "code": "WLT-1950",
+      "reason": "PRODUCT_NOT_AVAILABLE",
+      "when": "Unknown, withdrawn or closed product",
+      "customer": "This loan is not offered",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1951",
+      "reason": "NOT_ELIGIBLE",
+      "when": "State, age, level or segment",
+      "customer": "The condition and the next step",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1952",
+      "reason": "AMOUNT_OR_TERM_OUT_OF_RANGE",
+      "when": "Outside the product",
+      "customer": "The allowed range",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1953",
+      "reason": "EXPOSURE_LIMIT",
+      "when": "Limit across loans reached",
+      "customer": "The amount still possible",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1954",
+      "reason": "APPLICATION_OPEN",
+      "when": "Open application of the product",
+      "customer": "The open application",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1955",
+      "reason": "BUREAU_CONSENT_REQUIRED",
+      "when": "No consent for the bureau",
+      "customer": "The consent is needed to continue",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1956",
+      "reason": "OFFER_EXPIRED",
+      "when": "Validity passed",
+      "customer": "The offer has expired. A new application is possible",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1957",
+      "reason": "OFFER_NOT_OPENED",
+      "when": "Fact sheet not opened",
+      "customer": "Please read the summary first",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1958",
+      "reason": "CONTRACT_MISMATCH",
+      "when": "Hash differs",
+      "customer": "The offer has changed. Please read it again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1960",
+      "reason": "CANCELLATION_PERIOD_OVER",
+      "when": "Notice too late",
+      "customer": "The period has ended; early repayment is possible",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1961",
+      "reason": "LOAN_CLOSED",
+      "when": "Loan `repaid` or `cancelled`",
+      "customer": "This loan is already closed",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1962",
+      "reason": "ABOVE_SETTLEMENT",
+      "when": "More than what settles the loan",
+      "customer": "The amount that settles the loan",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1963",
+      "reason": "PARTIAL_NOT_ALLOWED",
+      "when": "Product forbids a part payment",
+      "customer": "The amount to pay",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1965",
+      "reason": "GUARANTOR_NOT_ELIGIBLE",
+      "when": "Own code, minor, not identified or not active",
+      "customer": "This person cannot be a guarantor",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1966",
+      "reason": "OWN_OR_RELATED_CASE",
+      "when": "Staff decide own or related case",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1967",
+      "reason": "STAFF_LIMIT",
+      "when": "Above the role limit",
+      "customer": null,
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1968",
+      "reason": "HARDSHIP_OPEN",
+      "when": "A request is open",
+      "customer": "The open request and its date",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1969",
+      "reason": "PRODUCT_INVALID",
+      "when": "Checks of a product failed",
+      "customer": null,
+      "note": "(configuration)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1970",
+      "reason": "RECORD_NOT_DISPUTABLE",
+      "when": "No sent record or dispute already open",
+      "customer": "This record cannot be disputed now",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1971",
+      "reason": "CHANNEL_NOT_ALLOWED",
+      "when": "Store rule or channel of the product",
+      "customer": "Available by other channels, with their names",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1972",
+      "reason": "PROVIDER_UNAVAILABLE",
+      "when": "`loan_provider` down",
+      "customer": "The loan service is not available. Nothing changed",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1973",
+      "reason": "CAPABILITY_MISSING",
+      "when": "Provider cannot do this",
+      "customer": "This is handled by the lender, with contact",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-1974",
+      "reason": "CONDITIONS_CHANGED",
+      "when": "Approval no longer holds",
+      "customer": "The offer is checked again",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

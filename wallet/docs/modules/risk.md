@@ -448,114 +448,114 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-001` | When a module asks with `risk.Decide`, the module **MUST** answer within `risk.decisionDeadline` with exactly one of `allow`, `challenge`, `hold` and `refuse`, found in the order of §4.2. | U, L | High | SPEC |
-| `RSK-002` | If no answer is ready at `risk.decisionDeadline`, then the module **MUST** return `WLT-1700` at that moment and count the missing decision. It **MUST NOT** answer `allow` because of a fault; the asking module acts as §4.1 says. | F, L | High | SPEC |
-| `RSK-003` | The answer **MUST** contain only the decision ID, the decision, what a challenge asks for, `not_before` and the neutral class, which depends only on the decision and the customer's own stop. Reasons, values and scores **MUST** be readable only with `risk.GetDecision`. | P, S, C | High | SPEC |
-| `RSK-004` | Every decision **MUST** be stored before the answer is given, with all facts, every rule that matched, the versions and the time taken. If it cannot be stored, then `RSK-002` applies. | I, F | High | SPEC |
-| `RSK-005` | When a request key arrives again, the module **MUST** return the stored answer and count nothing twice. The same key with other content **MUST** be refused with `WLT-0007`. | P, I, F | High | SPEC |
-| `RSK-006` | A preview for a quote **MUST** follow the same rules as the decision. It **MUST NOT** store a decision, change a signal, open a case or call an external system. | I, P | High | SPEC |
-| `RSK-007` | When the approval level was reached and the named warning was answered with `goes_on` for this quote, the module **MUST** answer `allow` instead of `challenge`; if a part is missing, then the answer **MUST** name it. The answer to a warning **MUST** count only with the pass of the person's phone or the person's USSD session, which this module checks itself. | U, S, E | High | SPEC |
-| `RSK-008` | When a customer has an active stop, a trusted person, a waiting time or a ban for first payments, the module **MUST** apply it to every outgoing movement of this customer, in every channel and role, as §4.2 says. | I, E | High | SPEC |
-| `RSK-009` | A stricter protection **MUST** act within 1 s of `risk.SetProtection` without evidence. A looser one, and the end of a stop, **MUST** be refused with `WLT-1713` unless it comes with evidence of `approve+` of this person or two staff signatures over the same content, which this module checks itself. | S, U | High | SPEC |
+| `RSK-001` | When a module asks with `risk.Decide`, the module **MUST** answer within `risk.decisionDeadline` with exactly one of `allow`, `challenge`, `hold` and `refuse`, found in the order of §4.2. | U, L | High | WIP |
+| `RSK-002` | If no answer is ready at `risk.decisionDeadline`, then the module **MUST** return `WLT-1700` at that moment and count the missing decision. It **MUST NOT** answer `allow` because of a fault; the asking module acts as §4.1 says. | F, L | High | WIP |
+| `RSK-003` | The answer **MUST** contain only the decision ID, the decision, what a challenge asks for, `not_before` and the neutral class, which depends only on the decision and the customer's own stop. Reasons, values and scores **MUST** be readable only with `risk.GetDecision`. | P, S, C | High | WIP |
+| `RSK-004` | Every decision **MUST** be stored before the answer is given, with all facts, every rule that matched, the versions and the time taken. If it cannot be stored, then `RSK-002` applies. | I, F | High | WIP |
+| `RSK-005` | When a request key arrives again, the module **MUST** return the stored answer and count nothing twice. The same key with other content **MUST** be refused with `WLT-0007`. | P, I, F | High | WIP |
+| `RSK-006` | A preview for a quote **MUST** follow the same rules as the decision. It **MUST NOT** store a decision, change a signal, open a case or call an external system. | I, P | High | WIP |
+| `RSK-007` | When the approval level was reached and the named warning was answered with `goes_on` for this quote, the module **MUST** answer `allow` instead of `challenge`; if a part is missing, then the answer **MUST** name it. The answer to a warning **MUST** count only with the pass of the person's phone or the person's USSD session, which this module checks itself. | U, S, E | High | WIP |
+| `RSK-008` | When a customer has an active stop, a trusted person, a waiting time or a ban for first payments, the module **MUST** apply it to every outgoing movement of this customer, in every channel and role, as §4.2 says. | I, E | High | WIP |
+| `RSK-009` | A stricter protection **MUST** act within 1 s of `risk.SetProtection` without evidence. A looser one, and the end of a stop, **MUST** be refused with `WLT-1713` unless it comes with evidence of `approve+` of this person or two staff signatures over the same content, which this module checks itself. | S, U | High | WIP |
 
 ### 5.2 Facts and signals
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-010` | A decision **MUST** use only the fields of §15; a request with another field **MUST** be refused with `WLT-0002`. The module **MUST NOT** store or log a name, phone number, account number, identity number or free text, also not one that it reads for a screening. | U, S | High | SPEC |
-| `RSK-011` | A signal **MUST** give the count, the sum or the number of different values over windows from 1 min to 90 d, for a party, device, payee, outlet, till, member of staff or network class, exactly as §4.3 and §16 define it. | P, U | High | SPEC |
-| `RSK-012` | When the module answers `allow` or `hold`, the entries of the act **MUST** be written in the transaction of the decision. The state events of the movement **MUST** confirm them or take them out, and every other act **MUST** be counted from its event, each event once. | I, F | High | SPEC |
-| `RSK-013` | When two acts of one party or one device are decided at the same time, the second decision **MUST** include the first act, on every instance. Acts at one payee, outlet or till **MUST** be visible to decisions about other parties within 1 s. | P, I, L | High | SPEC |
-| `RSK-014` | After a restart, a restore, a late event or a recalculation from the events, a signal **MUST** have the value that §4.3 defines. A daily check **MUST** recalculate `risk.signalSample` signals and report every difference to staff. | P, I, F | High | SPEC |
-| `RSK-015` | If a fact or signal cannot be read, or the processing of events is more than `risk.signalMaxLag` behind, then its value **MUST** be `unknown` and never zero, and staff **MUST** be alerted. | F, U | High | SPEC |
-| `RSK-016` | What the phone reports **MUST** only be able to make a decision stricter. If a hint is missing or older than `trust.hintMaxAge`, then it **MUST** count as `unknown`. | P, S | High | SPEC |
+| `RSK-010` | A decision **MUST** use only the fields of §15; a request with another field **MUST** be refused with `WLT-0002`. The module **MUST NOT** store or log a name, phone number, account number, identity number or free text, also not one that it reads for a screening. | U, S | High | WIP |
+| `RSK-011` | A signal **MUST** give the count, the sum or the number of different values over windows from 1 min to 90 d, for a party, device, payee, outlet, till, member of staff or network class, exactly as §4.3 and §16 define it. | P, U | High | WIP |
+| `RSK-012` | When the module answers `allow` or `hold`, the entries of the act **MUST** be written in the transaction of the decision. The state events of the movement **MUST** confirm them or take them out, and every other act **MUST** be counted from its event, each event once. | I, F | High | WIP |
+| `RSK-013` | When two acts of one party or one device are decided at the same time, the second decision **MUST** include the first act, on every instance. Acts at one payee, outlet or till **MUST** be visible to decisions about other parties within 1 s. | P, I, L | High | WIP |
+| `RSK-014` | After a restart, a restore, a late event or a recalculation from the events, a signal **MUST** have the value that §4.3 defines. A daily check **MUST** recalculate `risk.signalSample` signals and report every difference to staff. | P, I, F | High | WIP |
+| `RSK-015` | If a fact or signal cannot be read, or the processing of events is more than `risk.signalMaxLag` behind, then its value **MUST** be `unknown` and never zero, and staff **MUST** be alerted. | F, U | High | WIP |
+| `RSK-016` | What the phone reports **MUST** only be able to make a decision stricter. If a hint is missing or older than `trust.hintMaxAge`, then it **MUST** count as `unknown`. | P, S | High | WIP |
 
 ### 5.3 Rules
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-020` | A version **MUST** be refused with `WLT-1701`, naming the rule, if a rule contains an expression or script or more than three levels, uses an unknown field, operator, warning or threshold, has a value outside its bounds, can never match, refuses every act of a kind, or loosens a mandatory rule of the country pack. | U, P, S | High | SPEC |
-| `RSK-021` | Every rule of the kind **MUST** be evaluated, also after a match. The strictest outcome **MUST** win; among equal outcomes the highest priority gives the reason, the warning and the queue. | P, U | High | SPEC |
-| `RSK-022` | If a value is `unknown`, then a condition on it **MUST** be neither true nor false. The rule **MUST** match only if its other conditions decide the result or its `when_unknown` is `match`. | P, U | High | SPEC |
-| `RSK-023` | The same facts and versions **MUST** give the same answer in a decision, a preview, a trial and a later check, on every instance and build with the same evaluator version. | P | High | SPEC |
-| `RSK-024` | A silent rule **MUST** be evaluated and recorded like an active one. It **MUST NOT** change an answer, a text, a case or a signal. | P, I | High | SPEC |
-| `RSK-025` | The packs of §17 **MUST** be delivered as rules, each with one example that matches and one that does not, run as tests. | U | High | SPEC |
+| `RSK-020` | A version **MUST** be refused with `WLT-1701`, naming the rule, if a rule contains an expression or script or more than three levels, uses an unknown field, operator, warning or threshold, has a value outside its bounds, can never match, refuses every act of a kind, or loosens a mandatory rule of the country pack. | U, P, S | High | WIP |
+| `RSK-021` | Every rule of the kind **MUST** be evaluated, also after a match. The strictest outcome **MUST** win; among equal outcomes the highest priority gives the reason, the warning and the queue. | P, U | High | WIP |
+| `RSK-022` | If a value is `unknown`, then a condition on it **MUST** be neither true nor false. The rule **MUST** match only if its other conditions decide the result or its `when_unknown` is `match`. | P, U | High | WIP |
+| `RSK-023` | The same facts and versions **MUST** give the same answer in a decision, a preview, a trial and a later check, on every instance and build with the same evaluator version. | P | High | WIP |
+| `RSK-024` | A silent rule **MUST** be evaluated and recorded like an active one. It **MUST NOT** change an answer, a text, a case or a signal. | P, I | High | WIP |
+| `RSK-025` | The packs of §17 **MUST** be delivered as rules, each with one example that matches and one that does not, run as tests. | U | High | WIP |
 
 ### 5.4 Changing rules
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-030` | Before a version can act, a trial over the last 30 days **MUST** show for each new or changed rule the acts affected, challenged, held and refused, their value, the overlap with other rules and the confirmed fraud it would have met. With less history the reference data **MUST** be used. | I | Medium | SPEC |
-| `RSK-031` | A new or changed rule **MUST** run silently for `risk.silentPeriod` before it may act. Signing the release earlier **MUST** be refused with `WLT-1702`. | U, I | High | SPEC |
-| `RSK-032` | A version **MUST** act only as a release of `configuration` whose signers saw the trial and the silent result. Every instance **MUST** check the signatures itself, use the version within 10 s, and use one version from start to end of a decision. | I, S, F | High | SPEC |
-| `RSK-033` | Where two persons mark a rule as urgent and give a reason, the module **MUST** let it act without a silent period, and the rule **MUST** end by itself after at most `risk.urgentRuleLife`. | I, S | High | SPEC |
-| `RSK-034` | Staff **MUST** be able to return to earlier content with `config.Rollback` and two signatures, without a trial or silent run. The new version **MUST** act within 10 s; open cases stay open. | I, F | High | SPEC |
-| `RSK-035` | If the share of challenged, held and refused acts over 15 min exceeds `risk.surgeFactor` times the share of the last 7 days, then the module **MUST** alert staff and name the rules that cause it. | I, U | Medium | SPEC |
+| `RSK-030` | Before a version can act, a trial over the last 30 days **MUST** show for each new or changed rule the acts affected, challenged, held and refused, their value, the overlap with other rules and the confirmed fraud it would have met. With less history the reference data **MUST** be used. | I | Medium | WIP |
+| `RSK-031` | A new or changed rule **MUST** run silently for `risk.silentPeriod` before it may act. Signing the release earlier **MUST** be refused with `WLT-1702`. | U, I | High | WIP |
+| `RSK-032` | A version **MUST** act only as a release of `configuration` whose signers saw the trial and the silent result. Every instance **MUST** check the signatures itself, use the version within 10 s, and use one version from start to end of a decision. | I, S, F | High | WIP |
+| `RSK-033` | Where two persons mark a rule as urgent and give a reason, the module **MUST** let it act without a silent period, and the rule **MUST** end by itself after at most `risk.urgentRuleLife`. | I, S | High | WIP |
+| `RSK-034` | Staff **MUST** be able to return to earlier content with `config.Rollback` and two signatures, without a trial or silent run. The new version **MUST** act within 10 s; open cases stay open. | I, F | High | WIP |
+| `RSK-035` | If the share of challenged, held and refused acts over 15 min exceeds `risk.surgeFactor` times the share of the last 7 days, then the module **MUST** alert staff and name the rules that cause it. | I, U | Medium | WIP |
 
 ### 5.5 Lists
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-040` | A list entry **MUST** have one subject, a reason, an owner and an end within `risk.listEntryLife`; otherwise it **MUST** be refused with `WLT-1704`. After its end it **MUST NOT** have any effect. The owner is told 7 d before. | U, I | Medium | SPEC |
-| `RSK-041` | While a block entry is in effect, every act of its subject and every payment to it **MUST** be refused, whatever the rules and allow entries say. | I, S | High | SPEC |
-| `RSK-042` | A block or watch entry of one person **MUST** act at once and **MUST** end after `risk.blockConfirmTime` unless a second person confirms it. An allow entry **MUST** act only after a second person has approved it. | I, S | High | SPEC |
-| `RSK-043` | An allow entry **MUST** exempt its subject only from the rules it names and up to its amount. It **MUST NOT** act against a screening, a block entry, the rating `prohibited`, a mandatory rule or a customer's own stop. | U, S | High | SPEC |
+| `RSK-040` | A list entry **MUST** have one subject, a reason, an owner and an end within `risk.listEntryLife`; otherwise it **MUST** be refused with `WLT-1704`. After its end it **MUST NOT** have any effect. The owner is told 7 d before. | U, I | Medium | WIP |
+| `RSK-041` | While a block entry is in effect, every act of its subject and every payment to it **MUST** be refused, whatever the rules and allow entries say. | I, S | High | WIP |
+| `RSK-042` | A block or watch entry of one person **MUST** act at once and **MUST** end after `risk.blockConfirmTime` unless a second person confirms it. An allow entry **MUST** act only after a second person has approved it. | I, S | High | WIP |
+| `RSK-043` | An allow entry **MUST** exempt its subject only from the rules it names and up to its amount. It **MUST NOT** act against a screening, a block entry, the rating `prohibited`, a mandatory rule or a customer's own stop. | U, S | High | WIP |
 
 ### 5.6 Outside score
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-050` | Where the connector `fraud_monitoring` is active, the module **MUST** ask it for a score at submission, beside its own evaluation, for at most `risk.scoreTimeout`. If no score arrives in time, then the field `score` **MUST** be `unknown` and the decision **MUST** go on; a late score **MUST NOT** change it. | C, F, L | High | SPEC |
-| `RSK-051` | Every decision and every confirmed result **MUST** be reported to this connector until it accepts them, with IDs, codes and amounts only. | C, F, S | Medium | SPEC |
-| `RSK-052` | If an application would be refused or a customer relation ended only because of the score, then the answer **MUST** be `hold`, and a person **MUST** decide. | U, P | High | SPEC |
+| `RSK-050` | Where the connector `fraud_monitoring` is active, the module **MUST** ask it for a score at submission, beside its own evaluation, for at most `risk.scoreTimeout`. If no score arrives in time, then the field `score` **MUST** be `unknown` and the decision **MUST** go on; a late score **MUST NOT** change it. | C, F, L | High | WIP |
+| `RSK-051` | Every decision and every confirmed result **MUST** be reported to this connector until it accepts them, with IDs, codes and amounts only. | C, F, S | Medium | WIP |
+| `RSK-052` | If an application would be refused or a customer relation ended only because of the score, then the answer **MUST** be `hold`, and a person **MUST** decide. | U, P | High | WIP |
 
 ### 5.7 Screening
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-060` | Persons and organisations **MUST** be screened before the first level is granted, after a change of name and after every update of a list. Payer and payee **MUST** be screened for every payment to or from another institution or country. | I, C | High | SPEC |
-| `RSK-061` | Each hit **MUST** get exactly one class of §4.7. A hit from `risk.screeningHoldFrom` upwards **MUST** make the screening `unclear`; a lower one **MUST** be kept and shown to staff. | U, C | High | SPEC |
-| `RSK-062` | If a screening is `unclear`, has no answer after `risk.screeningDeadline`, cannot run, or rests on a list older than `risk.screeningListMaxAge`, then the payment **MUST** be held. It **MUST NOT** go on before the screening is `clear` or `no_match`; an earlier release **MUST** be refused with `WLT-1709`. | F, S, E | High | SPEC |
-| `RSK-063` | When a late answer is clear and nothing else holds the payment, the module **MUST** release it without a person. | F, E | Medium | SPEC |
-| `RSK-064` | When a list was updated, all parties **MUST** be compared with its new and changed entries within `risk.rescreenTime`. If the run is interrupted, then it **MUST** continue and miss no party. | L, I, F | High | SPEC |
-| `RSK-065` | A false match **MUST** be remembered only with the approval of a second person, for one person and one list entry. It **MUST** end when the entry, the name or the date of birth changes, and after `risk.clearanceLife`. | U, S, I | High | SPEC |
-| `RSK-066` | When a match is confirmed, the module **MUST** record one order that sets the rating `prohibited`, sets the party to `restricted` with `party.SetStatus` and prepares a report of suspicion, and **MUST** repeat its steps until all are done; the own rating acts at once. If the match proves wrong, then two persons **MUST** be able to restore the earlier rating and state. | E, I, S | High | SPEC |
+| `RSK-060` | Persons and organisations **MUST** be screened before the first level is granted, after a change of name and after every update of a list. Payer and payee **MUST** be screened for every payment to or from another institution or country. | I, C | High | WIP |
+| `RSK-061` | Each hit **MUST** get exactly one class of §4.7. A hit from `risk.screeningHoldFrom` upwards **MUST** make the screening `unclear`; a lower one **MUST** be kept and shown to staff. | U, C | High | WIP |
+| `RSK-062` | If a screening is `unclear`, has no answer after `risk.screeningDeadline`, cannot run, or rests on a list older than `risk.screeningListMaxAge`, then the payment **MUST** be held. It **MUST NOT** go on before the screening is `clear` or `no_match`; an earlier release **MUST** be refused with `WLT-1709`. | F, S, E | High | WIP |
+| `RSK-063` | When a late answer is clear and nothing else holds the payment, the module **MUST** release it without a person. | F, E | Medium | WIP |
+| `RSK-064` | When a list was updated, all parties **MUST** be compared with its new and changed entries within `risk.rescreenTime`. If the run is interrupted, then it **MUST** continue and miss no party. | L, I, F | High | WIP |
+| `RSK-065` | A false match **MUST** be remembered only with the approval of a second person, for one person and one list entry. It **MUST** end when the entry, the name or the date of birth changes, and after `risk.clearanceLife`. | U, S, I | High | WIP |
+| `RSK-066` | When a match is confirmed, the module **MUST** record one order that sets the rating `prohibited`, sets the party to `restricted` with `party.SetStatus` and prepares a report of suspicion, and **MUST** repeat its steps until all are done; the own rating acts at once. If the match proves wrong, then two persons **MUST** be able to restore the earlier rating and state. | E, I, S | High | WIP |
 
 ### 5.8 Rating of parties
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-070` | The rating **MUST** be calculated from the classes, points, weights and limits of §18, show its parts to staff, and always be the same for the same classes. | U, P | High | SPEC |
-| `RSK-071` | A public function or a country in `risk.highRiskCountries` **MUST** give at least `high`, and a confirmed match **MUST** give `prohibited`, whatever the points are. | U | High | SPEC |
-| `RSK-072` | The rating **MUST** be calculated at registration, when a factor changes, when a case is decided and on its review date. Every change **MUST** announce `risk.partyRatingChanged`. | I, U | High | SPEC |
-| `RSK-073` | When a rating becomes `high`, two persons **MUST** accept it. Until then `risk.GetPartyRating` **MUST** say `awaiting_acceptance`, so that a new relation, level or product waits, while existing services go on under the rules for `high`. | I, E | High | SPEC |
+| `RSK-070` | The rating **MUST** be calculated from the classes, points, weights and limits of §18, show its parts to staff, and always be the same for the same classes. | U, P | High | WIP |
+| `RSK-071` | A public function or a country in `risk.highRiskCountries` **MUST** give at least `high`, and a confirmed match **MUST** give `prohibited`, whatever the points are. | U | High | WIP |
+| `RSK-072` | The rating **MUST** be calculated at registration, when a factor changes, when a case is decided and on its review date. Every change **MUST** announce `risk.partyRatingChanged`. | I, U | High | WIP |
+| `RSK-073` | When a rating becomes `high`, two persons **MUST** accept it. Until then `risk.GetPartyRating` **MUST** say `awaiting_acceptance`, so that a new relation, level or product waits, while existing services go on under the rules for `high`. | I, E | High | WIP |
 
 ### 5.9 Monitoring for money laundering
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-080` | Every completed movement **MUST** be examined exactly once by each hourly and each daily rule. If a run is interrupted or missed, then it **MUST** be repeated for its own period and create the same alerts, none twice. | I, P, F | High | SPEC |
-| `RSK-081` | Alerts about one person **MUST** be added to the open case of the same kind; without one, a new case **MUST** be opened. | I | Medium | SPEC |
-| `RSK-082` | A decision on a case of the kind `aml` **MUST** contain the reasoning and the evidence; otherwise it **MUST** be refused with `WLT-1708`. The result `suspicion` **MUST** need a second person. | I, S | High | SPEC |
-| `RSK-083` | When a suspicion is decided, the module **MUST** prepare a report with persons, movements, grounds and reasoning for `reporting`, and **MUST** alert the authorised group at 50% and 80% of `risk.reportDeadline` until it is handed over. | I, F | High | SPEC |
-| `RSK-084` | A person without the right `wallet.risk.aml` **MUST NOT** be able to learn that a case of the kind `aml` or a report of suspicion exists, neither from lists, counts, errors, events, logs and answer times nor from the data of the customer. | S | High | SPEC |
-| `RSK-085` | A customer **MUST NOT** learn from any text, error, message or reference that monitoring, a screening, a case or a report exists. The texts **MUST** be the neutral ones of §4.5, equal to those of every other refusal. | S, E | High | SPEC |
-| `RSK-086` | A suspicion **MUST NOT** stop payments by itself. The authorised group **MUST** choose and record one of three ways: go on, hold each payment, restrict the party. | I, S | High | SPEC |
+| `RSK-080` | Every completed movement **MUST** be examined exactly once by each hourly and each daily rule. If a run is interrupted or missed, then it **MUST** be repeated for its own period and create the same alerts, none twice. | I, P, F | High | WIP |
+| `RSK-081` | Alerts about one person **MUST** be added to the open case of the same kind; without one, a new case **MUST** be opened. | I | Medium | WIP |
+| `RSK-082` | A decision on a case of the kind `aml` **MUST** contain the reasoning and the evidence; otherwise it **MUST** be refused with `WLT-1708`. The result `suspicion` **MUST** need a second person. | I, S | High | WIP |
+| `RSK-083` | When a suspicion is decided, the module **MUST** prepare a report with persons, movements, grounds and reasoning for `reporting`, and **MUST** alert the authorised group at 50% and 80% of `risk.reportDeadline` until it is handed over. | I, F | High | WIP |
+| `RSK-084` | A person without the right `wallet.risk.aml` **MUST NOT** be able to learn that a case of the kind `aml` or a report of suspicion exists, neither from lists, counts, errors, events, logs and answer times nor from the data of the customer. | S | High | WIP |
+| `RSK-085` | A customer **MUST NOT** learn from any text, error, message or reference that monitoring, a screening, a case or a report exists. The texts **MUST** be the neutral ones of §4.5, equal to those of every other refusal. | S, E | High | WIP |
+| `RSK-086` | A suspicion **MUST NOT** stop payments by itself. The authorised group **MUST** choose and record one of three ways: go on, hold each payment, restrict the party. | I, S | High | WIP |
 
 ### 5.10 Cases
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-090` | When the answer for a movement is `hold`, the module **MUST** open a case in the same transaction, with kind, queue, evidence and deadline. | I, F | High | SPEC |
-| `RSK-091` | If two members of staff, or a member of staff and the deadline, decide a case at the same time, then exactly one **MUST** succeed. The other **MUST** receive `WLT-0006`, and only one event **MUST** be sent. | P, I, F | High | SPEC |
-| `RSK-092` | A member of staff **MUST NOT** claim, propose or decide a case about themselves, about a relation, or about an act that they prepared; the attempt **MUST** be refused with `WLT-1705`. A case about themselves **MUST NOT** be visible to them. | S, I | High | SPEC |
-| `RSK-093` | When a held movement is released or rejected, the module **MUST** announce `risk.movementReleased` or `risk.movementRejected` in the transaction of the decision. A release above `risk.releaseLimit` **MUST** need two staff signatures, which the module checks itself (`STF-030`). | I, S | High | SPEC |
-| `RSK-094` | A release **MUST** cover only this movement, unchanged, and the reasons known when it was given. If a block entry, a match or a stop has been added since, then the new check **MUST** refuse or hold again. | I, S | High | SPEC |
-| `RSK-095` | If `risk.reviewDeadline` passes without a decision, then the held movement **MUST** be rejected, and the customer is told with the neutral text. An incoming payment held by a screening **MUST** stay held, and its case **MUST** go to the team leader. | F, E | High | SPEC |
-| `RSK-096` | When staff ask the customer for documents or an explanation, the request **MUST** arrive in the inbox in neutral words, and the answer **MUST** become evidence. The deadline of the case **MUST** stand still meanwhile, for at most `risk.informationTime` in total. | E, I | Medium | SPEC |
-| `RSK-097` | A decided case and its evidence **MUST NOT** change. New information **MUST** open a new case that is linked to the old one. | M, S | High | SPEC |
-| `RSK-098` | `risk.KeepAmount` **MUST** act only for an open report of `trust` that carries the confirmation of the person, and only if every condition of [trust](trust.md) §4.6 holds in the data of this module and of `movement`; otherwise `WLT-1712`. It **MUST** set a restriction of the side `amount` with an end of at most `trust.keepTime`. | S, P, I | High | SPEC |
-| `RSK-099` | A kept amount **MUST** be free again at its end by itself. Only two staff **MUST** be able to prolong it, with the case and a reason, and `risk.ReleaseAmount` **MUST** free it at once when the case ends without `confirmed`. | F, S, I | High | SPEC |
+| `RSK-090` | When the answer for a movement is `hold`, the module **MUST** open a case in the same transaction, with kind, queue, evidence and deadline. | I, F | High | WIP |
+| `RSK-091` | If two members of staff, or a member of staff and the deadline, decide a case at the same time, then exactly one **MUST** succeed. The other **MUST** receive `WLT-0006`, and only one event **MUST** be sent. | P, I, F | High | WIP |
+| `RSK-092` | A member of staff **MUST NOT** claim, propose or decide a case about themselves, about a relation, or about an act that they prepared; the attempt **MUST** be refused with `WLT-1705`. A case about themselves **MUST NOT** be visible to them. | S, I | High | WIP |
+| `RSK-093` | When a held movement is released or rejected, the module **MUST** announce `risk.movementReleased` or `risk.movementRejected` in the transaction of the decision. A release above `risk.releaseLimit` **MUST** need two staff signatures, which the module checks itself (`STF-030`). | I, S | High | WIP |
+| `RSK-094` | A release **MUST** cover only this movement, unchanged, and the reasons known when it was given. If a block entry, a match or a stop has been added since, then the new check **MUST** refuse or hold again. | I, S | High | WIP |
+| `RSK-095` | If `risk.reviewDeadline` passes without a decision, then the held movement **MUST** be rejected, and the customer is told with the neutral text. An incoming payment held by a screening **MUST** stay held, and its case **MUST** go to the team leader. | F, E | High | WIP |
+| `RSK-096` | When staff ask the customer for documents or an explanation, the request **MUST** arrive in the inbox in neutral words, and the answer **MUST** become evidence. The deadline of the case **MUST** stand still meanwhile, for at most `risk.informationTime` in total. | E, I | Medium | WIP |
+| `RSK-097` | A decided case and its evidence **MUST NOT** change. New information **MUST** open a new case that is linked to the old one. | M, S | High | WIP |
+| `RSK-098` | `risk.KeepAmount` **MUST** act only for an open report of `trust` that carries the confirmation of the person, and only if every condition of [trust](trust.md) §4.6 holds in the data of this module and of `movement`; otherwise `WLT-1712`. It **MUST** set a restriction of the side `amount` with an end of at most `trust.keepTime`. | S, P, I | High | WIP |
+| `RSK-099` | A kept amount **MUST** be free again at its end by itself. Only two staff **MUST** be able to prolong it, with the case and a reason, and `risk.ReleaseAmount` **MUST** free it at once when the case ends without `confirmed`. | F, S, I | High | WIP |
 
 ### 5.11 Staff actions and quality of rules
 
@@ -575,18 +575,22 @@ The screening of a payment has its own time limit, because the answer comes from
 | `risk.Decide` | `system` | Decide an act, or preview it for a quote | `none` |
 | `risk.SetProtection` | `system` (`trust`) | Stop, trusted person, choice for first payments; looser only with evidence (`RSK-009`) | `none` |
 | `risk.RecordWarningAnswer` | `system` (`trust`) | Answer to a warning with the pass of the person | `none` |
-| `risk.KeepAmount`, `ReleaseAmount` | `system` (`trust`), `staff` | Keep an amount at a receiver for an open report; free or prolong it | `none`, `four-eyes+reason` |
+| `risk.KeepAmount` | `system` (`trust`) | Keep an amount at a receiver for an open report | `none` |
+| `risk.ReleaseAmount` | `system` (`trust`), `staff` | Free a kept amount, `system` when the report ends; staff also prolong it | `none`; `four-eyes+reason` |
 | `risk.Screen` | `system`, `staff` | Screen a party or both sides of a payment; answers `clear` or `unclear` | `none`, `permission+reason` |
 | `risk.GetPartyRating` | `system`, `staff` | Rating, its state and review date | `none`, `permission` |
-| `risk.SetRating` | `staff` | Raise a rating alone; accept or lower it with a second person | `permission+reason`, `four-eyes+reason` |
+| `risk.SetRating` | `staff` | Raise a rating alone; accept or lower it with a second person | `permission+reason`, `four-eyes+reason` to accept or lower |
 | `risk.GetDecision` | `staff` | Facts, matches and reasons of a decision | `permission` |
 | `risk.OpenCase` | `system`, `staff` | Open a case for another module or by hand, with a text and files | `none`, `permission+reason` |
 | `risk.ListCases`, `GetCase` | `staff` | Cases that the person may see | `permission` |
-| `risk.AssignCase`, `ReturnCase`, `LinkCases`, `AddEvidence` | `staff` | Work on a case | `permission` |
-| `risk.DecideCase` | `staff` | Propose, approve or decide, as §4.6 says | `permission+reason`, `four-eyes+reason` |
+| `risk.AssignCase` | `staff` | Claim a case with the right that decides its kind; give it to somebody else as team leader | `permission` |
+| `risk.ReturnCase`, `LinkCases`, `AddEvidence` | `staff` | Work on a case | `permission` |
+| `risk.DecideCase` | `staff` | Propose, approve or decide, as §4.6 says | `permission+reason`, `four-eyes+reason` where §4.6 asks for a second person |
 | `risk.RequestInformation`, `CloseInformationRequest` | `staff` | Ask the customer, or end the request | `permission+reason` |
 | `risk.GetInformationRequest`, `AnswerInformationRequest` | `customer`, `agent`, `merchant`, `business` | Read and answer a request | `session` |
-| `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` | `staff` | Block, allow and watch lists | `permission+reason`, `four-eyes+reason` |
+| `risk.PutListEntry` | `staff` | Block, allow and watch lists; an entry that allows waits for its confirmation | `permission+reason` |
+| `risk.ConfirmListEntry` | `staff` | Confirm the entry of another person | `four-eyes+reason` |
+| `risk.EndListEntry` | `staff` | End an entry | `permission+reason`, `four-eyes+reason` for a block or watch entry |
 | `risk.FindListEntries` | `staff` | Search by ID or by the full account number, which is not shown back | `permission` |
 | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun` | `staff` | Trial, and silent run of a checked version. Each result goes to `config.PutTrial`. Drafts, signatures and activation are operations of `config` for the kind `risk_rules` | `permission` |
 | `risk.GetRuleQuality` | `staff` | Report per rule | `permission` |
@@ -604,7 +608,7 @@ Operations for customers need the assurance level `AL1`.
 |---|---|---|
 | `risk.decisionTaken` | A decision was stored | Decision ID, kind, subject ID, decision, neutral class |
 | `risk.caseOpened` | A case was opened | Case ID, kind, queue, subject ID, deadline |
-| `risk.caseClosed` | A case was decided | Case ID, kind, subject ID, result |
+| `risk.caseClosed` | A case was decided | Case ID, kind, subject ID, result, queue |
 | `risk.partyRatingChanged` | A rating or its state changed | Party ID, rating, state, review date |
 | `risk.alertRaised` | An hourly or daily rule matched | Alert ID, pack, outlet or shop ID if there is one |
 | `risk.movementReleased`, `risk.movementRejected` | A held movement was decided | Movement ID, case ID, cause: `staff`, `late_screening`, `deadline` |
@@ -669,6 +673,11 @@ Operations for customers need the assurance level `AL1`.
 | `risk.reportDeadline` | `aml.strHours` of the country pack | 1 h up to the country value | Country, Institution | Four-eyes |
 | `risk.ruleReviewAge` | 90 d | 30–365 d | Institution | Live |
 | `risk.recheckShare` | 1% | 0.1–10% | Institution | Live |
+| `risk.ruleSetMaxBytes` | 262,144 | up to 1,048,576 | Installation | Restart |
+| `risk.ruleMaxCount` | 500 | up to 2,000 | Installation | Restart |
+| `risk.ruleMaxConditions` | 64 | up to 128 | Installation | Restart |
+| `risk.ruleListMax` | 100 | up to 500 | Installation | Restart |
+| `risk.upkeepBatch` | 1,000 | 100–10,000 | Installation | Live |
 
 A threshold belongs to the rule set. Changing it makes a new version that goes through §3.1. The three settings of a report (`trust.keepTime`, `trust.keepWindow`, `trust.keepPerReporter`) belong to `trust`.
 
@@ -677,15 +686,15 @@ A threshold belongs to the rule set. Changing it makes a new version that goes t
 | Permission | Allows | Operations |
 |---|---|---|
 | `wallet.risk.view` | Read decisions with their reasons, cases that are not restricted, ratings, lists and rule quality | `risk.GetDecision`, `ListCases`, `GetCase`, `GetPartyRating`, `FindListEntries`, `GetRuleQuality` |
-| `wallet.risk.decide` | Work on and decide the kinds `held_movement`, `fraud` and `customer_report` | `risk.OpenCase`, `LinkCases`, `AddEvidence`, `DecideCase`, `RequestInformation`, `CloseInformationRequest`, `KeepAmount`, `ReleaseAmount` |
-| `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.Screen`, `DecideCase` |
-| `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
-| `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.DecideCase`, `PutStaffLink`, `ListStaffLinks` |
+| `wallet.risk.decide` | Work on and decide the kinds `held_movement`, `fraud` and `customer_report` | `risk.AssignCase`, `OpenCase`, `LinkCases`, `AddEvidence`, `DecideCase`, `RequestInformation`, `CloseInformationRequest`, `KeepAmount`, `ReleaseAmount` |
+| `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.AssignCase`, `Screen`, `DecideCase` |
+| `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.AssignCase`, `DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
+| `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.AssignCase`, `DecideCase`, `PutStaffLink`, `ListStaffLinks` |
 | `wallet.risk.rating` | Accept, raise or lower a rating | `risk.SetRating` |
 | `wallet.risk.lists` | Prepare or confirm list entries | `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` |
 | `wallet.risk.rules` | Prepare drafts of the kind `risk_rules`, trials and silent runs | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun`; drafts of `risk_rules` |
 | `wallet.risk.approve_rules` | Sign a release of this kind, an urgent rule or a return | Signs `config.Submit` and `config.Activate` for the kind `risk_rules` |
-| `wallet.risk.lead` | Team leader: assign cases, receive cases whose deadline has passed | `risk.AssignCase`, `ReturnCase` |
+| `wallet.risk.lead` | Team leader: assign cases to others, receive cases whose deadline has passed | `risk.AssignCase`, `ReturnCase` |
 
 ## 11. App pages
 
@@ -773,6 +782,40 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A suspicion does not stop payments automatically | A sudden stop can warn the person; the authorised group decides | `RSK-086` |
 | Closing a relation is not stopped by an open restricted case | A refusal would reveal the case; data stay as long as the category `cases` asks | — |
 | No machine-learning model in the module | An outside score is one field among others and never decides alone about a customer relation | Decision record |
+| A movement that is asked again with another amount or payee for a signal is refused with `WLT-0002` | A small first ask must not hide a large one | — |
+| Acts of one party, device and owner of money are decided one after the other by a lock in the database | `RSK-013` on every instance | — |
+| Evidence for less protection covers the key and the request, and counts once | An old stop-lift must not be played again | — |
+| Only a fresh `yes` of a phone hint is a fact; `no` is `unknown` | `RSK-016`: a changed app can only make a decision stricter | — |
+| While events are behind, every signal and every fact from events is `unknown` | `RSK-015` | — |
+| An account on a list is matched through the account number behind the payee, which the module is given | `risk.Decide` carries no account number (`RSK-010`) | Interface change |
+| A rule set has at most 256 KiB and 500 rules, a rule at most 64 conditions, a list 100 values | A limit of work; to move into the registry of limits (`LIM-001`) | Registry |
+| A record writes a signal `out_sum@24h` as `out_sum.24h` and groups digits with `_` | A code takes no `@` and no long run of digits | — |
+| A rule "refuses every act of a kind" if it names no type and its condition holds for every value that its tests tell apart; one with more than 10,000 such combinations is taken as one that does | A check that can be computed and sees the rule itself | — |
+| Without an adopted release there is no decision (`WLT-1700`); rules enter only as a release with two signatures that each instance checks | Settings can never carry rules | — |
+| A payment to an external account or another country needs a clear screening of this movement and payee; a script without a transliteration counts as alike; every known list must be fresh and searched in its current version | `RSK-062`: what cannot be compared is never clean | — |
+| Cases of kind `aml` and `insider` are in no list and are not read, returned, linked or added to | These operations carry no right of those kinds; deny | Permissions of the operations |
+| `risk.OpenCase` opens a fraud case or a customer report only; a report of a customer needs the deadline of `trust` | Every other kind is opened by what it is about or needs a right the operation cannot read | — |
+| Text and files of a case are kept by ports that refuse until the vault and file store are joined | No personal content lies in this schema | — |
+| An amount is kept only where the parts answer who reported, who holds the wallet and what was restricted; none is joined yet, so every report is refused (`WLT-1712`) | Unknown is never a yes | `trust`, `movement`, `party` |
+| "First payment" counts the movements the module has taken in | It has no other record | History from `movement` |
+| A request for information is closed when its case is decided; the person asked must be a party of the case | — | — |
+| `risk.GetSuspicionReport` answers staff only; no module reads or takes over a report, so none is handed over | Which module may is not decided | Decision on the callers |
+| `risk.GetPartyRating` never shows the factor of behaviour, and its points leave it out | It tells of cases of money laundering, and the operation cannot read `wallet.risk.aml` | Permissions of the operation |
+| A public function `former` counts as one; a person raises a rating alone, and whoever raised it takes no part in accepting or lowering it | The stricter reading of `RSK-071` and `risk.SetRating` | — |
+| A rule that watches completed movements uses signals of the owner of money only; a movement belongs to the period in which it was taken in | Any other field would never be known; a late event is examined once | New fields |
+| A report that the second person does not approve leaves the decided case and opens a linked one for its preparer | A decided case stays (`RSK-097`) | — |
+| A trial with less than 30 days of history uses the reference data and is refused without them | `RSK-030` | — |
+| A held movement is released without a person only where `SCREENING_UNCLEAR` is the one reason of the case and of the latest hold, and no rule matched | `RSK-063`: whatever else holds it needs its person | — |
+| Every prolongation of a kept amount is an added row with end, case, reason and two persons, neither of them concerned with the reporter or the holder of the wallet; the end grows only with the row of the same transaction | `RSK-099`; history is never changed | — |
+| `risk.ReturnCase` and `risk.LinkCases` ask what claiming asks: the right of the kind, no relation and no preparer; linking carries no right of screening, so such a case is not linked | The stricter reading of `RSK-092` | Permissions of the operations |
+| The decision `match` needs a note, and the report of suspicion of a match carries it | `RSK-066` asks for the report, `RSK-083` for its reasoning | — |
+| A match that is lifted before the party is restricted restricts nothing | It proved wrong | — |
+| A preview keeps nothing under its key, but is refused under a key that stands for other content | `types.md` §3: one key is one intention | — |
+| A key that was answered with "no decision" may be asked again: nothing of the missing decision is kept, and a decision that was stored after all is the first answer of the key | `RSK-005`; a fault is never read as a yes | — |
+| A rule "refuses every act of a kind" also if it names types, and if its condition holds when only the kind is known | A type is a kind of act of its own; unknown facts must not refuse everything | — |
+| The amount and the parties of a held movement come from the stored decision; without a readable amount or `risk.releaseLimit` two persons release it; the lower of the limit at the hold and now counts | `RSK-093` in the database | — |
+| A release covers the reasons known when the movement was held, never an unclear screening | `RSK-094` | — |
+| The delivered packs hold the rules that the fields and signals can express; a rule that compares two signals or needs a signal without a source is not delivered yet | Nothing is guessed | New operators and signal sources |
 
 ## 15. Fields
 

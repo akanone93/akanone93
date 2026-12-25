@@ -1,0 +1,243 @@
+{
+  "callers": [
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "configuration",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.GetCapabilities",
+      "purpose": "Version, features, notices, minimum app version",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.GetBrand",
+      "purpose": "Brand for app and pages",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.GetEffective",
+      "purpose": "Value and origin of a key",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.ListVersions",
+      "purpose": "Versions, releases, check results",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.GetVersion",
+      "purpose": "Versions, releases, check results",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.PutTrial",
+      "purpose": "Result of a trial or silent run for one content hash, taken only from the module that owns the kind (§15)",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.Export",
+      "purpose": "Files for version control",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.Import",
+      "purpose": "Files for version control",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "configuration"
+      ],
+      "operation": "config.CompareFiles",
+      "purpose": "Files for version control",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "ledger",
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "guard",
+        "connectors",
+        "parties",
+        "consent",
+        "identity",
+        "staff",
+        "configuration",
+        "risk",
+        "watch",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "operations",
+        "reporting",
+        "migration"
+      ],
+      "operation": "config.GetSnapshot",
+      "purpose": "Documents with the evidence of their signatures",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "ledger",
+        "wallets",
+        "movement",
+        "pricing-limits",
+        "settlement",
+        "guard",
+        "connectors",
+        "parties",
+        "consent",
+        "identity",
+        "staff",
+        "configuration",
+        "risk",
+        "watch",
+        "messages",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "insights",
+        "trust",
+        "reach",
+        "operations",
+        "reporting",
+        "migration"
+      ],
+      "operation": "config.WatchSnapshots",
+      "purpose": "Documents with the evidence of their signatures",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "config.GetCapabilities",
+    "config.GetBrand",
+    "config.GetEffective",
+    "config.ListVersions",
+    "config.GetVersion",
+    "config.PutDraft",
+    "config.Validate",
+    "config.Withdraw",
+    "config.PutTrial",
+    "config.Submit",
+    "config.Activate",
+    "config.Promote",
+    "config.Rollback",
+    "config.Export",
+    "config.Import",
+    "config.CompareFiles",
+    "config.SetFeature",
+    "config.AnnounceMaintenance",
+    "config.EndMaintenance",
+    "config.SetInstitutionStatus",
+    "config.GetInstitution",
+    "config.GetSnapshot",
+    "config.WatchSnapshots"
+  ]
+}

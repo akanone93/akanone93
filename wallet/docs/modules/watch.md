@@ -207,70 +207,70 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-001` | Records of every part **MUST** be stored outside the cell within 1 s at p99, at a place that neither the part nor the administrators of the cell can change or delete. | S, F, L | High | SPEC |
-| `SAF-002` | The change stream **MUST** be read without gaps from every database of the cell. If the tap falls behind by more than `watch.streamDelay` or loses its position, then the watch **MUST** raise a finding and the guard **MUST** get no new cover. | F, S | High | SPEC |
-| `SAF-003` | The tap **MUST** have only the right to read the change stream and to send it to the collector. It **MUST NOT** be able to read a table, write, or be reached by another part. | S | High | SPEC |
-| `SAF-004` | If the watch cannot be reached, then every part **MUST** keep its records for at least 24 h and send them in order afterwards. A part whose store of records is full **MUST** stop its work. | F | High | SPEC |
-| `SAF-005` | At least one outside statement for each settlement account **MUST** reach the watch on a way that does not pass the cell, where the bank or network offers it. Where it does not, the portal **MUST** show this as a known weakness of the cell. | C, R | High | SPEC |
+| `SAF-001` | Records of every part **MUST** be stored outside the cell within 1 s at p99, at a place that neither the part nor the administrators of the cell can change or delete. | S, F, L | High | WIP |
+| `SAF-002` | The change stream **MUST** be read without gaps from every database of the cell. If the tap falls behind by more than `watch.streamDelay` or loses its position, then the watch **MUST** raise a finding and the guard **MUST** get no new cover. | F, S | High | WIP |
+| `SAF-003` | The tap **MUST** have only the right to read the change stream and to send it to the collector. It **MUST NOT** be able to read a table, write, or be reached by another part. | S | High | WIP |
+| `SAF-004` | If the watch cannot be reached, then every part **MUST** keep its records for at least 24 h and send them in order afterwards. A part whose store of records is full **MUST** stop its work. | F | High | WIP |
+| `SAF-005` | At least one outside statement for each settlement account **MUST** reach the watch on a way that does not pass the cell, where the bank or network offers it. Where it does not, the portal **MUST** show this as a known weakness of the cell. | C, R | High | WIP |
 
 ### 5.2 Money
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-010` | The watch **MUST** give every movement a verdict from the checks of §4.2, at p95 within 1 s and at p99 within 3 s after its transaction. | L, I | High | SPEC |
-| `SAF-011` | The bookkeeping of the watch **MUST** be written from this file and the definitions of the movement types, without code of `ledger` or `movement`, by sessions that worked on neither. | R | High | SPEC |
-| `SAF-012` | Only proven credits **MUST** raise the cover; every debit and hold **MUST** lower it at once. For any sequence of changes the cover **MUST NOT** exceed the balance that follows from proven movements alone. | P, M | High | SPEC |
-| `SAF-013` | A cover statement **MUST** contain every permit up to the number it names. A gap in the numbers of permits **MUST** stop the sending of cover for the cell. | P, F | High | SPEC |
-| `SAF-014` | When a movement becomes `unproven` or `false`, the watch **MUST** open a finding and stop the accounts concerned within 5 s. | S, F | High | SPEC |
-| `SAF-015` | Inbound money **MUST** count for the cover only within the limits of §4.3. | P, S | High | SPEC |
-| `SAF-017` | The connector's statement about money that came in or went out **MUST** be compared with the original message stored by the gate or `callback`. A difference **MUST** stop the connector. | S, C | High | SPEC |
-| `SAF-019` | A proof **MUST** be opened only in the memory of the checking program and of the replay, and **MUST** be stored only sealed. The key **MUST** lie in the partition of the watch. | S | High | SPEC |
-| `SAF-018` | A payment confirmed on USSD **MUST** be compared with the session list of the operator where one is delivered, and the rule for unusual hours of §4.3 **MUST** apply everywhere. | S, I | High | SPEC |
-| `SAF-016` | Once a day the sum of all accounts of the watch, the ledger of the cell and the statements of the settlement accounts **MUST** be compared. A difference that no known movement explains **MUST** be a finding. | I, E | High | SPEC |
+| `SAF-010` | The watch **MUST** give every movement a verdict from the checks of §4.2, at p95 within 1 s and at p99 within 3 s after its transaction. | L, I | High | WIP |
+| `SAF-011` | The bookkeeping of the watch **MUST** be written from this file and the definitions of the movement types, without code of `ledger` or `movement`, by sessions that worked on neither. | R | High | WIP |
+| `SAF-012` | Only proven credits **MUST** raise the cover; every debit and hold **MUST** lower it at once. For any sequence of changes the cover **MUST NOT** exceed the balance that follows from proven movements alone. | P, M | High | WIP |
+| `SAF-013` | A cover statement **MUST** contain every permit up to the number it names. A gap in the numbers of permits **MUST** stop the sending of cover for the cell. | P, F | High | WIP |
+| `SAF-014` | When a movement becomes `unproven` or `false`, the watch **MUST** open a finding and stop the accounts concerned within 5 s. | S, F | High | WIP |
+| `SAF-015` | Inbound money **MUST** count for the cover only within the limits of §4.3. | P, S | High | WIP |
+| `SAF-017` | The connector's statement about money that came in or went out **MUST** be compared with the original message stored by the gate or `callback`. A difference **MUST** stop the connector. | S, C | High | WIP |
+| `SAF-019` | A proof **MUST** be opened only in the memory of the checking program and of the replay, and **MUST** be stored only sealed. The key **MUST** lie in the partition of the watch. | S | High | WIP |
+| `SAF-018` | A payment confirmed on USSD **MUST** be compared with the session list of the operator where one is delivered, and the rule for unusual hours of §4.3 **MUST** apply everywhere. | S, I | High | WIP |
+| `SAF-016` | Once a day the sum of all accounts of the watch, the ledger of the cell and the statements of the settlement accounts **MUST** be compared. A difference that no known movement explains **MUST** be a finding. | I, E | High | WIP |
 
 ### 5.3 Changes, records and roots
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-020` | A changed row without a cause, with a cause of a part that may not change the table, or with another number of rows than the cause names **MUST** lead to a stop of the part and module within 5 s. | S, F | High | SPEC |
-| `SAF-021` | A change of tables, functions, roles or rights in a database that is not part of an approved migration **MUST** be found within 30 s and stop the module. | S | High | SPEC |
-| `SAF-022` | The comparisons of §4.5 **MUST** run for every instance of every part all the time. | S, L | High | SPEC |
-| `SAF-023` | Every `watch.rootInterval` the roots of all chains **MUST** be joined, signed, stored in the archive and signed by the second place. If the second place does not answer for 15 min, then safety staff **MUST** be told. | I, F | High | SPEC |
-| `SAF-024` | `wallet-verify` **MUST** prove for any range of the archive, with public keys alone, that nothing was changed, removed, added or put in another order, and otherwise name the first minute concerned. | P, S | High | SPEC |
-| `SAF-025` | Records and proofs **MUST** be stored for `watch.recordsKeep` and `watch.proofsKeep`. Nobody **MUST** be able to shorten this for stored data, including the operator of the storage. | S | High | SPEC |
+| `SAF-020` | A changed row without a cause, with a cause of a part that may not change the table, or with another number of rows than the cause names **MUST** lead to a stop of the part and module within 5 s. | S, F | High | WIP |
+| `SAF-021` | A change of tables, functions, roles or rights in a database that is not part of an approved migration **MUST** be found within 30 s and stop the module. | S | High | WIP |
+| `SAF-022` | The comparisons of §4.5 **MUST** run for every instance of every part all the time. | S, L | High | WIP |
+| `SAF-023` | Every `watch.rootInterval` the roots of all chains **MUST** be joined, signed, stored in the archive and signed by the second place. If the second place does not answer for 15 min, then safety staff **MUST** be told. | I, F | High | WIP |
+| `SAF-024` | `wallet-verify` **MUST** prove for any range of the archive, with public keys alone, that nothing was changed, removed, added or put in another order, and otherwise name the first minute concerned. | P, S | High | WIP |
+| `SAF-025` | Records and proofs **MUST** be stored for `watch.recordsKeep` and `watch.proofsKeep`. Nobody **MUST** be able to shorten this for stored data, including the operator of the storage. | S | High | WIP |
 
 ### 5.4 Stopping
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SAF-030` | From the decision to stop until the last part concerned acts, at most 5 s **MUST** pass at p99, also when parts are overloaded. | F, L | High | SPEC |
-| `SAF-031` | A part that does not confirm within `watch.stopAck` **MUST** be cut off at the network and lose its certificate, without its own help. | F, S | High | SPEC |
-| `SAF-032` | The watch **MUST** carry out the reactions of §15 without a person. Each **MUST** be tested with the real order and a planted intruder. | S, E | High | SPEC |
-| `SAF-033` | Lifting a stop or choosing a wider service level **MUST** need the signatures of two different staff with the right `wallet.watch.lift` over the same content, and **MUST** wait `watch.liftWait` when the finding was confirmed. Every part **MUST** check both signatures itself. | S, U | High | SPEC |
-| `SAF-034` | A stop that was ordered by software for a single person or account **MUST** end by itself after `watch.stopMaxLife` unless staff have confirmed it or the person has asked for it with a request signed by the own phone; a stop of anything else **MUST NOT** end by itself. | I, F | Medium | SPEC |
-| `SAF-035` | A stop **MUST NOT** destroy work: movements keep their state, holds stay, and after the lift everything continues from its last recorded step. | F, E | High | SPEC |
-| `SAF-036` | More than `watch.autoStopLimit` stops of persons by software within an hour **MUST** turn into one finding for staff instead of further single stops, so that false signals cannot close the bank. A stop with the signature of the person's own phone **MUST** always act and **MUST NOT** count. | S, L | High | SPEC |
-| `SAF-037` | A stop with the reason `own_stop` **MUST** be lifted only with two staff signatures or with evidence of `approve+` of this person from a phone whose key was active before the stop, and not before the time that the evidence names. The watch and every part **MUST** check this themselves. | S, U | High | SPEC |
+| `SAF-031` | A part that does not confirm within `watch.stopAck` **MUST** be cut off at the network and lose its certificate, without its own help. | F, S | High | WIP |
+| `SAF-032` | The watch **MUST** carry out the reactions of §15 without a person. Each **MUST** be tested with the real order and a planted intruder. | S, E | High | WIP |
+| `SAF-033` | Lifting a stop or choosing a wider service level **MUST** need the signatures of two different staff with the right `wallet.watch.lift` over the same content, and **MUST** wait `watch.liftWait` when the finding was confirmed. Every part **MUST** check both signatures itself. | S, U | High | WIP |
+| `SAF-034` | A stop that was ordered by software for a single person or account **MUST** end by itself after `watch.stopMaxLife` unless staff have confirmed it or the person has asked for it with a request signed by the own phone; a stop of anything else **MUST NOT** end by itself. | I, F | Medium | WIP |
+| `SAF-035` | A stop **MUST NOT** destroy work: movements keep their state, holds stay, and after the lift everything continues from its last recorded step. | F, E | High | WIP |
+| `SAF-036` | More than `watch.autoStopLimit` stops of persons by software within an hour **MUST** turn into one finding for staff instead of further single stops, so that false signals cannot close the bank. A stop with the signature of the person's own phone **MUST** always act and **MUST NOT** count. | S, L | High | WIP |
+| `SAF-037` | A stop with the reason `own_stop` **MUST** be lifted only with two staff signatures or with evidence of `approve+` of this person from a phone whose key was active before the stop, and not before the time that the evidence names. The watch and every part **MUST** check this themselves. | S, U | High | WIP |
 
 ### 5.5 Decoys and second look
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-040` | Every cell in `live` **MUST** have decoys of each kind of §4.9 in the numbers of `watch.decoys`, changed at least every 30 days. | I, R | High | SPEC |
-| `SAF-041` | A touched decoy **MUST** stop the part or staff account that touched it within 5 s. | S | High | SPEC |
-| `SAF-042` | No program of the cell **MUST** be able to tell a decoy from a real entry. A review **MUST** try it before each release. | S, R | High | SPEC |
-| `SAF-043` | For an action of class `S3` or `S4`, the acting part **MUST** refuse unless at least one approving signature carries the web origin of the safety console. | S, E | High | SPEC |
-| `SAF-044` | The safety console **MUST** compute the digest and the shown text itself from the complete content, and **MUST** show all fields that change, with old and new value. | S, E | High | SPEC |
-| `SAF-046` | The content of a change of class `S3` or `S4` **MUST** be shown in the console within 5 s after its preparation, taken from the change stream only. `watch.WatchSignatures` **MUST** hand over every signature and objection in order and without gaps, also after an interruption. | I, F, S | High | SPEC |
-| `SAF-045` | `watch.GetVerdicts` **MUST** answer only `proven` or `not yet proven`. Reasons, checks, findings and decoys **MUST NOT** leave the watch on this way, and no part of the cell **MUST** decide anything with the answer. | S, R | High | SPEC |
+| `SAF-040` | Every cell in `live` **MUST** have decoys of each kind of §4.9 in the numbers of `watch.decoys`, changed at least every 30 days. | I, R | High | WIP |
+| `SAF-041` | A touched decoy **MUST** stop the part or staff account that touched it within 5 s. | S | High | WIP |
+| `SAF-042` | No program of the cell **MUST** be able to tell a decoy from a real entry. A review **MUST** try it before each release. | S, R | High | WIP |
+| `SAF-043` | For an action of class `S3` or `S4`, the acting part **MUST** refuse unless at least one approving signature carries the web origin of the safety console. | S, E | High | WIP |
+| `SAF-044` | The safety console **MUST** compute the digest and the shown text itself from the complete content, and **MUST** show all fields that change, with old and new value. | S, E | High | WIP |
+| `SAF-046` | The content of a change of class `S3` or `S4` **MUST** be shown in the console within 5 s after its preparation, taken from the change stream only. `watch.WatchSignatures` **MUST** hand over every signature and objection in order and without gaps, also after an interruption. | I, F, S | High | WIP |
+| `SAF-045` | `watch.GetVerdicts` **MUST** answer only `proven` or `not yet proven`. Reasons, checks, findings and decoys **MUST NOT** leave the watch on this way, and no part of the cell **MUST** decide anything with the answer. | S, R | High | WIP |
 
 ### 5.6 Report
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-050` | The damage report for a part, instance, key, person of staff, build or range of time **MUST** be complete within 15 min for the last 30 days. | L, E | High | SPEC |
-| `SAF-051` | The report **MUST** name the last minute up to which every chain, root and verdict fits, as the point for a recovery. | P, S | High | SPEC |
-| `SAF-052` | The report **MUST** list the persons whose data was read or could have been read, by class of data, so that the duty to inform them can be met. Names are added in `people` by authorised staff. | S, E | High | SPEC |
+| `SAF-050` | The damage report for a part, instance, key, person of staff, build or range of time **MUST** be complete within 15 min for the last 30 days. | L, E | High | WIP |
+| `SAF-051` | The report **MUST** name the last minute up to which every chain, root and verdict fits, as the point for a recovery. | P, S | High | WIP |
+| `SAF-052` | The report **MUST** list the persons whose data was read or could have been read, by class of data, so that the duty to inform them can be met. Names are added in `people` by authorised staff. | S, E | High | WIP |
 
 ### 5.7 Independence
 
@@ -300,12 +300,13 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.GetState` | `staff` | Level, stops, delays, exits against caps | `permission` |
 | `watch.ListFindings`, `DecideFinding` | `staff` | Work on findings | `permission`+`reason` |
 | `watch.ListChanges`, `GetChange` | `staff` | Second look: open changes of the classes `S3` and `S4` with their complete content | `permission` |
-| `watch.SignChange`, `ObjectChange` | `staff` | Approving signature; objection | `permission` |
+| `watch.SignChange`, `ObjectChange` | `staff` | Approving signature; objection. For the four operations of the second look the module itself compares the rights of the person with the operation of the change (`SAF-066`) | `permission` |
 | `watch.WatchSignatures` | `system` (`staff`) | Signatures and objections given in the console, from a number on | `none` |
 | `watch.StartReport`, `GetReport` | `staff` | Damage report | `permission`+`reason` |
 | `watch.GetRoots`, `VerifyRange` | `staff`, `system` (second place) | Roots, proof of a range | `permission` |
 | `watch.ListMovements`, `GetDay` | `staff` | Movements by verdict with their checks; comparison of a day with the statements | `permission` |
-| `watch.GetRecovery`, `ConfirmStep` | `staff` | Steps of [recovery](../recovery.md) §4 with state, time and persons; confirm one step | `permission`, `four-eyes` |
+| `watch.GetRecovery` | `staff` | Steps of [recovery](../recovery.md) §4 with state, time and persons | `permission` |
+| `watch.ConfirmStep` | `staff` | Confirm one step | `four-eyes` |
 | `watch.ListDrills` | `staff` | Plan and results of the drills | `permission` |
 | `watch.StartDrill` | `staff` | Planned test of a stop or a taken part | `four-eyes` |
 | `watch.GetVerdicts` | `system` (`movement`) | `proven` or `not yet proven` for up to 100 movements, only to be shown | `none` |
@@ -357,6 +358,8 @@ They are signed by two safety staff and belong to the watch, not to the configur
 | `watch.rootInterval` | 60 s | 10–300 s | Installation | Four-eyes |
 | `watch.decoys` | 50 customers for each million, 3 of every other kind | At least 20 and 1 | Installation | Four-eyes |
 | `watch.recordsKeep` | 13 months | 3–60 months | Country | Four-eyes |
+| `watch.recordsWaiting` | 1,000,000 records of a chain | 10,000–10,000,000 | Installation | Four-eyes |
+| `watch.signalsWaiting` | 2,000,000 records of a chain | Not below `watch.recordsWaiting`, up to 20,000,000 | Installation | Four-eyes |
 | `watch.proofsKeep` | As long as the movement must be kept | At least 13 months | Country | Four-eyes |
 
 ## 10. Permissions
@@ -429,6 +432,33 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | The watch stores encrypted personal values as they are in the change stream | It must see that something changed, not what | — |
 | One console for guard and watch | Fewer programs that serve browsers | Decision record |
 | Approvers of the cell enter the console for one page | A second display is worth something only if the person who decides looks at it | Decision record |
+| The interface is not built: the generator cannot read the callers of `PutRoot` ("every part with a chain"), of `VerifyRange` ("second place"), `staff` with `none` at the sign-in, and the permission row "Every person whom the console lets in" | Who may call is not the builder's to change; nothing is callable until the maintainer settles the four rows | Maintainer changes the rows |
+| Definitions: `p2p_transfer`, `own_transfer`, `bank_transfer_in`, `reversal` (full mirror), `bank_transfer_out`, `account_transfer`, `instant_out`; every other type, a part of a movement, exchange, a later day, `for` and `approve+` stay `unproven` or `false` | What is not known is refused | Add definitions |
+| Every confirmation is checked with the shared library; the time of judgement is the creation of the movement, and one that arrives more than 60 s late after the confirmation has ended is `unproven` | The cell writes the time of creation | — |
+| The signed content is compared row by row; the payee must be the number of the credited wallet | A name cannot be written again from a movement | — |
+| A lift signs `lift <order> <scope> <cell>`, a wider level `level <order> <level> <cell>`; both always wait `watch.liftWait`. No content is declared that a person signs to lift an own stop (no subject or act for it in the shared library), so the watch takes no such request and every part refuses a lift by evidence: an own stop is lifted by two staff (`SAF-037`) | A lift of one cell or order must not count for another | Contract of the staff signature |
+| No cover while any database entered for the cell has not caught up, or a permit is missing | A silent tap must not look current | — |
+| A reversal is signed over the canonical object `movement`, `original`, `amount`, `currency`, `v`, whose hash is the `digest` and whose `movement` is the `ref` of the staff content | The documents name no complete content of a reversal | `movement`, `operations` |
+| A mark is signed over `mark <part> <instance> <seq> <hash> <at> <cell>`, a list of the operator over `sessions <cell> <complete>` and the sessions | Contracts give no form | [proofs](../contracts/proofs.md) §11.2 |
+| Without a signed profile of USSD the limit of an hour is 0: money from every payment typed on a line counts after `watch.ussdSettle` | No profile is not permission | Installation |
+| An archive that does not hold what it takes for the longer of `watch.recordsKeep` and `watch.proofsKeep` gets nothing | A store that can let go is no evidence | — |
+| A connector without an entered exit stops every exit; `unusual_amount` is judged only for parts with a signed profile; a second one stops the part, since orders know no purpose | Stricter where the exit is unknown | Installation, contract of the scope |
+| Orders are signed again each time they are handed out; a part that was never told of the watch is at `safe`, and with a missing or contradicting order it holds the cell | A part that starts late must be able to read every order | — |
+| A record is read with every member of [proofs](../contracts/proofs.md) §11.2 in its one form; an unknown member, a name or a line break refuses the batch, and nothing of it is archived | A refused record must not take the number of the true one | — |
+| A signal code is one of [security](../security.md) §5, or `foreign_release` or `forbidden_ability` of §15 | §15 names two that §5 does not | Security §5 |
+| Only the watch sends to `server.monitoringTarget`; a signal is queued with the record and never removed | SCR-121; a part that is taken must have no way to the monitoring | — |
+| A module takes no record until the installation has applied `watch.recordsWaiting` and `watch.signalsWaiting` | A default of a migration is not the registry | `kit.set_record_limit` |
+| A decoy is matched to records apart from their intake, the stop it brings has the reason `finding`, and a decoy taken out still counts as one | Nothing in an answer, a time or an order may tell a decoy from a real entry | — |
+| A stop order cannot name a staff account: a touched decoy stops the part that served the person, and a finding names the person for the module `staff` | The scope of the contract has no staff | A scope in the shared library |
+| A decoy is changed after 29 days | 30 days are the most | — |
+| A change is read from `staff.change` (`id`, `class`, `content`, `complete`, `prepared_by`): `content` is the staff content of [proofs](../contracts/proofs.md) §4, `complete` the canonical object whose hash is its digest, with the same `amount`, `currency` and `to`; every member is shown, `old_x` beside `new_x` | The documents name no form of a complete content; what is signed and what is shown must not differ | `staff` |
+| A value with a control character or a change of direction is not shown and not signed | It could look like another value | — |
+| An approval is a signature over the content, an objection over `object ` and the content | One must not count as the other | Contract of the staff signature |
+| The safety console page, the sign-in and whether the old value is the one in force are not built | No console program; the watch has no copy of the configuration | — |
+| The report covers a part, instance, build, key, person of staff or range; changes are known by part only, so for the others they are `possible`; a silence of more than 1 h is named as a period without records | What is not known is said, not left out | — |
+| Everybody whom the watch knows and who was not read is `possible` wherever a part is concerned; the class of data is the purpose of the read | The watch holds no rights on tables of personal data: too many to inform is the safe side | Table of classes by purpose |
+| The minute up to which all fits lies before the first finding, the first movement not proven and the first database that fell behind, and not after the last root; without a root there is none | What nobody witnessed is not believed | `SAF-051` |
+| Only a part that may write movements hands a proof to `kit.sealed_proofs` | No other part may take the place of a proof | `kit-db` migration 0005 |
 
 ## 15. Automatic reactions
 

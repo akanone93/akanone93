@@ -1,0 +1,1668 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The partner marketplace: partners, mini apps, access to data, payments, mandates,
+// offers, points and referrals. Every text field ends its comment with "Type:" and a word
+// of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// A partner is a stranger: every operation checks whose object it touches.
+service MarketService {
+  // Applies as partner.
+  rpc ApplyAsPartner(MarketServiceApplyAsPartnerRequest) returns (MarketServiceApplyAsPartnerResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:partner_application:code"]
+      steps: [
+        "check_organisation",
+        "apply"
+      ]
+    };
+  }
+  // The record of a partner.
+  rpc GetPartner(MarketServiceGetPartnerRequest) returns (MarketServiceGetPartnerResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sets contacts and opening hours.
+  rpc PutContacts(MarketServicePutContactsRequest) returns (MarketServicePutContactsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:partner_contacts:text"]
+      steps: ["put_contacts"]
+    };
+  }
+  // The test area of a partner.
+  rpc GetTestArea(MarketServiceGetTestAreaRequest) returns (MarketServiceGetTestAreaResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Brings back the first state of the test area.
+  rpc ResetTestArea(MarketServiceResetTestAreaRequest) returns (MarketServiceResetTestAreaResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["reset_test_area"]
+    };
+  }
+  // Partners by state and next review.
+  rpc ListPartners(MarketServiceListPartnersRequest) returns (MarketServiceListPartnersResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Approves, refuses, suspends, restores or ends a partner.
+  rpc DecidePartner(MarketServiceDecidePartnerRequest) returns (MarketServiceDecidePartnerResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.partner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "check_organisation",
+        "decide"
+      ]
+    };
+  }
+  // Creates a mini app or writes its draft version.
+  rpc PutMiniApp(MarketServicePutMiniAppRequest) returns (MarketServicePutMiniAppResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_draft"]
+    };
+  }
+  // Sends a draft in for the checks and the review.
+  rpc SubmitVersion(MarketServiceSubmitVersionRequest) returns (MarketServiceSubmitVersionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check",
+        "submit"
+      ]
+    };
+  }
+  // Starts the rollout of an approved version.
+  rpc StartRollout(MarketServiceStartRolloutRequest) returns (MarketServiceStartRolloutResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_rollout"]
+    };
+  }
+  // Versions of a mini app.
+  rpc ListVersions(MarketServiceListVersionsRequest) returns (MarketServiceListVersionsResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One version with its checks and review.
+  rpc GetVersion(MarketServiceGetVersionRequest) returns (MarketServiceGetVersionResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Checklist and decision of two reviewers.
+  rpc ReviewVersion(MarketServiceReviewVersionRequest) returns (MarketServiceReviewVersionResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["review"]
+    };
+  }
+  // Stops a mini app, a version or a partner at once.
+  rpc StopMiniApp(MarketServiceStopMiniAppRequest) returns (MarketServiceStopMiniAppResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.stop"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:mini_app_stop:code"]
+      steps: ["stop"]
+    };
+  }
+  // Restarts what was stopped.
+  rpc ResumeMiniApp(MarketServiceResumeMiniAppRequest) returns (MarketServiceResumeMiniAppResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.stop"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "check_organisation",
+        "resume"
+      ]
+    };
+  }
+  // Listing and index of live mini apps.
+  rpc ListMiniApps(MarketServiceListMiniAppsRequest) returns (MarketServiceListMiniAppsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens a mini app for a customer.
+  rpc OpenMiniApp(MarketServiceOpenMiniAppRequest) returns (MarketServiceOpenMiniAppResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check",
+        "open"
+      ]
+    };
+  }
+  // Records the consent to scopes and returns a code.
+  rpc RequestScopes(MarketServiceRequestScopesRequest) returns (MarketServiceRequestScopesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "record_consent",
+        "make_code"
+      ]
+    };
+  }
+  // Gives the data of a code to the partner's server.
+  rpc ExchangeCode(MarketServiceExchangeCodeRequest) returns (MarketServiceExchangeCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_consent",
+        "exchange"
+      ]
+    };
+  }
+  // Data of a person within the access.
+  rpc GetProfile(MarketServiceGetProfileRequest) returns (MarketServiceGetProfileResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_consent",
+        "read"
+      ]
+    };
+  }
+  // Confirms that the data of a person is deleted.
+  rpc ConfirmDeletion(MarketServiceConfirmDeletionRequest) returns (MarketServiceConfirmDeletionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_deletion"]
+    };
+  }
+  // Partners with access and mandates.
+  rpc ListAccess(MarketServiceListAccessRequest) returns (MarketServiceListAccessResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Creates a payment request.
+  rpc RequestPayment(MarketServiceRequestPaymentRequest) returns (MarketServiceRequestPaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request"]
+    };
+  }
+  // State of a payment request.
+  rpc GetPaymentState(MarketServiceGetPaymentStateRequest) returns (MarketServiceGetPaymentStateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Cancels an open payment request.
+  rpc CancelPayment(MarketServiceCancelPaymentRequest) returns (MarketServiceCancelPaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["cancel"]
+    };
+  }
+  // Refunds a paid request.
+  rpc RefundPayment(MarketServiceRefundPaymentRequest) returns (MarketServiceRefundPaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["refund"]
+    };
+  }
+  // Quote for the review sheet, with coupon.
+  rpc PreparePayment(MarketServicePreparePaymentRequest) returns (MarketServicePreparePaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["quote"]
+    };
+  }
+  // Accepts a mandate.
+  rpc ApproveMandate(MarketServiceApproveMandateRequest) returns (MarketServiceApproveMandateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["mandate"]
+      steps: ["put_mandate"]
+    };
+  }
+  // Charges under a mandate.
+  rpc ChargeMandate(MarketServiceChargeMandateRequest) returns (MarketServiceChargeMandateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["charge"]
+    };
+  }
+  // Payment requests and refunds.
+  rpc ListPayments(MarketServiceListPaymentsRequest) returns (MarketServiceListPaymentsResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Open requests to delete data.
+  rpc ListDataRequests(MarketServiceListDataRequestsRequest) returns (MarketServiceListDataRequestsResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Ends a mandate.
+  rpc EndMandate(MarketServiceEndMandateRequest) returns (MarketServiceEndMandateResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.partner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["end_mandate"]
+    };
+  }
+  // Offers for the person.
+  rpc ListOffers(MarketServiceListOffersRequest) returns (MarketServiceListOffersResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Creates or changes a campaign.
+  rpc PutOffer(MarketServicePutOfferRequest) returns (MarketServicePutOfferResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.offer"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["put_offer"]
+    };
+  }
+  // Pauses a campaign.
+  rpc PauseOffer(MarketServicePauseOfferRequest) returns (MarketServicePauseOfferResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.offer"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["pause"]
+    };
+  }
+  // Campaigns with budget and use.
+  rpc ListAllOffers(MarketServiceListAllOffersRequest) returns (MarketServiceListAllOffersResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Result of a campaign.
+  rpc GetOfferReport(MarketServiceGetOfferReportRequest) returns (MarketServiceGetOfferReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Points of the person.
+  rpc GetPoints(MarketServiceGetPointsRequest) returns (MarketServiceGetPointsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Uses points.
+  rpc RedeemPoints(MarketServiceRedeemPointsRequest) returns (MarketServiceRedeemPointsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["points_redeem"]
+      steps: ["redeem"]
+    };
+  }
+  // The personal referral link.
+  rpc CreateReferral(MarketServiceCreateReferralRequest) returns (MarketServiceCreateReferralResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["create_link"]
+    };
+  }
+  // Health of a partner.
+  rpc GetHealth(MarketServiceGetHealthRequest) returns (MarketServiceGetHealthResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Statement of a partner for a period.
+  rpc GetStatement(MarketServiceGetStatementRequest) returns (MarketServiceGetStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Adds a key or ends one.
+  rpc RotateKey(MarketServiceRotateKeyRequest) returns (MarketServiceRotateKeyResponse) {
+    option (declaration) = {
+      permission: ["wallet.market.partner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      act: ["change:partner_key:code"]
+      steps: ["change_key"]
+    };
+  }
+}
+
+// State of a partner (§3.1).
+enum MarketPartnerState {
+  // Not given; refused.
+  MARKET_PARTNER_STATE_UNSPECIFIED = 0;
+  // Application accepted.
+  MARKET_PARTNER_STATE_APPLIED = 1;
+  // With staff.
+  MARKET_PARTNER_STATE_CHECKING = 2;
+  // Approved, not yet complete.
+  MARKET_PARTNER_STATE_APPROVED = 3;
+  // May serve.
+  MARKET_PARTNER_STATE_ACTIVE = 4;
+  // Stopped.
+  MARKET_PARTNER_STATE_SUSPENDED = 5;
+  // Final.
+  MARKET_PARTNER_STATE_ENDED = 6;
+}
+
+// State of a version of a mini app (§3.2).
+enum MarketVersionState {
+  // Not given; refused.
+  MARKET_VERSION_STATE_UNSPECIFIED = 0;
+  // Being written.
+  MARKET_VERSION_STATE_DRAFT = 1;
+  // Sent in.
+  MARKET_VERSION_STATE_SUBMITTED = 2;
+  // In the test area and under review.
+  MARKET_VERSION_STATE_TESTING = 3;
+  // Reviewed.
+  MARKET_VERSION_STATE_APPROVED = 4;
+  // Reaching a share of customers.
+  MARKET_VERSION_STATE_ROLLING_OUT = 5;
+  // Reaching everybody.
+  MARKET_VERSION_STATE_LIVE = 6;
+  // Stopped.
+  MARKET_VERSION_STATE_STOPPED = 7;
+  // Replaced or ended.
+  MARKET_VERSION_STATE_RETIRED = 8;
+}
+
+// Kind of a mini app.
+enum MarketMiniAppKind {
+  // Not given; refused.
+  MARKET_MINI_APP_KIND_UNSPECIFIED = 0;
+  // A plugin with the security profile partner.
+  MARKET_MINI_APP_KIND_PLUGIN = 1;
+  // HTML5 in a web view of its own.
+  MARKET_MINI_APP_KIND_WEB = 2;
+}
+
+// Data that a mini app may ask for.
+enum MarketScope {
+  // Not given; refused.
+  MARKET_SCOPE_UNSPECIFIED = 0;
+  // Name.
+  MARKET_SCOPE_NAME = 1;
+  // Telephone number.
+  MARKET_SCOPE_PHONE = 2;
+  // Mail address.
+  MARKET_SCOPE_EMAIL = 3;
+  // Whether the person is over 18.
+  MARKET_SCOPE_AGE_OVER_18 = 4;
+  // Address.
+  MARKET_SCOPE_ADDRESS = 5;
+  // Level of the wallet.
+  MARKET_SCOPE_LEVEL = 6;
+}
+
+// Decision of two staff members on a partner.
+enum MarketDecision {
+  // Not given; refused.
+  MARKET_DECISION_UNSPECIFIED = 0;
+  // Approve, or confirm the review of a partner.
+  MARKET_DECISION_APPROVE = 1;
+  // Refuse the application.
+  MARKET_DECISION_REFUSE = 2;
+  // Suspend.
+  MARKET_DECISION_SUSPEND = 3;
+  // Restore.
+  MARKET_DECISION_RESTORE = 4;
+  // End the partnership.
+  MARKET_DECISION_END = 5;
+}
+
+// Decision of the reviewers on a version.
+enum MarketReviewDecision {
+  // Not given; refused.
+  MARKET_REVIEW_DECISION_UNSPECIFIED = 0;
+  // Approve.
+  MARKET_REVIEW_DECISION_APPROVE = 1;
+  // Back to draft with reasons.
+  MARKET_REVIEW_DECISION_REJECT = 2;
+}
+
+// Item of the review checklist.
+enum MarketCheckItem {
+  // Not given; refused.
+  MARKET_CHECK_ITEM_UNSPECIFIED = 0;
+  // Security.
+  MARKET_CHECK_ITEM_SECURITY = 1;
+  // Privacy.
+  MARKET_CHECK_ITEM_PRIVACY = 2;
+  // Texts.
+  MARKET_CHECK_ITEM_TEXTS = 3;
+  // Prices.
+  MARKET_CHECK_ITEM_PRICES = 4;
+  // Accessibility.
+  MARKET_CHECK_ITEM_ACCESSIBILITY = 5;
+  // Content.
+  MARKET_CHECK_ITEM_CONTENT = 6;
+  // Performance.
+  MARKET_CHECK_ITEM_PERFORMANCE = 7;
+  // Age.
+  MARKET_CHECK_ITEM_AGE = 8;
+}
+
+// Automatic check of a submitted version.
+enum MarketAutomaticCheck {
+  // Not given; refused.
+  MARKET_AUTOMATIC_CHECK_UNSPECIFIED = 0;
+  // Signature.
+  MARKET_AUTOMATIC_CHECK_SIGNATURE = 1;
+  // Address list.
+  MARKET_AUTOMATIC_CHECK_ADDRESS_LIST = 2;
+  // Forbidden calls.
+  MARKET_AUTOMATIC_CHECK_FORBIDDEN_CALLS = 3;
+  // Size.
+  MARKET_AUTOMATIC_CHECK_SIZE = 4;
+  // Performance.
+  MARKET_AUTOMATIC_CHECK_PERFORMANCE = 5;
+  // Accessibility.
+  MARKET_AUTOMATIC_CHECK_ACCESSIBILITY = 6;
+}
+
+// Where a key of a partner counts.
+enum MarketKeyEnvironment {
+  // Not given; refused.
+  MARKET_KEY_ENVIRONMENT_UNSPECIFIED = 0;
+  // The test area only.
+  MARKET_KEY_ENVIRONMENT_TEST = 1;
+  // Live data only.
+  MARKET_KEY_ENVIRONMENT_LIVE = 2;
+}
+
+// State of a payment request (§3.3).
+enum MarketPaymentState {
+  // Not given; refused.
+  MARKET_PAYMENT_STATE_UNSPECIFIED = 0;
+  // Waiting.
+  MARKET_PAYMENT_STATE_OPEN = 1;
+  // On the review sheet.
+  MARKET_PAYMENT_STATE_REVIEWING = 2;
+  // Submitted.
+  MARKET_PAYMENT_STATE_PROCESSING = 3;
+  // Paid.
+  MARKET_PAYMENT_STATE_PAID = 4;
+  // Not paid.
+  MARKET_PAYMENT_STATE_NOT_PAID = 5;
+  // Expired.
+  MARKET_PAYMENT_STATE_EXPIRED = 6;
+  // Cancelled.
+  MARKET_PAYMENT_STATE_CANCELLED = 7;
+}
+
+// State of a mandate (§3.4).
+enum MarketMandateState {
+  // Not given; refused.
+  MARKET_MANDATE_STATE_UNSPECIFIED = 0;
+  // In force.
+  MARKET_MANDATE_STATE_ACTIVE = 1;
+  // Ended.
+  MARKET_MANDATE_STATE_ENDED = 2;
+}
+
+// State of an offer (§3.5).
+enum MarketOfferState {
+  // Not given; refused.
+  MARKET_OFFER_STATE_UNSPECIFIED = 0;
+  // Not yet started.
+  MARKET_OFFER_STATE_SCHEDULED = 1;
+  // Running.
+  MARKET_OFFER_STATE_RUNNING = 2;
+  // Paused.
+  MARKET_OFFER_STATE_PAUSED = 3;
+  // Ended.
+  MARKET_OFFER_STATE_ENDED = 4;
+}
+
+// Period of a mandate.
+enum MarketPeriod {
+  // Not given; refused.
+  MARKET_PERIOD_UNSPECIFIED = 0;
+  // Week.
+  MARKET_PERIOD_WEEK = 1;
+  // Month.
+  MARKET_PERIOD_MONTH = 2;
+  // Year.
+  MARKET_PERIOD_YEAR = 3;
+}
+
+// Opening time of one day of the week, in the time of the institution.
+message MarketOpeningHours {
+  // Day of the week, 1 for Monday to 7.
+  uint32 day = 1;
+  // Minute of the day from which it is open.
+  uint32 opens_minute = 2;
+  // Minute of the day at which it closes.
+  uint32 closes_minute = 3;
+}
+
+// What a version of a mini app is: everything that the reviewers see.
+message MarketForm {
+  // Hash of the plugin release or of the web package. Type: hash.
+  string artifact = 1;
+  // Scopes that it may ask. At most 6.
+  repeated MarketScope scopes = 2;
+  // Device functions from the approved list. At most 20. Type: code.
+  repeated string capabilities = 3;
+  // Allow-list of a web mini app, origins only. At most 20. Type: web address.
+  repeated string addresses = 4;
+  // Youngest age, 0 for none.
+  uint32 age_limit = 5;
+  // Categories. At most 10. Type: code.
+  repeated string categories = 6;
+  // Weekly hours; empty for always open. At most 21.
+  repeated MarketOpeningHours opening_hours = 7;
+  // Deep link. Type: code.
+  optional string link = 8;
+}
+
+// Limits of a partner.
+message MarketLimits {
+  // Largest payment.
+  Money per_payment = 1;
+  // Largest sum per day.
+  Money per_day = 2;
+  // Largest mandate.
+  Money per_mandate = 3;
+}
+
+// A key of a partner, shown by its fingerprint.
+message MarketKey {
+  // SHA-256 of the public key. Type: hash.
+  string fingerprint = 1;
+  // Where it counts.
+  MarketKeyEnvironment environment = 2;
+  // Since when. Type: instant.
+  string added_at = 3;
+  // Last use. Type: instant.
+  optional string last_used_at = 4;
+  // End. Type: instant.
+  optional string ended_at = 5;
+}
+
+// A mini app of a partner.
+message MarketMiniAppSummary {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Kind.
+  MarketMiniAppKind kind = 2;
+  // Whether it is stopped.
+  bool stopped = 3;
+}
+
+// The record of a partner.
+message MarketPartner {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // The organisation. Type: pty_.
+  string party_id = 2;
+  // State.
+  MarketPartnerState state = 3;
+  // Contract. Type: code.
+  string contract_ref = 4;
+  // Data protection agreement. Type: code.
+  string dpa_ref = 5;
+  // Contacts for incidents, in the vault. Type: code.
+  string incident_contacts_ref = 6;
+  // Complaint way. Type: code.
+  optional string complaint_channel_ref = 7;
+  // Shop to which payments go. Type: sto_.
+  optional string shop_id = 8;
+  // Limits set by staff.
+  optional MarketLimits limits = 9;
+  // Fee rule of pricing. Type: code.
+  optional string fee_code = 10;
+  // Opening hours of the partner. At most 21.
+  repeated MarketOpeningHours opening_hours = 11;
+  // Last review. Type: instant.
+  optional string reviewed_at = 12;
+  // Next review. Type: instant.
+  optional string next_review = 13;
+  // Its mini apps.
+  repeated MarketMiniAppSummary mini_apps = 14;
+  // Its keys.
+  repeated MarketKey keys = 15;
+}
+
+// A partner in a list.
+message MarketPartnerRow {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // The organisation. Type: pty_.
+  string party_id = 2;
+  // State.
+  MarketPartnerState state = 3;
+  // Next review. Type: instant.
+  optional string next_review = 4;
+}
+
+// A customer of the test area, with test money.
+message MarketTestCustomer {
+  // Number of the test customer. Type: code.
+  string customer_no = 1;
+  // Test money.
+  Money balance = 2;
+}
+
+// Result of one automatic check.
+message MarketCheckResult {
+  // Check.
+  MarketAutomaticCheck check = 1;
+  // Whether it passed.
+  bool passed = 2;
+}
+
+// Result of one item of the review.
+message MarketChecklistItem {
+  // Item.
+  MarketCheckItem item = 1;
+  // Whether it passed.
+  bool passed = 2;
+}
+
+// A version of a mini app.
+message MarketVersion {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+  // Count of the content changes of the version.
+  uint32 revision = 3;
+  // State.
+  MarketVersionState state = 4;
+  // Content.
+  MarketForm form = 5;
+  // Automatic checks. At most 6.
+  repeated MarketCheckResult checks = 6;
+  // Review. At most 8.
+  repeated MarketChecklistItem checklist = 7;
+  // Why it was rejected. At most 20. Type: code.
+  repeated string reason_codes = 8;
+  // Share of the rollout.
+  Ppm rollout_share = 9;
+}
+
+// A partner with access to data of a person.
+message MarketAccess {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Number of the person at this partner. Type: code.
+  string customer_no = 2;
+  // Scopes. At most 6.
+  repeated MarketScope scopes = 3;
+  // Since when. Type: instant.
+  string since = 4;
+  // Mandates. Type: mnd_.
+  repeated string mandate_ids = 5;
+}
+
+// A payment request with its refunds.
+message MarketPaymentRow {
+  // The payment request. Type: req_.
+  string request_id = 1;
+  // The person at this partner. Type: code.
+  string customer_no = 2;
+  // State.
+  MarketPaymentState state = 3;
+  // Amount.
+  Money amount = 4;
+  // Refunded.
+  Money refunded = 5;
+}
+
+// An open request to delete data.
+message MarketDataRequestRow {
+  // The person at this partner. Type: code.
+  string customer_no = 1;
+  // Since when. Type: instant.
+  string asked_at = 2;
+  // Until when. Type: instant.
+  string due_at = 3;
+}
+
+// An offer as a person sees it.
+message MarketOffer {
+  // The offer. Type: ofr_.
+  string offer_id = 1;
+  // Partner. Type: ptn_.
+  optional string partner_id = 2;
+  // Terms in the configuration. Type: code.
+  string terms_ref = 3;
+  // From. Type: instant.
+  string from = 4;
+  // Until. Type: instant.
+  string to = 5;
+  // State.
+  MarketOfferState state = 6;
+}
+
+// A campaign with budget and use.
+message MarketOfferRow {
+  // The offer. Type: ofr_.
+  string offer_id = 1;
+  // State.
+  MarketOfferState state = 2;
+  // Budget.
+  Money budget = 3;
+  // Used.
+  Money used = 4;
+  // Reserved.
+  Money reserved = 5;
+  // Uses.
+  uint64 uses = 6;
+}
+
+// A live mini app in the listing.
+message MarketMiniAppEntry {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // The partner. Type: ptn_.
+  string partner_id = 2;
+  // Offered by. Type: personal.
+  string partner_name = 3;
+  // Youngest age.
+  uint32 age_limit = 4;
+  // Opening hours. At most 21.
+  repeated MarketOpeningHours opening_hours = 5;
+  // Deep link. Type: code.
+  optional string link = 6;
+  // Whether the place is paid.
+  bool paid = 7;
+}
+
+// Data of a person, only of the scopes given.
+message MarketProfile {
+  // Name. Type: personal.
+  optional string name = 1;
+  // Telephone number. Type: personal.
+  optional string phone = 2;
+  // Mail address. Type: personal.
+  optional string email = 3;
+  // Whether over 18.
+  optional bool age_over_18 = 4;
+  // Address. Type: personal.
+  optional string address = 5;
+  // Level of the wallet. Type: code.
+  optional string level = 6;
+}
+
+// Request of ApplyAsPartner.
+message MarketServiceApplyAsPartnerRequest {
+  // Contract. Type: code.
+  optional string contract_ref = 1;
+  // Data protection agreement. Type: code.
+  optional string dpa_ref = 2;
+  // Contacts for incidents, in the vault. Type: code.
+  optional string incident_contacts_ref = 3;
+  // Bank account, in the vault. Type: code.
+  optional string bank_account_ref = 4;
+}
+
+// Answer of ApplyAsPartner.
+message MarketServiceApplyAsPartnerResponse {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // State.
+  MarketPartnerState state = 2;
+}
+
+// Request of GetPartner.
+message MarketServiceGetPartnerRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+}
+
+// Answer of GetPartner.
+message MarketServiceGetPartnerResponse {
+  // The record.
+  MarketPartner partner = 1;
+}
+
+// Request of PutContacts.
+message MarketServicePutContactsRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Contacts for incidents, in the vault. Type: code.
+  string incident_contacts_ref = 2;
+  // Complaint way. Type: code.
+  string complaint_channel_ref = 3;
+  // Opening hours. At most 21.
+  repeated MarketOpeningHours opening_hours = 4;
+}
+
+// Answer of PutContacts.
+message MarketServicePutContactsResponse {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+}
+
+// Request of GetTestArea.
+message MarketServiceGetTestAreaRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+}
+
+// Answer of GetTestArea.
+message MarketServiceGetTestAreaResponse {
+  // Addresses of the test area. At most 20. Type: web address.
+  repeated string addresses = 1;
+  // Test keys.
+  repeated MarketKey keys = 2;
+  // Test customers.
+  repeated MarketTestCustomer customers = 3;
+}
+
+// Request of ResetTestArea.
+message MarketServiceResetTestAreaRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+}
+
+// Answer of ResetTestArea.
+message MarketServiceResetTestAreaResponse {
+  // Test customers.
+  repeated MarketTestCustomer customers = 1;
+}
+
+// Request of ListPartners.
+message MarketServiceListPartnersRequest {
+  // Only this state.
+  optional MarketPartnerState state = 1;
+  // Next review before. Type: instant.
+  optional string review_before = 2;
+  // Where the page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListPartners.
+message MarketServiceListPartnersResponse {
+  // Partners.
+  repeated MarketPartnerRow partners = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of DecidePartner.
+message MarketServiceDecidePartnerRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Decision.
+  MarketDecision decision = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+  // Limits, with an approval.
+  optional MarketLimits limits = 4;
+  // Fee rule, with an approval. Type: code.
+  optional string fee_code = 5;
+}
+
+// Answer of DecidePartner.
+message MarketServiceDecidePartnerResponse {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // State.
+  MarketPartnerState state = 2;
+}
+
+// Request of PutMiniApp.
+message MarketServicePutMiniAppRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Absent for a new mini app. Type: mna_.
+  optional string mini_app_id = 2;
+  // Kind.
+  MarketMiniAppKind kind = 3;
+  // Content of the draft.
+  MarketForm form = 4;
+}
+
+// Answer of PutMiniApp.
+message MarketServicePutMiniAppResponse {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+  // Count of the content changes of the version.
+  uint32 revision = 3;
+}
+
+// Request of SubmitVersion.
+message MarketServiceSubmitVersionRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+  // Count of the content changes of the version.
+  uint32 revision = 3;
+}
+
+// Answer of SubmitVersion.
+message MarketServiceSubmitVersionResponse {
+  // State.
+  MarketVersionState state = 1;
+  // Automatic checks.
+  repeated MarketCheckResult checks = 2;
+}
+
+// Request of StartRollout.
+message MarketServiceStartRolloutRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+}
+
+// Answer of StartRollout.
+message MarketServiceStartRolloutResponse {
+  // State.
+  MarketVersionState state = 1;
+  // Share now.
+  Ppm share = 2;
+}
+
+// Request of ListVersions.
+message MarketServiceListVersionsRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+}
+
+// Answer of ListVersions.
+message MarketServiceListVersionsResponse {
+  // Versions, newest first.
+  repeated MarketVersion versions = 1;
+}
+
+// Request of GetVersion.
+message MarketServiceGetVersionRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+}
+
+// Answer of GetVersion.
+message MarketServiceGetVersionResponse {
+  // The version.
+  MarketVersion version = 1;
+}
+
+// Request of ReviewVersion.
+message MarketServiceReviewVersionRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+  // Count of the content changes of the version.
+  uint32 revision = 3;
+  // Hash that was reviewed. Type: hash.
+  string artifact = 4;
+  // Decision.
+  MarketReviewDecision decision = 5;
+  // Items. At most 8.
+  repeated MarketChecklistItem checklist = 6;
+  // Why it is rejected. At most 20. Type: code.
+  repeated string reason_codes = 7;
+}
+
+// Answer of ReviewVersion.
+message MarketServiceReviewVersionResponse {
+  // State.
+  MarketVersionState state = 1;
+}
+
+// Request of StopMiniApp.
+message MarketServiceStopMiniAppRequest {
+  // A whole partner; staff only. Type: ptn_.
+  optional string partner_id = 1;
+  // A mini app. Type: mna_.
+  optional string mini_app_id = 2;
+  // Only this version of the mini app.
+  optional uint32 version_number = 3;
+  // Why. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of StopMiniApp.
+message MarketServiceStopMiniAppResponse {
+  // When. Type: instant.
+  string stopped_at = 1;
+}
+
+// Request of ResumeMiniApp.
+message MarketServiceResumeMiniAppRequest {
+  // A whole partner. Type: ptn_.
+  optional string partner_id = 1;
+  // A mini app. Type: mna_.
+  optional string mini_app_id = 2;
+  // Only this version of the mini app.
+  optional uint32 version_number = 3;
+  // Why. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of ResumeMiniApp.
+message MarketServiceResumeMiniAppResponse {
+  // When. Type: instant.
+  string resumed_at = 1;
+}
+
+// Request of ListMiniApps.
+message MarketServiceListMiniAppsRequest {
+  // Only this category. Type: code.
+  optional string category = 1;
+  // Words to search. Type: personal.
+  optional string search = 2;
+  // Where the page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListMiniApps.
+message MarketServiceListMiniAppsResponse {
+  // Entries.
+  repeated MarketMiniAppEntry mini_apps = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of OpenMiniApp.
+message MarketServiceOpenMiniAppRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Hash of what the host was served. Type: hash.
+  optional string served_artifact = 2;
+}
+
+// Answer of OpenMiniApp.
+message MarketServiceOpenMiniAppResponse {
+  // False outside the opening hours.
+  bool open = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+  // Hash of the approved artifact. Type: hash.
+  string artifact = 3;
+  // Kind.
+  MarketMiniAppKind kind = 4;
+  // The partner. Type: ptn_.
+  string partner_id = 5;
+  // Allow-list. At most 20. Type: web address.
+  repeated string addresses = 6;
+  // Device functions. At most 20. Type: code.
+  repeated string capabilities = 7;
+  // Opening hours. At most 21.
+  repeated MarketOpeningHours opening_hours = 8;
+  // After this time the host asks again, or closes.
+  uint32 recheck_seconds = 9;
+}
+
+// Request of RequestScopes.
+message MarketServiceRequestScopesRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Number of the version.
+  uint32 version_number = 2;
+  // Scopes that the person gives. At most 6.
+  repeated MarketScope scopes = 3;
+}
+
+// Answer of RequestScopes.
+message MarketServiceRequestScopesResponse {
+  // Short-lived code. Type: token.
+  string code = 1;
+  // Until when. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of ExchangeCode.
+message MarketServiceExchangeCodeRequest {
+  // The code. Type: token.
+  string code = 1;
+}
+
+// Answer of ExchangeCode.
+message MarketServiceExchangeCodeResponse {
+  // The person at this partner. Type: code.
+  string customer_no = 1;
+  // Scopes. At most 6.
+  repeated MarketScope scopes = 2;
+  // Data of the scopes.
+  MarketProfile profile = 3;
+}
+
+// Request of GetProfile.
+message MarketServiceGetProfileRequest {
+  // The person at this partner. Type: code.
+  string customer_no = 1;
+}
+
+// Answer of GetProfile.
+message MarketServiceGetProfileResponse {
+  // Data of the scopes.
+  MarketProfile profile = 1;
+}
+
+// Request of ConfirmDeletion.
+message MarketServiceConfirmDeletionRequest {
+  // The person at this partner. Type: code.
+  string customer_no = 1;
+}
+
+// Answer of ConfirmDeletion.
+message MarketServiceConfirmDeletionResponse {}
+
+// Request of ListAccess.
+message MarketServiceListAccessRequest {
+  // For staff the person. Type: pty_.
+  optional string party_id = 1;
+}
+
+// Answer of ListAccess.
+message MarketServiceListAccessResponse {
+  // Partners.
+  repeated MarketAccess access = 1;
+}
+
+// Request of RequestPayment.
+message MarketServiceRequestPaymentRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Reference of the partner, up to 35 characters. Type: token.
+  string reference = 3;
+  // Note with the description. Type: nte_.
+  optional string description_ref = 4;
+  // Up to 512 characters without personal data. Type: token.
+  optional string return_data = 5;
+}
+
+// Answer of RequestPayment.
+message MarketServiceRequestPaymentResponse {
+  // The payment request. Type: req_.
+  string request_id = 1;
+  // Until when. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of GetPaymentState.
+message MarketServiceGetPaymentStateRequest {
+  // The payment request. Type: req_.
+  string request_id = 1;
+}
+
+// Answer of GetPaymentState.
+message MarketServiceGetPaymentStateResponse {
+  // State.
+  MarketPaymentState state = 1;
+  // Movement. Type: mov_.
+  optional string movement_id = 2;
+  // Refunded.
+  Money refunded = 3;
+}
+
+// Request of CancelPayment.
+message MarketServiceCancelPaymentRequest {
+  // The payment request. Type: req_.
+  string request_id = 1;
+}
+
+// Answer of CancelPayment.
+message MarketServiceCancelPaymentResponse {
+  // State.
+  MarketPaymentState state = 1;
+}
+
+// Request of RefundPayment.
+message MarketServiceRefundPaymentRequest {
+  // The payment request. Type: req_.
+  string request_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// Answer of RefundPayment.
+message MarketServiceRefundPaymentResponse {
+  // The refund. Type: mov_.
+  string movement_id = 1;
+}
+
+// Request of PreparePayment.
+message MarketServicePreparePaymentRequest {
+  // The payment request. Type: req_.
+  string request_id = 1;
+  // Coupon. Type: token.
+  optional string coupon_code = 2;
+}
+
+// Answer of PreparePayment.
+message MarketServicePreparePaymentResponse {
+  // Registered name of the partner. Type: personal.
+  string partner_name = 1;
+  // Original amount.
+  Money amount = 2;
+  // Discount.
+  Money discount = 3;
+  // Total.
+  Money total = 4;
+  // Quote of movement. Type: qte_.
+  string quote_id = 5;
+}
+
+// Request of ApproveMandate.
+message MarketServiceApproveMandateRequest {
+  // The mini app. Type: mna_.
+  string mini_app_id = 1;
+  // Largest charge.
+  Money max_per_charge = 2;
+  // Largest sum per period.
+  Money max_per_period = 3;
+  // Period.
+  MarketPeriod period = 4;
+  // End. Type: instant.
+  string valid_to = 5;
+}
+
+// Answer of ApproveMandate.
+message MarketServiceApproveMandateResponse {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+}
+
+// Request of ChargeMandate.
+message MarketServiceChargeMandateRequest {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Reference of the partner. Type: token.
+  string reference = 3;
+}
+
+// Answer of ChargeMandate.
+message MarketServiceChargeMandateResponse {
+  // Movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Request of ListPayments.
+message MarketServiceListPaymentsRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListPayments.
+message MarketServiceListPaymentsResponse {
+  // Payments.
+  repeated MarketPaymentRow payments = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListDataRequests.
+message MarketServiceListDataRequestsRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListDataRequests.
+message MarketServiceListDataRequestsResponse {
+  // Requests.
+  repeated MarketDataRequestRow requests = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of EndMandate.
+message MarketServiceEndMandateRequest {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // Why. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of EndMandate.
+message MarketServiceEndMandateResponse {
+  // State.
+  MarketMandateState state = 1;
+}
+
+// Request of ListOffers.
+message MarketServiceListOffersRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListOffers.
+message MarketServiceListOffersResponse {
+  // Offers.
+  repeated MarketOffer offers = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of PutOffer.
+message MarketServicePutOfferRequest {
+  // Absent for a new one. Type: ofr_.
+  optional string offer_id = 1;
+  // Terms in the configuration. Type: code.
+  string terms_ref = 2;
+  // Partner. Type: ptn_.
+  optional string partner_id = 3;
+}
+
+// Answer of PutOffer.
+message MarketServicePutOfferResponse {
+  // The offer. Type: ofr_.
+  string offer_id = 1;
+  // State.
+  MarketOfferState state = 2;
+}
+
+// Request of PauseOffer.
+message MarketServicePauseOfferRequest {
+  // The offer. Type: ofr_.
+  string offer_id = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of PauseOffer.
+message MarketServicePauseOfferResponse {
+  // State.
+  MarketOfferState state = 1;
+}
+
+// Request of ListAllOffers.
+message MarketServiceListAllOffersRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListAllOffers.
+message MarketServiceListAllOffersResponse {
+  // Campaigns.
+  repeated MarketOfferRow offers = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetOfferReport.
+message MarketServiceGetOfferReportRequest {
+  // The offer. Type: ofr_.
+  string offer_id = 1;
+}
+
+// Answer of GetOfferReport.
+message MarketServiceGetOfferReportResponse {
+  // The campaign.
+  MarketOfferRow offer = 1;
+  // Persons reached.
+  uint64 reach = 2;
+  // Refunds.
+  Money refunds = 3;
+}
+
+// Request of GetPoints.
+message MarketServiceGetPointsRequest {}
+
+// Answer of GetPoints.
+message MarketServiceGetPointsResponse {
+  // Points that can be used.
+  int64 open = 1;
+  // Points that wait.
+  int64 pending = 2;
+  // Points to be deducted.
+  int64 debt = 3;
+}
+
+// Request of RedeemPoints.
+message MarketServiceRedeemPointsRequest {
+  // Points.
+  int64 points = 1;
+}
+
+// Answer of RedeemPoints.
+message MarketServiceRedeemPointsResponse {
+  // Value received.
+  Money value = 1;
+  // Movement. Type: mov_.
+  string movement_id = 2;
+}
+
+// Request of CreateReferral.
+message MarketServiceCreateReferralRequest {}
+
+// Answer of CreateReferral.
+message MarketServiceCreateReferralResponse {
+  // Code of the link. Type: token.
+  string link_code = 1;
+}
+
+// Request of GetHealth.
+message MarketServiceGetHealthRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+}
+
+// Answer of GetHealth.
+message MarketServiceGetHealthResponse {
+  // Calls.
+  uint64 calls = 1;
+  // Errors.
+  uint64 errors = 2;
+  // Complaints.
+  uint64 complaints = 3;
+  // Payment requests.
+  uint64 payment_requests = 4;
+  // Share of successful payments.
+  Ppm payment_success = 5;
+  // Availability.
+  Ppm availability = 6;
+}
+
+// Request of GetStatement.
+message MarketServiceGetStatementRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // From. Type: business date.
+  string from = 2;
+  // To. Type: business date.
+  string to = 3;
+}
+
+// Answer of GetStatement.
+message MarketServiceGetStatementResponse {
+  // Payments.
+  Money payments = 1;
+  // Refunds.
+  Money refunds = 2;
+  // Fees.
+  Money fees = 3;
+  // Net.
+  Money net = 4;
+}
+
+// Request of RotateKey.
+message MarketServiceRotateKeyRequest {
+  // The partner. Type: ptn_.
+  string partner_id = 1;
+  // Where it counts.
+  MarketKeyEnvironment environment = 2;
+  // Public key to add. Type: base64.
+  optional string add_public_key = 3;
+  // Key to end. Type: hash.
+  optional string end_fingerprint = 4;
+}
+
+// Answer of RotateKey.
+message MarketServiceRotateKeyResponse {
+  // Keys after the change.
+  repeated MarketKey keys = 1;
+}

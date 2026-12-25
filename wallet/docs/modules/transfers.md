@@ -298,7 +298,7 @@ sequenceDiagram
   T->>N: CheckPayee (if due)
   T->>M: movement.Quote
   M-->>T: quote
-  T-->>P: quote, approval_summary, name check, route, arrival
+  T-->>P: quote with content, name check, route, arrival
   P->>M: movement.Submit or movement.ApproveWithPin
   M-->>T: movement.completed, failed, pending, awaitingApproval
 ```
@@ -335,7 +335,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-020` | `transfer.Prepare` **MUST** call `movement.Quote` and return the quote unchanged with its `approval_summary`, the route, the expected arrival, the name check and the warnings, and pass a limit refusal on with the amount still possible and the time of the reset. The module **MUST NOT** submit, change or approve a movement for a customer. | C, E | High | SPEC |
+| `TRF-020` | `transfer.Prepare` **MUST** call `movement.Quote` and return the quote unchanged with its `content`, the route, the expected arrival, the name check and the warnings, and pass a limit refusal on with the amount still possible and the time of the reset. The module **MUST NOT** submit, change or approve a movement for a customer. | C, E | High | SPEC |
 | `TRF-021` | A customer **MUST** be able to switch instant payments to other institutions off and on, each change with `approve+`; where the country pack asks for this choice (`devices.instantOptOut`), the institution **MUST NOT** be able to remove it. While it is off, the module **MUST** offer only the other routes and refuse an instant one with `WLT-1808`. | S, E | High | SPEC |
 | `TRF-022` | Between wallets and accounts of the same customer the module **MUST** prepare `own_transfer`, and between two currencies `fx_conversion`, without a payee and without a name check. | U, E | Medium | SPEC |
 | `TRF-023` | For a phone number without a wallet the module **MUST** prepare `claim_transfer` and, when the movement waits for the claim, publish `transfer.claimWaiting` so that an SMS with the amount, the deadline and the way to claim is sent. | E, I | High | SPEC |
@@ -395,10 +395,11 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-071` | A blocked sender **MUST NOT** be able to send requests or find the customer, and the answers to the sender **MUST** be those of `TRF-007`. | S | Medium | SPEC |
 | `TRF-072` | A customer **MUST** be able to choose who may find them by phone number: everyone, only known parties, or nobody; the choice **MUST** apply within 5 s. | I, S | High | SPEC |
 | `TRF-073` | A recall of a completed transfer **MUST** be possible within `transfer.recallWindow`: inside as a request to the receiver, outside with `payment_network.RequestReturn`; a second open recall for one movement, or one outside the window, **MUST** be refused with `WLT-1841`. | I, C | High | SPEC |
-| `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval or a decision made outside this module. | S, E | High | SPEC |
+| `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval, a decision made outside this module, or the rule of the country under `TRF-083`. | S, E | High | SPEC |
 | `TRF-075` | When a recall is not answered within `transfer.recallAnswerTime`, the module **MUST** set `no_answer`, publish `transfer.recallChanged` and offer a case in support; a later acceptance **MUST** still complete the return. | F, E | Medium | SPEC |
 | `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | SPEC |
 | `TRF-077` | When a note from a sender who is not known to the receiver holds a link or a phone number, the app **MUST** show it as plain text that cannot be activated, with a warning. | U, E | High | SPEC |
+| `TRF-083` | When a network reports a received payment as fraud and asks for the money, the module **MUST** have what is still there held for at most `recalls.holdDays`, tell the customer with the reason, and send back all or a part after the decision. When the hold ends without a decision, the money **MUST** be free again without an act of staff. | F, E | High | SPEC |
 
 ### 5.8 Channels and closing
 
@@ -426,7 +427,8 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.CreateSplit`, `CloseSplit` | `customer` | Splits | `session` |
 | `transfer.BlockSender`, `UnblockSender`, `SetFindable` | `customer` | Protection | `session` |
 | `transfer.SetInstantPayments` | `customer` | Switch instant payments off or on | `approve+` |
-| `transfer.RequestRecall`, `AnswerRecall`, `EscalateRecall` | `customer`, `business`; the first also `system` (`trust`, reason `fraud`, with the pass of the person who reports) | Recall; acceptance inside returns a quote for the return | `session` |
+| `transfer.RequestRecall` | `customer`, `business`, `system` (`trust`) | Ask for money back; `trust` with the reason `fraud` and the pass of the person who reports | `session` |
+| `transfer.AnswerRecall`, `EscalateRecall` | `customer`, `business` | Answer of the receiver; acceptance inside returns a quote for the return. Hand a refused recall to staff | `session` |
 | `transfer.ListEvidence` | `staff` | Name checks and choices of a movement | `permission+reason` |
 | `transfer.ListRecalls` | `customer`, `business`, `staff` | Recalls of a person or a movement with their state | `session`, `permission` |
 
@@ -516,7 +518,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `send` / `requests` | Ask, answer, remind, splits | signed in | Warning for unknown sender |
 | `send` / `recall` | Ask for money back and follow | signed in | Refused; no answer |
 
-**`send` / `review`.** From top to bottom: receiver with masked number or account (`MaskedText`, cards); the name check result, green for a match, and for a close match or no match both names and a `ConsentCheckbox` that must be set; amount, charges and total (`MoneyText`); rate and received amount where currencies differ; route and arrival date; warnings; the button that opens approval of the host package. States: quote expired shows the new price before approval; limit reached shows the amount still possible.
+**`send` / `review`.** From top to bottom: receiver with masked number or account (`MaskedText`, cards); the name check result, green for a match, and for a close match or no match both names and a `ConsentCheckbox` that must be set; amount, charges and total (`MoneyText`); rate and received amount where currencies differ; route and arrival date; warnings; the button that opens the confirmation of the platform. States: quote expired shows the new price before approval; limit reached shows the amount still possible.
 
 **`send` / `receiver`.** `SearchField`; `PhoneInput`; `IbanInput` or account and bank fields; `QrScanner` with torch and reading of a stored picture; contacts after consent; recent and saved payees (`InfiniteList`). Unreachable numbers show the other ways, including the claim transfer.
 

@@ -278,7 +278,7 @@ sequenceDiagram
   participant C as Customer
   A->>M: PrepareCashOut(number of customer, amount, location)
   M->>E: Quote(cash_out, outlet)
-  E-->>M: quote, approval summary
+  E-->>M: quote with content
   C->>E: Submit with approval on own phone
   E-->>M: movement.completed
   M-->>A: paid request, sound
@@ -290,9 +290,9 @@ The customer confirms in one of two ways:
 | Way | Confirmation of the customer | Confirmation of the agent before the payment |
 |---|---|---|
 | Own phone, app or USSD | The exact amount, charges and outlet | None. The outlet learns the result |
-| Payer code | A ceiling, made with `identity.CreatePayerCode` | The exact amount, with finger, face or PIN of the actor, under the title "Hand over cash". `movement.Submit` carries code and evidence |
+| Payer code | A ceiling, made with `identity.CreatePayerCode` | The exact amount, with finger, face or PIN of the actor, with the act `cash_hand_over`. `movement.Submit` carries code and evidence |
 
-In both ways the outlet device checks the permit of the guard before it shows "Hand over the cash" (`MOV-115`).
+In both ways the outlet device checks the permit of the guard before it shows "Hand over the cash" (`MOV-115`). An outlet on USSD gives the cash only when an SMS under the sender name for cash shows amount and reference of its page ([guard](guard.md) §4.6).
 
 A cash service has two halves: the movement of money, which `movement` owns, and the passing of cash across the counter, which this module records. Cash is given only after the first half is `completed`. The structure is institution, optional super-agent, agent, outlet, assistants. A right comes from a relation held in `parties` and is checked at every action.
 
@@ -359,6 +359,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `AGT-054` | The cash-in **MUST** be one `cash_in` movement from the float to the wallet, quoted by `movement.Quote` and submitted with the actor's own approval after the actor confirms that the cash was counted. | E, I | High | SPEC |
 | `AGT-055` | When the cash-in completes, the module **MUST** send the customer with `message.Send` the amount, the fee, the outlet number and public name and the reference. | E | High | SPEC |
 | `AGT-056` | If an actor deposits into a wallet of the actor, or an agent into its own wallet, above `agent.selfDealingLimit`, then the module **MUST** refuse with `WLT-2060` and report it with `risk.OpenCase`. | S, I | High | SPEC |
+| `AGT-123` | A cash-in or cash-out whose amount is no multiple of `money.cashStep` of the currency **MUST** be refused with `WLT-2069`, which names the next smaller and the next larger amount. | U, E | Medium | SPEC |
 
 ### 5.7 Cash-out
 
@@ -427,7 +428,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 |---|---|---|---|---|
 | `AGT-120` | The module **MUST NOT** accept a money service that was stored while offline. A service exists only when the server has answered. | S, E | High | SPEC |
 | `AGT-121` | If the connection fails after a request was sent, then the outlet page **MUST** show "Do not give cash yet", ask with the same key until a state is known and only then show the result. | F, E | High | SPEC |
-| `AGT-122` | USSD **MUST** offer agents cash-in, cash-out with code, float, commission and the last `agent.ussdHistory` transactions; a session that ends after submission **MUST** be followed by an SMS with state and reference. | E, F | High | SPEC |
+| `AGT-122` | USSD **MUST** offer agents cash-in, cash-out with code, float, commission and the last `agent.ussdHistory` transactions; every service **MUST** be followed by an SMS with state and reference (`MSG-034`), and the page of a cash-out **MUST** say that cash is given only when this SMS shows the same. | E, F | High | SPEC |
 
 ## 6. Operations
 
@@ -441,7 +442,8 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `agent.DecideOutletMove`, `RecordVisit` | `staff` | Move and visits | `permission+reason` |
 | `agent.BindDevice`, `ReplaceOutletCode` | `agent`, `staff` | Devices and sticker | `approve`, `permission+reason` |
 | `agent.SetOutletStatus` | `agent`, `staff` | Pause, close, suspend; lift a suspension | `session`, `permission+reason`, `four-eyes+reason` to lift |
-| `agent.SetAgentStatus`, `Terminate` | `staff`, `agent` | Suspend at once; lift; end | `approve`, `permission+reason` to suspend, `four-eyes+reason` otherwise |
+| `agent.SetAgentStatus` | `staff` | Suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
+| `agent.Terminate` | `staff`, `agent` | End the contract | `approve`, `four-eyes+reason` |
 | `agent.AddAssistant`, `UpdateAssistant`, `RemoveAssistant` | `agent` | Assistants | `approve` |
 | `agent.OpenShift`, `CloseShift`, `RecordCashEntry`, `CloseDay` | `agent` | Shifts and cash | `session` |
 | `agent.GetCashBook` | `agent`, `staff` | Cash book of an outlet with shifts and differences | `session`, `permission` |
@@ -497,6 +499,7 @@ Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote 
 | `WLT-2066` | `OUTLET_NOT_AVAILABLE` | Suspended, paused, closed | This outlet cannot serve now |
 | `WLT-2067` | `SERVICE_NOT_IN_CLASS` | Service not allowed for the class or outlet | This outlet does not offer this service |
 | `WLT-2068` | `REBALANCE_LIMIT` | Too many open requests | Finish or cancel the open request first |
+| `WLT-2069` | `NOT_PAYABLE_IN_CASH` | The amount is no multiple of the smallest amount in cash | This amount cannot be paid in cash. The next possible amounts are shown |
 
 ## 9. Settings
 
@@ -565,7 +568,7 @@ Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote 
 | `starter` / `agents` | Finder and genuine check before sign-in | none | — |
 | `home` / `cash_out` | Scan or enter outlet, approve, report no cash | signed in | Waiting for cash |
 
-**`agent_tools` / `cash_in`** (top to bottom): `PhoneInput` and `QrScanner`; masked name card with "Confirm with customer"; `AmountInput` with `MoneyText` fee and commission; depositor switch with document fields when needed; checkbox "Cash counted"; host approval screen; result with reference, sound and print action. A lost connection shows the banner of `AGT-121`.
+**`agent_tools` / `cash_in`** (top to bottom): `PhoneInput` and `QrScanner`; masked name card with "Confirm with customer"; `AmountInput` with `MoneyText` fee and commission; depositor switch with document fields when needed; checkbox "Cash counted"; confirmation; result with reference, sound and print action. A lost connection shows the banner of `AGT-121`.
 
 **`agent_tools` / `cash_out`**: tabs "Request from customer" and "Code"; list of paid requests as cards with `MoneyText`, masked name and state badge; large text "Give cash now" only when `completed`; button "Cash given"; identity reminder above the threshold.
 

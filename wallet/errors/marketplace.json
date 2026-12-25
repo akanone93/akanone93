@@ -1,0 +1,199 @@
+{
+  "module": "marketplace",
+  "range": [
+    2200,
+    2249
+  ],
+  "errors": [
+    {
+      "code": "WLT-2200",
+      "reason": "PARTNER_NOT_FOUND",
+      "when": "Unknown partner or mini app",
+      "customer": "This service is not available",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2201",
+      "reason": "APPLICATION_INCOMPLETE",
+      "when": "Document, contact or account missing",
+      "customer": "The missing items",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2202",
+      "reason": "PARTNER_EXISTS",
+      "when": "An open partner for the organisation",
+      "customer": "A partnership already exists",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2203",
+      "reason": "SERVICE_STOPPED",
+      "when": "Partner suspended or mini app stopped",
+      "customer": "This service is not available at the moment",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2204",
+      "reason": "AGE_LIMIT",
+      "when": "Below the age limit",
+      "customer": "This service is for persons from the age shown",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2205",
+      "reason": "SCOPE_NOT_ALLOWED",
+      "when": "Scope not approved for the version",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2206",
+      "reason": "CODE_INVALID",
+      "when": "Expired, used or wrong partner",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2207",
+      "reason": "REFERENCE_CONFLICT",
+      "when": "Same reference, other content",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2208",
+      "reason": "PARTNER_LIMIT",
+      "when": "Above the limit of the partner",
+      "customer": "This amount cannot be paid to this service",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2209",
+      "reason": "REQUEST_NOT_PAYABLE",
+      "when": "Expired, used, cancelled or foreign",
+      "customer": "This payment is no longer open. Start again in the service",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2210",
+      "reason": "MANDATE_LIMIT",
+      "when": "Above limit, ended or not allowed",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2220",
+      "reason": "POINTS_NOT_ENOUGH",
+      "when": "Balance too low or below minimum",
+      "customer": "The available points and minimum",
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2221",
+      "reason": "COUPON_INVALID",
+      "when": "Unknown, expired, used up or not for this payment",
+      "customer": "This code cannot be used",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2222",
+      "reason": "COUPON_ATTEMPTS",
+      "when": "Too many failures",
+      "customer": "Too many attempts. Try again later",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2223",
+      "reason": "OFFER_NOT_AVAILABLE",
+      "when": "Ended, budget used up or person limit",
+      "customer": "This offer is no longer available",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2224",
+      "reason": "REFERRAL_NOT_ELIGIBLE",
+      "when": "Link used by an existing customer",
+      "customer": "The link cannot be used by this account",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2225",
+      "reason": "VERSION_NOT_APPROVED",
+      "when": "Rollout or open of an unapproved version",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2230",
+      "reason": "PARTNER_REQUEST_REFUSED",
+      "when": "Signature, time, replay or address",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    },
+    {
+      "code": "WLT-2231",
+      "reason": "REFUND_NOT_POSSIBLE",
+      "when": "Not paid or window closed",
+      "customer": null,
+      "note": "(partner)",
+      "described": false,
+      "values": [],
+      "alarm": false
+    }
+  ]
+}

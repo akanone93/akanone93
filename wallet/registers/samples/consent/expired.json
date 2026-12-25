@@ -1,0 +1,16 @@
+{
+  "specversion": "1.0",
+  "id": "evt_01m8qedc00e008000000000003",
+  "type": "consent.expired.v1",
+  "source": "cel_01m8qedc00e008000000000001/consent",
+  "subject": "cns_01m8qedc00e008000000000001",
+  "time": "2026-12-01T09:15:04.120Z",
+  "sequence": "1",
+  "cause": "cau_01m8qedc00e008000000000003",
+  "traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
+  "data": {
+    "recordId": "cns_01m8qedc00e008000000000001",
+    "partyId": "pty_01jv000000e00800000000000a",
+    "purpose": "CONSENT_PURPOSE_PARTNER_SHARE"
+  }
+}

@@ -13,7 +13,7 @@ Everything on these pages ends in one way: draft, checks, release, signatures, t
 | Reads | `config.ListVersions`, `config.GetVersion`, `config.GetEffective`, `config.CompareFiles` |
 | Shows | Kinds of [configuration](../../modules/configuration.md) §15 with owner, risk, version in force, open drafts. For one document: a form made from the schema of its kind; beside each field the bounds of the country and the value in force; findings of the check at the field; versions as a time line; "used by" |
 | Actions | "Save as draft" `config.PutDraft`, "Check" `config.Validate` and "Give up" `config.Withdraw` with `wallet.config.edit`; "Put into a release" OP-110; "Import" `config.Import`, "Export" `config.Export` |
-| Rules | A field that looks like a key or a password is refused while typing (`CFG-004`). The kinds with an editor of their own open there: prices OP-113, texts OP-116, USSD OP-117, journeys OP-118, risk rules OP-88, templates OP-81, help OP-77. Some kinds are edited with the right of their module instead of `wallet.config.edit`, for example `agent_classes` with `wallet.agent.configure` and `merchant_categories` with `wallet.merchant.configure`. A draft that is based on an old version says so at the top with the differences |
+| Rules | A field that looks like a key or a password is refused while typing (`CFG-004`). The kinds with an editor of their own open there: prices OP-113, languages and releases OP-116, journeys OP-118, risk rules OP-88, message rules OP-81, help OP-77. Some kinds are edited with the right of their module instead of `wallet.config.edit`, for example `agent_classes` with `wallet.agent.configure` and `merchant_categories` with `wallet.merchant.configure`. A draft that is based on an old version says so at the top with the differences |
 
 ### OP-110 Release
 
@@ -23,7 +23,7 @@ Everything on these pages ends in one way: draft, checks, release, signatures, t
 |---|---|
 | Reads | `config.ListVersions`, `config.GetVersion`, `staff.GetChange` |
 | Shows | Releases as a line in time: active, scheduled, waiting. For one release: documents it contains; `Diff` of all values; effect ("tightens", "neutral", "loosens") with the keys that decide it; preview of effects with products, roles and number of persons; results of trials; texts that customers will see; `Quorum`; time from which it acts; after the time, the parts that already use it |
-| Actions | "Ask for signatures" `config.Submit` (`S2`, `S4`); "Set the time" `config.Activate` (`S2`, `S4`) with `wallet.config.activate`; "Move to live" `config.Promote` (`S2`); "Return to the version before" `config.Rollback` (`S2`, `S4`) |
+| Actions | "Ask for signatures" `config.Submit` (`S2`, `S4`); "Set the time" `config.Activate` (`S2`, `S4`) with `wallet.config.activate`; in `test` "Make the package for live" `config.Export`, in `live` "Take in a tested release" `config.Promote` (`S2`); "Return to the version before" `config.Rollback` (`S2`, `S4`) |
 | Rules | The page computes the effect itself and shows it beside the one that the server computed; if they differ, nothing can be signed. For a release that loosens, the waiting time stands at the top, and every person who may sign can object |
 | Faults | `WLT-1552` lists the country values without confirmation, each with its source and the name of the page where it is confirmed |
 
@@ -82,28 +82,17 @@ Everything on these pages ends in one way: draft, checks, release, signatures, t
 | Actions | "Open", "Pause", "End" `config.SetInstitutionStatus` (`S3`) with `wallet.config.institution`; calendar and brand as drafts `config.PutDraft` |
 | Rules | A brand with too little contrast shows the pair and the nearest colour that passes (`CFG-033`). The colour of the institution appears in the app and on letters, never as the blue of the portals |
 
-### OP-116 Languages and texts
+### OP-116 Languages, releases and their texts
 
 `/setup/texts` · Editor · `wallet.reach.view`
 
 | | |
 |---|---|
 | Reads | `config.GetVersion`, `config.ListVersions`, `support.GetMeasures` with `wallet.support.view` |
-| Shows | Texts as rows and languages as columns; state of each: released, draft of a machine, older than the original, missing; the text in its place on a small phone at 100% and 200%, in the direction of its script; longest value for each placeholder |
-| Filters | Page of the app, state, language, channel, "too long" |
-| Actions | "Save as draft" `config.PutDraft` with `wallet.reach.edit`; "Release this translation" `reach.ReleaseTranslation` with `wallet.reach.translate` |
-| Rules | A translation of a machine can be released only by a person who has declared to know the language. Two texts with the same meaning and different words are shown together |
-
-### OP-117 USSD menu
-
-`/setup/ussd` · Editor · `wallet.reach.view`
-
-| | |
-|---|---|
-| Reads | `config.GetVersion`, `config.ListVersions` |
-| Shows | Tree of the menu; page as `UssdScreen` with characters used of the permitted number for each language; number of choices to each destination; unused numbers with their end; differences to the version in force |
-| Actions | "Try it" runs the tree in the page with the draft and invented data, also with a broken session and a slow answer; "Save as draft" `config.PutDraft` with `wallet.reach.edit` |
-| Rules | The PIN page is fixed and cannot be edited. A page with a name, a balance or a history before the PIN is refused (`RCH-061`) |
+| Shows | Approved releases of each plugin with digest, date and signers; a proposed release with its text pack. For a release: texts as rows and languages as columns, new and changed ones first; missing, too long or marked as a draft of a machine; the text in its place on a small phone at 100% and 200%, in the direction of its script; longest value for each placeholder; pages for confirmations and USSD as `UssdScreen` with characters used of the permitted number, in the order of [reach](../../modules/reach.md) §15 |
+| Filters | Plugin, page, language, use (app, USSD, message, document), "changed", "too long" |
+| Actions | "Take up this release" reads digest and text pack and starts the draft of `releases`, "Save as draft" `config.PutDraft` with `wallet.reach.edit`; "Check" `config.Validate`; "Put into a release" OP-110, where a second person approves (`S2`) |
+| Rules | No text is written here: a text is changed in the plugin and comes with its next release. A pack whose digest or signature does not fit cannot be taken up. A release with a missing or too long text, or with a name, a balance or a history on a USSD page before the PIN, is refused (`RCH-001`, `RCH-051`, `RCH-061`) |
 
 ### OP-118 Journeys
 

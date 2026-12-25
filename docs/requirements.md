@@ -143,6 +143,8 @@ When requirements conflict, resolve in this order:
 | **Plux CLI** | Go (single static binary) | `plux create`, `init`, `pull`, `codegen`, `validate`, `publish`, `fn`, `test`, `ai` and more — for developers and CI. |
 | **Plux AI** | Provider-agnostic adapter in Go | Generates pages, flows, actions, translations, mock data and function scaffolds as schema-valid JSON. |
 
+The folder `wallet/` holds a separate product, the wallet system, which uses Plux through its published contracts. It has its own specification in [`wallet/docs/`](../wallet/docs/overview.md). Plux never depends on it, and the non-goal that the Plux Server stores no end-user data (§3.2) is unchanged. `coordination/` holds the requests between parallel sessions.
+
 ### 2.2 Core concepts
 
 | Concept | Definition |
@@ -2301,6 +2303,8 @@ plux/
 │   ├── apps/bff/              # Bun backend-for-frontend
 │   └── packages/              # brand, ui (shadcn), canvas (Plux Canvas + layout engine), api-client, schema types, pxl language service
 ├── ee/                        # enterprise-edition modules (commercial license)
+├── wallet/                    # the wallet system: separate product with its own specification and rules
+├── coordination/              # requests between parallel sessions
 ├── deploy/
 │   ├── compose/  helm/  terraform/
 │   └── observability/         # Grafana dashboards, Prometheus rules

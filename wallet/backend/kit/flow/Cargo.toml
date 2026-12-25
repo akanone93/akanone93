@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-flow"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# A test is told of each step boundary. For tests only.
+crash = []
+
+[dependencies]
+kit-db = { path = "../db" }
+kit-errors = { path = "../errors" }
+kit-ids = { path = "../ids" }
+kit-jobs = { path = "../jobs" }
+
+[dev-dependencies]
+kit-ids = { path = "../ids", features = ["testing"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }

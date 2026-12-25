@@ -1,0 +1,2 @@
+INSERT INTO risk.notice (entry_id) VALUES ($1)
+ON CONFLICT DO NOTHING

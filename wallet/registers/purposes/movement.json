@@ -1,0 +1,356 @@
+{
+  "callers": [
+    {
+      "module": "settlement",
+      "only": null
+    },
+    {
+      "module": "accounts",
+      "only": null
+    },
+    {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "cards",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
+      "only": null
+    },
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "movement",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "settlement",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "trust",
+        "migration",
+        "movement"
+      ],
+      "operation": "movement.Quote",
+      "purpose": "Price and check a planned movement. `system` stands for a module acting under a schedule, mandate or permission (`MOV-053`); no partner calls this module directly",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "settlement",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "trust",
+        "migration",
+        "movement"
+      ],
+      "operation": "movement.Submit",
+      "purpose": "Carry out a quote with the evidence of its confirmation",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "settlement",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "trust",
+        "migration",
+        "movement"
+      ],
+      "operation": "movement.ApproveWithPin",
+      "purpose": "Submit with a sealed PIN instead of finished evidence, from USSD with content and `shown` of proofs §2.5; `identity` has the PIN service open it",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "accounts",
+        "agents",
+        "business",
+        "cards",
+        "lending",
+        "marketplace",
+        "merchants",
+        "migration",
+        "payments",
+        "savings",
+        "support",
+        "transfers"
+      ],
+      "operation": "movement.GetState",
+      "purpose": "State, outcome and reason of a movement whose quote the module asked for, by movement, quote or key",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "movement.Cancel",
+      "purpose": "Stop before sending: the initiator, staff, or `trust` with the emergency stop of the person",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business"
+      ],
+      "operation": "movement.DecideApproval",
+      "purpose": "Approve, decline or claim: the second person or the claimant",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "settlement",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "trust",
+        "migration",
+        "movement"
+      ],
+      "operation": "movement.SubmitContainer",
+      "purpose": "Many movements at once",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "settlement",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "support",
+        "trust",
+        "migration",
+        "movement"
+      ],
+      "operation": "movement.GetContainer",
+      "purpose": "Number and sum of the items by state (`MOV-081`)",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "lending",
+        "marketplace",
+        "payments",
+        "savings",
+        "transfers"
+      ],
+      "operation": "movement.PutMandate",
+      "purpose": "Take over a mandate with the evidence of its confirmation",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "lending",
+        "marketplace",
+        "payments",
+        "savings",
+        "transfers",
+        "trust"
+      ],
+      "operation": "movement.EndMandate",
+      "purpose": "End a mandate at once",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "movement.ReportResult",
+      "purpose": "Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount)",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "accounts",
+        "cards",
+        "lending",
+        "savings"
+      ],
+      "operation": "movement.ReportResult",
+      "purpose": "Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount)",
+      "readers": []
+    },
+    {
+      "caller": "connector",
+      "condition": null,
+      "connectors": [],
+      "modules": [],
+      "operation": "movement.ReceivePayment",
+      "purpose": "Incoming payment with its signed statement",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "cards"
+      ],
+      "operation": "movement.ApproveOnlineCard",
+      "purpose": "Send the approval of an online card payment with instruction and permit; no posting",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "movement"
+      ],
+      "operation": "movement.Replay",
+      "purpose": "Applies a proven movement again",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "movement.Quote",
+    "movement.Submit",
+    "movement.ApproveWithPin",
+    "movement.Get",
+    "movement.GetByReference",
+    "movement.GetState",
+    "movement.List",
+    "movement.Cancel",
+    "movement.DecideApproval",
+    "movement.Resolve",
+    "movement.Reverse",
+    "movement.SubmitContainer",
+    "movement.GetContainer",
+    "movement.PutMandate",
+    "movement.EndMandate",
+    "movement.ReportResult",
+    "movement.ReceivePayment",
+    "movement.ApproveOnlineCard",
+    "movement.Replay"
+  ]
+}

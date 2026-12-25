@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The frame of every program: configuration ([`config`]), certificates and TLS between parts
+//! ([`tls`]), the server and the caller of the interfaces ([`server`], [`client`]), health
+//! ([`health`]) and the one order of start and stop ([`run`]).
+
+pub mod client;
+pub mod config;
+pub mod health;
+pub mod run;
+pub mod server;
+pub mod tls;

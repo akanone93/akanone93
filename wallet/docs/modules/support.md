@@ -302,6 +302,8 @@ sequenceDiagram
 | `SUP-063` | When a dispute is opened, the module **MUST** collect the evidence of §15 itself, store it unchanged with source and time, and **MUST NOT** ask the customer for facts that it holds. | I | Medium | SPEC |
 | `SUP-064` | When a dispute is opened, the module **MUST** offer or carry out the protective steps of §15 at once; a step that fails **MUST** be repeated and put in the queue, without stopping the dispute. | E, F | High | SPEC |
 | `SUP-065` | Where `support.provisionalCredit` allows it for the kind and amount, staff **MUST** book it as an `adjustment` with a second person within `support.provisionalTime`; if the dispute is refused or the result pays the customer, then it **MUST** be taken back with `movement.Reverse` after a notice. | I, E | High | SPEC |
+| `SUP-091` | Where `liability.creditDays` of the place sets a period and a dispute of the kind `not_me` or an error of the institution is not decided at its end, the module **MUST** have the amount credited at once with a `dispute_credit` movement by rule, up to `liability.creditMax`; for the part above it, staff **MUST** be asked two business days before the end, and the watch **MUST** report a period that has passed. | F, I, E | High | SPEC |
+| `SUP-092` | The part of an unauthorised payment that the customer bears **MUST NOT** be above `liability.customerMax` for the time of the report, and **MUST** be nothing for what happened after the report. The decision **MUST** show how it was worked out. | U, P | High | SPEC |
 | `SUP-066` | Where the kind has another side, the module **MUST** send that party the reference, amount, time and question, never more customer data than it already holds, and give it `support.otherSideTime`; silence **MUST** lead to a decision on the evidence. | E, S, F | High | SPEC |
 | `SUP-067` | A decision **MUST** have a result, amount, reason code and text, **MUST** be approved by a second person above `support.fourEyesAmount` and always for `not_me`, and **MUST NOT** be taken by a party to the movement. | U, S | High | SPEC |
 | `SUP-068` | A result **MUST** be carried out only by the owner: `reversal` by `movement.Reverse`, `refund` by the merchant module, `return` by the recall of transfers, `chargeback` by `cards`, `adjustment` by `operations`; the module **MUST** record the movement and close only after `movement.linked` or `movement.completed`. If carrying out a result fails or stays unknown for `support.executionTime`, then the dispute **MUST** stay `decided`, the queue item **MUST** be raised and the customer told; the module **MUST NOT** start a second route. | I, F | High | SPEC |
@@ -331,7 +333,7 @@ sequenceDiagram
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `support.SearchHelp`, `GetArticle`, `GetServiceState` | anyone | Articles and notices | `none` |
+| `support.SearchHelp`, `GetArticle`, `GetServiceState` | `public` | Articles and notices | `none` |
 | `support.RateArticle`, `WatchNotice` | `customer` | Feedback; be told when over | `session` |
 | `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation` | `customer`, `merchant`, `business`, `agent` | Conversation | `session` |
 | `support.ListConversations`, `GetConversation` | `customer`, `merchant`, `business`, `agent`, `staff` | Own conversations; for staff those of the own team and of an open customer view | `session`, `permission` |
@@ -342,15 +344,17 @@ sequenceDiagram
 | `support.GetComplaint` | `customer`, `merchant`, `business`, `agent`, `staff` | One complaint with its answers | `session`, `permission` |
 | `support.ListCases`, `GetMeasures` | `staff` | Complaints and disputes by state, level, team and deadline; measures of §5.7 | `permission` |
 | `support.GetDispute` | `customer`, `merchant`, `business`, `agent`, `staff` | One dispute with the answers of both sides | `session`, `permission` |
-| `support.OpenDispute`, `AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent`; the first also `system` (`trust`, with the pass of the person who reports) | Own disputes and answers of the other side | `session` |
+| `support.OpenDispute` | `customer`, `merchant`, `business`, `agent`, `system` (`trust`) | Open an own dispute; `trust` with the pass of the person who reports | `session` |
+| `support.AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent` | Own disputes and answers of the other side | `session` |
 | `support.AnswerDispute` | `customer`, `merchant`, `business`, `agent` | Statement of the other side | `session` |
 | `support.OpenComplaintFor` | `agent` | Complaint for a customer at the outlet | `session` |
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |
 | `support.ReplyConversation`, `HandOver`, `MarkQuality` | `staff` | Work conversations | `permission` |
 | `support.VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` | `staff` | Calls | `permission` |
 | `support.AnswerComplaint`, `Escalate`, `RecordRootCause` | `staff` | Work complaints | `permission+reason` |
-| `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` |
-| `support.PublishNotice`, `EndNotice` | `staff` | Service state | `permission`, `permission+reason` |
+| `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
+| `support.PublishNotice` | `staff` | Service state | `permission` |
+| `support.EndNotice` | `staff` | End a notice | `permission+reason` |
 
 ## 7. Events
 
@@ -476,6 +480,8 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | `SUP-072/a` | A customer paid ETB 300 for electricity; after 30 min there is no code | `payment.tokenMissing` arrives twice; the code comes 5 h later | One dispute, one message with number and date; then the code by SMS and in the inbox, and the dispute is closed with `delivered` |
 | `SUP-071/b` | A transfer is `pending`, outcome unknown | The customer opens `failed_but_charged` | `WLT-2323` with the expected time |
 | `SUP-074/a` | `card.disputeRaised` is delivered twice | Both are handled | One dispute |
+| `SUP-091/a` | Period 10 business days, dispute `not_me` over XUS 120.00, no decision | The 10th business day ends | One `dispute_credit` of XUS 120.00 without an act of staff; the dispute stays open |
+| `SUP-092/a` | Reported after one day, the customer bears at most XUS 50.00; loss XUS 300.00 | The dispute is decided for the customer | XUS 250.00 are paid; the working shows both values |
 
 ## 14. Decisions taken here
 

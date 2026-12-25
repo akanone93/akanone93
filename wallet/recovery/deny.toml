@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# Rules of cargo-deny for the watch: those of wallet/deny.toml, and in
+# addition no library outside the shorter list (ADR W-0013 §5 and §7; SCR-100, SCR-101).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+unused-allowed-license = "allow"
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "OFL-1.1",
+    "PostgreSQL",
+]
+
+# Crates of this repository; none of them is ever published.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    { crate = "openssl", reason = "all cryptography runs on aws-lc-rs" },
+    { crate = "openssl-sys", reason = "all cryptography runs on aws-lc-rs" },
+    { crate = "openssl-src", reason = "all cryptography runs on aws-lc-rs" },
+    { crate = "native-tls", reason = "TLS is ended by rustls" },
+    # Not on the shorter list, and nothing that is on it brings them along.
+    { crate = "connectrpc", reason = "the watch speaks gRPC (ADR W-0013 §5)" },
+    { crate = "buffa", reason = "the watch speaks gRPC (ADR W-0013 §5)" },
+    { crate = "object_store", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "jsonschema", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "quick-xml", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "csv", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "jiff", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "icu", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "opentelemetry", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "prometheus-client", reason = "not on the shorter list (ADR W-0013 §5)" },
+    { crate = "clap", reason = "not on the shorter list (ADR W-0013 §5)" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

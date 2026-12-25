@@ -1,0 +1,1850 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Staff work: search, customer views, actions, queues, adjustments, audit and exports.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Serves staff, and a customer only the own list of views. Every text ends its comment with "Type:".
+service OpsService {
+  // SearchCustomers.
+  rpc SearchCustomers(OpsServiceSearchCustomersRequest) returns (OpsServiceSearchCustomersResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.search"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["search_customers"]
+    };
+  }
+  // OpenCustomer.
+  rpc OpenCustomer(OpsServiceOpenCustomerRequest) returns (OpsServiceOpenCustomerResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["open_customer"]
+    };
+  }
+  // CloseCustomer.
+  rpc CloseCustomer(OpsServiceCloseCustomerRequest) returns (OpsServiceCloseCustomerResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["close_customer"]
+    };
+  }
+  // GetCustomerSection.
+  rpc GetCustomerSection(OpsServiceGetCustomerSectionRequest) returns (OpsServiceGetCustomerSectionResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["get_customer_section"]
+    };
+  }
+  // RevealValue.
+  rpc RevealValue(OpsServiceRevealValueRequest) returns (OpsServiceRevealValueResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["reveal_value"]
+    };
+  }
+  // ConfirmPresence.
+  rpc ConfirmPresence(OpsServiceConfirmPresenceRequest) returns (OpsServiceConfirmPresenceResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.assist"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_presence"]
+    };
+  }
+  // ListViews.
+  rpc ListViews(OpsServiceListViewsRequest) returns (OpsServiceListViewsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // PrepareAction.
+  rpc PrepareAction(OpsServicePrepareActionRequest) returns (OpsServicePrepareActionResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.action.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_action"]
+    };
+  }
+  // RejectAction.
+  rpc RejectAction(OpsServiceRejectActionRequest) returns (OpsServiceRejectActionResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.action.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["reject_action"]
+    };
+  }
+  // ApproveAction.
+  rpc ApproveAction(OpsServiceApproveActionRequest) returns (OpsServiceApproveActionResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.action.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_action"]
+    };
+  }
+  // ListQueue.
+  rpc ListQueue(OpsServiceListQueueRequest) returns (OpsServiceListQueueResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.queue.work",
+        "wallet.ops.queue.approve",
+        "wallet.ops.queue.manage"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // GetItem.
+  rpc GetItem(OpsServiceGetItemRequest) returns (OpsServiceGetItemResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.queue.work",
+        "wallet.ops.queue.approve",
+        "wallet.ops.queue.manage"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // GetQueueStats.
+  rpc GetQueueStats(OpsServiceGetQueueStatsRequest) returns (OpsServiceGetQueueStatsResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // ClaimItem.
+  rpc ClaimItem(OpsServiceClaimItemRequest) returns (OpsServiceClaimItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["claim_item"]
+    };
+  }
+  // TakeNext.
+  rpc TakeNext(OpsServiceTakeNextRequest) returns (OpsServiceTakeNextResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["take_next"]
+    };
+  }
+  // ReleaseItem.
+  rpc ReleaseItem(OpsServiceReleaseItemRequest) returns (OpsServiceReleaseItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["release_item"]
+    };
+  }
+  // HandOverItem.
+  rpc HandOverItem(OpsServiceHandOverItemRequest) returns (OpsServiceHandOverItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["hand_over_item"]
+    };
+  }
+  // EscalateItem.
+  rpc EscalateItem(OpsServiceEscalateItemRequest) returns (OpsServiceEscalateItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["escalate_item"]
+    };
+  }
+  // CommentItem.
+  rpc CommentItem(OpsServiceCommentItemRequest) returns (OpsServiceCommentItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["comment_item"]
+    };
+  }
+  // LinkItems.
+  rpc LinkItems(OpsServiceLinkItemsRequest) returns (OpsServiceLinkItemsResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["link_items"]
+    };
+  }
+  // DecideItem.
+  rpc DecideItem(OpsServiceDecideItemRequest) returns (OpsServiceDecideItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.work"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["decide_item"]
+    };
+  }
+  // ApproveDecision.
+  rpc ApproveDecision(OpsServiceApproveDecisionRequest) returns (OpsServiceApproveDecisionResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_decision"]
+    };
+  }
+  // ReturnItem.
+  rpc ReturnItem(OpsServiceReturnItemRequest) returns (OpsServiceReturnItemResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.queue.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["return_item"]
+    };
+  }
+  // ListAdjustments.
+  rpc ListAdjustments(OpsServiceListAdjustmentsRequest) returns (OpsServiceListAdjustmentsResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.adjust.prepare",
+        "wallet.ops.adjust.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // GetAdjustment.
+  rpc GetAdjustment(OpsServiceGetAdjustmentRequest) returns (OpsServiceGetAdjustmentResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.adjust.prepare",
+        "wallet.ops.adjust.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // PrepareAdjustment.
+  rpc PrepareAdjustment(OpsServicePrepareAdjustmentRequest) returns (OpsServicePrepareAdjustmentResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.adjust.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_adjustment"]
+    };
+  }
+  // WithdrawAdjustment.
+  rpc WithdrawAdjustment(OpsServiceWithdrawAdjustmentRequest) returns (OpsServiceWithdrawAdjustmentResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.adjust.prepare"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["withdraw_adjustment"]
+    };
+  }
+  // EnterAmount.
+  rpc EnterAmount(OpsServiceEnterAmountRequest) returns (OpsServiceEnterAmountResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.adjust.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["enter_amount"]
+    };
+  }
+  // ApproveAdjustment.
+  rpc ApproveAdjustment(OpsServiceApproveAdjustmentRequest) returns (OpsServiceApproveAdjustmentResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.adjust.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_adjustment"]
+    };
+  }
+  // RejectAdjustment.
+  rpc RejectAdjustment(OpsServiceRejectAdjustmentRequest) returns (OpsServiceRejectAdjustmentResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.adjust.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["reject_adjustment"]
+    };
+  }
+  // ListAudit.
+  rpc ListAudit(OpsServiceListAuditRequest) returns (OpsServiceListAuditResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.audit.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // VerifyAudit.
+  rpc VerifyAudit(OpsServiceVerifyAuditRequest) returns (OpsServiceVerifyAuditResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.audit.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // ListExports.
+  rpc ListExports(OpsServiceListExportsRequest) returns (OpsServiceListExportsResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.export",
+        "wallet.ops.export.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // GetExport.
+  rpc GetExport(OpsServiceGetExportRequest) returns (OpsServiceGetExportResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.export",
+        "wallet.ops.export.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // RequestExport.
+  rpc RequestExport(OpsServiceRequestExportRequest) returns (OpsServiceRequestExportResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.ops.export",
+        "wallet.ops.audit.export",
+        "wallet.ops.export.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["request_export"]
+    };
+  }
+  // DownloadExport.
+  rpc DownloadExport(OpsServiceDownloadExportRequest) returns (OpsServiceDownloadExportResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.export"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["download_export"]
+    };
+  }
+  // ListBulk.
+  rpc ListBulk(OpsServiceListBulkRequest) returns (OpsServiceListBulkResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.bulk"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // GetBulk.
+  rpc GetBulk(OpsServiceGetBulkRequest) returns (OpsServiceGetBulkResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.bulk"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // PrepareBulk.
+  rpc PrepareBulk(OpsServicePrepareBulkRequest) returns (OpsServicePrepareBulkResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.bulk"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_bulk"]
+    };
+  }
+  // ApproveBulk.
+  rpc ApproveBulk(OpsServiceApproveBulkRequest) returns (OpsServiceApproveBulkResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.export.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_bulk"]
+    };
+  }
+  // GetSystemState.
+  rpc GetSystemState(OpsServiceGetSystemStateRequest) returns (OpsServiceGetSystemStateResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.system.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // RepeatJob.
+  rpc RepeatJob(OpsServiceRepeatJobRequest) returns (OpsServiceRepeatJobResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.system.repeat"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["repeat_job"]
+    };
+  }
+  // StopJob.
+  rpc StopJob(OpsServiceStopJobRequest) returns (OpsServiceStopJobResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.system.repeat"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["stop_job"]
+    };
+  }
+  // SignChecklist.
+  rpc SignChecklist(OpsServiceSignChecklistRequest) returns (OpsServiceSignChecklistResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["sign_checklist"]
+    };
+  }
+  // WriteShiftNote.
+  rpc WriteShiftNote(OpsServiceWriteShiftNoteRequest) returns (OpsServiceWriteShiftNoteResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["write_shift_note"]
+    };
+  }
+  // AcknowledgeShiftNote.
+  rpc AcknowledgeShiftNote(OpsServiceAcknowledgeShiftNoteRequest) returns (OpsServiceAcknowledgeShiftNoteResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["acknowledge_shift_note"]
+    };
+  }
+  // PublishAnnouncement.
+  rpc PublishAnnouncement(OpsServicePublishAnnouncementRequest) returns (OpsServicePublishAnnouncementResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.announce"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["publish_announcement"]
+    };
+  }
+  // DeclareStaffLink.
+  rpc DeclareStaffLink(OpsServiceDeclareStaffLinkRequest) returns (OpsServiceDeclareStaffLinkResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["declare_staff_link"]
+    };
+  }
+  // GetDay.
+  rpc GetDay(OpsServiceGetDayRequest) returns (OpsServiceGetDayResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // ListFilters.
+  rpc ListFilters(OpsServiceListFiltersRequest) returns (OpsServiceListFiltersResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // PutFilter.
+  rpc PutFilter(OpsServicePutFilterRequest) returns (OpsServicePutFilterResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_filter"]
+    };
+  }
+  // EndFilter.
+  rpc EndFilter(OpsServiceEndFilterRequest) returns (OpsServiceEndFilterResponse) {
+    option (declaration) = {
+      permission: ["wallet.ops.daily"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_filter"]
+    };
+  }
+}
+
+// SearchKind.
+enum OpsSearchKind {
+  // Unknown.
+  OPS_SEARCH_KIND_UNSPECIFIED = 0;
+  // Phone.
+  OPS_SEARCH_KIND_PHONE = 1;
+  // Identity number.
+  OPS_SEARCH_KIND_IDENTITY_NUMBER = 2;
+  // Wallet number.
+  OPS_SEARCH_KIND_WALLET_NUMBER = 3;
+  // Card last four.
+  OPS_SEARCH_KIND_CARD_LAST_FOUR = 4;
+  // Movement reference.
+  OPS_SEARCH_KIND_MOVEMENT_REFERENCE = 5;
+  // Party id.
+  OPS_SEARCH_KIND_PARTY_ID = 6;
+}
+
+// ViewReason.
+enum OpsViewReason {
+  // Unknown.
+  OPS_VIEW_REASON_UNSPECIFIED = 0;
+  // Case.
+  OPS_VIEW_REASON_CASE = 1;
+  // Call.
+  OPS_VIEW_REASON_CALL = 2;
+  // Review.
+  OPS_VIEW_REASON_REVIEW = 3;
+  // Request.
+  OPS_VIEW_REASON_REQUEST = 4;
+  // Audit.
+  OPS_VIEW_REASON_AUDIT = 5;
+}
+
+// ViewState.
+enum OpsViewState {
+  // Unknown.
+  OPS_VIEW_STATE_UNSPECIFIED = 0;
+  // Open.
+  OPS_VIEW_STATE_OPEN = 1;
+  // Closed.
+  OPS_VIEW_STATE_CLOSED = 2;
+  // Expired.
+  OPS_VIEW_STATE_EXPIRED = 3;
+}
+
+// Section.
+enum OpsSection {
+  // Unknown.
+  OPS_SECTION_UNSPECIFIED = 0;
+  // Overview.
+  OPS_SECTION_OVERVIEW = 1;
+  // Accounts.
+  OPS_SECTION_ACCOUNTS = 2;
+  // Movements.
+  OPS_SECTION_MOVEMENTS = 3;
+  // Devices.
+  OPS_SECTION_DEVICES = 4;
+  // Limits.
+  OPS_SECTION_LIMITS = 5;
+  // Consents.
+  OPS_SECTION_CONSENTS = 6;
+  // Cases.
+  OPS_SECTION_CASES = 7;
+  // Messages.
+  OPS_SECTION_MESSAGES = 8;
+  // Notes.
+  OPS_SECTION_NOTES = 9;
+}
+
+// ItemState.
+enum OpsItemState {
+  // Unknown.
+  OPS_ITEM_STATE_UNSPECIFIED = 0;
+  // New.
+  OPS_ITEM_STATE_NEW = 1;
+  // Claimed.
+  OPS_ITEM_STATE_CLAIMED = 2;
+  // Waiting.
+  OPS_ITEM_STATE_WAITING = 3;
+  // Proposed.
+  OPS_ITEM_STATE_PROPOSED = 4;
+  // Decided.
+  OPS_ITEM_STATE_DECIDED = 5;
+  // Returned.
+  OPS_ITEM_STATE_RETURNED = 6;
+  // Escalated.
+  OPS_ITEM_STATE_ESCALATED = 7;
+}
+
+// Colour.
+enum OpsColour {
+  // Unknown.
+  OPS_COLOUR_UNSPECIFIED = 0;
+  // Green.
+  OPS_COLOUR_GREEN = 1;
+  // Amber.
+  OPS_COLOUR_AMBER = 2;
+  // Red.
+  OPS_COLOUR_RED = 3;
+}
+
+// Priority.
+enum OpsPriority {
+  // Unknown.
+  OPS_PRIORITY_UNSPECIFIED = 0;
+  // Critical.
+  OPS_PRIORITY_CRITICAL = 1;
+  // High.
+  OPS_PRIORITY_HIGH = 2;
+  // Normal.
+  OPS_PRIORITY_NORMAL = 3;
+  // Low.
+  OPS_PRIORITY_LOW = 4;
+}
+
+// Side.
+enum OpsSide {
+  // Unknown.
+  OPS_SIDE_UNSPECIFIED = 0;
+  // Debit.
+  OPS_SIDE_DEBIT = 1;
+  // Credit.
+  OPS_SIDE_CREDIT = 2;
+}
+
+// AdjustmentState.
+enum OpsAdjustmentState {
+  // Unknown.
+  OPS_ADJUSTMENT_STATE_UNSPECIFIED = 0;
+  // Prepared.
+  OPS_ADJUSTMENT_STATE_PREPARED = 1;
+  // Second approved.
+  OPS_ADJUSTMENT_STATE_SECOND_APPROVED = 2;
+  // Approved.
+  OPS_ADJUSTMENT_STATE_APPROVED = 3;
+  // Posted.
+  OPS_ADJUSTMENT_STATE_POSTED = 4;
+  // Failed.
+  OPS_ADJUSTMENT_STATE_FAILED = 5;
+  // Rejected.
+  OPS_ADJUSTMENT_STATE_REJECTED = 6;
+  // Expired.
+  OPS_ADJUSTMENT_STATE_EXPIRED = 7;
+  // Withdrawn.
+  OPS_ADJUSTMENT_STATE_WITHDRAWN = 8;
+}
+
+// ExportState.
+enum OpsExportState {
+  // Unknown.
+  OPS_EXPORT_STATE_UNSPECIFIED = 0;
+  // Requested.
+  OPS_EXPORT_STATE_REQUESTED = 1;
+  // Approved.
+  OPS_EXPORT_STATE_APPROVED = 2;
+  // Rejected.
+  OPS_EXPORT_STATE_REJECTED = 3;
+  // Ready.
+  OPS_EXPORT_STATE_READY = 4;
+  // Expired.
+  OPS_EXPORT_STATE_EXPIRED = 5;
+}
+
+// Presence.
+enum OpsPresence {
+  // Unknown.
+  OPS_PRESENCE_UNSPECIFIED = 0;
+  // App code.
+  OPS_PRESENCE_APP_CODE = 1;
+  // Document number.
+  OPS_PRESENCE_DOCUMENT_NUMBER = 2;
+}
+
+// Match.
+message OpsMatch {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Masked name. Type: masked.
+  string masked_name = 2;
+  // Masked phone. Type: masked.
+  optional string masked_phone = 3;
+}
+
+// View.
+message OpsView {
+  // View id. Type: uuid.
+  string view_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Opened at. Type: instant.
+  string opened_at = 3;
+  // Expires at. Type: instant.
+  string expires_at = 4;
+  // Customer visible.
+  bool customer_visible = 5;
+  // State.
+  OpsViewState state = 6;
+}
+
+// Entry.
+message OpsEntry {
+  // Label. Type: code.
+  string label = 1;
+  // Value. Type: masked.
+  optional string value = 2;
+  // Entry id. Type: entity.
+  optional string entry_id = 3;
+  // Status. Type: code.
+  optional string status = 4;
+}
+
+// ShownView.
+message OpsShownView {
+  // Opened at. Type: instant.
+  string opened_at = 1;
+  // Role code. Type: code.
+  string role_code = 2;
+  // Reason.
+  OpsViewReason reason = 3;
+}
+
+// Item.
+message OpsItem {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Subject id. Type: entity.
+  string subject_id = 3;
+  // Party id. Type: pty_.
+  optional string party_id = 4;
+  // Priority.
+  OpsPriority priority = 5;
+  // Deadline at. Type: instant.
+  string deadline_at = 6;
+  // Reason code. Type: code.
+  string reason_code = 7;
+  // State.
+  OpsItemState state = 8;
+  // Colour.
+  OpsColour colour = 9;
+  // Claimed by. Type: stf_.
+  optional string claimed_by = 10;
+  // Claimed at. Type: instant.
+  optional string claimed_at = 11;
+  // Proposed decision. Type: code.
+  optional string proposed_decision = 12;
+  // Etag. Type: code.
+  string etag = 13;
+}
+
+// Stat.
+message OpsStat {
+  // Kind. Type: code.
+  string kind = 1;
+  // Team. Type: code.
+  optional string team = 2;
+  // Open.
+  uint64 open = 3;
+  // Red.
+  uint64 red = 4;
+  // Oldest seconds.
+  uint64 oldest_seconds = 5;
+  // Decided.
+  uint64 decided = 6;
+  // Mean decision seconds.
+  uint64 mean_decision_seconds = 7;
+  // Breaches.
+  uint64 breaches = 8;
+}
+
+// Line.
+message OpsLine {
+  // Account id. Type: uuid.
+  string account_id = 1;
+  // Side.
+  OpsSide side = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// Balance.
+message OpsBalance {
+  // Account id. Type: uuid.
+  string account_id = 1;
+  // Before.
+  Money before = 2;
+  // After.
+  Money after = 3;
+}
+
+// Adjustment.
+message OpsAdjustment {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+  // Lines.
+  repeated OpsLine lines = 2;
+  // Amount.
+  optional Money amount = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+  // State.
+  OpsAdjustmentState state = 5;
+  // Case id. Type: code.
+  string case_id = 6;
+  // Change id. Type: chg_.
+  optional string change_id = 7;
+  // Movement id. Type: mov_.
+  optional string movement_id = 8;
+  // Preview hash. Type: hash.
+  optional string preview_hash = 9;
+  // Balances.
+  repeated OpsBalance balances = 10;
+}
+
+// AuditEntry.
+message OpsAuditEntry {
+  // Audit id. Type: aud_.
+  string audit_id = 1;
+  // Seq.
+  uint64 seq = 2;
+  // At. Type: instant.
+  string at = 3;
+  // Actor id. Type: code.
+  string actor_id = 4;
+  // Action. Type: code.
+  string action = 5;
+  // Subject ids. Type: entity.
+  repeated string subject_ids = 6;
+  // Reason code. Type: code.
+  optional string reason_code = 7;
+  // Result. Type: code.
+  string result = 8;
+}
+
+// Export.
+message OpsExport {
+  // Export id. Type: uuid.
+  string export_id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Rows.
+  uint64 rows = 3;
+  // State.
+  OpsExportState state = 4;
+  // Expires at. Type: instant.
+  optional string expires_at = 5;
+}
+
+// Bulk.
+message OpsBulk {
+  // Bulk id. Type: uuid.
+  string bulk_id = 1;
+  // Action. Type: code.
+  string action = 2;
+  // Rows.
+  uint64 rows = 3;
+  // Done.
+  uint64 done = 4;
+  // Failed.
+  uint64 failed = 5;
+  // State. Type: code.
+  string state = 6;
+}
+
+// BulkRow.
+message OpsBulkRow {
+  // Row.
+  uint64 row = 1;
+  // Result. Type: code.
+  string result = 2;
+}
+
+// Announcement.
+message OpsAnnouncement {
+  // Announcement id. Type: uuid.
+  string announcement_id = 1;
+  // Text. Type: personal text.
+  string text = 2;
+  // Must acknowledge.
+  bool must_acknowledge = 3;
+}
+
+// DayPoint.
+message OpsDayPoint {
+  // Code. Type: code.
+  string code = 1;
+  // Result. Type: code.
+  string result = 2;
+}
+
+// ShiftNote.
+message OpsShiftNote {
+  // Note id. Type: uuid.
+  string note_id = 1;
+  // Team. Type: code.
+  string team = 2;
+  // Shift. Type: code.
+  string shift = 3;
+  // Note. Type: nte_.
+  string note = 4;
+  // Author. Type: stf_.
+  string author = 5;
+  // Acknowledged by. Type: stf_.
+  optional string acknowledged_by = 6;
+}
+
+// Filter.
+message OpsFilter {
+  // Filter id. Type: uuid.
+  string filter_id = 1;
+  // Name. Type: code.
+  string name = 2;
+  // Page. Type: code.
+  string page = 3;
+  // Codes. Type: code.
+  repeated string codes = 4;
+}
+
+// SystemEntry.
+message OpsSystemEntry {
+  // Name. Type: code.
+  string name = 1;
+  // State. Type: code.
+  string state = 2;
+  // Job id. Type: entity.
+  optional string job_id = 3;
+  // Seen at. Type: instant.
+  optional string seen_at = 4;
+}
+
+// Request of SearchCustomers.
+message OpsServiceSearchCustomersRequest {
+  // Kind.
+  OpsSearchKind kind = 1;
+  // Value. Type: personal.
+  string value = 2;
+  // Name part. Type: personal.
+  optional string name_part = 3;
+}
+
+// Answer of SearchCustomers.
+message OpsServiceSearchCustomersResponse {
+  // Matches.
+  repeated OpsMatch matches = 1;
+}
+
+// Request of OpenCustomer.
+message OpsServiceOpenCustomerRequest {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Reason.
+  OpsViewReason reason = 2;
+  // Subject id. Type: code.
+  optional string subject_id = 3;
+}
+
+// Answer of OpenCustomer.
+message OpsServiceOpenCustomerResponse {
+  // View.
+  OpsView view = 1;
+}
+
+// Request of CloseCustomer.
+message OpsServiceCloseCustomerRequest {
+  // View id. Type: uuid.
+  string view_id = 1;
+}
+
+// Answer of CloseCustomer.
+message OpsServiceCloseCustomerResponse {
+  // View.
+  OpsView view = 1;
+}
+
+// Request of GetCustomerSection.
+message OpsServiceGetCustomerSectionRequest {
+  // View id. Type: uuid.
+  string view_id = 1;
+  // Section.
+  OpsSection section = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// Answer of GetCustomerSection.
+message OpsServiceGetCustomerSectionResponse {
+  // Section.
+  OpsSection section = 1;
+  // Entries.
+  repeated OpsEntry entries = 2;
+}
+
+// Request of RevealValue.
+message OpsServiceRevealValueRequest {
+  // View id. Type: uuid.
+  string view_id = 1;
+  // Field. Type: code.
+  string field = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// Answer of RevealValue.
+message OpsServiceRevealValueResponse {
+  // Value. Type: personal.
+  string value = 1;
+}
+
+// Request of ConfirmPresence.
+message OpsServiceConfirmPresenceRequest {
+  // View id. Type: uuid.
+  string view_id = 1;
+  // Method.
+  OpsPresence method = 2;
+  // Value. Type: token.
+  string value = 3;
+  // Reason. Type: code.
+  string reason = 4;
+}
+
+// Answer of ConfirmPresence.
+message OpsServiceConfirmPresenceResponse {
+  // Confirmed at. Type: instant.
+  string confirmed_at = 1;
+}
+
+// Request of ListViews.
+message OpsServiceListViewsRequest {
+  // Cursor. Type: token.
+  optional string cursor = 1;
+}
+
+// Answer of ListViews.
+message OpsServiceListViewsResponse {
+  // Views.
+  repeated OpsShownView views = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of PrepareAction.
+message OpsServicePrepareActionRequest {
+  // View id. Type: uuid.
+  optional string view_id = 1;
+  // Item id. Type: code.
+  optional string item_id = 2;
+  // Action. Type: code.
+  string action = 3;
+  // Subject id. Type: entity.
+  string subject_id = 4;
+  // Reason. Type: code.
+  string reason = 5;
+  // Content. Type: base64.
+  string content = 6;
+  // Idempotency. Type: uuid.
+  string idempotency = 7;
+}
+
+// Answer of PrepareAction.
+message OpsServicePrepareActionResponse {
+  // Action id. Type: uuid.
+  string action_id = 1;
+  // Change id. Type: chg_.
+  optional string change_id = 2;
+  // Done.
+  bool done = 3;
+}
+
+// Request of RejectAction.
+message OpsServiceRejectActionRequest {
+  // Action id. Type: uuid.
+  string action_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of RejectAction.
+message OpsServiceRejectActionResponse {
+  // Action id. Type: uuid.
+  string action_id = 1;
+}
+
+// Request of ApproveAction.
+message OpsServiceApproveActionRequest {
+  // Action id. Type: uuid.
+  string action_id = 1;
+  // Change id. Type: chg_.
+  string change_id = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// Answer of ApproveAction.
+message OpsServiceApproveActionResponse {
+  // Action id. Type: uuid.
+  string action_id = 1;
+  // Done.
+  bool done = 2;
+}
+
+// Request of ListQueue.
+message OpsServiceListQueueRequest {
+  // Kind. Type: code.
+  optional string kind = 1;
+  // State.
+  optional OpsItemState state = 2;
+  // Cursor. Type: token.
+  optional string cursor = 3;
+}
+
+// Answer of ListQueue.
+message OpsServiceListQueueResponse {
+  // Items.
+  repeated OpsItem items = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetItem.
+message OpsServiceGetItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+}
+
+// Answer of GetItem.
+message OpsServiceGetItemResponse {
+  // Item.
+  OpsItem item = 1;
+  // Comments. Type: nte_.
+  repeated string comments = 2;
+  // Links. Type: code.
+  repeated string links = 3;
+}
+
+// Request of GetQueueStats.
+message OpsServiceGetQueueStatsRequest {
+  // Kind. Type: code.
+  optional string kind = 1;
+}
+
+// Answer of GetQueueStats.
+message OpsServiceGetQueueStatsResponse {
+  // Stats.
+  repeated OpsStat stats = 1;
+}
+
+// Request of ClaimItem.
+message OpsServiceClaimItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+}
+
+// Answer of ClaimItem.
+message OpsServiceClaimItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of TakeNext.
+message OpsServiceTakeNextRequest {
+  // Kind. Type: code.
+  optional string kind = 1;
+}
+
+// Answer of TakeNext.
+message OpsServiceTakeNextResponse {
+  // Item.
+  optional OpsItem item = 1;
+}
+
+// Request of ReleaseItem.
+message OpsServiceReleaseItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Draft. Type: nte_.
+  optional string draft = 2;
+}
+
+// Answer of ReleaseItem.
+message OpsServiceReleaseItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of HandOverItem.
+message OpsServiceHandOverItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // To. Type: stf_.
+  optional string to = 2;
+  // Note. Type: nte_.
+  string note = 3;
+}
+
+// Answer of HandOverItem.
+message OpsServiceHandOverItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of EscalateItem.
+message OpsServiceEscalateItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of EscalateItem.
+message OpsServiceEscalateItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of CommentItem.
+message OpsServiceCommentItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Comment. Type: nte_.
+  string comment = 2;
+}
+
+// Answer of CommentItem.
+message OpsServiceCommentItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of LinkItems.
+message OpsServiceLinkItemsRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Other id. Type: code.
+  string other_id = 2;
+}
+
+// Answer of LinkItems.
+message OpsServiceLinkItemsResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of DecideItem.
+message OpsServiceDecideItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Decision. Type: code.
+  string decision = 2;
+  // Reason. Type: code.
+  string reason = 3;
+  // Etag. Type: code.
+  string etag = 4;
+  // Change id. Type: chg_.
+  optional string change_id = 5;
+}
+
+// Answer of DecideItem.
+message OpsServiceDecideItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of ApproveDecision.
+message OpsServiceApproveDecisionRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Etag. Type: code.
+  string etag = 2;
+  // Change id. Type: chg_.
+  string change_id = 3;
+  // Reason. Type: code.
+  string reason = 4;
+}
+
+// Answer of ApproveDecision.
+message OpsServiceApproveDecisionResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of ReturnItem.
+message OpsServiceReturnItemRequest {
+  // Item id. Type: code.
+  string item_id = 1;
+  // Etag. Type: code.
+  string etag = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// Answer of ReturnItem.
+message OpsServiceReturnItemResponse {
+  // Item.
+  OpsItem item = 1;
+}
+
+// Request of ListAdjustments.
+message OpsServiceListAdjustmentsRequest {
+  // State.
+  optional OpsAdjustmentState state = 1;
+  // Cursor. Type: token.
+  optional string cursor = 2;
+}
+
+// Answer of ListAdjustments.
+message OpsServiceListAdjustmentsResponse {
+  // Adjustments.
+  repeated OpsAdjustment adjustments = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetAdjustment.
+message OpsServiceGetAdjustmentRequest {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+}
+
+// Answer of GetAdjustment.
+message OpsServiceGetAdjustmentResponse {
+  // Adjustment.
+  OpsAdjustment adjustment = 1;
+}
+
+// Request of PrepareAdjustment.
+message OpsServicePrepareAdjustmentRequest {
+  // Lines.
+  repeated OpsLine lines = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+  // Evidence. Type: entity.
+  repeated string evidence = 3;
+  // Case id. Type: code.
+  string case_id = 4;
+}
+
+// Answer of PrepareAdjustment.
+message OpsServicePrepareAdjustmentResponse {
+  // Adjustment.
+  OpsAdjustment adjustment = 1;
+}
+
+// Request of WithdrawAdjustment.
+message OpsServiceWithdrawAdjustmentRequest {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of WithdrawAdjustment.
+message OpsServiceWithdrawAdjustmentResponse {
+  // Adjustment.
+  OpsAdjustment adjustment = 1;
+}
+
+// Request of EnterAmount.
+message OpsServiceEnterAmountRequest {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// Answer of EnterAmount.
+message OpsServiceEnterAmountResponse {
+  // Equal.
+  bool equal = 1;
+  // Tries left.
+  uint64 tries_left = 2;
+}
+
+// Request of ApproveAdjustment.
+message OpsServiceApproveAdjustmentRequest {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+  // Change id. Type: chg_.
+  string change_id = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// Answer of ApproveAdjustment.
+message OpsServiceApproveAdjustmentResponse {
+  // Adjustment.
+  OpsAdjustment adjustment = 1;
+}
+
+// Request of RejectAdjustment.
+message OpsServiceRejectAdjustmentRequest {
+  // Adjustment id. Type: uuid.
+  string adjustment_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of RejectAdjustment.
+message OpsServiceRejectAdjustmentResponse {
+  // Adjustment.
+  OpsAdjustment adjustment = 1;
+}
+
+// Request of ListAudit.
+message OpsServiceListAuditRequest {
+  // Subject id. Type: entity.
+  optional string subject_id = 1;
+  // Actor id. Type: code.
+  optional string actor_id = 2;
+  // Cursor. Type: token.
+  optional string cursor = 3;
+  // From. Type: instant.
+  optional string from = 4;
+  // Until. Type: instant.
+  optional string until = 5;
+  // Role. Type: code.
+  optional string role = 6;
+  // Action. Type: code.
+  optional string action = 7;
+  // Party id. Type: pty_.
+  optional string party_id = 8;
+  // Result. Type: code.
+  optional string result = 9;
+  // Reason code. Type: code.
+  optional string reason_code = 10;
+}
+
+// Answer of ListAudit.
+message OpsServiceListAuditResponse {
+  // Entries.
+  repeated OpsAuditEntry entries = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of VerifyAudit.
+message OpsServiceVerifyAuditRequest {
+  // From seq.
+  uint64 from_seq = 1;
+  // To seq.
+  uint64 to_seq = 2;
+}
+
+// Answer of VerifyAudit.
+message OpsServiceVerifyAuditResponse {
+  // Intact.
+  bool intact = 1;
+  // Checked.
+  uint64 checked = 2;
+  // First minute with a difference. Type: instant.
+  optional string first_minute = 3;
+}
+
+// Request of ListExports.
+message OpsServiceListExportsRequest {
+  // Cursor. Type: token.
+  optional string cursor = 1;
+}
+
+// Answer of ListExports.
+message OpsServiceListExportsResponse {
+  // Exports.
+  repeated OpsExport exports = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetExport.
+message OpsServiceGetExportRequest {
+  // Export id. Type: uuid.
+  string export_id = 1;
+}
+
+// Answer of GetExport.
+message OpsServiceGetExportResponse {
+  // Export.
+  OpsExport export = 1;
+}
+
+// Request of RequestExport.
+message OpsServiceRequestExportRequest {
+  // Kind. Type: code.
+  string kind = 1;
+  // Filters. Type: code.
+  repeated string filters = 2;
+  // Reason. Type: code.
+  string reason = 3;
+  // Personal columns.
+  bool personal_columns = 4;
+  // Change id. Type: chg_.
+  optional string change_id = 5;
+}
+
+// Answer of RequestExport.
+message OpsServiceRequestExportResponse {
+  // Export.
+  OpsExport export = 1;
+}
+
+// Request of DownloadExport.
+message OpsServiceDownloadExportRequest {
+  // Export id. Type: uuid.
+  string export_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of DownloadExport.
+message OpsServiceDownloadExportResponse {
+  // File.
+  FilePart file = 1;
+}
+
+// Request of ListBulk.
+message OpsServiceListBulkRequest {
+  // Cursor. Type: token.
+  optional string cursor = 1;
+}
+
+// Answer of ListBulk.
+message OpsServiceListBulkResponse {
+  // Bulks.
+  repeated OpsBulk bulks = 1;
+  // Next cursor. Type: token.
+  optional string next_cursor = 2;
+}
+
+// Request of GetBulk.
+message OpsServiceGetBulkRequest {
+  // Bulk id. Type: uuid.
+  string bulk_id = 1;
+}
+
+// Answer of GetBulk.
+message OpsServiceGetBulkResponse {
+  // Bulk.
+  OpsBulk bulk = 1;
+  // Rows.
+  repeated OpsBulkRow rows = 2;
+}
+
+// Request of PrepareBulk.
+message OpsServicePrepareBulkRequest {
+  // Action. Type: code.
+  string action = 1;
+  // File. Type: entity.
+  string file = 2;
+  // File hash. Type: hash.
+  string file_hash = 3;
+  // Reason. Type: code.
+  string reason = 4;
+}
+
+// Answer of PrepareBulk.
+message OpsServicePrepareBulkResponse {
+  // Bulk.
+  OpsBulk bulk = 1;
+}
+
+// Request of ApproveBulk.
+message OpsServiceApproveBulkRequest {
+  // Bulk id. Type: uuid.
+  string bulk_id = 1;
+  // Change id. Type: chg_.
+  string change_id = 2;
+  // Reason. Type: code.
+  string reason = 3;
+}
+
+// Answer of ApproveBulk.
+message OpsServiceApproveBulkResponse {
+  // Bulk.
+  OpsBulk bulk = 1;
+}
+
+// Request of GetSystemState.
+message OpsServiceGetSystemStateRequest {
+  // Area. Type: code.
+  optional string area = 1;
+}
+
+// Answer of GetSystemState.
+message OpsServiceGetSystemStateResponse {
+  // Entries.
+  repeated OpsSystemEntry entries = 1;
+}
+
+// Request of RepeatJob.
+message OpsServiceRepeatJobRequest {
+  // Job id. Type: entity.
+  string job_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of RepeatJob.
+message OpsServiceRepeatJobResponse {
+  // Job id. Type: entity.
+  string job_id = 1;
+}
+
+// Request of StopJob.
+message OpsServiceStopJobRequest {
+  // Job id. Type: entity.
+  string job_id = 1;
+  // Reason. Type: code.
+  string reason = 2;
+}
+
+// Answer of StopJob.
+message OpsServiceStopJobResponse {
+  // Job id. Type: entity.
+  string job_id = 1;
+}
+
+// Request of SignChecklist.
+message OpsServiceSignChecklistRequest {
+  // Business date. Type: business date.
+  string business_date = 1;
+  // Points.
+  repeated OpsDayPoint points = 2;
+}
+
+// Answer of SignChecklist.
+message OpsServiceSignChecklistResponse {
+  // Signed at. Type: instant.
+  string signed_at = 1;
+}
+
+// Request of WriteShiftNote.
+message OpsServiceWriteShiftNoteRequest {
+  // Team. Type: code.
+  string team = 1;
+  // Shift. Type: code.
+  string shift = 2;
+  // Note. Type: nte_.
+  string note = 3;
+}
+
+// Answer of WriteShiftNote.
+message OpsServiceWriteShiftNoteResponse {
+  // Note.
+  OpsShiftNote note = 1;
+}
+
+// Request of AcknowledgeShiftNote.
+message OpsServiceAcknowledgeShiftNoteRequest {
+  // Note id. Type: uuid.
+  string note_id = 1;
+}
+
+// Answer of AcknowledgeShiftNote.
+message OpsServiceAcknowledgeShiftNoteResponse {
+  // Note.
+  OpsShiftNote note = 1;
+}
+
+// Request of PublishAnnouncement.
+message OpsServicePublishAnnouncementRequest {
+  // Audience. Type: code.
+  repeated string audience = 1;
+  // Text. Type: personal text.
+  string text = 2;
+  // Start at. Type: instant.
+  string start_at = 3;
+  // End at. Type: instant.
+  string end_at = 4;
+  // Must acknowledge.
+  bool must_acknowledge = 5;
+}
+
+// Answer of PublishAnnouncement.
+message OpsServicePublishAnnouncementResponse {
+  // Announcement id. Type: uuid.
+  string announcement_id = 1;
+}
+
+// Request of DeclareStaffLink.
+message OpsServiceDeclareStaffLinkRequest {
+  // Person id. Type: stf_.
+  string person_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Own.
+  bool own = 3;
+  // From at. Type: instant.
+  string from_at = 4;
+  // Until at. Type: instant.
+  optional string until_at = 5;
+}
+
+// Answer of DeclareStaffLink.
+message OpsServiceDeclareStaffLinkResponse {
+  // Link id. Type: uuid.
+  string link_id = 1;
+  // Confirmed.
+  bool confirmed = 2;
+}
+
+// Request of GetDay.
+message OpsServiceGetDayRequest {
+  // Business date. Type: business date.
+  optional string business_date = 1;
+}
+
+// Answer of GetDay.
+message OpsServiceGetDayResponse {
+  // Points.
+  repeated OpsDayPoint points = 1;
+  // Notes.
+  repeated OpsShiftNote notes = 2;
+  // Announcements.
+  repeated OpsAnnouncement announcements = 3;
+}
+
+// Request of ListFilters.
+message OpsServiceListFiltersRequest {
+  // Page. Type: code.
+  optional string page = 1;
+}
+
+// Answer of ListFilters.
+message OpsServiceListFiltersResponse {
+  // Filters.
+  repeated OpsFilter filters = 1;
+}
+
+// Request of PutFilter.
+message OpsServicePutFilterRequest {
+  // Name. Type: code.
+  string name = 1;
+  // Page. Type: code.
+  string page = 2;
+  // Codes. Type: code.
+  repeated string codes = 3;
+}
+
+// Answer of PutFilter.
+message OpsServicePutFilterResponse {
+  // Filter.
+  OpsFilter filter = 1;
+}
+
+// Request of EndFilter.
+message OpsServiceEndFilterRequest {
+  // Filter id. Type: uuid.
+  string filter_id = 1;
+}
+
+// Answer of EndFilter.
+message OpsServiceEndFilterResponse {
+  // Filter id. Type: uuid.
+  string filter_id = 1;
+}

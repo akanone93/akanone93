@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of onboarding. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/onboarding.proto";
+
+// onboarding.started: an application was created.
+message OnboardingStarted {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Kind.
+  OnboardingKind kind = 2;
+  // Level aimed at. Type: code.
+  string target_level = 3;
+  // Channel.
+  OnboardingChannel channel = 4;
+}
+
+// onboarding.stepCompleted: a step is done.
+message OnboardingStepCompleted {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Step. Type: code.
+  string step_code = 2;
+  // Time it took. Type: duration.
+  string duration = 3;
+}
+
+// onboarding.reviewNeeded: a case was sent to staff.
+message OnboardingReviewNeeded {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// onboarding.completed: activation finished.
+message OnboardingCompleted {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Party. Type: pty_.
+  string party_id = 2;
+  // Kind.
+  OnboardingKind kind = 3;
+  // Level. Type: code.
+  string level = 4;
+}
+
+// onboarding.refused: final refusal.
+message OnboardingRefused {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// onboarding.expired: ended without completion.
+message OnboardingExpired {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Last step. Type: code.
+  optional string last_step_code = 2;
+}
+
+// onboarding.levelReached: a level was set.
+message OnboardingLevelReached {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // Level before. Type: code.
+  string old_level = 2;
+  // Level now. Type: code.
+  string new_level = 3;
+}
+
+// onboarding.firstUsed: an assisted customer completed a first movement.
+message OnboardingFirstUsed {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // Outlet. Type: agt_.
+  string outlet_id = 2;
+  // The application. Type: app_.
+  string application_id = 3;
+}
+
+// onboarding.closureRequested: closing was asked for.
+message OnboardingClosureRequested {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The closing. Type: cas_.
+  string closure_id = 2;
+  // Who asked.
+  OnboardingInitiator initiator = 3;
+  // Reason class. Type: code.
+  optional string reason_class = 4;
+}
+
+// onboarding.closed: the relationship is closed.
+message OnboardingClosed {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The closing. Type: cas_.
+  string closure_id = 2;
+  // Who asked.
+  OnboardingInitiator initiator = 3;
+  // Reason class. Type: code.
+  optional string reason_class = 4;
+}
+
+// onboarding.closureCancelled: a closing was undone.
+message OnboardingClosureCancelled {
+  // Party. Type: pty_.
+  string party_id = 1;
+  // The closing. Type: cas_.
+  string closure_id = 2;
+}

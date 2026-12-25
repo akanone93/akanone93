@@ -70,8 +70,8 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-020` | Sign-in and movement of money **MUST** be available at least 99.95% of each month, all other customer operations at least 99.9%, measured by probes from outside and by the share of failed requests. Planned work counts as unavailability. | L, R | High | SPEC |
 | `QLT-021` | Upgrades, schema changes, key changes and configuration changes **MUST** run without interruption of service. | F, E | High | SPEC |
 | `QLT-022` | The loss of one process, machine or zone **MUST NOT** lose an accepted instruction, and service **MUST** return to its targets within 30 s. | F | High | SPEC |
-| `QLT-023` | Each external system **MUST** have its own limits on connections, waiting requests and time. A slow or failed system **MUST NOT** delay operations that do not need it. | F, L | High | SPEC |
-| `QLT-024` | Under overload, work **MUST** be shed in this order: exports and reports, insights, search, history, marketplace, new quotes. Approved movements and sign-in are shed last. A shed request receives `WLT-0009` with a retry time. | L, F | High | SPEC |
+| `QLT-023` | Each external system **MUST** have its own limits on connections, waiting requests and time. A slow or failed system **MUST NOT** delay operations that do not need it. | F, L | High | WIP |
+| `QLT-024` | Under overload, work **MUST** be shed in this order: exports and reports, insights, search, history, marketplace, new quotes. Approved movements and sign-in are shed last. A shed request receives `WLT-0009` with a retry time. | L, F | High | WIP |
 | `QLT-025` | An institution **MUST** be able to announce maintenance or a fault of a service; the app and USSD show it before the customer starts the action. | E | Medium | SPEC |
 
 ### 2.4 Durability and recovery
@@ -83,18 +83,18 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-032` | After the loss of all zones of a cell, service **MUST** be restored at another place within 2 h, and nothing that had a proof 5 s before the loss **MUST** be missing. Movements of these last seconds **MUST** be found by comparison with networks, gates, agents' devices and statements ([recovery](recovery.md) §4). | F, R | High | SPEC |
 | `QLT-033` | The archive **MUST** allow a restore to any second of the last 35 days, be encrypted with the institution's key, and lie at a second place under another administration where nothing can be changed or deleted. | F, S | High | SPEC |
 | `QLT-034` | Every month an automatic drill **MUST** restore the archive of each cell to an empty cell, replay the movements after the point of trust, run the full ledger proof, compare with the watch, and record result and duration. | F | High | SPEC |
-| `QLT-035` | After any restore, every exit **MUST** stay closed until two staff have confirmed the comparison with its external system. | F | High | SPEC |
+| `QLT-035` | After any restore, every exit **MUST** stay closed until two staff have confirmed the comparison with its external system. | F | High | WIP |
 
 ### 2.5 Observability
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `QLT-040` | One trace **MUST** connect the request of the app, every part, every database call and every external call of a movement, and be found by the movement reference. The trace ID travels inside the seal; the platform sees only a number that differs for each call. | E | Medium | SPEC |
-| `QLT-041` | The metrics of §3 **MUST** be exported per cell, with bounded labels and without personal data. | I | Medium | SPEC |
-| `QLT-042` | Logs **MUST** be structured, carry trace, institution and movement ID, and contain no personal data, secret or message body. A test **MUST** run the end-to-end suite and scan all logs for the personal data it used. | S, E | High | SPEC |
+| `QLT-040` | One trace **MUST** connect the request of the app, every part, every database call and every external call of a movement, and be found by the movement reference. The trace ID travels inside the seal; the platform sees only a number that differs for each call. | E | Medium | WIP |
+| `QLT-041` | The metrics of §3 **MUST** be exported per cell, with bounded labels and without personal data. | I | Medium | WIP |
+| `QLT-042` | Logs **MUST** be structured, carry trace, institution and movement ID, and contain no personal data, secret or message body. A test **MUST** run the end-to-end suite and scan all logs for the personal data it used. | S, E | High | WIP |
 | `QLT-043` | Every alert **MUST** name its effect on customers and link to a runbook. An alert that needs no action **MUST** be removed. | R | Medium | SPEC |
 | `QLT-044` | In `live`, a probe **MUST** send one small transfer per minute between two technical wallets of each institution through the full path. Probe movements **MUST** be marked and excluded from reports and limits. | E | Medium | SPEC |
-| `QLT-046` | Telemetry and the records of the watch **MUST** be separate in program, way and store. The loss of one **MUST NOT** affect the other, and nothing **MUST** be decided about security from telemetry alone. | F, S | High | SPEC |
+| `QLT-046` | Telemetry and the records of the watch **MUST** be separate in program, way and store. The loss of one **MUST NOT** affect the other, and nothing **MUST** be decided about security from telemetry alone. | F, S | High | WIP |
 | `QLT-045` | A service-level page **MUST** show, per institution, the targets of §2.3, the remaining error budget and the age of the last ledger proof, reconciliation and restore drill. | E | Medium | SPEC |
 
 ### 2.6 Maintainability
@@ -102,10 +102,10 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `QLT-050` | Line coverage **MUST** be at least 80% for each crate and 95% for `ledger`, `movement`, `pricing`, `identity`, `guard`, the bookkeeping of the watch, `proofs` and the shared money types. In these crates at least 90% of the faults planted by a mutation tool **MUST** be found by a test. Floors only rise. | U | Medium | SPEC |
-| `QLT-051` | Rust code **MUST** follow [rust-standards.md](rust-standards.md), and Dart and TypeScript code the standards of the platform, each checked by tools with settings that are part of the repository. | U | Low | SPEC |
+| `QLT-051` | Rust code **MUST** follow [rust-standards.md](rust-standards.md), and Dart and TypeScript code the standards of the platform, each checked by tools with settings that are part of the repository. | U | Low | WIP |
 | `QLT-052` | `make wallet-check` **MUST** run every check a change needs before review and finish within 10 min on a machine with 8 cores and compiled libraries. A change in one module **MUST** build and run its unit tests within 60 s. | R | Medium | SPEC |
 | `QLT-053` | A new movement type, fee, limit, country, biller or brand **MUST** be possible without a change to program code. A test **MUST** add one of each through configuration only. | E | High | SPEC |
-| `QLT-054` | A new connector of an existing type **MUST** need no change outside its own folder and configuration. | C | Medium | SPEC |
+| `QLT-054` | A new connector of an existing type **MUST** need no change outside its own folder and configuration. | C | Medium | WIP |
 | `QLT-055` | Every feature switch **MUST** have an owner and a date for its removal, unless it is a setting for institutions. | U | Low | SPEC |
 | `QLT-056` | Two builders under different administration **MUST** produce the same digest for every program and image. Each release **MUST** carry a list of components, proof of origin and the signatures of both builders. A program without them **MUST NOT** start in `live`. | U, S | High | SPEC |
 

@@ -1,0 +1,2072 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Decisions on fraud and money laundering, screening, ratings, lists and cases.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Decides whether an act may go on, screens parties, rates them, and works on cases.
+// No answer to a customer says why. Every text field ends its comment with "Type:".
+service RiskService {
+  // Decides an act, or previews it for a quote.
+  rpc Decide(RiskServiceDecideRequest) returns (RiskServiceDecideResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "score",
+        "evaluate",
+        "store_decision"
+      ]
+    };
+  }
+  // Sets the own protection of a party; a looser one only with evidence.
+  rpc SetProtection(RiskServiceSetProtectionRequest) returns (RiskServiceSetProtectionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_protection"]
+    };
+  }
+  // Records the answer to a warning with the pass of the person.
+  rpc RecordWarningAnswer(RiskServiceRecordWarningAnswerRequest) returns (RiskServiceRecordWarningAnswerResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_answer"]
+    };
+  }
+  // Keeps an amount at a receiver for an open report.
+  rpc KeepAmount(RiskServiceKeepAmountRequest) returns (RiskServiceKeepAmountResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.risk.aml",
+        "wallet.risk.decide"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_report",
+        "restrict_amount"
+      ]
+    };
+  }
+  // Frees a kept amount at once, or prolongs it.
+  rpc ReleaseAmount(RiskServiceReleaseAmountRequest) returns (RiskServiceReleaseAmountResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.risk.aml",
+        "wallet.risk.decide"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["change_restriction"]
+    };
+  }
+  // Screens a party, or both sides of a payment.
+  rpc Screen(RiskServiceScreenRequest) returns (RiskServiceScreenResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.screening"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "screen",
+        "store_screening"
+      ]
+    };
+  }
+  // Rating of a party, its state and review date.
+  rpc GetPartyRating(RiskServiceGetPartyRatingRequest) returns (RiskServiceGetPartyRatingResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Raises a rating alone; accepts or lowers it with a second person.
+  rpc SetRating(RiskServiceSetRatingRequest) returns (RiskServiceSetRatingResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.rating"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      steps: ["set_rating"]
+    };
+  }
+  // Facts, matches and reasons of a decision.
+  rpc GetDecision(RiskServiceGetDecisionRequest) returns (RiskServiceGetDecisionResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens a case for another module or by hand.
+  rpc OpenCase(RiskServiceOpenCaseRequest) returns (RiskServiceOpenCaseResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.decide"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_case"]
+    };
+  }
+  // Cases that the person may see.
+  rpc ListCases(RiskServiceListCasesRequest) returns (RiskServiceListCasesResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One case, and on request one part of a file of its evidence.
+  rpc GetCase(RiskServiceGetCaseRequest) returns (RiskServiceGetCaseResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Claims a case, or gives it to a member of staff.
+  rpc AssignCase(RiskServiceAssignCaseRequest) returns (RiskServiceAssignCaseResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.risk.aml",
+        "wallet.risk.decide",
+        "wallet.risk.insider",
+        "wallet.risk.lead",
+        "wallet.risk.screening"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["assign_case"]
+    };
+  }
+  // Gives a case back to its queue.
+  rpc ReturnCase(RiskServiceReturnCaseRequest) returns (RiskServiceReturnCaseResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.lead"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["return_case"]
+    };
+  }
+  // Links two cases.
+  rpc LinkCases(RiskServiceLinkCasesRequest) returns (RiskServiceLinkCasesResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.decide"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["link_cases"]
+    };
+  }
+  // Adds evidence to a case that is not decided.
+  rpc AddEvidence(RiskServiceAddEvidenceRequest) returns (RiskServiceAddEvidenceResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.decide"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["add_evidence"]
+    };
+  }
+  // Proposes, approves or decides, as the kind of the case asks.
+  rpc DecideCase(RiskServiceDecideCaseRequest) returns (RiskServiceDecideCaseResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.risk.aml",
+        "wallet.risk.decide",
+        "wallet.risk.insider",
+        "wallet.risk.screening"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      steps: ["decide_case"]
+    };
+  }
+  // Asks a customer for documents or an explanation.
+  rpc RequestInformation(RiskServiceRequestInformationRequest) returns (RiskServiceRequestInformationResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.decide"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["ask_customer"]
+    };
+  }
+  // Ends a request for information.
+  rpc CloseInformationRequest(RiskServiceCloseInformationRequestRequest) returns (RiskServiceCloseInformationRequestResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.decide"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["close_request"]
+    };
+  }
+  // Reads a request for information.
+  rpc GetInformationRequest(RiskServiceGetInformationRequestRequest) returns (RiskServiceGetInformationRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL1
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Answers a request for information with words and files.
+  rpc AnswerInformationRequest(RiskServiceAnswerInformationRequestRequest) returns (RiskServiceAnswerInformationRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL1
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_answer"]
+    };
+  }
+  // Prepares a block, allow or watch entry.
+  rpc PutListEntry(RiskServicePutListEntryRequest) returns (RiskServicePutListEntryResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.lists"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_entry"]
+    };
+  }
+  // Confirms or refuses the entry of another person.
+  rpc ConfirmListEntry(RiskServiceConfirmListEntryRequest) returns (RiskServiceConfirmListEntryResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.lists"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["confirm_entry"]
+    };
+  }
+  // Ends an entry.
+  rpc EndListEntry(RiskServiceEndListEntryRequest) returns (RiskServiceEndListEntryResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.lists"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      steps: ["end_entry"]
+    };
+  }
+  // Searches entries by ID or by full account number, which is not shown back.
+  rpc FindListEntries(RiskServiceFindListEntriesRequest) returns (RiskServiceFindListEntriesResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Runs a trial of a version and hands the result to configuration.
+  rpc TrialRules(RiskServiceTrialRulesRequest) returns (RiskServiceTrialRulesResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.rules"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "run_trial",
+        "put_trial"
+      ]
+    };
+  }
+  // Starts the silent run of a checked version.
+  rpc StartSilentRun(RiskServiceStartSilentRunRequest) returns (RiskServiceStartSilentRunResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.rules"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_silent_run"]
+    };
+  }
+  // Ends a silent run and hands its result to configuration.
+  rpc StopSilentRun(RiskServiceStopSilentRunRequest) returns (RiskServiceStopSilentRunResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.rules"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "end_silent_run",
+        "put_trial"
+      ]
+    };
+  }
+  // Report per rule.
+  rpc GetRuleQuality(RiskServiceGetRuleQualityRequest) returns (RiskServiceGetRuleQualityResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.view"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Second approval of a report of suspicion.
+  rpc ApproveSuspicionReport(RiskServiceApproveSuspicionReportRequest) returns (RiskServiceApproveSuspicionReportResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.aml"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["approve_report"]
+    };
+  }
+  // Reads a report; reporting takes it over and gives its report ID.
+  rpc GetSuspicionReport(RiskServiceGetSuspicionReportRequest) returns (RiskServiceGetSuspicionReportResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.aml"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["hand_over"]
+    };
+  }
+  // Sets the persons related to a member of staff.
+  rpc PutStaffLink(RiskServicePutStaffLinkRequest) returns (RiskServicePutStaffLinkResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.insider"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["put_link"]
+    };
+  }
+  // Links of staff.
+  rpc ListStaffLinks(RiskServiceListStaffLinksRequest) returns (RiskServiceListStaffLinksResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.insider"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Reports of suspicion.
+  rpc ListSuspicionReports(RiskServiceListSuspicionReportsRequest) returns (RiskServiceListSuspicionReportsResponse) {
+    option (declaration) = {
+      permission: "wallet.risk.aml"
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Callback of the connector screening: a list has a new version.
+  rpc ReceiveListUpdate(RiskServiceReceiveListUpdateRequest) returns (RiskServiceReceiveListUpdateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_list_version"]
+    };
+  }
+  // Callback of the connector screening: the hits of a screening.
+  rpc ReceiveScreeningResult(RiskServiceReceiveScreeningResultRequest) returns (RiskServiceReceiveScreeningResultResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_result"]
+    };
+  }
+}
+
+// The kinds of decision (risk.md §4.1).
+enum RiskDecisionKind {
+  // Not given; refused.
+  RISK_DECISION_KIND_UNSPECIFIED = 0;
+  // Payment.
+  RISK_DECISION_KIND_PAYMENT = 1;
+  // Agent service.
+  RISK_DECISION_KIND_AGENT_SERVICE = 2;
+  // Merchant refund.
+  RISK_DECISION_KIND_MERCHANT_REFUND = 3;
+  // Sign in.
+  RISK_DECISION_KIND_SIGN_IN = 4;
+  // New device.
+  RISK_DECISION_KIND_NEW_DEVICE = 5;
+  // Recovery.
+  RISK_DECISION_KIND_RECOVERY = 6;
+  // New payee.
+  RISK_DECISION_KIND_NEW_PAYEE = 7;
+  // Phone change.
+  RISK_DECISION_KIND_PHONE_CHANGE = 8;
+  // Limit change.
+  RISK_DECISION_KIND_LIMIT_CHANGE = 9;
+  // Card online.
+  RISK_DECISION_KIND_CARD_ONLINE = 10;
+  // Onboarding.
+  RISK_DECISION_KIND_ONBOARDING = 11;
+  // Staff action.
+  RISK_DECISION_KIND_STAFF_ACTION = 12;
+}
+
+// The answers, from mild to strict.
+enum RiskOutcome {
+  // Not given; refused.
+  RISK_OUTCOME_UNSPECIFIED = 0;
+  // Allow.
+  RISK_OUTCOME_ALLOW = 1;
+  // Challenge.
+  RISK_OUTCOME_CHALLENGE = 2;
+  // Hold.
+  RISK_OUTCOME_HOLD = 3;
+  // Refuse.
+  RISK_OUTCOME_REFUSE = 4;
+}
+
+// The neutral class that a customer may learn (§4.5).
+enum RiskCustomerClass {
+  // Not given; refused.
+  RISK_CUSTOMER_CLASS_UNSPECIFIED = 0;
+  // None.
+  RISK_CUSTOMER_CLASS_NONE = 1;
+  // Confirm.
+  RISK_CUSTOMER_CLASS_CONFIRM = 2;
+  // Review.
+  RISK_CUSTOMER_CLASS_REVIEW = 3;
+  // Stopped.
+  RISK_CUSTOMER_CLASS_STOPPED = 4;
+  // Own stop.
+  RISK_CUSTOMER_CLASS_OWN_STOP = 5;
+}
+
+// Who started the act.
+enum RiskStartedBy {
+  // Not given; refused.
+  RISK_STARTED_BY_UNSPECIFIED = 0;
+  // Person.
+  RISK_STARTED_BY_PERSON = 1;
+  // Schedule.
+  RISK_STARTED_BY_SCHEDULE = 2;
+  // Mandate.
+  RISK_STARTED_BY_MANDATE = 3;
+  // Institution.
+  RISK_STARTED_BY_INSTITUTION = 4;
+}
+
+// Result of the name check.
+enum RiskPayeeCheck {
+  // Not given; refused.
+  RISK_PAYEE_CHECK_UNSPECIFIED = 0;
+  // Match.
+  RISK_PAYEE_CHECK_MATCH = 1;
+  // Close.
+  RISK_PAYEE_CHECK_CLOSE = 2;
+  // No match.
+  RISK_PAYEE_CHECK_NO_MATCH = 3;
+  // Not done.
+  RISK_PAYEE_CHECK_NOT_DONE = 4;
+}
+
+// Class of the network; the address is not passed on.
+enum RiskNetworkClass {
+  // Not given; refused.
+  RISK_NETWORK_CLASS_UNSPECIFIED = 0;
+  // Home operator.
+  RISK_NETWORK_CLASS_HOME_OPERATOR = 1;
+  // Other operator.
+  RISK_NETWORK_CLASS_OTHER_OPERATOR = 2;
+  // Fixed line.
+  RISK_NETWORK_CLASS_FIXED_LINE = 3;
+  // Hosting.
+  RISK_NETWORK_CLASS_HOSTING = 4;
+  // Anonymiser.
+  RISK_NETWORK_CLASS_ANONYMISER = 5;
+  // Unknown.
+  RISK_NETWORK_CLASS_UNKNOWN = 6;
+}
+
+// A hint of the phone.
+enum RiskHint {
+  // Not given; refused.
+  RISK_HINT_UNSPECIFIED = 0;
+  // Yes.
+  RISK_HINT_YES = 1;
+  // No.
+  RISK_HINT_NO = 2;
+  // Unknown.
+  RISK_HINT_UNKNOWN = 3;
+}
+
+// What became of the outside score.
+enum RiskScoreState {
+  // Not given; refused.
+  RISK_SCORE_STATE_UNSPECIFIED = 0;
+  // Used.
+  RISK_SCORE_STATE_USED = 1;
+  // Late.
+  RISK_SCORE_STATE_LATE = 2;
+  // Failed.
+  RISK_SCORE_STATE_FAILED = 3;
+  // Off.
+  RISK_SCORE_STATE_OFF = 4;
+}
+
+// Mode of a rule.
+enum RiskRuleMode {
+  // Not given; refused.
+  RISK_RULE_MODE_UNSPECIFIED = 0;
+  // Silent.
+  RISK_RULE_MODE_SILENT = 1;
+  // Active.
+  RISK_RULE_MODE_ACTIVE = 2;
+}
+
+// What the act turned out to be.
+enum RiskActResult {
+  // Not given; refused.
+  RISK_ACT_RESULT_UNSPECIFIED = 0;
+  // Open.
+  RISK_ACT_RESULT_OPEN = 1;
+  // Confirmed.
+  RISK_ACT_RESULT_CONFIRMED = 2;
+  // False.
+  RISK_ACT_RESULT_FALSE = 3;
+  // Unclear.
+  RISK_ACT_RESULT_UNCLEAR = 4;
+  // Missed.
+  RISK_ACT_RESULT_MISSED = 5;
+}
+
+// The customer's choice for first payments.
+enum RiskFirstPaymentChoice {
+  // Not given; refused.
+  RISK_FIRST_PAYMENT_CHOICE_UNSPECIFIED = 0;
+  // At once.
+  RISK_FIRST_PAYMENT_CHOICE_AT_ONCE = 1;
+  // Wait.
+  RISK_FIRST_PAYMENT_CHOICE_WAIT = 2;
+  // Off.
+  RISK_FIRST_PAYMENT_CHOICE_OFF = 3;
+}
+
+// Kinds that always need the trusted person.
+enum RiskTrustedKind {
+  // Not given; refused.
+  RISK_TRUSTED_KIND_UNSPECIFIED = 0;
+  // First payment.
+  RISK_TRUSTED_KIND_FIRST_PAYMENT = 1;
+  // Cash out.
+  RISK_TRUSTED_KIND_CASH_OUT = 2;
+  // Abroad.
+  RISK_TRUSTED_KIND_ABROAD = 3;
+}
+
+// Answer to a warning.
+enum RiskWarningAnswer {
+  // Not given; refused.
+  RISK_WARNING_ANSWER_UNSPECIFIED = 0;
+  // Stopped.
+  RISK_WARNING_ANSWER_STOPPED = 1;
+  // Told by someone.
+  RISK_WARNING_ANSWER_TOLD_BY_SOMEONE = 2;
+  // Goes on.
+  RISK_WARNING_ANSWER_GOES_ON = 3;
+}
+
+// What staff or trust do with a kept amount.
+enum RiskKeepChange {
+  // Not given; refused.
+  RISK_KEEP_CHANGE_UNSPECIFIED = 0;
+  // Free.
+  RISK_KEEP_CHANGE_FREE = 1;
+  // Prolong.
+  RISK_KEEP_CHANGE_PROLONG = 2;
+}
+
+// Why somebody is screened.
+enum RiskScreeningCause {
+  // Not given; refused.
+  RISK_SCREENING_CAUSE_UNSPECIFIED = 0;
+  // Registration.
+  RISK_SCREENING_CAUSE_REGISTRATION = 1;
+  // Name change.
+  RISK_SCREENING_CAUSE_NAME_CHANGE = 2;
+  // List update.
+  RISK_SCREENING_CAUSE_LIST_UPDATE = 3;
+  // Payment.
+  RISK_SCREENING_CAUSE_PAYMENT = 4;
+  // Staff.
+  RISK_SCREENING_CAUSE_STAFF = 5;
+}
+
+// What the asker of a screening learns.
+enum RiskScreeningResult {
+  // Not given; refused.
+  RISK_SCREENING_RESULT_UNSPECIFIED = 0;
+  // Clear.
+  RISK_SCREENING_RESULT_CLEAR = 1;
+  // Unclear.
+  RISK_SCREENING_RESULT_UNCLEAR = 2;
+}
+
+// Risk rating of a party.
+enum RiskRating {
+  // Not given; refused.
+  RISK_RATING_UNSPECIFIED = 0;
+  // Low.
+  RISK_RATING_LOW = 1;
+  // Medium.
+  RISK_RATING_MEDIUM = 2;
+  // High.
+  RISK_RATING_HIGH = 3;
+  // Prohibited.
+  RISK_RATING_PROHIBITED = 4;
+}
+
+// State of a rating.
+enum RiskRatingState {
+  // Not given; refused.
+  RISK_RATING_STATE_UNSPECIFIED = 0;
+  // Current.
+  RISK_RATING_STATE_CURRENT = 1;
+  // Awaiting acceptance.
+  RISK_RATING_STATE_AWAITING_ACCEPTANCE = 2;
+}
+
+// Who set the rating.
+enum RiskRatingSetBy {
+  // Not given; refused.
+  RISK_RATING_SET_BY_UNSPECIFIED = 0;
+  // Calculation.
+  RISK_RATING_SET_BY_CALCULATION = 1;
+  // Staff.
+  RISK_RATING_SET_BY_STAFF = 2;
+  // Screening.
+  RISK_RATING_SET_BY_SCREENING = 3;
+}
+
+// What staff do with a rating.
+enum RiskRatingAction {
+  // Not given; refused.
+  RISK_RATING_ACTION_UNSPECIFIED = 0;
+  // Raise.
+  RISK_RATING_ACTION_RAISE = 1;
+  // Accept.
+  RISK_RATING_ACTION_ACCEPT = 2;
+  // Refuse.
+  RISK_RATING_ACTION_REFUSE = 3;
+  // Lower.
+  RISK_RATING_ACTION_LOWER = 4;
+}
+
+// Kinds of case (§4.6).
+enum RiskCaseKind {
+  // Not given; refused.
+  RISK_CASE_KIND_UNSPECIFIED = 0;
+  // Held movement.
+  RISK_CASE_KIND_HELD_MOVEMENT = 1;
+  // Screening.
+  RISK_CASE_KIND_SCREENING = 2;
+  // Fraud.
+  RISK_CASE_KIND_FRAUD = 3;
+  // Aml.
+  RISK_CASE_KIND_AML = 4;
+  // Insider.
+  RISK_CASE_KIND_INSIDER = 5;
+  // Customer report.
+  RISK_CASE_KIND_CUSTOMER_REPORT = 6;
+  // Rating.
+  RISK_CASE_KIND_RATING = 7;
+}
+
+// Queues of cases.
+enum RiskQueue {
+  // Not given; refused.
+  RISK_QUEUE_UNSPECIFIED = 0;
+  // Held movements.
+  RISK_QUEUE_HELD_MOVEMENTS = 1;
+  // Screening hits.
+  RISK_QUEUE_SCREENING_HITS = 2;
+  // Aml alerts.
+  RISK_QUEUE_AML_ALERTS = 3;
+  // Fraud reports.
+  RISK_QUEUE_FRAUD_REPORTS = 4;
+}
+
+// State of a case (§3.2).
+enum RiskCaseState {
+  // Not given; refused.
+  RISK_CASE_STATE_UNSPECIFIED = 0;
+  // Open.
+  RISK_CASE_STATE_OPEN = 1;
+  // Assigned.
+  RISK_CASE_STATE_ASSIGNED = 2;
+  // Waiting.
+  RISK_CASE_STATE_WAITING = 3;
+  // Proposed.
+  RISK_CASE_STATE_PROPOSED = 4;
+  // Decided.
+  RISK_CASE_STATE_DECIDED = 5;
+}
+
+// Results of cases; each kind allows its own (§4.6).
+enum RiskCaseResult {
+  // Not given; refused.
+  RISK_CASE_RESULT_UNSPECIFIED = 0;
+  // Release.
+  RISK_CASE_RESULT_RELEASE = 1;
+  // Reject.
+  RISK_CASE_RESULT_REJECT = 2;
+  // No match.
+  RISK_CASE_RESULT_NO_MATCH = 3;
+  // Match.
+  RISK_CASE_RESULT_MATCH = 4;
+  // Confirmed.
+  RISK_CASE_RESULT_CONFIRMED = 5;
+  // False alarm.
+  RISK_CASE_RESULT_FALSE_ALARM = 6;
+  // Unclear.
+  RISK_CASE_RESULT_UNCLEAR = 7;
+  // No suspicion.
+  RISK_CASE_RESULT_NO_SUSPICION = 8;
+  // Watch.
+  RISK_CASE_RESULT_WATCH = 9;
+  // Suspicion.
+  RISK_CASE_RESULT_SUSPICION = 10;
+  // Not confirmed.
+  RISK_CASE_RESULT_NOT_CONFIRMED = 11;
+  // False report.
+  RISK_CASE_RESULT_FALSE_REPORT = 12;
+  // Withdrawn.
+  RISK_CASE_RESULT_WITHDRAWN = 13;
+  // Accepted.
+  RISK_CASE_RESULT_ACCEPTED = 14;
+  // Not accepted.
+  RISK_CASE_RESULT_NOT_ACCEPTED = 15;
+}
+
+// Measures that can go with a result.
+enum RiskMeasure {
+  // Not given; refused.
+  RISK_MEASURE_UNSPECIFIED = 0;
+  // Block entry.
+  RISK_MEASURE_BLOCK_ENTRY = 1;
+  // Watch entry.
+  RISK_MEASURE_WATCH_ENTRY = 2;
+  // New rating.
+  RISK_MEASURE_NEW_RATING = 3;
+  // Restrict party.
+  RISK_MEASURE_RESTRICT_PARTY = 4;
+  // Suspicion report.
+  RISK_MEASURE_SUSPICION_REPORT = 5;
+}
+
+// What happens to payments after a suspicion (RSK-086).
+enum RiskSuspicionWay {
+  // Not given; refused.
+  RISK_SUSPICION_WAY_UNSPECIFIED = 0;
+  // Go on.
+  RISK_SUSPICION_WAY_GO_ON = 1;
+  // Hold each payment.
+  RISK_SUSPICION_WAY_HOLD_EACH_PAYMENT = 2;
+  // Restrict party.
+  RISK_SUSPICION_WAY_RESTRICT_PARTY = 3;
+}
+
+// Step of a decision on a case.
+enum RiskDecideStep {
+  // Not given; refused.
+  RISK_DECIDE_STEP_UNSPECIFIED = 0;
+  // Propose.
+  RISK_DECIDE_STEP_PROPOSE = 1;
+  // Approve.
+  RISK_DECIDE_STEP_APPROVE = 2;
+  // Send back.
+  RISK_DECIDE_STEP_SEND_BACK = 3;
+  // Decide.
+  RISK_DECIDE_STEP_DECIDE = 4;
+}
+
+// Kind of a piece of evidence.
+enum RiskEvidenceKind {
+  // Not given; refused.
+  RISK_EVIDENCE_KIND_UNSPECIFIED = 0;
+  // Decision.
+  RISK_EVIDENCE_KIND_DECISION = 1;
+  // Movement.
+  RISK_EVIDENCE_KIND_MOVEMENT = 2;
+  // Screening.
+  RISK_EVIDENCE_KIND_SCREENING = 3;
+  // Note.
+  RISK_EVIDENCE_KIND_NOTE = 4;
+  // Document.
+  RISK_EVIDENCE_KIND_DOCUMENT = 5;
+  // Other.
+  RISK_EVIDENCE_KIND_OTHER = 6;
+}
+
+// Relation between two cases.
+enum RiskCaseRelation {
+  // Not given; refused.
+  RISK_CASE_RELATION_UNSPECIFIED = 0;
+  // Same person.
+  RISK_CASE_RELATION_SAME_PERSON = 1;
+  // Same payee.
+  RISK_CASE_RELATION_SAME_PAYEE = 2;
+  // Same device.
+  RISK_CASE_RELATION_SAME_DEVICE = 3;
+  // Follows.
+  RISK_CASE_RELATION_FOLLOWS = 4;
+}
+
+// What a customer is asked for.
+enum RiskAskedItem {
+  // Not given; refused.
+  RISK_ASKED_ITEM_UNSPECIFIED = 0;
+  // Identity document.
+  RISK_ASKED_ITEM_IDENTITY_DOCUMENT = 1;
+  // Source of money.
+  RISK_ASKED_ITEM_SOURCE_OF_MONEY = 2;
+  // Purpose of payment.
+  RISK_ASKED_ITEM_PURPOSE_OF_PAYMENT = 3;
+  // Contract or invoice.
+  RISK_ASKED_ITEM_CONTRACT_OR_INVOICE = 4;
+  // Relation to receiver.
+  RISK_ASKED_ITEM_RELATION_TO_RECEIVER = 5;
+  // Other document.
+  RISK_ASKED_ITEM_OTHER_DOCUMENT = 6;
+}
+
+// State of an information request.
+enum RiskRequestState {
+  // Not given; refused.
+  RISK_REQUEST_STATE_UNSPECIFIED = 0;
+  // Asked.
+  RISK_REQUEST_STATE_ASKED = 1;
+  // Answered.
+  RISK_REQUEST_STATE_ANSWERED = 2;
+  // Closed.
+  RISK_REQUEST_STATE_CLOSED = 3;
+}
+
+// The three lists.
+enum RiskList {
+  // Not given; refused.
+  RISK_LIST_UNSPECIFIED = 0;
+  // Block.
+  RISK_LIST_BLOCK = 1;
+  // Allow.
+  RISK_LIST_ALLOW = 2;
+  // Watch.
+  RISK_LIST_WATCH = 3;
+}
+
+// What a list entry is about.
+enum RiskSubjectKind {
+  // Not given; refused.
+  RISK_SUBJECT_KIND_UNSPECIFIED = 0;
+  // Party.
+  RISK_SUBJECT_KIND_PARTY = 1;
+  // Account.
+  RISK_SUBJECT_KIND_ACCOUNT = 2;
+  // Device.
+  RISK_SUBJECT_KIND_DEVICE = 3;
+  // Outlet.
+  RISK_SUBJECT_KIND_OUTLET = 4;
+  // Region.
+  RISK_SUBJECT_KIND_REGION = 5;
+}
+
+// State of a list entry (§3.4).
+enum RiskListState {
+  // Not given; refused.
+  RISK_LIST_STATE_UNSPECIFIED = 0;
+  // Proposed.
+  RISK_LIST_STATE_PROPOSED = 1;
+  // Provisional.
+  RISK_LIST_STATE_PROVISIONAL = 2;
+  // Active.
+  RISK_LIST_STATE_ACTIVE = 3;
+  // Ended.
+  RISK_LIST_STATE_ENDED = 4;
+}
+
+// State of a silent run (§3.1).
+enum RiskSilentState {
+  // Not given; refused.
+  RISK_SILENT_STATE_UNSPECIFIED = 0;
+  // Running.
+  RISK_SILENT_STATE_RUNNING = 1;
+  // Ready.
+  RISK_SILENT_STATE_READY = 2;
+  // Ended.
+  RISK_SILENT_STATE_ENDED = 3;
+}
+
+// State of a report of suspicion.
+enum RiskSuspicionState {
+  // Not given; refused.
+  RISK_SUSPICION_STATE_UNSPECIFIED = 0;
+  // Prepared.
+  RISK_SUSPICION_STATE_PREPARED = 1;
+  // Approved.
+  RISK_SUSPICION_STATE_APPROVED = 2;
+  // Dropped.
+  RISK_SUSPICION_STATE_DROPPED = 3;
+  // Handed over.
+  RISK_SUSPICION_STATE_HANDED_OVER = 4;
+}
+
+// Outcome of the comparison of one attribute.
+enum RiskMatchAttribute {
+  // Not given; refused.
+  RISK_MATCH_ATTRIBUTE_UNSPECIFIED = 0;
+  // Agrees.
+  RISK_MATCH_ATTRIBUTE_AGREES = 1;
+  // Contradicts.
+  RISK_MATCH_ATTRIBUTE_CONTRADICTS = 2;
+  // Missing.
+  RISK_MATCH_ATTRIBUTE_MISSING = 3;
+}
+
+// Who decided a held movement.
+enum RiskMovementCause {
+  // Not given; refused.
+  RISK_MOVEMENT_CAUSE_UNSPECIFIED = 0;
+  // Staff.
+  RISK_MOVEMENT_CAUSE_STAFF = 1;
+  // Late screening.
+  RISK_MOVEMENT_CAUSE_LATE_SCREENING = 2;
+  // Deadline.
+  RISK_MOVEMENT_CAUSE_DEADLINE = 3;
+}
+
+// A person's confirmation or one staff signature, which this module checks itself.
+message RiskConfirmation {
+  // The exact bytes that were confirmed. Type: base64.
+  string content = 1;
+  // The evidence of the confirmation, as proofs.md §2.2 defines it. Type: base64.
+  string evidence = 2;
+}
+
+// One part of a file, at most 1 MiB (types.md §5.1).
+message RiskFilePart {
+  // The file, chosen by the sender. Type: uuid.
+  string file_id = 1;
+  // Position of the part, from 0.
+  uint32 position = 2;
+  // Content of the part, at most 1 MiB. Type: personal.
+  string data = 3;
+  // Kind of the file; in the first part. Type: code.
+  optional string kind = 4;
+  // Media type; in the first part. Type: code.
+  optional string media_type = 5;
+  // Size of the whole file in bytes; in the first part.
+  optional uint64 size = 6;
+  // SHA-256 of the whole file; in the first part. Type: hash.
+  optional string sha256 = 7;
+}
+
+// What is still missing for a challenge.
+message RiskChallenge {
+  // Approval level that must be reached. Type: code.
+  optional string approval_level = 1;
+  // Warning that must be answered. Type: code.
+  optional string warning = 2;
+  // A second person must confirm.
+  bool second_person = 3;
+}
+
+// One fact of a decision.
+message RiskFact {
+  // Field of §15. Type: code.
+  string field = 1;
+  // Value; absent means unknown. Type: code.
+  optional string value = 2;
+}
+
+// Version of something a decision used.
+message RiskVersion {
+  // Rule set, list, signals or country pack. Type: code.
+  string part = 1;
+  // Its version. Type: code.
+  string version = 2;
+}
+
+// A rule that matched.
+message RiskMatch {
+  // The rule. Type: code.
+  string rule_id = 1;
+  // Mode.
+  RiskRuleMode mode = 2;
+  // Its outcome.
+  RiskOutcome outcome = 3;
+  // Priority.
+  uint32 priority = 4;
+  // Allow entry that exempted it. Type: uuid.
+  optional string exempted_by = 5;
+}
+
+// A stored decision, for staff only.
+message RiskDecisionRecord {
+  // The decision. Type: uuid.
+  string decision_id = 1;
+  // Kind.
+  RiskDecisionKind kind = 2;
+  // What was decided. Type: entity.
+  string subject_id = 3;
+  // Person who acts. Type: pty_.
+  optional string party_id = 4;
+  // Every field used.
+  repeated RiskFact facts = 5;
+  // Versions used.
+  repeated RiskVersion versions = 6;
+  // Every rule that matched.
+  repeated RiskMatch matches = 7;
+  // Outside score, 0 to 1,000.
+  optional uint32 score = 8;
+  // State of the score.
+  RiskScoreState score_state = 9;
+  // The answer.
+  RiskOutcome decision = 10;
+  // What was missing.
+  optional RiskChallenge challenge = 11;
+  // Waiting time. Type: instant.
+  optional string not_before = 12;
+  // Reason, for staff only. Type: code.
+  string reason_code = 13;
+  // Neutral class.
+  RiskCustomerClass customer_class = 14;
+  // Time taken in milliseconds.
+  uint32 duration_ms = 15;
+  // Case. Type: cas_.
+  optional string case_id = 16;
+  // Set later.
+  RiskActResult result = 17;
+}
+
+// One factor of a rating.
+message RiskFactor {
+  // Factor of §18. Type: code.
+  string factor = 1;
+  // Class of the factor, never the value. Type: code.
+  string class = 2;
+  // Points, 0 to 100.
+  uint32 points = 3;
+  // Weight.
+  Ppm weight = 4;
+}
+
+// A rating with its state.
+message RiskRatingView {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Rating.
+  RiskRating rating = 2;
+  // State.
+  RiskRatingState state = 3;
+  // Next review. Type: calendar date.
+  string review_date = 4;
+  // Who set it.
+  RiskRatingSetBy set_by = 5;
+  // Points, 0 to 100.
+  uint32 points = 6;
+  // Parts of the rating, for staff only.
+  repeated RiskFactor factors = 7;
+}
+
+// A case in a list.
+message RiskCaseSummary {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Kind.
+  RiskCaseKind kind = 2;
+  // Queue.
+  RiskQueue queue = 3;
+  // State.
+  RiskCaseState state = 4;
+  // What it is about. Type: entity.
+  string subject_id = 5;
+  // Who works on it. Type: stf_.
+  optional string assigned_to = 6;
+  // Deadline. Type: instant.
+  string due_at = 7;
+  // Version for changes. Type: token.
+  string etag = 8;
+}
+
+// One piece of evidence; only added.
+message RiskEvidence {
+  // Kind.
+  RiskEvidenceKind kind = 1;
+  // What it refers to. Type: code.
+  string reference = 2;
+  // Staff, party or module. Type: entity.
+  string added_by = 3;
+  // Time. Type: instant.
+  string added_at = 4;
+}
+
+// A link to another case.
+message RiskCaseLink {
+  // The other case. Type: cas_.
+  string case_id = 1;
+  // Relation.
+  RiskCaseRelation relation = 2;
+}
+
+// A case in full.
+message RiskCase {
+  // The case.
+  RiskCaseSummary summary = 1;
+  // Parties concerned. Type: pty_.
+  repeated string party_ids = 2;
+  // Who proposed. Type: stf_.
+  optional string proposed_by = 3;
+  // Who decided. Type: stf_.
+  optional string decided_by = 4;
+  // Deadline stands still since. Type: instant.
+  optional string paused_since = 5;
+  // Given to the team leader. Type: instant.
+  optional string raised_at = 6;
+  // Evidence.
+  repeated RiskEvidence evidence = 7;
+  // Links.
+  repeated RiskCaseLink links = 8;
+  // Result.
+  optional RiskCaseResult result = 9;
+  // Measures.
+  repeated RiskMeasure measures = 10;
+  // Reasoning. Type: nte_.
+  optional string note_ref = 11;
+  // Time by which the authority must be told. Type: instant.
+  optional string authority_by = 12;
+}
+
+// A request for information as the asked person sees it; it never names a reason.
+message RiskInformationView {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Payment concerned; absent for the customer relation. Type: mov_.
+  optional string movement_id = 2;
+  // What is needed.
+  repeated RiskAskedItem asked = 3;
+  // Answer helps until. Type: instant.
+  string answer_by = 4;
+  // State.
+  RiskRequestState state = 5;
+}
+
+// An entry of a list.
+message RiskListEntry {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+  // List.
+  RiskList list = 2;
+  // Kind of subject.
+  RiskSubjectKind subject_kind = 3;
+  // ID, region or keyed hash; never an account number. Type: code.
+  string subject = 4;
+  // Rules or packs, only for allow. Type: code.
+  repeated string exempts = 5;
+  // Largest amount, only for allow.
+  optional Money amount_max = 6;
+  // State.
+  RiskListState state = 7;
+  // Reason. Type: code.
+  string reason_code = 8;
+  // Note. Type: nte_.
+  optional string note_ref = 9;
+  // Staff who owns it. Type: stf_.
+  string owner = 10;
+  // Second person. Type: stf_.
+  optional string confirmed_by = 11;
+  // Start. Type: instant.
+  string starts_at = 12;
+  // End. Type: instant.
+  string expires_at = 13;
+}
+
+// Result of a trial for one rule.
+message RiskTrialRow {
+  // The rule. Type: code.
+  string rule_id = 1;
+  // Acts affected.
+  uint64 affected = 2;
+  // Challenged.
+  uint64 challenged = 3;
+  // Held.
+  uint64 held = 4;
+  // Refused.
+  uint64 refused = 5;
+  // Value of the acts.
+  Money value = 6;
+  // Other rules that match the same acts. Type: code.
+  repeated string overlaps = 7;
+  // Confirmed fraud it would have met.
+  uint64 fraud_met = 8;
+}
+
+// Report for one rule (RSK-102, RSK-103).
+message RiskRuleQuality {
+  // The rule. Type: code.
+  string rule_id = 1;
+  // Hits.
+  uint64 hits = 2;
+  // Confirmed.
+  uint64 confirmed = 3;
+  // False.
+  uint64 false_hits = 4;
+  // Open.
+  uint64 open = 5;
+  // Missed.
+  uint64 missed = 6;
+  // Value saved.
+  Money value_saved = 7;
+  // Listed for review.
+  bool review_due = 8;
+}
+
+// A report of suspicion, for the authorised group and for reporting.
+message RiskSuspicionReport {
+  // The report. Type: uuid.
+  string report_id = 1;
+  // Case. Type: cas_.
+  string case_id = 2;
+  // Parties. Type: pty_.
+  repeated string party_ids = 3;
+  // Movements. Type: mov_.
+  repeated string movement_ids = 4;
+  // Grounds. Type: code.
+  repeated string grounds = 5;
+  // Reasoning. Type: nte_.
+  string note_ref = 6;
+  // Deadline. Type: instant.
+  string due_at = 7;
+  // State.
+  RiskSuspicionState state = 8;
+  // ID given by reporting. Type: rpt_.
+  optional string reporting_id = 9;
+}
+
+// Persons related to a member of staff.
+message RiskStaffLink {
+  // Member of staff. Type: stf_.
+  string staff_id = 1;
+  // Own party. Type: pty_.
+  string own_party_id = 2;
+  // Declared relations. Type: pty_.
+  repeated string related_party_ids = 3;
+}
+
+// Comparison of one attribute of a hit.
+message RiskHitAttribute {
+  // Attribute. Type: code.
+  string attribute = 1;
+  // Outcome.
+  RiskMatchAttribute outcome = 2;
+}
+
+// One hit of the screening provider.
+message RiskHit {
+  // List. Type: code.
+  string list = 1;
+  // Entry of the list. Type: code.
+  string entry = 2;
+  // Similarity of the names.
+  Ppm similarity = 3;
+  // Fingerprint of the entry. Type: hash.
+  string entry_fingerprint = 4;
+  // Comparison of the attributes.
+  repeated RiskHitAttribute attributes = 5;
+}
+
+// Request of Decide.
+message RiskServiceDecideRequest {
+  // Kind.
+  RiskDecisionKind kind = 1;
+  // Preview for a quote: nothing is stored or called.
+  bool preview = 2;
+  // Movement, session, device, application, approval or staff request. Type: entity.
+  string subject_id = 3;
+  // Quote, to which warning answers belong. Type: qte_.
+  optional string quote_id = 4;
+  // Person who acts. Type: pty_.
+  optional string party_id = 5;
+  // Member of staff who acts. Type: stf_.
+  optional string staff_id = 6;
+  // Persons who approved. Type: pty_.
+  repeated string approver_ids = 7;
+  // For whom the person acts. Type: entity.
+  optional string acting_for = 8;
+  // Role. Type: code.
+  optional string role = 9;
+  // Channel. Type: code.
+  optional string channel = 10;
+  // Device. Type: dev_.
+  optional string device_id = 11;
+  // Level of the device, al1 to al3. Type: code.
+  optional string assurance = 12;
+  // Movement type. Type: code.
+  optional string type = 13;
+  // Whether a person is present.
+  optional RiskStartedBy started_by = 14;
+  // Amount in the currency of the institution.
+  optional Money amount = 15;
+  // Owner of the source, whom signals about money belong to. Type: entity.
+  optional string source_owner_ref = 16;
+  // Payee: an entity ID or an outside account. Type: entity.
+  optional string payee_ref = 17;
+  // Kind of the source. Type: code.
+  optional string source_kind = 18;
+  // Kind of the destination. Type: code.
+  optional string destination_kind = 19;
+  // Country of the destination. Type: country.
+  optional string destination_country = 20;
+  // Outlet. Type: agt_.
+  optional string outlet_id = 21;
+  // Till. Type: til_.
+  optional string till_id = 22;
+  // Metres between the act and the registered place of the outlet.
+  optional uint32 outlet_distance = 23;
+  // Approval level reached. Type: code.
+  optional string approval_level = 24;
+  // Permission of a staff action. Type: code.
+  optional string action = 25;
+  // Amount as a share of the own limit of the member of staff.
+  optional Ppm limit_share = 26;
+  // Result of the name check.
+  optional RiskPayeeCheck payee_check = 27;
+  // Age of the session. Type: duration.
+  optional string session_age = 28;
+  // Class of the network.
+  optional RiskNetworkClass network_class = 29;
+  // Country of the act. Type: country.
+  optional string country = 30;
+  // Region, never more exact. Type: code.
+  optional string region = 31;
+  // Last change of the SIM. Type: instant.
+  optional string sim_changed_at = 32;
+  // When it was checked. Type: instant.
+  optional string sim_checked_at = 33;
+  // A call runs.
+  optional RiskHint phone_call = 34;
+  // Remote control is active.
+  optional RiskHint remote_control = 35;
+  // The screen is shared.
+  optional RiskHint screen_shared = 36;
+  // The screen is covered.
+  optional RiskHint covered = 37;
+  // The system of the phone is outdated.
+  optional RiskHint system_outdated = 38;
+  // When the hints were measured. Type: instant.
+  optional string hints_measured_at = 39;
+  // Keyed hash of the postal address of an application. Type: hash.
+  optional string address_hash = 40;
+  // Fingerprint of the document image of an application. Type: hash.
+  optional string image_hash = 41;
+}
+
+// Answer of Decide.
+message RiskServiceDecideResponse {
+  // Stored decision; absent for a preview. Type: uuid.
+  optional string decision_id = 1;
+  // The answer.
+  RiskOutcome decision = 2;
+  // What is still missing.
+  optional RiskChallenge challenge = 3;
+  // Not before this time. Type: instant.
+  optional string not_before = 4;
+  // Neutral class.
+  RiskCustomerClass customer_class = 5;
+}
+
+// Request of SetProtection.
+message RiskServiceSetProtectionRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // True sets a stop, false ends it.
+  optional bool stop = 2;
+  // Trusted person to set. Type: pty_.
+  optional string trusted_party_id = 3;
+  // From this amount the trusted person confirms.
+  optional Money trusted_above = 4;
+  // Kinds that always need the confirmation.
+  repeated RiskTrustedKind trusted_also = 5;
+  // Ends the trusted person.
+  bool remove_trusted_person = 6;
+  // Choice for first payments.
+  optional RiskFirstPaymentChoice first_payment = 7;
+  // Waiting time, for wait. Type: duration.
+  optional string first_payment_wait = 8;
+  // Confirmation of the person or two staff signatures; needed for a looser choice.
+  repeated RiskConfirmation evidence = 9;
+}
+
+// Answer of SetProtection.
+message RiskServiceSetProtectionResponse {
+  // From when it acts. Type: instant.
+  string effective_from = 1;
+}
+
+// Request of RecordWarningAnswer.
+message RiskServiceRecordWarningAnswerRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The quote. Type: qte_.
+  string quote_id = 2;
+  // The warning. Type: code.
+  string warning = 3;
+  // The answer.
+  RiskWarningAnswer answer = 4;
+  // Pass of the request of the phone. Type: token.
+  optional string pass = 5;
+  // USSD session of the person, instead of a pass. Type: ses_.
+  optional string session_id = 6;
+}
+
+// Answer of RecordWarningAnswer.
+message RiskServiceRecordWarningAnswerResponse {}
+
+// Request of KeepAmount.
+message RiskServiceKeepAmountRequest {
+  // The open report. Type: frp_.
+  string report_id = 1;
+  // The reported payment. Type: mov_.
+  string movement_id = 2;
+  // Wallet of the receiver. Type: wal_.
+  string wallet_id = 3;
+  // Amount to keep.
+  Money amount = 4;
+  // Confirmation of the reporting person, handed on by trust.
+  optional RiskConfirmation confirmation = 5;
+  // Reason of staff. Type: code.
+  optional string reason_code = 6;
+}
+
+// Answer of KeepAmount.
+message RiskServiceKeepAmountResponse {
+  // Restriction of the wallet. Type: uuid.
+  string restriction_id = 1;
+  // Kept amount.
+  Money amount = 2;
+  // Free again at this time. Type: instant.
+  string ends_at = 3;
+}
+
+// Request of ReleaseAmount.
+message RiskServiceReleaseAmountRequest {
+  // The restriction. Type: uuid.
+  string restriction_id = 1;
+  // Free or prolong.
+  RiskKeepChange change = 2;
+  // Case; needed to prolong. Type: cas_.
+  optional string case_id = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+  // New end, to prolong. Type: instant.
+  optional string ends_at = 5;
+}
+
+// Answer of ReleaseAmount.
+message RiskServiceReleaseAmountResponse {
+  // The restriction. Type: uuid.
+  string restriction_id = 1;
+  // The amount is free.
+  bool free = 2;
+  // End, if still kept. Type: instant.
+  optional string ends_at = 3;
+}
+
+// Request of Screen.
+message RiskServiceScreenRequest {
+  // Why.
+  RiskScreeningCause cause = 1;
+  // Party to screen. Type: pty_.
+  optional string party_id = 2;
+  // Payment. Type: mov_.
+  optional string movement_id = 3;
+  // Payer: a party or an outside account. Type: entity.
+  optional string payer_ref = 4;
+  // Payee: a party or an outside account. Type: entity.
+  optional string payee_ref = 5;
+  // Reason of staff. Type: code.
+  optional string reason_code = 6;
+}
+
+// Answer of Screen.
+message RiskServiceScreenResponse {
+  // The screening. Type: uuid.
+  string screening_id = 1;
+  // Clear or unclear.
+  RiskScreeningResult result = 2;
+}
+
+// Request of GetPartyRating.
+message RiskServiceGetPartyRatingRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of GetPartyRating.
+message RiskServiceGetPartyRatingResponse {
+  // The rating.
+  RiskRatingView rating = 1;
+}
+
+// Request of SetRating.
+message RiskServiceSetRatingRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // What to do.
+  RiskRatingAction action = 2;
+  // New rating, to raise or lower.
+  optional RiskRating rating = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+  // Note. Type: nte_.
+  optional string note_ref = 5;
+}
+
+// Answer of SetRating.
+message RiskServiceSetRatingResponse {
+  // The rating now.
+  RiskRatingView rating = 1;
+}
+
+// Request of GetDecision.
+message RiskServiceGetDecisionRequest {
+  // The decision. Type: uuid.
+  string decision_id = 1;
+}
+
+// Answer of GetDecision.
+message RiskServiceGetDecisionResponse {
+  // The decision.
+  RiskDecisionRecord record = 1;
+}
+
+// Request of OpenCase.
+message RiskServiceOpenCaseRequest {
+  // Kind.
+  RiskCaseKind kind = 1;
+  // What it is about. Type: entity.
+  string subject_id = 2;
+  // Parties. Type: pty_.
+  repeated string party_ids = 3;
+  // Movements. Type: mov_.
+  repeated string movement_ids = 4;
+  // Deadline given by the asking module. Type: instant.
+  optional string due_at = 5;
+  // Words about the case, stored as a note. Type: personal.
+  optional string text = 6;
+  // One part of a file.
+  optional RiskFilePart file = 7;
+  // Reason of staff. Type: code.
+  optional string reason_code = 8;
+}
+
+// Answer of OpenCase.
+message RiskServiceOpenCaseResponse {
+  // The case. Type: cas_.
+  string case_id = 1;
+}
+
+// Request of ListCases.
+message RiskServiceListCasesRequest {
+  // Only this queue.
+  optional RiskQueue queue = 1;
+  // Only this kind.
+  optional RiskCaseKind kind = 2;
+  // Only this state.
+  optional RiskCaseState state = 3;
+  // Only of this person. Type: stf_.
+  optional string assigned_to = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of ListCases.
+message RiskServiceListCasesResponse {
+  // Cases of this page.
+  repeated RiskCaseSummary cases = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetCase.
+message RiskServiceGetCaseRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // File of the evidence. Type: uuid.
+  optional string file_id = 2;
+  // Part of the file.
+  optional uint32 position = 3;
+}
+
+// Answer of GetCase.
+message RiskServiceGetCaseResponse {
+  // The case.
+  RiskCase case = 1;
+  // The asked part.
+  optional RiskFilePart file = 2;
+}
+
+// Request of AssignCase.
+message RiskServiceAssignCaseRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Version that was read. Type: token.
+  string etag = 2;
+  // Who receives it. Type: stf_.
+  string assignee = 3;
+}
+
+// Answer of AssignCase.
+message RiskServiceAssignCaseResponse {
+  // The case now.
+  RiskCaseSummary case = 1;
+}
+
+// Request of ReturnCase.
+message RiskServiceReturnCaseRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Version that was read. Type: token.
+  string etag = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ReturnCase.
+message RiskServiceReturnCaseResponse {
+  // The case now.
+  RiskCaseSummary case = 1;
+}
+
+// Request of LinkCases.
+message RiskServiceLinkCasesRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // The other case. Type: cas_.
+  string other_case_id = 2;
+  // Relation.
+  RiskCaseRelation relation = 3;
+}
+
+// Answer of LinkCases.
+message RiskServiceLinkCasesResponse {}
+
+// Request of AddEvidence.
+message RiskServiceAddEvidenceRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Kind.
+  RiskEvidenceKind kind = 2;
+  // What it refers to. Type: code.
+  optional string reference = 3;
+  // One part of a file.
+  optional RiskFilePart file = 4;
+}
+
+// Answer of AddEvidence.
+message RiskServiceAddEvidenceResponse {}
+
+// Request of DecideCase.
+message RiskServiceDecideCaseRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Version that was read. Type: token.
+  string etag = 2;
+  // Step.
+  RiskDecideStep step = 3;
+  // Result; absent to send back.
+  optional RiskCaseResult result = 4;
+  // Measures.
+  repeated RiskMeasure measures = 5;
+  // Reason. Type: code.
+  string reason_code = 6;
+  // Reasoning. Type: nte_.
+  optional string note_ref = 7;
+  // Evidence that the reasoning rests on. Type: code.
+  repeated string evidence = 8;
+  // What happens to payments after a suspicion.
+  optional RiskSuspicionWay suspicion_way = 9;
+  // Remember a false match.
+  bool remember_false_match = 10;
+}
+
+// Answer of DecideCase.
+message RiskServiceDecideCaseResponse {
+  // The case now.
+  RiskCaseSummary case = 1;
+}
+
+// Request of RequestInformation.
+message RiskServiceRequestInformationRequest {
+  // The case. Type: cas_.
+  string case_id = 1;
+  // Who is asked. Type: pty_.
+  string party_id = 2;
+  // What is needed.
+  repeated RiskAskedItem asked = 3;
+  // Date; the setting applies if absent. Type: instant.
+  optional string answer_by = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+}
+
+// Answer of RequestInformation.
+message RiskServiceRequestInformationResponse {
+  // The request. Type: uuid.
+  string request_id = 1;
+}
+
+// Request of CloseInformationRequest.
+message RiskServiceCloseInformationRequestRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of CloseInformationRequest.
+message RiskServiceCloseInformationRequestResponse {}
+
+// Request of GetInformationRequest.
+message RiskServiceGetInformationRequestRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+}
+
+// Answer of GetInformationRequest.
+message RiskServiceGetInformationRequestResponse {
+  // The request.
+  RiskInformationView request = 1;
+}
+
+// Request of AnswerInformationRequest.
+message RiskServiceAnswerInformationRequestRequest {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Explanation, at most 1,000 characters. Type: personal.
+  optional string text = 2;
+  // One part of a file.
+  optional RiskFilePart file = 3;
+  // The answer is complete.
+  bool send = 4;
+}
+
+// Answer of AnswerInformationRequest.
+message RiskServiceAnswerInformationRequestResponse {
+  // State now.
+  RiskRequestState state = 1;
+}
+
+// Request of PutListEntry.
+message RiskServicePutListEntryRequest {
+  // List.
+  RiskList list = 1;
+  // Kind of subject.
+  optional RiskSubjectKind subject_kind = 2;
+  // ID or region code. Type: code.
+  optional string subject = 3;
+  // Full account number or alias, kept only as a keyed hash. Type: personal.
+  optional string account = 4;
+  // Rules or packs, only for allow. Type: code.
+  repeated string exempts = 5;
+  // Largest amount, only for allow.
+  optional Money amount_max = 6;
+  // Reason. Type: code.
+  optional string reason_code = 7;
+  // Note. Type: nte_.
+  optional string note_ref = 8;
+  // Start; at once if absent. Type: instant.
+  optional string starts_at = 9;
+  // End; always required. Type: instant.
+  optional string expires_at = 10;
+}
+
+// Answer of PutListEntry.
+message RiskServicePutListEntryResponse {
+  // The entry.
+  RiskListEntry entry = 1;
+}
+
+// Request of ConfirmListEntry.
+message RiskServiceConfirmListEntryRequest {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+  // False refuses it.
+  bool confirm = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ConfirmListEntry.
+message RiskServiceConfirmListEntryResponse {
+  // The entry.
+  RiskListEntry entry = 1;
+}
+
+// Request of EndListEntry.
+message RiskServiceEndListEntryRequest {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of EndListEntry.
+message RiskServiceEndListEntryResponse {
+  // The entry.
+  RiskListEntry entry = 1;
+}
+
+// Request of FindListEntries.
+message RiskServiceFindListEntriesRequest {
+  // Only this list.
+  optional RiskList list = 1;
+  // ID or region. Type: code.
+  optional string subject = 2;
+  // Full account number. Type: personal.
+  optional string account = 3;
+  // Only of this owner. Type: stf_.
+  optional string owner = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of FindListEntries.
+message RiskServiceFindListEntriesResponse {
+  // Entries of this page.
+  repeated RiskListEntry entries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of TrialRules.
+message RiskServiceTrialRulesRequest {
+  // Configuration version of the kind risk_rules. Type: cfg_.
+  string version_id = 1;
+}
+
+// Answer of TrialRules.
+message RiskServiceTrialRulesResponse {
+  // Result for each new or changed rule.
+  repeated RiskTrialRow rules = 1;
+  // The reference data were used.
+  bool reference_data = 2;
+}
+
+// Request of StartSilentRun.
+message RiskServiceStartSilentRunRequest {
+  // Configuration version of the kind risk_rules. Type: cfg_.
+  string version_id = 1;
+}
+
+// Answer of StartSilentRun.
+message RiskServiceStartSilentRunResponse {
+  // State.
+  RiskSilentState state = 1;
+  // Ready at this time. Type: instant.
+  string ready_at = 2;
+}
+
+// Request of StopSilentRun.
+message RiskServiceStopSilentRunRequest {
+  // Configuration version of the kind risk_rules. Type: cfg_.
+  string version_id = 1;
+}
+
+// Answer of StopSilentRun.
+message RiskServiceStopSilentRunResponse {
+  // State.
+  RiskSilentState state = 1;
+}
+
+// Request of GetRuleQuality.
+message RiskServiceGetRuleQualityRequest {
+  // Only this pack. Type: code.
+  optional string pack = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of GetRuleQuality.
+message RiskServiceGetRuleQualityResponse {
+  // Rules of this page.
+  repeated RiskRuleQuality rules = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ApproveSuspicionReport.
+message RiskServiceApproveSuspicionReportRequest {
+  // The report. Type: uuid.
+  string report_id = 1;
+  // False drops it.
+  bool agree = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ApproveSuspicionReport.
+message RiskServiceApproveSuspicionReportResponse {
+  // State now.
+  RiskSuspicionState state = 1;
+}
+
+// Request of GetSuspicionReport.
+message RiskServiceGetSuspicionReportRequest {
+  // The report. Type: uuid.
+  string report_id = 1;
+  // Given by reporting when it takes the report over. Type: rpt_.
+  optional string reporting_id = 2;
+}
+
+// Answer of GetSuspicionReport.
+message RiskServiceGetSuspicionReportResponse {
+  // The report.
+  RiskSuspicionReport report = 1;
+}
+
+// Request of PutStaffLink.
+message RiskServicePutStaffLinkRequest {
+  // The links.
+  RiskStaffLink link = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of PutStaffLink.
+message RiskServicePutStaffLinkResponse {
+  // The links now.
+  RiskStaffLink link = 1;
+}
+
+// Request of ListStaffLinks.
+message RiskServiceListStaffLinksRequest {
+  // Only this member. Type: stf_.
+  optional string staff_id = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListStaffLinks.
+message RiskServiceListStaffLinksResponse {
+  // Links of this page.
+  repeated RiskStaffLink links = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListSuspicionReports.
+message RiskServiceListSuspicionReportsRequest {
+  // Only this state.
+  optional RiskSuspicionState state = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListSuspicionReports.
+message RiskServiceListSuspicionReportsResponse {
+  // Reports of this page.
+  repeated RiskSuspicionReport reports = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ReceiveListUpdate.
+message RiskServiceReceiveListUpdateRequest {
+  // The list. Type: code.
+  string list = 1;
+  // New version. Type: code.
+  string list_version = 2;
+  // Published at. Type: instant.
+  string published_at = 3;
+}
+
+// Answer of ReceiveListUpdate.
+message RiskServiceReceiveListUpdateResponse {}
+
+// Request of ReceiveScreeningResult.
+message RiskServiceReceiveScreeningResultRequest {
+  // The screening. Type: uuid.
+  string screening_id = 1;
+  // Versions used. Type: code.
+  repeated string list_versions = 2;
+  // Hits; empty if none.
+  repeated RiskHit hits = 3;
+}
+
+// Answer of ReceiveScreeningResult.
+message RiskServiceReceiveScreeningResultResponse {}

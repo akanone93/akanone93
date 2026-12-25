@@ -1,0 +1,1070 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Registration, identity checks, levels, periodic review and closing of the
+// relationship. Every text field ends its comment with "Type:" and a word of
+// interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+
+// Takes persons and organisations into the relationship and ends it. No answer
+// holds a sentence for a customer.
+service OnboardingService {
+  // Steps, documents and reason for a level or kind.
+  rpc GetRequirements(OnboardingServiceGetRequirementsRequest) returns (OnboardingServiceGetRequirementsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts a new application or resumes the open one of the number.
+  rpc Start(OnboardingServiceStartRequest) returns (OnboardingServiceStartResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["start_application"]
+    };
+  }
+  // Takes the data of one step.
+  rpc SubmitStep(OnboardingServiceSubmitStepRequest) returns (OnboardingServiceSubmitStepResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.assist"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["submit_step"]
+    };
+  }
+  // State and next step of an application.
+  rpc GetApplication(OnboardingServiceGetApplicationRequest) returns (OnboardingServiceGetApplicationResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // State and next step to go on with an application.
+  rpc Resume(OnboardingServiceResumeRequest) returns (OnboardingServiceResumeResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.assist"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Abandons an application.
+  rpc CancelApplication(OnboardingServiceCancelApplicationRequest) returns (OnboardingServiceCancelApplicationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["cancel_application"]
+    };
+  }
+  // Links an existing bank customer.
+  rpc LinkCustomer(OnboardingServiceLinkCustomerRequest) returns (OnboardingServiceLinkCustomerResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.assist"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["link_customer"]
+    };
+  }
+  // Starts an application that raises the level.
+  rpc StartUpgrade(OnboardingServiceStartUpgradeRequest) returns (OnboardingServiceStartUpgradeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_upgrade"]
+    };
+  }
+  // Starts an application captured for another person.
+  rpc StartAssisted(OnboardingServiceStartAssistedRequest) returns (OnboardingServiceStartAssistedResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.assist"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["start_assisted"]
+    };
+  }
+  // Decides a case in review.
+  rpc DecideApplication(OnboardingServiceDecideApplicationRequest) returns (OnboardingServiceDecideApplicationResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.onboarding.approve",
+        "wallet.onboarding.decide"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      steps: ["decide_application"]
+    };
+  }
+  // One part of one image of an application, for one viewing.
+  rpc OpenImage(OnboardingServiceOpenImageRequest) returns (OnboardingServiceOpenImageResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view_documents"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_view"]
+    };
+  }
+  // Applications by state, kind, channel and deadline, masked, in pages.
+  rpc ListApplications(OnboardingServiceListApplicationsRequest) returns (OnboardingServiceListApplicationsResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Closings by state, initiator and deadline, masked, in pages.
+  rpc ListClosures(OnboardingServiceListClosuresRequest) returns (OnboardingServiceListClosuresResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks to close the relationship.
+  rpc RequestClosure(OnboardingServiceRequestClosureRequest) returns (OnboardingServiceRequestClosureResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.close"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["request_closure"]
+      act: ["change:onboarding_closure:code"]
+    };
+  }
+  // State of a closing.
+  rpc GetClosure(OnboardingServiceGetClosureRequest) returns (OnboardingServiceGetClosureResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Undoes a waiting closing.
+  rpc CancelClosure(OnboardingServiceCancelClosureRequest) returns (OnboardingServiceCancelClosureResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.close"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["cancel_closure"]
+    };
+  }
+  // Edits a journey.
+  rpc PutJourney(OnboardingServicePutJourneyRequest) returns (OnboardingServicePutJourneyResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.journeys"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["put_journey"]
+    };
+  }
+  // Journeys with their versions, in pages.
+  rpc ListJourneys(OnboardingServiceListJourneysRequest) returns (OnboardingServiceListJourneysResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Counts, times and reasons by journey and channel, without persons.
+  rpc GetMeasures(OnboardingServiceGetMeasuresRequest) returns (OnboardingServiceGetMeasuresResponse) {
+    option (declaration) = {
+      permission: ["wallet.onboarding.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The kinds of applications.
+enum OnboardingKind {
+  // Not given; refused.
+  ONBOARDING_KIND_UNSPECIFIED = 0;
+  // A new customer.
+  ONBOARDING_KIND_NEW_CUSTOMER = 1;
+  // An existing bank customer.
+  ONBOARDING_KIND_LINK_CUSTOMER = 2;
+  // A higher level.
+  ONBOARDING_KIND_UPGRADE = 3;
+  // A minor.
+  ONBOARDING_KIND_MINOR = 4;
+  // An agent.
+  ONBOARDING_KIND_AGENT = 5;
+  // A merchant.
+  ONBOARDING_KIND_MERCHANT = 6;
+  // A company.
+  ONBOARDING_KIND_BUSINESS = 7;
+}
+
+// The state of an application.
+enum OnboardingState {
+  // Not given; refused.
+  ONBOARDING_STATE_UNSPECIFIED = 0;
+  // The phone is not proven yet.
+  ONBOARDING_STATE_STARTED = 1;
+  // Steps are open.
+  ONBOARDING_STATE_COLLECTING = 2;
+  // Checks run.
+  ONBOARDING_STATE_CHECKING = 3;
+  // Staff decide.
+  ONBOARDING_STATE_REVIEW = 4;
+  // Waiting for activation.
+  ONBOARDING_STATE_APPROVED = 5;
+  // Done.
+  ONBOARDING_STATE_COMPLETED = 6;
+  // Refused for good.
+  ONBOARDING_STATE_REFUSED = 7;
+  // Cancelled by the applicant.
+  ONBOARDING_STATE_ABANDONED = 8;
+  // Not finished in time.
+  ONBOARDING_STATE_EXPIRED = 9;
+}
+
+// Where an application was made.
+enum OnboardingChannel {
+  // Not given; refused.
+  ONBOARDING_CHANNEL_UNSPECIFIED = 0;
+  // The app.
+  ONBOARDING_CHANNEL_APP = 1;
+  // USSD.
+  ONBOARDING_CHANNEL_USSD = 2;
+  // Staff at a branch.
+  ONBOARDING_CHANNEL_OPS = 3;
+}
+
+// The status of a step.
+enum OnboardingStepStatus {
+  // Not given; refused.
+  ONBOARDING_STEP_STATUS_UNSPECIFIED = 0;
+  // Not done.
+  ONBOARDING_STEP_STATUS_OPEN = 1;
+  // Done.
+  ONBOARDING_STEP_STATUS_DONE = 2;
+  // Failed.
+  ONBOARDING_STEP_STATUS_FAILED = 3;
+  // An external service has not answered.
+  ONBOARDING_STEP_STATUS_WAITING = 4;
+  // Left out.
+  ONBOARDING_STEP_STATUS_SKIPPED = 5;
+}
+
+// The kinds of documents.
+enum OnboardingDocumentKind {
+  // Not given; refused.
+  ONBOARDING_DOCUMENT_KIND_UNSPECIFIED = 0;
+  // Front of an identity document.
+  ONBOARDING_DOCUMENT_KIND_IDENTITY_FRONT = 1;
+  // Back of an identity document.
+  ONBOARDING_DOCUMENT_KIND_IDENTITY_BACK = 2;
+  // A picture of the face.
+  ONBOARDING_DOCUMENT_KIND_SELFIE = 3;
+  // A liveness record.
+  ONBOARDING_DOCUMENT_KIND_LIVENESS_RECORD = 4;
+  // A proof of address.
+  ONBOARDING_DOCUMENT_KIND_ADDRESS_PROOF = 5;
+  // A paper of an organisation.
+  ONBOARDING_DOCUMENT_KIND_ORGANISATION_PAPER = 6;
+  // A signature.
+  ONBOARDING_DOCUMENT_KIND_SIGNATURE = 7;
+  // A birth record.
+  ONBOARDING_DOCUMENT_KIND_BIRTH_RECORD = 8;
+}
+
+// The type of the content of a file.
+enum OnboardingMediaType {
+  // Not given; refused.
+  ONBOARDING_MEDIA_TYPE_UNSPECIFIED = 0;
+  // A JPEG picture.
+  ONBOARDING_MEDIA_TYPE_JPEG = 1;
+  // A PNG picture.
+  ONBOARDING_MEDIA_TYPE_PNG = 2;
+  // A PDF document.
+  ONBOARDING_MEDIA_TYPE_PDF = 3;
+  // A recording.
+  ONBOARDING_MEDIA_TYPE_VIDEO = 4;
+}
+
+// The strong factor of a link to a bank customer.
+enum OnboardingLinkFactor {
+  // Not given; refused.
+  ONBOARDING_LINK_FACTOR_UNSPECIFIED = 0;
+  // Card with PIN at a machine.
+  ONBOARDING_LINK_FACTOR_CARD_PIN = 1;
+  // Code to the number known to the bank.
+  ONBOARDING_LINK_FACTOR_BANK_CODE = 2;
+  // At a branch.
+  ONBOARDING_LINK_FACTOR_BRANCH = 3;
+  // Existing app sign-in in external mode.
+  ONBOARDING_LINK_FACTOR_APP_SIGN_IN = 4;
+}
+
+// The decision on a case in review.
+enum OnboardingDecision {
+  // Not given; refused.
+  ONBOARDING_DECISION_UNSPECIFIED = 0;
+  // Approved.
+  ONBOARDING_DECISION_APPROVE = 1;
+  // Refused for good.
+  ONBOARDING_DECISION_REFUSE = 2;
+  // A new or further step is needed.
+  ONBOARDING_DECISION_FURTHER_STEP = 3;
+}
+
+// Who asked for a closing.
+enum OnboardingInitiator {
+  // Not given; refused.
+  ONBOARDING_INITIATOR_UNSPECIFIED = 0;
+  // The customer.
+  ONBOARDING_INITIATOR_CUSTOMER = 1;
+  // The institution.
+  ONBOARDING_INITIATOR_INSTITUTION = 2;
+}
+
+// The state of a closing.
+enum OnboardingClosureState {
+  // Not given; refused.
+  ONBOARDING_CLOSURE_STATE_UNSPECIFIED = 0;
+  // The period runs.
+  ONBOARDING_CLOSURE_STATE_WAITING = 1;
+  // Undone.
+  ONBOARDING_CLOSURE_STATE_CANCELLED = 2;
+  // Wallets, cards and sessions are being closed.
+  ONBOARDING_CLOSURE_STATE_CLOSING = 3;
+  // Closed.
+  ONBOARDING_CLOSURE_STATE_CLOSED = 4;
+}
+
+// One step of an application.
+message OnboardingStep {
+  // Code of the step. Type: code.
+  string code = 1;
+  // Status.
+  OnboardingStepStatus status = 2;
+  // Done at. Type: instant.
+  optional string done_at = 3;
+  // Reused until. Type: instant.
+  optional string valid_until = 4;
+}
+
+// An application, without its step data.
+message OnboardingApplication {
+  // The application. Type: app_.
+  string id = 1;
+  // Kind.
+  OnboardingKind kind = 2;
+  // Party, once it exists. Type: pty_.
+  optional string party_id = 3;
+  // Phone, masked. Type: personal.
+  optional string masked_phone = 4;
+  // Level aimed at. Type: code.
+  string target_level = 5;
+  // Journey. Type: code.
+  string journey_code = 6;
+  // Version of the journey, fixed at the start.
+  uint32 journey_version = 7;
+  // State.
+  OnboardingState state = 8;
+  // Reason, never free text. Type: code.
+  optional string reason_code = 9;
+  // Channel.
+  OnboardingChannel channel = 10;
+  // Steps in their order.
+  repeated OnboardingStep steps = 11;
+  // Next open step; absent if none. Type: code.
+  optional string next_step = 12;
+  // Created. Type: instant.
+  string created_at = 13;
+  // Changed. Type: instant.
+  string updated_at = 14;
+  // Ends unless a step is completed. Type: instant.
+  optional string expires_at = 15;
+  // Version, to be sent with a change. Type: token.
+  string etag = 16;
+}
+
+// One step of a journey.
+message OnboardingJourneyStep {
+  // Code of the step. Type: code.
+  string code = 1;
+  // The step may be left out.
+  bool optional = 2;
+}
+
+// One part of a file of at most 1 MiB; the first part also names kind, media type, whole size and SHA-256.
+message OnboardingFilePart {
+  // Position, from 0.
+  uint32 position = 1;
+  // Content of this part. Type: base64.
+  string content = 2;
+  // Kind of document; first part only.
+  optional OnboardingDocumentKind kind = 3;
+  // Media type; first part only.
+  optional OnboardingMediaType media_type = 4;
+  // Size of the whole file in bytes; first part only.
+  optional uint64 size = 5;
+  // SHA-256 of the whole file; first part only. Type: hash.
+  optional string sha256 = 6;
+}
+
+// The phone number of the first step.
+message OnboardingPhone {
+  // Number. Type: personal.
+  string phone = 1;
+}
+
+// The code sent to the number.
+message OnboardingPhoneCode {
+  // Code. Type: token.
+  string code = 1;
+}
+
+// The chosen language.
+message OnboardingLanguage {
+  // Language. Type: language.
+  string language = 1;
+}
+
+// The accepted terms.
+message OnboardingTerms {
+  // Version of the terms. Type: code.
+  string terms_version = 1;
+}
+
+// The consents the applicant gives; none is pre-ticked.
+message OnboardingConsents {
+  // Purposes consented. Type: code.
+  repeated string purposes = 1;
+}
+
+// The name of a person in the parts the country uses.
+message OnboardingName {
+  // Name as shown. Type: personal.
+  string display_name = 1;
+  // Given name. Type: personal.
+  optional string given_name = 2;
+  // Name of the father. Type: personal.
+  optional string father_name = 3;
+  // Name of the grandfather. Type: personal.
+  optional string grandfather_name = 4;
+  // Family name. Type: personal.
+  optional string family_name = 5;
+}
+
+// Where a capture was made.
+message OnboardingPlace {
+  // Latitude, 5 places. Type: decimal.
+  string latitude = 1;
+  // Longitude, 5 places. Type: decimal.
+  string longitude = 2;
+  // Accuracy in metres.
+  uint32 accuracy_metres = 3;
+  // Time of measurement. Type: instant.
+  string measured_at = 4;
+}
+
+// Personal data of a person.
+message OnboardingPerson {
+  // Name.
+  OnboardingName name = 1;
+  // Date of birth. Type: personal.
+  string date_of_birth = 2;
+  // Nationality. Type: country.
+  optional string nationality = 3;
+}
+
+// The identity number for the register.
+message OnboardingIdentityNumber {
+  // Number. Type: personal.
+  string identity_number = 1;
+  // Date of birth. Type: personal.
+  optional string date_of_birth = 2;
+  // The masked name is confirmed, where it was shown.
+  bool name_confirmed = 3;
+}
+
+// The address.
+message OnboardingAddress {
+  // Country. Type: country.
+  string country = 1;
+  // Region. Type: personal.
+  optional string region = 2;
+  // Town. Type: personal.
+  string town = 3;
+  // Street, house or landmark. Type: personal.
+  optional string street = 4;
+}
+
+// Occupation and source of funds.
+message OnboardingOccupationFunds {
+  // Occupation. Type: code.
+  string occupation_code = 1;
+  // Source of funds. Type: code.
+  string funds_code = 2;
+}
+
+// Tax residence.
+message OnboardingTaxResidence {
+  // Countries. Type: country.
+  repeated string countries = 1;
+  // Tax number. Type: personal.
+  optional string tax_number = 2;
+}
+
+// Data of an organisation.
+message OnboardingOrganisation {
+  // Registration number. Type: personal.
+  string registration_number = 1;
+  // Country of registration. Type: country.
+  string country = 2;
+}
+
+// Owners or representatives, each identified as a person.
+message OnboardingRelatedPersons {
+  // Applications of the persons. Type: app_.
+  repeated string application_ids = 1;
+}
+
+// The typed data of one step; a step without data of its own sends none.
+message OnboardingStepData {
+  // The data, one kind for each request.
+  oneof data {
+    // First step, number.
+    OnboardingPhone phone = 1;
+    // First step, code.
+    OnboardingPhoneCode phone_code = 2;
+    // Language.
+    OnboardingLanguage language = 3;
+    // Terms.
+    OnboardingTerms terms = 4;
+    // Consents.
+    OnboardingConsents consents = 5;
+    // Personal data.
+    OnboardingPerson person = 6;
+    // Register look-up.
+    OnboardingIdentityNumber identity = 7;
+    // Document, face, address proof or organisation paper.
+    OnboardingFilePart file = 8;
+    // Address.
+    OnboardingAddress address = 9;
+    // Occupation and funds.
+    OnboardingOccupationFunds occupation_funds = 10;
+    // Tax residence.
+    OnboardingTaxResidence tax_residence = 11;
+    // Organisation.
+    OnboardingOrganisation organisation = 12;
+    // Owners or representatives.
+    OnboardingRelatedPersons related_persons = 13;
+  }
+}
+
+// An application in a list, masked.
+message OnboardingApplicationSummary {
+  // The application. Type: app_.
+  string id = 1;
+  // Kind.
+  OnboardingKind kind = 2;
+  // State.
+  OnboardingState state = 3;
+  // Channel.
+  OnboardingChannel channel = 4;
+  // Masked phone. Type: personal.
+  optional string masked_phone = 5;
+  // Reason. Type: code.
+  optional string reason_code = 6;
+  // Created. Type: instant.
+  string created_at = 7;
+  // Review deadline. Type: instant.
+  optional string review_due_at = 8;
+}
+
+// A closing of the relationship.
+message OnboardingClosure {
+  // The closing. Type: cas_.
+  string id = 1;
+  // Party. Type: pty_.
+  string party_id = 2;
+  // Who asked.
+  OnboardingInitiator initiator = 3;
+  // Reason class. Type: code.
+  optional string reason_class = 4;
+  // State.
+  OnboardingClosureState state = 5;
+  // End of the waiting or notice period. Type: instant.
+  string effective_at = 6;
+  // Version, to be sent with a change. Type: token.
+  string etag = 7;
+}
+
+// Something that must be settled before the relationship can end.
+message OnboardingObligation {
+  // What it is. Type: code.
+  string kind = 1;
+  // The thing itself. Type: entity.
+  optional string reference = 2;
+  // What helps. Type: code.
+  string next_step = 3;
+}
+
+// A journey of a country, kind and target level.
+message OnboardingJourney {
+  // Code. Type: code.
+  string code = 1;
+  // Version.
+  uint32 version = 2;
+  // Country. Type: country.
+  string country = 3;
+  // Kind.
+  OnboardingKind kind = 4;
+  // Level aimed at. Type: code.
+  string target_level = 5;
+  // Steps in their order.
+  repeated OnboardingJourneyStep steps = 6;
+  // Valid from. Type: business date.
+  optional string effective_from = 7;
+  // Version of the entry. Type: token.
+  string etag = 8;
+}
+
+// Count and time of one step.
+message OnboardingStepMeasure {
+  // Code of the step. Type: code.
+  string step_code = 1;
+  // Times done.
+  uint64 count = 2;
+  // Median time. Type: duration.
+  optional string median_duration = 3;
+}
+
+// Count of one reason for stopping.
+message OnboardingStopReason {
+  // Reason. Type: code.
+  string reason_code = 1;
+  // Count.
+  uint64 count = 2;
+}
+
+// Funnel of one journey and channel, without persons.
+message OnboardingJourneyMeasure {
+  // Journey. Type: code.
+  string journey_code = 1;
+  // Channel.
+  OnboardingChannel channel = 2;
+  // Started.
+  uint64 started = 3;
+  // Completed.
+  uint64 completed = 4;
+  // Refused.
+  uint64 refused = 5;
+  // Abandoned.
+  uint64 abandoned = 6;
+  // Expired.
+  uint64 expired = 7;
+  // Steps, at most 100.
+  repeated OnboardingStepMeasure steps = 8;
+  // Reasons, at most 100.
+  repeated OnboardingStopReason stop_reasons = 9;
+}
+
+// Request of GetRequirements.
+message OnboardingServiceGetRequirementsRequest {
+  // Kind asked for.
+  OnboardingKind kind = 1;
+  // Level aimed at; absent for the first level of the kind. Type: code.
+  optional string target_level = 2;
+}
+
+// Answer of GetRequirements.
+message OnboardingServiceGetRequirementsResponse {
+  // Level aimed at. Type: code.
+  string target_level = 1;
+  // Why more is needed. Type: code.
+  optional string reason_code = 2;
+  // Steps still missing, in their order.
+  repeated OnboardingJourneyStep steps = 3;
+  // Documents asked for.
+  repeated OnboardingDocumentKind documents = 4;
+}
+
+// Request of Start.
+message OnboardingServiceStartRequest {
+  // Kind.
+  OnboardingKind kind = 1;
+  // Level aimed at. Type: code.
+  string target_level = 2;
+  // Phone; absent where the operator confirms the number. Type: personal.
+  optional string phone = 3;
+  // Language of the messages. Type: language.
+  optional string language = 4;
+}
+
+// Answer of Start.
+message OnboardingServiceStartResponse {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Next open step. Type: code.
+  string next_step = 2;
+  // The code expires. Type: instant.
+  optional string code_expires_at = 3;
+}
+
+// Request of SubmitStep.
+message OnboardingServiceSubmitStepRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Code of the step. Type: code.
+  string step_code = 2;
+  // Data of the step.
+  optional OnboardingStepData data = 3;
+}
+
+// Answer of SubmitStep.
+message OnboardingServiceSubmitStepResponse {
+  // State of the application.
+  OnboardingState state = 1;
+  // Status of the step.
+  OnboardingStepStatus step_status = 2;
+  // Next open step; absent if none. Type: code.
+  optional string next_step = 3;
+  // Token for this application and device, given when the phone is proven. Type: token.
+  optional string application_token = 4;
+  // Version of the application. Type: token.
+  string etag = 5;
+}
+
+// Request of GetApplication.
+message OnboardingServiceGetApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of GetApplication.
+message OnboardingServiceGetApplicationResponse {
+  // The application.
+  OnboardingApplication application = 1;
+}
+
+// Request of Resume.
+message OnboardingServiceResumeRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+}
+
+// Answer of Resume.
+message OnboardingServiceResumeResponse {
+  // The application.
+  OnboardingApplication application = 1;
+}
+
+// Request of CancelApplication.
+message OnboardingServiceCancelApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+}
+
+// Answer of CancelApplication.
+message OnboardingServiceCancelApplicationResponse {
+  // The application.
+  OnboardingApplication application = 1;
+}
+
+// Request of LinkCustomer.
+message OnboardingServiceLinkCustomerRequest {
+  // Party to link; absent for the own person. Type: pty_.
+  optional string party_id = 1;
+  // Strong factor.
+  OnboardingLinkFactor factor = 2;
+  // Phone known to the bank. Type: personal.
+  optional string phone = 3;
+  // Account or customer number at the bank. Type: personal.
+  optional string bank_reference = 4;
+  // Proof of the factor. Type: token.
+  optional string factor_proof = 5;
+  // Written reason of staff. Type: code.
+  optional string reason_code = 6;
+}
+
+// Answer of LinkCustomer.
+message OnboardingServiceLinkCustomerResponse {
+  // The application. Type: app_.
+  string application_id = 1;
+  // State of the application.
+  OnboardingState state = 2;
+  // Level granted. Type: code.
+  optional string level = 3;
+}
+
+// Request of StartUpgrade.
+message OnboardingServiceStartUpgradeRequest {
+  // Level aimed at. Type: code.
+  string target_level = 1;
+}
+
+// Answer of StartUpgrade.
+message OnboardingServiceStartUpgradeResponse {
+  // The application.
+  OnboardingApplication application = 1;
+}
+
+// Request of StartAssisted.
+message OnboardingServiceStartAssistedRequest {
+  // Kind.
+  OnboardingKind kind = 1;
+  // Level aimed at. Type: code.
+  string target_level = 2;
+  // Phone of the applicant. Type: personal.
+  string phone = 3;
+  // Outlet. Type: agt_.
+  optional string outlet_id = 4;
+  // Place of the capture.
+  optional OnboardingPlace place = 5;
+}
+
+// Answer of StartAssisted.
+message OnboardingServiceStartAssistedResponse {
+  // The application. Type: app_.
+  string application_id = 1;
+  // State of the application.
+  OnboardingState state = 2;
+  // Step still open. Type: code.
+  optional string next_step = 3;
+  // The applicant must act by then. Type: instant.
+  string handover_until = 4;
+}
+
+// Request of DecideApplication.
+message OnboardingServiceDecideApplicationRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // Decision.
+  OnboardingDecision decision = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+  // Steps asked for again or in addition. Type: code.
+  repeated string step_codes = 4;
+  // Version that the caller has seen. Type: token.
+  string etag = 5;
+}
+
+// Answer of DecideApplication.
+message OnboardingServiceDecideApplicationResponse {
+  // The application.
+  OnboardingApplication application = 1;
+}
+
+// Request of OpenImage.
+message OnboardingServiceOpenImageRequest {
+  // The application. Type: app_.
+  string application_id = 1;
+  // The document. Type: uuid.
+  string document_id = 2;
+  // Part asked for, from 0.
+  uint32 position = 3;
+  // Why the image is opened. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of OpenImage.
+message OnboardingServiceOpenImageResponse {
+  // The part, watermarked.
+  OnboardingFilePart part = 1;
+}
+
+// Request of ListApplications.
+message OnboardingServiceListApplicationsRequest {
+  // State.
+  optional OnboardingState state = 1;
+  // Kind.
+  optional OnboardingKind kind = 2;
+  // Channel.
+  optional OnboardingChannel channel = 3;
+  // Review deadline before. Type: instant.
+  optional string due_before = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of ListApplications.
+message OnboardingServiceListApplicationsResponse {
+  // Applications.
+  repeated OnboardingApplicationSummary applications = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListClosures.
+message OnboardingServiceListClosuresRequest {
+  // State.
+  optional OnboardingClosureState state = 1;
+  // Who asked.
+  optional OnboardingInitiator initiator = 2;
+  // Effective before. Type: instant.
+  optional string due_before = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListClosures.
+message OnboardingServiceListClosuresResponse {
+  // Closings.
+  repeated OnboardingClosure closures = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of RequestClosure.
+message OnboardingServiceRequestClosureRequest {
+  // Party to close; absent for the own person. Type: pty_.
+  optional string party_id = 1;
+  // Reason class; required from the institution. Type: code.
+  optional string reason_class = 2;
+}
+
+// Answer of RequestClosure.
+message OnboardingServiceRequestClosureResponse {
+  // The closing.
+  OnboardingClosure closure = 1;
+}
+
+// Request of GetClosure.
+message OnboardingServiceGetClosureRequest {
+  // The closing. Type: cas_.
+  string closure_id = 1;
+}
+
+// Answer of GetClosure.
+message OnboardingServiceGetClosureResponse {
+  // The closing.
+  OnboardingClosure closure = 1;
+}
+
+// Request of CancelClosure.
+message OnboardingServiceCancelClosureRequest {
+  // The closing. Type: cas_.
+  string closure_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // Reason of staff. Type: code.
+  optional string reason_code = 3;
+}
+
+// Answer of CancelClosure.
+message OnboardingServiceCancelClosureResponse {
+  // The closing.
+  OnboardingClosure closure = 1;
+}
+
+// Request of PutJourney.
+message OnboardingServicePutJourneyRequest {
+  // Code. Type: code.
+  string code = 1;
+  // Country. Type: country.
+  string country = 2;
+  // Kind.
+  OnboardingKind kind = 3;
+  // Level aimed at. Type: code.
+  string target_level = 4;
+  // Steps in their order.
+  repeated OnboardingJourneyStep steps = 5;
+  // Valid from. Type: business date.
+  string effective_from = 6;
+  // Version that the caller has seen; absent for a new journey. Type: token.
+  optional string etag = 7;
+}
+
+// Answer of PutJourney.
+message OnboardingServicePutJourneyResponse {
+  // The journey.
+  OnboardingJourney journey = 1;
+}
+
+// Request of ListJourneys.
+message OnboardingServiceListJourneysRequest {
+  // Country. Type: country.
+  optional string country = 1;
+  // Kind.
+  optional OnboardingKind kind = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListJourneys.
+message OnboardingServiceListJourneysResponse {
+  // Journeys with their versions.
+  repeated OnboardingJourney journeys = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetMeasures.
+message OnboardingServiceGetMeasuresRequest {
+  // First day. Type: business date.
+  string from_date = 1;
+  // Last day. Type: business date.
+  string to_date = 2;
+  // Journey. Type: code.
+  optional string journey_code = 3;
+  // Channel.
+  optional OnboardingChannel channel = 4;
+}
+
+// Answer of GetMeasures.
+message OnboardingServiceGetMeasuresResponse {
+  // Rows. At most 1000.
+  repeated OnboardingJourneyMeasure measures = 1;
+  // Time to which the figures are complete. Type: instant.
+  string as_of = 2;
+}

@@ -18,12 +18,14 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0010](w-0010-audit-in-the-wallet.md) | The audit log of the wallet system stays in the wallet system | Accepted; point 3 replaced by W-0017 |
 | [W-0011](w-0011-requirement-format.md) | Format of requirements | Accepted |
 | [W-0012](w-0012-proprietary-licence.md) | Proprietary licence for everything in `wallet/` | Accepted; text needs legal review |
-| [W-0013](w-0013-dependencies.md) | Allowed dependencies | Proposed: needs the maintainer's approval |
+| [W-0013](w-0013-dependencies.md) | Allowed dependencies | Accepted; each library needs a passed safety check |
 | [W-0014](w-0014-backend-in-rust.md) | The whole new backend is written in Rust | Accepted |
 | [W-0015](w-0015-cells-and-parts.md) | Cells and parts: a break-in must be worth nothing | Accepted |
-| [W-0016](w-0016-confirmation-evidence.md) | The person's own signature travels to the exit | Accepted |
+| [W-0016](w-0016-confirmation-evidence.md) | The person's own signature travels to the exit | Accepted; points 1 and 5 changed by W-0019 |
 | [W-0017](w-0017-neutral-platform.md) | The plugin platform is neutral; staff access is part of the wallet system | Accepted |
 | [W-0018](w-0018-causes-witnesses-replay.md) | Every change has a cause; evidence leaves at once; recovery plays the genuine payments again | Accepted |
+| [W-0019](w-0019-functions-of-the-platform.md) | Security functions belong to the platform; the cell sends codes and values | Accepted |
+| [W-0020](w-0020-every-country.md) | Usable in every country: places, collections and rights set by law | Accepted |
 
 ## Form
 

@@ -1,0 +1,246 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! `movement.Submit`: a movement is stored as `received` in one transaction and carried out in
+//! the next. Both happen once: the key names one movement for ever, and only a movement that is
+//! still `received` and locked is carried out.
+
+use kit_contract::{Admitted, Approval, Approved, Declared, Strength, UuidText};
+use kit_db::{Cause, Context, DbError, Digest, IdempotencyKey, ProofClass, RowId, Tx};
+use kit_errors::GeneralError;
+use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
+
+use crate::engine::{Asker, Customer, Fault, row};
+use crate::queries::{FindQuote, Receive};
+use crate::quote::act;
+use crate::stored::load;
+use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
+
+/// The approval as the database compares it.
+pub(crate) struct Proof {
+    pub(crate) id: ApprovalId,
+    pub(crate) hash: [u8; 32],
+    pub(crate) act: String,
+    pub(crate) plus: bool,
+    /// The approval as the call carries it; nothing for an execution of a mandate.
+    pub(crate) approved: Option<Approved>,
+}
+
+pub(crate) fn bytes(hex: &str) -> Option<[u8; 32]> {
+    let digits: Vec<u8> = hex
+        .chars()
+        .map(|c| c.to_digit(16).and_then(|d| u8::try_from(d).ok()))
+        .collect::<Option<_>>()?;
+    let (pairs, rest) = digits.as_chunks::<2>();
+    if !rest.is_empty() {
+        return None;
+    }
+    let pairs: Vec<u8> = pairs
+        .iter()
+        .map(|pair| pair.iter().fold(0, |sum, d| (sum << 4) | d))
+        .collect();
+    pairs.try_into().ok()
+}
+
+pub(crate) fn proof<O: Declared>(admitted: &Admitted<O>) -> Result<Proof, Fault> {
+    let weak = || Fault::General(GeneralError::ApprovalRequired);
+    admitted
+        .demand(&[Approval::Approve])
+        .map_err(Fault::General)?;
+    let approved = admitted.evidence().approval().ok_or_else(weak)?;
+    Ok(Proof {
+        id: approved.id(),
+        hash: bytes(approved.content().as_str()).ok_or_else(weak)?,
+        act: approved.act().as_str().to_owned(),
+        plus: approved.strength() >= Strength::ApprovePlus,
+        approved: Some(approved.clone()),
+    })
+}
+
+/// The key of the intention as the database holds it.
+pub(crate) fn key_of(key: Option<&UuidText>) -> Result<RowId, Fault> {
+    let key = key.ok_or(Fault::invalid("idempotency_key"))?;
+    Ok(IdempotencyKey::parse(&key.to_string())
+        .map_err(Fault::General)?
+        .row())
+}
+
+/// What fails after the movement may be stored leaves its outcome open: the job finishes it.
+fn unsettled(id: MovementId, fault: Fault) -> Fault {
+    match fault {
+        // The test ends the program here; there is no answer to give.
+        #[cfg(feature = "crash")]
+        Fault::Stopped => Fault::Stopped,
+        other => Fault::Unsettled(id, Box::new(other)),
+    }
+}
+
+/// The movement that was stored or found, or the refusal.
+fn stored(answer: Option<(String, Option<RowId>, Option<i64>)>) -> Result<MovementId, Fault> {
+    let Some((outcome, movement, duplicate)) = answer else {
+        return Err(Fault::Damaged("answer"));
+    };
+    match (outcome.as_str(), movement) {
+        ("stored" | "known", Some(found)) => {
+            MovementId::from_bytes(*found.as_bytes()).map_err(|_| Fault::Damaged("movement"))
+        }
+        ("reused", _) => Err(Fault::General(GeneralError::KeyReused)),
+        ("expired", _) => Err(MovementError::QuoteExpired.into()),
+        ("approval", _) => Err(MovementError::ApprovalInvalid.into()),
+        ("duplicate", _) => {
+            let submitted_at = duplicate
+                .and_then(|ms| kit_ids::Instant::from_unix_millis(ms).ok())
+                .ok_or(Fault::Damaged("instant"))?;
+            Err(MovementError::DuplicateSuspected { submitted_at }.into())
+        }
+        _ => Err(Fault::Damaged("answer")),
+    }
+}
+
+impl Engine {
+    /// Carries out a quote of this customer with their approval of exactly its content. A
+    /// repeat of the key answers the first movement as it now stands.
+    ///
+    /// # Errors
+    /// `QuoteExpired`, `ApprovalInvalid`, `DuplicateSuspected`, a reused key and a failure of
+    /// the database. After a failure a repeat with the same key tells what stands.
+    pub async fn submit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Submit>,
+        request: SubmitRequest,
+    ) -> Result<SubmitResponse, Fault> {
+        if admitted.principal().calling_module().is_some() {
+            return self.submit_mandate(ctx, admitted, &request).await;
+        }
+        let customer = Customer::of(admitted)?;
+        let proof = proof(admitted)?;
+        if !request.proofs.is_empty() {
+            // The approval is that of the call; a second one is not taken on trust.
+            return Err(Fault::invalid("proofs"));
+        }
+        let key = key_of(admitted.key())?;
+        let movement = self
+            .accept(
+                ctx,
+                (&customer.asker(), &proof),
+                key,
+                &request,
+                "movement.Submit",
+            )
+            .await?;
+        Ok(SubmitResponse {
+            movement,
+            permit: None,
+        })
+    }
+
+    /// Stores the movement of a quote and carries it out.
+    pub(crate) async fn accept(
+        &self,
+        ctx: &mut Context,
+        (asker, proof): (&Asker, &Proof),
+        key: RowId,
+        request: &SubmitRequest,
+        operation: &'static str,
+    ) -> Result<Movement, Fault> {
+        // A movement is stored after the stream has been read once, so that nothing of its
+        // time is missed. Silence does not stop it from being stored.
+        self.learn_ends(ctx).await?;
+        let cause = Cause::operation(operation);
+        let new = MovementId::new(&*self.parts.clock, &*self.parts.random);
+        let received = ctx.transaction_boxed(cause, |tx| {
+            let intent = (new, asker.principal.as_str(), key);
+            Box::pin(self.receive(tx, asker, proof, intent, request))
+        });
+        let id = match received.await {
+            Err(error @ Fault::Database(DbError::OutcomeUnknown { .. })) => {
+                return Err(unsettled(new, error));
+            }
+            other => other?,
+        };
+        let carried = async {
+            self.point()?;
+            let cause = Cause::operation(operation);
+            self.carry_out(ctx, id, cause, proof.approved.as_ref())
+                .await?;
+            self.movement(ctx, id).await
+        };
+        carried.await.map_err(|fault| unsettled(id, fault))
+    }
+
+    async fn receive(
+        &self,
+        tx: &mut Tx<'_>,
+        asker: &Asker,
+        proof: &Proof,
+        (id, principal, key): (MovementId, &str, RowId),
+        request: &SubmitRequest,
+    ) -> Result<MovementId, Fault> {
+        let quote = row(request.quote_id.to_bytes());
+        let found = tx.optional::<FindQuote>((quote,)).await?;
+        let (window, approved_act) = match &found {
+            Some(found) => {
+                let currency =
+                    kit_money::Currency::parse(&found.6).map_err(|_| Fault::Damaged("currency"))?;
+                let rules = self.parts.configuration.rules(&found.0, currency);
+                // A type that is off is refused after the movement is stored.
+                (
+                    rules.map_or(0, |rules| rules.duplicate_window_ms),
+                    act(&found.0) == proof.act,
+                )
+            }
+            None => (0, false),
+        };
+        let now = self.now();
+        let reference = MovementReference::new(&*self.parts.random).to_string();
+        let note: Option<PrivateTextId> = request.note_ref;
+        let approved = if approved_act { proof.hash } else { [0; 32] };
+        let answer = tx
+            .optional::<Receive>((
+                row(id.to_bytes()),
+                &reference,
+                principal,
+                key,
+                quote,
+                request.confirm_duplicate,
+                note.map(|note| row(note.to_bytes())),
+                &asker.party.to_string(),
+                asker.session,
+                &asker.device,
+                asker.channel,
+                row(proof.id.to_bytes()),
+                Digest::new(approved),
+                proof.plus,
+                now,
+                window,
+            ))
+            .await?;
+        stored(answer)
+    }
+
+    /// A movement as it now stands.
+    ///
+    /// # Errors
+    /// `NotFound` and a failure of the database.
+    pub(crate) async fn movement(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+    ) -> Result<Movement, Fault> {
+        ctx.transaction_boxed(Cause::operation("movement.Get"), |tx| {
+            Box::pin(async move {
+                let found = load(tx, id).await?;
+                found
+                    .map(|stored| stored.movement)
+                    .ok_or(Fault::General(GeneralError::NotFound))
+            })
+        })
+        .await
+    }
+
+    /// The cause that names the proof on which a movement rests (MOV-110).
+    pub(crate) fn proven(cause: Cause, class: ProofClass, hash: [u8; 32]) -> Cause {
+        cause.with_proof(class, Digest::new(hash))
+    }
+}

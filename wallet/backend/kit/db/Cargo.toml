@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-db"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# What only the test database needs.
+testing = []
+
+[dependencies]
+bytes = { version = "~1.12", default-features = false, features = ["std"] }
+deadpool-postgres = { version = "~0.15", default-features = false, features = ["rt_tokio_1"] }
+kit-errors = { path = "../errors" }
+kit-money = { path = "../money" }
+thiserror = { version = "~2.0", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["time"] }
+tokio-postgres = { version = "~0.7", default-features = false, features = ["runtime"] }
+
+[dev-dependencies]
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }

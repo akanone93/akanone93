@@ -9,6 +9,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Approval (customer) | Proof that a person agreed to an exact content: amount, payee, charges, or a change. Made by a confirmation on the phone or with the PIN |
 | Approval (staff) | Signature of a second staff person, given with a security key, on a change prepared by the first |
 | Approval key | Key in the secure hardware of a phone that signs only after a check of finger or face. Belongs to the runtime of the platform |
+| Approved list | Signed list of the plugin releases that the institution has approved, each with its text pack |
 | Archive | Store of the safety zone in which proofs, records, roots and backups can only be added |
 | Assertion | Short-lived signed statement of the platform's gateway about device and app. A hint for the wallet system, never proof of a person |
 | Assurance level | Trust in a device, `AL0` (none) to `AL3` (hardware-backed and verified) |
@@ -24,10 +25,11 @@ Words are used in this meaning in every document, interface, text and name in th
 | Cell | Everything that serves one institution in one environment: own programs, databases, keys and network |
 | Challenge | Request for stronger proof before an action continues |
 | Commission | Share of income paid to agents and partners |
-| Confirmation | What the person sees and signs: a title and rows, written by the wallet system, shown and signed by the platform's runtime without knowing what they mean |
+| Confirmation | Act of a person who reads a content and agrees with finger, face or PIN. The platform's runtime shows and signs it without knowing what it means |
 | Connected mode | Balances are held by the bank's own wallet system |
 | Connector | Program that translates between the wallet system and one external system |
 | Consent | Agreement of a person to a named use of personal data, which can be withdrawn |
+| Content | What a confirmation is about, in codes and values without words of a language: an act, its rows, a reference and an end |
 | Cooling-off | Period with reduced limits after a new device or a recovery |
 | Core | The bank's core banking system |
 | Country pack | Signed set of rules and values for one country |
@@ -45,7 +47,6 @@ Words are used in this meaning in every document, interface, text and name in th
 | Gate | Small program that holds the credential of one external system and lets a payment out only with a fitting permit. In "merge gate", "gate of a wave" and "gate Release" the word means the conditions before the next stage ([testing](testing.md) §14.1) |
 | Guard | Separate program without whose permit no money leaves |
 | Hold | Amount reserved for a movement that is not finished |
-| Host package | Flutter package that is part of the installed app, in contrast to a plugin. The wallet system's is `wallet_identity` |
 | Installation | One running system with one or many cells |
 | Institution | Bank or licensed payment provider that offers the product |
 | Instruction | Statement of the engine that says which payment shall leave |
@@ -67,7 +68,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Pass | Session token and signature of the phone over one request; valid for 60 s and one operation |
 | Payee | Saved receiver of a customer |
 | Permit | Statement of the guard that exactly one instruction may be carried out |
-| Phone key | Key in the secure hardware of a phone that signs every request without a prompt. Belongs to `wallet_identity` |
+| Phone key | Key in the secure hardware of a phone that signs every request without a prompt. Belongs to the runtime of the platform, which calls it request key |
 | PIN service | The only program that can open and check a PIN |
 | Platform | The plugin platform in the same repository. It builds, delivers, runs and protects plugins and does not know what they do |
 | Plugin | Screens, flows and logic of one service, delivered as signed data |
@@ -83,6 +84,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Return | Payment back by a network because it could not be delivered |
 | Reversal | Undoing of a movement by the institution |
 | Root | Last hash of all chains of a cell in one minute, signed by the watch |
+| Runtime | The platform's package in the app: shows the plugins, holds keys and session, takes the PIN, shows and signs confirmations |
 | Safeguarded account | Bank account that holds the money of all customers, separate from the institution's own money |
 | Safety console | Web workspace of the watch, apart from every other portal |
 | Screening | Comparison of names with sanction and other lists |
@@ -100,8 +102,11 @@ Words are used in this meaning in every document, interface, text and name in th
 | Super-agent | Agent who recruits and supplies other agents |
 | Super-app | The institution's app with all services |
 | Tap | The watch's eye in a cell: reads the change stream and can do nothing else |
+| Template | Text of a message for one channel and language, from a text pack |
+| Text pack | Translations of one plugin release, exported and signed by the platform, for messages, documents and USSD |
 | Trusted person | Person chosen by a customer to confirm large or unusual payments |
 | Unknown outcome | An external system may or may not have acted; nothing is assumed |
+| USSD gateway | Small program of the platform on the operator's line that writes the pages for a PIN and seals the PIN. The institution runs it as the part `ussd` |
 | Vault | Database with personal data |
 | Verdict | Result of the watch's own check of a movement: `waiting`, `proven`, `unproven`, `false` |
 | Wallet | Store of money of one owner in one currency |

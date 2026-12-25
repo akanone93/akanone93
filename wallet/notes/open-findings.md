@@ -1,0 +1,142 @@
+<!--
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+-->
+
+# Open findings, kept for the reviews
+
+The independent reviews are parked until the functions of a group are built (maintainer,
+2026-12-24). Nothing here is dropped: a finding leaves this list only with the commit that
+closes it. No real money moves before the list is empty and the reviews are done.
+
+| Part | Finding | Goes into |
+|---|---|---|
+| every part | Independent review, mutation run, load measurement, `suite::run` on the real module | end of the group |
+| guard | Owner notice only recorded; company rules refused; the signed permit holds the unkeyed `to_hash`; the gate has no transport, no lifts and does not compare the number of the outlet; second review | guard, next part |
+| watch, gate, PIN service, tap | No `main`: transport, key service and archive are missing, so they refuse to start | frame, next part |
+| movement | Does not call `tx.seal_proof` yet: the watch gives no proof for real movements | area money |
+| every module | No module calls `record` for a used pass yet: a pass counts more than once within its 60 s | each module |
+| proofs | 29 changes of the code that no test notices | review of proofs |
+| movement | Joint wallet refused for jobs, mandates and second persons; the booking names `movement`, not the customer | wallets and movement, next part |
+| risk | One person releases any amount; a rule check became looser; fixed deadlines; screening decisions untested | risk part 3 (ordered) |
+| staff | The right of the signers of settings is not checked | staff part 3 (ordered) |
+| staff | No way for the certificate of the computer; limits count per person, not per network | portal part |
+| ussd | The menu page `1 Change PIN` (reach.md §15) asks for a word that proofs.md §2.5 keeps off every page without a signed content: the page is refused until the maintainer rewords one of them. The program and image `ussd` (`PLT-089`) belong to the platform | maintainer, platform |
+| configuration | `risk` may not call `config.PutTrial`, so releases with `risk_rules` stay refused; no operation shows pack differences; no program wires `PersonValues`; fee schedules and `minor:XXX` pack units are missing | maintainer (access), pricing-limits |
+| configuration | Ed25519 stands in for the security keys of staff | with staff |
+| connectors, configuration | `connectors` uses `sign`, `json` and `calendar` of the crate `configuration`: code that two parts share belongs into the kit | frame part 2 |
+| cards | Day and month of a card limit are those of UTC, not of the institution's calendar; a hold that ends (`CRD-017`), the 5 s of `CRD-030` and the race of a late answer (`CRD-042`) are not proven; no adapters for its ports | cards part 2 |
+| connectors | The checks of §15.2 for description, credentials, translations, statement file, declarations and personal data have no test of their refusal; `Ports` has no real adapters; the suite does not run on the real module (ordered) | connectors part 4 |
+| messages | The words of each language are not yet delivered with the text packs | configuration and reach |
+| consent | Few tests (`suite::run`, repeats, deadlines, approval) | consent part 2 (ordered) |
+| parties | `PTY-001` not met: `account.link.nickname` and `message.message.values` are `personal` in `core` | accounts, messages, maintainer |
+
+Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the purpose `permit` of
+`identity.GetEvidence` (`IDN-078`), who may call `consent.SubmitPart`.
+
+## PIN service: an old reading of the enrolment (found 2026-12-24)
+
+- `guard/pin/src/content.rs`, `with_entry`: since `proofs` knows the member `hash` of `phone_add`, this second reading is not needed. It still accepts an enrolment with `hash` whose reference is no registration, which [proofs](../docs/contracts/proofs.md) (row `phone_add`) refuses. Remove it; a test must show the refusal. Waits for the maintainer (`wallet/AGENTS.md`: changes to PIN).
+
+## Permissions that only widen an answer (found 2026-12-24)
+
+- The way is built (`widens` in a declaration, `Access::widening`). Still missing are the lines in `operations.proto` (`wallet.ops.view.protected`, every operation of `wallet.ops.view`) and `reporting.proto` (`wallet.report.confidential`, `wallet.report.secret`, the five of `wallet.report.view`): the next orders of these modules.
+
+## Guard: size (found 2026-12-24)
+
+- The guard has 7,822 of 8,000 lines (`GRD-044`). Company rules, `GRD-061` and the learning after a restore (`GRD-053`) are missing and need more; a larger program needs a decision record.
+
+## Content of events that the check refuses (found 2026-12-25)
+
+`kit/events/tests/schemas.rs` (`ARC-071`) is red for six fields and stays as strict as it is until each is settled:
+
+- `card.issued.masked_card`, `consent.privacyRequestFinished.file_ref`: named by the tables of `cards.md` and `consent.md`, but personal or a way to a file. Proposal, for the maintainer: take them out of the events and the tables; `messages` asks the owner (`card.Get`, `consent.GetPrivacyRequest`).
+- `card.activationDue.last_date`, `risk.partyRatingChanged.review_date`: deadlines of the institution, not dates of a person: type `business date`.
+- `guard.keyRegistered.thumbprint`, `guard.keyEnded.thumbprint`: the SHA-256 of a public key: type `hash`.
+
+## Watch after part 3 (found 2026-12-25)
+
+- `SAF-041`: a touched decoy stops the part that served the person and names the staff account in a finding; the account itself is not stopped, because a stop order has no scope for staff. Needs a scope in `wallet/proofs`.
+- `SAF-037`: an own stop is lifted only by two staff; the way of the person needs an act of its own in proofs.md.
+- `security.md` §5 does not list `foreign_release` and `forbidden_ability`, which `watch.md` §15 names.
+- No run loop, adapters, console page or sign-in; `kit.set_record_limit` must be applied by the installation before a module works.
+
+## Reporting after part 3 (found 2026-12-25)
+
+- `RPT-041`: the audit views and exports of `operations` must hide everything about a report of suspicion; nothing there knows of it yet.
+- The extract for the warehouse takes a day once: an event of that day that arrives later is lost. It needs a second look at the day, or late events go into the next extract with their own day.
+- `RPT-041`, equal time of the refusal rests on the same way through the code only; measure it when the program runs.
+
+## Migration after part 3 (found 2026-12-25)
+
+- High: a change of mode (`MIG-080`) has no operation. The module's function `change_mode` believes the two staff IDs that the calling program names. No program calls it, and none may before an operation with `four-eyes+reason` exists for it; its access rule needs the maintainer.
+- The control sums of a full export come from the owner of the data alone; the module checks records and hashes. The ledger's own sums must be compared as a second source.
+- The manifest of a full export is sealed, not signed: the institution cannot prove later who made it.
+- `MIG-073`: no program calls `drive` yet. Without figures switching closes after 5 min in any case.
+- After a stop between the change of the provider and its record, `change_mode` calls `take_effect` again; deletion does the same with `erase`. The adapters must take a repeat without a second effect.
+- The steps of waves, reports, confirmation and deletion are marked, but no test stops them yet; change of mode and full export are tested at every step.
+- `ListWaves` and `GetWave` give no figures or limits; the interface has no field for them.
+- `MIG-050` and `MIG-052` are not proven under load, `MIG-063` (10 s) needs ports that bound their calls.
+
+## Recovery after part 1 (found 2026-12-25)
+
+- `RCV-005`: staff, rule, reversal, dated and several other types of movements cannot be judged yet; they are left out and named, and the exits concerned stay closed. The movement module has no way to restore reference, state and time.
+- `RCV-007`: about 500 movements a second into the real ledger here (4 shared cores), 3,564 without an engine; the target is 2,000 on RI-1.
+- `RCV-009`: proofs.md has no subject `change`; until `identity` and the PIN service seal one, every change of phone, PIN, address, limit or consent would be undone at a rebuild and the person asked.
+- No real engine, keys, outside adapters or operations of the watch.
+
+## Entrance `api` after part 1 (found 2026-12-25)
+
+- Waits for the maintainer: the exporter of RFC 9180 §5.3 is written in `parts/api/src/hpke.rs` on the primitives of `aws-lc-rs`, because `rustls` has none; W-0013 says that sealing uses the HPKE of `rustls`. Read line by line against the RFC on 2026-12-25 and held by the vector A.3.1; an independent review is still needed before release.
+- The same point for the PIN service: `wallet/guard/pin/src/envelope/hpke.rs` derives the key of the receiving side itself, because the private key stays in the key service and no library takes the result of its agreement. It needs the same answer and the same review.
+- `PLT-082`: `api` can refuse a missing confirmation only where the declaration names the field (`PutMandate`, `ApproveOnlineCard`); every other operation with evidence needs that line in its declaration. The acting part refuses in any case.
+- The signature of a pass without a token is not checked by `api`; `identity` has to.
+- Reduced caps of the second address are only marked; the guard has to apply them.
+- The runtime of the platform must use the byte form of sealed call, answer and key document of platform-integration.md §14: a request to the platform is needed.
+- USSD: no operation is configured yet, so all are refused.
+
+## Crash tests after part 1 (found 2026-12-25)
+
+- 357 calls that write or send have no step boundary yet (`wallet/backend/tools/crash/lacking.txt`); the list only gets shorter. Each module registers its own steps.
+- The full run covers a payment between two wallets. Payments with money out, batches, refunds and changes of mode need their own flows (`VER-050` to `VER-053` stay WIP).
+- The full run (`cargo test -p crash --test crash -- --ignored full`) belongs to no target of the Makefile yet.
+
+## Frame of the programs after part 2 (found 2026-12-25)
+
+- `ARC-081`: a refused file or port gives an error and does not end the program, and no alarm is raised; addresses are limited by port, the rest is for the rules of the network.
+- `ARC-084`: nothing issues certificates to approved builds yet; a database on another machine is refused, because there is no TLS to it.
+- `ARC-001`: the module `configuration` brings `movement`, `wallets`, `ledger` and `pricing_limits` into the program `staff`; the shared code belongs into the kit.
+- `ARC-042`: a program checks its queries, not the applied migrations, because its role cannot read `kit.migrations`.
+- `staff` answers two reads only. `contract-gen` writes a door only for the fakes; without a door for real modules no other operation and no call of a person can be served.
+- Linux on x86_64 only. The limits of the file reader are constants without a row in the registry.
+- Library versions younger than 14 days had entered the lock files unseen, because the check of age runs only with `make wallet-store`. All were set back on 2026-12-25; `aws-lc-rs` and `aws-lc-sys` reach the age on 2026-12-26. A helper that adds a library runs the check of age.
+
+Waiting for the maintainer since task M1, because no document answers it:
+
+- `settlement.EndPayoutAccount`: the caller is a module (`merchants`, `agents`), the approval is
+  `session`, which no module has. Who must confirm the end of a payout account? Refused until then.
+- May a guardian close the wallet of a child (`wallet.Close`), or only staff? Refused until then.
+- May another holder of a joint wallet with `signing` `all` read the payment that waits for them
+  (`movement.Get`, `List`)? `MOV-052` says that the second person sees the same content, the
+  operations answer the payer only. Refused until then, so the app cannot show it yet.
+- `wallet.SetHolders` has no form for "no other holder", so a joint wallet that had one is never
+  closed by a person. How is the outside account of an heir (`xac_`) checked before an estate is
+  paid to it (`WAL-072`)? Refused until then.
+- May `account_bank_link` stand in the list of changes that a person can confirm
+  (`wallet/proofs`, `content/declared.rs`)? The list is empty; without it no account is linked.
+
+Found while task M1 was checked, in files that it does not touch (for the lead):
+
+- `reqcheck` (workspace checks) names 22 places of the base: drafts under `areas/drafts` that no
+  gate compiles, the feature `testing` in `kit/testdb`, exceptions from a lint without a reason or
+  for a whole file in `guard`, `pin`, `configuration`, `consent`, `messages`, `risk`, `staff`.
+- `wallet-errors-check` stops at `docs/modules/connectors.md:688` (a code outside an error table);
+  `wallet-registers-check` finds `registers/settings/risk.json` out of date.
+
+## Areas money and people after their first tasks (found 2026-12-25)
+
+- `VER-050`: 129 calls that write or send in `identity` (47), `onboarding` (23), `risk` (22), `settlement` (14), `consent` (10), `staff` (8), `wallets` (4) and `movement` (1) came in without a step boundary, because the branches are older than the check. Each area marks its own modules in its next task and gives every flow of several steps the test that stops at each boundary.
+- Each decision in the tables of the module documents that reads a requirement more strictly than written waits for the maintainer; none of them opens an access.
+- No independent review of these two tasks has been made.
+- Closed on 2026-12-25: `ops.RequestExport` with personal columns did not ask for `wallet.party.export` (parties.md §10); `identity` printed database errors, which can name values, to its error output.
+- The lines for `accounts`, `cards`, `operations` and `reporting` in `modules/consent/register.tsv` are a first reading; the compliance officer confirms each.

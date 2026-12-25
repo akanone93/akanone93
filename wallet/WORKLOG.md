@@ -13,8 +13,63 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Item | Value |
 |---|---|
-| Stage | Specification written, implementation not started |
-| Next | Points 1 to 4 below, then step `W0-01.1` of the [build plan](docs/build-plan.md) |
+| Stage | Specification written; wave 0 has begun |
+| Next | Interfaces and fakes of all modules, `W0-13` of the [build plan](docs/build-plan.md) |
+
+## Packages in work
+
+| Packages | Session | Since |
+|---|---|---|
+| `W0-01` to `W0-05`, `W0-10`, `W0-12`, `W0-13`, `W1-02` | Leading session with sub-agents, `claude/cool-cerf-suik3f` | 2026-12-23 |
+
+## Decisions of the maintainer
+
+| Date | Decision | Consequence |
+|---|---|---|
+| 2026-12-23 | The list of libraries is approved, but only safe ones may be used | Safety check of each library before its first use, [ADR W-0013](docs/adr/w-0013-dependencies.md) §7 |
+| 2026-12-23 | Steps are merged into `plux3_cld` after checks and a separate review; the maintainer approves at the merge into `main` | `SCR-104`, [build plan](docs/build-plan.md) §3.4, §3.7 |
+| 2026-12-23 | The wallet sessions make the small entries in platform files themselves | CR-0001; CR-0002 without its part about CI |
+| 2026-12-23 | No CI for the wallet system until the maintainer says so | All checks run through `make`. Rows and parts of `W0-01.4` that need CI stay `WIP` |
+| 2026-12-24 | At most four sub-agents at the same time, as few tokens as possible, the smaller model with varied effort; quality comes first, above all security, then performance | [Build plan](docs/build-plan.md) §3.7 points 5 to 7 |
+| 2026-12-23 | (replaced on 2026-12-24) At most seven sub-agents at the same time | [Build plan](docs/build-plan.md) §3.7 |
+| 2026-12-23 | The paths of the wallet system and of the letter box may stand in the list of files that start no CI job | `ci/affected.json`; nothing else in CI |
+| 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md) point 4, CR-0007 |
+| 2026-12-23 | `hpke`, `typst` and `russh` are replaced by safer ways; the helper libraries and two licences are added; each still needs its safety check | [ADR W-0013](docs/adr/w-0013-dependencies.md) |
+| 2026-12-23 | The library `proofs` may use `icu_normalizer`, after its safety check | [ADR W-0013](docs/adr/w-0013-dependencies.md) §1, §5; until then names that need several marks on a letter are refused |
+| 2026-12-23 | The system must be usable in every country of Africa, America, Asia and Europe, by configuration, and acceptable to their supervisors; partners abroad are looked for as soon as it is finished | [ADR W-0020](docs/adr/w-0020-every-country.md): places and regions, direct debits, rights set by law, replacement of a currency, tax papers; second test country [Unionland](docs/countries/xu.md) |
+| 2026-12-23 | Faster: code first | A sub-agent builds a whole module instead of one step; the way of a payment first; documents are changed only where they hold up a builder ([build plan](docs/build-plan.md) §3.7) |
+| 2026-12-23 | A signed statement may be dated up to 1 s ahead | [Proofs](docs/contracts/proofs.md) §1.1 |
+| 2026-12-23 | One entry for `wallet/portal` in `.github/dependabot.yml` | The push is possible again; nothing else in CI |
+| 2026-12-23 | Texts for customers come only from the translations of the platform; no package of the wallet system in the app | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md), CR-0007, CR-0009, CR-0010, CR-0012 |
+
+## Settled while building
+
+Small gaps and contradictions of the documents that the leading session has closed. Each stands until the maintainer objects.
+
+| Date | Point | Settled |
+|---|---|---|
+| 2026-12-23 | `ARC-063` asks for the movement ID in an error, the form of errors had no field for it | Field `movement_id` and the value `read_state` of `retry` ([errors](docs/contracts/errors.md) §1) |
+| 2026-12-23 | The tables of errors name no retry advice, class and next step for each code | Each module must state them in code; the compiler refuses a forgotten one |
+| 2026-12-23 | Codes for the watch would tell a caller which check has failed (`ARC-064`) | They never leave a program by name |
+| 2026-12-23 | The form `async \|tx\|` cannot be used in a server with several threads | `transaction_boxed` and `read_boxed` ([Rust standards](docs/rust-standards.md) §5) |
+| 2026-12-23 | The generator for ConnectRPC writes about 700 lines of code for each message, together more than a million for all modules | Modules have plain types of their own; code for the transport is generated only for the shared types until `W0-06.2` decides what carries the calls |
+| 2026-12-23 | Statements: escapes, left-out members and the form of a hash were not written down; a signature had two valid forms; keys were not checked at registration; a gate without an answer could not sign; the evidence for lifting an own stop had no place | Closed in [proofs](docs/contracts/proofs.md) §1.1, §8.5 and §10, always with the stricter form |
+| 2026-12-23 | Large files had no way into a module; one event gave away a date of birth; `party.SetLevel` did not name its caller in the column for it | Files in parts ([types](docs/contracts/types.md) §5.1); the event carries no date; caller named |
+| 2026-12-23 | Callers written as words ("anyone", "parties involved") could not be read by the checker; `settlement.PayOutNow` had no act that shows amount, charge, account and day; the way from `test` to `live` and the origin of the checklist were not said | Caller `public`; act `payout_now` ([proofs](docs/contracts/proofs.md) §2.1); package made by `config.Export`, taken in by `config.Promote`; the checklist is worked out and never set by hand |
+| 2026-12-23 | Consent and messages: no operation showed what a deletion removes; quiet hours of a person had no field; a count of wrong codes would have been lost with the refusal | `consent.PreviewDeletion`; fields in `preference`; such operations are declared as `acts` ([Rust standards](docs/rust-standards.md) §5.1) |
+| 2026-12-23 | Guard: no operation brought it a changed phone number; one person's objection stood as `four-eyes`; a masked account was shown but not kept | `guard.ReportPhoneChange`; `guard.ObjectPolicy` with `permission+reason`; the last four characters of a payout account are kept ([guard](docs/modules/guard.md) §4.4, §6, `GRD-062`) |
+| 2026-12-23 | Closing times after midnight, the rest of a split, the check character and the layout of a till code were open; several entities had no prefix for their ID | Fixed in [types](docs/contracts/types.md) §1 to §3; entities without a prefix are named by a UUIDv7 |
+| 2026-12-23 | A session token is shown with every request, but every `jti` was to count once; one key was to sign requests and payments of company software; the list of a key ceremony had no form; nothing said where the subjects of a change stand | The nonce of the pass counts once, not the token; two keys; form fixed; `act` in the declaration of the operation ([proofs](docs/contracts/proofs.md) §1.1, §2.1, §2.6, §4) |
+| 2026-12-23 | The interfaces did not say whether an operation changes something, whether it joins the transaction of its caller, and what an unknown result looks like | Three effects: reads, writes in one transaction, acts outside ([Rust standards](docs/rust-standards.md) §5.1) |
+| 2026-12-23 | 40 rows of operations named several approvals for one caller without saying which counts when | Rows divided, words added from the requirements and from [operations](docs/modules/operations.md) §17; where nothing was said, the stricter one: ending a block or watch entry needs two persons. Rule in [conventions](docs/conventions.md) §4 |
+| 2026-12-23 | 45 operations are opened by one of several rights; a declaration could hold only one | `permission` is a list; the function checks which one fits the content ([Rust standards](docs/rust-standards.md) §5.1) |
+| 2026-12-23 | `ClosureParticipant` was declared by `onboarding`, on which its users would then depend in a circle; a mini statement, the list of documents and the accounts that can be linked had no operation | Declared in a shared crate; `account.RequestMiniStatement`, `ListDocuments`, `ListBankAccounts` |
+| 2026-12-23 | Direct debits where a scheme obliges the institution to pay without a mandate of the customer | Class `debit` at the guard: off by default, own ceiling, block by the customer, money back ([proofs](docs/contracts/proofs.md) §3, `GRD-078`) |
+| 2026-12-23 | The formal model of a movement found a hole: "the network does not know the payment" counted as proof although the gate could still let it out; and a hold could end by time while the outcome was unknown. Money could have left with nothing reserved | The waiting time counts from the last moment at which the payment can leave ([connectors](docs/contracts/connectors.md) §6 rule 5, `CNX-016`); holds of movements end only by a decision (`LED-037`); no `cancelled` or `failed` after the first posting in connected mode (`MOV-040`, `MOV-113`) |
+| 2026-12-23 | The second test country showed gaps: a pack with a base cannot hold every key; the country of a phone number; deadlines in different units; amounts in settings when a currency is replaced; a code to a new number where codes by SMS are forbidden | Closed in [country packs](docs/countries/README.md) §2.1 and §3, `IDN-131`, `WAL-091`, `TRF-074`, `SUP-091` |
+| 2026-12-23 | `SCR-003` masks 65% of account numbers with 16 digits when somebody writes them into a free text | Stays as it is: a note keeps the last four digits, and no card number is ever stored |
+| 2026-12-23 | A program fault had no class; an outside call without a movement could not state an unknown outcome; three evidence codes told which check failed | Class `internal` with status 500; field `record_id` beside `movement_id`; alarms reach a person as `WLT-0012` and a program as `WLT-0003`; the codes of the guard about the own phone keep their names, because they tell the person the next step ([errors](docs/contracts/errors.md) §2, §4) |
+| 2026-12-23 | `tokio` 1.55 is younger than 14 days | 1.54 until 2027-01-03 |
 
 ## Waiting for the maintainer
 
@@ -22,22 +77,8 @@ Decisions, closed waves and the state of the specification. This file is changed
 |---|---|---|---|
 | 1 | The repository is public, and the specification can be read there. Decide: make the repository private, or move the wallet system into a private one | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Nothing; the longer it stays public, the more is known |
 | 2 | Give each running platform session the text of [START](../coordination/START.md) once | [Coordination](../coordination/README.md) | Every request to the platform |
-| 3 | Open the pull request from `plux3_cld` to `main` when the state is right | [Coordination](../coordination/README.md) | Nothing; steps start from `plux3_cld` |
-| 4 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) | `W0-01.2` |
-| 5 | Accept CR-0001 and CR-0002, which make the wallet system known to the documents and checks of the platform | [Requests](../coordination/README.md) | `W0-01`, `W0-02` |
-| 6 | How often the maintainer approves changes with High risk, see below | [Security](docs/security.md) `SCR-104` | The first merge, `W0-01.1` |
-| 7 | Decide on the other requests to the platform sessions. CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [Requests](../coordination/README.md) | `W3-02`; the others only simplify or are needed for `live` |
-| 8 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
-| 9 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
-
-**Point 6.** `SCR-104` demands the approval of the maintainer for every change with a High row. That is 446 of 650 steps.
-
-| Option | Approvals | Consequence |
-|---|---|---|
-| A: as written | 446, one for each step | The strictest rule. With several sessions the approval becomes the slowest part of the work, and many approvals in a row are given without reading |
-| B, recommended: each step in the 28 packages of the core, once for each other package | 197 and 44 | The core gets the whole attention. In the other 44 packages with High rows the maintainer sees one page for the whole package at its last step; a mistake there is noticed later, but these modules cannot let money out without guard and gate |
-
-The separate review session for each step stays in both options. The core: `W0-01`, `W0-02`, `W0-04` to `W0-07`, `W0-10`, `W0-11`, `W1-01`, `W1-03` to `W1-12`, `W2-01`, `W2-03`, `W2-07` to `W2-09`, `W3-10`, `W4-01`, `W4-07`, `W8-05`. Until a decision is entered here, option A holds.
+| 3 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
+| 4 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
 
 ## Closed waves
 
@@ -47,6 +88,13 @@ The separate review session for each step stays in both options. The core: `W0-0
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-23 — Wave 0: first steps built and reviewed
+
+- Merged here, not yet in `plux3_cld`: `W0-01.1` to `.3`, `W0-02.1` to `.5`, `W0-03.1` to `.4`, `W0-04.1` to `.3`, `W0-05.1`, `.2`, `W0-12.1`, `W0-13.1`; the corrections after the reviews of `W0-01.1` and `W0-03.3`.
+- Reviews with blocking findings: `W0-05.2` (order `fix-4`, after `W0-05.3`) and `W0-13.1` (order `fix-5`, running). No row is `DONE`.
+- `make wallet-check` fails in the merged state until `fix/w0-13-1` is merged: `kit-contract` still uses the older form of `kit-errors`.
+- Next: hand-written parts of all interfaces (`W0-13.2` to `.26`), then their fakes from the corrected generator; findings of `reqcheck check` in the documents (note of `W0-02.3`).
 
 ### 2026-12-23 — Half-finished work, letter box for the sessions
 

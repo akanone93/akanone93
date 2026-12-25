@@ -374,6 +374,7 @@ stateDiagram-v2
 | `SAV-037` | At maturity the module **MUST** carry out the choice once: pay principal and net interest with `deposit_close`, or renew at the rate of that day, paying interest out for `renew_principal`; if the source wallet cannot receive, the deposit **MUST** stay `matured` and staff **MUST** be informed. | I, F, P | High | SPEC |
 | `SAV-038` | Before early closing is approved, the module **MUST** show the interest earned, the interest lost and the amount received. A partial closing **MUST** be refused with `WLT-2004` unless the terms allow it, and the rest **MUST NOT** fall below the minimum. | U, E | High | SPEC |
 | `SAV-039` | Every deposit, goal and group **MUST** show the protection text and limit of the country pack for that product, including the statement that there is no protection. | E | High | SPEC |
+| `SAV-070` | Within `products.coolingOffDays` after opening, a customer **MUST** be able to end a deposit or savings contract without giving a reason and **MUST** get back the whole amount paid in, without loss and without a charge. | U, E | High | SPEC |
 
 ### 5.4 Savings groups
 
@@ -419,26 +420,29 @@ stateDiagram-v2
 |---|---|---|---|
 | `savings.CreateGoal`, `UpdateGoal`, `CloseGoal` | `customer` | Manage goals | `session` |
 | `savings.GetGoal`, `ListGoals` | `customer`, `staff` | Read | `session`, `permission` |
-| `savings.PutRule`, `EndRule` | `customer` | Saving rules | `approve` to create or raise, `session` otherwise |
+| `savings.PutRule`, `EndRule` | `customer` | Saving rules | `session`, `approve` to create or raise |
 | `savings.PrepareContribution`, `PrepareWithdrawal` | `customer` | Quote a movement | `session` |
-| `savings.RequestEmergencyExit`, `CancelEmergencyExit` | `customer` | Locked goal | `approve`, `session` |
+| `savings.RequestEmergencyExit` | `customer` | Open a locked goal | `approve` |
+| `savings.CancelEmergencyExit` | `customer` | Take the request back | `session` |
 | `savings.GetInterestStatement` | `customer`, `staff` | Calculation line by line | `session`, `permission` |
 | `savings.ListDepositTerms`, `GetDeposit`, `ListDeposits` | `customer`, `staff` | Read | `session`, `permission` |
 | `savings.OpenDeposit`, `CloseDeposit`, `SetMaturityChoice` | `customer` | Term deposits | `approve` |
-| `savings.VerifyCertificate` | anyone | Check a code | `none` |
+| `savings.VerifyCertificate` | `public` | Check a code | `none` |
 | `savings.CreateGroup`, `ProposeRules` | `customer` | Start a group | `session` |
 | `savings.InviteMember`, `CancelGroup`, `LeaveGroup` | `customer` | Membership | `session`, `approve` to leave an active group |
 | `savings.AcceptInvitation` | `customer` | Accept the rules | `approve` |
 | `savings.GetGroup`, `ListGroups`, `ListGroupEntries` | `customer`, `staff` | Read | `session`, `permission` |
 | `savings.PrepareGroupContribution` | `customer` | Quote a contribution | `session` |
 | `savings.RequestGroupPayout`, `DecideGroupRequest` | `customer` | Payout and decisions | `approve` |
-| `savings.OpenVote`, `CastVote` | `customer` | Votes | `session`, `approve` |
+| `savings.OpenVote` | `customer` | Start a vote | `session` |
+| `savings.CastVote` | `customer` | Vote | `approve` |
 | `savings.SetNominee` | `customer` | Receiver on death | `approve` |
 | `savings.ReleaseDeceasedShare` | `staff` | Pay a share to the heir | `four-eyes+reason` |
-| `savings.FreezeGroup`, `UnfreezeGroup` | `staff` | Stop payouts on suspicion | `permission+reason`, `four-eyes+reason` |
+| `savings.FreezeGroup` | `staff` | Stop payouts on suspicion | `permission+reason` |
+| `savings.UnfreezeGroup` | `staff` | Allow payouts again | `four-eyes+reason` |
 | `savings.ListInsuranceProducts`, `QuotePolicy`, `ListPolicies`, `GetClaim` | `customer`, `staff` | Insurance read and quote | `session`, `permission` |
 | `savings.BuyPolicy`, `CancelPolicy` | `customer` | Sale and end | `approve` |
-| `savings.SetAutoRenew` | `customer` | Renewal consent | `approve` to give, `session` to withdraw |
+| `savings.SetAutoRenew` | `customer` | Renewal consent | `session`, `approve` to give |
 | `savings.FileClaim`, `AnswerClaim` | `customer` | Claims | `session` |
 | `savings.ListHoldings` | `customer` | Investments view | `session` |
 

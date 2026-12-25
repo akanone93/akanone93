@@ -147,7 +147,7 @@ Each operation of [operations](operations.md) §17 has its class. §15 names the
 
 ### 4.6 Emergency access
 
-There is no way to sign in to a machine. Emergency access means: a named procedure of [recovery](../recovery.md) §6 or `walletctl` may be run by a named person for a limited time, after two approvals, with every step recorded and checked on the next business day.
+There is no way to sign in to a machine. Emergency access means: a named procedure of [recovery](../recovery.md) §6 or `walletctl` may be run by a named person for a limited time, after two approvals, with every step recorded and checked on the next business day. The steps are not reported by an operation: the machine and `walletctl` write them into their chains ([proofs](../contracts/proofs.md) §12), and `staff.ListEmergencies` shows them from there.
 
 ### 4.7 Assistants and models
 
@@ -163,23 +163,23 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-001` | Staff **MUST** be able to sign in only with a credential of a permitted model that checks its owner. No other way **MUST** exist, also not for the first start or for support. | S, E | High | SPEC |
-| `STF-002` | A session **MUST** be bound to a key of the browser that cannot be exported. A request without a fresh signature of this key **MUST** be refused, also with a valid token. | S, E | High | SPEC |
-| `STF-003` | A session **MUST** end after `staff.sessionLife`, after `staff.idleLife` without use, on sign-out, on a change of network that the institution does not allow, and within 5 s after the person was suspended or stopped by the watch. | S, F | High | SPEC |
-| `STF-004` | Where the institution requires managed computers, a session **MUST** be possible only with the certificate of one. | S | High | SPEC |
-| `STF-005` | A person **MUST** have at most `staff.sessionsMax` sessions at the same time, and **MUST** see all of them with place and time. | E | Medium | SPEC |
-| `STF-006` | Every refused sign-in **MUST** be recorded with its reason. More than `staff.refusalsMax` for one person or network in 10 min **MUST** be a signal to the watch. | S | Medium | SPEC |
+| `STF-001` | Staff **MUST** be able to sign in only with a credential of a permitted model that checks its owner. No other way **MUST** exist, also not for the first start or for support. | S, E | High | WIP |
+| `STF-002` | A session **MUST** be bound to a key of the browser that cannot be exported. A request without a fresh signature of this key **MUST** be refused, also with a valid token. | S, E | High | WIP |
+| `STF-003` | A session **MUST** end after `staff.sessionLife`, after `staff.idleLife` without use, on sign-out, on a change of network that the institution does not allow, and within 5 s after the person was suspended or stopped by the watch. | S, F | High | WIP |
+| `STF-004` | Where the institution requires managed computers, a session **MUST** be possible only with the certificate of one. | S | High | WIP |
+| `STF-005` | A person **MUST** have at most `staff.sessionsMax` sessions at the same time, and **MUST** see all of them with place and time. | E | Medium | WIP |
+| `STF-006` | Every refused sign-in **MUST** be recorded with its reason. More than `staff.refusalsMax` for one person or network in 10 min **MUST** be a signal to the watch. | S | Medium | WIP |
 | `STF-007` | A screen for a room **MUST** run in a session of its own that is started with one signature, can call only `ops.GetSystemState`, `ops.GetQueueStats`, `ops.GetDay` and `ledger.GetProof`, carries no right of the person who started it, and ends after `staff.displayLife` or by that person or an administrator. | S, E | Medium | SPEC |
 
 ### 5.2 Persons and keys
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-010` | A person **MUST** become `active` only with two registered keys, an invitation signed by two access administrators, and the statement of an administrator that the person was present with an identity document. | S, E | High | SPEC |
-| `STF-011` | A further key **MUST** be added only with the signatures of an active key of the person and of one access administrator. Nobody **MUST** be able to add a key for somebody else without this person's key, also not two access administrators together. | S | High | SPEC |
-| `STF-012` | When the staff directory reports that a person has left or is suspended, all sessions, assignments and open signatures of the person **MUST** end within 60 s. | I, E | High | SPEC |
-| `STF-013` | If the staff directory reports a new person or role, then the module **MUST** only create a proposal. | S | High | SPEC |
-| `STF-014` | A person **MUST** belong to exactly one of the groups `cell`, `guard`, `safety` and `release`. | U, S | High | SPEC |
+| `STF-010` | A person **MUST** become `active` only with two registered keys, an invitation signed by two access administrators, and the statement of an administrator that the person was present with an identity document. | S, E | High | WIP |
+| `STF-011` | A further key **MUST** be added only with the signatures of an active key of the person and of one access administrator. Nobody **MUST** be able to add a key for somebody else without this person's key, also not two access administrators together. | S | High | WIP |
+| `STF-012` | When the staff directory reports that a person has left or is suspended, all sessions, assignments and open signatures of the person **MUST** end within 60 s. | I, E | High | WIP |
+| `STF-013` | If the staff directory reports a new person or role, then the module **MUST** only create a proposal. | S | High | WIP |
+| `STF-014` | A person **MUST** belong to exactly one of the groups `cell`, `guard`, `safety` and `release`. | U, S | High | WIP |
 | `STF-015` | A staff member who is also a customer **MUST NOT** open, change or approve anything about the own records or those of declared relatives. | S, E | High | SPEC |
 
 ### 5.3 Rights
@@ -187,35 +187,35 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `STF-020` | Every part **MUST** decide about a staff request from its own copy of the signed lists of keys and assignments. A right named in a token or header **MUST NOT** count. | S | High | SPEC |
-| `STF-021` | A role, an assignment and a change of either **MUST** need class `S4`; ending one **MUST** act at once with one signature. | S, E | High | SPEC |
-| `STF-022` | An assignment that joins two rights in conflict **MUST** be refused, also when they come from different roles. | U, S | High | SPEC |
+| `STF-021` | A role, an assignment and a change of either **MUST** need class `S4`; ending one **MUST** act at once with one signature. | S, E | High | WIP |
+| `STF-022` | An assignment that joins two rights in conflict **MUST** be refused, also when they come from different roles. | U, S | High | WIP |
 | `STF-023` | An assignment **MUST** have an end of at most `staff.assignmentLife`. A right not used for `staff.unusedLife` **MUST** end by itself after a notice of 14 days. | I | Medium | SPEC |
-| `STF-024` | Every quarter the module **MUST** ask the head of each unit to confirm every right to money, protection or personal data. A right that is not confirmed within 14 days **MUST** end. | I, E | High | SPEC |
+| `STF-024` | Every quarter the module **MUST** ask the head of each unit to confirm every right to money, protection or personal data. A right that is not confirmed within 14 days **MUST** end. | I, E | High | WIP |
 | `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. For the group `safety` in the watch and the guard, `SAF-065` holds instead. | F, S | High | SPEC |
-| `STF-026` | A right to administer access **MUST NOT** be joined with any right that moves money or reads customer data. | S, U | High | SPEC |
-| `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | SPEC |
+| `STF-026` | A right to administer access **MUST NOT** be joined with any right that moves money or reads customer data. | S, U | High | WIP |
+| `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | WIP |
 
 ### 5.4 Changes
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-030` | An operation of class `S1` to `S4` **MUST** act only on a change in the state `approved` whose signatures and digest the acting module has checked itself. | S, U | High | SPEC |
-| `STF-031` | The person who prepared a change **MUST NOT** sign it as an approver, also not with a second key, a second account or in another role. | S, I | High | SPEC |
-| `STF-032` | If one byte of the content changes after the first signature, then all signatures **MUST** be void. | S, P | High | SPEC |
-| `STF-033` | A change of class `S3` or `S4` **MUST** have at least one approving signature with the web origin of the safety console, from a person with the right that approves this operation. | S, E | High | SPEC |
-| `STF-034` | A change of class `S4` **MUST** be shown to all who may sign and to the safety staff from its preparation, **MUST** act at the earliest `staff.loosenWait` after the last signature, and **MUST** end by the objection of any one of them. | S, E | High | SPEC |
-| `STF-035` | Whether a change loosens **MUST** be computed by the module that owns the content, from old and new values. If it cannot tell, then the change **MUST** count as loosening. | U, P | High | SPEC |
-| `STF-036` | A change **MUST** act at most once and **MUST** expire after `staff.changeLife`. | P, F | High | SPEC |
-| `STF-037` | The list of open changes and every notice about one **MUST NOT** contain a link that signs, a text of the person who prepared it outside the reason field, or a word that urges. | E, R | Medium | SPEC |
-| `STF-038` | A signature or objection given in the safety console **MUST** stand in the change within 5 s. While the watch cannot be reached, changes of class `S3` and `S4` **MUST** wait, and those of the other classes **MUST** continue. | I, F | High | SPEC |
+| `STF-030` | An operation of class `S1` to `S4` **MUST** act only on a change in the state `approved` whose signatures and digest the acting module has checked itself. | S, U | High | WIP |
+| `STF-031` | The person who prepared a change **MUST NOT** sign it as an approver, also not with a second key, a second account or in another role. | S, I | High | WIP |
+| `STF-032` | If one byte of the content changes after the first signature, then all signatures **MUST** be void. | S, P | High | WIP |
+| `STF-033` | A change of class `S3` or `S4` **MUST** have at least one approving signature with the web origin of the safety console, from a person with the right that approves this operation. | S, E | High | WIP |
+| `STF-034` | A change of class `S4` **MUST** be shown to all who may sign and to the safety staff from its preparation, **MUST** act at the earliest `staff.loosenWait` after the last signature, and **MUST** end by the objection of any one of them. | S, E | High | WIP |
+| `STF-035` | Whether a change loosens **MUST** be computed by the module that owns the content, from old and new values. If it cannot tell, then the change **MUST** count as loosening. | U, P | High | WIP |
+| `STF-036` | A change **MUST** act at most once and **MUST** expire after `staff.changeLife`. | P, F | High | WIP |
+| `STF-037` | The list of open changes and every notice about one **MUST NOT** contain a link that signs, a text of the person who prepared it outside the reason field, or a word that urges. | E, R | Medium | WIP |
+| `STF-038` | A signature or objection given in the safety console **MUST** stand in the change within 5 s. While the watch cannot be reached, changes of class `S3` and `S4` **MUST** wait, and those of the other classes **MUST** continue. | I, F | High | WIP |
 
 ### 5.5 Emergency access
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-040` | Emergency access **MUST** name one procedure of the delivered list, one person and one cell, need two approvals of class `S3`, last at most `staff.emergencyLife`, and be recorded step by step. | S, E | High | SPEC |
-| `STF-041` | Emergency access **MUST NOT** give a right to change data of a customer, a movement or a protection. Those stay with their own operations. | S | High | SPEC |
-| `STF-042` | An emergency access that nobody has checked by the end of the next business day **MUST** be shown as open to the head of the unit and **MUST** block a new one for the same person. | I | Medium | SPEC |
+| `STF-040` | Emergency access **MUST** name one procedure of the delivered list, one person and one cell, need two approvals of class `S3`, last at most `staff.emergencyLife`, and be recorded step by step. | S, E | High | WIP |
+| `STF-041` | Emergency access **MUST NOT** give a right to change data of a customer, a movement or a protection. Those stay with their own operations. | S | High | WIP |
+| `STF-042` | An emergency access that nobody has checked by the end of the next business day **MUST** be shown as open to the head of the unit and **MUST** block a new one for the same person. | I | Medium | WIP |
 
 ### 5.6 Other tools and assistants
 
@@ -223,7 +223,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 |---|---|---|---|---|
 | `STF-050` | The OpenID Connect provider **MUST** use the code flow with PKCE, exact redirect addresses, tokens bound to the client, and a different person ID for each client. It **MUST NOT** hand out a token that a part of the wallet system accepts. | S, C | High | SPEC |
 | `STF-051` | An assistant **MUST** act with the rights of the person who uses it, limited to reading, and every read **MUST** be recorded for that person. | S | High | SPEC |
-| `STF-052` | An assistant or program **MUST NOT** be able to hold a staff credential. A signature without a check of the person by the authenticator **MUST** be refused. | S | High | SPEC |
+| `STF-052` | An assistant or program **MUST NOT** be able to hold a staff credential. A signature without a check of the person by the authenticator **MUST** be refused. | S | High | WIP |
 
 ### 5.7 First start
 
@@ -236,24 +236,25 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `staff.BeginSignIn`, `FinishSignIn` | `staff` | Sign-in with a security key | `none` |
-| `staff.RenewToken`, `EndSession`, `ListSessions` | `staff` | Own sessions | `none` |
+| `staff.BeginSignIn`, `FinishSignIn` | `public` | Sign-in with a security key | `none` |
+| `staff.RenewToken`, `EndSession`, `ListSessions` | `staff` | Own sessions | `session` |
 | `staff.StartDisplay` | `staff` | Session for a screen in a room (`STF-007`) | `permission` |
 | `staff.ListPeople`, `GetPerson` | `staff` | Persons with state, roles and last use | `permission` |
 | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson` | `staff` | Joining and return | `four-eyes` |
-| `staff.SuspendPerson`, `EndPerson` | `staff`, `system` (directory, watch) | Taking away at once | `permission`+`reason` |
+| `staff.SuspendPerson`, `EndPerson` | `staff` | Taking away at once | `permission`+`reason` |
 | `staff.AddKey` | `staff` | Further key of a person: this person signs with an active key, the administrator approves | `four-eyes` |
 | `staff.EndKey` | `staff` | Ends a key | `permission`+`reason` |
 | `staff.PutRole`, `AssignRole` | `staff` | Roles and assignments | `four-eyes` |
 | `staff.EndAssignment` | `staff` | Taking a role away | `permission`+`reason` |
 | `staff.PrepareChange` | `system` (every module) | Opens a change with its content | `none` |
-| `staff.SignChange`, `ObjectChange`, `WithdrawChange` | `staff` | Signature, objection, withdrawal | `permission` |
-| `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes, with the roles that can still sign and whether somebody with such a role is signed in | `permission` |
+| `staff.SignChange`, `ObjectChange`, `WithdrawChange` | `staff` | Signature, objection, withdrawal | `session` |
+| `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes, with the roles that can still sign and whether somebody with such a role is signed in | `session` |
 | `staff.GetLists`, `WatchLists` | `system` (every part) | Signed lists of keys and assignments | `none` |
 | `staff.RequestEmergency`, `ApproveEmergency`, `CheckEmergency` | `staff` | Emergency access | `four-eyes`+`reason` |
 | `staff.ListReviews`, `DecideReview` | `staff` | Quarterly confirmation of rights | `permission` |
 | `staff.PutClient` | `staff` | Tools that use the sign-in | `four-eyes` |
-| `staff.ListRoles`, `ListClients`, `ListEmergencies` | `staff` | Roles with rights, holders, conflicts and unused rights; tools; emergency access with its record | `permission` |
+| `staff.ListRoles`, `ListClients` | `staff` | Roles with rights, holders, conflicts and unused rights; tools | `permission` |
+| `staff.ListEmergencies` | `staff` | Emergency access with its record | `session` |
 
 ## 7. Events
 
@@ -262,7 +263,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.signedIn`, `staff.signInRefused` | Sign-in succeeded or failed | Person ID, key ID, network, reason |
 | `staff.sessionEnded` | A session ended | Person ID, cause |
 | `staff.personChanged` | A state changed | Person ID, old and new state, by whom |
-| `staff.keyChanged` | A key was added or ended | Person ID, key ID |
+| `staff.keyChanged` | A key was added or ended | Person ID, key ID, `added` or `ended` |
 | `staff.rightsChanged` | A role or assignment changed | Person ID or role, digest |
 | `staff.changePrepared`, `staff.changeApproved`, `staff.changeObjected`, `staff.changeExpired` | Course of a change | Change ID, kind, class, digest, persons |
 | `staff.emergencyStarted`, `staff.emergencyEnded` | Emergency access | ID, person, procedure |
@@ -305,6 +306,9 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.unusedLife` | 90 d | 30–180 d | Institution | Four-eyes |
 | `staff.listAge` | 10 min | 1–60 min | Installation | Four-eyes |
 | `staff.changeLife` | 72 h | 1–168 h | Institution | Four-eyes |
+| `staff.networks` | every network | Network ranges that narrow it, at most 64 | Institution | Four-eyes |
+| `staff.openOwnWork` | every operation of the row "Every person signed in" | A part of the row that holds `staff.EndSession` | Institution | Four-eyes |
+| `staff.directorySource` | on | on, off | Institution | Four-eyes |
 | `staff.loosenWait` | 24 h | 24–168 h | Institution | Four-eyes |
 | `staff.moneyStep` | 1 daily product limit | 0–10 limits | Institution | Four-eyes |
 | `staff.personsStep` | 500 persons | 1–5,000 | Institution | Four-eyes |
@@ -322,7 +326,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `wallet.staff.emergency_request` | Ask for emergency access | `staff.RequestEmergency` |
 | `wallet.staff.emergency_approve` | Approve and check emergency access | `staff.ApproveEmergency`, `CheckEmergency` |
 | `wallet.staff.clients` | Tools that use the sign-in | `staff.ListClients`, `PutClient` |
-| Every person signed in | Own work and signatures | `staff.BeginSignIn`, `FinishSignIn`, `RenewToken`, `EndSession`, `ListSessions`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
+| Every person signed in | Own work and signatures | `staff.RenewToken`, `EndSession`, `ListSessions`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
 
 ## 11. App pages
 
@@ -371,6 +375,45 @@ None.
 | The approver of the operation gives the second look, not a member of the safety staff | The console protects against a false page. Whether the action is right can be judged only by somebody who knows it, and two persons remain enough | Decision record |
 | Studio is a client, not a source, of sign-in | The more sensitive system must not rely on the less sensitive one | [ADR W-0017](../adr/w-0017-neutral-platform.md) |
 | Presence for the first keys | Faces and voices in video calls can be made by programs | Decision record |
+| `RenewToken` names the own session in its request | An empty request cannot be told from another one under the same key, so a reused key would not be seen | — |
+| `staff.keyChanged` carries `change` with `added` or `ended` | The event table names both words | — |
+| Sign-in and the lack of a right answer without retry; what a signature or a wait can cure asks for a new intention | Nothing that was refused for lack of a right is tried again by itself | — |
+| `BeginSignIn` and `FinishSignIn` have the caller `public` | There is no signed-in person before them; approved by the maintainer on 2026-12-24 | — |
+| An operation of staff without a permission exists only if the row "Every person signed in" names it; its approval is `session`; it reaches only the caller's own data or what that row says, and a signature counts only with the right for it | The generator refuses every other one; approved by the maintainer on 2026-12-24 | — |
+| `SuspendPerson` and `EndPerson` have the caller `staff` only; a stop of the watch arrives as a signed stop order and a leaver of the directory as the event of its connector | The module map stays; approved by the maintainer on 2026-12-24 | — |
+| The institution only narrows: `staff.networks`, `staff.refusalsMax` (tries for one person or network in 10 min, then every sign-in of them is refused), `staff.keyModels`, `staff.openOwnWork`, `staff.directorySource`. Each takes effect without a restart, also for open sessions, needs two signatures, and a version with a value beyond this document is refused whole. `EndSession` cannot be taken away, a stop order cannot be switched off | Adjustable without a new program; approved by the maintainer on 2026-12-24 | — |
+| If the settings cannot be read or are older than `staff.listAge`, only reading, own sign-out and stopping work | Stricter reading | — |
+| The database refuses: a person who begins other than `invited`, a step that §3 does not draw, `active` with fewer than two keys, a changed group, a session without an active person and key or longer than 12 h; leaving `active` ends every session in the same transaction, leaving for good every key | Holds also against a part that is taken over | — |
+| The role of the module writes no key; keys enter only through the functions of activation and of a further key | A key is never written by a plain statement | — |
+| `BeginSignIn`, `FinishSignIn` and `RenewToken` commit by themselves (effect `acts`) | A refused sign-in stays recorded and a used ceremony stays used | — |
+| Their answers are not kept for a repeat: a ceremony counts once, a renewal gives a new token | A token is never stored | — |
+| Network and certificate of the computer reach no operation: while `staff.managedComputers` is `required` or `staff.networks` names a range, nobody signs in and no session is renewed; the network is written as `unknown` and tries are counted by person only | What cannot be read is refused | Request layer carries both |
+| A settings version counts only with a rising number, a signed content of the kind `config` over `key=value` lines that is not over, and two keys of two humans who both hold `wallet.config.edit` or `wallet.config.approve`, at least one the latter, at the moment the version is taken | STF-020, STF-031; in a new cell the delivered defaults hold | — |
+| A registration signs `SHA-256("wallet staff key 1" ‖ 0x00 ‖ person ID ‖ 0x00 ‖ version)`; the further key is signed as a content of the kind `access` with `ref` `<person ID>:<version>`, good for the calendar day in UTC | `StaffKeyRegistration` and `AddKeyRequest` carry no ceremony and no content | Decision record |
+| The certificate of the maker, the signed stop orders and the token are checked or made behind `Outside`; a stop names a browser key or a security key by its thumbprint (`key:` scope) | No library for certificates is added; the module holds no private key | — |
+| A directory report that suspends an invited person ends the person | §3 draws no suspension of an invited person | — |
+| 45 days without sign-in suspend at the next attempt and by the job `follow_time` | §3; also a person who never tries again | — |
+| The module checks a right against its own assignments; the permission in the request does not count. The first `access_admin` assignments have no path: none is built, so in a new cell nobody can act | STF-020; STF-060 names persons and no rights | Maintainer: how the first two are set up |
+| A role, an assignment and a sign-in client are proposed by the first request and act when the same request is sent again after the signatures and the wait; an assignment has the ID of its change | The requests carry no signatures | Interface change |
+| An assignment with units or places counts only where the unit can be checked (reviews), not for signing or for operations of staff; an amount step is checked against the amount of the change | Stricter reading | — |
+| Signatures are given until the change expires; it is applied before its expiry plus the time it had to wait | STF-034, STF-036 | Decision record |
+| Every suspension ends the assignments of the person and voids open signatures | Stricter than the directory case alone | Decision record |
+| The quarterly review asks for every right, not only those of money, protection and personal data | The documents do not mark the rights | Mark in the permission tables |
+| An emergency access that nobody has checked blocks the next one at once | Stricter than the next business day | — |
+| `GetLists` publishes assignments with their signatures and no key entries; the digest of a list entry has no form in the documents | No request of activation carries the signature of an administrator | Maintainer: form of the signed key list |
+| The delivered roles of [operations](operations.md) §14 are not seeded | A role is a signed change (STF-021) | — |
+| The database cannot check the signature of a security key; the module checks it when it is given, every acting part again (STF-020) | No library in the database | — |
+| A `ref` of a change holds no `/` and no `www.` | STF-037: a reference is no address | Decision record |
+| Every text of this module whose digest is signed is the text of a JSON array; a control character in a value is refused | Two different contents never give the same bytes | — |
+| The reason of an emergency access is sealed; its signed text holds a keyed hash of it, under a key derived from the key of the sealed values | The reason is in clear nowhere, also not in the content of the change | — |
+| A change names whom it concerns by the `pty_` IDs in `ref` and `to`; a person who is one of them does not prepare, sign, object, withdraw or see it | STF-015, the stricter reading of "open" | Decision record |
+| The module records the steps `requested`, `started`, `checked` and `ended`; the steps on a machine stand in its chains | No operation reports them ([§4.6](#46-emergency-access)) | — |
+| The head of a unit sees every emergency access of its persons, unchecked ones from the start | STF-042, more than after the next business day | — |
+| A change of a role, an assignment or a sign-in client has an empty reason | Their approval is `four-eyes` without `reason`, so no reason arrives | §6 |
+| `ListChanges` answers a part of the system with every change, as `GetChange` does | §6 names `system` as a caller | — |
+| A change whose life has passed is neither objected to nor withdrawn, also before it is marked | STF-036 | — |
+| A use of a right takes its notice back | STF-023: each time without use has a notice of its own | — |
+
 
 ## 15. Actions of the classes `S3` and `S4`
 

@@ -1,0 +1,1336 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The cards of customers. Card data stays with the certified processor: no
+// field holds a card number, a security code or a PIN. Every text field ends its
+// comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Requests, delivers, controls and ends cards, and decides payments of prepaid cards.
+service CardService {
+  // Cards with state, what can be asked for and the printable names.
+  rpc List(CardServiceListRequest) returns (CardServiceListResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.view"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One card with its controls.
+  rpc Get(CardServiceGetRequest) returns (CardServiceGetResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.view"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks for a card.
+  rpc Request(CardServiceRequestRequest) returns (CardServiceRequestResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:card_request:text"]
+      steps: ["request"]
+    };
+  }
+  // Activates a physical card.
+  rpc Activate(CardServiceActivateRequest) returns (CardServiceActivateResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:card_activation:code"]
+      steps: ["activate"]
+    };
+  }
+  // Refuses all payments at once.
+  rpc Freeze(CardServiceFreezeRequest) returns (CardServiceFreezeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL1
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["freeze"]
+    };
+  }
+  // Lifts a freeze.
+  rpc Unfreeze(CardServiceUnfreezeRequest) returns (CardServiceUnfreezeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:card_unfreeze:code"]
+      steps: ["unfreeze"]
+    };
+  }
+  // Loss, theft or damage.
+  rpc Replace(CardServiceReplaceRequest) returns (CardServiceReplaceResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.manage"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:card_replace:code"]
+      steps: ["replace"]
+    };
+  }
+  // Ends a card.
+  rpc Cancel(CardServiceCancelRequest) returns (CardServiceCancelResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.manage"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:card_cancel:code"]
+      steps: ["cancel"]
+    };
+  }
+  // Changes the switches, categories, regions and shops.
+  rpc SetControls(CardServiceSetControlsRequest) returns (CardServiceSetControlsResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:card_controls:text"]
+      steps: ["set_controls"]
+    };
+  }
+  // Sets the three limits.
+  rpc SetLimits(CardServiceSetLimitsRequest) returns (CardServiceSetLimitsResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:card_limits:amount"]
+      steps: ["set_limits"]
+    };
+  }
+  // A session of the processor component for the PIN.
+  rpc StartPinChange(CardServiceStartPinChangeRequest) returns (CardServiceStartPinChangeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_READS
+      act: ["change:card_pin:code"]
+    };
+  }
+  // A session of the processor component for the card details.
+  rpc StartDetailsView(CardServiceStartDetailsViewRequest) returns (CardServiceStartDetailsViewResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_READS
+      act: ["change:card_details:code"]
+    };
+  }
+  // Adds the card to a phone wallet.
+  rpc StartWalletProvisioning(CardServiceStartWalletProvisioningRequest) returns (CardServiceStartWalletProvisioningResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL3
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:card_phone_wallet:code"]
+      steps: ["start_wallet_provisioning"]
+    };
+  }
+  // Tokens of a card.
+  rpc ListTokens(CardServiceListTokensRequest) returns (CardServiceListTokensResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.view"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Authorisations of a card.
+  rpc ListAuthorisations(CardServiceListAuthorisationsRequest) returns (CardServiceListAuthorisationsResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.view"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Removes a token.
+  rpc RemoveToken(CardServiceRemoveTokenRequest) returns (CardServiceRemoveTokenResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.block"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["remove_token"]
+    };
+  }
+  // Shops that store the card.
+  rpc ListRecurring(CardServiceListRecurringRequest) returns (CardServiceListRecurringResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Blocks one shop.
+  rpc BlockMerchant(CardServiceBlockMerchantRequest) returns (CardServiceBlockMerchantResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["block_merchant"]
+    };
+  }
+  // Approves or declines an online payment.
+  rpc AnswerOnlineApproval(CardServiceAnswerOnlineApprovalRequest) returns (CardServiceAnswerOnlineApprovalResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["card_online"]
+      steps: ["answer_online_approval"]
+    };
+  }
+  // Disputes a payment.
+  rpc RaiseDispute(CardServiceRaiseDisputeRequest) returns (CardServiceRaiseDisputeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["raise_dispute"]
+    };
+  }
+  // Adds evidence.
+  rpc AddDisputeEvidence(CardServiceAddDisputeEvidenceRequest) returns (CardServiceAddDisputeEvidenceResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["add_dispute_evidence"]
+    };
+  }
+  // Withdraws a dispute.
+  rpc WithdrawDispute(CardServiceWithdrawDisputeRequest) returns (CardServiceWithdrawDisputeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["withdraw_dispute"]
+    };
+  }
+  // Quotes a top-up by an outside card.
+  rpc PrepareTopUp(CardServicePrepareTopUpRequest) returns (CardServicePrepareTopUpResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_top_up"]
+    };
+  }
+  // Blocks a card.
+  rpc Block(CardServiceBlockRequest) returns (CardServiceBlockResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.block"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["block"]
+    };
+  }
+  // Allows activation attempts again.
+  rpc ReleaseActivation(CardServiceReleaseActivationRequest) returns (CardServiceReleaseActivationResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.manage"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["release_activation"]
+    };
+  }
+  // Lifts a block that is not for loss or theft.
+  rpc Unblock(CardServiceUnblockRequest) returns (CardServiceUnblockResponse) {
+    option (declaration) = {
+      permission: ["wallet.card.unblock"]
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["unblock"]
+    };
+  }
+  // An authorisation request of the processor.
+  rpc HandleAuthorisation(CardServiceHandleAuthorisationRequest) returns (CardServiceHandleAuthorisationResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["handle_authorisation"]
+    };
+  }
+  // A reversal of the processor.
+  rpc HandleReversal(CardServiceHandleReversalRequest) returns (CardServiceHandleReversalResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["handle_reversal"]
+    };
+  }
+  // A clearing of the processor.
+  rpc HandleClearing(CardServiceHandleClearingRequest) returns (CardServiceHandleClearingResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["handle_clearing"]
+    };
+  }
+  // The processor asks for an approval.
+  rpc HandleOnlineApprovalRequest(CardServiceHandleOnlineApprovalRequestRequest) returns (CardServiceHandleOnlineApprovalRequestResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["handle_online_approval_request"]
+    };
+  }
+  // The processor reports a state of a card.
+  rpc HandleStateChange(CardServiceHandleStateChangeRequest) returns (CardServiceHandleStateChangeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["handle_state_change"]
+    };
+  }
+  // The processor reports a token.
+  rpc HandleTokenChange(CardServiceHandleTokenChangeRequest) returns (CardServiceHandleTokenChangeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["handle_token_change"]
+    };
+  }
+  // The processor reports a dispute.
+  rpc HandleDisputeChange(CardServiceHandleDisputeChangeRequest) returns (CardServiceHandleDisputeChangeResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["handle_dispute_change"]
+    };
+  }
+}
+
+// CardKind of a card.
+enum CardKind {
+  // Not named; refused.
+  CARD_KIND_UNSPECIFIED = 0;
+  // Debit.
+  CARD_KIND_DEBIT = 1;
+  // Wallet.
+  CARD_KIND_WALLET = 2;
+  // Credit.
+  CARD_KIND_CREDIT = 3;
+}
+
+// CardForm of a card.
+enum CardForm {
+  // Not named; refused.
+  CARD_FORM_UNSPECIFIED = 0;
+  // Physical.
+  CARD_FORM_PHYSICAL = 1;
+  // Virtual.
+  CARD_FORM_VIRTUAL = 2;
+  // Single use.
+  CARD_FORM_SINGLE_USE = 3;
+}
+
+// CardState of a card.
+enum CardState {
+  // Not named; refused.
+  CARD_STATE_UNSPECIFIED = 0;
+  // Requested.
+  CARD_STATE_REQUESTED = 1;
+  // Approved.
+  CARD_STATE_APPROVED = 2;
+  // Producing.
+  CARD_STATE_PRODUCING = 3;
+  // Sent.
+  CARD_STATE_SENT = 4;
+  // Active.
+  CARD_STATE_ACTIVE = 5;
+  // Frozen.
+  CARD_STATE_FROZEN = 6;
+  // Blocked.
+  CARD_STATE_BLOCKED = 7;
+  // Replaced.
+  CARD_STATE_REPLACED = 8;
+  // Cancelled.
+  CARD_STATE_CANCELLED = 9;
+  // Expired.
+  CARD_STATE_EXPIRED = 10;
+}
+
+// CardBlockReason of a card.
+enum CardBlockReason {
+  // Not named; refused.
+  CARD_BLOCK_REASON_UNSPECIFIED = 0;
+  // Lost.
+  CARD_BLOCK_REASON_LOST = 1;
+  // Stolen.
+  CARD_BLOCK_REASON_STOLEN = 2;
+  // Risk.
+  CARD_BLOCK_REASON_RISK = 3;
+  // Staff.
+  CARD_BLOCK_REASON_STAFF = 4;
+  // Issuer.
+  CARD_BLOCK_REASON_ISSUER = 5;
+  // Not me.
+  CARD_BLOCK_REASON_NOT_ME = 6;
+}
+
+// CardReplaceReason of a card.
+enum CardReplaceReason {
+  // Not named; refused.
+  CARD_REPLACE_REASON_UNSPECIFIED = 0;
+  // Lost.
+  CARD_REPLACE_REASON_LOST = 1;
+  // Stolen.
+  CARD_REPLACE_REASON_STOLEN = 2;
+  // Damaged.
+  CARD_REPLACE_REASON_DAMAGED = 3;
+}
+
+// CardChannel of a card.
+enum CardChannel {
+  // Not named; refused.
+  CARD_CHANNEL_UNSPECIFIED = 0;
+  // Chip.
+  CARD_CHANNEL_CHIP = 1;
+  // Contactless.
+  CARD_CHANNEL_CONTACTLESS = 2;
+  // Stripe.
+  CARD_CHANNEL_STRIPE = 3;
+  // Online.
+  CARD_CHANNEL_ONLINE = 4;
+  // Cash machine.
+  CARD_CHANNEL_CASH_MACHINE = 5;
+}
+
+// CardRequestKind of a card.
+enum CardRequestKind {
+  // Not named; refused.
+  CARD_REQUEST_KIND_UNSPECIFIED = 0;
+  // Payment.
+  CARD_REQUEST_KIND_PAYMENT = 1;
+  // Cash.
+  CARD_REQUEST_KIND_CASH = 2;
+  // Refund.
+  CARD_REQUEST_KIND_REFUND = 3;
+  // Account check.
+  CARD_REQUEST_KIND_ACCOUNT_CHECK = 4;
+}
+
+// CardDecision of a card.
+enum CardDecision {
+  // Not named; refused.
+  CARD_DECISION_UNSPECIFIED = 0;
+  // Approve.
+  CARD_DECISION_APPROVE = 1;
+  // Decline.
+  CARD_DECISION_DECLINE = 2;
+}
+
+// CardOnlineDecision of a card.
+enum CardOnlineDecision {
+  // Not named; refused.
+  CARD_ONLINE_DECISION_UNSPECIFIED = 0;
+  // Approve.
+  CARD_ONLINE_DECISION_APPROVE = 1;
+  // Decline.
+  CARD_ONLINE_DECISION_DECLINE = 2;
+  // Not me.
+  CARD_ONLINE_DECISION_NOT_ME = 3;
+}
+
+// CardReversalReason of a card.
+enum CardReversalReason {
+  // Not named; refused.
+  CARD_REVERSAL_REASON_UNSPECIFIED = 0;
+  // Merchant.
+  CARD_REVERSAL_REASON_MERCHANT = 1;
+  // Timeout.
+  CARD_REVERSAL_REASON_TIMEOUT = 2;
+  // Expired.
+  CARD_REVERSAL_REASON_EXPIRED = 3;
+  // Correction.
+  CARD_REVERSAL_REASON_CORRECTION = 4;
+}
+
+// CardProcessorState of a card.
+enum CardProcessorState {
+  // Not named; refused.
+  CARD_PROCESSOR_STATE_UNSPECIFIED = 0;
+  // Producing.
+  CARD_PROCESSOR_STATE_PRODUCING = 1;
+  // Sent.
+  CARD_PROCESSOR_STATE_SENT = 2;
+  // Returned.
+  CARD_PROCESSOR_STATE_RETURNED = 3;
+  // Active.
+  CARD_PROCESSOR_STATE_ACTIVE = 4;
+  // Frozen.
+  CARD_PROCESSOR_STATE_FROZEN = 5;
+  // Blocked.
+  CARD_PROCESSOR_STATE_BLOCKED = 6;
+  // Cancelled.
+  CARD_PROCESSOR_STATE_CANCELLED = 7;
+  // Expired.
+  CARD_PROCESSOR_STATE_EXPIRED = 8;
+}
+
+// One card. No answer holds a card number.
+message Card {
+  // The card. Type: crd_.
+  string id = 1;
+  // Who uses it. Type: pty_.
+  string holder_party_id = 2;
+  // Guardian who controls it. Type: pty_.
+  optional string controller_party_id = 3;
+  // The last four digits only. Type: code.
+  optional string last_four = 4;
+  // Card scheme. Type: code.
+  optional string scheme = 5;
+  // Kind.
+  CardKind kind = 6;
+  // Form.
+  CardForm form = 7;
+  // Product. Type: code.
+  string product_code = 8;
+  // Design. Type: code.
+  string design_code = 9;
+  // Where the money comes from. Type: entity.
+  string funding_ref = 10;
+  // Year and month, as 2029-12. Type: code.
+  optional string expiry_month = 11;
+  // State.
+  CardState state = 12;
+  // Why it is blocked.
+  optional CardBlockReason block_reason = 13;
+  // Delivery. Type: code.
+  optional string tracking_state = 14;
+  // The card it replaces. Type: crd_.
+  optional string replaces_id = 15;
+  // The card that replaces it. Type: crd_.
+  optional string replaced_by_id = 16;
+  // Version. Type: code.
+  string etag = 17;
+  // When asked for. Type: instant.
+  string created_at = 18;
+  // When activated. Type: instant.
+  optional string activated_at = 19;
+  // When ended. Type: instant.
+  optional string closed_at = 20;
+}
+
+// A permission that ends by itself.
+message CardTemporary {
+  // online, abroad, contactless, cash_machine or magnetic_stripe. Type: code.
+  string control = 1;
+  // When it ends. Type: instant.
+  string ends_at = 2;
+}
+
+// A blocked category that waits to be switched on.
+message CardUnlock {
+  // Category. Type: code.
+  string code = 1;
+  // From when it applies. Type: instant.
+  string unlock_at = 2;
+}
+
+// The controls of a card.
+message CardControls {
+  // Online payments.
+  bool online = 1;
+  // Use abroad.
+  bool abroad = 2;
+  // Contactless.
+  bool contactless = 3;
+  // Cash machines.
+  bool cash_machine = 4;
+  // Magnetic stripe.
+  bool magnetic_stripe = 5;
+  // Limit of one payment; absent means the maximum.
+  optional Money limit_payment = 6;
+  // Limit of a day.
+  optional Money limit_day = 7;
+  // Limit of a month.
+  optional Money limit_month = 8;
+  // Blocked categories. Type: code.
+  repeated string blocked_categories = 9;
+  // Waiting switch-ons.
+  repeated CardUnlock category_unlock = 10;
+  // Countries where it may be used; none means all. Type: country.
+  repeated string regions = 11;
+  // Permissions that end.
+  repeated CardTemporary temporary = 12;
+  // References of blocked shops at the processor. Type: token.
+  repeated string blocked_merchants = 13;
+  // Largest limit of one payment.
+  optional Money maximum_payment = 14;
+  // Largest limit of a day.
+  optional Money maximum_day = 15;
+  // Largest limit of a month.
+  optional Money maximum_month = 16;
+}
+
+// A form of the verified name that may be printed.
+message CardNameForm {
+  // Code of the form. Type: code.
+  string code = 1;
+  // The text. Type: personal.
+  string name = 2;
+}
+
+// A card that can be asked for, with its fee.
+message CardOffer {
+  // Product. Type: code.
+  string product_code = 1;
+  // Kind.
+  CardKind kind = 2;
+  // Form.
+  CardForm form = 3;
+  // Fee, if one applies.
+  optional Money fee = 4;
+}
+
+// A whole list, so that an empty one differs from no change.
+message CardCodes {
+  // The codes. Type: code.
+  repeated string codes = 1;
+}
+
+// A whole list of blocked shops.
+message CardMerchantRefs {
+  // References at the processor. Type: token.
+  repeated string refs = 1;
+}
+
+// A whole list of temporary permissions.
+message CardTemporaries {
+  // The permissions.
+  repeated CardTemporary entries = 1;
+}
+
+// Data of a shop, not of a person.
+message CardMerchant {
+  // Reference at the processor. Type: token.
+  string merchant_ref = 1;
+  // Name of the shop. Type: personal.
+  string name = 2;
+  // Category code. Type: code.
+  string category = 3;
+  // Country. Type: country.
+  string country = 4;
+  // In the list of stored shops: the next expected amount. Type: money.
+  optional Money next_amount = 5;
+  // And its expected date. Type: code.
+  optional string next_date = 6;
+}
+
+// One authorisation as staff see it.
+message CardAuthorisation {
+  // The authorisation. Type: uuid.
+  string id = 1;
+  // Amount of the shop.
+  Money amount = 2;
+  // Amount in the card currency.
+  Money billing_amount = 3;
+  // Channel.
+  CardChannel channel = 4;
+  // Category. Type: code.
+  string category = 5;
+  // Country. Type: country.
+  string country = 6;
+  // Decision.
+  CardDecision decision = 7;
+  // Why refused. Type: code.
+  optional string reason = 8;
+  // refused, held, cleared, reversed or expired. Type: code.
+  string state = 9;
+  // Movement. Type: mov_.
+  optional string movement_id = 10;
+  // What is still reserved.
+  Money held = 11;
+  // When. Type: instant.
+  string decided_at = 12;
+}
+
+// A card in a phone wallet or a shop.
+message CardToken {
+  // Reference at the processor. Type: token.
+  string token_ref = 1;
+  // Kind of wallet. Type: code.
+  string wallet_kind = 2;
+  // active, suspended or removed. Type: code.
+  string state = 3;
+}
+
+// Request of card.List.
+message CardServiceListRequest {
+  // Whose cards; staff only, a person sees their own. Type: pty_.
+  optional string party_id = 1;
+  // Entries of a page.
+  optional uint32 page_size = 2;
+  // From where. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of card.List.
+message CardServiceListResponse {
+  // The cards.
+  repeated Card entries = 1;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // When read. Type: instant.
+  string as_of = 3;
+  // Printable names.
+  repeated CardNameForm name_forms = 4;
+  // What can be asked for.
+  repeated CardOffer offers = 5;
+}
+
+// Request of card.Get.
+message CardServiceGetRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// Answer of card.Get.
+message CardServiceGetResponse {
+  // The card.
+  Card card = 1;
+  // Its controls.
+  CardControls controls = 2;
+}
+
+// Request of card.Request.
+message CardServiceRequestRequest {
+  // Kind.
+  CardKind kind = 1;
+  // Form.
+  CardForm form = 2;
+  // Product. Type: code.
+  string product_code = 3;
+  // Design. Type: code.
+  string design_code = 4;
+  // Where the money comes from. Type: entity.
+  string funding_ref = 5;
+  // Code of a permitted form of the name. Type: code.
+  string name_form = 6;
+  // Verified address. Type: token.
+  optional string delivery_address_ref = 7;
+  // Branch. Type: code.
+  optional string delivery_branch_code = 8;
+  // A child of whom the caller is the guardian. Type: pty_.
+  optional string for_party_id = 9;
+  // The fee that was shown.
+  optional Money fee = 10;
+}
+
+// Answer of card.Request.
+message CardServiceRequestResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.Activate.
+message CardServiceActivateRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Last four digits of the card in the hand. Type: code.
+  optional string last_four = 2;
+  // Reading of the card by the processor component. Type: token.
+  optional string component_ref = 3;
+  // Version the caller has read. Type: code.
+  optional string etag = 4;
+}
+
+// Answer of card.Activate.
+message CardServiceActivateResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.Freeze.
+message CardServiceFreezeRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Version the caller has read. Type: code.
+  optional string etag = 2;
+}
+
+// Answer of card.Freeze.
+message CardServiceFreezeResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.Unfreeze.
+message CardServiceUnfreezeRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Version the caller has read. Type: code.
+  optional string etag = 2;
+}
+
+// Answer of card.Unfreeze.
+message CardServiceUnfreezeResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.Replace.
+message CardServiceReplaceRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Why.
+  CardReplaceReason reason = 2;
+  // Whether a new card is wanted.
+  bool new_card = 3;
+  // Another verified address. Type: token.
+  optional string delivery_address_ref = 4;
+  // Another branch. Type: code.
+  optional string delivery_branch_code = 5;
+  // Reason of staff. Type: code.
+  optional string note_code = 6;
+  // Version the caller has read. Type: code.
+  optional string etag = 7;
+}
+
+// Answer of card.Replace.
+message CardServiceReplaceResponse {
+  // The old card.
+  Card card = 1;
+  // The new card.
+  optional Card new_card = 2;
+}
+
+// Request of card.Cancel.
+message CardServiceCancelRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Reason of staff. Type: code.
+  optional string note_code = 2;
+  // Version the caller has read. Type: code.
+  optional string etag = 3;
+}
+
+// Answer of card.Cancel.
+message CardServiceCancelResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.SetControls.
+message CardServiceSetControlsRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Online.
+  optional bool online = 2;
+  // Abroad.
+  optional bool abroad = 3;
+  // Contactless.
+  optional bool contactless = 4;
+  // Cash machines.
+  optional bool cash_machine = 5;
+  // Stripe.
+  optional bool magnetic_stripe = 6;
+  // All blocked categories.
+  optional CardCodes blocked_categories = 7;
+  // All allowed countries.
+  optional CardCodes regions = 8;
+  // All temporary permissions.
+  optional CardTemporaries temporary = 9;
+  // All blocked shops.
+  optional CardMerchantRefs blocked_merchants = 10;
+  // Version the caller has read. Type: code.
+  optional string etag = 11;
+}
+
+// Answer of card.SetControls.
+message CardServiceSetControlsResponse {
+  // The card.
+  Card card = 1;
+  // The controls now.
+  CardControls controls = 2;
+}
+
+// Request of card.SetLimits.
+message CardServiceSetLimitsRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // One payment; absent is the maximum.
+  optional Money limit_payment = 2;
+  // A day.
+  optional Money limit_day = 3;
+  // A month.
+  optional Money limit_month = 4;
+  // Version the caller has read. Type: code.
+  optional string etag = 5;
+}
+
+// Answer of card.SetLimits.
+message CardServiceSetLimitsResponse {
+  // The card.
+  Card card = 1;
+  // The controls now.
+  CardControls controls = 2;
+}
+
+// Request of card.StartPinChange.
+message CardServiceStartPinChangeRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// Answer of card.StartPinChange.
+message CardServiceStartPinChangeResponse {
+  // Used once, in the component of the processor. Type: token.
+  string session = 1;
+  // End. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of card.StartDetailsView.
+message CardServiceStartDetailsViewRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// Answer of card.StartDetailsView.
+message CardServiceStartDetailsViewResponse {
+  // Used once, in the component of the processor. Type: token.
+  string session = 1;
+  // End. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of card.StartWalletProvisioning.
+message CardServiceStartWalletProvisioningRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Which. Type: code.
+  string phone_wallet = 2;
+  // Data of the phone. Type: base64.
+  string device_data = 3;
+}
+
+// Answer of card.StartWalletProvisioning.
+message CardServiceStartWalletProvisioningResponse {
+  // For the phone wallet only. Type: base64.
+  string provisioning_data = 1;
+}
+
+// Request of card.ListTokens.
+message CardServiceListTokensRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// Answer of card.ListTokens.
+message CardServiceListTokensResponse {
+  // Tokens.
+  repeated CardToken entries = 1;
+  // When read. Type: instant.
+  string as_of = 2;
+}
+
+// Request of card.ListAuthorisations.
+message CardServiceListAuthorisationsRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Entries of a page.
+  optional uint32 page_size = 2;
+  // From where. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of card.ListAuthorisations.
+message CardServiceListAuthorisationsResponse {
+  // Newest first.
+  repeated CardAuthorisation entries = 1;
+  // Absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // When read. Type: instant.
+  string as_of = 3;
+}
+
+// Request of card.RemoveToken.
+message CardServiceRemoveTokenRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Token. Type: token.
+  string token_ref = 2;
+}
+
+// Answer of card.RemoveToken.
+message CardServiceRemoveTokenResponse {
+  // removed. Type: code.
+  string state = 1;
+}
+
+// Request of card.ListRecurring.
+message CardServiceListRecurringRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// Answer of card.ListRecurring.
+message CardServiceListRecurringResponse {
+  // Shops.
+  repeated CardMerchant entries = 1;
+  // When read. Type: instant.
+  string as_of = 2;
+}
+
+// Request of card.BlockMerchant.
+message CardServiceBlockMerchantRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Shop. Type: token.
+  string merchant_ref = 2;
+}
+
+// Answer of card.BlockMerchant.
+message CardServiceBlockMerchantResponse {
+  // The controls now.
+  CardControls controls = 1;
+}
+
+// Request of card.AnswerOnlineApproval.
+message CardServiceAnswerOnlineApprovalRequest {
+  // The approval. Type: uuid.
+  string approval_id = 1;
+  // Answer.
+  CardOnlineDecision decision = 2;
+  // To approve: the amount that was shown. Type: money.
+  optional Money amount = 3;
+  // To approve: the shop that was shown. Type: token.
+  optional string merchant_ref = 4;
+}
+
+// Answer of card.AnswerOnlineApproval.
+message CardServiceAnswerOnlineApprovalResponse {
+  // State. Type: code.
+  string state = 1;
+}
+
+// Request of card.RaiseDispute.
+message CardServiceRaiseDisputeRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Payment. Type: mov_.
+  string movement_id = 2;
+  // Reason. Type: code.
+  string reason = 3;
+  // Answers. Type: code.
+  repeated string answer_codes = 4;
+  // Documents. Type: token.
+  repeated string evidence_refs = 5;
+}
+
+// Answer of card.RaiseDispute.
+message CardServiceRaiseDisputeResponse {
+  // The request. Type: uuid.
+  string dispute_id = 1;
+  // State. Type: code.
+  string state = 2;
+}
+
+// Request of card.AddDisputeEvidence.
+message CardServiceAddDisputeEvidenceRequest {
+  // The request. Type: uuid.
+  string dispute_id = 1;
+  // Documents. Type: token.
+  repeated string evidence_refs = 2;
+}
+
+// Answer of card.AddDisputeEvidence.
+message CardServiceAddDisputeEvidenceResponse {
+  // State. Type: code.
+  string state = 1;
+}
+
+// Request of card.WithdrawDispute.
+message CardServiceWithdrawDisputeRequest {
+  // The request. Type: uuid.
+  string dispute_id = 1;
+}
+
+// Answer of card.WithdrawDispute.
+message CardServiceWithdrawDisputeResponse {
+  // State. Type: code.
+  string state = 1;
+}
+
+// Request of card.PrepareTopUp.
+message CardServicePrepareTopUpRequest {
+  // Wallet. Type: wal_.
+  string wallet_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// Answer of card.PrepareTopUp.
+message CardServicePrepareTopUpResponse {
+  // The top-up, for the component that takes the card. Type: uuid.
+  optional string topup_id = 3;
+  // Amount.
+  Money amount = 1;
+  // Fee.
+  Money fee = 2;
+}
+
+// Request of card.Block.
+message CardServiceBlockRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Why.
+  CardBlockReason reason = 2;
+  // Reason of staff. Type: code.
+  string note_code = 3;
+  // Version the caller has read. Type: code.
+  optional string etag = 4;
+}
+
+// Answer of card.Block.
+message CardServiceBlockResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.ReleaseActivation.
+message CardServiceReleaseActivationRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Reason of staff. Type: code.
+  string note_code = 2;
+  // Version the caller has read. Type: code.
+  optional string etag = 3;
+}
+
+// Answer of card.ReleaseActivation.
+message CardServiceReleaseActivationResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.Unblock.
+message CardServiceUnblockRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Reason of staff. Type: code.
+  string note_code = 2;
+  // Version the caller has read. Type: code.
+  optional string etag = 3;
+}
+
+// Answer of card.Unblock.
+message CardServiceUnblockResponse {
+  // The card.
+  Card card = 1;
+}
+
+// Request of card.HandleAuthorisation.
+message CardServiceHandleAuthorisationRequest {
+  // Reference of the processor. Type: token.
+  string authorisation_ref = 1;
+  // Reference of the card. Type: token.
+  string card_ref = 2;
+  // Kind.
+  CardRequestKind kind = 3;
+  // Channel.
+  CardChannel channel = 4;
+  // Amount of the shop.
+  Money amount = 5;
+  // Amount in the card currency.
+  Money billing_amount = 6;
+  // The shop.
+  CardMerchant merchant = 7;
+  // An earlier authorisation that is raised. Type: token.
+  optional string increases_ref = 8;
+  // The processor decided itself.
+  bool stand_in = 9;
+  // Signed statement of the card connector for this request. Type: base64.
+  string statement = 10;
+  // When the processor decided itself; needed for stand-in. Type: instant.
+  optional string decided_at = 11;
+}
+
+// Answer of card.HandleAuthorisation.
+message CardServiceHandleAuthorisationResponse {
+  // Decision.
+  CardDecision decision = 1;
+  // Approved.
+  optional Money approved_amount = 2;
+  // Why refused. Type: code.
+  optional string reason = 3;
+}
+
+// Request of card.HandleReversal.
+message CardServiceHandleReversalRequest {
+  // Reference of the reversal. Type: token.
+  string reversal_ref = 1;
+  // The authorisation. Type: token.
+  string authorisation_ref = 2;
+  // Amount to release.
+  Money amount = 3;
+  // Why.
+  CardReversalReason reason = 4;
+}
+
+// Answer of card.HandleReversal.
+message CardServiceHandleReversalResponse {
+  // The report is taken.
+  bool accepted = 1;
+}
+
+// Request of card.HandleClearing.
+message CardServiceHandleClearingRequest {
+  // Reference. Type: token.
+  string clearing_ref = 1;
+  // Authorisation. Type: token.
+  optional string authorisation_ref = 2;
+  // Card. Type: token.
+  string card_ref = 3;
+  // Amount.
+  Money billing_amount = 4;
+  // Final.
+  bool last_of_authorisation = 5;
+}
+
+// Answer of card.HandleClearing.
+message CardServiceHandleClearingResponse {
+  // The report is taken.
+  bool accepted = 1;
+}
+
+// Request of card.HandleOnlineApprovalRequest.
+message CardServiceHandleOnlineApprovalRequestRequest {
+  // Reference. Type: token.
+  string approval_ref = 1;
+  // Card. Type: token.
+  string card_ref = 2;
+  // Amount.
+  Money amount = 3;
+  // Shop.
+  CardMerchant merchant = 4;
+  // Deadline. Type: instant.
+  string expires_at = 5;
+  // Signed statement. Type: base64.
+  string statement = 6;
+}
+
+// Answer of card.HandleOnlineApprovalRequest.
+message CardServiceHandleOnlineApprovalRequestResponse {
+  // The request is taken.
+  bool accepted = 1;
+}
+
+// Request of card.HandleStateChange.
+message CardServiceHandleStateChangeRequest {
+  // Card. Type: token.
+  string card_ref = 1;
+  // Rises with each change of the card. Type: code.
+  string position = 2;
+  // State.
+  CardProcessorState state = 3;
+  // Tracking. Type: token.
+  optional string tracking_ref = 4;
+  // Why.
+  optional CardBlockReason reason = 5;
+}
+
+// Answer of card.HandleStateChange.
+message CardServiceHandleStateChangeResponse {
+  // The report is taken.
+  bool accepted = 1;
+}
+
+// Request of card.HandleTokenChange.
+message CardServiceHandleTokenChangeRequest {
+  // Card. Type: token.
+  string card_ref = 1;
+  // Token. Type: token.
+  string token_ref = 2;
+  // Rises with each change. Type: code.
+  string position = 3;
+  // State. Type: code.
+  string state = 4;
+  // Which phone wallet or shop. Type: code.
+  optional string wallet_kind = 5;
+  // Which device. Type: code.
+  optional string device_label_code = 6;
+}
+
+// Answer of card.HandleTokenChange.
+message CardServiceHandleTokenChangeResponse {
+  // The report is taken.
+  bool accepted = 1;
+}
+
+// Request of card.HandleDisputeChange.
+message CardServiceHandleDisputeChangeRequest {
+  // Dispute. Type: token.
+  string dispute_ref = 1;
+  // Rises with each change. Type: code.
+  string position = 2;
+  // State. Type: code.
+  string state = 3;
+}
+
+// Answer of card.HandleDisputeChange.
+message CardServiceHandleDisputeChangeResponse {
+  // The report is taken.
+  bool accepted = 1;
+}

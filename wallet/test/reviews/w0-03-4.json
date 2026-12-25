@@ -1,0 +1,309 @@
+{
+  "step": "W0-03.4",
+  "commit": "2fc65386db86a8c7ffe4d68065c76c4dd5472dc1",
+  "reviewed_state": "eca92aec8d63c23b0c67daebbcdab5faae77e9ef",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "A"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "ARC-091",
+    "SCR-003",
+    "SCR-160",
+    "SCR-161"
+  ],
+  "verdict": "Changes needed. The rows stay WIP; SCR-160 stays SPEC.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "finding",
+      "reason": "SCR-003 is not met for digits that touch the number, see R2-30. SCR-160 is not built, see R2-33"
+    },
+    "RV-02": {
+      "result": "finding",
+      "reason": "See R2-30 and R2-32"
+    },
+    "RV-03": {
+      "result": "ok",
+      "reason": "SCR-003/a runs with a test card number with spaces; ARC-091/a does not compile and the message names the type Personal"
+    },
+    "RV-04": {
+      "result": "ok",
+      "reason": "Done for ARC-091, SCR-003 and SCR-161, see broken_rules; two trials that failed no test are in ways_around. SCR-160 has no code to break"
+    },
+    "RV-05": {
+      "result": "not applicable",
+      "reason": "No amounts"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-07": {
+      "result": "not applicable",
+      "reason": "No outside call that can stay unknown"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "not applicable",
+      "reason": "No locks"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "not applicable",
+      "reason": "No confirmation"
+    },
+    "RV-12": {
+      "result": "finding",
+      "reason": "See R2-30 and R2-31"
+    },
+    "RV-13": {
+      "result": "ok",
+      "reason": "Secret is overwritten when dropped, cannot be cloned and is compared with subtle"
+    },
+    "RV-14": {
+      "result": "finding",
+      "reason": "One million digits were searched in 0.3 s; the search misses numbers, see R2-30"
+    },
+    "RV-15": {
+      "result": "ok",
+      "reason": "CardNumberFound says nothing about the text; the code is for the module to give"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "The crate depends on no module"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "Personal, Secret and Purpose are named as in rust-standards §2"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "not applicable",
+      "reason": "No interface or event"
+    },
+    "RV-21": {
+      "result": "ok",
+      "reason": "The tests of the crate ran in under a second"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "A library, not a running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page"
+    },
+    "RV-24": {
+      "result": "ok",
+      "reason": "subtle 2.6 and zeroize 1.9 are on the list of W-0013"
+    },
+    "RV-25": {
+      "result": "ok",
+      "reason": "Nothing was weakened"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface or store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "Short functions with reasons; the way of reading groups is explained"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "Opened after the judgement; the note is shared with W0-03.1, see R2-35. It names the missing SCR-160 and that a group is searched at every place only from 20 digits on, but not that a card number with one more digit is therefore kept (R2-30)"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "A library without abilities of its own"
+    },
+    "RV-30": {
+      "result": "not applicable",
+      "reason": "No statement of one part to another"
+    },
+    "RV-31": {
+      "result": "not applicable",
+      "reason": "No future and no writing"
+    },
+    "RV-32": {
+      "result": "finding",
+      "reason": "The text of R2-30 leaves no finding"
+    },
+    "RV-33": {
+      "result": "ok",
+      "reason": "Author and reviewer are both of side A for this step and are different sub-agents of one leading session with the same model family"
+    }
+  },
+  "commands": [
+    {
+      "command": "cargo test --locked -p kit-money -p kit-class -p kit-ids",
+      "result": "exit 0; kit-money 42 tests and 5 documentation tests, kit-class 9 and 14, kit-ids 25 and 2; run before and after the trials"
+    },
+    {
+      "command": "cargo clippy --locked --all-targets -p kit-class -- -D warnings",
+      "result": "exit 0 on the unchanged code"
+    },
+    {
+      "command": "a program outside the repository that calls the crate",
+      "result": "results as stated in the findings"
+    },
+    {
+      "command": "make wallet-check",
+      "result": "not run; the order was to check only the reviewed crates"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "ARC-091, SCR-161",
+      "broken": "kit/class/src/personal.rs:10: Debug derived for Personal",
+      "failed": "the examples at kit/class/src/lib.rs lines 24 and 53 that must not compile"
+    },
+    {
+      "row": "ARC-091, SCR-161",
+      "broken": "kit/class/src/personal.rs:15: Display added to Personal",
+      "failed": "the example at kit/class/src/lib.rs line 17"
+    },
+    {
+      "row": "ARC-091, SCR-161",
+      "broken": "kit/class/src/sensitive.rs:11: Debug derived for Sensitive",
+      "failed": "the example at kit/class/src/lib.rs line 31"
+    },
+    {
+      "row": "ARC-091, SCR-161",
+      "broken": "kit/class/src/secret.rs:22: Debug and Clone derived for Secret",
+      "failed": "the examples at kit/class/src/lib.rs line 37 and kit/class/src/secret.rs line 17"
+    },
+    {
+      "row": "ARC-091",
+      "broken": "kit/class/src/secret.rs:51: the value is not overwritten",
+      "failed": "secret::tests::a_secret_is_overwritten_once_when_dropped"
+    },
+    {
+      "row": "SCR-003",
+      "broken": "kit/class/src/free_text.rs:15 and :16: numbers of 13 digits, then of 19 digits, not searched",
+      "failed": "free_text::tests::at_most_the_last_four_digits_of_a_card_stay, both times"
+    },
+    {
+      "row": "SCR-003",
+      "broken": "kit/class/src/free_text.rs:17: six digits stay",
+      "failed": "free_text::tests::a_card_number_with_spaces_is_refused_or_masked"
+    },
+    {
+      "row": "SCR-003",
+      "broken": "kit/class/src/free_text.rs:138: only the plain space separates",
+      "failed": "free_text::tests::every_way_of_writing_is_found"
+    }
+  ],
+  "ways_around": [
+    {
+      "rows": [
+        "SCR-003"
+      ],
+      "change": "no change of the code: the texts 14111111111111111, 41111111111111112, 411111111111111112 and 14111 1111 1111 1111",
+      "result": "accepted by refusing_card_numbers and left whole by masking_card_numbers; all tests pass"
+    },
+    {
+      "rows": [
+        "SCR-003"
+      ],
+      "change": "no change of the code: Personal::new(\"4111 1111 1111 1111\".to_owned())",
+      "result": "compiles; the same type as a searched text"
+    },
+    {
+      "rows": [
+        "ARC-091",
+        "SCR-161"
+      ],
+      "change": "kit/class/src/sensitive.rs:16: Display added to Sensitive",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "ARC-091",
+        "SCR-161"
+      ],
+      "change": "kit/class/src/secret.rs:26: Display added to Secret",
+      "result": "all tests pass"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R2-30",
+      "class": "blocking",
+      "rows": [
+        "SCR-003"
+      ],
+      "place": "wallet/backend/kit/class/src/free_text.rs:77 and :118",
+      "reason": "A card number of 16 digits with one to three more digits directly before or behind it is normally accepted and left whole; only by chance, about once in ten, is the longer number valid itself. A group of up to 19 digits is only tested as a whole, so 14111111111111111, or a card number followed by its month, passes both functions. The row speaks of 13 to 19 digits in a row and gives no exception. The reason in the code, two phone numbers beside each other, concerns groups parted by spaces; a single group from 14 digits on can be searched at every place, as is done from 20 on.",
+      "state": "open"
+    },
+    {
+      "id": "R2-31",
+      "class": "important",
+      "rows": [
+        "SCR-003"
+      ],
+      "place": "wallet/backend/kit/class/src/personal.rs:18; src/free_text.rs:31",
+      "reason": "A searched text and an unsearched one have the same type Personal<String>. A module that writes Personal::new(note) skips the search and the compiler is silent. A type of its own for free text, made only by the two searching functions, closes it.",
+      "state": "open"
+    },
+    {
+      "id": "R2-32",
+      "class": "important",
+      "rows": [
+        "ARC-091",
+        "SCR-161"
+      ],
+      "place": "wallet/backend/kit/class/src/lib.rs:31 and :37",
+      "reason": "The examples that must not compile lack Display for Sensitive and Secret and Serialize for Sensitive. Adding Display to either type was noticed by no test.",
+      "state": "open"
+    },
+    {
+      "id": "R2-33",
+      "class": "important",
+      "rows": [
+        "SCR-160"
+      ],
+      "place": "wallet/docs/waves/w0.md, W0-03.4",
+      "reason": "SCR-160, a class for every field and a build that fails without it, belongs to this step and has no code. The row and the note say so, but the step is not complete; the row should be moved to the step that builds the check.",
+      "state": "open"
+    },
+    {
+      "id": "R2-34",
+      "class": "minor",
+      "rows": [
+        "SCR-003"
+      ],
+      "place": "wallet/backend/kit/class/src/free_text.rs:126 and :137",
+      "reason": "Not found: groups parted by U+061C, U+034F, U+FE0F, U+2061 or the hyphen bullet U+2043, and digits of other scripts than the four named, for example Devanagari. Point, stroke and underline between the groups are not named in the row and are not found either; the maintainer should say whether they count.",
+      "state": "open"
+    },
+    {
+      "id": "R2-35",
+      "class": "minor",
+      "rows": [],
+      "place": "wallet/notes/w0-03-1.md; wallet/backend/tools/reqcheck/src/evidence/review.rs",
+      "reason": "The step has no note of its own; it shares the one of W0-03.1. reqcheck looks for wallet/notes/w0-03-4.md and will never accept this record. It also reads the reviewing session from a field session at the top, while the records so far, this one too, hold it under reviewer.",
+      "state": "open"
+    }
+  ]
+}

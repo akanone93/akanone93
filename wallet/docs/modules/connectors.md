@@ -400,131 +400,131 @@ A message on a connection that the gate holds is stored by the gate and takes st
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-001` | The wallet system **MUST** reach an external system of the connector contract only through the part `connector`, the connector program and the gate of this system. The build **MUST** fail when another part opens such a connection. | U, S | High | SPEC |
-| `CNX-002` | The four pieces **MUST** prove themselves to each other with mutual TLS. If a certificate does not name the identity registered for the connector ID, then the message **MUST** be refused with `WLT-1620`, and staff **MUST** be alerted. | S, C | High | SPEC |
+| `CNX-001` | The wallet system **MUST** reach an external system of the connector contract only through the part `connector`, the connector program and the gate of this system. The build **MUST** fail when another part opens such a connection. | U, S | High | WIP |
+| `CNX-002` | The four pieces **MUST** prove themselves to each other with mutual TLS. If a certificate does not name the identity registered for the connector ID, then the message **MUST** be refused with `WLT-1620`, and staff **MUST** be alerted. | S, C | High | WIP |
 | `CNX-003` | A connector program **MUST** run in its own process and image, without a credential of an external system, a database or a route to the outside. It **MUST** reach only the part `connector`, its gate, the key of its statements and the collector of the watch. | S, I | High | SPEC |
-| `CNX-004` | Before `Configure` and at every health check, the module **MUST** compare what program and gate say about themselves with the registration: types, version, build, operations, digest. If they differ, then it **MUST** close the connector (`manifest_differs`) and alert staff. | C, F | High | SPEC |
-| `CNX-005` | If an operation, currency, amount or feature is not covered by manifest and document, then the module **MUST** refuse the call with `WLT-1603` before anything is sent. | U, C | High | SPEC |
+| `CNX-004` | Before `Configure` and at every health check, the module **MUST** compare what program and gate say about themselves with the registration: types, version, build, operations, digest. If they differ, then it **MUST** close the connector (`manifest_differs`) and alert staff. | C, F | High | WIP |
+| `CNX-005` | If an operation, currency, amount or feature is not covered by manifest and document, then the module **MUST** refuse the call with `WLT-1603` before anything is sent. | U, C | High | WIP |
 | `CNX-006` | If the part `connector`, a connector program or `callback` is taken over, then a message that orders money **MUST NOT** reach an external system without an instruction and a permit that fit it. If a gate is taken over, then the harm **MUST** stay at its own external system. | S, E | High | SPEC |
 
 ### 5.2 Money and statements
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-022` | A call marked `value` **MUST** be taken only from `engine` and with instruction and permit, handed on unchanged. If one is missing, expired or used, or does not fit the other or the request, then program and gate **MUST** each refuse with `PERMIT_INVALID`. The call ends as `not_executed` with `WLT-1607`; staff and watch are alerted. | C, S | High | SPEC |
-| `CNX-023` | A result with money, money that came in, a name check, a hold in connected mode and a card request **MUST** be handed over only with the signed statement of the program ([proofs](../contracts/proofs.md) §8). If it is missing, void or differs from the answer, then the result is `unknown`, and a callback counts as unreadable. | C, S | High | SPEC |
-| `CNX-024` | A `value` call that has left the gate **MUST** end as `refused` or `not_executed` only with a statement `not_executed` or by `movement.Resolve`. The program **MUST** give the statement only when the external system has said so, or when the time to execute has passed and its account statement does not contain the reference. | C, F, S | High | SPEC |
-| `CNX-025` | A `value` call **MUST** be sent again only after `not_sent`, with the same instruction and permit, until `not_after`. Every other attempt **MUST** need a new instruction and permit under a new request key. | P, F, S | High | SPEC |
-| `CNX-026` | A request without money **MUST** carry a purpose registered for its operation and no permit. Module and gate **MUST** each count such requests; above the registered number for a minute they wait or are refused with `WLT-1602`. | S, L | High | SPEC |
+| `CNX-022` | A call marked `value` **MUST** be taken only from `engine` and with instruction and permit, handed on unchanged. If one is missing, expired or used, or does not fit the other or the request, then program and gate **MUST** each refuse with `PERMIT_INVALID`. The call ends as `not_executed` with `WLT-1607`; staff and watch are alerted. | C, S | High | WIP |
+| `CNX-023` | A result with money, money that came in, a name check, a hold in connected mode and a card request **MUST** be handed over only with the signed statement of the program ([proofs](../contracts/proofs.md) §8). If it is missing, void or differs from the answer, then the result is `unknown`, and a callback counts as unreadable. | C, S | High | WIP |
+| `CNX-024` | A `value` call that has left the gate **MUST** end as `refused` or `not_executed` only with a statement `not_executed` or by `movement.Resolve`. The program **MUST** give the statement only when the external system has said so, or when the time to execute has passed and its account statement does not contain the reference. | C, F, S | High | WIP |
+| `CNX-025` | A `value` call **MUST** be sent again only after `not_sent`, with the same instruction and permit, until `not_after`. Every other attempt **MUST** need a new instruction and permit under a new request key. | P, F, S | High | WIP |
+| `CNX-026` | A request without money **MUST** carry a purpose registered for its operation and no permit. Module and gate **MUST** each count such requests; above the registered number for a minute they wait or are refused with `WLT-1602`. | S, L | High | WIP |
 
 ### 5.3 Calls and outcomes
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-010` | A request **MUST** leave only after its call is stored and committed. A stored call **MUST** be sent or ended although a process stops in between. | I, F | High | SPEC |
-| `CNX-011` | When a request key arrives again with the same operation and content, the module **MUST** return the first call and send nothing. If operation or content differ, then it **MUST** refuse with `WLT-0007`. | P, I | High | SPEC |
-| `CNX-012` | Every attempt of a call **MUST** carry the same key, number and content. If the owner builds content with another hash, then the call **MUST** end as `not_executed`, and staff **MUST** be alerted. | P, F | High | SPEC |
-| `CNX-013` | Every attempt **MUST** end in exactly one of the six classes of the contract §4.1, also when the program answers late, twice, unreadably or not at all. If a process stops before the answer is stored, then the attempt **MUST** count as `unknown`. | U, P, C, F | High | SPEC |
-| `CNX-014` | While a call is `unknown` or `accepted`, the module **MUST NOT** send its request again, through this or another connector, and **MUST NOT** report success or refusal. It **MUST** be decided only by an enquiry, a callback, a file or staff with evidence. | P, M, C, F | High | SPEC |
-| `CNX-015` | A stored call **MUST** be sent again as `connector.retry` says after `not_sent` that is worth repeating, and without money also after `busy`. When `send_before` is reached, it **MUST** end as `not_executed`, and the owner **MUST** be told. | U, F | High | SPEC |
-| `CNX-016` | If an enquiry answers that the request is not known, then the module **MUST** take this as proof only later than `not_found_after` after the last attempt and earlier than `kept_for` after the first, and never for a call that was `accepted`. | U, P, C | High | SPEC |
-| `CNX-017` | Where an operation is `statement_only`, an unknown call **MUST** stay open until a processed file decides it. | C, I, E | High | SPEC |
-| `CNX-018` | The module **MUST** enquire about an open call of a movement when `movement` asks for it, and about every other one by `connector.enquirySchedule`. If such another call is open for `connector.unknownAlertAge`, then it **MUST** publish `connector.outcomeUnknown` and open an item. | U, F | High | SPEC |
-| `CNX-019` | The module **MUST** hand every final result to the owner until the owner has stored it, with the same content each time, so that a repeat has no second effect. | F, P | High | SPEC |
-| `CNX-020` | If an answer, callback or file contradicts the final state of a call, then the module **MUST** keep the state, record the contradiction and hand it to the owner; for a call without a movement it **MUST** open an item. | P, F | High | SPEC |
-| `CNX-021` | The module **MUST NOT** store the content of a request, only its keyed hash. A request with a one-time code or another secret **MUST** use `connector.CallDirect` and **MUST NOT** be sent again after a restart. | S, I | High | SPEC |
+| `CNX-010` | A request **MUST** leave only after its call is stored and committed. A stored call **MUST** be sent or ended although a process stops in between. | I, F | High | WIP |
+| `CNX-011` | When a request key arrives again with the same operation and content, the module **MUST** return the first call and send nothing. If operation or content differ, then it **MUST** refuse with `WLT-0007`. | P, I | High | WIP |
+| `CNX-012` | Every attempt of a call **MUST** carry the same key, number and content. If the owner builds content with another hash, then the call **MUST** end as `not_executed`, and staff **MUST** be alerted. | P, F | High | WIP |
+| `CNX-013` | Every attempt **MUST** end in exactly one of the six classes of the contract §4.1, also when the program answers late, twice, unreadably or not at all. If a process stops before the answer is stored, then the attempt **MUST** count as `unknown`. | U, P, C, F | High | WIP |
+| `CNX-014` | While a call is `unknown` or `accepted`, the module **MUST NOT** send its request again, through this or another connector, and **MUST NOT** report success or refusal. It **MUST** be decided only by an enquiry, a callback, a file or staff with evidence. | P, M, C, F | High | WIP |
+| `CNX-015` | A stored call **MUST** be sent again as `connector.retry` says after `not_sent` that is worth repeating, and without money also after `busy`. When `send_before` is reached, it **MUST** end as `not_executed`, and the owner **MUST** be told. | U, F | High | WIP |
+| `CNX-016` | If an enquiry answers that the request is not known, then the module **MUST** take this as proof only later than `not_found_after` after the last attempt, for a call with money also after `not_after`, and earlier than `kept_for` after the first, and never for a call that was `accepted`. | U, P, C | High | WIP |
+| `CNX-017` | Where an operation is `statement_only`, an unknown call **MUST** stay open until a processed file decides it. | C, I, E | High | WIP |
+| `CNX-018` | The module **MUST** enquire about an open call of a movement when `movement` asks for it, and about every other one by `connector.enquirySchedule`. If such another call is open for `connector.unknownAlertAge`, then it **MUST** publish `connector.outcomeUnknown` and open an item. | U, F | High | WIP |
+| `CNX-019` | The module **MUST** hand every final result to the owner until the owner has stored it, with the same content each time, so that a repeat has no second effect. | F, P | High | WIP |
+| `CNX-020` | If an answer, callback or file contradicts the final state of a call, then the module **MUST** keep the state, record the contradiction and hand it to the owner; for a call without a movement it **MUST** open an item. | P, F | High | WIP |
+| `CNX-021` | The module **MUST NOT** store the content of a request, only its keyed hash. A request with a one-time code or another secret **MUST** use `connector.CallDirect` and **MUST NOT** be sent again after a restart. | S, I | High | WIP |
 
 ### 5.4 Protection against slow and failing systems
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-030` | Every call **MUST** end at the earlier of the caller's deadline and `connector.timeout`. A later answer to a call with an effect outside **MUST** still be recorded and used. | U, F | High | SPEC |
-| `CNX-031` | While a call waits for its answer, the module **MUST NOT** hold a database transaction, connection or lock, and a connector that does not answer **MUST NOT** delay the calls of another. | F, L | High | SPEC |
-| `CNX-032` | Each connector **MUST** have its own slots and queue. If both are full, then a direct call **MUST** be refused at once with `WLT-1602`; a stored call waits for its turn. | L, F | High | SPEC |
-| `CNX-033` | The breaker of an operation **MUST** open when the failures reach a limit of `connector.breaker`. Failures are the answers marked so in the contract §5; a refusal **MUST NOT** count. | U, P, F | High | SPEC |
-| `CNX-034` | While a breaker blocks, the module **MUST** send only single probes after growing pauses. A probe **MUST** be a health check, a reading or an enquiry. | U, F | High | SPEC |
-| `CNX-035` | When a connector becomes `closed` or `paused`, every instance **MUST** follow within 1 s: `connector.ListRoutes` reports it as not available, and a new call with an effect is refused with `WLT-1601`, so that `movement` refuses before money is reserved. | F, I, E | High | SPEC |
-| `CNX-036` | In each state of a connector, the module **MUST** permit exactly the work that §4.4 names. | F, M | High | SPEC |
-| `CNX-037` | After a restore of the database, every connector **MUST** be `paused` with `restored` and held callbacks before the first request leaves. New request numbers **MUST** start 1,000,000 above the last known one. | F, I | High | SPEC |
-| `CNX-038` | When a stop order for `connector:<id>`, `exit:<code>` or the cell arrives, the module, the connector program and the gate **MUST** each act on it within 1 s and confirm it, without waiting for each other. What has not left the gate **MUST** stay. | S, F | High | SPEC |
-| `CNX-039` | One person **MUST** be able to pause a connector at once with a reason. Opening it again **MUST** need two people, and `connector.Resume` **MUST NOT** lift a stop order. | S, E | High | SPEC |
+| `CNX-030` | Every call **MUST** end at the earlier of the caller's deadline and `connector.timeout`. A later answer to a call with an effect outside **MUST** still be recorded and used. | U, F | High | WIP |
+| `CNX-031` | While a call waits for its answer, the module **MUST NOT** hold a database transaction, connection or lock, and a connector that does not answer **MUST NOT** delay the calls of another. | F, L | High | WIP |
+| `CNX-032` | Each connector **MUST** have its own slots and queue. If both are full, then a direct call **MUST** be refused at once with `WLT-1602`; a stored call waits for its turn. | L, F | High | WIP |
+| `CNX-033` | The breaker of an operation **MUST** open when the failures reach a limit of `connector.breaker`. Failures are the answers marked so in the contract §5; a refusal **MUST NOT** count. | U, P, F | High | WIP |
+| `CNX-034` | While a breaker blocks, the module **MUST** send only single probes after growing pauses. A probe **MUST** be a health check, a reading or an enquiry. | U, F | High | WIP |
+| `CNX-035` | When a connector becomes `closed` or `paused`, every instance **MUST** follow within 1 s: `connector.ListRoutes` reports it as not available, and a new call with an effect is refused with `WLT-1601`, so that `movement` refuses before money is reserved. | F, I, E | High | WIP |
+| `CNX-036` | In each state of a connector, the module **MUST** permit exactly the work that §4.4 names. | F, M | High | WIP |
+| `CNX-037` | After a restore of the database, every connector **MUST** be `paused` with `restored` and held callbacks before the first request leaves. New request numbers **MUST** start 1,000,000 above the last known one. | F, I | High | WIP |
+| `CNX-038` | When a stop order for `connector:<id>`, `exit:<code>` or the cell arrives, the module, the connector program and the gate **MUST** each act on it within 1 s and confirm it, without waiting for each other. What has not left the gate **MUST** stay. | S, F | High | WIP |
+| `CNX-039` | One person **MUST** be able to pause a connector at once with a reason. Opening it again **MUST** need two people, and `connector.Resume` **MUST NOT** lift a stop order. | S, E | High | WIP |
 
 ### 5.5 Callbacks
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-040` | The part `callback` **MUST** check only address and size and **MUST** store the original before it hands a message on. The connector program **MUST** prove sender and time before it reads the content. | S, C | High | SPEC |
-| `CNX-041` | If a check of §4.5 fails, then the message **MUST** be refused and only time, sender address and reason recorded. After `connector.refusalLimit`, this address **MUST** be refused unread for 10 min. | S, F | High | SPEC |
-| `CNX-042` | A callback **MUST** be acknowledged only after it is stored. If storing fails, then the answer **MUST** be 503, so that the sender repeats. | F, I | High | SPEC |
-| `CNX-043` | When a message arrives again, the module **MUST** give the first answer again and **MUST NOT** hand it over a second time. The same message ID with other content **MUST** be refused and reported to the watch. | P, F, S | High | SPEC |
-| `CNX-044` | Callbacks about one subject **MUST** be handed over one after another, in the order of `position`, else of `occurred_at`, else of arrival. One that is older than the last **MUST** be recorded without effect. | P, M, F | High | SPEC |
-| `CNX-045` | If a callback with a result matches no call within `connector.matchWait`, then the module **MUST** open an item `reference_unknown` and **MUST NOT** create or finish anything from it. | F, P | High | SPEC |
-| `CNX-046` | When the external system waits for an answer, the module **MUST** send the decision of the owner by `answer_by`. If there is none 200 ms before, then it **MUST** send the safe answer of §4.5, tell the owner, and never send a later decision. | F, L, C | High | SPEC |
-| `CNX-047` | An answer that lets money out, such as `approve` to a card request, **MUST** leave only through the gate with instruction and permit. If one is missing in time, then the safe answer **MUST** be sent. | S, C, F | High | SPEC |
+| `CNX-040` | The part `callback` **MUST** check only address and size and **MUST** store the original before it hands a message on. The connector program **MUST** prove sender and time before it reads the content. | S, C | High | WIP |
+| `CNX-041` | If a check of §4.5 fails, then the message **MUST** be refused and only time, sender address and reason recorded. After `connector.refusalLimit`, this address **MUST** be refused unread for 10 min. | S, F | High | WIP |
+| `CNX-042` | A callback **MUST** be acknowledged only after it is stored. If storing fails, then the answer **MUST** be 503, so that the sender repeats. | F, I | High | WIP |
+| `CNX-043` | When a message arrives again, the module **MUST** give the first answer again and **MUST NOT** hand it over a second time. The same message ID with other content **MUST** be refused and reported to the watch. | P, F, S | High | WIP |
+| `CNX-044` | Callbacks about one subject **MUST** be handed over one after another, in the order of `position`, else of `occurred_at`, else of arrival. One that is older than the last **MUST** be recorded without effect. | P, M, F | High | WIP |
+| `CNX-045` | If a callback with a result matches no call within `connector.matchWait`, then the module **MUST** open an item `reference_unknown` and **MUST NOT** create or finish anything from it. | F, P | High | WIP |
+| `CNX-046` | When the external system waits for an answer, the module **MUST** send the decision of the owner by `answer_by`. If there is none 200 ms before, then it **MUST** send the safe answer of §4.5, tell the owner, and never send a later decision. | F, L, C | High | WIP |
+| `CNX-047` | An answer that lets money out, such as `approve` to a card request, **MUST** leave only through the gate with instruction and permit. If one is missing in time, then the safe answer **MUST** be sent. | S, C, F | High | WIP |
 
 ### 5.6 Files
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-050` | The module **MUST** fetch files as `connector.fileCalendar` says. If an expected file is not complete `connector.fileLateAfter` after its time, then it **MUST** publish `connector.fileMissing` and open an item. | I, F | High | SPEC |
-| `CNX-051` | Before the first line is handed over, the whole file **MUST** be checked: size and checksum, number and predecessor, count, totals, chain of balances, and every line. If one check fails, then the whole file **MUST** be refused with the first 100 faults. | U, P, I | High | SPEC |
-| `CNX-052` | A processed file that arrives again unchanged **MUST** have no effect. With other content it **MUST** be kept as `changed` and **MUST NOT** be processed before two people accept it. | P, I, S | High | SPEC |
-| `CNX-053` | If a number is missing in the sequence of a kind of file, then later files **MUST** wait until it is processed or two people skip it. | U, F | High | SPEC |
-| `CNX-054` | Lines **MUST** be handed over in parts with their positions, so that work goes on after a crash and no line takes effect twice. | F, P | High | SPEC |
-| `CNX-055` | An outgoing file **MUST** hold each request once, be written under a temporary name, be compared by size and checksum, and then be renamed. A repeat **MUST** have the same name and bytes. | C, F | High | SPEC |
-| `CNX-056` | A payment file **MUST** go to the gate with an instruction and a permit for each line. If one line does not fit its permit, then the gate **MUST** send nothing of the file. | S, C | High | SPEC |
+| `CNX-050` | The module **MUST** fetch files as `connector.fileCalendar` says. If an expected file is not complete `connector.fileLateAfter` after its time, then it **MUST** publish `connector.fileMissing` and open an item. | I, F | High | WIP |
+| `CNX-051` | Before the first line is handed over, the whole file **MUST** be checked: size and checksum, number and predecessor, count, totals, chain of balances, and every line. If one check fails, then the whole file **MUST** be refused with the first 100 faults. | U, P, I | High | WIP |
+| `CNX-052` | A processed file that arrives again unchanged **MUST** have no effect. With other content it **MUST** be kept as `changed` and **MUST NOT** be processed before two people accept it. | P, I, S | High | WIP |
+| `CNX-053` | If a number is missing in the sequence of a kind of file, then later files **MUST** wait until it is processed or two people skip it. | U, F | High | WIP |
+| `CNX-054` | Lines **MUST** be handed over in parts with their positions, so that work goes on after a crash and no line takes effect twice. | F, P | High | WIP |
+| `CNX-055` | An outgoing file **MUST** hold each request once, be written under a temporary name, be compared by size and checksum, and then be renamed. A repeat **MUST** have the same name and bytes. | C, F | High | WIP |
+| `CNX-056` | A payment file **MUST** go to the gate with an instruction and a permit for each line. If one line does not fit its permit, then the gate **MUST** send nothing of the file. | S, C | High | WIP |
 
 ### 5.7 Foreign data
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-057` | A file from outside **MUST** be read only in a process of the connector program that is started for this file, has no network, key or other file, and ends afterwards. Messages **MUST** be read in such a process too, which may serve several. | S, F | High | SPEC |
-| `CNX-058` | Size, depth, number of elements and unpacked size **MUST** be checked against the contract §8.4 before content is read. If one is exceeded, or reading takes too long, then the process **MUST** be ended and the message or file refused as a whole, without effect on others. | S, F, P | High | SPEC |
-| `CNX-059` | Text from outside **MUST** be carried only as the text of its field and **MUST NOT** be treated as an instruction, query, path, format or link. A log, trace, error or record **MUST NOT** contain it, nor a name or the number of an account, phone, card or document. | S, U | High | SPEC |
+| `CNX-057` | A file from outside **MUST** be read only in a process of the connector program that is started for this file, has no network, key or other file, and ends afterwards. Messages **MUST** be read in such a process too, which may serve several. | S, F | High | WIP |
+| `CNX-058` | Size, depth, number of elements and unpacked size **MUST** be checked against the contract §8.4 before content is read. If one is exceeded, or reading takes too long, then the process **MUST** be ended and the message or file refused as a whole, without effect on others. | S, F, P | High | WIP |
+| `CNX-059` | Text from outside **MUST** be carried only as the text of its field and **MUST NOT** be treated as an instruction, query, path, format or link. A log, trace, error or record **MUST NOT** contain it, nor a name or the number of an account, phone, card or document. | S, U | High | WIP |
 
 ### 5.8 External codes, records and personal data
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-060` | Every external code **MUST** be recorded and translated with `connector.translations` into a reason and a text key. An external code or text **MUST NOT** reach a customer. | U, S | Medium | SPEC |
-| `CNX-061` | If a code has no translation, then the module **MUST** use the reason `EXTERNAL_REFUSED`, keep the class, publish `connector.codeUnmapped` once per code and day, and open an item. | U, F | Medium | SPEC |
-| `CNX-080` | Every attempt **MUST** be recorded with the fields of §2.4 and **MUST** be part of the trace of its movement. | I, S | Medium | SPEC |
-| `CNX-082` | Staff **MUST** see a message only masked, with permission, reason and audit entry. The original **MUST** be readable only in the safety zone. | S, E | High | SPEC |
-| `CNX-084` | If a text for a language model of a supplier still holds an email address, a telephone number, a movement reference or six digits in a row, then the module **MUST** refuse with `WLT-1618` and send nothing. | S, U | High | SPEC |
-| `CNX-085` | Foreign content that has to wait **MUST** be stored only sealed for the connector program and deleted when its callback or file is final. | S, I | High | SPEC |
+| `CNX-060` | Every external code **MUST** be recorded and translated with `connector.translations` into a reason and a text key. An external code or text **MUST NOT** reach a customer. | U, S | Medium | WIP |
+| `CNX-061` | If a code has no translation, then the module **MUST** use the reason `EXTERNAL_REFUSED`, keep the class, publish `connector.codeUnmapped` once per code and day, and open an item. | U, F | Medium | WIP |
+| `CNX-080` | Every attempt **MUST** be recorded with the fields of §2.4 and **MUST** be part of the trace of its movement. | I, S | Medium | WIP |
+| `CNX-082` | Staff **MUST** see a message only masked, with permission, reason and audit entry. The original **MUST** be readable only in the safety zone. | S, E | High | WIP |
+| `CNX-084` | If a text for a language model of a supplier still holds an email address, a telephone number, a movement reference or six digits in a row, then the module **MUST** refuse with `WLT-1618` and send nothing. | S, U | High | WIP |
+| `CNX-085` | Foreign content that has to wait **MUST** be stored only sealed for the connector program and deleted when its callback or file is final. | S, I | High | WIP |
 
 ### 5.9 Credentials and addresses
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-070` | The credential of an external system **MUST** exist only in its gate. This module, the connector program and the portal **MUST NOT** receive, show, store or log its value, also not while it is changed. | S | High | SPEC |
-| `CNX-071` | When a credential is changed, the gate **MUST** hold the old and the new one side by side, test the new one before use, and keep the old one for `connector.credentialOverlap`, so that no call is lost. If the test fails, then the old one stays and the answer is `WLT-1615`. | F, I, S | High | SPEC |
-| `CNX-072` | The module **MUST** publish `connector.credentialExpiring` at each step of `connector.credentialWarning`, and when no second credential is prepared although the external system allows two. | U, F | High | SPEC |
-| `CNX-073` | If an external system refuses a credential, then the connector **MUST** close at once with `credential` and be tested only every 5 min, so that the account is not locked. | F, C | High | SPEC |
-| `CNX-074` | Only the gate **MUST** have a route to the external system, and only to the registered addresses, checked after the name is resolved, for every connection and redirect. If the address is not registered, or is private and not marked so, then the call **MUST** fail with `WLT-1617` before a connection is opened. | S, C | High | SPEC |
+| `CNX-070` | The credential of an external system **MUST** exist only in its gate. This module, the connector program and the portal **MUST NOT** receive, show, store or log its value, also not while it is changed. | S | High | WIP |
+| `CNX-071` | When a credential is changed, the gate **MUST** hold the old and the new one side by side, test the new one before use, and keep the old one for `connector.credentialOverlap`, so that no call is lost. If the test fails, then the old one stays and the answer is `WLT-1615`. | F, I, S | High | WIP |
+| `CNX-072` | The module **MUST** publish `connector.credentialExpiring` at each step of `connector.credentialWarning`, and when no second credential is prepared although the external system allows two. | U, F | High | WIP |
+| `CNX-073` | If an external system refuses a credential, then the connector **MUST** close at once with `credential` and be tested only every 5 min, so that the account is not locked. | F, C | High | WIP |
+| `CNX-074` | Only the gate **MUST** have a route to the external system, and only to the registered addresses, checked after the name is resolved, for every connection and redirect. If the address is not registered, or is private and not marked so, then the call **MUST** fail with `WLT-1617` before a connection is opened. | S, C | High | WIP |
 | `CNX-075` | Every connection to an external system **MUST** use TLS 1.2 or newer with verification of chain and name, or SSH with a registered host key. A setting that switches this off **MUST NOT** exist. | S, R | High | SPEC |
-| `CNX-076` | A target of file deliveries **MUST** be registered by its owner module with an approval that the gate checks, and pass a test delivery before use; until then `WLT-1619`. It has its own queue and breaker. | S, I, F | High | SPEC |
-| `CNX-077` | `connector.RotateCredential` **MUST** be a change of class `S3`. The gate **MUST** check both signatures itself and **MUST** refuse a new credential, a switch or a removal without them with `WLT-1608`. | S | High | SPEC |
+| `CNX-076` | A target of file deliveries **MUST** be registered by its owner module with an approval that the gate checks, and pass a test delivery before use; until then `WLT-1619`. It has its own queue and breaker. | S, I, F | High | WIP |
+| `CNX-077` | `connector.RotateCredential` **MUST** be a change of class `S3`. The gate **MUST** check both signatures itself and **MUST** refuse a new credential, a switch or a removal without them with `WLT-1608`. | S | High | WIP |
 
 ### 5.10 Simulators, conformance and registration
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | SPEC |
-| `CNX-092` | If a program or address belongs to a simulator, then its registration in `live` **MUST** be refused with `WLT-1614`, and `wallet-sim` **MUST** refuse every request marked `live`. | S, C | High | SPEC |
-| `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | SPEC |
-| `CNX-100` | One conformance suite (contract §12) **MUST** run against any connector with its gate and write a signed report. One failed or missing case **MUST** make it `failed`. Every delivered connector **MUST** pass it against its simulator in CI in less than 30 min. | C, E, L | High | SPEC |
-| `CNX-101` | In `live`, a connector **MUST** become `active` only when every check of §15.2 passed and a passed report for exactly its types, version, build and behaviour settings exists that is not older than `connector.reportMaxAge`; otherwise it is refused with the code named there. | S, I, E | High | SPEC |
-| `CNX-103` | The suite **MUST** try to send money through every operation registered without money, and messages whose amount, currency, destination or reference differ from the permit. If one reaches the simulator, then the connector **MUST** fail. | C, S | High | SPEC |
-| `CNX-104` | A new connector, a new version and every change of a manifest **MUST** be a change of class `S4`. Module, program and gate **MUST** each check signatures and digest themselves; without them they refuse with `WLT-1608` and keep the former registration. | S, I | High | SPEC |
+| `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | WIP |
+| `CNX-092` | If a program or address belongs to a simulator, then its registration in `live` **MUST** be refused with `WLT-1614`, and `wallet-sim` **MUST** refuse every request marked `live`. | S, C | High | WIP |
+| `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | WIP |
+| `CNX-100` | One conformance suite (contract §12) **MUST** run against any connector with its gate and write a signed report. One failed or missing case **MUST** make it `failed`. Every delivered connector **MUST** pass it against its simulator in CI in less than 30 min. | C, E, L | High | WIP |
+| `CNX-101` | In `live`, a connector **MUST** become `active` only when every check of §15.2 passed and a passed report for exactly its types, version, build and behaviour settings exists that is not older than `connector.reportMaxAge`; otherwise it is refused with the code named there. | S, I, E | High | WIP |
+| `CNX-103` | The suite **MUST** try to send money through every operation registered without money, and messages whose amount, currency, destination or reference differ from the permit. If one reaches the simulator, then the connector **MUST** fail. | C, S | High | WIP |
+| `CNX-104` | A new connector, a new version and every change of a manifest **MUST** be a change of class `S4`. Module, program and gate **MUST** each check signatures and digest themselves; without them they refuse with `WLT-1608` and keep the former registration. | S, I | High | WIP |
 
 ### 5.11 Several connectors of one type
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-110` | A call and its enquiries, callbacks, files and returns **MUST** stay with the connector that the caller chose until the call is final, also after another one has taken over. | P, F | High | SPEC |
-| `CNX-111` | When a release makes one connector `active` and another `draining`, both **MUST** take effect in one step, and a call **MUST NOT** be refused or sent twice because of it. | F, E | High | SPEC |
-| `CNX-112` | If a connector has open calls, callbacks not handled or files not processed, or has been `draining` for less than `connector.drainMinimum`, then its change to `retired` **MUST** be refused with `WLT-1616`. | I | High | SPEC |
+| `CNX-110` | A call and its enquiries, callbacks, files and returns **MUST** stay with the connector that the caller chose until the call is final, also after another one has taken over. | P, F | High | WIP |
+| `CNX-111` | When a release makes one connector `active` and another `draining`, both **MUST** take effect in one step, and a call **MUST NOT** be refused or sent twice because of it. | F, E | High | WIP |
+| `CNX-112` | If a connector has open calls, callbacks not handled or files not processed, or has been `draining` for less than `connector.drainMinimum`, then its change to `retired` **MUST** be refused with `WLT-1616`. | I | High | WIP |
 
 ## 6. Operations
 
@@ -536,11 +536,11 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `connector.GetCall`, `ListCalls` | `system`, `staff` | Calls with state, class, references and attempts, without content | `none`, `permission` |
 | `connector.ListRoutes` | `system` | Active connectors of a type with availability, next opening, currencies, largest amounts, features, kind of enquiry, usual duration | `none` |
 | `connector.PutTarget`, `TestTarget`, `RemoveTarget`, `GetTarget` | `system` | Targets of file deliveries; `PutTarget` returns the public key for the receiver | `none` |
-| `connector.ReceiveCallback`, `Deliver` | `system` (`callback`), `connector` | Message from a callback address; message on a connection held by the gate | `none` |
+| `connector.ReceiveCallback`, `Deliver` | `system` (`connectors`), `connector` | Message from a callback address; message on a connection held by the gate | `none` |
 | `connector.ListConnectors`, `GetHealth` | `staff`, `system` | Connectors with use, state, reason, breakers, slots, open calls, end of credentials | `permission`, `none` |
 | `connector.ListFiles`, `GetFile`, `ListOpenItems` | `staff` | Files with calendar, state and faults; items by kind and age | `permission` |
 | `connector.OpenMessage`, `AddFile` | `staff` | Masked message of an attempt; a file brought by hand where no file server exists | `permission+reason` |
-| `connector.DecideOpenItem` | `staff` | Decide an item as §17 says | `permission+reason`, `four-eyes+reason` |
+| `connector.DecideOpenItem` | `staff` | Decide an item as §17 says | `permission+reason`, `four-eyes+reason` where §17 asks for two people |
 | `connector.RepeatHandOver` | `staff` | Hand a result or callback over again after a fault of the owner | `permission+reason` |
 | `connector.Pause` | `staff` | Stop a connector at once, with or without held callbacks | `permission+reason` |
 | `connector.Resume` | `staff` | Open a paused connector again (`S3`) | `four-eyes+reason` |
@@ -660,7 +660,7 @@ The external system is `wallet-sim` (contract §9).
 | `CNX-006/c` | An intruder has taken the gate of `net-a`; the network admits 300 payments a minute from it | It sends payments without permits | The watch misses the permits and stops the connector within 8 s; at most 40 payments left; other gates work on; the second credential is in use after 15 min |
 | `CNX-011/a` | A call with key K over ETB 100.00 is `done` | It is handed over again with ETB 100.00, then with ETB 200.00 | First the same result, then `WLT-0007`; the simulator has one request |
 | `CNX-014/a` | `SendPayment` over ETB 1,250.00 is executed and the answer is lost | `movement` enquires after 5 s | `done` with the reference of the network; the simulator holds one payment |
-| `CNX-016/a` | `not_found_after` is 2 min; the attempt of 10:00:00 is `unknown` | Enquiries at 10:00:20 and 10:02:05 answer "not known" | First still `unknown`, then `not_executed` with its statement; `movement` releases the hold |
+| `CNX-016/a` | `not_found_after` is 2 min, `not_after` 10:01:00; the attempt of 10:00:00 is `unknown` | Enquiries at 10:02:05 and 10:03:05 answer "not known" | First still `unknown`, then `not_executed` with its statement; `movement` releases the hold |
 | `CNX-022/a` | A permit over ETB 1,000.00 | The program writes ETB 10,000.00 into the finished message | The gate refuses with `PERMIT_INVALID`; nothing leaves; the call is `not_executed` with `WLT-1607` |
 | `CNX-023/a` | A program that was taken over signs an incoming payment of ETB 90,000.00 that no message reported | `movement` receives it | Above `watch.inboundSingle` it cannot leave again; the watch finds no original message and stops the connector |
 | `CNX-025/a` | A payment left with its permit, and the answer was lost | The same request is handed over again with this permit | Program and gate refuse with `PERMIT_INVALID`; the simulator holds one payment; the call stays `unknown` |
@@ -684,12 +684,43 @@ The external system is `wallet-sim` (contract §9).
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| `connector.ReceiveCallback` and `Deliver` are open to `system` (`connectors`) only, not yet to the `callback` program | The interface generator knows no caller that runs no module; the narrower list refuses more | Teach the generator the parts of module-map §4, then name `callback` again |
+| Three errors of §9 (they answer changes of configuration) have no sample of an operation; an alarm code reaches the caller only as the general refusal | The table of operations does not hold changes of configuration | Name the operations in §6 |
 | Credential and route lie in the gate, translation in the program, order in this module | The program that reads foreign data is the likeliest to be taken; it must not be able to send | [ADR W-0007](../adr/w-0007-connectors-out-of-process.md) |
 | A connector is one external system with one program and one gate, also when it offers several types | Credential, stop order and certificate then mean the same thing | Decision record |
 | An unknown outcome is never sent again; after `busy` a payment needs a new permit | A second payment is worse than a late one; the permit counts as used with the first byte | Principle P-5 |
 | Content of requests is not stored but built anew by the owner | `core` holds no personal data, and erased data cannot come back through a queue | — |
 | Original messages lie only in the safety zone | Whoever has taken the cell can neither read nor change the evidence | [Watch](watch.md) |
 | The report is bound to build and behaviour settings; its age counts only when a connector becomes `active` | A changed mapping is a changed connector; a date must not stop payments that work | `connector.reportMaxAge` |
+| With money `movement` is `engine`; only it stores a call with money and closes one, and a movement has at most one call with money that can still pay | A second call would be a second payment | — |
+| The part checks instruction and permit itself, as program and gate do, addressed to the program, and requires `send_before` to equal `not_after` | A call that would be refused outside does not leave | — |
+| Every restricting stop order for the cell, `part:connector`, the connector or the exit holds the work, whatever its level; a lift is not taken yet, so an order ends only by `until` | A lift needs proof beyond the watch | Build the check of the two signatures |
+| A late `not_sent` or `busy` for an `unknown` call changes nothing; only an enquiry, callback, file or staff decides | The class was assigned by the part | — |
+| `CloseCall` needs an evidence reference for every result but `given_up` | A result without evidence is a guess | — |
+| Slots, queue and counts are held by each instance as an equal share; the breaker is judged from the attempts | The cell has one log | — |
+| Lines of an accepted changed file are new if the earlier file had fewer lines with that content up to their position. A new line replaces an earlier one if the earlier file had at its position a content that the new file holds less often; it then names that file and line (`earlier_file_id`, `earlier_line`), whose value the owner has stored | The content of the earlier file is deleted when it is final (`CNX-085`), so the value itself cannot be handed over | Keep sealed content of processed files, which `CNX-085` forbids |
+| A file name is letters, digits, `.`, `_` and `-`; a fault code outside the closed list becomes `line` | Foreign text reaches no page, path or record | — |
+| Business days come from the `calendar` document through a port; a calendar that names no weekend or every weekday as weekend, and a working weekday of a year without holidays, give no answer: nothing is expected or sent, and an item `calendar_missing` opens. Dates are those of UTC, as the file times are | `CFG-101` marks such a date provisional; a file time is never guessed | Act on the provisional answer |
+| Payment files leave on business days unless the registration says every day | The calendar of the kind of file is not handed over beside this flag | Hand over `connector.fileCalendar` |
+| An answer to a payment file names every line, each with its own statement; a shorter one counts as no answer | A result for money needs a statement (`CNX-023`) | — |
+| A connector of type `assistant` takes no content with personal data, whoever runs the model; a word of 8 capitals and digits counts as a reference | The registration does not say who runs it | A field that says so |
+| A report is signed with Ed25519 by a key of the environment `test` over its fields, each with its length in front (`connector-report-v1`); the module checks signature, consistency and `connector.reportMaxAge` itself, for a run as for an import. A run is refused unless it is about the registered version, build and types | A report is evidence only if nobody between build and module can change it | — |
+| `AddFile` is an operation that acts: the file is read before a transaction begins. One that fails a check, changes a known file or leaves a gap is kept as a fetched one would be and refused with `WLT-1630`, `1631` or `1632`; a repeat gets the same answer | The answer needs the read file, and a transaction is not held while it is read (`CNX-030`) | Answer `received` and refuse later |
+| A delivery (an operation `Deliver…`) is stored, never called directly, and names its target in `target_ref`; `DeliverDayExport` alone goes to the registered address of the general ledger and names none. It is sent only while that target is the caller's, active and unchanged since the call was stored; one removed or changed ends the call as `not_executed` with `WLT-1619`, one that waits for its test or breaker holds it | What was approved for one address must not reach another | — |
+| A target has slots, queue and a breaker (scope `target:<ref>`) of its own; its attempts count for no operation, open no main breaker and do not make the connector slow. A round of sending takes the oldest call of each connector and target first | A slow receiver stops no other (`CNX-076`) | — |
+| A release reaches the module with what was signed: content, signatures and every document. The module reads the connector document itself and registers only what it covers: identities, build, types, use, operations with their limits and times, callbacks, files, sender addresses, hours; `document_id` is the signed release. A release that loosens also waits after the last signature; one signed before the one in force replaces nothing (`WLT-1613`) | `CNX-104`: what arrives beside the documents is not proof | — |
+| Only keywords of a settings schema that the module checks are accepted (`type`, `properties`, `required`, `items`, `enum`, bounds and lengths); an object takes no property that the schema does not name. Of §9 only values that are one number can stand in `limits`. The behaviour hash is SHA-256 over the canonical JSON of the settings that are not `x-environment` | What cannot be checked is refused | Add the keyword to the check |
+| The checks of §15.2 run for `use` `prepared` and `active`; description and credentials are asked only for `active`. `draining` and `retired` need only the signatures | A connector that no longer passes, or does not answer, can still be taken out | — |
+| The age of a report counts when the connector becomes `active` or another build or setting does, not at a later release that changes neither; its signature is checked again every time. Its `connectorName` is the `name` of the manifest | `CNX-101` speaks of becoming `active`; a release of another connector must not stop this one | — |
+| Every changing operation keeps a keyed mark of its request under the caller's key. A repeat gets the first answer; the answer of `CallDirect` holds content and is not kept, so its repeat is answered by the call log and a reading is made again; an acknowledgement is kept only when it names nobody | One key, one effect; content of an answer is never stored (`CNX-021`) | Keep the content of answers |
+| A request key belongs to one intention on a connector: another caller with the same key is refused | `CNX-010` | One key space per caller |
+| The attempt of a stored call ends at the earlier of its time-out and `send_before`, the last moment the caller named | `CNX-030` | The time-out alone |
+| An item `code_unmapped` whose translation arrives is closed as dismissed with the reason `translated` and no person as decider | Nobody decided it | A decider that is no member of staff |
+| A report with the result `passed` holds every case of §12.2 and of §12.3 for its types, each once; a type whose further cases the suite does not yet run cannot pass (`connectors::REQUIRED_CASES`, `type_cases`, `provable`) | A case left out has not passed (`CNX-100`) | Write the cases of the type |
+| In `connector-report-v1` a case that does not apply is `passed` with the remark `not_applicable:<field>`; the form holds no other result | The signed form has two results | Add the results and `gaps` to the form and the contract |
+| A repeat of a request with money at the program is refused with `PERMIT_INVALID` (B2); the first answer (D1) is given by the part `connector` | Nothing may leave twice | — |
+| Without the hashes of instruction and permit, which `Enquiry` does not carry, a program that was restarted makes no statement for an enquiry, and the result counts as `unknown` | It states only what it knows | Add both hashes to `Enquiry` |
+| A statement about an answer without a reference of the external system names the request key as `external_ref` | The member is required | Make it optional |
 
 ## 15. Document of the kind `connectors`
 
@@ -754,5 +785,6 @@ All are written in Rust with the SDK crate. In `live`, program and gate run in a
 | `file_refused` | A file failed a check | `ask_again`, `dismiss` | No |
 | `file_changed` | A processed file came again with other content | `accept`, `dismiss` | For `accept` |
 | `code_unmapped` | An external code has no translation | Closed by a translation; `dismiss` | No |
+| `calendar_missing` | A file time needs a date that the calendar does not answer for | `dismiss` | No |
 
-An unknown outcome of a movement is decided with `movement.Resolve`, never here. Accepting a changed file processes only its new and changed lines; the owner receives the earlier value with a changed line.
+An unknown outcome of a movement is decided with `movement.Resolve`, never here. Accepting a changed file processes only its new and changed lines; the owner is told where the earlier value of a changed line stands (file and line).

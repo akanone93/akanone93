@@ -10,6 +10,9 @@ A programme that passes its tests with this pack contains no fixed currency, no 
 |---|---|---|---|---|
 | `money.currencies` | `XTS`, `XTT` | `defined` | this file | `XTS` is the ISO 4217 test code. `XTT` is an invented code |
 | `money.decimals` | `XTS` 0; `XTT` 3 | `defined` | this file | |
+| `money.cashStep` | `XTS` 1; `XTT` 1 | `defined` | this file | Every amount can be paid in cash |
+| `money.replacement` | none | `defined` | this file | |
+| `services.forbidden` | none | `defined` | this file | |
 | `languages.list` | `ar-x-testland`, `de-x-testland` | `defined` | this file | First: Arabic script, right to left. Second: long words |
 | `languages.default` | `ar-x-testland` | `defined` | this file | |
 | `languages.legalMinimum` | both | `defined` | this file | |
@@ -24,6 +27,8 @@ A programme that passes its tests with this pack contains no fixed currency, no 
 | `phone.mobilePrefixes` | 0, 5 | `defined` | this file | A leading 0 belongs to the number and is not removed |
 | Names | one part only; no family name; up to 80 characters | `defined` | this file | |
 
+Testland has no regions with own values, names no base pack, and is the only place that its institution serves.
+
 ## 2. Regulator and licence types
 
 | Key | Value | Evidence | Source and section | Remark |
@@ -36,18 +41,22 @@ The codes `level0` to `level3` are shared by all modules and are not changed. Th
 
 | Key | Value | Evidence | Source and section | Remark |
 |---|---|---|---|---|
+| `levels.used` | `level0`, `level1`, `level2`, `level3` | `defined` | this file | |
 | `levels.0.name` / `.1.name` / `.2.name` / `.3.name` | Shell / Reef / Harbour / Open Sea | `defined` | this file | |
 | `levels.0.documents` | phone number | `defined` | this file | |
 | `levels.1.documents` | one-part name, live photo | `defined` | this file | |
 | `levels.2.documents` | level 1 and a register number | `defined` | this file | |
 | `levels.3.documents` | level 2, proof of residence, approval by two staff | `defined` | this file | |
 | `levels.<n>.checks` | screening | `defined` | this file | |
+| `limits.level0.balanceMax` / `.dayMax` / `.paymentMax` | 0 / 0 / 0 | `defined` | this file | No money at this level |
 | `limits.level1.balanceMax` / `.dayMax` / `.paymentMax` | 20,000 / 15,000 / 12,000 | `defined` | this file | |
 | `limits.level2.balanceMax` / `.dayMax` / `.paymentMax` | 200,000 / 100,000 / 50,000 | `defined` | this file | |
 | `limits.level3.balanceMax` / `.dayMax` / `.paymentMax` | none / 1,000,000 / 500,000 | `defined` | this file | |
 | `limits.level<n>.monthMax`, `.p2pDayMax`, `.merchantDayMax` | none | `defined` | this file | |
-| `limits.cashInDayMax`, `.cashOutDayMax`, `.billDayMax` | 8,000 | `defined` | this file | Weekly values: 30,000 |
+| `limits.cashInDayMax`, `.cashOutDayMax`, `.billDayMax` | 8,000 | `defined` | this file | |
+| `limits.cashInWeekMax`, `.cashOutWeekMax`, `.billWeekMax` | 30,000 | `defined` | this file | |
 | `limits.contactlessPaymentMax` / `.contactlessDayMax` / `.ussdDayMax` | 500 / 1,500 / 5,000 | `defined` | this file | |
+| `limits.windows` | none | `defined` | this file | Limits do not depend on the hour |
 
 ## 4. Agents
 
@@ -69,8 +78,12 @@ The codes `level0` to `level3` are shared by all modules and are not changed. Th
 | `networks.instant` | none | `defined` | this file | |
 | `networks.switch` | Testland clearing, batch only | `defined` | this file | |
 | `networks.batchTimes` | 11:00 and 16:00 on business days | `defined` | this file | Money arrives with the batch |
+| `networks.holidays` | none | `defined` | this file | The network rests on the holidays of section 13 only |
 | `networks.qrStandard` | none | `defined` | this file | |
 | `networks.identityLookup` | register number | `defined` | this file | |
+| `names.paymentScript` | none | `defined` | this file | |
+| `recalls.holdDays` | 0 | `defined` | this file | Nothing is held back |
+| `access.standard`, `access.required` | none; false | `defined` | this file | |
 
 ## 6. Fees, taxes and duties
 
@@ -78,10 +91,13 @@ The codes `level0` to `level3` are shared by all modules and are not changed. Th
 |---|---|---|---|---|
 | `fees.max` (transfer) | 200 per payment | `defined` | this file | |
 | `fees.freeServices` | balance enquiry | `defined` | this file | |
+| `fees.notAbove` | none | `defined` | this file | |
 | `fees.increaseNoticeDays` | 45 | `defined` | this file | |
 | `taxes.list`: tide tax on the amount | 0.2% of the amount of a transfer, paid by the source | `defined` | this file | |
 | `taxes.list`: service tax on the fee | 17.5% of every fee, paid by whoever pays the fee | `defined` | this file | |
 | `taxes.list`: lighthouse levy | 25 on a transfer whose amount is above 10,000; not at exactly 10,000 | `defined` | this file | |
+| `taxes.documents` | none | `defined` | this file | |
+| `taxes.residenceReports` | none | `defined` | this file | |
 | Receiver fee | merchant payment: fee 1% of the amount, paid by the receiver | `defined` | this file | |
 
 Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source: tide tax 24, service tax 26 (26.25 rounded half to even), levy 25. The source pays 12,225.
@@ -97,6 +113,10 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `complaints.reversalHours` | 72 | `defined` | this file | |
 | `complaints.fraudNotifyMinutes` | 90 | `defined` | this file | |
 | `complaints.escalationBody` | Testland Ombud | `defined` | this file | |
+| `liability.reportDays`, `liability.customerMax`, `liability.creditDays`, `liability.creditMax` | none | `defined` | this file | A dispute is decided by staff; no credit follows by rule |
+| `debits.allowed`, `debits.withoutConfirmation` | false; false | `defined` | this file | The function is off |
+| `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | none | `defined` | this file | |
+| `products.coolingOffDays` | none | `defined` | this file | |
 | `disclosure.required` | fee list and terms in both languages | `defined` | this file | |
 | `texts.required` | terms, privacy notice, fee list, key facts, each in both languages | `defined` | this file | |
 | `notices.customerChangeDays` | 45 | `defined` | this file | |
@@ -108,6 +128,7 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `authentication.pinRequired` | true | `defined` | this file | |
 | `authentication.secondFactorAbove` | 0 | `defined` | this file | |
 | `authentication.liveCheck` | opening, recovery, level change | `defined` | this file | |
+| `authentication.factorsForbidden` | none | `defined` | this file | |
 | `devices.maxActive` | 3 | `defined` | this file | |
 | `devices.newDeviceHours` / `.newDeviceMax` | 36 / 1,000 | `defined` | this file | |
 | `devices.limitRaiseDelayMinimum` | 24 | `defined` | this file | |
@@ -122,6 +143,8 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 |---|---|---|---|---|
 | `loans.licence` | harbour banks only | `defined` | this file | |
 | `loans.keyFactsRequired` | true | `defined` | this file | |
+| `loans.yearlyCostMethod` | `effective` | `defined` | this file | |
+| `loans.yearlyCostMax` | none | `defined` | this file | |
 | `loans.reviewDays` / `.coolingOffDays` | 1 / 8 business days | `defined` | this file | |
 | `loans.rateChangeNoticeDays` | 21 business days | `defined` | this file | |
 | `loans.contactHours` | Sunday to Thursday, 09:00 to 14:00 | `defined` | this file | |
@@ -135,6 +158,7 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `data.transferRule` | storing or copying any data outside Testland is forbidden, without exception | `defined` | this file | |
 | `incidents.dataBreachHours` | 12 | `defined` | this file | |
 | `incidents.supervisorHours` | 2 | `defined` | this file | |
+| `incidents.steps` | none | `defined` | this file | Only the hours above |
 | `retention.transactions` / `.identity` / `.logs` / `.complaints` | 12 / 8 / 3 / 5 years | `defined` | this file | |
 
 ## 11. Money laundering
@@ -159,6 +183,8 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `registers.identity` | Testland register, numbers of 7 letters and digits | `defined` | this file | |
 
 ## 13. Public holidays 2027
+
+`holidays.list`:
 
 | Date | Holiday | Kind | Evidence |
 |---|---|---|---|

@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Every query of the module.
+
+use kit_db::queries;
+
+queries! {
+    module = "market", list = ALL;
+    write TakeKey = "queries/take_key.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    write InsertPartner = "queries/insert_partner.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a str, Option<&'a str>, &'a str) -> ();
+    write CheckPartner = "queries/check_partner.sql":
+        (&'a str,) -> ();
+    read PartnerOwner = "queries/partner_owner.sql":
+        (&'a str,) -> (String, String);
+    write LockPartner = "queries/lock_partner.sql":
+        (&'a str,) -> (String, String, Vec<String>, bool);
+    write ApprovePartner = "queries/approve_partner.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i64, i64, i64, &'a str) -> ();
+    write ActivatePartner = "queries/activate_partner.sql":
+        (&'a str, Option<&'a str>, &'a str, &'a str, i64) -> ();
+    write ReviewPartner = "queries/review_partner.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    write EndPartner = "queries/end_partner.sql":
+        (&'a str, &'a str, Option<&'a str>, &'a str) -> ();
+    write SuspendPartner = "queries/suspend_partner.sql":
+        (&'a str, &'a str, Option<&'a str>, &'a str, &'a [&'a str]) -> ();
+    write RestorePartner = "queries/restore_partner.sql":
+        (&'a str, &'a str, &'a str, &'a str, bool, i64) -> ();
+    write OverduePartners = "queries/overdue_partners.sql":
+        (i64, i64) -> (String,);
+    write PartnerOfParty = "queries/partner_of_party.sql":
+        (&'a str,) -> (String, String);
+    write PutContacts = "queries/put_contacts.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> ();
+    read PartnerRecord = "queries/partner_record.sql":
+        (&'a str,) -> (String,);
+    read ListPartners = "queries/list_partners.sql":
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, i64) -> (String, String);
+    write Destination = "queries/destination.sql":
+        (&'a str,) -> (String, Option<String>);
+    write ClearTestCustomers = "queries/clear_test_customers.sql":
+        (&'a str,) -> ();
+    write AddTestCustomers = "queries/add_test_customers.sql":
+        (&'a str, &'a str, i64, i64) -> ();
+    write EndTestKeys = "queries/end_test_keys.sql":
+        (&'a str,) -> ();
+    read TestCustomers = "queries/test_customers.sql":
+        (&'a str,) -> (String,);
+    read TestKeys = "queries/test_keys.sql":
+        (&'a str,) -> (String,);
+    read KeyOwner = "queries/key_owner.sql":
+        (&'a str, &'a str) -> (String,);
+    read AppOwner = "queries/app_owner.sql":
+        (&'a str,) -> (String, String, String);
+    write LockApp = "queries/lock_app.sql":
+        (&'a str,) -> (String, String, Vec<String>);
+    write InsertApp = "queries/insert_app.sql":
+        (&'a str, &'a str, &'a str) -> ();
+    write LockVersion = "queries/lock_version.sql":
+        (&'a str, i32) -> (String, i32, String, i32);
+    read Newest = "queries/newest.sql":
+        (&'a str,) -> (i32, i32, String);
+    write InsertVersion = "queries/insert_version.sql":
+        (&'a str, i32, i32, &'a str, &'a [&'a str], &'a [&'a str], &'a [&'a str], i32, &'a [&'a str], &'a str, Option<&'a str>) -> ();
+    write UpdateDraft = "queries/update_draft.sql":
+        (&'a str, i32, i32, &'a str, &'a [&'a str], &'a [&'a str], &'a [&'a str], i32, &'a [&'a str], &'a str, Option<&'a str>) -> ();
+    read ArtifactTaken = "queries/artifact_taken.sql":
+        (&'a str, &'a str, i32) -> (bool,);
+    read DraftToSubmit = "queries/draft_to_submit.sql":
+        (&'a str, i32) -> (i32, String, String, Vec<String>, Vec<String>, Vec<String>, String);
+    write Submit = "queries/submit.sql":
+        (&'a str, i32, &'a str, &'a [&'a str]) -> ();
+    write Testing = "queries/testing.sql":
+        (&'a str, i32) -> ();
+    write Review = "queries/review.sql":
+        (&'a str, i32, &'a str, &'a str, &'a str, &'a [&'a str], &'a [&'a str]) -> ();
+    read Versions = "queries/versions.sql":
+        (&'a str,) -> (String,);
+    read Version = "queries/version.sql":
+        (&'a str, i32) -> (String,);
+    write Gate = "queries/gate.sql":
+        (&'a str,) -> (String, String, bool);
+    write Offered = "queries/offered.sql":
+        (&'a str, &'a str) -> (i32, String, bool, String, i32, Vec<String>, Vec<String>, String, Vec<String>, String);
+    read RollingOther = "queries/rolling_other.sql":
+        (&'a str,) -> (bool,);
+    write StartRollout = "queries/start_rollout.sql":
+        (&'a str, i32, &'a [i32], i64) -> ();
+    write DueSteps = "queries/due_steps.sql":
+        (i64,) -> (String, i32, i32);
+    write NextStep = "queries/next_step.sql":
+        (&'a str, i32) -> ();
+    write RetireOlder = "queries/retire_older.sql":
+        (&'a str, i32) -> (i32,);
+    write GoLive = "queries/go_live.sql":
+        (&'a str, i32) -> ();
+    write StopApp = "queries/stop_app.sql":
+        (&'a str, &'a str, &'a str) -> ();
+    write StopVersions = "queries/stop_versions.sql":
+        (&'a str, &'a str) -> (i32,);
+    write JoinStoppers = "queries/join_stoppers.sql":
+        (&'a str, &'a str) -> ();
+    write StopVersion = "queries/stop_version.sql":
+        (&'a str, i32, &'a str) -> ();
+    write Stoppers = "queries/stoppers.sql":
+        (&'a str, i32) -> (Vec<String>,);
+    write ResumeApp = "queries/resume_app.sql":
+        (&'a str, &'a str, &'a str) -> ();
+    write MarkResumed = "queries/mark_resumed.sql":
+        (&'a str,) -> ();
+    write ResumeVersions = "queries/resume_versions.sql":
+        (&'a str, i32, &'a str, &'a str) -> (i32,);
+    read RollingConflict = "queries/rolling_conflict.sql":
+        (&'a str, i32) -> (bool,);
+    write PartnerApps = "queries/partner_apps.sql":
+        (&'a str,) -> (String,);
+    write RetirePartnerRolling = "queries/retire_partner_rolling.sql":
+        (&'a str, &'a str) -> ();
+    write RetirePartner = "queries/retire_partner.sql":
+        (&'a str,) -> (String, i32);
+    write AddReport = "queries/add_report.sql":
+        (&'a str, &'a str, i64, i64, i64) -> ();
+    read Window = "queries/window.sql":
+        (&'a str, i64) -> (i64, i64, i64);
+}

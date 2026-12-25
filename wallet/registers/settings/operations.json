@@ -1,0 +1,190 @@
+{
+  "module": "operations",
+  "settings": [
+    {
+      "bounds": "1–60 min",
+      "change": "Four-eyes",
+      "default": "15 min",
+      "keys": [
+        "ops.customerViewLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "`all`, `actions_only`, `none`; not below the law",
+      "change": "Four-eyes",
+      "default": "`all`",
+      "keys": [
+        "ops.customerViewVisibility"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20",
+      "change": "Four-eyes",
+      "default": "20",
+      "keys": [
+        "ops.searchMaxResults"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "20–2,000",
+      "change": "Four-eyes",
+      "default": "200 per person",
+      "keys": [
+        "ops.searchDailyMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–4 h",
+      "change": "Live",
+      "default": "30 min",
+      "keys": [
+        "ops.claimIdleTimeout"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–60%",
+      "change": "Live",
+      "default": "25% of the time to the deadline",
+      "keys": [
+        "ops.deadlineAmber"
+      ],
+      "setBy": [
+        "Institution",
+        "by queue"
+      ]
+    },
+    {
+      "bounds": "15 min–5 d",
+      "change": "Live",
+      "default": "2 h",
+      "keys": [
+        "ops.escalateBefore"
+      ],
+      "setBy": [
+        "Institution",
+        "by queue"
+      ]
+    },
+    {
+      "bounds": "within the law of the country",
+      "change": "Four-eyes",
+      "default": "§18",
+      "keys": [
+        "ops.queueDeadlines"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 – the country maximum",
+      "change": "Four-eyes",
+      "default": "country value",
+      "keys": [
+        "ops.adjustmentLimit"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "by currency"
+      ]
+    },
+    {
+      "bounds": "subset of §16 plus country additions",
+      "change": "Four-eyes",
+      "default": "§16",
+      "keys": [
+        "ops.adjustmentPairs"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–5",
+      "change": "Four-eyes",
+      "default": "2",
+      "keys": [
+        "ops.amountTries"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "not below the law",
+      "change": "Dated",
+      "default": "country value",
+      "keys": [
+        "ops.auditRetention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any time of the business day",
+      "change": "Live",
+      "default": "18:00",
+      "keys": [
+        "ops.checklistDue"
+      ],
+      "setBy": [
+        "Institution",
+        "by role"
+      ]
+    },
+    {
+      "bounds": "1–100,000",
+      "change": "Four-eyes",
+      "default": "10,000",
+      "keys": [
+        "ops.exportMaxRows"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "ops.exportFileLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100,000",
+      "change": "Four-eyes",
+      "default": "5,000",
+      "keys": [
+        "ops.bulkMaxRows"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

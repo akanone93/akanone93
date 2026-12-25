@@ -110,6 +110,21 @@ updates:
       studio:
         update-types: [minor, patch]
 
+  - package-ecosystem: bun
+    directory: "/wallet/portal"
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      wallet-portal:
+        update-types: [minor, patch]
+
   # The documentation site (ADR-0033): Astro and Starlight majors are
   # upgrade decisions (Starlight is pre-1.0), so they wait longer.
   - package-ecosystem: bun

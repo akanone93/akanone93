@@ -1,0 +1,152 @@
+{
+  "module": "accounts",
+  "settings": [
+    {
+      "bounds": "0–60 s",
+      "change": "Live",
+      "default": "5 s",
+      "keys": [
+        "account.balanceCache"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Four-eyes",
+      "default": "15 min",
+      "keys": [
+        "account.staleAfter"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5 min–72 h",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "account.rateMaxAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10 s–15 min",
+      "change": "Live",
+      "default": "60 s",
+      "keys": [
+        "account.indexLag"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "13–84 months",
+      "change": "Four-eyes",
+      "default": "13 months",
+      "keys": [
+        "account.historyOnline"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "account.olderWait"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "0 d–7 y",
+      "change": "Four-eyes",
+      "default": "13 months",
+      "keys": [
+        "account.closedKeep"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7 d–10 y",
+      "change": "Four-eyes",
+      "default": "90 d",
+      "keys": [
+        "account.documentKeep"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–28",
+      "change": "Dated",
+      "default": "1",
+      "keys": [
+        "account.monthlyDay"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–300",
+      "change": "Live",
+      "default": "30 per min",
+      "keys": [
+        "account.verifyRateLimit"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "an HTTPS address of the institution",
+      "change": "Four-eyes",
+      "default": "institution domain",
+      "keys": [
+        "account.verifyBaseUrl"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "account.miniStatementCount"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–20",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "account.miniStatementPerDay"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}
