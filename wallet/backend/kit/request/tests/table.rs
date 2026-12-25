@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use kit_contract::Module;
+use kit_contract::{CALLS, Module};
 use kit_errors::GeneralError;
 use kit_ids::{CellId, FixedClock, Instant, SeededRandom};
 use kit_request::{Certificate, EdgePart, Home, Part, admit, may_call, permits};
@@ -258,4 +258,26 @@ fn messages_reaches_cards_for_its_one_read_and_nothing_back() {
         .collect();
     assert_eq!(reaching, [Module::Messages]);
     assert_eq!(Module::Messages.reads_beside(), ["card.GetMasked"]);
+}
+
+/// `belongs` searches the register, so it has to be sorted, and a line names two operations
+/// that change something, of two modules.
+// Verifies: ARC-087, ARC-004.
+#[test]
+fn the_register_of_calls_is_sorted_and_names_only_changes_of_other_modules() {
+    let changing: BTreeSet<&str> = Module::ALL
+        .iter()
+        .flat_map(|m| m.changing())
+        .copied()
+        .collect();
+    assert!(CALLS.is_sorted_by(|(a, _), (b, _)| a < b));
+    for (operation, called) in CALLS {
+        assert!(changing.contains(operation), "{operation}");
+        assert!(called.is_sorted_by(|a, b| a < b), "{operation}");
+        let package = |name: &str| name.split_once('.').map(|(package, _)| package.to_owned());
+        for name in *called {
+            assert!(changing.contains(name), "{operation} {name}");
+            assert_ne!(package(name), package(operation), "{operation} {name}");
+        }
+    }
 }

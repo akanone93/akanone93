@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# identity.ChangePhone: module.rs Outside::change_phone
+identity.ChangePhone	party.ChangePhone
+# identity.ReplaceKey: module.rs Outside::register_key
+identity.ReplaceKey	guard.RegisterKey

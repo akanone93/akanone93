@@ -68,7 +68,9 @@ async fn a_nonce_counts_once() {
     assert_eq!(results, [Ok(()), Err(UseFault::Used)]);
 
     // A step below may be repeated with its key, and with no other.
-    let below = check(&bytes, &POST);
+    let mut payout = Make::of("settlement.PayOutNow", &world.phone);
+    payout.nonce = 3;
+    let below = check(&world.pass(&payout), &POST);
     assert_eq!(use_it(context(), &below, &POST, key(2)).await, Ok(()));
     assert_eq!(use_it(context(), &below, &POST, key(2)).await, Ok(()));
     let other = use_it(context(), &below, &POST, key(3)).await;

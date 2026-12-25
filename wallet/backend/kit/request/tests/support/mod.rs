@@ -58,18 +58,23 @@ const PERSON: &[Access] = &[
 ];
 pub static SUBMIT: Operation = op("movement.Submit", Effect::Acts, PERSON);
 pub static QUOTE: Operation = op("movement.Quote", Effect::Writes, PERSON);
-/// A step below that asks for an approval of its own.
+/// A step below that asks for an approval of its own, which opens nothing by itself.
 const HANDED: &[Access] = &[
     Access::new(Caller::Customer, &[Approval::Session]),
     Access::modules(&[Module::Movement], &[Approval::Approve]),
 ];
 pub static POST: Operation = op("ledger.Post", Effect::Writes, HANDED);
-/// The same without one: no pass carries a module to it.
+/// The same without one.
 pub static BARE: Operation = op("ledger.Post", Effect::Writes, PERSON);
 /// A step below whose document names the passes it takes.
 const NAMED: &[Access] = &[Access::modules(&[Module::Merchants], &[Approval::Session])
     .passes(&["merchant.EndPayoutAccount"])];
 pub static END: Operation = op("settlement.EndPayoutAccount", Effect::Acts, NAMED);
+const BOOKING: &[Access] = &[Access::modules(
+    &[Module::Savings, Module::Settlement, Module::Wallets],
+    &[Approval::None],
+)];
+pub static OPEN_ACCOUNT: Operation = op("ledger.OpenAccount", Effect::Writes, BOOKING);
 pub static PAYEES: Operation = op("transfer.ListPayees", Effect::Reads, PERSON);
 pub static PARTY: Operation = op("party.Get", Effect::Reads, PERSON);
 

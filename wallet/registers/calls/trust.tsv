@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# trust.AddToReport: report_ports.rs ReportAction: case, dispute, keep, sessions, phone
+trust.AddToReport	identity.BlockAccess
+trust.AddToReport	identity.EndSession
+trust.AddToReport	risk.KeepAmount
+trust.AddToReport	risk.OpenCase
+trust.AddToReport	support.OpenDispute
+# trust.AddToReport: through risk.KeepAmount: ports.rs restrict_amount and free_amount
+trust.AddToReport	wallet.LiftRestriction
+trust.AddToReport	wallet.SetRestriction
+# trust.AddToReport: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+trust.AddToReport	ledger.PlaceHold
+# trust.AddToReport: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+trust.AddToReport	ledger.ReleaseHold
+# trust.AnswerInvitation: ports.rs Ports::protect
+trust.AnswerInvitation	risk.SetProtection
+# trust.AnswerWarning: ports.rs Ports::record_answer
+trust.AnswerWarning	risk.RecordWarningAnswer
+# trust.InviteTrustedPerson: ports.rs Ports::protect
+trust.InviteTrustedPerson	risk.SetProtection
+# trust.KeepStop: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
+trust.KeepStop	card.Freeze
+trust.KeepStop	identity.EndSession
+trust.KeepStop	movement.Cancel
+trust.KeepStop	risk.SetProtection
+# trust.LiftEmergencyStop: ports.rs Ports::lift
+trust.LiftEmergencyStop	risk.SetProtection
+# trust.ReportFor: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
+trust.ReportFor	card.Freeze
+trust.ReportFor	identity.EndSession
+trust.ReportFor	movement.Cancel
+trust.ReportFor	risk.SetProtection
+# trust.ReportFor: report_ports.rs ReportAction: case, dispute, keep, sessions, phone
+trust.ReportFor	identity.BlockAccess
+trust.ReportFor	risk.KeepAmount
+trust.ReportFor	risk.OpenCase
+trust.ReportFor	support.OpenDispute
+# trust.ReportFor: through risk.KeepAmount: ports.rs restrict_amount and free_amount
+trust.ReportFor	wallet.LiftRestriction
+trust.ReportFor	wallet.SetRestriction
+# trust.ReportFor: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+trust.ReportFor	ledger.PlaceHold
+# trust.ReportFor: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+trust.ReportFor	ledger.ReleaseHold
+# trust.ReportFraud: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
+trust.ReportFraud	card.Freeze
+trust.ReportFraud	identity.EndSession
+trust.ReportFraud	movement.Cancel
+trust.ReportFraud	risk.SetProtection
+# trust.ReportFraud: report_ports.rs ReportAction: case, dispute, keep, sessions, phone
+trust.ReportFraud	identity.BlockAccess
+trust.ReportFraud	risk.KeepAmount
+trust.ReportFraud	risk.OpenCase
+trust.ReportFraud	support.OpenDispute
+# trust.ReportFraud: through risk.KeepAmount: ports.rs restrict_amount and free_amount
+trust.ReportFraud	wallet.LiftRestriction
+trust.ReportFraud	wallet.SetRestriction
+# trust.ReportFraud: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+trust.ReportFraud	ledger.PlaceHold
+# trust.ReportFraud: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+trust.ReportFraud	ledger.ReleaseHold
+# trust.SetEmergencyStop: ports.rs Ports::carry_out, a step of a stop (trust.md 4.1)
+trust.SetEmergencyStop	card.Freeze
+trust.SetEmergencyStop	identity.EndSession
+trust.SetEmergencyStop	movement.Cancel
+trust.SetEmergencyStop	risk.SetProtection
+# trust.SetProtection: ports.rs Ports::protect
+trust.SetProtection	risk.SetProtection
+# trust.WithdrawReport: report_ports.rs ReportAction::Release
+trust.WithdrawReport	risk.ReleaseAmount
+# trust.WithdrawReport: through risk.ReleaseAmount: a kept amount is prolonged or freed (keep.rs)
+trust.WithdrawReport	wallet.LiftRestriction
+trust.WithdrawReport	wallet.SetRestriction
+# trust.WithdrawReport: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+trust.WithdrawReport	ledger.PlaceHold
+# trust.WithdrawReport: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+trust.WithdrawReport	ledger.ReleaseHold
