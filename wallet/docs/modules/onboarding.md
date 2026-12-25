@@ -469,6 +469,11 @@ Review queue `identity_review`, application detail with images, assisted registr
 | An organisation is registered by a signed-in representative who has passed the checks of a person; every owner and representative of the register needs a completed own application; staff always decide | `ONB-063`; nothing reads the papers but a person | — |
 | An organisation gets no level, PIN or wallet here | `agents`, `merchants` or `business` decide the contract | — |
 | On coming of age a minor is told once; upgrades are refused before; the rights of the age group belong to other modules | `ONB-062` is built only in part | State the adult steps |
+| No image of an application that is over (`completed`, `refused`, `abandoned`, `expired`) is opened (`WLT-1451`) | The stricter reading of `ONB-027`; the document names no state in which staff may look | Name the states and reasons in §6 |
+| The application token stands in the first answer alone; a repeat of the same key gives the answer without it | No secret is stored | — |
+| `OpenImage` keeps no answer: the same key and content shows and records the image again, other content is `WLT-0007` | A stored image would outlive its day of deletion | — |
+| A bank customer is linked once: the same party gets that application, another party `WLT-1459` | `ONB-052`; nobody else learns of the link | — |
+| An agent who names an outlet where he does not work is answered `WLT-0004` | The outlet is somebody else's | — |
 
 ## 15. Reference
 

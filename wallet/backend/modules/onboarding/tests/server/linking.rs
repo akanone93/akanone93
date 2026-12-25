@@ -192,3 +192,39 @@ async fn staff_link_a_customer_at_the_branch_without_a_new_pin() {
     assert_eq!(world.fake.state().levels[&party], "level2");
     assert_eq!(world.fake.state().opened, 0);
 }
+
+// Verifies: ONB-052, ARC-055.
+#[tokio::test]
+async fn a_bank_customer_is_linked_once_and_only_its_party_hears_of_it() {
+    let world = world().await;
+    let done = link(&world, MINE, request(PHONE, None, "proof-B1"))
+        .await
+        .unwrap();
+    let id = done.application_id;
+    world
+        .submit(MINE, id, "terms", World::data("terms", ""))
+        .await
+        .unwrap();
+    world.pin_and_device(id).await;
+    let me = Phone {
+        party: Some(world.party(id)),
+        ..MINE
+    };
+    let again = link(&world, me, request(PHONE, None, "proof-B1"))
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            again.application_id,
+            again.level.as_ref().map(kit_contract::Code::as_str)
+        ),
+        (id, Some("level2"))
+    );
+    let other = Phone {
+        party: Some(PartyId::parse("pty_01jv000000e00800000000000m").unwrap()),
+        ..MINE
+    };
+    let done = link(&world, other, request(PHONE, None, "proof-B1")).await;
+    refused_with(done, "LinkNotPossible");
+    assert_eq!(applications(&world), "1");
+}

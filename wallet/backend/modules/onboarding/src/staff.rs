@@ -186,9 +186,14 @@ impl<P: Ports> OnboardingModule<P> {
         request: OpenImageRequest,
     ) -> Result<OpenImageResponse, Fault> {
         let id: ApplicationId = request.application_id;
+        let once = self.once(admitted, &request)?;
+        self.take_key(tx, &once).await?;
         let app = lock_app(tx, id).await?.ok_or(GeneralError::NotFound)?;
         let staff = signed(admitted)?.staff();
         self.may_judge(staff, &app).await?;
+        if app.is_final() || app.has_run_out() {
+            return Err(OnboardingError::ApplicationEnded.into());
+        }
         let wanted = row_of(request.document_id.as_str()).ok_or(GeneralError::NotFound)?;
         let documents = tx.all::<ListDocuments>((row(id),)).await?;
         let found = documents.into_iter().find(|d| d.0 == wanted);

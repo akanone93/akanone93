@@ -17,6 +17,8 @@ kit_db::queries! {
         (RowId) -> (String);
     read FindOpen = "queries/find_open.sql":
         (&'a [u8], &'a str) -> (RowId);
+    read FindLinked = "queries/find_linked.sql":
+        (&'a [u8]) -> (RowId, Option<String>);
     read FindToken = "queries/find_token.sql":
         (&'a [u8], &'a str) -> (RowId);
     read FindPartySetup = "queries/find_party_setup.sql":
