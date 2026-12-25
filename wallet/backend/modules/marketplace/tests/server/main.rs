@@ -17,6 +17,7 @@ mod coupons;
 mod crash;
 mod database;
 mod ending;
+mod histories;
 mod hostile;
 mod interface;
 mod keys;

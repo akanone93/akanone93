@@ -396,6 +396,10 @@ BEGIN
                 THEN 'cancelled' ELSE 'pending' END, date_trunc('milliseconds',
                 transaction_timestamp()) + make_interval(days => o.hold_days), p_reward
         FROM market.partner AS p WHERE p.id = r.partner_id;
+        -- What was given back before the payment's end is not held in the budget.
+        UPDATE market.offer AS f SET reserved = f.reserved
+            - (u.discount - market.left_of(u.discount, r.movement_id, r.amount - r.discount))
+        WHERE f.id = o.id;
     END IF;
 END;
 $$;

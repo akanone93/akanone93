@@ -466,7 +466,10 @@ BEGIN
             RAISE EXCEPTION 'a refund of another currency' USING ERRCODE = 'WC003';
         END IF;
         now_value := market.left_of(b.original, v_first, b.source_amount);
-        IF b.state = 'pending' OR (b.state = 'cancelled' AND b.value = 0) THEN
+        -- A reward of a referral that was cancelled stays so: both sides or neither.
+        IF b.state = 'pending' OR (b.state = 'cancelled' AND b.value = 0 AND NOT EXISTS (
+                SELECT 1 FROM market.referral AS r WHERE r.reward_referrer = b.reward_movement
+                    OR r.reward_referee = b.reward_movement)) THEN
             -- A refund that was itself given back returns what it took, as far as the
             -- budget and the limits of the person still have room.
             IF now_value > b.value THEN
