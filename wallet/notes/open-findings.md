@@ -71,3 +71,10 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 
 - Waves (`MIG-070..077`), change of mode and leaving (`MIG-080..082`) are not built; until then `Settings::switch_open` stays closed.
 - `MIG-050` and `MIG-052` are not proven under load, `MIG-063` (10 s) needs ports that bound their calls.
+
+## Recovery after part 1 (found 2026-12-25)
+
+- `RCV-005`: staff, rule, reversal, dated and several other types of movements cannot be judged yet; they are left out and named, and the exits concerned stay closed. The movement module has no way to restore reference, state and time.
+- `RCV-007`: about 500 movements a second into the real ledger here (4 shared cores), 3,564 without an engine; the target is 2,000 on RI-1.
+- `RCV-009`: proofs.md has no subject `change`; until `identity` and the PIN service seal one, every change of phone, PIN, address, limit or consent would be undone at a rebuild and the person asked.
+- No real engine, keys, outside adapters or operations of the watch.
