@@ -906,3 +906,6 @@ Every week `cargo mutants` changes the code of the crates named in `QLT-050` in 
 | Checks and what they check have different authors | An error in the understanding of one session would otherwise pass on both sides | — |
 | The check for step boundaries knows a write or a send by the form of the call; each needs a `step_boundary` before it, after the one before | It reads the sources without building them; a call of a new form adds its form | Edit `tools/crash/src/scan.rs` |
 | The list of calls without a boundary is held with its length; a list that no longer fits the sources fails | So it can only be shortened by building, and any lengthening is seen in review | — |
+| Where a flow registers no boundary, each commit (before and after) and each call to another part is one | The flow is tested before its module registers | Register the boundaries in the module |
+| The full crash run is the ignored tests of `crash` (`-- --ignored full`); the other tests stop at a spread of boundaries | A run at every boundary is too slow for each change | A target for the night and the release run |
+| A service that a flow does not call is not lost in its runs | Nothing would differ | Add it to the flow of the test |
