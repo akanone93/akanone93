@@ -81,6 +81,7 @@ fn refusal(word: &str, class: Option<String>) -> Fault {
             .into()
         }),
         ("approval", _) => WalletError::HolderApprovalMissing.into(),
+        ("dormant", _) => WalletError::WalletDormant.into(),
         ("not_found", _) => Fault::not_found(),
         _ => Fault::Damaged("answer"),
     }

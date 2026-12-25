@@ -12,7 +12,7 @@ use kit_money::Currency;
 use ledger::{CloseAccountRequest, ModuleName, OpenAccountRequest};
 
 use crate::number::new_number;
-use crate::queries::{Answer, Open, SetAccount, SetHolders, SetSigning, SweepPending};
+use crate::queries::{Answer, Gone, Open, SetAccount, SetHolders, SetSigning, SweepPending};
 use crate::{
     About, Fault, WalletClosed, WalletError, WalletEvent, WalletHolderRight, WalletKind,
     WalletOpened, WalletPurpose, WalletSigning, Wallets,
@@ -139,7 +139,7 @@ fn holders(opening: &Opening) -> Result<Holders, Fault> {
 }
 
 /// The code of the account and whether the kind is offered here.
-fn account_code(kind: WalletKind) -> Result<&'static str, Fault> {
+pub(crate) fn account_code(kind: WalletKind) -> Result<&'static str, Fault> {
     match kind {
         WalletKind::Customer => Ok("2000"),
         WalletKind::Group => Ok("2020"),
@@ -160,6 +160,7 @@ impl Wallets {
     /// `OpeningRefused`, `WalletLimitReached`, `KeyReused`. After a fault the transaction must
     /// not be completed.
     pub async fn open(&self, tx: &mut Tx<'_>, opening: &Opening) -> Result<Opened, Fault> {
+        self.not_reduced(tx).await?;
         let code = account_code(opening.kind)?;
         if !self.settings.currencies.contains(&opening.currency) {
             return Err(refused("currency"));
@@ -176,6 +177,11 @@ impl Wallets {
             class: Some(opening.kind.code().to_owned()),
         };
         self.not_stopped(tx, &about).await?;
+        let mut persons = holders.parties.clone();
+        persons.push(opening.owner.to_string());
+        if tx.optional::<Gone>((&persons,)).await?.is_some() {
+            return Err(refused("owner"));
+        }
         let waits = holders.states.iter().any(|state| state == "asked");
         let (id, new) = self.insert(tx, opening, &holders).await?;
         let wallet_id = WalletId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("id"))?;
@@ -238,13 +244,13 @@ impl Wallets {
 
     /// The account of a wallet is owned by the wallet itself: the ledger gives one account for
     /// each owner, code and currency, and a person can have several wallets.
-    async fn open_account(
+    pub(crate) async fn open_account(
         &self,
         tx: &mut Tx<'_>,
         code: &str,
         wallet: WalletId,
         currency: Currency,
-    ) -> Result<(), Fault> {
+    ) -> Result<LedgerAccountId, Fault> {
         let owner = EntityRef::parse(&wallet.to_string()).map_err(|_| Fault::Damaged("id"))?;
         let request = OpenAccountRequest {
             code: Code::parse(code).map_err(|_| Fault::Damaged("code"))?,
@@ -260,7 +266,7 @@ impl Wallets {
             RowId::new(account.id.to_bytes()),
         );
         tx.optional::<SetAccount>(ids).await?;
-        Ok(())
+        Ok(account.id)
     }
 
     async fn tell_opened(&self, tx: &mut Tx<'_>, wallet: WalletId) -> Result<(), Fault> {
@@ -288,6 +294,7 @@ impl Wallets {
         party: PartyId,
         accept: bool,
     ) -> Result<(), Fault> {
+        self.not_reduced(tx).await?;
         let id = RowId::new(wallet.to_bytes());
         let age = i64::from(self.settings.pending_max_seconds);
         self.wallet_not_stopped(tx, wallet).await?;
@@ -313,6 +320,7 @@ impl Wallets {
     /// # Errors
     /// Those of the database and the ledger.
     pub async fn sweep_pending(&self, tx: &mut Tx<'_>, most: u16) -> Result<usize, Fault> {
+        self.not_reduced(tx).await?;
         let age = i64::from(self.settings.pending_max_seconds);
         let swept = tx.all::<SweepPending>((age, i32::from(most))).await?;
         for (wallet, account, owner) in &swept {
@@ -327,7 +335,7 @@ impl Wallets {
         Ok(swept.len())
     }
 
-    async fn close_account_of(
+    pub(crate) async fn close_account_of(
         &self,
         tx: &mut Tx<'_>,
         wallet_id: WalletId,
@@ -383,6 +391,9 @@ impl Wallets {
             .iter()
             .map(|one| one.relation_id.map(|id| id.to_string()))
             .collect();
+        if tx.optional::<Gone>((&parties,)).await?.is_some() {
+            return Err(Fault::invalid("holders"));
+        }
         let approvers: Vec<String> = approved_by.iter().map(ToString::to_string).collect();
         let answer = tx
             .optional::<SetHolders>((

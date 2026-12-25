@@ -4,6 +4,8 @@
 //! Makes the situations of the samples: wallets and money with the functions of the module and
 //! the ledger, then the IDs of the samples, set by the owner of the database.
 
+use core::future::Future;
+use core::pin::Pin;
 use std::fmt::Write as _;
 
 use kit_contract::EntityRef;
@@ -12,7 +14,7 @@ use kit_ids::{BusinessDate, Instant, LedgerAccountId};
 use kit_money::{Currency, Money};
 use ledger::LedgerSide::{Credit, Debit};
 use ledger::{LedgerPosting, LedgerPostingLine, OpenAccountRequest, PostRequest};
-use wallets::Settings;
+use wallets::{BankBalance, Banks, Settings};
 
 use crate::world::{World, code};
 
@@ -45,7 +47,31 @@ pub(crate) fn settings() -> Settings {
     let mut all = Settings::new(currencies.to_vec());
     // The samples have a review date far ahead, so that no day makes them old.
     all.review_days = u16::MAX;
+    let safeguarded = kit_ids::LedgerAccountId::parse(&sample("lac", "0a")).unwrap();
+    all.hand_over = Some(wallets::HandOver {
+        smallest: Vec::new(),
+        wait_days: 0,
+    });
+    // No bank answers for the account of the second currency.
+    let silent = kit_ids::LedgerAccountId::parse(&sample("lac", "0b")).unwrap();
+    all.safeguard_accounts = vec![(currencies[0], safeguarded), (currencies[1], silent)];
     all
+}
+
+/// The bank of the samples: it answers for the account of the first currency alone.
+pub(crate) struct Bank;
+
+impl Banks for Bank {
+    fn balance<'a>(
+        &'a self,
+        account: LedgerAccountId,
+    ) -> Pin<Box<dyn Future<Output = Option<BankBalance>> + Send + 'a>> {
+        let answer = (account.to_string() == sample("lac", "0a")).then(|| BankBalance {
+            account,
+            balance: xaf(10_000_000),
+        });
+        Box::pin(async move { answer })
+    }
 }
 
 /// A wallet of a situation.
@@ -74,6 +100,38 @@ impl<'a> Made<'a> {
             others: &[],
         }
     }
+}
+
+/// The kept money of the samples: of the person, out of a wallet that no list of theirs shows,
+/// and of somebody else.
+pub(crate) async fn kept_money(world: &World, make_third: bool) {
+    if make_third {
+        let owner = "pty_01m8qedc00e008000000000003";
+        let digits = crate::interface::number(50);
+        let asleep = Made::main("03", owner, &digits);
+        world.made(&asleep).await;
+    }
+    let [third, second] = ["03", "02"].map(|end| uuid(&sample("wal", end)));
+    let movement = uuid(&sample("mov", "0n"));
+    if make_third {
+        let _ = world.db.ask(&format!(
+            "ALTER TABLE wallet.activity DISABLE TRIGGER USER;
+             INSERT INTO wallet.activity (wallet_id, acted_on, dormant_on, cause_id)
+             VALUES ('{third}', current_date, current_date, gen_random_uuid())
+             ON CONFLICT (wallet_id) DO UPDATE SET dormant_on = current_date;
+             ALTER TABLE wallet.activity ENABLE TRIGGER USER;"
+        ));
+    }
+    let _ = world.db.ask(&format!(
+        "ALTER TABLE wallet.unclaimed DISABLE TRIGGER USER;
+         INSERT INTO wallet.unclaimed (id, wallet_id, party_id, currency, amount, state, kept_on,
+             movement_in, cause_id)
+         VALUES ('00000000-0000-4000-8000-000000000021', '{third}', '{PERSON}', 'XAF', 4500,
+                 'kept', current_date, '{movement}', gen_random_uuid()),
+             ('00000000-0000-4000-8000-000000000022', '{second}', '{OTHER}', 'XAF', 100,
+                 'kept', current_date, gen_random_uuid(), gen_random_uuid());
+         ALTER TABLE wallet.unclaimed ENABLE TRIGGER USER;"
+    ));
 }
 
 impl World {

@@ -2,6 +2,12 @@
   "operations": [
     {
       "acts": [
+        "change:account_bank_link:account"
+      ],
+      "operation": "account.LinkBankAccount"
+    },
+    {
+      "acts": [
         "change:card_activation:code"
       ],
       "operation": "card.Activate"
@@ -217,6 +223,18 @@
         "change:reach_window_join:code"
       ],
       "operation": "reach.SwitchWindow"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_now:amount"
+      ],
+      "operation": "settlement.PayOutNow"
+    },
+    {
+      "acts": [
+        "change:settlement_payout_account:account"
+      ],
+      "operation": "settlement.SetPayoutAccount"
     },
     {
       "acts": [

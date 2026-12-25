@@ -10,7 +10,8 @@ use core::fmt::Write as _;
 use std::sync::{Mutex, PoisonError};
 
 use kit_contract::{
-    Admitted, Approved, Call, CommitWith, DbStore, Module, Principal, Refused, Store, UuidText,
+    Admitted, Approved, Call, CommitWith, DbStore, KeptApproval, Module, Principal, Refused, Store,
+    UuidText,
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
@@ -183,6 +184,24 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
     Ok(lines)
 }
 
+/// The payer, or everybody whose confirmation the movement keeps (wallets.md §4.1).
+fn approvers(stored: &Stored, kept: &[KeptApproval]) -> Result<Vec<ProviderApprover>, Fault> {
+    let payer = [(stored.party, stored.approval_hash)];
+    let all: Vec<_> = if kept.is_empty() {
+        payer.to_vec()
+    } else {
+        kept.iter().map(|one| (one.party, one.content)).collect()
+    };
+    all.into_iter()
+        .map(|(party_id, hash)| {
+            Ok(ProviderApprover {
+                party_id,
+                evidence_hash: hash_of(hash)?,
+            })
+        })
+        .collect()
+}
+
 fn invalid() -> Fault {
     MovementError::DefinitionInvalid {
         amounts: Vec::new(),
@@ -214,11 +233,11 @@ impl Engine {
         let proof = (authority.class, Digest::new(authority.hash));
         let cause = authority.cause.with_proof(proof.0, proof.1);
         let routed = ctx.transaction_boxed(cause, |tx| Box::pin(self.route(tx, id)));
-        let Some(stored) = routed.await? else {
+        let Some((stored, kept)) = routed.await? else {
             return Ok(None);
         };
-        let request = self.post_request(&stored)?;
-        let admitted = self.post_call(&stored, authority.approved)?;
+        let request = self.post_request(&stored, &kept)?;
+        let admitted = self.post_call(&stored, authority.approved, kept)?;
         let booking = Booking {
             engine: self,
             id,
@@ -237,7 +256,7 @@ impl Engine {
     }
 
     /// The same content at every call for a movement, as its key asks for.
-    fn post_request(&self, stored: &Stored) -> Result<PostRequest, Fault> {
+    fn post_request(&self, stored: &Stored, kept: &[KeptApproval]) -> Result<PostRequest, Fault> {
         let movement = &stored.movement;
         let definition = definition(movement.movement_type.as_str())
             .filter(|known| known.version == movement.definition_version)
@@ -258,25 +277,32 @@ impl Engine {
             r#type: movement.movement_type.clone(),
             lines: lines(definition, stored)?,
             value_date,
-            approved_by: vec![ProviderApprover {
-                party_id: stored.party,
-                evidence_hash: hash_of(stored.approval_hash)?,
-            }],
+            approved_by: approvers(stored, kept)?,
         })
     }
 
-    /// The call of `wallet.Post` by this module. It hands on a confirmation only if the call of
-    /// the movement carries the payer's own approval of exactly the approved content.
+    /// The call of `wallet.Post` by this module. Where all holders had to confirm, it hands on
+    /// the confirmations that the movement keeps, also when the job carries it out; else the
+    /// payer's own approval, only if the call of the movement carries it for exactly the
+    /// approved content.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the engine hands on the confirmations that it keeps with this movement"
+    )]
     fn post_call(
         &self,
         stored: &Stored,
         approved: Option<&Approved>,
+        kept: Vec<KeptApproval>,
     ) -> Result<Admitted<wallet::Post>, Fault> {
         let principal = Principal::module(self.parts.cell, Module::Movement, "movement.Submit")
             .ok_or(Fault::Damaged("purpose"))?;
         let own =
             approved.filter(|seen| bytes(seen.content().as_str()) == Some(stored.approval_hash));
         let principal = match own {
+            _ if !kept.is_empty() => principal
+                .with_kept(kept)
+                .ok_or(Fault::Damaged("approval"))?,
             Some(seen) => principal.handing_on(stored.party, seen.clone()),
             None => principal,
         };

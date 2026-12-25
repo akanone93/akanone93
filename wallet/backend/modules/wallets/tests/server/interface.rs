@@ -9,10 +9,14 @@ use std::sync::{Arc, Mutex};
 
 use kit_contract::suite::Bench;
 use kit_contract::testing::Ask;
-use kit_contract::{Body, Call, Caller, Declared, Door, Halted, Module, Operation, enter, leave};
-use kit_db::Cause;
+use kit_contract::{
+    Body, Call, Caller, Declared, Door, EntityRef, Halted, Module, Operation, enter, leave,
+};
+use kit_db::{Cause, Tx, Work};
 use kit_ids::{Instant, MovementId};
-use wallets::{NativeWallets, OPERATIONS, WalletApi, WalletHoldReason, Wallets, op};
+use wallets::{
+    NativeWallets, OPERATIONS, Uses, WalletApi, WalletHoldReason, WalletObstacle, Wallets, op,
+};
 
 use crate::stage::{Made, OTHER, PERSON, sample, settings, xaf};
 use crate::world::{World, intent};
@@ -20,8 +24,8 @@ use crate::world::{World, intent};
 /// Situations in which nothing has been changed, by their name.
 type Kept = Arc<Mutex<BTreeMap<String, Vec<(Arc<World>, String)>>>>;
 
-struct Real {
-    world: Arc<World>,
+pub(crate) struct Real {
+    pub(crate) world: Arc<World>,
     api: NativeWallets,
     before: i64,
     fingerprint: String,
@@ -38,6 +42,18 @@ impl Drop for Real {
             let same = kept.entry(self.given.clone()).or_default();
             same.push((self.world.clone(), self.fingerprint.clone()));
         }
+    }
+}
+
+/// The interface over the wallets of a world, for tests beside the samples.
+pub(crate) fn door(world: World) -> Real {
+    Real {
+        api: NativeWallets::new(world.wallets.clone()),
+        world: Arc::new(world),
+        before: 0,
+        fingerprint: String::new(),
+        given: String::new(),
+        kept: Kept::default(),
     }
 }
 
@@ -162,17 +178,67 @@ async fn situation(given: &str) -> World {
                 .await;
         }
     }
+    if given == "the wallet is dormant" {
+        asleep(&world).await;
+    }
+    day_before(&world);
+    // Both of these situations have a third wallet of the person already.
+    let has_third = [
+        "the wallet is dormant",
+        "the party has all the wallets it may have",
+    ];
+    crate::stage::kept_money(&world, !has_third.contains(&given)).await;
     let bank = world.xaf_bank().await;
+    world.renamed(&bank.to_string(), &sample("lac", "0a"));
+    let bank = kit_ids::LedgerAccountId::parse(&sample("lac", "0a")).unwrap();
     world.paid_in(bank, account, 10_000, "02").await;
-    held(&world).await;
+    // The sample of a card shows the card alone.
+    if given != "a card uses the wallet" {
+        held(&world).await;
+    }
     if given == "staff have blocked outgoing money" {
         blocked(&world);
     }
     world
 }
 
+/// The third wallet, dormant.
+async fn asleep(world: &World) {
+    let third = Made {
+        purpose: "extra",
+        ..Made::main("03", PERSON, "")
+    };
+    world
+        .made(&Made {
+            number: "471930582393",
+            ..third
+        })
+        .await;
+    let third = crate::stage::uuid(&sample("wal", "03"));
+    let _ = world.db.ask(&format!(
+        "ALTER TABLE wallet.activity DISABLE TRIGGER USER;
+         UPDATE wallet.activity SET dormant_on = current_date WHERE wallet_id = '{third}';
+         ALTER TABLE wallet.activity ENABLE TRIGGER USER;
+         ALTER TABLE wallet.wallet DISABLE TRIGGER USER;
+         UPDATE wallet.wallet SET etag = 4 WHERE id = '{third}';
+         ALTER TABLE wallet.wallet ENABLE TRIGGER USER;"
+    ));
+}
+
+/// The statement of the day before that of the samples.
+fn day_before(world: &World) {
+    let account = crate::stage::uuid(&sample("lac", "0a"));
+    let _ = world.db.ask(&format!(
+        "ALTER TABLE wallet.statement DISABLE TRIGGER USER;
+         INSERT INTO wallet.statement (account_id, business_date, version, currency, opening,
+             closing, content, cause_id)
+         VALUES ('{account}', '2026-11-30', 1, 'XAF', 0, 9000000, '{{}}', gen_random_uuid());
+         ALTER TABLE wallet.statement ENABLE TRIGGER USER;"
+    ));
+}
+
 /// A number with its check digits.
-fn number(nth: u64) -> String {
+pub(crate) fn number(nth: u64) -> String {
     let body = 2_000_000_000 + nth;
     let check = (98 - (body * 100) % 97) % 97;
     format!("{body}{check:02}")
@@ -261,6 +327,25 @@ impl Door for Real {
     }
 }
 
+/// What a module of cards has tied to the first wallet.
+pub(crate) struct Cards(pub(crate) bool);
+
+impl Uses for Cards {
+    fn of<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        wallet: kit_ids::WalletId,
+    ) -> Work<'t, Option<Vec<WalletObstacle>>, kit_db::DbError> {
+        let used = self.0 && wallet.to_string() == sample("wal", "01");
+        let card = WalletObstacle {
+            kind: crate::world::code("card"),
+            reference: Some(EntityRef::parse(&sample("crd", "01")).unwrap()),
+            next_step: crate::world::code("cards/close"),
+        };
+        Box::pin(async move { Ok(Some(if used { vec![card] } else { Vec::new() })) })
+    }
+}
+
 #[derive(Default)]
 struct Database(Kept);
 
@@ -278,7 +363,15 @@ impl Bench for Database {
             })
         });
         let before = counted(&world);
-        let api = NativeWallets::new(world.wallets.clone());
+        let cards = Cards(given == "a card uses the wallet");
+        let api = NativeWallets::new(
+            world
+                .wallets
+                .clone()
+                .with_uses(Arc::new(cards))
+                .with_identities(Arc::new(crate::endings::Known(true)))
+                .with_banks(Arc::new(crate::stage::Bank)),
+        );
         core::future::ready(Real {
             world,
             api,
@@ -295,21 +388,13 @@ impl Bench for Database {
     }
 }
 
-/// The operations of later steps; they answer `FeatureDisabled`.
-pub(crate) const LATER: [&str; 12] = [
-    "Reactivate",
-    "Claim",
-    "DecideClaim",
-    "ReleaseEstate",
-    "ReleaseHandOver",
-    "ListUnclaimed",
-    "GetUnclaimed",
-    "GetEstate",
-    "Close",
-    "PutStatement",
-    "GetSafeguarding",
-    "RunSafeguarding",
-];
+/// Operations whose samples name a receiver outside the wallets, which nothing can check yet;
+/// `estates.rs` proves them.
+pub(crate) const LATER: [&str; 2] = ["ReleaseEstate", "GetEstate"];
+
+/// Samples whose figures the situations do not stage; `safeguarding.rs` proves these
+/// operations. Their checks of callers and approvals run as for every operation.
+const NOT_STAGED: [&str; 2] = ["the latest proof", "a proof on demand"];
 
 /// A sample of a built operation that needs the connected mode.
 const CONNECTED: &str = "the last known values are marked";
@@ -348,7 +433,9 @@ pub(crate) fn unexpected(
 #[tokio::test(flavor = "multi_thread")]
 async fn the_wallets_pass_the_checks_of_their_interface() {
     let findings = Box::pin(wallets::suite::run(&Database::default())).await;
-    let mut wrong = unexpected(findings, wallets::CASES, &LATER, &[CONNECTED]);
+    let [latest, demanded] = NOT_STAGED;
+    let also = [CONNECTED, latest, demanded];
+    let mut wrong = unexpected(findings, wallets::CASES, &LATER, &also);
     // The sample is one of staff. A module that asks for this source is refused (§15.2).
     wrong.retain(|finding| {
         !(finding.starts_with("wallet.SetRestriction: the module ")

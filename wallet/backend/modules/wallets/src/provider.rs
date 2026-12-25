@@ -15,6 +15,7 @@ use ledger::LedgerSide;
 
 use crate::{WalletEntry, WalletError, WalletHoldReason, WalletKind, WalletSides};
 
+mod confirmed;
 mod declared;
 mod first;
 #[cfg(feature = "suite")]
@@ -302,6 +303,7 @@ kit_contract::interface! {
     }
 }
 
+pub(crate) use confirmed::confirmed;
 pub use first::{FirstPart, FirstStop, FirstThenBook};
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.

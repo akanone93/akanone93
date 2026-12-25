@@ -1,0 +1,249 @@
+{
+  "callers": [
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "settlement",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.ListBatches",
+      "purpose": "Batches with lines, reserve and held amounts; file as CSV or PDF",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.GetBatch",
+      "purpose": "Batches with lines, reserve and held amounts; file as CSV or PDF",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.ExportBatch",
+      "purpose": "Batches with lines, reserve and held amounts; file as CSV or PDF",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.PreparePayOutNow",
+      "purpose": "Amount, charge, destination and arrival",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.PayOutNow",
+      "purpose": "Close the open batch and pay it at once",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants"
+      ],
+      "operation": "settlement.SetPayoutAccount",
+      "purpose": "Hand a confirmed account to the register of the guard",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants"
+      ],
+      "operation": "settlement.EndPayoutAccount",
+      "purpose": "End a payout account",
+      "readers": []
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.ListPositions",
+      "purpose": "Exposure, cap, state and proposals; the agreement in force",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.GetPosition",
+      "purpose": "Exposure, cap, state and proposals; the agreement in force",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.ImportStatement",
+      "purpose": "Fetch a statement, or accept one brought by hand",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.StartReconciliation",
+      "purpose": "Start or continue the run of a source and day; its result",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.GetReconciliation",
+      "purpose": "Start or continue the run of a source and day; its result",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.ListExceptions",
+      "purpose": "By kind, age, counterparty or movement",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents",
+        "merchants",
+        "settlement"
+      ],
+      "operation": "settlement.GetException",
+      "purpose": "By kind, age, counterparty or movement",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "settlement.ListBatches",
+    "settlement.GetBatch",
+    "settlement.ExportBatch",
+    "settlement.PreparePayOutNow",
+    "settlement.PayOutNow",
+    "settlement.SetPayoutAccount",
+    "settlement.EndPayoutAccount",
+    "settlement.ApproveBatch",
+    "settlement.HoldBatch",
+    "settlement.ListPositions",
+    "settlement.GetPosition",
+    "settlement.PayCounterparty",
+    "settlement.ImportStatement",
+    "settlement.ListStatements",
+    "settlement.GetStatement",
+    "settlement.StartReconciliation",
+    "settlement.GetReconciliation",
+    "settlement.ListExceptions",
+    "settlement.GetException",
+    "settlement.ResolveException"
+  ]
+}

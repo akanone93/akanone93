@@ -109,7 +109,8 @@ impl World {
             Arc::new(wallets::Settings::new(vec![etb()])),
             Arc::new(Silent),
             Arc::new(Silent),
-        );
+        )
+        .with_levels(Arc::new(wallets::CellLevel::Normal));
         let outside = Arc::new(Outside::default());
         let engine = Engine::new(Parts {
             wallets: wallets.clone(),
@@ -123,6 +124,7 @@ impl World {
             screening: outside.clone(),
             pins: outside.clone(),
             guard: outside.clone(),
+            ends: outside.clone(),
             clock: clock.clone(),
             random: random.clone(),
         });
@@ -250,6 +252,8 @@ impl World {
             owner: party,
             number: format!("1000000000{nth:02}"),
             name: format!("Payee \"{nth}\""),
+            holders: vec![party],
+            all_sign: false,
             limits: pricing::LimitSide {
                 facts,
                 places,

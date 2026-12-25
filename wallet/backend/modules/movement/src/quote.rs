@@ -6,21 +6,23 @@
 
 use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, Tx};
-use kit_ids::{Instant, QuoteId, WalletId};
+use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
 use pricing_limits::{
     CodeField, Effect, Facts, LimitRequest, LimitSide, LineKind, Payer, Price, PriceRequest,
     PricingRefusal,
 };
+use wallets::WalletError;
 
 use crate::content::{Payment, canonical, object};
 use crate::engine::{Asker, Customer, Fault, row, wallet_of};
+use crate::holders::{RULE, others};
 use crate::ports::{Rules, WalletFacts};
-use crate::queries::{NeedSecond, PutQuote, Recent};
+use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, Recent};
 use crate::stored::charges;
 use crate::{
     Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
-    MovementQuote, MovementVersion, QuoteRequest, QuoteResponse, op,
+    MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest, QuoteResponse, op,
 };
 
 /// The sums of a price: fees and taxes of both payers.
@@ -237,6 +239,14 @@ impl Engine {
         if available.checked_cmp(priced.price.source_pays)?.is_lt() {
             return Err(insufficient(source, available));
         }
+        let others = others(&from, customer.party)?;
+        // Nobody is there to confirm for a module, and two needs at once are not built.
+        if !others.is_empty() && customer.key.is_none() {
+            return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
+        }
+        if !others.is_empty() && request.second_person.is_some() {
+            return Err(MovementError::TypeNotAvailable.into());
+        }
         let new = self.new_quote(&rules)?;
         let drawn = Drawn {
             request,
@@ -245,6 +255,7 @@ impl Engine {
             wallets: (source, destination),
             version: definition.version,
             new,
+            others,
         };
         self.store(tx, customer, &rules, &drawn).await
     }
@@ -270,9 +281,18 @@ impl Engine {
         let (id_text, until) = (drawn.new.id.to_string(), drawn.new.expires.to_string());
         let payment = drawn.payment(&id_text, &until)?;
         drawn.insert(tx, customer, &canonical(&payment)).await?;
+        if let Some(key) = &customer.key {
+            tx.optional::<NoteKey>((row(drawn.new.id.to_bytes()), key.as_str()))
+                .await?;
+        }
         if let Some(second) = &drawn.request.second_person {
             let quote = row(drawn.new.id.to_bytes());
             tx.optional::<NeedSecond>((quote, second.rule.as_str(), second.set_by.as_str()))
+                .await?;
+        }
+        if !drawn.others.is_empty() {
+            let holders: Vec<String> = drawn.others.iter().map(ToString::to_string).collect();
+            tx.optional::<NeedHolders>((row(drawn.new.id.to_bytes()), &holders))
                 .await?;
         }
         let since = drawn
@@ -313,6 +333,8 @@ struct Drawn<'r> {
     wallets: (WalletId, WalletId),
     version: u32,
     new: New,
+    /// The other holders who have to confirm.
+    others: Vec<PartyId>,
 }
 
 impl Drawn<'_> {
@@ -337,6 +359,18 @@ impl Drawn<'_> {
             lines.iter().map(|l| l.amount.minor_units()).collect(),
             lines.iter().map(|l| payer(l.payer).to_owned()).collect(),
         )
+    }
+
+    /// What the request asked, or the other holders of the wallet (MOV-054).
+    fn second_person(&self) -> Result<Option<MovementSecondPerson>, Fault> {
+        if self.others.is_empty() {
+            return Ok(self.request.second_person.clone());
+        }
+        Ok(Some(MovementSecondPerson {
+            rule: code(RULE)?,
+            approvers: u32::try_from(self.others.len()).map_err(|_| Fault::Damaged("holders"))?,
+            set_by: code("wallets")?,
+        }))
     }
 
     fn level(&self) -> (&'static str, MovementApprovalLevel) {
@@ -406,7 +440,7 @@ impl Drawn<'_> {
             approval_level: self.level().1,
             content: Some(content),
             commission: None,
-            second_person: request.second_person.clone(),
+            second_person: self.second_person()?,
             service_step: false,
             structured_reference: None,
             warnings,

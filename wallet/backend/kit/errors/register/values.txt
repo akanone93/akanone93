@@ -10,3 +10,5 @@ WLT-1211 BELOW_MINIMUM smallest:amount
 WLT-1201 LIMIT_PERIOD_AMOUNT remaining:amount resets_at:instant
 WLT-1202 LIMIT_PERIOD_COUNT allowed:count resets_at:instant
 WLT-1358 PIN_WRONG attempts_left:count
+WLT-1254 INSTANT_NOT_OFFERED next_payout:instant
+WLT-1255 BATCH_HELD next_payout:instant

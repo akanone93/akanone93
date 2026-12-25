@@ -1003,6 +1003,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A payment is not prepared from a browser, and no phone is asked about one: only the hash of its content is kept | §2.5 and the question to a phone, which has to show the content, disagree | Say in §2.5 where the content of such a question stands |
 | Without the signature of the other phone, kept by `VerifyApproval` under the operation `identity.AnswerApproval`, an allow is refused | The request of `AnswerApproval` carries no evidence | Add it to the request |
 | The platform names the physical phone of a key; a phone that it does not name is not counted, and one that has a name keeps it. The database never lets a phone serve more than 5 persons | `IDN-044` with `IDN-028`: the name can only take away | Require a name at registration |
+| The program that joins the modules translates `pin.CheckPin` of an envelope from a phone and `pin.EndPhone` to the PIN service; every other operation of `PinApi` is refused as a feature that is off, and a check that cannot be translated is refused | Nothing else is part of the first payment, and an untranslated answer must never read as a yes | Translate the further operations with their parts |
 
 ## 15. Signals to risk and the watch
 

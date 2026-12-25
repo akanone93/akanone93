@@ -8,6 +8,7 @@ members = [
     "kit/*",
     "modules/*",
     "parts/*",
+    "tests/*",
     "tools/*",
 ]
 
@@ -45,6 +46,10 @@ print_stdout = "deny"
 [profile.dev]
 debug = "line-tables-only"
 overflow-checks = true
+
+# The storage form of a PIN is slow on purpose, as in wallet/guard.
+[profile.dev.package.wallet-pin]
+opt-level = 2
 
 [profile.release]
 overflow-checks = true

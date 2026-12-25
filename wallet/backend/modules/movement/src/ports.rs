@@ -48,6 +48,10 @@ pub struct WalletFacts {
     pub name: String,
     /// The facts, places and counters of its limits.
     pub limits: LimitSide,
+    /// The persons who hold it now: its owner and every joint holder.
+    pub holders: Vec<PartyId>,
+    /// Whether a debit needs the confirmation of every holder (`signing` `all`).
+    pub all_sign: bool,
 }
 
 /// Gives the facts of the wallets of customers. Nothing for any other wallet.

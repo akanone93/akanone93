@@ -10,6 +10,7 @@ The models of [testing](../docs/testing.md) §5.5 in TLA+. They are written from
 | Model | State |
 |---|---|
 | `Movement` | Built |
+| `Settlement` | Built |
 | `Hold`, `Service` | Not yet built |
 
 ## Use
@@ -42,6 +43,17 @@ Two instances of the engine, one key used any number of times, two crashes, one 
 | `EndsOrIsSeen`, `ExecutedIsBooked`, `ConflictIsReported` | `MOV-061`, `MOV-063`; `MOV-024`; `MOV-026` |
 
 Not in this model: cash, claims, captures and `service_step`, connected mode, the end of a hold by time, the decision of staff under `MOV-025`, and the content of proofs. The step from `authorised` to `expired` therefore never occurs. The normal run shows no more than these bounds; `VER-044` asks for three objects.
+
+## `Settlement`
+
+Three lines, up to four batches, two attempts each: cut-off, payout, a stop between any two steps, a repeat under the same key, an unknown outcome, a new attempt, and `failed` to `carried` with the amount taken by the next batch. The normal run finds 737,417 distinct states (2,558,580 generated).
+
+| Property | Requirement |
+|---|---|
+| `NoLinePaidTwice` | `STL-010`, `STL-022`, `STL-023` |
+| `NoLineLost` | `STL-010`, `STL-016`, `STL-017`, `STL-024` |
+
+Deliberate mistakes: an unknown outcome taken for a failure (`Settlement_wrong_unknown.cfg`), and a batch carried while its payout is under way (`Settlement_wrong_carry.cfg`). Not in this model: reserve, debt, fees, the delay, holds, the decision of people and returns.
 
 ## Open points
 

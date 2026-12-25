@@ -17,8 +17,8 @@ use ledger::{
     Chart, Intent, Ledger, LedgerEvent, LedgerPosting, LedgerSide, ModuleName, OpenAccountRequest,
 };
 use wallets::{
-    About, Evidence, Fault, Line, Opened, Opening, Outbox, Place, Proposed, Settings, Stops,
-    WalletEvent, WalletKind, WalletPurpose, WalletSigning, Wallets,
+    About, CellLevel, Evidence, Fault, Line, Opened, Opening, Outbox, Place, Proposed, Settings,
+    Stops, WalletEvent, WalletKind, WalletPurpose, WalletSigning, Wallets,
 };
 
 struct Silent;
@@ -154,7 +154,8 @@ impl World {
             Arc::new(settings),
             heard.clone(),
             orders.clone(),
-        );
+        )
+        .with_levels(Arc::new(CellLevel::Normal));
         let world = Self {
             db,
             database,
@@ -176,6 +177,69 @@ impl World {
             .is_some()
         {}
         world
+    }
+
+    /// The same database with wallets of other settings.
+    pub(crate) fn configure(&mut self, settings: Settings) {
+        self.wallets = Wallets::new(
+            self.ledger.clone(),
+            self.clock.clone(),
+            self.random.clone(),
+            Arc::new(settings),
+            self.heard.clone(),
+            self.orders.clone(),
+        )
+        .with_levels(Arc::new(CellLevel::Normal));
+    }
+
+    /// Moves the ledger to `next` and closes every day before it.
+    pub(crate) async fn close_before(&self, next: &str) {
+        let day = BusinessDate::parse(next).unwrap();
+        while self
+            .context()
+            .transaction(Cause::operation("ledger.TurnDay"), async |tx| {
+                self.ledger.turn_day(tx, day).await
+            })
+            .await
+            .unwrap()
+            .is_some()
+        {}
+        let mut context = self.context();
+        let left = self
+            .ledger
+            .close_days(&mut context, core::time::Duration::ZERO)
+            .await
+            .unwrap();
+        assert!(left.is_empty(), "{left:?}");
+    }
+
+    /// An account of the ledger that is no wallet.
+    pub(crate) async fn account(&self, code_of: &str, owner: Option<&str>) -> LedgerAccountId {
+        let request = OpenAccountRequest {
+            code: code(code_of),
+            currency: Currency::parse("ETB").unwrap(),
+            owner_ref: owner.map(|id| EntityRef::parse(id).unwrap()),
+            policy: None,
+            overdraft_limit: None,
+            busy: false,
+        };
+        self.context()
+            .transaction(Cause::operation("ledger.OpenAccount"), async |tx| {
+                self.ledger.open_account(tx, &request).await
+            })
+            .await
+            .unwrap()
+            .account
+            .id
+    }
+
+    /// The outcome of one statement run as the role of the module, with a cause.
+    pub(crate) fn as_module(&self, statement: &str) -> Result<String, String> {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'wallet.Test', \
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE wallet_write";
+        self.db
+            .psql("engine", &["BEGIN", cause, role, statement, "COMMIT"])
     }
 
     pub(crate) fn context(&self) -> Context {

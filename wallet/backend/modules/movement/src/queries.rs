@@ -24,11 +24,18 @@ kit_db::queries! {
     /// Notes that a quote needs a second person.
     write NeedSecond = "queries/need_second.sql": (RowId, &'a str, &'a str) -> ();
     /// The rule that asks a second person for a quote, and its end.
-    read Need = "queries/need.sql": (RowId) -> (String, i64, String);
+    read Need = "queries/need.sql": (RowId) -> (String, i64, Vec<String>);
+    /// Notes the other holders of a joint wallet who have to approve a quote.
+    write NeedHolders = "queries/need_holders.sql": (RowId, &'a [String]) -> ();
+    /// Who has approved a movement besides its payer.
+    read Approvers = "queries/approvers.sql": (RowId) -> (String);
+    /// The confirmations on which a movement rests: party, approval and content.
+    read Confirmations = "queries/confirmations.sql": (RowId) -> (String, RowId, Digest);
     /// Records the decision of the second person.
-    write Decide = "queries/decide.sql":
-        (RowId, RowId, &'a str, &'a str, &'a str, Option<Digest>, i64) -> (String);
-    /// The approval of the second person.
+    write Decide = "queries/decide.sql": (
+        RowId, RowId, &'a str, &'a str, &'a str, Option<Digest>, i64, RowId, &'a str
+    ) -> (String);
+    /// The movement, if everybody who has to has approved it.
     read Approved = "queries/approved.sql": (RowId) -> (RowId);
     /// The movement of a key.
     read FindKey = "queries/find_key.sql": (&'a str, RowId) -> (RowId);
@@ -66,6 +73,16 @@ kit_db::queries! {
     write Close = "queries/close_quote.sql": (RowId, i64) -> (bool);
     /// The hash of a content.
     read HashOf = "queries/hash.sql": (&'a str) -> (Digest);
+    /// Keeps a page of the stream of ends.
+    write NoteEnds = "queries/note_ends.sql": (
+        Option<&'a str>, &'a str, &'a [String], &'a [String], &'a [Option<RowId>], &'a [i64]
+    ) -> ();
+    /// How far the stream of ends has been read.
+    read Watch = "queries/watch.sql": () -> (String);
+    /// Why a movement must not be authorised.
+    read EndedOf = "queries/ended_of.sql": (RowId) -> (Option<String>);
+    /// Notes the phone key of a quote.
+    write NoteKey = "queries/note_key.sql": (RowId, &'a str) -> ();
     /// A quote by its ID.
     read FindQuote = "queries/find_quote.sql": (RowId) -> (
         String, i32, String, RowId, RowId, String, String, i64, i64, i64, i64, i64, i64, String

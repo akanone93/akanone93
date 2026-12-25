@@ -11,8 +11,8 @@ use ledger::LedgerSide;
 use tokio::sync::Notify;
 
 use kit_contract::{
-    Admitted, Approved, Call, CommitWith, DbStore, Declared, Halt, Hash, Module, Principal, Store,
-    Strength, UuidText,
+    Admitted, Approved, Call, CommitWith, DbStore, Declared, Halt, Hash, KeptApproval, Module,
+    Principal, Store, Strength, UuidText,
 };
 use kit_errors::Failure;
 use kit_ids::{ApprovalId, BusinessDate, CellId, Instant, PartyId, WalletId};
@@ -22,8 +22,8 @@ use wallets::provider::{
     WalletProvider, op,
 };
 use wallets::{
-    NativeProvider, Restriction, WalletEntrySide, WalletHoldReason, WalletRestrictionSide,
-    WalletRestrictionSource, WalletSigning,
+    NativeProvider, Proposed, Restriction, WalletEntrySide, WalletHoldReason, WalletHolderRight,
+    WalletRestrictionSide, WalletRestrictionSource, WalletSigning,
 };
 
 use crate::world::{World, code, key, money};
@@ -436,4 +436,143 @@ async fn a_confirmation_counts_only_from_the_evidence_of_the_call() {
         .await;
     assert!(refused.is_err());
     assert_eq!(world.available(wallet).await, 100);
+}
+
+// Verifies: WAL-041.
+// Example: WAL-041/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_handed_on_confirmation_never_stands_for_all_holders() {
+    let world = World::new().await;
+    let (owner, other) = (world.party(), world.party());
+    let proposed = wallets::Proposed {
+        party_id: other,
+        right: wallets::WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opening = world.joint(1, owner, proposed, WalletSigning::All);
+    let wallet = world.open(&opening).await.unwrap().wallet_id;
+    world
+        .run(async |w, tx| w.answer_invitation(tx, wallet, other, true).await)
+        .await
+        .unwrap();
+    let bank = world.bank().await;
+    let paid = crate::world::lines(
+        wallets::Place::Account(bank),
+        wallets::Place::Wallet(wallet),
+        100,
+    );
+    let (intent, posting) = (crate::world::intent("fund"), world.posting());
+    world
+        .run(async |w, tx| w.post(tx, &intent, posting.clone(), &paid, &[]).await)
+        .await
+        .unwrap();
+
+    // A job and a mandate hand on nothing; a person hands on only their own confirmation,
+    // whatever the request names.
+    for (nth, person) in [(2, None), (3, Some(owner)), (4, Some(other))] {
+        let admitted = handed_on::<op::PlaceHold>(person, key(nth));
+        let named = hold(&world, wallet, 10, &[owner, other]);
+        let refused = provider(&world)
+            .place_hold(&mut world.context(), &admitted, named, &Nothing)
+            .await;
+        assert!(
+            matches!(
+                &refused,
+                Err(kit_contract::Halt::Passed(passed))
+                    if format!("{passed:?}").contains("HOLDER_APPROVAL_MISSING")
+            ),
+            "{:?}",
+            refused.err().map(|halt| format!("{halt:?}"))
+        );
+        assert_eq!(world.available(wallet).await, 100);
+    }
+}
+
+/// The call of a module that hands on the kept confirmations of these persons; nothing if the
+/// principal refuses the list.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test plays movement, and modules that may not hand on confirmations"
+)]
+fn kept_call(
+    module: Module,
+    confirmed: &[(PartyId, u8, u8)],
+    nth: u32,
+) -> Option<Admitted<op::PlaceHold>> {
+    let cell = CellId::parse("cel_01jv000000e00800000000000c").unwrap();
+    let purpose = module.purposes().first().unwrap();
+    let all = confirmed
+        .iter()
+        .map(|&(party, approval, content)| KeptApproval {
+            party,
+            approval: ApprovalId::parse(&format!("apr_01m8qedc00e00800000000000{approval}"))
+                .unwrap(),
+            content: [content; 32],
+        })
+        .collect();
+    let principal = Principal::module(cell, module, purpose)
+        .unwrap()
+        .with_kept(all)?;
+    let deadline = Instant::parse("2027-01-01T00:00:00.000Z").unwrap();
+    Some(Admitted::check(&Call::new(principal, deadline).with_key(key(nth))).unwrap())
+}
+
+// Verifies: WAL-041.
+#[tokio::test(flavor = "multi_thread")]
+async fn kept_confirmations_count_each_holder_once_and_only_from_the_engine() {
+    let world = World::new().await;
+    let (owner, other) = (world.party(), world.party());
+    let holder = Proposed {
+        party_id: other,
+        right: WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opened = world
+        .open(&world.joint(90, owner, holder, WalletSigning::All))
+        .await
+        .unwrap();
+    let wallet = opened.wallet_id;
+    world
+        .run(async |w, tx| w.answer_invitation(tx, wallet, other, true).await)
+        .await
+        .unwrap();
+    let bank = world.bank().await;
+    let paid = crate::world::lines(
+        wallets::Place::Account(bank),
+        wallets::Place::Wallet(wallet),
+        100,
+    );
+    let (intent, posting) = (crate::world::intent("fundjoint"), world.posting());
+    world
+        .run(async |w, tx| w.post(tx, &intent, posting.clone(), &paid, &[]).await)
+        .await
+        .unwrap();
+    // One person twice, one approval twice and two contents are no list at all.
+    for twice in [
+        [(owner, 1, 1), (owner, 2, 1)],
+        [(owner, 1, 1), (other, 1, 1)],
+        [(owner, 1, 1), (other, 2, 2)],
+    ] {
+        assert!(kept_call(Module::Movement, &twice, 91).is_none());
+    }
+    assert!(kept_call(Module::Movement, &[], 91).is_none());
+    let provider = NativeProvider::new(world.wallets.clone(), world.database.clone());
+    let ask = async |admitted: Admitted<op::PlaceHold>| {
+        // What the request lists is not believed; only the evidence of the call is.
+        let request = hold(&world, wallet, 10, &[owner, other]);
+        let mut context = world.context();
+        provider
+            .place_hold(&mut context, &admitted, request, &Count::default())
+            .await
+    };
+    let alone = ask(kept_call(Module::Movement, &[(owner, 1, 1)], 92).unwrap()).await;
+    assert!(alone.is_err(), "{alone:?}");
+    let both = [(owner, 1, 1), (other, 2, 1)];
+    let foreign = ask(kept_call(Module::Risk, &both, 93).unwrap()).await;
+    assert!(foreign.is_err(), "{foreign:?}");
+    assert_eq!(world.available(wallet).await, 100);
+    let all = ask(kept_call(Module::Movement, &both, 94).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(all.available, money(90));
 }

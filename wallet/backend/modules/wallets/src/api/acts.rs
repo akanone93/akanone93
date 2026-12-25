@@ -7,16 +7,20 @@
 use kit_contract::{Admitted, Code, Declared, Evidence as Shown, Hash, Module, UuidText};
 use kit_db::{RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::{CauseId, PartyId, StaffChangeId};
+use kit_ids::{CauseId, PartyId, StaffChangeId, WalletId};
 
 use crate::moved::uuid_text;
-use crate::queries::IsHolder;
+use crate::queries::{Find, Holders, IsHolder};
+use crate::unclaimed::not_proven;
 use crate::{
-    AnswerInvitationRequest, AnswerInvitationResponse, Evidence, Fault, LiftRestrictionRequest,
-    LiftRestrictionResponse, OpenRequest, OpenResponse, Opening, Proposed, Restriction,
+    AnswerInvitationRequest, AnswerInvitationResponse, ClaimRequest, ClaimResponse, CloseRequest,
+    CloseResponse, DecideClaimRequest, DecideClaimResponse, Evidence, Fault,
+    LiftRestrictionRequest, LiftRestrictionResponse, OpenRequest, OpenResponse, Opening,
+    OtherClaim, Proposed, ReactivateRequest, ReactivateResponse, ReleaseEstateRequest,
+    ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse, Restriction,
     SetHoldersRequest, SetHoldersResponse, SetRestrictionRequest, SetRestrictionResponse, TwoStaff,
-    WalletError, WalletInvitationAnswer, WalletKind, WalletPurpose, WalletRestrictionSide,
-    WalletRestrictionSource, Wallets,
+    WalletClaimDecision, WalletError, WalletInvitationAnswer, WalletKind, WalletPurpose,
+    WalletRestrictionSide, WalletRestrictionSource, Wallets,
 };
 
 fn refused(reason: &str) -> Fault {
@@ -99,6 +103,80 @@ impl Wallets {
         let opened = self.open(tx, &opening).await?;
         Ok(OpenResponse {
             wallet: self.view(tx, opened.wallet_id).await?,
+        })
+    }
+
+    /// A dormant wallet is woken by a confirmation of its owner alone (`WAL-063`).
+    pub(super) async fn reactivating_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReactivateRequest,
+    ) -> Result<ReactivateResponse, Fault> {
+        let party = admitted.principal().party().ok_or_else(not_allowed)?;
+        if admitted.evidence().approval().is_none() {
+            return Err(not_allowed());
+        }
+        self.reactivate(tx, request.wallet_id, party).await?;
+        Ok(ReactivateResponse {
+            wallet: self.view(tx, request.wallet_id).await?,
+        })
+    }
+
+    /// Who may close beside the request layer: a person only a wallet of their own that is no
+    /// wallet of a child, a joint wallet only while no other holder is active, whatever its
+    /// `signing` (`WAL-042`); staff with a second signature.
+    async fn may_close<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        wallet: kit_ids::WalletId,
+    ) -> Result<(), Fault> {
+        let principal = admitted.principal();
+        if principal.calling_module().is_some() {
+            return Ok(());
+        }
+        if let Some(signed) = admitted.evidence().signed() {
+            return signed.second().map(|_| ()).ok_or_else(not_allowed);
+        }
+        let party = principal.party().ok_or_else(not_allowed)?;
+        let found = tx
+            .optional::<Find>((&[RowId::new(wallet.to_bytes())],))
+            .await?;
+        let (id, _, purpose, owner, _, _, _, _, _) = found.ok_or_else(Fault::not_found)?;
+        let name = party.to_string();
+        if owner != name {
+            return Err(Fault::not_found());
+        }
+        if purpose == "child" || admitted.evidence().approval().is_none() {
+            return Err(not_allowed());
+        }
+        // Closing ends the right of every holder, and one person cannot end another's.
+        if purpose == "joint" {
+            let holders = tx.all::<Holders>((id,)).await?;
+            let another = holders
+                .iter()
+                .any(|(holder, _, _, state, _, _)| *holder != name && state == "active");
+            if another {
+                return Err(WalletError::HolderApprovalMissing.into());
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) async fn closing_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &CloseRequest,
+    ) -> Result<CloseResponse, Fault> {
+        self.may_close(tx, admitted, request.wallet_id).await?;
+        let etag = request.etag.as_str().parse::<i64>();
+        let etag = etag.map_err(|_| Fault::General(GeneralError::ChangedMeanwhile))?;
+        self.close(tx, request.wallet_id, etag, &request.reason_code)
+            .await?;
+        Ok(CloseResponse {
+            wallet: self.view(tx, request.wallet_id).await?,
         })
     }
 
@@ -232,6 +310,98 @@ impl Wallets {
             restriction: found.shown,
             wallet: self.view(tx, wallet).await?,
         })
+    }
+
+    /// The owner claims with an own confirmation (`WAL-065`).
+    pub(super) async fn claiming_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ClaimRequest,
+    ) -> Result<ClaimResponse, Fault> {
+        let party = admitted.principal().party().ok_or_else(not_allowed)?;
+        if admitted.evidence().approval().is_none() {
+            return Err(not_allowed());
+        }
+        self.claim(tx, &request.item_id, request.receiver_id, party, None)
+            .await?;
+        Ok(ClaimResponse {
+            item: self.unclaimed_item(tx, &request.item_id).await?,
+        })
+    }
+
+    /// Somebody else than the owner: documents and two staff (`WAL-065`). A receiver outside
+    /// the wallets cannot be checked and is refused.
+    pub(super) async fn deciding_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &DecideClaimRequest,
+    ) -> Result<DecideClaimResponse, Fault> {
+        let signed = admitted.evidence().signed().ok_or_else(not_allowed)?;
+        if request.decision == WalletClaimDecision::Accept {
+            let second = signed.second().filter(|second| *second != signed.staff());
+            let (Some(second), false) = (second, request.documents.is_empty()) else {
+                return Err(not_proven());
+            };
+            let receiver = WalletId::parse(request.receiver_ref.as_str());
+            let receiver = receiver.map_err(|_| Fault::General(GeneralError::FeatureDisabled))?;
+            let other = OtherClaim {
+                decided: signed.staff(),
+                second,
+                documents: request.documents.clone(),
+            };
+            let claimant = request.claimant_id;
+            self.claim(tx, &request.item_id, receiver, claimant, Some(&other))
+                .await?;
+        }
+        Ok(DecideClaimResponse {
+            item: self.unclaimed_item(tx, &request.item_id).await?,
+        })
+    }
+
+    /// The shares of an estate with two signatures (`WAL-071`).
+    pub(super) async fn releasing_estate_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReleaseEstateRequest,
+    ) -> Result<ReleaseEstateResponse, Fault> {
+        let signed = admitted.evidence().signed().ok_or_else(not_allowed)?;
+        let second = signed.second().ok_or_else(not_allowed)?;
+        let id = self
+            .release_estate(
+                tx,
+                request.party_id,
+                &request.shares,
+                &request.documents,
+                signed.staff(),
+                second,
+            )
+            .await?;
+        Ok(ReleaseEstateResponse {
+            estate: self.estate(tx, &id).await?,
+        })
+    }
+
+    pub(super) async fn releasing_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReleaseHandOverRequest,
+    ) -> Result<ReleaseHandOverResponse, Fault> {
+        let signed = admitted.evidence().signed().ok_or_else(not_allowed)?;
+        let second = signed.second().ok_or_else(not_allowed)?;
+        let (list_id, amounts) = self
+            .release_hand_over(
+                tx,
+                &request.item_ids,
+                &request.authority_ref,
+                signed.staff(),
+                second,
+            )
+            .await?;
+        Ok(ReleaseHandOverResponse { list_id, amounts })
     }
 }
 

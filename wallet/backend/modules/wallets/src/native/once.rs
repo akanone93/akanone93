@@ -9,7 +9,7 @@
 
 use core::fmt::Write as _;
 
-use kit_contract::{Admitted, CommitWith, DbStore, Declared, Evidence, Halt, Refused, Wire};
+use kit_contract::{Admitted, CommitWith, DbStore, Declared, Halt, Refused, Wire};
 use kit_db::{Cause, Context, Digest, IdempotencyKey, Intention, Principal, Request, Tx};
 use kit_errors::{Failure, GeneralError, UnknownCode, Unresolved};
 use kit_ids::PartyId;
@@ -17,13 +17,13 @@ use ledger::{Intent, ModuleName};
 
 use super::NativeProvider;
 use super::changes::Change;
-use crate::provider::{FirstPart, FirstStop};
+use crate::provider::{FirstPart, FirstStop, confirmed};
 use crate::queries::Content;
 use crate::{Fault, WalletError};
 
 kit_db::module!(
-    /// The module whose schema keeps the answers.
-    WalletModule = "wallet"
+    /// The module whose schema keeps the answers and the inbox.
+    pub(crate) WalletModule = "wallet"
 );
 
 /// An answer as it is stored.
@@ -150,10 +150,7 @@ impl NativeProvider {
             None => cause,
         };
         // Who has confirmed comes from the evidence of the call, never from the request.
-        let confirmed: Vec<PartyId> = match admitted.evidence() {
-            Evidence::HandedOn(person, _) => vec![*person],
-            _ => Vec::new(),
-        };
+        let confirmed: Vec<PartyId> = confirmed(admitted);
         let confirmed = &confirmed;
         let intention = Intention::new(WalletModule, key).kept_for_ever();
         let (request, intent) = (&request, &intent);

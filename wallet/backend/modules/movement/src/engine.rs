@@ -42,6 +42,12 @@ pub enum Fault {
     /// Nobody knows whether the booking was carried out; a repeat under its key finds out.
     #[error("the outcome of the booking is not known")]
     Unresolved,
+    /// A confirmer of the movement has ended, with the code of `identity` for it (`IDN-054`).
+    #[error("a confirmer of the movement has ended")]
+    Ended(kit_errors::Code),
+    /// Nobody can say what has ended; the movement waits.
+    #[error("it is not known what has ended")]
+    EndsUnknown,
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
@@ -94,6 +100,8 @@ pub struct Parts {
     pub pins: Arc<dyn PinCheck>,
     /// The guard of mandates.
     pub guard: Arc<dyn MandateGuard>,
+    /// What has ended (`IDN-054`).
+    pub ends: Arc<dyn crate::Ends>,
     /// Time.
     pub clock: Arc<dyn Clock>,
     /// Randomness for IDs.
@@ -155,6 +163,7 @@ pub(crate) struct Customer {
     pub(crate) party: PartyId,
     pub(crate) session: SessionId,
     pub(crate) device: DeviceId,
+    pub(crate) phone_key: String,
 }
 
 impl Customer {
@@ -175,6 +184,7 @@ impl Customer {
             party: session.party(),
             session: session.id(),
             device: device.id,
+            phone_key: session.phone_key().as_str().to_owned(),
         })
     }
 }
@@ -189,6 +199,8 @@ pub(crate) struct Asker {
     pub(crate) device: String,
     pub(crate) channel: &'static str,
     pub(crate) principal: String,
+    /// The phone key of a customer's session; nothing for a module.
+    pub(crate) key: Option<String>,
 }
 
 impl Customer {
@@ -199,6 +211,7 @@ impl Customer {
             device: self.device.to_string(),
             channel: "app",
             principal: format!("customer:{}", self.party),
+            key: Some(self.phone_key.clone()),
         }
     }
 }

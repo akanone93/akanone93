@@ -110,3 +110,25 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - `staff` answers two reads only. `contract-gen` writes a door only for the fakes; without a door for real modules no other operation and no call of a person can be served.
 - Linux on x86_64 only. The limits of the file reader are constants without a row in the registry.
 - Library versions younger than 14 days had entered the lock files unseen, because the check of age runs only with `make wallet-store`. All were set back on 2026-12-25; `aws-lc-rs` and `aws-lc-sys` reach the age on 2026-12-26. A helper that adds a library runs the check of age.
+
+Waiting for the maintainer since task M1, because no document answers it:
+
+- `settlement.EndPayoutAccount`: the caller is a module (`merchants`, `agents`), the approval is
+  `session`, which no module has. Who must confirm the end of a payout account? Refused until then.
+- May a guardian close the wallet of a child (`wallet.Close`), or only staff? Refused until then.
+- May another holder of a joint wallet with `signing` `all` read the payment that waits for them
+  (`movement.Get`, `List`)? `MOV-052` says that the second person sees the same content, the
+  operations answer the payer only. Refused until then, so the app cannot show it yet.
+- `wallet.SetHolders` has no form for "no other holder", so a joint wallet that had one is never
+  closed by a person. How is the outside account of an heir (`xac_`) checked before an estate is
+  paid to it (`WAL-072`)? Refused until then.
+- May `account_bank_link` stand in the list of changes that a person can confirm
+  (`wallet/proofs`, `content/declared.rs`)? The list is empty; without it no account is linked.
+
+Found while task M1 was checked, in files that it does not touch (for the lead):
+
+- `reqcheck` (workspace checks) names 22 places of the base: drafts under `areas/drafts` that no
+  gate compiles, the feature `testing` in `kit/testdb`, exceptions from a lint without a reason or
+  for a whole file in `guard`, `pin`, `configuration`, `consent`, `messages`, `risk`, `staff`.
+- `wallet-errors-check` stops at `docs/modules/connectors.md:688` (a code outside an error table);
+  `wallet-registers-check` finds `registers/settings/risk.json` out of date.
