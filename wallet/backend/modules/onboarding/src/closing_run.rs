@@ -91,7 +91,13 @@ impl<P: Ports> OnboardingModule<P> {
         if !self.restrict(ctx, &closure).await? || !closure.due {
             return Ok(());
         }
-        let clear = self.clear_of(&closure).await;
+        let clear = match self.ports.obligations(closure.party).await {
+            Some(found) => found.is_empty(),
+            // Silence closes nothing, and it is no obligation either: a customer's request is
+            // asked about again in the next round.
+            None if customer => return Ok(()),
+            None => false,
+        };
         if !clear {
             return self.blocked(ctx, pack, closure.id).await;
         }

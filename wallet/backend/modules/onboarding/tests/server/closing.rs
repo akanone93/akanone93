@@ -233,20 +233,39 @@ async fn two_requests_at_once_make_one_closing_that_ends_every_step_once() {
 // Verifies: ONB-075.
 #[tokio::test]
 async fn money_that_comes_during_the_wait_cancels_the_customers_closing() {
-    for silent in [false, true] {
+    let world = World::new().await;
+    close(&world).await.unwrap();
+    world.fake.state().obligations = vec![owed(ObligationKind::Balance, "wallet.Send")];
+    pass(&world);
+    world.sweep().await;
+    assert_eq!(state(&world), "cancelled");
+    let fake = world.fake.state();
+    assert!(fake.asked.is_empty() && fake.restricted.is_empty());
+    assert!(fake.told.contains(&Notice::ClosingHeld));
+    assert_eq!(fake.held, 1);
+}
+
+// Verifies: ONB-074, ONB-075.
+#[tokio::test]
+async fn silence_at_the_end_neither_closes_nor_cancels() {
+    for owes in [false, true] {
         let world = World::new().await;
         close(&world).await.unwrap();
-        world.fake.state().silent = silent;
-        if !silent {
-            world.fake.state().obligations = vec![owed(ObligationKind::Balance, "wallet.Send")];
-        }
+        world.fake.state().silent = true;
         pass(&world);
         world.sweep().await;
-        assert_eq!(state(&world), "cancelled");
-        let fake = world.fake.state();
-        assert!(fake.asked.is_empty() && fake.restricted.is_empty());
-        assert!(fake.told.contains(&Notice::ClosingHeld));
-        assert_eq!(fake.held, 1);
+        world.sweep().await;
+        assert_eq!(state(&world), "waiting");
+        assert_eq!(world.fake.state().asked.len(), 0);
+        assert!(!world.fake.state().told.contains(&Notice::ClosingHeld));
+        world.fake.state().silent = false;
+        if owes {
+            world.fake.state().obligations = vec![owed(ObligationKind::Balance, "wallet.Send")];
+        }
+        world.sweep().await;
+        assert_eq!(state(&world), if owes { "cancelled" } else { "closed" });
+        let told = world.fake.state().told.contains(&Notice::ClosingHeld);
+        assert_eq!(told, owes);
     }
 }
 
