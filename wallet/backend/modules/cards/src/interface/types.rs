@@ -382,6 +382,18 @@ kit_contract::message! {
         /// The card.
         card: super::Card,
     }
+    /// Request of `card.GetMasked`.
+    pub struct GetMaskedRequest {
+        /// The card.
+        card_id: kit_ids::CardId,
+    }
+    /// Answer of `card.GetMasked`. Nothing else of the card.
+    pub struct GetMaskedResponse {
+        /// Kind.
+        kind: super::CardKind,
+        /// The last four digits; absent while the card has none.
+        last_four: Option<kit_contract::Masked>,
+    }
     /// Request of `card.Activate`.
     pub struct ActivateRequest {
         /// The card.

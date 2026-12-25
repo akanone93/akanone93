@@ -19,6 +19,8 @@ kit_contract::interface! {
         reads List(operations::LIST) fn list(ListRequest) -> ListResponse;
         /// One card with its controls.
         reads Get(operations::GET) fn get(GetRequest) -> GetResponse;
+        /// Kind and last four digits of one card, for a message about it.
+        reads GetMasked(operations::GET_MASKED) fn get_masked(GetMaskedRequest) -> GetMaskedResponse;
         /// Asks for a card.
         acts Request(operations::REQUEST) fn request(RequestRequest) -> RequestResponse;
         /// Activates a physical card.

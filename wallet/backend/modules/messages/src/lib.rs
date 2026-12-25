@@ -9,6 +9,7 @@
 mod again;
 mod bulk;
 mod campaigns;
+mod cards;
 mod code;
 mod content;
 mod deliver;
@@ -36,7 +37,7 @@ mod words;
 pub use interface::*;
 pub use module::MessageModule;
 pub use ports::{
-    Answer, Audience, Book, Choice, Documents, FileFacts, Happening, Kind, Parcel, People,
+    Answer, Audience, Book, Cards, Choice, Documents, FileFacts, Happening, Kind, Parcel, People,
     Provider, Reach, Rule, Standing, Step, Timing, Waiting, Words,
 };
 pub use seal::Keys;

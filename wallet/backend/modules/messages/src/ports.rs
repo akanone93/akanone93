@@ -10,7 +10,7 @@ use core::pin::Pin;
 use core::time::Duration;
 
 use kit_contract::{Code, Hash, Language, PersonalText, WebAddress};
-use kit_ids::{Instant, PartyId};
+use kit_ids::{CardId, Instant, PartyId};
 use kit_money::Money;
 
 use crate::{MessageCategory, MessageChannel, MessageTopic, MessageValue};
@@ -259,6 +259,12 @@ pub trait Documents: Send + Sync {
     fn link<'a>(&'a self, document: &'a str) -> Waiting<'a, Option<WebAddress>>;
 }
 
+/// The cards, asked through `card.GetMasked`.
+pub trait Cards: Send + Sync {
+    /// The last four digits of a card; nothing where the card is unknown or has none.
+    fn last_four(&self, card: CardId) -> Waiting<'_, Option<PersonalText>>;
+}
+
 /// The audience of bulk messages.
 pub trait Audience: Send + Sync {
     /// The persons of the criteria; nothing for a criterion that is not known.
@@ -274,6 +280,8 @@ pub struct Happening {
     pub event: String,
     /// The entity it is about.
     pub subject: String,
+    /// The card the event is about, if it is about one.
+    pub card: Option<CardId>,
     /// When it happened.
     pub at: Instant,
     /// The persons of the event with their roles.

@@ -72,6 +72,7 @@ async fn a_card_number_in_any_field_of_any_operation_is_refused_and_kept_nowhere
         let who = match case["caller"].as_str() {
             Some("staff") => Who::Staff,
             _ if name.starts_with("Handle") => Who::Processor,
+            _ if name == "GetMasked" => Who::Messages,
             _ if [
                 "ListAuthorisations",
                 "Block",

@@ -15,7 +15,7 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::inbox::{TOP, cursor, next_page};
-use crate::{Audience, MessageCampaignState};
+use crate::{Audience, Cards, MessageCampaignState};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
@@ -48,6 +48,7 @@ pub struct MessageModule {
     pub(crate) counter: Option<Mutex<Context>>,
     pub(crate) documents: Option<Arc<dyn Documents>>,
     pub(crate) audience: Option<Arc<dyn Audience>>,
+    pub(crate) cards: Option<Arc<dyn Cards>>,
 }
 
 impl core::fmt::Debug for MessageModule {
@@ -77,6 +78,7 @@ impl MessageModule {
             counter: None,
             documents: None,
             audience: None,
+            cards: None,
         }
     }
 
@@ -84,6 +86,13 @@ impl MessageModule {
     #[must_use]
     pub fn with_audience(mut self, audience: Arc<dyn Audience>) -> Self {
         self.audience = Some(audience);
+        self
+    }
+
+    /// With the cards; without them a message names a card by the neutral word.
+    #[must_use]
+    pub fn with_cards(mut self, cards: Arc<dyn Cards>) -> Self {
+        self.cards = Some(cards);
         self
     }
 

@@ -33,6 +33,15 @@ service CardService {
       effect: EFFECT_READS
     };
   }
+  // Kind and last four digits of one card, for a message about it.
+  rpc GetMasked(CardServiceGetMaskedRequest) returns (CardServiceGetMaskedResponse) {
+    option (declaration) = {
+      feature: "cards"
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Asks for a card.
   rpc Request(CardServiceRequestRequest) returns (CardServiceRequestResponse) {
     option (declaration) = {
@@ -781,6 +790,20 @@ message CardServiceRequestRequest {
 message CardServiceRequestResponse {
   // The card.
   Card card = 1;
+}
+
+// Request of card.GetMasked.
+message CardServiceGetMaskedRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+}
+
+// Answer of card.GetMasked. Nothing else of the card.
+message CardServiceGetMaskedResponse {
+  // Kind.
+  CardKind kind = 1;
+  // The last four digits; absent while the card has none. Type: masked.
+  optional string last_four = 2;
 }
 
 // Request of card.Activate.

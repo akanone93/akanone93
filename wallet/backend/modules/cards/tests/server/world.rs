@@ -205,6 +205,8 @@ pub(crate) enum Who {
     Processor,
     /// A connector that did not issue the cards.
     Stranger,
+    /// The module of the messages.
+    Messages,
 }
 
 impl World {
@@ -224,6 +226,7 @@ impl World {
             Who::Staff => ask(Caller::Staff),
             Who::Processor => ask(Caller::Connector).from_connector("sample"),
             Who::Stranger => ask(Caller::Connector).from_connector("another"),
+            Who::Messages => ask(Caller::System),
         };
         let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012}")).unwrap();
         let call = ask.call().unwrap().with_key(key);

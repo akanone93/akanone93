@@ -40,6 +40,8 @@ fn longest(name: &str, kind: Kind) -> Filled {
     let text = match kind {
         Kind::Money => "XXX 999999999999999.99".to_owned(),
         Kind::Date => "31/12/2026".to_owned(),
+        // A card without known digits takes the neutral word instead.
+        Kind::MaskedAccount if name == "card" => "x".repeat(crate::cards::LONGEST_WORD),
         Kind::MaskedAccount => "********9999".to_owned(),
         Kind::PartyName | Kind::Text => "x".repeat(100),
     };
@@ -126,6 +128,9 @@ impl MessageModule {
         let Some(names) = content::names(template) else {
             return finding(Some(MessageError::PlaceholderInvalid), 0);
         };
+        if !self.card_covered(rule, release, language, template) {
+            return finding(Some(MessageError::TemplateUnknown), 0);
+        }
         let code = names.contains(&"code");
         let mut filled = Vec::new();
         for name in &names {

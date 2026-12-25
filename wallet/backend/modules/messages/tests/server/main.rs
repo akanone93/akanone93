@@ -10,6 +10,7 @@
 )]
 
 mod bulk;
+mod cards;
 mod codes;
 mod delivery;
 mod inbox;
