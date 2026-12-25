@@ -236,6 +236,7 @@ support.support_notice_text.text	messages	service	contract
 support.support_service_answer_complaint_request.answer	cases	service	contract
 support.support_service_answer_dispute_request.statement	cases	service	contract
 support.support_service_answer_question_request.text	cases	service	contract
+support.support_service_ask_complaint_question_request.question	cases	service	contract
 support.support_service_appeal_dispute_request.reason	cases	service	contract
 support.support_service_decide_dispute_request.text	cases	service	contract
 support.support_service_hand_over_request.note	cases	service	contract

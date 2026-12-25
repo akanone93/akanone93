@@ -101,5 +101,19 @@ kit_contract::interface! {
         writes EndNotice(operations::END_NOTICE) fn end_notice(EndNoticeRequest) -> EndNoticeResponse;
         /// A team lead has looked: the member of staff may check call codes again.
         writes ReleaseCallCheck(operations::RELEASE_CALL_CHECK) fn release_call_check(ReleaseCallCheckRequest) -> ReleaseCallCheckResponse;
+        /// Books a provisional credit, signed by two members of staff.
+        acts BookProvisionalCredit(operations::BOOK_PROVISIONAL_CREDIT) fn book_provisional_credit(BookProvisionalCreditRequest) -> BookProvisionalCreditResponse;
+        /// Pays compensation for a complaint, signed by two members of staff.
+        acts Compensate(operations::COMPENSATE) fn compensate(CompensateRequest) -> CompensateResponse;
+        /// Shows the evidence of one dispute; every reading is recorded.
+        reads GetDisputeEvidence(operations::GET_DISPUTE_EVIDENCE) fn get_dispute_evidence(GetDisputeEvidenceRequest) -> GetDisputeEvidenceResponse;
+        /// Claims a complaint.
+        writes ClaimComplaint(operations::CLAIM_COMPLAINT) fn claim_complaint(ClaimComplaintRequest) -> ClaimComplaintResponse;
+        /// Asks the customer a question about a claimed complaint.
+        writes AskComplaintQuestion(operations::ASK_COMPLAINT_QUESTION) fn ask_complaint_question(AskComplaintQuestionRequest) -> AskComplaintQuestionResponse;
+        /// Names the member of staff whom a complaint concerns.
+        writes NameConcernedStaff(operations::NAME_CONCERNED_STAFF) fn name_concerned_staff(NameConcernedStaffRequest) -> NameConcernedStaffResponse;
+        /// Gives out one part of a file that has passed the check.
+        reads ReleaseFile(operations::RELEASE_FILE) fn release_file(ReleaseFileRequest) -> ReleaseFileResponse;
     }
 }

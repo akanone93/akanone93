@@ -34,7 +34,7 @@ impl<P: Ports> SupportModule<P> {
     /// # Errors
     /// General refusals for a person who is concerned, another amount than asked before, an
     /// amount that `support.provisionalCredit` does not allow and a dispute that was decided.
-    pub async fn provisional_credit(
+    pub(crate) async fn provisional_credit(
         &self,
         ctx: &mut Context,
         dispute: DisputeId,

@@ -18,7 +18,14 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 43] = [
+const BUILT: [&str; 50] = [
+    "ReleaseFile",
+    "BookProvisionalCredit",
+    "Compensate",
+    "GetDisputeEvidence",
+    "ClaimComplaint",
+    "AskComplaintQuestion",
+    "NameConcernedStaff",
     "ReleaseCallCheck",
     "ReopenComplaint",
     "ListOwnCases",
@@ -85,9 +92,21 @@ fn counted(world: &World) -> usize {
             + (SELECT count(*) FROM support.complaint)
             + (SELECT count(*) FROM support.case_step)
             + (SELECT count(*) FROM support.case_statement)
-            + (SELECT count(*) FROM support.case_outbox)",
+            + (SELECT count(*) FROM support.case_outbox)
+            + (SELECT count(*) FROM support.ability_record)",
     );
     count.trim().parse().unwrap()
+}
+
+macro_rules! acts {
+    ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let mut context = $door.world.context();
+        let answer = SupportApi::$method(&$door.world.module, &mut context, &admitted, request)
+            .await
+            .map_err(Halted::from)?;
+        Ok(leave(&answer))
+    }};
 }
 
 macro_rules! reads {
@@ -221,6 +240,46 @@ impl Door for Real {
             }
             "PublishNotice" => writes!(self, call, request, PublishNotice, publish_notice),
             "EndNotice" => writes!(self, call, request, EndNotice, end_notice),
+            other => self.ability(other, call, request).await,
+        }
+    }
+}
+
+impl Real {
+    /// The operations that the abilities of staff added.
+    async fn ability(&self, operation: &str, call: &Call, request: Body) -> Result<Body, Halted> {
+        match operation {
+            "GetDisputeEvidence" => reads!(
+                self,
+                call,
+                request,
+                GetDisputeEvidence,
+                get_dispute_evidence
+            ),
+            "ReleaseFile" => reads!(self, call, request, ReleaseFile, release_file),
+            "ClaimComplaint" => writes!(self, call, request, ClaimComplaint, claim_complaint),
+            "AskComplaintQuestion" => writes!(
+                self,
+                call,
+                request,
+                AskComplaintQuestion,
+                ask_complaint_question
+            ),
+            "NameConcernedStaff" => writes!(
+                self,
+                call,
+                request,
+                NameConcernedStaff,
+                name_concerned_staff
+            ),
+            "BookProvisionalCredit" => acts!(
+                self,
+                call,
+                request,
+                BookProvisionalCredit,
+                book_provisional_credit
+            ),
+            "Compensate" => acts!(self, call, request, Compensate, compensate),
             other => panic!("no operation {other}"),
         }
     }
@@ -309,6 +368,11 @@ impl Bench for Stage {
             }
             _ => {}
         }
+        if given == "a checked file" {
+            world
+                .photo_as("00000000-0000-4000-8000-000000000001", "clean")
+                .await;
+        }
         let before = counted(&world);
         Real {
             world,
@@ -340,6 +404,16 @@ impl Real {
                  closed_at = now()"
             }
             "AnswerQuestion" => "state = 'waiting_customer', waiting_since = now()",
+            "AskComplaintQuestion" => {
+                "state = 'checking', assignee = 'stf_01jv000000e00800000000000b'"
+            }
+            "Compensate" => {
+                let limit = kit_money::Currency::parse("USD").unwrap();
+                let limit = kit_money::Money::new(limit, 500);
+                self.world.stub.state().settings.compensation_max = Some(limit);
+                "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
+                 answered_at = now(), reopen_window = interval '30 days'"
+            }
             "ReopenComplaint" if self.given == "the window has passed" => {
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
                  answered_at = now() - interval '31 days', reopen_window = interval '30 days'"

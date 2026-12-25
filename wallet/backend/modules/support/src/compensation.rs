@@ -78,7 +78,7 @@ impl<P: Ports> SupportModule<P> {
     /// `HandlerExcluded` for who is complained about; general refusals for an amount above
     /// `support.compensationMax`, another amount than asked before, a complaint that was not
     /// upheld, or an approval by the person who asked.
-    pub async fn compensate(
+    pub(crate) async fn compensate(
         &self,
         ctx: &mut Context,
         complaint: ComplaintId,

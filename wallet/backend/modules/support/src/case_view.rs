@@ -101,7 +101,7 @@ pub(crate) fn case_of_row(row: ComplaintRow) -> CaseRow {
 
 /// The state as the interface knows it: a case that was raised before anybody took it still
 /// stands as received.
-fn state_of(row: &CaseRow) -> Result<SupportComplaintState, Fault> {
+pub(crate) fn state_of(row: &CaseRow) -> Result<SupportComplaintState, Fault> {
     Ok(match row.state.as_str() {
         "received" => SupportComplaintState::Received,
         "escalated" if !row.assigned => SupportComplaintState::Received,

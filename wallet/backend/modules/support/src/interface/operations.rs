@@ -889,3 +889,136 @@ pub(super) const RELEASE_CALL_CHECK: Operation = Operation {
     part: "",
     takes_id: true,
 };
+
+/// `support.BookProvisionalCredit`.
+#[rustfmt::skip]
+pub(super) const BOOK_PROVISIONAL_CREDIT: Operation = Operation {
+    name: "BookProvisionalCredit",
+    full_name: "support.BookProvisionalCredit",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.credit"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["book_provisional_credit"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.Compensate`.
+#[rustfmt::skip]
+pub(super) const COMPENSATE: Operation = Operation {
+    name: "Compensate",
+    full_name: "support.Compensate",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.compensate"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["compensate"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.GetDisputeEvidence`.
+#[rustfmt::skip]
+pub(super) const GET_DISPUTE_EVIDENCE: Operation = Operation {
+    name: "GetDisputeEvidence",
+    full_name: "support.GetDisputeEvidence",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.evidence"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.ClaimComplaint`.
+#[rustfmt::skip]
+pub(super) const CLAIM_COMPLAINT: Operation = Operation {
+    name: "ClaimComplaint",
+    full_name: "support.ClaimComplaint",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.claim"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["claim_complaint"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.AskComplaintQuestion`.
+#[rustfmt::skip]
+pub(super) const ASK_COMPLAINT_QUESTION: Operation = Operation {
+    name: "AskComplaintQuestion",
+    full_name: "support.AskComplaintQuestion",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.question"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["ask_complaint_question"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.NameConcernedStaff`.
+#[rustfmt::skip]
+pub(super) const NAME_CONCERNED_STAFF: Operation = Operation {
+    name: "NameConcernedStaff",
+    full_name: "support.NameConcernedStaff",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.concerned"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["name_concerned_staff"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
+/// `support.ReleaseFile`.
+#[rustfmt::skip]
+pub(super) const RELEASE_FILE: Operation = Operation {
+    name: "ReleaseFile",
+    full_name: "support.ReleaseFile",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.support.files"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};

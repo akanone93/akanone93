@@ -8,13 +8,13 @@ use std::collections::BTreeSet;
 use kit_contract::shared::closure::{self, ClosureParticipant};
 use kit_contract::testing::admitted;
 use kit_contract::{Caller, Code, Token};
-use kit_ids::{CaseId, DisputeId, MovementId, PartyId, StaffId};
+use kit_ids::{CaseId, DisputeId, MovementId, PartyId};
 use kit_money::{Currency, Money};
 use serde_json::json;
 use support::{AdjustmentAnswer, DeskUpdate, Finding, op};
 
 use crate::complaints::staff;
-use crate::disputes::{mov, xaf};
+use crate::disputes::mov;
 use crate::stops::at_every_boundary;
 use crate::world::{
     CLERK, CLERK_TWO, CUSTOMER, OTHER, PERSON, Verdicts, World, party, request, write,
@@ -287,22 +287,29 @@ async fn money_that_staff_ask_for_is_booked_once_wherever_it_stops() {
         world
     };
     let work = async |world: &World| {
-        let mut context = world.context();
         let complaint = world
             .db
             .ask("SELECT replace(id::text, '-', '') FROM support.complaint");
         let number = u128::from_str_radix(complaint.trim(), 16).unwrap();
         let complaint = kit_ids::ComplaintId::from_bytes(number.to_be_bytes()).unwrap();
-        world.compensate(complaint, CLERK, 500).await.unwrap();
-        let by: StaffId = staff(CLERK);
-        let dispute = first_dispute(world);
         world
-            .module
-            .provisional_credit(&mut context, dispute, by, xaf(5000))
+            .compensate_keyed(complaint, CLERK, 500, 60)
             .await
             .unwrap();
+        let dispute = first_dispute(world);
+        world.book_keyed(CLERK, dispute, 5000, 61).await.unwrap();
     };
-    let reached = Box::pin(at_every_boundary(prepare, work, end)).await;
+    let records = |world: &World| {
+        let kinds = world
+            .db
+            .ask("SELECT string_agg(ability, ',' ORDER BY ability) FROM support.ability_record");
+        assert_eq!(
+            kinds, "book_credit,compensate",
+            "one record of each signed act"
+        );
+        end(world)
+    };
+    let reached = Box::pin(at_every_boundary(prepare, work, records)).await;
     expect(
         &reached,
         &[
@@ -310,6 +317,9 @@ async fn money_that_staff_ask_for_is_booked_once_wherever_it_stops() {
             "follow 1",
             "follow 3",
             "provisional_credit 1",
+            "sign_compensation 1",
+            "sign_credit 1",
+            "answered_once 1",
         ],
     );
 }

@@ -378,23 +378,14 @@ async fn a_provisional_credit_needs_two_persons_and_is_booked_once() {
         "dispute",
         "UPDATE support.dispute SET credit_ask_at = NULL, credit_due_at = NULL",
     );
-    let mut context = world.context();
-    let by = staff(CLERK);
-    let module = &world.module;
-    let above = module
-        .provisional_credit(&mut context, id, by, xaf(5001))
-        .await;
+    let above = world.book(CLERK, id, 5001).await;
     assert!(above.is_err());
     world.stub.state().dispute.owner = None;
-    let asked = module
-        .provisional_credit(&mut context, id, by, xaf(5000))
-        .await;
+    let asked = world.book(CLERK, id, 5000).await;
     assert!(matches!(asked, Ok(Compensation::Waiting)), "{asked:?}");
     world.stub.state().dispute.owner = Some(true);
     for _ in 0..2 {
-        let paid = module
-            .provisional_credit(&mut context, id, by, xaf(5000))
-            .await;
+        let paid = world.book(CLERK, id, 5000).await;
         assert!(matches!(paid, Ok(Compensation::Paid(_))), "{paid:?}");
     }
     world.work().await;
@@ -527,6 +518,7 @@ fn ready_for(operation: &str, given: &str) -> Option<String> {
             "state = 'deciding', amount = 500000000".to_owned()
         }
         "DecideDispute" => "state = 'deciding'".to_owned(),
+        "BookProvisionalCredit" => "provisional_max = 100000".to_owned(),
         _ => return None,
     })
 }

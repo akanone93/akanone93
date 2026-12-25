@@ -351,6 +351,10 @@ sequenceDiagram
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |
 | `support.ReplyConversation`, `HandOver`, `MarkQuality` | `staff` | Work conversations | `permission` |
 | `support.VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` | `staff` | Calls | `permission` |
+| `support.BookProvisionalCredit`, `Compensate` | `staff` | Provisional credit of a dispute; compensation of a complaint; within the limit of the role of both | `four-eyes+reason` |
+| `support.GetDisputeEvidence` | `staff` | The evidence of one dispute; each reading recorded | `permission+reason` |
+| `support.ClaimComplaint`, `AskComplaintQuestion`, `NameConcernedStaff` | `staff` | Claim a complaint, ask the customer, name the staff it concerns | `permission+reason` |
+| `support.ReleaseFile` | `staff` | A file that has passed the check for harmful content, one part each call | `permission+reason` |
 | `support.ReleaseCallCheck` | `staff` | Lift the refusal after five wrong call codes, never the own one | `permission+reason` |
 | `support.AnswerComplaint`, `Escalate`, `RecordRootCause` | `staff` | Work complaints | `permission+reason` |
 | `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
@@ -430,6 +434,13 @@ sequenceDiagram
 | `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute` |
 | `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute` |
 | `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality`, `ReleaseCallCheck` |
+| `wallet.support.credit` | Sign a provisional credit | `support.BookProvisionalCredit` |
+| `wallet.support.compensate` | Sign a compensation | `support.Compensate` |
+| `wallet.support.evidence` | See evidence of a dispute | `support.GetDisputeEvidence` |
+| `wallet.support.claim` | Claim complaints | `support.ClaimComplaint` |
+| `wallet.support.question` | Ask the customer about a complaint | `support.AskComplaintQuestion` |
+| `wallet.support.concerned` | Name the staff a complaint concerns | `support.NameConcernedStaff` |
+| `wallet.support.files` | Give out checked files | `support.ReleaseFile` |
 | `wallet.support.content` | Edit articles, templates, categories | Drafts of `help` |
 | `wallet.support.notices` | Publish service notices | `support.PublishNotice`, `EndNotice` |
 
@@ -527,6 +538,8 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Editors read the searches without a result and the shares of "helped" through a function that asks for `wallet.support.content` | `SUP-004`, `SUP-006`; §6 has no operation for it | `help_report` |
 | The check of `help` documents names every article and language without a text | `SUP-001`; `configuration` calls it | `check_articles` |
 | The app asks once whether the question of satisfaction is to be shown and hands over the answer; both stand apart from the case | `SUP-083`; §6 has no operation for it | `ask_satisfaction`, `answer_satisfaction` |
+| The seven abilities of ADR W-0022 write one record that nobody can change, with both signers and the sealed reason, before they act; each reading records again. Nobody uses one for the own case, that of a declared relative, or a complaint that concerns the person | ADR W-0022, `STF-015` | `support.ability_record` |
+| A provisional credit or compensation is refused above the limit of the role of either signer, and where a limit is not known; the typed functions for them are gone | ADR W-0022: always with a second person | `role_limit` |
 | Errors of the institution in `SUP-091` are `failed_but_charged` and the kinds that the country pack lists | ADR W-0022 | `institution_errors` |
 | After five wrong call codes within 24 hours `support.CheckCallCode` refuses this member of staff, also with a right code, until a team lead has looked with `support.ReleaseCallCheck`; counting starts anew then | ADR W-0022; the database counts and refuses | `support.code_block` |
 | `partyId` of `OpenDispute` counts for `trust` alone and is refused from everybody else; `trust` must give it | ADR W-0022 | — |

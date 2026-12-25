@@ -17,6 +17,8 @@ use kit_ids::{
     ConversationId, FixedClock, Instant, MovementId, PartyId, SeededRandom, ServiceNoticeId,
     StaffId,
 };
+use kit_money::Currency;
+use kit_money::Money;
 use kit_testdb::TestDb;
 use support::{
     About, Adjustment, AdjustmentAnswer, Alert, AnswerDocument, Article, AssistantAnswer,
@@ -89,6 +91,8 @@ pub(crate) struct State {
     pub(crate) released: Vec<(String, String, String)>,
     /// What the owner of the money says; nothing while it does not answer.
     pub(crate) adjustment: Option<AdjustmentAnswer>,
+    /// The most that a role may sign; nothing where it is not known.
+    pub(crate) role_limit: Option<i64>,
     /// What it was asked: amount in minor units and who asked.
     pub(crate) adjustments: Vec<(i64, StaffId)>,
     /// Whether a hold keeps records; nothing while `consent` does not answer.
@@ -401,6 +405,17 @@ impl Ports for Stub {
         }
         ready(up.then(|| Token::parse("doc-1").unwrap()))
     }
+    fn role_limit(&self, _: StaffId, ability: &str) -> impl Future<Output = Option<Money>> + Send {
+        // Compensation is paid in the money of the settings, a credit in that of the dispute.
+        let currency = if ability == "compensate" {
+            "USD"
+        } else {
+            "XAF"
+        };
+        let currency = Currency::parse(currency).unwrap();
+        let limit = self.state().role_limit;
+        ready(limit.map(|minor| Money::new(currency, minor)))
+    }
     fn adjustment(
         &self,
         adjustment: Adjustment,
@@ -564,6 +579,7 @@ impl World {
             withdrawn: Vec::new(),
             released: Vec::new(),
             adjustment: None,
+            role_limit: Some(1_000_000_000),
             adjustments: Vec::new(),
             hold: Some(false),
             items: Vec::new(),

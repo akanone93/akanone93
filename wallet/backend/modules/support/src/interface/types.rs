@@ -1013,4 +1013,103 @@ kit_contract::message! {
         /// The member of staff, who may check codes again.
         staff_id: kit_ids::StaffId,
     }
+    /// Request of `BookProvisionalCredit`.
+    pub struct BookProvisionalCreditRequest {
+        /// The dispute.
+        dispute_id: kit_ids::DisputeId,
+        /// How much.
+        amount: kit_money::Money,
+    }
+    /// Answer of `BookProvisionalCredit`.
+    pub struct BookProvisionalCreditResponse {
+        /// paid, waiting or refused.
+        state: kit_contract::Code,
+        /// The movement, where paid.
+        movement_id: Option<kit_ids::MovementId>,
+    }
+    /// Request of Compensate.
+    pub struct CompensateRequest {
+        /// The complaint.
+        complaint_id: kit_ids::ComplaintId,
+        /// How much.
+        amount: kit_money::Money,
+    }
+    /// Answer of Compensate.
+    pub struct CompensateResponse {
+        /// paid, waiting or refused.
+        state: kit_contract::Code,
+        /// The movement, where paid.
+        movement_id: Option<kit_ids::MovementId>,
+    }
+    /// Request of `GetDisputeEvidence`.
+    pub struct GetDisputeEvidenceRequest {
+        /// The dispute.
+        dispute_id: kit_ids::DisputeId,
+    }
+    /// Answer of `GetDisputeEvidence`.
+    pub struct GetDisputeEvidenceResponse {
+        /// At most 100.
+        evidence: Vec<super::SupportEvidence> [100],
+    }
+    /// Request of `ClaimComplaint`.
+    pub struct ClaimComplaintRequest {
+        /// The complaint.
+        complaint_id: kit_ids::ComplaintId,
+    }
+    /// Answer of `ClaimComplaint`.
+    pub struct ClaimComplaintResponse {
+        /// Where it stands.
+        state: super::SupportComplaintState,
+    }
+    /// Request of `AskComplaintQuestion`.
+    pub struct AskComplaintQuestionRequest {
+        /// The complaint.
+        complaint_id: kit_ids::ComplaintId,
+        /// The question.
+        question: kit_contract::PersonalNote,
+    }
+    /// Answer of `AskComplaintQuestion`.
+    pub struct AskComplaintQuestionResponse {
+        /// Where it stands.
+        state: super::SupportComplaintState,
+    }
+    /// Request of `NameConcernedStaff`.
+    pub struct NameConcernedStaffRequest {
+        /// The complaint.
+        complaint_id: kit_ids::ComplaintId,
+        /// The member of staff it concerns.
+        staff_id: kit_ids::StaffId,
+    }
+    /// Answer of `NameConcernedStaff`.
+    pub struct NameConcernedStaffResponse {
+        /// Where it stands.
+        state: super::SupportComplaintState,
+    }
+    /// Request of `ReleaseFile`.
+    pub struct ReleaseFileRequest {
+        /// The file.
+        attachment_id: kit_contract::UuidText,
+        /// Which part, beginning with 0.
+        position: u32,
+    }
+    /// Answer of `ReleaseFile`.
+    pub struct ReleaseFileResponse {
+        /// The part.
+        part: kit_contract::FilePart,
+        /// How many parts the file has.
+        parts: u32,
+        /// What it is.
+        media_type: super::SupportMediaType,
+    }
+    /// One piece of evidence of a dispute.
+    pub struct SupportEvidence {
+        /// What it is.
+        kind: kit_contract::Code,
+        /// Where it comes from.
+        source: kit_contract::Code,
+        /// When.
+        at: kit_ids::Instant,
+        /// How to find it.
+        reference: kit_contract::Token,
+    }
 }

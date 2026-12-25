@@ -63,6 +63,62 @@
       "text": "`support.Escalate`, `MarkQuality`, `ReleaseCallCheck`"
     },
     {
+      "allows": "Sign a provisional credit",
+      "name": "wallet.support.credit",
+      "operations": [
+        "support.BookProvisionalCredit"
+      ],
+      "text": "`support.BookProvisionalCredit`"
+    },
+    {
+      "allows": "Sign a compensation",
+      "name": "wallet.support.compensate",
+      "operations": [
+        "support.Compensate"
+      ],
+      "text": "`support.Compensate`"
+    },
+    {
+      "allows": "See evidence of a dispute",
+      "name": "wallet.support.evidence",
+      "operations": [
+        "support.GetDisputeEvidence"
+      ],
+      "text": "`support.GetDisputeEvidence`"
+    },
+    {
+      "allows": "Claim complaints",
+      "name": "wallet.support.claim",
+      "operations": [
+        "support.ClaimComplaint"
+      ],
+      "text": "`support.ClaimComplaint`"
+    },
+    {
+      "allows": "Ask the customer about a complaint",
+      "name": "wallet.support.question",
+      "operations": [
+        "support.AskComplaintQuestion"
+      ],
+      "text": "`support.AskComplaintQuestion`"
+    },
+    {
+      "allows": "Name the staff a complaint concerns",
+      "name": "wallet.support.concerned",
+      "operations": [
+        "support.NameConcernedStaff"
+      ],
+      "text": "`support.NameConcernedStaff`"
+    },
+    {
+      "allows": "Give out checked files",
+      "name": "wallet.support.files",
+      "operations": [
+        "support.ReleaseFile"
+      ],
+      "text": "`support.ReleaseFile`"
+    },
+    {
       "allows": "Edit articles, templates, categories",
       "name": "wallet.support.content",
       "operations": [],

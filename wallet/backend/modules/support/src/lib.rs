@@ -6,7 +6,10 @@
 //! Other modules see [`SupportApi`], its types and [`SupportError`]. The operations stand in
 //! `docs/modules/support.md`.
 
+mod abilities;
+mod abilities_money;
 mod assistant;
+mod base;
 mod calls;
 mod case_view;
 mod cases;
@@ -135,6 +138,11 @@ pub const MIGRATIONS: &[Migration] = &[
         396,
         "0396_support_satisfaction",
         include_str!("../../../migrations/0396_support_satisfaction.sql"),
+    ),
+    Migration::new(
+        397,
+        "0397_support_abilities",
+        include_str!("../../../migrations/0397_support_abilities.sql"),
     ),
 ];
 

@@ -27,6 +27,25 @@ const LAST_PART: i32 = 31;
 
 const REFUSED: Fault = Fault::Own(SupportError::FileNotAccepted);
 
+/// Base64 with padding.
+pub(crate) fn to_base64(bytes: &[u8]) -> String {
+    const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().saturating_mul(2));
+    for chunk in bytes.chunks(3) {
+        let pool = (0..3).fold(0_u32, |pool, at| {
+            pool.wrapping_shl(8) | u32::from(chunk.get(at).copied().unwrap_or(0))
+        });
+        for (at, shift) in [18_u32, 12, 6, 0].into_iter().enumerate() {
+            let sign = usize::try_from(pool.wrapping_shr(shift) & 63).ok();
+            let sign = sign
+                .and_then(|s| SIGNS.get(s))
+                .filter(|_| at <= chunk.len());
+            out.push(sign.map_or('=', |s| char::from(*s)));
+        }
+    }
+    out
+}
+
 /// The bytes of a Base64 text.
 pub(crate) fn from_base64(text: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();

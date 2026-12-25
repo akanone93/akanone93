@@ -52,18 +52,6 @@ impl World {
             .unwrap();
         id
     }
-
-    pub(crate) async fn compensate(
-        &self,
-        id: ComplaintId,
-        who: (Caller, bool),
-        minor: i64,
-    ) -> core::result::Result<Compensation, Refusal<SupportError>> {
-        let mut context = self.context();
-        let by = staff(who);
-        let asked = self.module.compensate(&mut context, id, by, money(minor));
-        asked.await
-    }
 }
 
 // Verifies: SUP-047.
