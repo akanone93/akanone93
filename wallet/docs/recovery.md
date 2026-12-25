@@ -216,7 +216,7 @@ A copy counts only after a restore from it has been tested. The keys of the copi
 |---|---|---|---|---|
 | `RCV-001` | Every target of §1 **MUST** be measured automatically in the drill that belongs to it, and shown with its last value and date. | F, E | High | SPEC |
 | `RCV-002` | Before an instance or machine is replaced because of a finding, a copy of its memory and state **MUST** go to the archive, without help of the program itself. | F, S | High | SPEC |
-| `RCV-003` | The damage report **MUST** have all sections of §3 and mark every line as `proven`, `possible` or `excluded`. For each planted intruder of the breach tests it **MUST** name everything that the intruder did. | S, E | High | SPEC |
+| `RCV-003` | The damage report **MUST** have all sections of §3 and mark every line as `proven`, `possible` or `excluded`. For each planted intruder of the breach tests it **MUST** name everything that the intruder did. | S, E | High | WIP |
 | `RCV-004` | A rebuilt cell **MUST** take nothing from the old one except data that was compared with the roots, and proofs. Programs, configuration of machines, scripts and keys **MUST** come from the release line and new ceremonies. | S, R | High | SPEC |
 | `RCV-005` | The replay **MUST** apply each movement with a genuine proof exactly once with its old ID, time, reference and state, and **MUST NOT** apply one without. | P, F, S | High | SPEC |
 | `RCV-006` | After the replay, the sums and balances of the engine **MUST** equal those of the watch for every account. If one unit differs, then the cell **MUST NOT** open. | P, F | High | SPEC |

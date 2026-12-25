@@ -268,9 +268,9 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-050` | The damage report for a part, instance, key, person of staff, build or range of time **MUST** be complete within 15 min for the last 30 days. | L, E | High | SPEC |
-| `SAF-051` | The report **MUST** name the last minute up to which every chain, root and verdict fits, as the point for a recovery. | P, S | High | SPEC |
-| `SAF-052` | The report **MUST** list the persons whose data was read or could have been read, by class of data, so that the duty to inform them can be met. Names are added in `people` by authorised staff. | S, E | High | SPEC |
+| `SAF-050` | The damage report for a part, instance, key, person of staff, build or range of time **MUST** be complete within 15 min for the last 30 days. | L, E | High | WIP |
+| `SAF-051` | The report **MUST** name the last minute up to which every chain, root and verdict fits, as the point for a recovery. | P, S | High | WIP |
+| `SAF-052` | The report **MUST** list the persons whose data was read or could have been read, by class of data, so that the duty to inform them can be met. Names are added in `people` by authorised staff. | S, E | High | WIP |
 
 ### 5.7 Independence
 
@@ -455,6 +455,9 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | A value with a control character or a change of direction is not shown and not signed | It could look like another value | — |
 | An approval is a signature over the content, an objection over `object ` and the content | One must not count as the other | Contract of the staff signature |
 | The safety console page, the sign-in and whether the old value is the one in force are not built | No console program; the watch has no copy of the configuration | — |
+| The report covers a part, instance, build, key, person of staff or range; changes are known by part only, so for the others they are `possible`; a silence of more than 1 h is named as a period without records | What is not known is said, not left out | — |
+| Everybody whom the watch knows and who was not read is `possible` wherever a part is concerned; the class of data is the purpose of the read | The watch holds no rights on tables of personal data: too many to inform is the safe side | Table of classes by purpose |
+| The minute up to which all fits lies before the first finding, the first movement not proven and the first database that fell behind, and not after the last root; without a root there is none | What nobody witnessed is not believed | `SAF-051` |
 | Only a part that may write movements hands a proof to `kit.sealed_proofs` | No other part may take the place of a proof | `kit-db` migration 0005 |
 
 ## 15. Automatic reactions

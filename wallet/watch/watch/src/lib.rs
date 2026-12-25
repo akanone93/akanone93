@@ -19,6 +19,7 @@ mod monitor;
 mod person;
 mod proof;
 mod reactions;
+mod report;
 mod reversal;
 mod second_look;
 mod sessions;
@@ -31,6 +32,7 @@ mod verdicts;
 pub use decoys::Planter;
 pub use monitor::MonitoringTarget;
 pub use reactions::Hands;
+pub use report::{About, Certainty, Line, Report, Section};
 pub use second_look::{Field, Given, ShownChange};
 pub use sessions::Sessions;
 pub use stops::{By, Network, StaffSigned};
@@ -56,6 +58,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0006_records.sql"),
     include_str!("../migrations/0007_monitoring.sql"),
     include_str!("../migrations/0008_second_look.sql"),
+    include_str!("../migrations/0009_report.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.
