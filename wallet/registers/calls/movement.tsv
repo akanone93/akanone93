@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# movement.ApproveWithPin: ports.rs PinCheck::check
+movement.ApproveWithPin	pin.CheckPin

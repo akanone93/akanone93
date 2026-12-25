@@ -19,6 +19,7 @@ mod acts;
 mod admitted;
 mod call;
 mod caller;
+mod calls;
 mod door;
 mod event;
 mod evidence;
@@ -50,6 +51,7 @@ pub use acts::{ACTS, PAYMENT, PAYMENTS};
 pub use admitted::{Admitted, Declared, Scope};
 pub use call::{Call, Device, Principal};
 pub use caller::{Caller, Channel};
+pub use calls::CALLS;
 #[doc(hidden)]
 pub use door::unknown_operation;
 pub use door::{Body, Door, enter, leave};

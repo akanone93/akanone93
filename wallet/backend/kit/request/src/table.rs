@@ -5,7 +5,7 @@
 //! modules, their parts and whom each may call are generated into `kit-contract`; here stand the
 //! rows of the module map that name programs of the edge. A test compares both with the document.
 
-use kit_contract::{Access, Approval, Caller, Module, Operation};
+use kit_contract::{CALLS, Caller, Module, Operation};
 
 /// A program of the edge. It holds no module.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -263,23 +263,19 @@ fn reaches(from: Module, to: Module) -> bool {
     false
 }
 
-/// Whether a module that calls it has to bring an approval or evidence of a person besides the
-/// pass. Each call of the PIN service carries its own proof in the request.
-fn asks_its_own(operation: &Operation) -> bool {
-    let strong = [Approval::Approve, Approval::ApprovePlus, Approval::FourEyes];
-    let demanded =
-        |a: &Access| a.caller == Caller::System && a.needs.iter().any(|word| strong.contains(word));
-    !operation.confirmation.is_empty()
-        || operation.full_name.starts_with("pin.")
-        || operation.access.iter().any(demanded)
+/// Whether the register of calls names `called` for the operation of a pass
+/// (`registers/calls`, proofs §2.4).
+fn leads_to(pass: &str, called: &str) -> bool {
+    let row = CALLS.binary_search_by(|(operation, _)| (*operation).cmp(pass));
+    let found = row.ok().and_then(|place| CALLS.get(place));
+    found.is_some_and(|(_, names)| names.binary_search(&called).is_ok())
 }
 
 /// Whether carrying out `operation` in this program belongs to the operation that a pass names
 /// (`ARC-087`): it is that operation, or one of a module that the module of the pass reaches by
 /// the table. An operation whose document names passes takes those only. Another one that
-/// changes something is carried out below a pass only if it demands an approval or evidence of
-/// its own. A pass of an operation that changes nothing, or of one of which that is not known,
-/// never leads to a change.
+/// changes something is carried out below a pass only if the register of calls names it for the
+/// operation of the pass, whatever it asks for besides.
 #[must_use]
 pub fn belongs(pass: &str, operation: &Operation, here: Part) -> bool {
     let (Some(asked), Some(owner)) = (module_of(pass), module_of(operation.full_name)) else {
@@ -308,9 +304,7 @@ pub fn belongs(pass: &str, operation: &Operation, here: Part) -> bool {
         return own || operation.named_passes().any(|name| name == pass);
     }
     let right_to_act = operation.full_name == "party.CheckRight";
-    if pass != operation.full_name && operation.changes() && !asks_its_own(operation) {
-        return false;
-    }
-    let below = reaches(asked, owner) && (!operation.changes() || asked.changing().contains(&pass));
+    let registered = !operation.changes() || leads_to(pass, operation.full_name);
+    let below = reaches(asked, owner) && registered;
     pass == operation.full_name || right_to_act || below
 }

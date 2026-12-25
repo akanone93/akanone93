@@ -11,7 +11,8 @@ use kit_errors::GeneralError;
 use kit_request::{Checker, PassFault, Received, SessionState};
 use proofs::{Channel as Line, SignInWay};
 use support::{
-    BARE, CONTENT, END, Make, NOW, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World, at, b64,
+    BARE, CONTENT, END, Make, NOW, OPEN_ACCOUNT, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World,
+    at, b64,
 };
 
 fn refused(found: Result<kit_request::Passed, PassFault>) -> PassFault {
@@ -62,9 +63,10 @@ fn a_pass_for_another_operation_or_content_is_refused() {
 fn the_parts_below_and_the_service_on_the_way_take_the_same_pass() {
     let world = World::new();
     let submit = world.pass(&Make::of("movement.Submit", &world.phone));
+    let payout = world.pass(&Make::of("settlement.PayOutNow", &world.phone));
+    assert!(world.check("engine", &payout, &POST, NOW).is_ok());
     for (part, operation) in [
         ("engine", &SUBMIT),
-        ("engine", &POST),
         ("service/accounts", &SUBMIT),
         ("people", &PARTY),
     ] {
@@ -77,13 +79,30 @@ fn the_parts_below_and_the_service_on_the_way_take_the_same_pass() {
     }
 }
 
-// Verifies: ARC-087.
+// Verifies: ARC-087, ARC-004.
 #[test]
-fn a_change_below_a_pass_needs_the_words_of_its_document_or_an_approval_of_its_own() {
+fn a_change_below_a_pass_needs_a_line_of_the_register_or_the_words_of_its_document() {
     let world = World::new();
-    let submit = world.pass(&Make::of("movement.Submit", &world.phone));
-    let found = world.check("engine", &submit, &BARE, NOW);
+    let pass = |name: &str| world.pass(&Make::of(name, &world.phone));
+    // What the engine books by its own steps is not done under the pass: neither an approval
+    // that the step asks for nor the call table opens it.
+    for operation in [&POST, &BARE, &OPEN_ACCOUNT] {
+        let found = world.check("engine", &pass("movement.Submit"), operation, NOW);
+        assert_eq!(refused(found), PassFault::Operation);
+    }
+    // Through a second module to a third: only what a line names, for the operation it names.
+    let goal = pass("savings.CreateGoal");
+    assert!(world.check("engine", &goal, &OPEN_ACCOUNT, NOW).is_ok());
+    let found = world.check("engine", &goal, &POST, NOW);
     assert_eq!(refused(found), PassFault::Operation);
+    for name in [
+        "savings.PrepareContribution",
+        "transfer.Create",
+        "wallet.Close",
+    ] {
+        let found = world.check("engine", &pass(name), &OPEN_ACCOUNT, NOW);
+        assert_eq!(refused(found), PassFault::Operation, "{name}");
+    }
     let own = world.pass(&Make::of("merchant.EndPayoutAccount", &world.phone));
     assert!(world.check("engine", &own, &END, NOW).is_ok());
     // Another operation of the same module, another module, and its own name.

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# savings.CloseGoal: ports.rs Outside::close_pot
+savings.CloseGoal	wallet.Close
+# savings.CloseGoal: through wallet.Close: the closed wallet closes its account (endings.rs)
+savings.CloseGoal	ledger.CloseAccount
+# savings.CreateGoal: ports.rs Outside::open_pot
+savings.CreateGoal	wallet.Open
+# savings.CreateGoal: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+savings.CreateGoal	ledger.OpenAccount
+# savings.PrepareContribution: ports.rs Outside::quote
+savings.PrepareContribution	movement.Quote
+# savings.PrepareWithdrawal: ports.rs Outside::quote
+savings.PrepareWithdrawal	movement.Quote

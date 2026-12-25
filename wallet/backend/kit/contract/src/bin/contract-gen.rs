@@ -15,12 +15,16 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
+use kit_contract::Caller;
+
 #[path = "contract-gen/access.rs"]
 mod access;
 #[path = "contract-gen/acts.rs"]
 mod acts;
 #[path = "contract-gen/agree.rs"]
 mod agree;
+#[path = "contract-gen/calls.rs"]
+mod calls;
 #[path = "contract-gen/content.rs"]
 mod content;
 #[path = "contract-gen/document.rs"]
@@ -49,6 +53,51 @@ mod tables;
 /// Generated files by their path below the wallet folder.
 type Files = BTreeMap<String, String>;
 
+/// What the register of calls has to know about the operations of one interface.
+fn known(
+    document: &document::Document,
+    interface: &image::Interface,
+    holder: &str,
+    operations: &mut calls::Operations,
+) {
+    let programs = [Caller::System, Caller::Connector];
+    for method in &interface.methods {
+        let row = document.operations.iter().find(|o| o.name == method.name);
+        let access = row.map_or(&[][..], |row| row.access.as_slice());
+        let one = calls::Known {
+            module: holder.to_owned(),
+            changes: method.effect != kit_contract::Effect::Reads,
+            by_person: access.iter().any(|a| !programs.contains(&a.caller)),
+            named_passes: access.iter().any(|a| !a.passes.is_empty()),
+        };
+        operations.insert(format!("{}.{}", document.package, method.name), one);
+    }
+}
+
+/// Reads every register of calls; a file that is named after no module is refused.
+fn calls_table(
+    root: &Path,
+    map: &map::Map,
+    operations: &calls::Operations,
+    files: &mut Files,
+) -> Result<(), String> {
+    let folder = root.join("registers/calls");
+    let mut table = calls::Table::new();
+    for name in output::names(&folder) {
+        let module = name.strip_suffix(".tsv");
+        let Some(module) = module.filter(|m| map.module(m).is_some()) else {
+            return Err(format!(
+                "registers/calls/{name}: not the register of a module"
+            ));
+        };
+        let text = output::load(&folder.join(&name))?;
+        table.extend(calls::read(module, &text, operations, map)?);
+    }
+    let text = calls::render(&table).map_err(|e| e.to_string())?;
+    files.insert("backend/kit/contract/src/calls.rs".to_owned(), text);
+    Ok(())
+}
+
 fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> {
     let interfaces = image::read(&output::load(image)?)?;
     let map = map::Map::read(&output::load(&root.join("docs/module-map.md"))?)?;
@@ -64,6 +113,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
     let mut declared = acts::Declared::default();
     // The module that holds an operation, and the full name of each that changes something.
     let mut changing = Vec::new();
+    let mut operations = calls::Operations::new();
     for interface in &interfaces {
         let home = document::home(&interface.module);
         let holder = home.map_or(interface.module.as_str(), |home| home.module);
@@ -84,6 +134,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
                 changing.push((holder.to_owned(), name));
             }
         }
+        known(&document, interface, holder, &mut operations);
         registers::render(&document, &mut files)?;
         render::render(&document, interface, &mut files)?;
         for method in interface.methods.iter().filter(|m| !m.acts.is_empty()) {
@@ -92,6 +143,7 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
         }
     }
     library::render(&map, &purposes, &changing, &acts, &mut files)?;
+    calls_table(root, &map, &operations, &mut files)?;
     changing.sort();
     declared.check(&acts)?;
     declared.render(&mut files)?;

@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# card.AnswerOnlineApproval: ports.rs Movements::approve_online
+card.AnswerOnlineApproval	movement.ApproveOnlineCard
+# card.PrepareTopUp: ports.rs Movements::quote_topup
+card.PrepareTopUp	movement.Quote
+# card.Replace: ports.rs Movements::reserve_fee
+card.Replace	movement.Quote
+card.Replace	movement.Submit
+# card.Request: ports.rs Movements::reserve_fee
+card.Request	movement.Quote
+card.Request	movement.Submit

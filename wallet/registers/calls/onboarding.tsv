@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# onboarding.CancelClosure: ports.rs Leaving::restrict, lifted
+onboarding.CancelClosure	wallet.LiftRestriction
+# onboarding.CancelClosure: through wallet.LiftRestriction: the held amount is given back (restrictions.rs)
+onboarding.CancelClosure	ledger.ReleaseHold
+# onboarding.LinkCustomer: ports.rs Parties::prospect, record_register, activate, set_level
+onboarding.LinkCustomer	party.Create
+onboarding.LinkCustomer	party.SetLevel
+onboarding.LinkCustomer	party.SetStatus
+onboarding.LinkCustomer	party.Update
+# onboarding.LinkCustomer: ports.rs Screening::screen
+onboarding.LinkCustomer	risk.Screen
+# onboarding.LinkCustomer: ports.rs Wallets::open_first
+onboarding.LinkCustomer	wallet.Open
+# onboarding.LinkCustomer: ports.rs Consents::give
+onboarding.LinkCustomer	consent.Give
+# onboarding.LinkCustomer: ports_people.rs Relations::add_guardian
+onboarding.LinkCustomer	party.AddRelation
+# onboarding.LinkCustomer: ports_people.rs BankLink::record_bank_reference
+onboarding.LinkCustomer	party.PutExternalAccount
+# onboarding.LinkCustomer: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+onboarding.LinkCustomer	ledger.OpenAccount
+# onboarding.RequestClosure: ports.rs Leaving::restrict, set
+onboarding.RequestClosure	wallet.SetRestriction
+# onboarding.RequestClosure: through wallet.SetRestriction: a restricted amount is held (moved.rs collect)
+onboarding.RequestClosure	ledger.PlaceHold
+# onboarding.SubmitStep: ports.rs Parties::prospect, record_register, activate, set_level
+onboarding.SubmitStep	party.Create
+onboarding.SubmitStep	party.SetLevel
+onboarding.SubmitStep	party.SetStatus
+onboarding.SubmitStep	party.Update
+# onboarding.SubmitStep: ports.rs Screening::screen
+onboarding.SubmitStep	risk.Screen
+# onboarding.SubmitStep: ports.rs Wallets::open_first
+onboarding.SubmitStep	wallet.Open
+# onboarding.SubmitStep: ports.rs Consents::give
+onboarding.SubmitStep	consent.Give
+# onboarding.SubmitStep: ports_people.rs Relations::add_guardian
+onboarding.SubmitStep	party.AddRelation
+# onboarding.SubmitStep: through wallet.Open: wallets books the new wallet in the ledger (opening.rs)
+onboarding.SubmitStep	ledger.OpenAccount

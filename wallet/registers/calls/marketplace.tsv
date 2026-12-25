@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+# market.ApproveMandate: others.rs Engine::put_mandate
+market.ApproveMandate	movement.PutMandate
+# market.ApproveMandate: through movement.PutMandate: ports.rs MandateGuard::register
+market.ApproveMandate	guard.RegisterMandate
+# market.EndMandate: others.rs Engine::end_mandate
+market.EndMandate	movement.EndMandate
+# market.EndMandate: through movement.EndMandate: ports.rs MandateGuard::end
+market.EndMandate	guard.EndMandate
+# market.PreparePayment: others.rs Engine::quote
+market.PreparePayment	movement.Quote
+# market.RefundPayment: others.rs Engine::refund
+market.RefundPayment	movement.Submit
+# market.RequestScopes: others.rs Consents::give
+market.RequestScopes	consent.Give
