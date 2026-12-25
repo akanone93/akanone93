@@ -1,0 +1,44 @@
+{
+  "callers": [
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "insights",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "insights"
+      ],
+      "operation": "insight.Recalculate",
+      "purpose": "Rebuild results of a party",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "insight.GetOverview",
+    "insight.GetSpending",
+    "insight.SetCategory",
+    "insight.Export",
+    "insight.SetBudget",
+    "insight.DeleteBudget",
+    "insight.ListBudgets",
+    "insight.ListRecurring",
+    "insight.SetRecurring",
+    "insight.GetForecast",
+    "insight.GetCreditScore",
+    "insight.GetYearSummary",
+    "insight.Recalculate",
+    "insight.GetQuality"
+  ]
+}

@@ -1,0 +1,635 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Categories, spending views, budgets, recurring payments, forecasts and the credit score
+// view. Every text field ends its comment with "Type:".
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Insights over the account history of a person who agrees. Moves no money.
+service InsightService {
+  // State of the analysis with the explanation or the summary.
+  rpc GetOverview(InsightServiceGetOverviewRequest) returns (InsightServiceGetOverviewResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Spending and income by month, category and receiver.
+  rpc GetSpending(InsightServiceGetSpendingRequest) returns (InsightServiceGetSpendingResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Corrects the category of an entry or divides a cash withdrawal.
+  rpc SetCategory(InsightServiceSetCategoryRequest) returns (InsightServiceSetCategoryResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_category"]
+    };
+  }
+  // One part of a CSV file of the classified entries.
+  rpc Export(InsightServiceExportRequest) returns (InsightServiceExportResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Creates or changes a budget.
+  rpc SetBudget(InsightServiceSetBudgetRequest) returns (InsightServiceSetBudgetResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_budget"]
+    };
+  }
+  // Ends a budget.
+  rpc DeleteBudget(InsightServiceDeleteBudgetRequest) returns (InsightServiceDeleteBudgetResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["delete_budget"]
+    };
+  }
+  // Budgets with the figures of their period.
+  rpc ListBudgets(InsightServiceListBudgetsRequest) returns (InsightServiceListBudgetsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Recurring payments that were found.
+  rpc ListRecurring(InsightServiceListRecurringRequest) returns (InsightServiceListRecurringResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms or dismisses a recurring payment.
+  rpc SetRecurring(InsightServiceSetRecurringRequest) returns (InsightServiceSetRecurringResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_recurring"]
+    };
+  }
+  // Forecast of an account for thirty days.
+  rpc GetForecast(InsightServiceGetForecastRequest) returns (InsightServiceGetForecastResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The own credit score of the bureau.
+  rpc GetCreditScore(InsightServiceGetCreditScoreRequest) returns (InsightServiceGetCreditScoreResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["request_score"]
+    };
+  }
+  // The year, the saved months and the tips.
+  rpc GetYearSummary(InsightServiceGetYearSummaryRequest) returns (InsightServiceGetYearSummaryResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Rebuilds the results of a person.
+  rpc Recalculate(InsightServiceRecalculateRequest) returns (InsightServiceRecalculateResponse) {
+    option (declaration) = {
+      permission: ["wallet.insight.recalculate"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["recalculate"]
+    };
+  }
+  // Figures about the quality of the categories; nothing about a person.
+  rpc GetQuality(InsightServiceGetQualityRequest) returns (InsightServiceGetQualityResponse) {
+    option (declaration) = {
+      permission: ["wallet.insight.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// State of the analysis of a person.
+enum InsightState {
+  // Not given; refused.
+  INSIGHT_STATE_UNSPECIFIED = 0;
+  // No consent.
+  INSIGHT_STATE_OFF = 1;
+  // The history is processed.
+  INSIGHT_STATE_BUILDING = 2;
+  // Results are shown.
+  INSIGHT_STATE_READY = 3;
+  // Results are deleted.
+  INSIGHT_STATE_ERASING = 4;
+}
+
+// Money in or out.
+enum InsightDirection {
+  // Not given; refused.
+  INSIGHT_DIRECTION_UNSPECIFIED = 0;
+  // Money in.
+  INSIGHT_DIRECTION_IN = 1;
+  // Money out.
+  INSIGHT_DIRECTION_OUT = 2;
+}
+
+// What gave the category.
+enum InsightSource {
+  // Not given; refused.
+  INSIGHT_SOURCE_UNSPECIFIED = 0;
+  // Movement type.
+  INSIGHT_SOURCE_TYPE = 1;
+  // Merchant category.
+  INSIGHT_SOURCE_MERCHANT_CATEGORY = 2;
+  // Kind of biller.
+  INSIGHT_SOURCE_BILLER_KIND = 3;
+  // Payee.
+  INSIGHT_SOURCE_PAYEE = 4;
+  // Words of the label.
+  INSIGHT_SOURCE_WORDS = 5;
+  // The customer.
+  INSIGHT_SOURCE_CUSTOMER = 6;
+  // Nothing matched.
+  INSIGHT_SOURCE_DEFAULT = 7;
+}
+
+// Kind of period of a budget.
+enum InsightPeriod {
+  // Not given; refused.
+  INSIGHT_PERIOD_UNSPECIFIED = 0;
+  // A month from a chosen day.
+  INSIGHT_PERIOD_MONTH = 1;
+  // A period of the customer.
+  INSIGHT_PERIOD_CUSTOM = 2;
+}
+
+// State of a budget.
+enum InsightBudgetState {
+  // Not given; refused.
+  INSIGHT_BUDGET_STATE_UNSPECIFIED = 0;
+  // Counts and warns.
+  INSIGHT_BUDGET_STATE_ACTIVE = 1;
+  // Paused by the customer.
+  INSIGHT_BUDGET_STATE_PAUSED = 2;
+  // Ended; final.
+  INSIGHT_BUDGET_STATE_ENDED = 3;
+}
+
+// State of a recurring payment.
+enum InsightRecurringState {
+  // Not given; refused.
+  INSIGHT_RECURRING_STATE_UNSPECIFIED = 0;
+  // Found.
+  INSIGHT_RECURRING_STATE_DETECTED = 1;
+  // Confirmed.
+  INSIGHT_RECURRING_STATE_CONFIRMED = 2;
+  // Dismissed; final.
+  INSIGHT_RECURRING_STATE_DISMISSED = 3;
+  // No entry for two intervals.
+  INSIGHT_RECURRING_STATE_STOPPED = 4;
+}
+
+// Choice about a recurring payment.
+enum InsightDecision {
+  // Not given; refused.
+  INSIGHT_DECISION_UNSPECIFIED = 0;
+  // It recurs.
+  INSIGHT_DECISION_CONFIRM = 1;
+  // It does not.
+  INSIGHT_DECISION_DISMISS = 2;
+}
+
+// A part of a divided cash withdrawal.
+message InsightPart {
+  // Category. Type: code.
+  string category = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// The classification of an entry.
+message InsightEntry {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+  // Category. Type: code.
+  string category = 2;
+  // What gave the category.
+  InsightSource source = 3;
+  // Amount.
+  Money amount = 4;
+  // Direction.
+  InsightDirection direction = 5;
+  // Day of booking. Type: calendar date.
+  string booked_on = 6;
+  // An own transfer, refund or reversal; counts nothing.
+  bool excluded = 7;
+  // Parts of a divided cash withdrawal. At most 20.
+  repeated InsightPart parts = 8;
+  // Version that a correction names. Type: code.
+  string etag = 9;
+  // Group of the entries of one receiver. Type: token.
+  optional string receiver_key = 10;
+}
+
+// Spending or income of one category.
+message InsightCategoryAmount {
+  // Category as main and sub. Type: code.
+  string category = 1;
+  // Direction.
+  InsightDirection direction = 2;
+  // Sum of the month.
+  Money amount = 3;
+  // Average of the three full months before.
+  optional Money average = 4;
+  // Sum less the average.
+  optional Money difference = 5;
+}
+
+// Spending or income with one receiver.
+message InsightReceiverAmount {
+  // Group of the entries of one receiver. Type: token.
+  string receiver_key = 1;
+  // Direction.
+  InsightDirection direction = 2;
+  // Sum of the month.
+  Money amount = 3;
+  // Average of the three full months before.
+  optional Money average = 4;
+  // Sum less the average.
+  optional Money difference = 5;
+}
+
+// Income and spending of one currency.
+message InsightCurrencyView {
+  // Spending of the month.
+  Money spending = 1;
+  // Income of the month.
+  Money income = 2;
+  // Average spending of the three full months before.
+  optional Money average_spending = 3;
+  // Average income of the three full months before.
+  optional Money average_income = 4;
+  // By category and sub-category. At most 200.
+  repeated InsightCategoryAmount categories = 5;
+  // By receiver, the largest first. At most 100.
+  repeated InsightReceiverAmount receivers = 6;
+}
+
+// An example figure, never one of the person.
+message InsightExample {
+  // Category. Type: code.
+  string category = 1;
+  // Amount.
+  Money amount = 2;
+  // Always true: this is an example.
+  bool example = 3;
+}
+
+// Spending and income of one currency.
+message InsightTotals {
+  // Spending.
+  Money spending = 1;
+  // Income.
+  Money income = 2;
+}
+
+// A budget with the figures of its period.
+message InsightBudget {
+  // The budget. Type: uuid.
+  string id = 1;
+  // Category; absent for the total. Type: code.
+  optional string category = 2;
+  // Amount of one period.
+  Money amount = 3;
+  // Kind of period.
+  InsightPeriod period = 4;
+  // Day on which a month begins.
+  uint32 start_day = 5;
+  // First day of the period. Type: calendar date.
+  string period_start = 6;
+  // Last day of the period. Type: calendar date.
+  string period_end = 7;
+  // Whether the unused amount is carried over.
+  bool carry_over = 8;
+  // State.
+  InsightBudgetState state = 9;
+  // Amount with what was carried over.
+  Money limit = 10;
+  // Carried over from the period before.
+  Money carried = 11;
+  // Spent in the period.
+  Money spent = 12;
+  // Version that a change names. Type: code.
+  string etag = 13;
+}
+
+// A recurring payment.
+message InsightRecurring {
+  // The recurring payment. Type: uuid.
+  string id = 1;
+  // Group of the entries of one receiver. Type: token.
+  string receiver_key = 2;
+  // Days between two entries.
+  uint32 interval_days = 3;
+  // Usual amount.
+  Money usual_amount = 4;
+  // Day of the last entry. Type: calendar date.
+  string last_date = 5;
+  // Day of the next entry. Type: calendar date.
+  string next_date = 6;
+  // State.
+  InsightRecurringState state = 7;
+}
+
+// The forecast of one day.
+message InsightForecastDay {
+  // The day. Type: calendar date.
+  string date = 1;
+  // Expected balance.
+  Money expected = 2;
+  // Lower end of the band.
+  Money low = 3;
+  // Upper end of the band.
+  Money high = 4;
+}
+
+// Request of GetOverview.
+message InsightServiceGetOverviewRequest {}
+
+// Answer of GetOverview.
+message InsightServiceGetOverviewResponse {
+  // State of the analysis.
+  InsightState state = 1;
+  // What would be calculated; without consent. At most 20. Type: code.
+  repeated string calculated = 2;
+  // From which data; without consent. At most 20. Type: code.
+  repeated string data_used = 3;
+  // Purpose to consent to; without consent. Type: code.
+  optional string consent_purpose = 4;
+  // Example figures; without consent. At most 10.
+  repeated InsightExample examples = 5;
+  // This month by currency. At most 50.
+  repeated InsightTotals totals = 6;
+  // Time to which the history is processed. Type: instant.
+  optional string as_of = 7;
+}
+
+// Request of GetSpending.
+message InsightServiceGetSpendingRequest {
+  // A day of the month to show; this month if absent. Type: calendar date.
+  optional string month = 1;
+  // Only entries of this category in the list. Type: code.
+  optional string category = 2;
+  // Only entries of this receiver in the list. Type: token.
+  optional string receiver_key = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of GetSpending.
+message InsightServiceGetSpendingResponse {
+  // First day of the month shown. Type: calendar date.
+  string month = 1;
+  // One set for each currency. At most 50.
+  repeated InsightCurrencyView currencies = 2;
+  // From which month a comparison is possible; absent where one is shown. Type: calendar date.
+  optional string comparable_from = 3;
+  // Entries of the month. At most 100.
+  repeated InsightEntry entries = 4;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 5;
+}
+
+// Request of SetCategory.
+message InsightServiceSetCategoryRequest {
+  // The entry. Type: uuid.
+  string entry_id = 1;
+  // New category; absent if parts are given. Type: code.
+  optional string category = 2;
+  // Also for all entries of the same receiver.
+  bool all_of_receiver = 3;
+  // Parts of a cash withdrawal. At most 20.
+  repeated InsightPart parts = 4;
+  // Version that the caller has read. Type: code.
+  string etag = 5;
+}
+
+// Answer of SetCategory.
+message InsightServiceSetCategoryResponse {
+  // The entry now.
+  InsightEntry entry = 1;
+  // How many entries changed.
+  uint32 changed = 2;
+}
+
+// Request of Export.
+message InsightServiceExportRequest {
+  // Months to export, at most 24; 24 if absent.
+  optional uint32 months = 1;
+  // The part, beginning with 0.
+  uint32 position = 2;
+}
+
+// Answer of Export.
+message InsightServiceExportResponse {
+  // The part.
+  FilePart part = 1;
+  // Number of parts.
+  uint32 parts = 2;
+}
+
+// Request of SetBudget.
+message InsightServiceSetBudgetRequest {
+  // The budget to change; absent for a new one. Type: uuid.
+  optional string budget_id = 1;
+  // Category or main category; absent for the total. Type: code.
+  optional string category = 2;
+  // Amount of one period.
+  Money amount = 3;
+  // Kind of period.
+  InsightPeriod period = 4;
+  // Day on which a month begins, 1 to 28; 1 if absent.
+  optional uint32 start_day = 5;
+  // First day of an own period. Type: calendar date.
+  optional string from_date = 6;
+  // Last day of an own period. Type: calendar date.
+  optional string to_date = 7;
+  // Whether the unused amount is carried over.
+  bool carry_over = 8;
+  // Whether the budget is paused.
+  bool paused = 9;
+  // Version that the caller has read, for a change. Type: code.
+  optional string etag = 10;
+}
+
+// Answer of SetBudget.
+message InsightServiceSetBudgetResponse {
+  // The budget.
+  InsightBudget budget = 1;
+}
+
+// Request of DeleteBudget.
+message InsightServiceDeleteBudgetRequest {
+  // The budget. Type: uuid.
+  string budget_id = 1;
+  // Version that the caller has read. Type: code.
+  string etag = 2;
+}
+
+// Answer of DeleteBudget.
+message InsightServiceDeleteBudgetResponse {
+  // The budget.
+  InsightBudget budget = 1;
+}
+
+// Request of ListBudgets.
+message InsightServiceListBudgetsRequest {}
+
+// Answer of ListBudgets.
+message InsightServiceListBudgetsResponse {
+  // Budgets that are not ended. At most 50.
+  repeated InsightBudget budgets = 1;
+}
+
+// Request of ListRecurring.
+message InsightServiceListRecurringRequest {}
+
+// Answer of ListRecurring.
+message InsightServiceListRecurringResponse {
+  // Recurring payments. At most 200.
+  repeated InsightRecurring recurring = 1;
+}
+
+// Request of SetRecurring.
+message InsightServiceSetRecurringRequest {
+  // The recurring payment. Type: uuid.
+  string recurring_id = 1;
+  // The choice.
+  InsightDecision decision = 2;
+}
+
+// Answer of SetRecurring.
+message InsightServiceSetRecurringResponse {
+  // The recurring payment.
+  InsightRecurring recurring = 1;
+}
+
+// Request of GetForecast.
+message InsightServiceGetForecastRequest {
+  // The account. Type: entity.
+  string account_id = 1;
+}
+
+// Answer of GetForecast.
+message InsightServiceGetForecastResponse {
+  // The days. At most 30.
+  repeated InsightForecastDay days = 1;
+  // A source of upcoming items did not answer.
+  bool incomplete = 2;
+  // Made. Type: instant.
+  string made_at = 3;
+}
+
+// Request of GetCreditScore.
+message InsightServiceGetCreditScoreRequest {
+  // Ask the bureau for a new view; else the last one is shown.
+  bool refresh = 1;
+}
+
+// Answer of GetCreditScore.
+message InsightServiceGetCreditScoreResponse {
+  // The score.
+  uint32 score = 1;
+  // Highest score of the scale.
+  uint32 scale = 2;
+  // State of the data. Type: calendar date.
+  string as_of = 3;
+  // Factors. At most 20. Type: code.
+  repeated string factor_codes = 4;
+}
+
+// Request of GetYearSummary.
+message InsightServiceGetYearSummaryRequest {
+  // The year.
+  uint32 year = 1;
+}
+
+// Answer of GetYearSummary.
+message InsightServiceGetYearSummaryResponse {
+  // By currency. At most 50.
+  repeated InsightTotals totals = 1;
+  // Months in which less was spent than came in.
+  uint32 saved_months = 2;
+  // Tips. At most 20. Type: code.
+  repeated string tip_codes = 3;
+}
+
+// Request of Recalculate.
+message InsightServiceRecalculateRequest {
+  // The person. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of Recalculate.
+message InsightServiceRecalculateResponse {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // State now.
+  InsightState state = 2;
+}
+
+// Request of GetQuality.
+message InsightServiceGetQualityRequest {}
+
+// Answer of GetQuality.
+message InsightServiceGetQualityResponse {
+  // Share of entries that the customer corrected.
+  Ppm corrected_share = 1;
+  // Share of the value of the test set that was right; absent before a version was admitted.
+  optional Ppm test_share = 2;
+  // Version of the rules that was admitted last.
+  optional uint32 rules_version = 3;
+  // Errors of past forecasts, one for each currency. At most 50.
+  repeated Money forecast_errors = 4;
+}
