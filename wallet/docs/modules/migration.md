@@ -491,4 +491,5 @@ Preparation of people before wave 1: agents, branch staff and support receive tr
 | `StartRun` takes control sums of savings and points | MIG-038 compares balances | Template version |
 | A rollback is refused once a customer moved money, switched, or a later run started; updates of an update run are not undone | Nothing of another is removed (MIG-053) | Decision record |
 | A switch needs the same money on both sides in every currency; otherwise the old system stays leading | Nothing is spent twice (MIG-064) | Decision record |
+| Nobody switches until switching is opened; without the waves the module cannot know whose turn it is | A customer must not come before the wave (MIG-070) | The waves decide instead |
 | Only live runs put items into `migration_exceptions` | A trial reaches nobody (MIG-006) | — |

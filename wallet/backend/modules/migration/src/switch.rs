@@ -124,6 +124,7 @@ impl MigrationModule {
             .keys
             .mark("attempt", &[key.as_bytes(), &party.to_bytes()]);
         let attempt = RowId::new(*mark.first_chunk::<16>().ok_or(DAMAGED)?);
+        let open = self.settings.switch_open();
         let started = self.now_ms();
         let text = party.to_string();
         let cause = || Cause::operation("migration.StartSwitch");
@@ -137,6 +138,9 @@ impl MigrationModule {
                     own(caller, asker, party)?;
                     if !proven {
                         return Err(Fault::General(GeneralError::NotAllowed));
+                    }
+                    if !open {
+                        return Err(Fault::General(GeneralError::FeatureDisabled));
                     }
                     if tx.optional::<Eligible>((text,)).await? != Some((true,)) {
                         return Err(Fault::General(GeneralError::NotFound));

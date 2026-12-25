@@ -231,6 +231,11 @@ pub trait Settings: Send + Sync {
     fn old_app_end(&self) -> Option<Instant>;
     /// `migration.historyMonths`.
     fn history_months(&self) -> u32;
+    /// Whether customers may switch at all. Closed until somebody opens it: nothing here knows yet
+    /// whose wave is open (MIG-070).
+    fn switch_open(&self) -> bool {
+        false
+    }
 }
 
 /// The owners of each environment. One that is not given is off.

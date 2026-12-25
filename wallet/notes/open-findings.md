@@ -66,3 +66,8 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - `RPT-041`: the audit views and exports of `operations` must hide everything about a report of suspicion; nothing there knows of it yet.
 - The extract for the warehouse takes a day once: an event of that day that arrives later is lost. It needs a second look at the day, or late events go into the next extract with their own day.
 - `RPT-041`, equal time of the refusal rests on the same way through the code only; measure it when the program runs.
+
+## Migration after part 2 (found 2026-12-25)
+
+- Waves (`MIG-070..077`), change of mode and leaving (`MIG-080..082`) are not built; until then `Settings::switch_open` stays closed.
+- `MIG-050` and `MIG-052` are not proven under load, `MIG-063` (10 s) needs ports that bound their calls.

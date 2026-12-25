@@ -3,6 +3,8 @@
 
 //! Sign-in and parallel use: never two leading systems.
 
+use std::sync::atomic::Ordering;
+
 use kit_ids::PartyId;
 use kit_money::Instant;
 use migration::{Leading, Movement, Progress, Standing};
@@ -33,6 +35,18 @@ async fn switch(world: &World, party: &str) -> Result<Value, String> {
     world
         .ask(PREPARER, "StartSwitch", json!({"partyId": party}))
         .await
+}
+
+// Until the waves decide who may move (MIG-070), nobody switches unless it is opened.
+#[tokio::test]
+async fn nobody_switches_while_switching_is_closed() {
+    let (world, _, party) = taken_over().await;
+    world.settings.switching.store(false, Ordering::SeqCst);
+    let refused = switch(&world, &party).await.unwrap_err();
+    assert!(refused.contains("WLT-0013"), "{refused}");
+    assert_eq!(leading(&world, &party).await, Leading::Old);
+    world.settings.switching.store(true, Ordering::SeqCst);
+    switch(&world, &party).await.unwrap();
 }
 
 // Verifies: MIG-060, MIG-062, MIG-063, MIG-064, MIG-065.
