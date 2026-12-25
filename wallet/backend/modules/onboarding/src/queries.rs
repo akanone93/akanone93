@@ -169,6 +169,9 @@ kit_db::queries! {
         (RowId, &'a str, i32) -> ();
     write Grown = "queries/grown.sql":
         (&'a str, i64) -> (String);
+    /// A customer who came of age and has not done the steps of an adult.
+    read AdultStepsDue = "queries/adult_steps_due.sql": (&'a str, &'a str) -> (RowId,);
+
     read StillMinor = "queries/still_minor.sql":
         (&'a str, &'a str) -> (RowId);
     read ProvenPersons = "queries/proven_persons.sql":

@@ -8,8 +8,8 @@ use kit_contract::{Admitted, Approval, Assurance, Caller, Declared as _, Wire};
 use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::{BusinessDate, PartyId, StaffId};
 use onboarding::{
-    ApproveDataReviewRequest, GetMeasuresRequest, Notice, OnboardingApi, ReviewRating,
-    StartUpgradeRequest, op,
+    ApproveDataReviewRequest, GetMeasuresRequest, GetRequirementsRequest, Notice, OnboardingApi,
+    ReviewRating, StartUpgradeRequest, op,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -326,6 +326,41 @@ async fn measures_count_and_time_without_naming_anybody() {
         .get_measures(&mut context, &admitted, ask("2026-02-01", "2026-01-01"))
         .await;
     refused_with(backwards.map_err(|r| format!("{r:?}")), "InvalidRequest");
+}
+
+async fn why(world: &World, party: PartyId) -> Option<String> {
+    let signed_in = Phone {
+        device: DEVICE,
+        level: Assurance::Al3,
+        party: Some(party),
+    };
+    let admitted = world.customer::<op::GetRequirements>(signed_in);
+    let request = GetRequirementsRequest::accept(serde_json::json!({
+        "kind": "ONBOARDING_KIND_NEW_CUSTOMER",
+    }))
+    .unwrap();
+    let mut context = world.context();
+    let answer = world
+        .module
+        .get_requirements(&mut context, &admitted, request)
+        .await
+        .unwrap();
+    answer.reason_code.map(|code| code.as_str().to_owned())
+}
+
+// Verifies: ONB-078.
+#[tokio::test]
+async fn the_app_shows_a_due_review_until_it_is_approved() {
+    let world = World::new().await;
+    let party = customer(&world).await;
+    assert_ne!(why(&world, party).await.as_deref(), Some("data_review"));
+    for date in ["2027-01-31", "2027-05-01"] {
+        today(&world, date);
+        world.sweep().await;
+        assert_eq!(why(&world, party).await.as_deref(), Some("data_review"));
+    }
+    approve(&world, party).await.unwrap();
+    assert_ne!(why(&world, party).await.as_deref(), Some("data_review"));
 }
 
 /// Ends the program at this step boundary, counted from 1.

@@ -107,6 +107,26 @@ async fn a_minor_is_registered_by_a_guardian_and_told_on_coming_of_age() {
     world.sweep().await;
     world.sweep().await;
     assert_eq!(told(&world), 1);
+    // The app asks for the steps of an adult until they are done.
+    let signed_in = Phone {
+        device: DEVICE,
+        level: Assurance::Al3,
+        party: Some(minor),
+    };
+    let admitted = world.customer::<op::GetRequirements>(signed_in);
+    let request = onboarding::GetRequirementsRequest::accept(serde_json::json!({
+        "kind": "ONBOARDING_KIND_NEW_CUSTOMER",
+    }))
+    .unwrap();
+    let mut context = world.context();
+    let answer = onboarding::OnboardingApi::get_requirements(
+        &world.module,
+        &mut context,
+        &admitted,
+        request,
+    );
+    let answer = answer.await.unwrap();
+    assert_eq!(answer.reason_code.unwrap().as_str(), "adult_steps");
 }
 
 // Verifies: ONB-060, ONB-061.
