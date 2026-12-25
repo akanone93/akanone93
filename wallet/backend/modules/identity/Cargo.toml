@@ -29,10 +29,13 @@ kit-errors = { path = "../../kit/errors" }
 kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 kit-jobs = { path = "../../kit/jobs" }
+kit-request = { path = "../../kit/request" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["time"] }
 
 [dev-dependencies]
+kit-program = { path = "../../kit/program" }
+kit-record = { path = "../../kit/record" }
 kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 identity = { path = ".", features = ["suite"] }

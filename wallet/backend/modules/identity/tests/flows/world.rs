@@ -68,6 +68,10 @@ pub(crate) struct Answers {
     pub(crate) platform: Mutex<Option<String>>,
     /// What `party` says to a right, in order; then it says nothing.
     pub(crate) rights: Mutex<Vec<bool>>,
+    /// The key "token-1" of this world.
+    pub(crate) token_key: std::sync::OnceLock<PhoneKey>,
+    /// The name of the key of the last token.
+    pub(crate) signer: Mutex<String>,
     /// The claims of the last token.
     pub(crate) claims: Mutex<Option<TokenClaims>>,
     /// The numbers handed to `party`.
@@ -170,7 +174,8 @@ impl Outside for Double {
         self.0.risk.lock().unwrap().map(str::to_owned)
     }
 
-    async fn token(&self, claims: &TokenClaims) -> Option<Base64> {
+    async fn token(&self, claims: &TokenClaims, signer: &str) -> Option<Base64> {
+        signer.clone_into(&mut self.0.signer.lock().unwrap());
         *self.0.claims.lock().unwrap() = Some(claims.clone());
         let held = self.0.held.lock().unwrap().clone();
         if let Some(held) = held {
@@ -368,6 +373,15 @@ impl<P> World<P> {
         *answers.face.lock().unwrap() = true;
         *answers.related.lock().unwrap() = Some(Vec::new());
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());
+        let key = PhoneKey::new();
+        let mut context = kit_testdb::context(&database, "stf_1");
+        let none = kit_flow::Boundaries::default();
+        identity::add_token_key(&mut context, &none, "token-1", &key.public())
+            .await
+            .unwrap();
+        let listed = identity::publish_list(&mut context, &none, &|_, _| true).await;
+        assert!(listed.unwrap());
+        answers.token_key.set(key).ok().unwrap();
         Self {
             db,
             database,

@@ -231,4 +231,13 @@ kit_db::queries! {
     write SuspendIdle = "queries/suspend_idle.sql": () -> (RowId);
     write ExpireChanges = "queries/expire_changes.sql": () -> (RowId, String, i16, Vec<u8>, RowId);
     write EndEmergencies = "queries/end_emergencies.sql": () -> (RowId, RowId, String);
+    write AddTokenKey = "queries/add_token_key.sql": (&'a str, &'a [u8]) -> ();
+    read SameTokenKey = "queries/same_token_key.sql": (&'a str, &'a [u8]) -> (bool);
+    write EndTokenKey = "queries/end_token_key.sql": (&'a str, bool) -> ();
+    read TokenKeys = "queries/token_keys.sql": () -> (String, Vec<u8>, bool);
+    write KeysListed = "queries/keys_listed.sql": (&'a str) -> ();
+    read SigningKey = "queries/signing_key.sql": (i32, RowId) -> (String);
+    write RaiseListTime = "queries/raise_list_time.sql": () -> ();
+    write LockListState = "queries/lock_list_state.sql": () -> (bool, At);
+    read ListEnds = "queries/list_ends.sql": () -> (RowId);
 }

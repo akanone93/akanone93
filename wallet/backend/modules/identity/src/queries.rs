@@ -378,6 +378,30 @@ kit_db::queries! {
         (&'a [u8], &'a str, RowId, i32, &'a str, Option<&'a [u8]>) -> ();
     /// Forgets keys that are older than 7 days.
     take ForgetRequests = "queries/forget_requests.sql": () -> (RowId);
+    /// Enters a key that signs tokens.
+    write AddTokenKey = "queries/add_token_key.sql": (&'a str, &'a [u8]) -> ();
+    /// Whether the key of this name is this one.
+    read SameTokenKey = "queries/same_token_key.sql": (&'a str, &'a [u8]) -> (bool);
+    /// Ends a key that signs tokens, after a break-in or not.
+    write EndTokenKey = "queries/end_token_key.sql": (&'a str, bool) -> ();
+    /// The keys that sign tokens.
+    read TokenKeys = "queries/token_keys.sql": () -> (String, Vec<u8>, bool);
+    /// Marks the keys that a published list has held.
+    write KeysListed = "queries/keys_listed.sql": (&'a str) -> ();
+    /// The name of the key that signs a token now.
+    read SigningKey = "queries/signing_key.sql": (i32, RowId) -> (String);
+    /// The time of the next list, which never goes back.
+    write RaiseListTime = "queries/raise_list_time.sql": () -> ();
+    /// The state of the lists, locked for one publication.
+    write LockListState = "queries/lock_list_state.sql":
+        () -> (bool, At, Option<At>, String, String);
+    /// What has ended since the position.
+    read ListEnds = "queries/list_ends.sql":
+        (&'a str) -> (String, Option<RowId>, Option<String>, String);
+    /// Persons whose access is open again after an end.
+    read PersonsBack = "queries/persons_back.sql": () -> (RowId);
+    /// What the last published list has told.
+    write ListTold = "queries/list_told.sql": (At, &'a str) -> ();
 }
 
 /// A recovery as it is stored.

@@ -17,6 +17,7 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
+kit-request = { path = "../../kit/request" }
 kit-flow = { path = "../../kit/flow" }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-class = { path = "../../kit/class" }
