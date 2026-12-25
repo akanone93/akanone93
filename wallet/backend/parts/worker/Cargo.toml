@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "worker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+calamine = { version = "0.40", default-features = false }
+csv = { version = "1.4", default-features = false }
+hayro = { version = "0.10", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+kit-sandbox = { path = "../../kit/sandbox" }
+quick-xml = { version = "0.43", default-features = false }
