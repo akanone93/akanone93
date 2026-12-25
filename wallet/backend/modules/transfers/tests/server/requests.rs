@@ -147,8 +147,7 @@ async fn a_request_is_paid_once_by_the_person_asked() {
         (Err(lost), Ok(won)) => (won, lost, 4),
         (one, two) => panic!("{:?} {:?}", one.err(), two.err()),
     };
-    // The loser may also lose its name check to the winner; either way it is refused.
-    assert!(matches!(lost.as_str(), "WLT-1831" | "WLT-0010"), "{lost}");
+    assert_eq!(lost, "WLT-1831");
     assert_eq!(world.count("request_quote"), 1);
     assert!(won.request.unknown_requester);
     let quote = won.quote.unwrap();

@@ -39,6 +39,8 @@ pub struct Mandated {
     pub owner: String,
     /// Whether it is `active`; otherwise it waits.
     pub active: bool,
+    /// The terms as `movement` holds them: those that the person confirmed.
+    pub terms: MandateTerms,
 }
 
 /// What a mandate is now.

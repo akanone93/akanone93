@@ -453,8 +453,8 @@ kit_contract::message! {
     pub struct PrepareRequest {
         /// Where the money comes from.
         source: super::TransferSource,
-        /// Where it goes.
-        receiver: super::TransferReceiver,
+        /// Where it goes; absent with `return_of`, where the module finds the sender itself.
+        receiver: Option<super::TransferReceiver>,
         /// The amount that is sent.
         amount: kit_money::Money,
         /// The name that the sender expects.

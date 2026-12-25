@@ -221,8 +221,19 @@ impl<O: Outside> TransferModule<O> {
         source: Source,
         request: &PrepareRequest,
     ) -> Result<Plan, Fault> {
+        if let Some(back) = &request.return_of {
+            // The sender is read from the payment itself: a named receiver is not taken.
+            if request.receiver.is_some() || request.route.is_some() {
+                return Err(invalid("receiver"));
+            }
+            let back = back.to_string();
+            return self
+                .way_back(ctx, party, once, source, &back, request.amount)
+                .await;
+        }
+        let receiver = request.receiver.as_ref().ok_or(invalid("receiver"))?;
         let name = typed(request.name.as_ref())?;
-        let target = match &request.receiver {
+        let target = match receiver {
             TransferReceiver::PayeeId(id) => self.load(ctx, party, &id.to_string()).await?,
             receiver => match self.find(ctx, party, receiver).await? {
                 Found::Own(wallet) => return own(source, &wallet, request.amount),

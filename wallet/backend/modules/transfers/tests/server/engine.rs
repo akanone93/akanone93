@@ -38,6 +38,8 @@ pub(crate) struct Runs {
     /// The answer to `PutMandate`.
     pub(crate) waiting: bool,
     pub(crate) other_party: bool,
+    /// A limit that `movement` holds in place of the one that was asked for.
+    pub(crate) held_most: Option<kit_money::Money>,
     pub(crate) mandates: BTreeMap<String, (MandateTerms, MandateStanding)>,
     pub(crate) quotes: BTreeMap<[u8; 16], (String, RunAsk)>,
     /// One movement for each quote that was submitted.
@@ -73,6 +75,10 @@ impl Around {
             party_id: party.to_owned(),
             owner: "transfers".to_owned(),
             active,
+            terms: MandateTerms {
+                most: runs.held_most.unwrap_or(terms.most),
+                ..terms.clone()
+            },
         }
     }
 }
