@@ -25,7 +25,7 @@ kit_db::queries! {
     read FindFacts = "queries/facts.sql": (&'a str, &'a str) -> (String);
     write NextNumber = "queries/next_number.sql": (&'a str) -> (i64);
     read FindByKey = "queries/find_by_key.sql":
-        (&'a str, RowId) -> (RowId, String, String, String, String);
+        (&'a str, RowId) -> (RowId, String, String, String, String, String);
     write InsertCall = "queries/insert_call.sql": (&'a str) -> ();
     read Used = "queries/used.sql": (RowId, &'a str, &'a str) -> (RowId);
     write Bind = "queries/bind.sql": (RowId, &'a str) -> ();
@@ -82,7 +82,7 @@ kit_db::queries! {
     write PlaceFile = "queries/place_file.sql": (RowId, &'a str) -> (String);
     write StartFiles = "queries/start_files.sql": () -> (i32);
     read FileSpecs = "queries/file_specs.sql": (&'a str) -> (Option<String>, Option<bool>);
-    read EarlierLines = "queries/earlier_lines.sql": (RowId) -> (Option<Vec<String>>);
+    read EarlierLines = "queries/earlier_lines.sql": (RowId) -> (RowId, Option<Vec<String>>);
     write Translated = "queries/translated.sql":
         (&'a str, &'a str, &'a str) -> (Option<String>, Option<bool>);
     write RecordAttempt = "queries/record_attempt.sql": (RowId, &'a str, i32, &'a str) -> ();
@@ -98,7 +98,8 @@ kit_db::queries! {
     read FindTarget = "queries/find_target.sql": (&'a str) -> (String, String, String, RowId);
     write SetTarget = "queries/set_target.sql": (&'a str, &'a str, At, RowId) -> ();
     read TargetJson = "queries/target_json.sql": (&'a str) -> (Option<String>);
-    read ActiveTarget = "queries/active_target.sql": (&'a str, &'a str) -> (String);
+    read TargetState = "queries/target_state.sql":
+        (&'a str) -> (String, String, String, i64, bool, Option<i64>);
     read OpenWork = "queries/open_work.sql":
         (&'a str, At) -> (Option<i32>, Option<i32>, Option<i32>, Option<bool>);
     read Outgoing = "queries/outgoing.sql": (&'a str) -> (String);

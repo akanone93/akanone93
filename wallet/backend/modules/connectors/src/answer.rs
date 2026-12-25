@@ -234,9 +234,12 @@ impl ConnectorModule {
         tx.run::<AnswerAttempt>(row).await?;
         Self::record_answer(tx, (sent.call, kind, sent.number), reply).await?;
         if !sent.enquiry {
-            let operation = call.json.text("operation")?;
-            self.tally(tx, &connector, &operation, failed, &found)
-                .await?;
+            // A delivery counts for its target alone, so that a slow one stops no other.
+            let scope = match call.json.optional("target_ref") {
+                Some(target) => format!("target:{target}"),
+                None => call.json.text("operation")?,
+            };
+            self.tally(tx, &connector, &scope, failed, &found).await?;
         }
         Ok((verdict.0, connector, alerts))
     }

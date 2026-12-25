@@ -42,6 +42,7 @@ mod registry;
 mod several;
 mod signer;
 mod sim;
+mod targets;
 mod world;
 
 use kit_db::{check_queries, unused_files};

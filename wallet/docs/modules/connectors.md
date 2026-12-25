@@ -698,13 +698,14 @@ The external system is `wallet-sim` (contract §9).
 | A late `not_sent` or `busy` for an `unknown` call changes nothing; only an enquiry, callback, file or staff decides | The class was assigned by the part | — |
 | `CloseCall` needs an evidence reference for every result but `given_up` | A result without evidence is a guess | — |
 | Slots, queue and counts are held by each instance as an equal share; the breaker is judged from the attempts | The cell has one log | — |
-| Lines of an accepted changed file are new if the earlier file had fewer lines with that content up to their position; the earlier value of a changed line is not handed over | The content of the earlier file is deleted when it is final (`CNX-085`), and a line has no field for it | A field in `ConnectorLine` and kept sealed content |
+| Lines of an accepted changed file are new if the earlier file had fewer lines with that content up to their position. A new line replaces an earlier one if the earlier file had at its position a content that the new file holds less often; it then names that file and line (`earlier_file_id`, `earlier_line`), whose value the owner has stored | The content of the earlier file is deleted when it is final (`CNX-085`), so the value itself cannot be handed over | Keep sealed content of processed files, which `CNX-085` forbids |
 | A file name is letters, digits, `.`, `_` and `-`; a fault code outside the closed list becomes `line` | Foreign text reaches no page, path or record | — |
 | Business days come from the `calendar` document through a port; a calendar that names no weekend or every weekday as weekend, and a working weekday of a year without holidays, give no answer: nothing is expected or sent, and an item `calendar_missing` opens. Dates are those of UTC, as the file times are | `CFG-101` marks such a date provisional; a file time is never guessed | Act on the provisional answer |
 | Payment files leave on business days unless the registration says every day | The calendar of the kind of file is not handed over beside this flag | Hand over `connector.fileCalendar` |
 | An answer to a payment file names every line, each with its own statement; a shorter one counts as no answer | A result for money needs a statement (`CNX-023`) | — |
 | A connector of type `assistant` takes no content with personal data, whoever runs the model; a word of 8 capitals and digits counts as a reference | The registration does not say who runs it | A field that says so |
-| A delivery is taken only while the caller has an active target on the connector | A stored call does not name its target | A field for the target in `connector.StoreCall` |
+| A delivery (an operation `Deliver…`) is stored, never called directly, and names its target in `target_ref`. It is sent only while that target is the caller's, active and unchanged since the call was stored; one removed or changed ends the call as `not_executed` with `WLT-1619`, one that waits for its test or breaker holds it | What was approved for one address must not reach another | — |
+| A target has slots, queue and a breaker (scope `target:<ref>`) of its own; its attempts count for no operation, open no main breaker and do not make the connector slow. A round of sending takes the oldest call of each connector and target first | A slow receiver stops no other (`CNX-076`) | — |
 
 ## 15. Document of the kind `connectors`
 
@@ -771,4 +772,4 @@ All are written in Rust with the SDK crate. In `live`, program and gate run in a
 | `code_unmapped` | An external code has no translation | Closed by a translation; `dismiss` | No |
 | `calendar_missing` | A file time needs a date that the calendar does not answer for | `dismiss` | No |
 
-An unknown outcome of a movement is decided with `movement.Resolve`, never here. Accepting a changed file processes only its new and changed lines; the owner receives the earlier value with a changed line.
+An unknown outcome of a movement is decided with `movement.Resolve`, never here. Accepting a changed file processes only its new and changed lines; the owner is told where the earlier value of a changed line stands (file and line).

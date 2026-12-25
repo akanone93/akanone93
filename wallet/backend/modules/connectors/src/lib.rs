@@ -120,6 +120,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0190_connector_calendar",
         include_str!("../../../migrations/0190_connector_calendar.sql"),
     ),
+    Migration::new(
+        191,
+        "0191_connector_targets",
+        include_str!("../../../migrations/0191_connector_targets.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

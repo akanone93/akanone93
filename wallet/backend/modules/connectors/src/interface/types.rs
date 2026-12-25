@@ -465,6 +465,8 @@ kit_contract::message! {
         consent_id: Option<kit_ids::ConsentId>,
         /// Latest instant of sending; with money the end of the permit.
         send_before: kit_ids::Instant,
+        /// Target of a delivery; a delivery names one of the caller.
+        target_ref: Option<kit_contract::Code>,
     }
     /// Answer of `StoreCall`.
     pub struct StoreCallResponse {
@@ -1284,6 +1286,10 @@ kit_contract::message! {
         content_parts: Vec<kit_contract::PersonalText>,
         /// Signed statement, where one is needed.
         statement: Option<kit_contract::Base64>,
+        /// File that held the earlier value of a changed line.
+        earlier_file_id: Option<kit_contract::UuidText>,
+        /// Position of the earlier value in that file.
+        earlier_line: Option<i64>,
     }
     /// Up to 500 lines of a file with their positions `(FileHandler)`.
     pub struct ConnectorHandleLinesRequest {

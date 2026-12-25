@@ -267,6 +267,7 @@ pub(crate) fn registration(connector: &str) -> Registration {
         operations: vec![
             operation("SendPayment", OperationKind::Value),
             operation("SendNotice", OperationKind::Effect),
+            operation("DeliverFile", OperationKind::Effect),
             operation("LookUpBill", OperationKind::Reading),
         ],
         rules: rules(),

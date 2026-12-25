@@ -4,7 +4,10 @@ since AS (SELECT greatest(connector.at(n.now - n.window_ms), coalesce((SELECT b.
         FROM connector.breaker AS b WHERE b.connector_id = $1 AND b.operation = $2),
         '-infinity')) AS at FROM n),
 counted AS (SELECT a.failed, a.answered_at FROM connector.attempt AS a, since
-    WHERE a.connector_id = $1 AND a.operation = $2 AND a.answered_at >= since.at
+    WHERE a.connector_id = $1 AND a.answered_at >= since.at
+        -- The scope is an operation, or `target:` and the target of a delivery.
+        AND ((a.operation = $2 AND a.target_ref IS NULL)
+            OR (starts_with($2, 'target:') AND a.target_ref = substr($2, 8)))
         AND a.kind IN ('request', 'read'))
 INSERT INTO connector.breaker AS b (connector_id, operation, state, since, next_probe_at,
     pause_ms)

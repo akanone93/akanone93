@@ -83,6 +83,7 @@ pub(crate) fn stored(world: &World, payment: &Payment<'_>, content: &str) -> Sto
         subject: None,
         consent_id: None,
         send_before: kit_ids::Instant::from_unix_millis(payment.not_after).unwrap(),
+        target_ref: None,
     }
 }
 

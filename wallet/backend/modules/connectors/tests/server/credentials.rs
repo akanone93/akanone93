@@ -184,6 +184,9 @@ async fn a_target_is_used_only_after_its_test_and_only_by_its_owner() {
     let payment = payment(1, &number);
     let mut delivery = stored(&world, &payment, "{}");
     delivery.operation = Code::parse("DeliverFile").unwrap();
+    delivery.target_ref = Some(Code::parse("acme-files").unwrap());
+    delivery.purpose = Some(Code::parse("enquiry").unwrap());
+    delivery.movement_id = None;
     let early = crate::calls::store(&world, Module::Movement, delivery).await;
     assert!(format!("{early:?}").contains("1619"), "{early:?}");
     test(&world, Module::Merchants).await.unwrap();

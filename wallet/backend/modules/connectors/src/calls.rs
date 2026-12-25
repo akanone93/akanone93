@@ -19,7 +19,7 @@ use crate::fault::{Fault, halt};
 use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
 use crate::outside::Exchange;
-use crate::queries::{ActiveTarget, AddAttempt, CallJson, FindByKey, InsertCall, NextNumber};
+use crate::queries::{AddAttempt, CallJson, FindByKey, InsertCall, NextNumber, TargetState};
 use crate::records::{Facts, facts, read_facts, row, uuid};
 use crate::registry::{OperationKind, read_json};
 use crate::send::{attempt_row, later_by, millis, parsed};
@@ -42,6 +42,7 @@ struct Asking {
     owner: Module,
     direct: bool,
     send_before: Option<i64>,
+    target: Option<String>,
 }
 
 /// What became of the taking in.
@@ -58,13 +59,15 @@ pub(crate) fn caller(module: Option<Module>) -> Result<Module, Fault> {
 /// The call of the first request with this key, if content and caller are the same.
 async fn first(tx: &mut Tx<'_>, asked: &Asking) -> Result<Option<RowId>, Fault> {
     let key = (asked.connector.as_str(), asked.key);
-    let Some((id, operation, owner, hash, mode)) = tx.optional::<FindByKey>(key).await? else {
+    let Some((id, operation, owner, hash, mode, target)) = tx.optional::<FindByKey>(key).await?
+    else {
         return Ok(None);
     };
     let same = operation == asked.operation
         && owner == asked.owner.name()
         && hash == asked.hash
-        && (mode == "direct") == asked.direct;
+        && (mode == "direct") == asked.direct
+        && target == asked.target.as_deref().unwrap_or_default();
     if same {
         Ok(Some(id))
     } else {
@@ -77,8 +80,9 @@ async fn first(tx: &mut Tx<'_>, asked: &Asking) -> Result<Option<RowId>, Fault> 
 fn covered(found: &Facts, asked: &Asking) -> Result<(), Fault> {
     let value = found.kind == OperationKind::Value;
     // Money is never sent directly, and only `engine` orders it.
+    // A delivery is stored with its target, never sent directly.
     let way = if asked.direct {
-        !value
+        !value && !asked.operation.starts_with("Deliver")
     } else {
         found.kind != OperationKind::Reading
     };
@@ -127,6 +131,7 @@ impl ConnectorModule {
         let number = number.ok_or(ConnectorError::ConnectorUnknown)?.0;
         let found = facts(tx, &asked.connector, &asked.operation).await?;
         covered(&found, asked)?;
+        let target_version = Self::delivers(tx, asked).await?;
         open_for(Work::NewEffect, &found)?;
         let now = self.0.clock.now();
         if asked.send_before.is_some_and(|at| at <= millis(now)) {
@@ -142,6 +147,7 @@ impl ConnectorModule {
             "purpose": asked.purpose, "content_hash": asked.hash,
             "state": if asked.direct { "sending" } else { "waiting" },
             "send_before": asked.send_before, "now": millis(now),
+            "target_ref": asked.target, "target_version": target_version,
         });
         if tx.run::<InsertCall>((&call.to_string(),)).await? == 1 {
             return Ok(Taken::New(id, found, number));
@@ -172,8 +178,8 @@ impl ConnectorModule {
             owner: caller(admitted.principal().calling_module())?,
             direct: false,
             send_before: Some(millis(request.send_before)),
+            target: request.target_ref.map(|t| t.as_str().to_owned()),
         };
-        Self::delivers(tx, &asked).await?;
         let id = match self.take(tx, &asked).await? {
             Taken::New(id, ..) | Taken::Again(id) => id,
         };
@@ -184,16 +190,25 @@ impl ConnectorModule {
         read_json(&text.ok_or(Fault::Damaged)?)
     }
 
-    /// A delivery is taken only while the caller has a tested target on this connector; the
-    /// gate sends to registered addresses only (`CNX-076`).
-    async fn delivers(tx: &mut Tx<'_>, asked: &Asking) -> Result<(), Fault> {
+    /// The version of the target of a delivery: an active one of the caller on this connector
+    /// (`CNX-076`). The call is sent only while the target stays as it is now.
+    async fn delivers(tx: &mut Tx<'_>, asked: &Asking) -> Result<Option<i64>, Fault> {
         if !asked.operation.starts_with("Deliver") {
-            return Ok(());
+            let none = asked.target.is_none();
+            return none.then_some(None).ok_or(Fault::invalid("target_ref"));
         }
-        let key = (asked.connector.as_str(), asked.owner.name());
-        let active = tx.optional::<ActiveTarget>(key).await?;
-        active.ok_or(ConnectorError::TargetNotActive)?;
-        Ok(())
+        let reference = asked.target.as_deref();
+        let reference = reference.ok_or(ConnectorError::TargetNotActive)?;
+        match tx.optional::<TargetState>((reference,)).await? {
+            Some((connector, owner, state, version, ..))
+                if connector == asked.connector
+                    && owner == asked.owner.name()
+                    && state == "active" =>
+            {
+                Ok(Some(version))
+            }
+            _ => Err(ConnectorError::TargetNotActive.into()),
+        }
     }
 
     /// One call with its attempts, for who owns it or for staff.
@@ -256,6 +271,7 @@ impl ConnectorModule {
             instruction: None,
             permit: None,
             purpose: asked.purpose.clone(),
+            target_ref: None,
             content: request.content_parts,
         };
         if found.kind == OperationKind::Reading {
@@ -297,6 +313,7 @@ impl ConnectorModule {
             owner: caller(admitted.principal().calling_module())?,
             direct: true,
             send_before: None,
+            target: None,
         })
     }
 

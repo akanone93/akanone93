@@ -69,7 +69,7 @@ impl ConnectorModule {
             "in_row": settings.breaker_row, "pause_ms": ms(settings.breaker_pause)});
         let params = (connector, operation, &*limits.to_string());
         let opened = tx.optional::<Tally>(params).await?.is_some();
-        if opened && found.json.flag("main") {
+        if opened && !operation.starts_with("target:") && found.json.flag("main") {
             let (health, ..) = locked_health(tx, connector).await?;
             if matches!(health.0, State::Healthy | State::Degraded) {
                 let change = Change {

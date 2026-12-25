@@ -84,6 +84,8 @@ pub struct Exchange {
     pub permit: Option<String>,
     /// Registered purpose, only without money.
     pub purpose: Option<String>,
+    /// Registered target of a delivery, to which alone the gate sends it.
+    pub target_ref: Option<String>,
     /// The content.
     pub content: Vec<PersonalText>,
 }

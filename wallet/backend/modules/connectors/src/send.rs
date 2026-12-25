@@ -18,7 +18,7 @@ use crate::fault::{Fault, refusal};
 use crate::gate::{Permission, Work};
 use crate::module::{ConnectorModule, hex};
 use crate::outside::{Alarm, Exchange, Program};
-use crate::queries::{AddAttempt, Bind, Due, ScopeStopped, Settle, Stale, Used};
+use crate::queries::{AddAttempt, Bind, Due, ScopeStopped, Settle, Stale, TargetState, Used};
 use crate::records::{Call, Facts, Json, facts, locked, uuid};
 use crate::registry::OperationKind;
 use crate::statements::{Order, Wanted};
@@ -33,6 +33,45 @@ use crate::{
 const OWNER_TIME: Duration = Duration::from_secs(10);
 /// When a call that cannot be sent now is looked at again.
 const LATER: Duration = Duration::from_secs(1);
+
+/// The call, its facts and since when its slots recover.
+type Waiting = (Json, Facts, Option<i64>);
+
+/// What the target of a delivery permits.
+#[derive(PartialEq, Eq)]
+enum Target {
+    /// Since when its breaker passes again, if it has blocked.
+    Open(Option<i64>),
+    /// Waits for its test or its breaker.
+    Held,
+    /// Removed or changed since the call was stored: the call is never sent.
+    Gone,
+}
+
+async fn target_of(tx: &mut Tx<'_>, reference: &str, call: &Json) -> Result<Target, Fault> {
+    let Some((.., state, version, blocked, recovered)) =
+        tx.optional::<TargetState>((reference,)).await?
+    else {
+        return Ok(Target::Gone);
+    };
+    Ok(
+        if state == "removed" || version != call.number("target_version")? {
+            Target::Gone
+        } else if state != "active" || blocked {
+            Target::Held
+        } else {
+            Target::Open(recovered)
+        },
+    )
+}
+
+/// The slots and queue of a request: those of its connector, or of its target alone.
+fn lane(exchange: &Exchange) -> String {
+    match &exchange.target_ref {
+        Some(target) => format!("{}/{target}", exchange.connector_id),
+        None => exchange.connector_id.clone(),
+    }
+}
 
 /// A stored call that is about to be sent.
 pub(crate) struct Ready {
@@ -117,7 +156,7 @@ impl ConnectorModule {
             recovered,
         } = ready;
         // Without a free slot, or above the count of the minute, the call waits its turn.
-        let Some(_slot) = self.slot(&exchange.connector_id, recovered) else {
+        let Some(_slot) = self.slot(&lane(&exchange), recovered) else {
             return Ok(());
         };
         if order.is_none() && !self.counted(ctx, &exchange).await? {
@@ -141,7 +180,7 @@ impl ConnectorModule {
         ctx: &mut Context,
         id: RowId,
     ) -> Result<Option<Ready>, Fault> {
-        let Some((call, found)) = self.waiting(ctx, id).await? else {
+        let Some((call, found, recovered)) = self.waiting(ctx, id).await? else {
             return Ok(None);
         };
         let connector = call.text("connector_id")?;
@@ -188,11 +227,12 @@ impl ConnectorModule {
             self.end(ctx, id, fault, None).await?;
             return Ok(None);
         }
-        self.ready(ctx, id, &call, &found, program, built).await
+        self.ready(ctx, id, &call, (&found, recovered), program, built)
+            .await
     }
 
     /// The call and its facts, if it may be sent now.
-    async fn waiting(&self, ctx: &mut Context, id: RowId) -> Result<Option<(Json, Facts)>, Fault> {
+    async fn waiting(&self, ctx: &mut Context, id: RowId) -> Result<Option<Waiting>, Fault> {
         let now = self.0.clock.now();
         let done = ctx.transaction_boxed(Cause::operation("connector.SendCall"), |tx| {
             Box::pin(async move {
@@ -209,12 +249,26 @@ impl ConnectorModule {
                 }
                 let connector = call.json.text("connector_id")?;
                 let found = facts(tx, &connector, &call.json.text("operation")?).await?;
-                if found.permits(Work::StoredWaiting) != Permission::Send {
+                let target = match call.json.optional("target_ref") {
+                    Some(reference) => target_of(tx, &reference, &call.json).await?,
+                    None => Target::Open(found.recovered()),
+                };
+                if target == Target::Gone {
+                    let update = ended(now, Some("WLT-1619"), None);
+                    tx.run::<Settle>((id, &update)).await?;
+                    return Ok(None);
+                }
+                if target == Target::Held || found.permits(Work::StoredWaiting) != Permission::Send
+                {
                     let update = json!({"next_attempt_at": later_by(now, LATER), "enquired": 0});
                     tx.run::<Settle>((id, &update.to_string())).await?;
                     return Ok(None);
                 }
-                Ok(Some((call.json, found)))
+                let recovered = match target {
+                    Target::Open(recovered) => recovered,
+                    Target::Held | Target::Gone => None,
+                };
+                Ok(Some((call.json, found, recovered)))
             })
         });
         done.await
@@ -225,7 +279,7 @@ impl ConnectorModule {
         ctx: &mut Context,
         id: RowId,
         call: &Json,
-        found: &Facts,
+        (found, recovered): (&Facts, Option<i64>),
         program: Arc<dyn Program>,
         built: ConnectorBuildContentResponse,
     ) -> Result<Option<Ready>, Fault> {
@@ -270,6 +324,7 @@ impl ConnectorModule {
             instruction: instruction.filter(|_| value),
             permit: permit.filter(|_| value),
             purpose: call.optional("purpose"),
+            target_ref: call.optional("target_ref"),
             content: built.content_parts,
         };
         Ok(Some(Ready {
@@ -277,7 +332,7 @@ impl ConnectorModule {
             exchange,
             order,
             timeout,
-            recovered: found.recovered(),
+            recovered,
         }))
     }
 
@@ -372,7 +427,13 @@ impl ConnectorModule {
                 };
                 let connector = call.json.text("connector_id")?;
                 let found = facts(tx, &connector, &exchange.operation).await?;
-                if found.permits(Work::StoredWaiting) != Permission::Send {
+                let target = match &exchange.target_ref {
+                    Some(reference) => target_of(tx, reference, &call.json).await?,
+                    None => Target::Open(None),
+                };
+                if !matches!(target, Target::Open(_))
+                    || found.permits(Work::StoredWaiting) != Permission::Send
+                {
                     return Ok(Some(false));
                 }
                 if let Some(order) = order {

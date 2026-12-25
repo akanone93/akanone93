@@ -412,3 +412,31 @@ async fn a_date_without_a_calendar_stops_the_file_time_with_an_item() {
         "account_statement:2026-11-30 payment_file:2026-11-30"
     );
 }
+
+// Verifies: CNX-052.
+#[tokio::test]
+async fn a_changed_line_names_where_its_earlier_value_stands() {
+    let world = ready().await;
+    offer(&world, "a.xml", Some(chained(1, &sha(1), 3)));
+    run(&world).await;
+    let mut changed = chained(1, &sha(2), 4);
+    changed.lines[1].content = vec![PersonalText::new("{\"ref\":\"other\"}".to_owned())];
+    offer(&world, "a.xml", Some(changed));
+    run(&world).await;
+    assert!(decide(&world, "file_changed", Decision::Accept).await);
+    run(&world).await;
+    let first = world
+        .db
+        .ask("SELECT id FROM connector.file WHERE state = 'processed' AND NOT accepted");
+    let lines = world.around.book.lines.lock().unwrap();
+    let found: Vec<_> = lines[1]
+        .lines
+        .iter()
+        .map(|l| {
+            let file = l.earlier_file_id.as_ref().map(|f| f.as_str().to_owned());
+            (l.line, file, l.earlier_line)
+        })
+        .collect();
+    // The second line replaces the second one; the fourth is an addition.
+    assert_eq!(found, vec![(2, Some(first), Some(2)), (4, None, None)]);
+}
