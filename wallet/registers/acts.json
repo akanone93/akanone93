@@ -8,6 +8,127 @@
     },
     {
       "acts": [
+        "change:business_accept_invitation:code"
+      ],
+      "operation": "business.AcceptInvitation"
+    },
+    {
+      "acts": [
+        "change:business_add_supplier:account"
+      ],
+      "operation": "business.AddSupplier"
+    },
+    {
+      "acts": [
+        "change:business_add_user:text"
+      ],
+      "operation": "business.AddUser"
+    },
+    {
+      "acts": [
+        "change:business_change_supplier:account"
+      ],
+      "operation": "business.ChangeSupplier"
+    },
+    {
+      "acts": [
+        "change:business_change_user:text"
+      ],
+      "operation": "business.ChangeUser"
+    },
+    {
+      "acts": [
+        "change:business_confirm_supplier:account"
+      ],
+      "operation": "business.ConfirmSupplier"
+    },
+    {
+      "acts": [
+        "change:business_confirm_users:text"
+      ],
+      "operation": "business.ConfirmUsers"
+    },
+    {
+      "acts": [
+        "change:business_technical_user:code"
+      ],
+      "operation": "business.CreateTechnicalUser"
+    },
+    {
+      "acts": [
+        "payment",
+        "payment_file"
+      ],
+      "operation": "business.DecideApproval"
+    },
+    {
+      "acts": [
+        "change:business_decide_change:code"
+      ],
+      "operation": "business.DecideChange"
+    },
+    {
+      "acts": [
+        "change:business_remove_supplier:code"
+      ],
+      "operation": "business.RemoveSupplier"
+    },
+    {
+      "acts": [
+        "change:business_remove_user:code"
+      ],
+      "operation": "business.RemoveUser"
+    },
+    {
+      "acts": [
+        "change:business_closure:code"
+      ],
+      "operation": "business.RequestClosure"
+    },
+    {
+      "acts": [
+        "change:business_revoke_technical_user:code"
+      ],
+      "operation": "business.RevokeTechnicalUser"
+    },
+    {
+      "acts": [
+        "change:business_delivery:code"
+      ],
+      "operation": "business.SetDelivery"
+    },
+    {
+      "acts": [
+        "change:business_options:text"
+      ],
+      "operation": "business.SetOptions"
+    },
+    {
+      "acts": [
+        "change:business_rules:text"
+      ],
+      "operation": "business.SetRules"
+    },
+    {
+      "acts": [
+        "change:business_substitute:date"
+      ],
+      "operation": "business.SetSubstitute"
+    },
+    {
+      "acts": [
+        "payment_file"
+      ],
+      "operation": "business.SubmitFile"
+    },
+    {
+      "acts": [
+        "change:business_suspend_user:code"
+      ],
+      "operation": "business.SuspendUser"
+    },
+    {
+      "acts": [
         "change:card_activation:code"
       ],
       "operation": "card.Activate"

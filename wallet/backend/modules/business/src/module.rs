@@ -1,0 +1,179 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module and what its operations share.
+
+use std::sync::Arc;
+
+use kit_contract::shared::closure::{
+    CloseRequest, CloseResponse, ClosureParticipant, ListObligationsRequest,
+    ListObligationsResponse, op as closure,
+};
+use kit_contract::{Admitted, Caller, DbStore, Declared, Halt, NoError, Refusal, Wire};
+use kit_db::{Context, Tx};
+use kit_errors::GeneralError;
+use kit_flow::Boundaries;
+use kit_ids::{Clock, CompanyAccountId, PartyId, Random};
+use serde_json::Value;
+
+use crate::access::Acting;
+use crate::{BusinessEvent, Fault, Others, Settings};
+
+/// The module over its database. It keeps nothing in memory.
+#[derive(Clone)]
+pub struct BusinessModule {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) settings: Settings,
+    pub(crate) others: Arc<dyn Others>,
+    pub(crate) boundaries: Boundaries,
+}
+
+impl BusinessModule {
+    /// The module with its settings and the others that it asks.
+    ///
+    /// # Errors
+    /// The key of a setting that is out of its bounds.
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        settings: Settings,
+        others: Arc<dyn Others>,
+    ) -> Result<Self, &'static str> {
+        settings.check()?;
+        Ok(Self {
+            clock,
+            random,
+            settings,
+            others,
+            boundaries: Boundaries::default(),
+        })
+    }
+
+    /// The same module, whose step boundaries a test watches.
+    #[must_use]
+    pub fn watched_by(mut self, boundaries: Boundaries) -> Self {
+        self.boundaries = boundaries;
+        self
+    }
+
+    /// An ID that nothing else has, in the form of a UUID of version 4.
+    pub(crate) fn new_uuid(&self) -> String {
+        let mut bytes = [0_u8; 16];
+        self.random.fill(&mut bytes);
+        let number = u128::from_be_bytes(bytes) & !(0xF000_u128 << 64) & !(0xC0_u128 << 56);
+        let hex = format!("{:032x}", number | (0x4000_u128 << 64) | (0x80_u128 << 56));
+        let part = |from, to| hex.get(from..to).unwrap_or_default();
+        format!(
+            "{}-{}-{}-{}-{}",
+            part(0, 8),
+            part(8, 12),
+            part(12, 16),
+            part(16, 20),
+            part(20, 32)
+        )
+    }
+}
+
+impl core::fmt::Debug for BusinessModule {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("BusinessModule")
+    }
+}
+
+/// The person who has signed in.
+pub(crate) fn session_party<O: Declared>(admitted: &Admitted<O>) -> Result<PartyId, Fault> {
+    let session = admitted.evidence().session();
+    session
+        .map(kit_contract::Session::party)
+        .ok_or(Fault::General(GeneralError::NotAuthenticated))
+}
+
+/// The signed-in person and the organisation for which the session acts. Nothing that a request
+/// says chooses the company (BUS-004).
+pub(crate) fn acting<O: Declared>(admitted: &Admitted<O>) -> Result<Acting, Fault> {
+    let whom = admitted.principal().acting_for();
+    let whom = whom.ok_or(Fault::not_allowed())?.whom().to_string();
+    Ok(Acting {
+        organisation: PartyId::parse(&whom).map_err(|_| Fault::not_allowed())?,
+        person: session_party(admitted)?,
+    })
+}
+
+pub(crate) fn is_staff<O: Declared>(admitted: &Admitted<O>) -> bool {
+    admitted.principal().caller() == Caller::Staff
+}
+
+pub(crate) fn one_staff<O: Declared>(admitted: &Admitted<O>) -> Result<String, Fault> {
+    let signed = admitted.evidence().signed().ok_or(Fault::not_allowed())?;
+    Ok(signed.staff().to_string())
+}
+
+/// The two different persons of the staff who have signed.
+pub(crate) fn two_staff<O: Declared>(admitted: &Admitted<O>) -> Result<(String, String), Fault> {
+    let signed = admitted.evidence().signed().ok_or(Fault::not_allowed())?;
+    let second = signed.second().filter(|second| *second != signed.staff());
+    let second = second.ok_or(Fault::General(GeneralError::ApprovalRequired))?;
+    Ok((signed.staff().to_string(), second.to_string()))
+}
+
+/// The one column of the only row.
+pub(crate) fn one_row(rows: Vec<(String,)>) -> Option<String> {
+    rows.into_iter().next().map(|row| row.0)
+}
+
+/// An answer that this program or its database has written, in the form of its type.
+pub(crate) fn read_answer<A: Wire>(json: &str) -> Result<A, Fault> {
+    let value = serde_json::from_str(json).map_err(|_| Fault::Damaged("answer"))?;
+    accept(value)
+}
+
+pub(crate) fn accept<A: Wire>(value: Value) -> Result<A, Fault> {
+    A::accept(value).map_err(|_| Fault::Damaged("answer"))
+}
+
+/// A word of a result of a database function.
+pub(crate) fn said<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+pub(crate) fn account_id(text: &str) -> Result<CompanyAccountId, Fault> {
+    CompanyAccountId::parse(text).map_err(|_| Fault::Damaged("account"))
+}
+
+/// Writes an event in the transaction of its change.
+pub(crate) async fn tell(
+    tx: &mut Tx<'_>,
+    account: &str,
+    event: BusinessEvent,
+) -> Result<(), Fault> {
+    kit_events::write(tx, account, &event).await?;
+    Ok(())
+}
+
+/// Closing is built with a later part.
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+impl ClosureParticipant for BusinessModule {
+    type Store = DbStore;
+
+    async fn list_obligations(
+        &self,
+        _: &mut Context,
+        _: &Admitted<closure::ListObligations>,
+        _: ListObligationsRequest,
+    ) -> Result<ListObligationsResponse, Refusal<NoError>> {
+        Err(GeneralError::FeatureDisabled.into())
+    }
+
+    async fn close(
+        &self,
+        _: &mut Context,
+        _: &Admitted<closure::Close>,
+        _: CloseRequest,
+    ) -> Result<CloseResponse, Halt<NoError>> {
+        Err(Refusal::from(GeneralError::FeatureDisabled).into())
+    }
+}

@@ -1,0 +1,2980 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Business banking: company accounts, users, approval rules, orders, payment files,
+// suppliers, invoices, collections, exports and the interface for company software.
+// Every text field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Whose object is touched is checked by the module: what is of another company does not exist.
+service BusinessService {
+  // Company accounts by state, mode and region.
+  rpc ListAccounts(BusinessServiceListAccountsRequest) returns (BusinessServiceListAccountsResponse) {
+    option (declaration) = {
+      permission: ["wallet.business.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The company account.
+  rpc GetAccount(BusinessServiceGetAccountRequest) returns (BusinessServiceGetAccountResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.user"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Team with rights, group and last review.
+  rpc ListUsers(BusinessServiceListUsersRequest) returns (BusinessServiceListUsersResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.manage"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Record of actions.
+  rpc GetAudit(BusinessServiceGetAuditRequest) returns (BusinessServiceGetAuditResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.manage"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sign-ins of one user for this company.
+  rpc ListSignIns(BusinessServiceListSignInsRequest) returns (BusinessServiceListSignInsResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Invites a person as user.
+  rpc AddUser(BusinessServiceAddUserRequest) returns (BusinessServiceAddUserResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_add_user:text"]
+      steps: ["add_user"]
+    };
+  }
+  // Changes rights, group or administration of a user.
+  rpc ChangeUser(BusinessServiceChangeUserRequest) returns (BusinessServiceChangeUserResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_change_user:text"]
+      steps: ["change_user"]
+    };
+  }
+  // Removes a user, or gives up the own access.
+  rpc RemoveUser(BusinessServiceRemoveUserRequest) returns (BusinessServiceRemoveUserResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_remove_user:code"]
+      steps: ["remove_user"]
+    };
+  }
+  // Names a substitute with dates.
+  rpc SetSubstitute(BusinessServiceSetSubstituteRequest) returns (BusinessServiceSetSubstituteResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_substitute:date"]
+      steps: ["set_substitute"]
+    };
+  }
+  // Ends the access of a user at once.
+  rpc SuspendUser(BusinessServiceSuspendUserRequest) returns (BusinessServiceSuspendUserResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_suspend_user:code"]
+      steps: ["suspend_user"]
+    };
+  }
+  // Confirms users in the yearly review.
+  rpc ConfirmUsers(BusinessServiceConfirmUsersRequest) returns (BusinessServiceConfirmUsersResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_confirm_users:text"]
+      steps: ["confirm_users"]
+    };
+  }
+  // Own values of the company.
+  rpc SetOptions(BusinessServiceSetOptionsRequest) returns (BusinessServiceSetOptionsResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      act: ["change:business_options:text"]
+      steps: ["set_options"]
+    };
+  }
+  // Joins a company.
+  rpc AcceptInvitation(BusinessServiceAcceptInvitationRequest) returns (BusinessServiceAcceptInvitationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:business_accept_invitation:code"]
+      steps: [
+        "check_invitation",
+        "add_relation",
+        "join"
+      ]
+    };
+  }
+  // What proposed rules, users and rights would have asked for.
+  rpc TryRules(BusinessServiceTryRulesRequest) returns (BusinessServiceTryRulesResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Proposes approval rules.
+  rpc SetRules(BusinessServiceSetRulesRequest) returns (BusinessServiceSetRulesResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_rules:text"]
+      steps: ["set_rules"]
+    };
+  }
+  // Second administrator, or owner during the wait.
+  rpc DecideChange(BusinessServiceDecideChangeRequest) returns (BusinessServiceDecideChangeResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:business_decide_change:code"]
+      steps: [
+        "record_decision",
+        "register_rule",
+        "apply"
+      ]
+    };
+  }
+  // Withdraws an own change.
+  rpc WithdrawChange(BusinessServiceWithdrawChangeRequest) returns (BusinessServiceWithdrawChangeResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["withdraw_change"]
+    };
+  }
+  // Resolves rules and supplier and returns a quote.
+  rpc PreparePayment(BusinessServicePreparePaymentRequest) returns (BusinessServicePreparePaymentResponse) {
+    option (declaration) = {
+      permission: ["company.payments.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "resolve_rules",
+        "quote"
+      ]
+    };
+  }
+  // Orders that wait for this person.
+  rpc ListWaiting(BusinessServiceListWaitingRequest) returns (BusinessServiceListWaitingResponse) {
+    option (declaration) = {
+      permission: ["company.user"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Orders of the company.
+  rpc ListOrders(BusinessServiceListOrdersRequest) returns (BusinessServiceListOrdersResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.payments.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One order with content, votes and comments.
+  rpc GetOrder(BusinessServiceGetOrderRequest) returns (BusinessServiceGetOrderResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.payments.view",
+        "company.payments.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Changes that wait and those of the last 90 days.
+  rpc ListChanges(BusinessServiceListChangesRequest) returns (BusinessServiceListChangesResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Approves or declines an order.
+  rpc DecideApproval(BusinessServiceDecideApprovalRequest) returns (BusinessServiceDecideApprovalResponse) {
+    option (declaration) = {
+      permission: [
+        "company.payments.approve",
+        "company.files.approve",
+        "company.salary.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: [
+        "payment",
+        "payment_file"
+      ]
+      steps: [
+        "record_vote",
+        "decide_movement"
+      ]
+    };
+  }
+  // Withdraws an order before execution.
+  rpc WithdrawOrder(BusinessServiceWithdrawOrderRequest) returns (BusinessServiceWithdrawOrderResponse) {
+    option (declaration) = {
+      permission: ["company.payments.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "withdraw_order",
+        "cancel_movement"
+      ]
+    };
+  }
+  // Comments on an order.
+  rpc AddComment(BusinessServiceAddCommentRequest) returns (BusinessServiceAddCommentResponse) {
+    option (declaration) = {
+      permission: ["company.user"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["add_comment"]
+    };
+  }
+  // Uploads a file or starts the next salary file from the last one.
+  rpc UploadFile(BusinessServiceUploadFileRequest) returns (BusinessServiceUploadFileResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_part",
+        "create_file"
+      ]
+    };
+  }
+  // Checks a file.
+  rpc CheckFile(BusinessServiceCheckFileRequest) returns (BusinessServiceCheckFileResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "scan",
+        "check_lines"
+      ]
+    };
+  }
+  // Corrects a line, leaves it out or invites its person.
+  rpc CorrectLine(BusinessServiceCorrectLineRequest) returns (BusinessServiceCorrectLineResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["check_line"]
+    };
+  }
+  // Sends a checked file for approval.
+  rpc SubmitFile(BusinessServiceSubmitFileRequest) returns (BusinessServiceSubmitFileResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["payment_file"]
+      steps: [
+        "check_file",
+        "create_order"
+      ]
+    };
+  }
+  // Stops a file before or during execution.
+  rpc StopFile(BusinessServiceStopFileRequest) returns (BusinessServiceStopFileResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.files.approve",
+        "company.salary.create",
+        "company.salary.approve"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "stop_file",
+        "cancel_container"
+      ]
+    };
+  }
+  // Makes a new file of the failed lines.
+  rpc RepeatFailedLines(BusinessServiceRepeatFailedLinesRequest) returns (BusinessServiceRepeatFailedLinesResponse) {
+    option (declaration) = {
+      permission: [
+        "company.files.create",
+        "company.salary.create"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["repeat_lines"]
+    };
+  }
+  // Files of the company.
+  rpc ListFiles(BusinessServiceListFilesRequest) returns (BusinessServiceListFilesResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.files.view",
+        "company.salary.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One file with checks, lines and results.
+  rpc GetFile(BusinessServiceGetFileRequest) returns (BusinessServiceGetFileResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.business.view",
+        "company.files.view",
+        "company.salary.view"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Suppliers with state and masked account.
+  rpc ListSuppliers(BusinessServiceListSuppliersRequest) returns (BusinessServiceListSuppliersResponse) {
+    option (declaration) = {
+      permission: ["company.suppliers.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Adds a supplier.
+  rpc AddSupplier(BusinessServiceAddSupplierRequest) returns (BusinessServiceAddSupplierResponse) {
+    option (declaration) = {
+      permission: ["company.suppliers.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:business_add_supplier:account"]
+      steps: [
+        "check_name",
+        "propose"
+      ]
+    };
+  }
+  // Changes the bank details of a supplier.
+  rpc ChangeSupplier(BusinessServiceChangeSupplierRequest) returns (BusinessServiceChangeSupplierResponse) {
+    option (declaration) = {
+      permission: ["company.suppliers.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:business_change_supplier:account"]
+      steps: [
+        "check_name",
+        "change"
+      ]
+    };
+  }
+  // Removes a supplier at once.
+  rpc RemoveSupplier(BusinessServiceRemoveSupplierRequest) returns (BusinessServiceRemoveSupplierResponse) {
+    option (declaration) = {
+      permission: ["company.suppliers.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:business_remove_supplier:code"]
+      steps: [
+        "remove_supplier",
+        "return_orders"
+      ]
+    };
+  }
+  // Confirms a supplier as second person.
+  rpc ConfirmSupplier(BusinessServiceConfirmSupplierRequest) returns (BusinessServiceConfirmSupplierResponse) {
+    option (declaration) = {
+      permission: ["company.suppliers.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_confirm_supplier:account"]
+      steps: ["confirm_supplier"]
+    };
+  }
+  // Invoices and credit notes with open amounts.
+  rpc ListInvoices(BusinessServiceListInvoicesRequest) returns (BusinessServiceListInvoicesResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One invoice.
+  rpc GetInvoice(BusinessServiceGetInvoiceRequest) returns (BusinessServiceGetInvoiceResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Payments that no invoice claims.
+  rpc ListUnmatched(BusinessServiceListUnmatchedRequest) returns (BusinessServiceListUnmatchedResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Creates a draft invoice.
+  rpc CreateInvoice(BusinessServiceCreateInvoiceRequest) returns (BusinessServiceCreateInvoiceResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["create_invoice"]
+    };
+  }
+  // Changes a draft.
+  rpc ChangeInvoice(BusinessServiceChangeInvoiceRequest) returns (BusinessServiceChangeInvoiceResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["change_invoice"]
+    };
+  }
+  // Gives the number and issues the link or message.
+  rpc SendInvoice(BusinessServiceSendInvoiceRequest) returns (BusinessServiceSendInvoiceResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "number_invoice",
+        "send_invoice"
+      ]
+    };
+  }
+  // Cancels an invoice.
+  rpc CancelInvoice(BusinessServiceCancelInvoiceRequest) returns (BusinessServiceCancelInvoiceResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "cancel_invoice",
+        "register_credit"
+      ]
+    };
+  }
+  // Corrects a sent invoice.
+  rpc CreateCreditNote(BusinessServiceCreateCreditNoteRequest) returns (BusinessServiceCreateCreditNoteResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "number_credit",
+        "register_credit"
+      ]
+    };
+  }
+  // Matches a payment by hand.
+  rpc MatchPayment(BusinessServiceMatchPaymentRequest) returns (BusinessServiceMatchPaymentResponse) {
+    option (declaration) = {
+      permission: ["company.invoices.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["match_payment"]
+    };
+  }
+  // Reads an invoice through its link.
+  rpc OpenInvoice(BusinessServiceOpenInvoiceRequest) returns (BusinessServiceOpenInvoiceResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Publishes a collection.
+  rpc CreateCollection(BusinessServiceCreateCollectionRequest) returns (BusinessServiceCreateCollectionResponse) {
+    option (declaration) = {
+      permission: ["company.collections.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["create_collection"]
+    };
+  }
+  // Adds, changes or removes payers.
+  rpc ChangeCollection(BusinessServiceChangeCollectionRequest) returns (BusinessServiceChangeCollectionResponse) {
+    option (declaration) = {
+      permission: ["company.collections.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["change_collection"]
+    };
+  }
+  // Closes or cancels a collection.
+  rpc CloseCollection(BusinessServiceCloseCollectionRequest) returns (BusinessServiceCloseCollectionResponse) {
+    option (declaration) = {
+      permission: ["company.collections.create"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["close_collection"]
+    };
+  }
+  // Collections of the company.
+  rpc ListCollections(BusinessServiceListCollectionsRequest) returns (BusinessServiceListCollectionsResponse) {
+    option (declaration) = {
+      permission: ["company.collections.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One collection with its payers.
+  rpc GetCollection(BusinessServiceGetCollectionRequest) returns (BusinessServiceGetCollectionResponse) {
+    option (declaration) = {
+      permission: ["company.collections.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks for a statement or export.
+  rpc RequestExport(BusinessServiceRequestExportRequest) returns (BusinessServiceRequestExportResponse) {
+    option (declaration) = {
+      permission: ["company.statements.export"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request_export"]
+    };
+  }
+  // The export and its file.
+  rpc GetExport(BusinessServiceGetExportRequest) returns (BusinessServiceGetExportResponse) {
+    option (declaration) = {
+      permission: ["company.statements.export"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sets the daily delivery.
+  rpc SetDelivery(BusinessServiceSetDeliveryRequest) returns (BusinessServiceSetDeliveryResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_delivery:code"]
+      steps: ["set_delivery"]
+    };
+  }
+  // Creates a technical user for company software.
+  rpc CreateTechnicalUser(BusinessServiceCreateTechnicalUserRequest) returns (BusinessServiceCreateTechnicalUserResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_technical_user:code"]
+      steps: ["create_technical_user"]
+    };
+  }
+  // Ends the access of company software at once.
+  rpc RevokeTechnicalUser(BusinessServiceRevokeTechnicalUserRequest) returns (BusinessServiceRevokeTechnicalUserResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:business_revoke_technical_user:code"]
+      steps: ["revoke_technical_user"]
+    };
+  }
+  // Targets with their last result.
+  rpc ListDeliveries(BusinessServiceListDeliveriesRequest) returns (BusinessServiceListDeliveriesResponse) {
+    option (declaration) = {
+      permission: ["company.statements.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Technical users with fingerprint, rights and last use.
+  rpc ListTechnicalUsers(BusinessServiceListTechnicalUsersRequest) returns (BusinessServiceListTechnicalUsersResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Payment by company software.
+  rpc ApiCreatePayment(BusinessServiceApiCreatePaymentRequest) returns (BusinessServiceApiCreatePaymentResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_request",
+        "submit_payment"
+      ]
+    };
+  }
+  // File upload by company software.
+  rpc ApiUploadFile(BusinessServiceApiUploadFileRequest) returns (BusinessServiceApiUploadFileResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "store_part",
+        "create_file"
+      ]
+    };
+  }
+  // State of an order or file.
+  rpc ApiGetStatus(BusinessServiceApiGetStatusRequest) returns (BusinessServiceApiGetStatusResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Cash position.
+  rpc GetPosition(BusinessServiceGetPositionRequest) returns (BusinessServiceGetPositionResponse) {
+    option (declaration) = {
+      permission: ["company.position.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sets the alert floor.
+  rpc SetAlertFloor(BusinessServiceSetAlertFloorRequest) returns (BusinessServiceSetAlertFloorResponse) {
+    option (declaration) = {
+      permission: ["company.manage"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_alert_floor"]
+    };
+  }
+  // Closes the company account.
+  rpc RequestClosure(BusinessServiceRequestClosureRequest) returns (BusinessServiceRequestClosureResponse) {
+    option (declaration) = {
+      permission: ["company.owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:business_closure:code"]
+      steps: [
+        "check_obligations",
+        "start_closure"
+      ]
+    };
+  }
+  // Suspends or restores a company account.
+  rpc SetAccountStatus(BusinessServiceSetAccountStatusRequest) returns (BusinessServiceSetAccountStatusResponse) {
+    option (declaration) = {
+      permission: ["wallet.business.suspend"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      steps: ["set_status"]
+    };
+  }
+  // Names an administrator after proof from the organisation.
+  rpc ResetAdministrator(BusinessServiceResetAdministratorRequest) returns (BusinessServiceResetAdministratorResponse) {
+    option (declaration) = {
+      permission: ["wallet.business.reset"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "check_proof",
+        "reset_administrator"
+      ]
+    };
+  }
+}
+
+// Mode of business banking.
+enum BusinessMode {
+  // Not given; refused.
+  BUSINESS_MODE_UNSPECIFIED = 0;
+  // Single owner.
+  BUSINESS_MODE_SINGLE_OWNER = 1;
+  // Team.
+  BUSINESS_MODE_TEAM = 2;
+}
+
+// AccountState of business banking.
+enum BusinessAccountState {
+  // Not given; refused.
+  BUSINESS_ACCOUNT_STATE_UNSPECIFIED = 0;
+  // Active.
+  BUSINESS_ACCOUNT_STATE_ACTIVE = 1;
+  // Suspended.
+  BUSINESS_ACCOUNT_STATE_SUSPENDED = 2;
+  // Closing.
+  BUSINESS_ACCOUNT_STATE_CLOSING = 3;
+  // Closed.
+  BUSINESS_ACCOUNT_STATE_CLOSED = 4;
+}
+
+// AccountDecision of business banking.
+enum BusinessAccountDecision {
+  // Not given; refused.
+  BUSINESS_ACCOUNT_DECISION_UNSPECIFIED = 0;
+  // Suspend.
+  BUSINESS_ACCOUNT_DECISION_SUSPEND = 1;
+  // Restore.
+  BUSINESS_ACCOUNT_DECISION_RESTORE = 2;
+}
+
+// UserState of business banking.
+enum BusinessUserState {
+  // Not given; refused.
+  BUSINESS_USER_STATE_UNSPECIFIED = 0;
+  // Invited.
+  BUSINESS_USER_STATE_INVITED = 1;
+  // Active.
+  BUSINESS_USER_STATE_ACTIVE = 2;
+  // Suspended.
+  BUSINESS_USER_STATE_SUSPENDED = 3;
+  // Removed.
+  BUSINESS_USER_STATE_REMOVED = 4;
+  // Expired.
+  BUSINESS_USER_STATE_EXPIRED = 5;
+}
+
+// Group of business banking.
+enum BusinessGroup {
+  // Not given; refused.
+  BUSINESS_GROUP_UNSPECIFIED = 0;
+  // A.
+  BUSINESS_GROUP_A = 1;
+  // B.
+  BUSINESS_GROUP_B = 2;
+}
+
+// RightService of business banking.
+enum BusinessRightService {
+  // Not given; refused.
+  BUSINESS_RIGHT_SERVICE_UNSPECIFIED = 0;
+  // Payments.
+  BUSINESS_RIGHT_SERVICE_PAYMENTS = 1;
+  // Files.
+  BUSINESS_RIGHT_SERVICE_FILES = 2;
+  // Salary.
+  BUSINESS_RIGHT_SERVICE_SALARY = 3;
+  // Suppliers.
+  BUSINESS_RIGHT_SERVICE_SUPPLIERS = 4;
+  // Invoices.
+  BUSINESS_RIGHT_SERVICE_INVOICES = 5;
+  // Collections.
+  BUSINESS_RIGHT_SERVICE_COLLECTIONS = 6;
+  // Statements.
+  BUSINESS_RIGHT_SERVICE_STATEMENTS = 7;
+  // Position.
+  BUSINESS_RIGHT_SERVICE_POSITION = 8;
+  // Loans.
+  BUSINESS_RIGHT_SERVICE_LOANS = 9;
+  // Partner.
+  BUSINESS_RIGHT_SERVICE_PARTNER = 10;
+}
+
+// Action of business banking.
+enum BusinessAction {
+  // Not given; refused.
+  BUSINESS_ACTION_UNSPECIFIED = 0;
+  // View.
+  BUSINESS_ACTION_VIEW = 1;
+  // Create.
+  BUSINESS_ACTION_CREATE = 2;
+  // Approve.
+  BUSINESS_ACTION_APPROVE = 3;
+  // Export.
+  BUSINESS_ACTION_EXPORT = 4;
+}
+
+// Choice of business banking.
+enum BusinessChoice {
+  // Not given; refused.
+  BUSINESS_CHOICE_UNSPECIFIED = 0;
+  // Yes.
+  BUSINESS_CHOICE_YES = 1;
+  // No.
+  BUSINESS_CHOICE_NO = 2;
+  // Any.
+  BUSINESS_CHOICE_ANY = 3;
+}
+
+// ChangeKind of business banking.
+enum BusinessChangeKind {
+  // Not given; refused.
+  BUSINESS_CHANGE_KIND_UNSPECIFIED = 0;
+  // User add.
+  BUSINESS_CHANGE_KIND_USER_ADD = 1;
+  // User change.
+  BUSINESS_CHANGE_KIND_USER_CHANGE = 2;
+  // User remove.
+  BUSINESS_CHANGE_KIND_USER_REMOVE = 3;
+  // Substitute.
+  BUSINESS_CHANGE_KIND_SUBSTITUTE = 4;
+  // Rules.
+  BUSINESS_CHANGE_KIND_RULES = 5;
+  // Options.
+  BUSINESS_CHANGE_KIND_OPTIONS = 6;
+  // Mode.
+  BUSINESS_CHANGE_KIND_MODE = 7;
+  // Supplier.
+  BUSINESS_CHANGE_KIND_SUPPLIER = 8;
+  // Delivery.
+  BUSINESS_CHANGE_KIND_DELIVERY = 9;
+  // Administrator.
+  BUSINESS_CHANGE_KIND_ADMINISTRATOR = 10;
+}
+
+// ChangeState of business banking.
+enum BusinessChangeState {
+  // Not given; refused.
+  BUSINESS_CHANGE_STATE_UNSPECIFIED = 0;
+  // Waiting.
+  BUSINESS_CHANGE_STATE_WAITING = 1;
+  // Applied.
+  BUSINESS_CHANGE_STATE_APPLIED = 2;
+  // Refused.
+  BUSINESS_CHANGE_STATE_REFUSED = 3;
+  // Withdrawn.
+  BUSINESS_CHANGE_STATE_WITHDRAWN = 4;
+}
+
+// Decision of business banking.
+enum BusinessDecision {
+  // Not given; refused.
+  BUSINESS_DECISION_UNSPECIFIED = 0;
+  // Approve.
+  BUSINESS_DECISION_APPROVE = 1;
+  // Decline.
+  BUSINESS_DECISION_DECLINE = 2;
+}
+
+// OrderKind of business banking.
+enum BusinessOrderKind {
+  // Not given; refused.
+  BUSINESS_ORDER_KIND_UNSPECIFIED = 0;
+  // Payment.
+  BUSINESS_ORDER_KIND_PAYMENT = 1;
+  // File.
+  BUSINESS_ORDER_KIND_FILE = 2;
+  // Mandate.
+  BUSINESS_ORDER_KIND_MANDATE = 3;
+}
+
+// OrderState of business banking.
+enum BusinessOrderState {
+  // Not given; refused.
+  BUSINESS_ORDER_STATE_UNSPECIFIED = 0;
+  // Draft.
+  BUSINESS_ORDER_STATE_DRAFT = 1;
+  // Waiting.
+  BUSINESS_ORDER_STATE_WAITING = 2;
+  // Approved.
+  BUSINESS_ORDER_STATE_APPROVED = 3;
+  // Executing.
+  BUSINESS_ORDER_STATE_EXECUTING = 4;
+  // Done.
+  BUSINESS_ORDER_STATE_DONE = 5;
+  // Declined.
+  BUSINESS_ORDER_STATE_DECLINED = 6;
+  // Expired.
+  BUSINESS_ORDER_STATE_EXPIRED = 7;
+  // Withdrawn.
+  BUSINESS_ORDER_STATE_WITHDRAWN = 8;
+}
+
+// OrderResult of business banking.
+enum BusinessOrderResult {
+  // Not given; refused.
+  BUSINESS_ORDER_RESULT_UNSPECIFIED = 0;
+  // Completed.
+  BUSINESS_ORDER_RESULT_COMPLETED = 1;
+  // Failed.
+  BUSINESS_ORDER_RESULT_FAILED = 2;
+  // Refused.
+  BUSINESS_ORDER_RESULT_REFUSED = 3;
+  // Partly.
+  BUSINESS_ORDER_RESULT_PARTLY = 4;
+}
+
+// FileKind of business banking.
+enum BusinessFileKind {
+  // Not given; refused.
+  BUSINESS_FILE_KIND_UNSPECIFIED = 0;
+  // Suppliers.
+  BUSINESS_FILE_KIND_SUPPLIERS = 1;
+  // Salaries.
+  BUSINESS_FILE_KIND_SALARIES = 2;
+  // Refunds.
+  BUSINESS_FILE_KIND_REFUNDS = 3;
+  // Collections.
+  BUSINESS_FILE_KIND_COLLECTIONS = 4;
+}
+
+// FileFormat of business banking.
+enum BusinessFileFormat {
+  // Not given; refused.
+  BUSINESS_FILE_FORMAT_UNSPECIFIED = 0;
+  // Template csv.
+  BUSINESS_FILE_FORMAT_TEMPLATE_CSV = 1;
+  // Spreadsheet csv.
+  BUSINESS_FILE_FORMAT_SPREADSHEET_CSV = 2;
+  // Pain001.
+  BUSINESS_FILE_FORMAT_PAIN001 = 3;
+}
+
+// FileState of business banking.
+enum BusinessFileState {
+  // Not given; refused.
+  BUSINESS_FILE_STATE_UNSPECIFIED = 0;
+  // Uploaded.
+  BUSINESS_FILE_STATE_UPLOADED = 1;
+  // Checking.
+  BUSINESS_FILE_STATE_CHECKING = 2;
+  // Rejected.
+  BUSINESS_FILE_STATE_REJECTED = 3;
+  // Checked.
+  BUSINESS_FILE_STATE_CHECKED = 4;
+  // Submitted.
+  BUSINESS_FILE_STATE_SUBMITTED = 5;
+  // Approved.
+  BUSINESS_FILE_STATE_APPROVED = 6;
+  // Scheduled.
+  BUSINESS_FILE_STATE_SCHEDULED = 7;
+  // Executing.
+  BUSINESS_FILE_STATE_EXECUTING = 8;
+  // Finished.
+  BUSINESS_FILE_STATE_FINISHED = 9;
+  // Stopped.
+  BUSINESS_FILE_STATE_STOPPED = 10;
+  // Discarded.
+  BUSINESS_FILE_STATE_DISCARDED = 11;
+}
+
+// LineCheck of business banking.
+enum BusinessLineCheck {
+  // Not given; refused.
+  BUSINESS_LINE_CHECK_UNSPECIFIED = 0;
+  // Good.
+  BUSINESS_LINE_CHECK_GOOD = 1;
+  // Warning.
+  BUSINESS_LINE_CHECK_WARNING = 2;
+  // Faulty.
+  BUSINESS_LINE_CHECK_FAULTY = 3;
+}
+
+// LineState of business banking.
+enum BusinessLineState {
+  // Not given; refused.
+  BUSINESS_LINE_STATE_UNSPECIFIED = 0;
+  // Not sent.
+  BUSINESS_LINE_STATE_NOT_SENT = 1;
+  // Sending.
+  BUSINESS_LINE_STATE_SENDING = 2;
+  // Pending.
+  BUSINESS_LINE_STATE_PENDING = 3;
+  // Completed.
+  BUSINESS_LINE_STATE_COMPLETED = 4;
+  // Failed.
+  BUSINESS_LINE_STATE_FAILED = 5;
+  // Refused.
+  BUSINESS_LINE_STATE_REFUSED = 6;
+  // Cancelled.
+  BUSINESS_LINE_STATE_CANCELLED = 7;
+}
+
+// SupplierState of business banking.
+enum BusinessSupplierState {
+  // Not given; refused.
+  BUSINESS_SUPPLIER_STATE_UNSPECIFIED = 0;
+  // Proposed.
+  BUSINESS_SUPPLIER_STATE_PROPOSED = 1;
+  // Waiting period.
+  BUSINESS_SUPPLIER_STATE_WAITING_PERIOD = 2;
+  // Active.
+  BUSINESS_SUPPLIER_STATE_ACTIVE = 3;
+  // Removed.
+  BUSINESS_SUPPLIER_STATE_REMOVED = 4;
+}
+
+// NameCheck of business banking.
+enum BusinessNameCheck {
+  // Not given; refused.
+  BUSINESS_NAME_CHECK_UNSPECIFIED = 0;
+  // Match.
+  BUSINESS_NAME_CHECK_MATCH = 1;
+  // Close.
+  BUSINESS_NAME_CHECK_CLOSE = 2;
+  // No match.
+  BUSINESS_NAME_CHECK_NO_MATCH = 3;
+  // Not available.
+  BUSINESS_NAME_CHECK_NOT_AVAILABLE = 4;
+}
+
+// InvoiceState of business banking.
+enum BusinessInvoiceState {
+  // Not given; refused.
+  BUSINESS_INVOICE_STATE_UNSPECIFIED = 0;
+  // Draft.
+  BUSINESS_INVOICE_STATE_DRAFT = 1;
+  // Sent.
+  BUSINESS_INVOICE_STATE_SENT = 2;
+  // Seen.
+  BUSINESS_INVOICE_STATE_SEEN = 3;
+  // Partly paid.
+  BUSINESS_INVOICE_STATE_PARTLY_PAID = 4;
+  // Paid.
+  BUSINESS_INVOICE_STATE_PAID = 5;
+  // Overdue.
+  BUSINESS_INVOICE_STATE_OVERDUE = 6;
+  // Cancelled.
+  BUSINESS_INVOICE_STATE_CANCELLED = 7;
+}
+
+// CollectionState of business banking.
+enum BusinessCollectionState {
+  // Not given; refused.
+  BUSINESS_COLLECTION_STATE_UNSPECIFIED = 0;
+  // Open.
+  BUSINESS_COLLECTION_STATE_OPEN = 1;
+  // Closed.
+  BUSINESS_COLLECTION_STATE_CLOSED = 2;
+  // Cancelled.
+  BUSINESS_COLLECTION_STATE_CANCELLED = 3;
+}
+
+// ExportFormat of business banking.
+enum BusinessExportFormat {
+  // Not given; refused.
+  BUSINESS_EXPORT_FORMAT_UNSPECIFIED = 0;
+  // Camt053.
+  BUSINESS_EXPORT_FORMAT_CAMT053 = 1;
+  // Mt940.
+  BUSINESS_EXPORT_FORMAT_MT940 = 2;
+  // Csv.
+  BUSINESS_EXPORT_FORMAT_CSV = 3;
+  // Pdf.
+  BUSINESS_EXPORT_FORMAT_PDF = 4;
+}
+
+// DeliveryTarget of business banking.
+enum BusinessDeliveryTarget {
+  // Not given; refused.
+  BUSINESS_DELIVERY_TARGET_UNSPECIFIED = 0;
+  // Sftp.
+  BUSINESS_DELIVERY_TARGET_SFTP = 1;
+  // Webhook.
+  BUSINESS_DELIVERY_TARGET_WEBHOOK = 2;
+}
+
+// TechnicalState of business banking.
+enum BusinessTechnicalState {
+  // Not given; refused.
+  BUSINESS_TECHNICAL_STATE_UNSPECIFIED = 0;
+  // Active.
+  BUSINESS_TECHNICAL_STATE_ACTIVE = 1;
+  // Revoked.
+  BUSINESS_TECHNICAL_STATE_REVOKED = 2;
+}
+
+// Scenario of business banking.
+enum BusinessScenario {
+  // Not given; refused.
+  BUSINESS_SCENARIO_UNSPECIFIED = 0;
+  // Expected.
+  BUSINESS_SCENARIO_EXPECTED = 1;
+  // Late.
+  BUSINESS_SCENARIO_LATE = 2;
+  // Cautious.
+  BUSINESS_SCENARIO_CAUTIOUS = 3;
+}
+
+// Right of business banking.
+message BusinessRight {
+  // Service.
+  BusinessRightService service = 1;
+  // Actions.
+  repeated BusinessAction actions = 2;
+  // Accounts; empty only with all_accounts. Type: wal_.
+  repeated string wallet_scope = 3;
+  // Every account of the company.
+  bool all_accounts = 4;
+  // Largest payment or line; absent: no own ceiling.
+  optional Money max_amount = 5;
+}
+
+// User of business banking.
+message BusinessUser {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Relation in parties. Type: rel_.
+  optional string relation_id = 2;
+  // State.
+  BusinessUserState state = 3;
+  // Approval group.
+  optional BusinessGroup group = 4;
+  // Rights.
+  repeated BusinessRight rights = 5;
+  // Right to change users and rules.
+  bool administer = 6;
+  // Outside accountant.
+  bool external = 7;
+  // Last yearly review. Type: instant.
+  optional string last_review_at = 8;
+}
+
+// Rule of business banking.
+message BusinessRule {
+  // Rule; absent for a new one. Type: uuid.
+  optional string rule_id = 1;
+  // Version in force.
+  uint32 version = 2;
+  // Movement types; empty: all. Type: code.
+  repeated string payment_types = 3;
+  // Accounts; empty: all. Type: wal_.
+  repeated string wallet_ids = 4;
+  // Lower bound of the band.
+  optional Money amount_from = 5;
+  // Upper bound, included.
+  optional Money amount_to = 6;
+  // New supplier.
+  BusinessChoice new_supplier = 7;
+  // Payment files.
+  BusinessChoice file = 8;
+  // Approvers in total.
+  uint32 required_total = 9;
+  // Least from group A.
+  uint32 required_a = 10;
+  // Least from group B.
+  uint32 required_b = 11;
+  // Group A before group B.
+  bool fixed_order = 12;
+  // Software may pay without a person.
+  bool technical_auto = 13;
+}
+
+// Option of business banking.
+message BusinessOption {
+  // Setting key. Type: code.
+  string key = 1;
+  // Own value. Type: token.
+  string value = 2;
+}
+
+// Requirement of business banking.
+message BusinessRequirement {
+  // Approvers in total.
+  uint32 total = 1;
+  // Least from group A.
+  uint32 group_a = 2;
+  // Least from group B.
+  uint32 group_b = 3;
+  // Group A before group B.
+  bool fixed_order = 4;
+}
+
+// Attention of business banking.
+message BusinessAttention {
+  // What needs attention. Type: code.
+  string code = 1;
+  // Values of the code. Type: token.
+  repeated string values = 2;
+  // The one action. Type: code.
+  string action = 3;
+}
+
+// Account of business banking.
+message BusinessAccount {
+  // Company account. Type: biz_.
+  string account_id = 1;
+  // The organisation. Type: pty_.
+  string party_id = 2;
+  // Mode.
+  BusinessMode mode = 3;
+  // State.
+  BusinessAccountState state = 4;
+  // Company wallets. Type: wal_.
+  repeated string wallet_ids = 5;
+  // Owners. Type: pty_.
+  repeated string owner_ids = 6;
+  // Cash position alert.
+  optional Money alert_floor = 7;
+  // Version of the record.
+  uint32 etag = 8;
+}
+
+// AccountRow of business banking.
+message BusinessAccountRow {
+  // Company account. Type: biz_.
+  string account_id = 1;
+  // Mode.
+  BusinessMode mode = 2;
+  // State.
+  BusinessAccountState state = 3;
+  // Number of users.
+  uint32 users = 4;
+  // Orders that wait.
+  uint32 waiting_orders = 5;
+}
+
+// AuditEntry of business banking.
+message BusinessAuditEntry {
+  // Who acted. Type: entity.
+  string actor = 1;
+  // What was done. Type: code.
+  string action = 2;
+  // On what. Type: entity.
+  string subject = 3;
+  // When. Type: instant.
+  string at = 4;
+  // Content. Type: hash.
+  optional string content_hash = 5;
+}
+
+// SignIn of business banking.
+message BusinessSignIn {
+  // When. Type: instant.
+  string at = 1;
+  // City. Type: code.
+  optional string city_code = 2;
+  // Country. Type: country.
+  optional string country_code = 3;
+  // Kind of device. Type: code.
+  string device_kind = 4;
+}
+
+// RuleTrial of business banking.
+message BusinessRuleTrial {
+  // Band.
+  optional Money amount_from = 1;
+  // Band.
+  optional Money amount_to = 2;
+  // Fewest persons who release a payment together.
+  uint32 smallest_persons = 3;
+  // Who they are. At most 100. Type: pty_.
+  repeated string party_ids = 4;
+}
+
+// OrderVote of business banking.
+message BusinessOrderVote {
+  // Who. Type: pty_.
+  string party_id = 1;
+  // Group.
+  optional BusinessGroup group = 2;
+  // Decision.
+  BusinessDecision decision = 3;
+  // Used approval. Type: apr_.
+  optional string approval_id = 4;
+  // Confirmed content. Type: hash.
+  string content_hash = 5;
+  // The absent person. Type: pty_.
+  optional string on_behalf_of = 6;
+  // Comment. Type: nte_.
+  optional string comment_ref = 7;
+}
+
+// OrderComment of business banking.
+message BusinessOrderComment {
+  // Who. Type: pty_.
+  string party_id = 1;
+  // Comment. Type: nte_.
+  string comment_ref = 2;
+  // When. Type: instant.
+  string at = 3;
+}
+
+// Order of business banking.
+message BusinessOrder {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // Company account. Type: biz_.
+  string account_id = 2;
+  // Creator. Type: pty_.
+  string creator_id = 3;
+  // Kind.
+  BusinessOrderKind kind = 4;
+  // Movement. Type: mov_.
+  optional string movement_id = 5;
+  // File. Type: blk_.
+  optional string file_id = 6;
+  // Mandate. Type: mnd_.
+  optional string mandate_id = 7;
+  // Content every approver confirms. Type: hash.
+  string content_hash = 8;
+  // Version of the content.
+  uint32 content_version = 9;
+  // Required approvers.
+  BusinessRequirement requirement = 10;
+  // State.
+  BusinessOrderState state = 11;
+  // Result.
+  optional BusinessOrderResult result = 12;
+  // Urgent.
+  bool urgent = 13;
+  // Deadline. Type: instant.
+  string expires_at = 14;
+  // Amount or file total.
+  optional Money amount = 15;
+  // Votes.
+  repeated BusinessOrderVote votes = 16;
+  // Comments.
+  repeated BusinessOrderComment comments = 17;
+}
+
+// OrderRow of business banking.
+message BusinessOrderRow {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // Kind.
+  BusinessOrderKind kind = 2;
+  // State.
+  BusinessOrderState state = 3;
+  // Result.
+  optional BusinessOrderResult result = 4;
+  // Urgent.
+  bool urgent = 5;
+  // Deadline. Type: instant.
+  string expires_at = 6;
+  // Amount.
+  optional Money amount = 7;
+  // Creator. Type: pty_.
+  string creator_id = 8;
+}
+
+// Change of business banking.
+message BusinessChange {
+  // Change. Type: uuid.
+  string change_id = 1;
+  // Kind.
+  BusinessChangeKind kind = 2;
+  // State.
+  BusinessChangeState state = 3;
+  // Who asked. Type: pty_.
+  string proposer_id = 4;
+  // Content to approve. Type: hash.
+  string content_hash = 5;
+  // When. Type: instant.
+  string asked_at = 6;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 7;
+  // Proposed user and rights, for a change of users.
+  optional BusinessUser user = 8;
+}
+
+// File of business banking.
+message BusinessFile {
+  // File. Type: blk_.
+  string file_id = 1;
+  // Kind.
+  BusinessFileKind kind = 2;
+  // Format.
+  BusinessFileFormat format = 3;
+  // State.
+  BusinessFileState state = 4;
+  // Source. Type: wal_.
+  string source_wallet = 5;
+  // Execution date. Type: calendar date.
+  optional string execute_on = 6;
+  // Number of lines.
+  uint32 number = 7;
+  // Total.
+  Money total = 8;
+  // Fees.
+  optional Money fee_total = 9;
+  // Lines with warning.
+  uint32 warnings = 10;
+  // Faulty lines.
+  uint32 faulty = 11;
+  // Lines left out.
+  uint32 left_out = 12;
+  // Upload. Type: hash.
+  optional string file_hash = 13;
+  // Lines. Type: hash.
+  optional string items_hash = 14;
+  // Order. Type: uuid.
+  optional string order_id = 15;
+}
+
+// Line of business banking.
+message BusinessLine {
+  // Row in the upload.
+  uint32 row = 1;
+  // Receiver. Type: entity.
+  optional string target_id = 2;
+  // Receiver, masked. Type: masked.
+  optional string target_masked = 3;
+  // Amount.
+  optional Money amount = 4;
+  // Reference. Type: nte_.
+  optional string reference_ref = 5;
+  // Result of the check.
+  BusinessLineCheck check = 6;
+  // Codes. Type: code.
+  repeated string check_codes = 7;
+  // Note. Type: nte_.
+  optional string note_ref = 8;
+  // Left out.
+  bool left_out = 9;
+  // Movement. Type: mov_.
+  optional string movement_id = 10;
+  // State.
+  BusinessLineState state = 11;
+}
+
+// StateSum of business banking.
+message BusinessStateSum {
+  // State.
+  BusinessLineState state = 1;
+  // Lines.
+  uint32 count = 2;
+  // Sum.
+  optional Money sum = 3;
+}
+
+// Supplier of business banking.
+message BusinessSupplier {
+  // Supplier. Type: uuid.
+  string supplier_id = 1;
+  // Account in the vault. Type: xac_.
+  string external_ref = 2;
+  // Masked account. Type: masked.
+  string masked = 3;
+  // Name check.
+  BusinessNameCheck name_check = 4;
+  // State.
+  BusinessSupplierState state = 5;
+  // Who proposed. Type: pty_.
+  string proposed_by = 6;
+  // Who confirmed. Type: pty_.
+  optional string confirmed_by = 7;
+  // From when it can be paid. Type: instant.
+  optional string usable_from = 8;
+}
+
+// InvoiceLine of business banking.
+message BusinessInvoiceLine {
+  // Description. Type: nte_.
+  string description_ref = 1;
+  // Quantity in thousandths.
+  uint64 quantity_milli = 2;
+  // Unit price.
+  Money unit_price = 3;
+  // Tax share.
+  Ppm tax = 4;
+}
+
+// Invoice of business banking.
+message BusinessInvoice {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+  // Number, given at sending.
+  optional uint32 number = 2;
+  // Series. Type: code.
+  optional string series = 3;
+  // Customer. Type: entity.
+  string customer_ref = 4;
+  // Lines.
+  repeated BusinessInvoiceLine lines = 5;
+  // Net.
+  Money net = 6;
+  // Tax.
+  Money tax = 7;
+  // Gross.
+  Money gross = 8;
+  // Paid.
+  Money paid = 9;
+  // Open amount.
+  Money open = 10;
+  // Due date. Type: calendar date.
+  string due_date = 11;
+  // Payment reference. Type: token.
+  optional string reference = 12;
+  // State.
+  BusinessInvoiceState state = 13;
+  // Reminders sent.
+  uint32 reminders_sent = 14;
+  // Plan. Type: code.
+  optional string reminder_plan = 15;
+}
+
+// CreditNote of business banking.
+message BusinessCreditNote {
+  // Number in its series.
+  uint32 number = 1;
+  // Amount.
+  Money amount = 2;
+  // Reason. Type: nte_.
+  optional string reason_ref = 3;
+}
+
+// Unmatched of business banking.
+message BusinessUnmatched {
+  // Payment. Type: mov_.
+  string movement_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Reference it carried. Type: token.
+  optional string reference = 3;
+  // When. Type: instant.
+  string received_at = 4;
+  // Open items close in amount or reference. Type: entity.
+  repeated string close_items = 5;
+}
+
+// Payer of business banking.
+message BusinessPayer {
+  // Line; absent for a new one.
+  optional uint32 line = 1;
+  // Payer. Type: entity.
+  string payer_ref = 2;
+  // Amount.
+  Money amount = 3;
+  // Reference. Type: token.
+  optional string reference = 4;
+  // Paid.
+  optional Money paid = 5;
+  // Remove this line.
+  bool remove = 6;
+}
+
+// Collection of business banking.
+message BusinessCollection {
+  // Collection. Type: uuid.
+  string collection_id = 1;
+  // Title. Type: nte_.
+  string title_ref = 2;
+  // State.
+  BusinessCollectionState state = 3;
+  // Due date. Type: calendar date.
+  optional string due_date = 4;
+  // Paid payers.
+  uint32 paid_count = 5;
+  // Open payers.
+  uint32 open_count = 6;
+  // Overdue payers.
+  uint32 overdue_count = 7;
+  // Paid.
+  Money paid_sum = 8;
+  // Open.
+  Money open_sum = 9;
+}
+
+// Export of business banking.
+message BusinessExport {
+  // Export. Type: uuid.
+  string export_id = 1;
+  // Whether the file is made.
+  bool ready = 2;
+  // Hash of the file. Type: hash.
+  optional string content_hash = 3;
+  // One part of the file.
+  optional FilePart part = 4;
+}
+
+// Delivery of business banking.
+message BusinessDelivery {
+  // Target. Type: uuid.
+  string delivery_id = 1;
+  // Kind of target.
+  BusinessDeliveryTarget target = 2;
+  // Format.
+  BusinessExportFormat format = 3;
+  // Daily.
+  bool daily = 4;
+  // Last result. Type: code.
+  optional string last_result = 5;
+  // Last try. Type: instant.
+  optional string last_at = 6;
+}
+
+// TechnicalUser of business banking.
+message BusinessTechnicalUser {
+  // Technical user. Type: uuid.
+  string technical_user_id = 1;
+  // Key. Type: hash.
+  string key_fingerprint = 2;
+  // Rights.
+  repeated BusinessRight rights = 3;
+  // State.
+  BusinessTechnicalState state = 4;
+  // Last use. Type: instant.
+  optional string last_used_at = 5;
+}
+
+// PositionPoint of business banking.
+message BusinessPositionPoint {
+  // Scenario.
+  BusinessScenario scenario = 1;
+  // Date. Type: calendar date.
+  string date = 2;
+  // Balance.
+  Money balance = 3;
+}
+
+// PositionWallet of business banking.
+message BusinessPositionWallet {
+  // Wallet. Type: wal_.
+  string wallet_id = 1;
+  // Balance.
+  Money balance = 2;
+  // Expected income.
+  Money expected_income = 3;
+  // Planned payments.
+  Money planned_payments = 4;
+}
+
+// Request of ListAccounts.
+message BusinessServiceListAccountsRequest {
+  // Only this state.
+  optional BusinessAccountState state = 1;
+  // Only this mode.
+  optional BusinessMode mode = 2;
+  // Only this region. Type: code.
+  optional string region_code = 3;
+  // Where the page begins. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListAccounts.
+message BusinessServiceListAccountsResponse {
+  // Accounts.
+  repeated BusinessAccountRow accounts = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetAccount.
+message BusinessServiceGetAccountRequest {
+  // Company; staff name it, a company user acts for the own one. Type: biz_.
+  optional string account_id = 1;
+}
+
+// Answer of GetAccount.
+message BusinessServiceGetAccountResponse {
+  // The account.
+  BusinessAccount account = 1;
+  // Own values of the company.
+  repeated BusinessOption options = 2;
+  // Version of its rules.
+  uint32 rules_version = 3;
+  // What needs attention, for administrators; most important first.
+  repeated BusinessAttention attention = 4;
+}
+
+// Request of ListUsers.
+message BusinessServiceListUsersRequest {
+  // Company; staff name it, a company user acts for the own one. Type: biz_.
+  optional string account_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListUsers.
+message BusinessServiceListUsersResponse {
+  // Users.
+  repeated BusinessUser users = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetAudit.
+message BusinessServiceGetAuditRequest {
+  // Company; staff name it, a company user acts for the own one. Type: biz_.
+  optional string account_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of GetAudit.
+message BusinessServiceGetAuditResponse {
+  // Entries.
+  repeated BusinessAuditEntry entries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListSignIns.
+message BusinessServiceListSignInsRequest {
+  // The user. Type: pty_.
+  string party_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListSignIns.
+message BusinessServiceListSignInsResponse {
+  // Sign-ins.
+  repeated BusinessSignIn sign_ins = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of AddUser.
+message BusinessServiceAddUserRequest {
+  // The user. Type: pty_.
+  string party_id = 1;
+  // Rights.
+  repeated BusinessRight rights = 2;
+  // Approval group.
+  optional BusinessGroup group = 3;
+  // Right to change users and rules.
+  bool administer = 4;
+  // Outside accountant.
+  bool external = 5;
+}
+
+// Answer of AddUser.
+message BusinessServiceAddUserResponse {
+  // The change, waiting for a second person or for its time. Type: uuid.
+  string change_id = 1;
+  // State.
+  BusinessChangeState state = 2;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 3;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 4;
+}
+
+// Request of ChangeUser.
+message BusinessServiceChangeUserRequest {
+  // The user. Type: pty_.
+  string party_id = 1;
+  // Rights.
+  repeated BusinessRight rights = 2;
+  // Approval group.
+  optional BusinessGroup group = 3;
+  // Right to change users and rules.
+  bool administer = 4;
+  // Outside accountant.
+  bool external = 5;
+}
+
+// Answer of ChangeUser.
+message BusinessServiceChangeUserResponse {
+  // The change, waiting for a second person or for its time. Type: uuid.
+  string change_id = 1;
+  // State.
+  BusinessChangeState state = 2;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 3;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 4;
+}
+
+// Request of RemoveUser.
+message BusinessServiceRemoveUserRequest {
+  // The user. Type: pty_.
+  string party_id = 1;
+  // Why. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of RemoveUser.
+message BusinessServiceRemoveUserResponse {
+  // Change that waits; absent where the access has ended. Type: uuid.
+  optional string change_id = 1;
+  // State of the user now.
+  BusinessUserState state = 2;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 3;
+}
+
+// Request of SetSubstitute.
+message BusinessServiceSetSubstituteRequest {
+  // The absent person. Type: pty_.
+  string from_party = 1;
+  // The substitute. Type: pty_.
+  string to_party = 2;
+  // First day. Type: calendar date.
+  string from_date = 3;
+  // Last day. Type: calendar date.
+  string to_date = 4;
+}
+
+// Answer of SetSubstitute.
+message BusinessServiceSetSubstituteResponse {
+  // The change, waiting for a second person or for its time. Type: uuid.
+  string change_id = 1;
+  // State.
+  BusinessChangeState state = 2;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 3;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 4;
+}
+
+// Request of SuspendUser.
+message BusinessServiceSuspendUserRequest {
+  // The user. Type: pty_.
+  string party_id = 1;
+  // Why. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of SuspendUser.
+message BusinessServiceSuspendUserResponse {
+  // State now.
+  BusinessUserState state = 1;
+}
+
+// Request of ConfirmUsers.
+message BusinessServiceConfirmUsersRequest {
+  // Users. At most 500. Type: pty_.
+  repeated string party_ids = 1;
+}
+
+// Answer of ConfirmUsers.
+message BusinessServiceConfirmUsersResponse {
+  // Number of confirmed users.
+  uint32 confirmed = 1;
+}
+
+// Request of SetOptions.
+message BusinessServiceSetOptionsRequest {
+  // Values. At most 20.
+  repeated BusinessOption options = 1;
+  // Evidence of the administrator, for the guard.
+  optional Confirmation confirmation = 2;
+}
+
+// Answer of SetOptions.
+message BusinessServiceSetOptionsResponse {
+  // Change that waits; absent where the values are in force. Type: uuid.
+  optional string change_id = 1;
+  // Values in force.
+  repeated BusinessOption options = 2;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 3;
+}
+
+// Request of AcceptInvitation.
+message BusinessServiceAcceptInvitationRequest {
+  // The company that invited. Type: biz_.
+  string account_id = 1;
+}
+
+// Answer of AcceptInvitation.
+message BusinessServiceAcceptInvitationResponse {
+  // Company. Type: biz_.
+  string account_id = 1;
+  // State now.
+  BusinessUserState state = 2;
+}
+
+// Request of TryRules.
+message BusinessServiceTryRulesRequest {
+  // Proposed rules. At most 100.
+  repeated BusinessRule rules = 1;
+  // Proposed users and rights.
+  repeated BusinessUser users = 2;
+}
+
+// Answer of TryRules.
+message BusinessServiceTryRulesResponse {
+  // Payments of 90 days that would need more.
+  uint32 more_approvers = 1;
+  // Payments that would need fewer.
+  uint32 fewer_approvers = 2;
+  // Smallest group by band.
+  repeated BusinessRuleTrial bands = 3;
+  // Persons who can add a supplier and pay it alone. Type: pty_.
+  repeated string alone_payers = 4;
+}
+
+// Request of SetRules.
+message BusinessServiceSetRulesRequest {
+  // All rules. At most 100.
+  repeated BusinessRule rules = 1;
+  // Evidence of the administrator, for the guard.
+  optional Confirmation confirmation = 2;
+}
+
+// Answer of SetRules.
+message BusinessServiceSetRulesResponse {
+  // The change, waiting for a second person or for its time. Type: uuid.
+  string change_id = 1;
+  // State.
+  BusinessChangeState state = 2;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 3;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 4;
+}
+
+// Request of DecideChange.
+message BusinessServiceDecideChangeRequest {
+  // Change. Type: uuid.
+  string change_id = 1;
+  // Decision.
+  BusinessDecision decision = 2;
+  // Content seen. Type: hash.
+  string content_hash = 3;
+  // Evidence of the approval.
+  optional Confirmation confirmation = 4;
+}
+
+// Answer of DecideChange.
+message BusinessServiceDecideChangeResponse {
+  // State now.
+  BusinessChangeState state = 1;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 2;
+}
+
+// Request of WithdrawChange.
+message BusinessServiceWithdrawChangeRequest {
+  // Change. Type: uuid.
+  string change_id = 1;
+}
+
+// Answer of WithdrawChange.
+message BusinessServiceWithdrawChangeResponse {
+  // State now.
+  BusinessChangeState state = 1;
+}
+
+// Request of PreparePayment.
+message BusinessServicePreparePaymentRequest {
+  // Source. Type: wal_.
+  string source_wallet = 1;
+  // Receiver. Type: entity.
+  string target_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Supplier of the list. Type: uuid.
+  optional string supplier_id = 4;
+  // Reference. Type: nte_.
+  optional string reference_ref = 5;
+  // Execution date. Type: calendar date.
+  optional string execute_on = 6;
+}
+
+// Answer of PreparePayment.
+message BusinessServicePreparePaymentResponse {
+  // Quote. Type: qte_.
+  string quote_id = 1;
+  // Required approvers.
+  BusinessRequirement required = 2;
+  // Fee.
+  optional Money fee = 3;
+  // State of the supplier.
+  optional BusinessSupplierState supplier_state = 4;
+}
+
+// Request of ListWaiting.
+message BusinessServiceListWaitingRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListWaiting.
+message BusinessServiceListWaitingResponse {
+  // Orders, urgent first, then by expiry.
+  repeated BusinessOrderRow orders = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListOrders.
+message BusinessServiceListOrdersRequest {
+  // Company; staff name it, a company user acts for the own one. Type: biz_.
+  optional string account_id = 1;
+  // Only this state.
+  optional BusinessOrderState state = 2;
+  // Where the page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListOrders.
+message BusinessServiceListOrdersResponse {
+  // Orders.
+  repeated BusinessOrderRow orders = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetOrder.
+message BusinessServiceGetOrderRequest {
+  // Order. Type: uuid.
+  string order_id = 1;
+}
+
+// Answer of GetOrder.
+message BusinessServiceGetOrderResponse {
+  // The order.
+  BusinessOrder order = 1;
+}
+
+// Request of ListChanges.
+message BusinessServiceListChangesRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListChanges.
+message BusinessServiceListChangesResponse {
+  // Changes.
+  repeated BusinessChange changes = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of DecideApproval.
+message BusinessServiceDecideApprovalRequest {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // Decision.
+  BusinessDecision decision = 2;
+  // Version seen.
+  uint32 content_version = 3;
+  // Content seen. Type: hash.
+  string content_hash = 4;
+  // Comment. Type: nte_.
+  optional string note_ref = 5;
+  // Evidence of the approver, unchanged.
+  optional Confirmation confirmation = 6;
+}
+
+// Answer of DecideApproval.
+message BusinessServiceDecideApprovalResponse {
+  // State now.
+  BusinessOrderState state = 1;
+  // Approvals that count.
+  uint32 approvals = 2;
+}
+
+// Request of WithdrawOrder.
+message BusinessServiceWithdrawOrderRequest {
+  // Order. Type: uuid.
+  string order_id = 1;
+}
+
+// Answer of WithdrawOrder.
+message BusinessServiceWithdrawOrderResponse {
+  // State now.
+  BusinessOrderState state = 1;
+}
+
+// Request of AddComment.
+message BusinessServiceAddCommentRequest {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // Comment. Type: nte_.
+  string comment_ref = 2;
+}
+
+// Answer of AddComment.
+message BusinessServiceAddCommentResponse {
+  // Number of comments.
+  uint32 comments = 1;
+}
+
+// Request of UploadFile.
+message BusinessServiceUploadFileRequest {
+  // One part of the file.
+  optional FilePart part = 1;
+  // Kind.
+  BusinessFileKind kind = 2;
+  // Format.
+  BusinessFileFormat format = 3;
+  // Source. Type: wal_.
+  string source_wallet = 4;
+  // Execution date. Type: calendar date.
+  optional string execute_on = 5;
+  // Last finished salary file to start from. Type: blk_.
+  optional string from_file_id = 6;
+}
+
+// Answer of UploadFile.
+message BusinessServiceUploadFileResponse {
+  // Whether all parts have arrived.
+  bool complete = 1;
+  // The file, once complete. Type: blk_.
+  optional string file_id = 2;
+}
+
+// Request of CheckFile.
+message BusinessServiceCheckFileRequest {
+  // File. Type: blk_.
+  string file_id = 1;
+}
+
+// Answer of CheckFile.
+message BusinessServiceCheckFileResponse {
+  // The file.
+  BusinessFile file = 1;
+}
+
+// Request of CorrectLine.
+message BusinessServiceCorrectLineRequest {
+  // File. Type: blk_.
+  string file_id = 1;
+  // Row.
+  uint32 row = 2;
+  // New receiver. Type: entity.
+  optional string target_id = 3;
+  // New amount.
+  optional Money amount = 4;
+  // New reference. Type: nte_.
+  optional string reference_ref = 5;
+  // Leave the line out.
+  bool leave_out = 6;
+  // Why. Type: nte_.
+  optional string note_ref = 7;
+  // Invite the person of the line.
+  bool invite = 8;
+}
+
+// Answer of CorrectLine.
+message BusinessServiceCorrectLineResponse {
+  // The line after its checks.
+  BusinessLine line = 1;
+}
+
+// Request of SubmitFile.
+message BusinessServiceSubmitFileRequest {
+  // File. Type: blk_.
+  string file_id = 1;
+  // Why a file sent before is sent again. Type: nte_.
+  optional string duplicate_reason_ref = 2;
+  // Evidence of the creator, unchanged.
+  optional Confirmation confirmation = 3;
+}
+
+// Answer of SubmitFile.
+message BusinessServiceSubmitFileResponse {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // State now.
+  BusinessFileState state = 2;
+}
+
+// Request of StopFile.
+message BusinessServiceStopFileRequest {
+  // File. Type: blk_.
+  string file_id = 1;
+}
+
+// Answer of StopFile.
+message BusinessServiceStopFileResponse {
+  // State now.
+  BusinessFileState state = 1;
+  // Lines not sent.
+  uint32 cancelled = 2;
+  // Lines already sent.
+  uint32 sent = 3;
+}
+
+// Request of RepeatFailedLines.
+message BusinessServiceRepeatFailedLinesRequest {
+  // File. Type: blk_.
+  string file_id = 1;
+}
+
+// Answer of RepeatFailedLines.
+message BusinessServiceRepeatFailedLinesResponse {
+  // The new file. Type: blk_.
+  string file_id = 1;
+}
+
+// Request of ListFiles.
+message BusinessServiceListFilesRequest {
+  // Company; staff name it, a company user acts for the own one. Type: biz_.
+  optional string account_id = 1;
+  // Only this state.
+  optional BusinessFileState state = 2;
+  // Where the page begins. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListFiles.
+message BusinessServiceListFilesResponse {
+  // Files.
+  repeated BusinessFile files = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetFile.
+message BusinessServiceGetFileRequest {
+  // File. Type: blk_.
+  string file_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of GetFile.
+message BusinessServiceGetFileResponse {
+  // The file.
+  BusinessFile file = 1;
+  // Lines; none without the right to see them.
+  repeated BusinessLine lines = 2;
+  // Number and sum per state.
+  repeated BusinessStateSum sums = 3;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 4;
+}
+
+// Request of ListSuppliers.
+message BusinessServiceListSuppliersRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListSuppliers.
+message BusinessServiceListSuppliersResponse {
+  // Suppliers.
+  repeated BusinessSupplier suppliers = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of AddSupplier.
+message BusinessServiceAddSupplierRequest {
+  // Account in the vault. Type: xac_.
+  string external_ref = 1;
+}
+
+// Answer of AddSupplier.
+message BusinessServiceAddSupplierResponse {
+  // The supplier.
+  BusinessSupplier supplier = 1;
+}
+
+// Request of ChangeSupplier.
+message BusinessServiceChangeSupplierRequest {
+  // Supplier. Type: uuid.
+  string supplier_id = 1;
+  // New account in the vault. Type: xac_.
+  string external_ref = 2;
+}
+
+// Answer of ChangeSupplier.
+message BusinessServiceChangeSupplierResponse {
+  // The supplier.
+  BusinessSupplier supplier = 1;
+}
+
+// Request of RemoveSupplier.
+message BusinessServiceRemoveSupplierRequest {
+  // Supplier. Type: uuid.
+  string supplier_id = 1;
+}
+
+// Answer of RemoveSupplier.
+message BusinessServiceRemoveSupplierResponse {
+  // State now.
+  BusinessSupplierState state = 1;
+}
+
+// Request of ConfirmSupplier.
+message BusinessServiceConfirmSupplierRequest {
+  // Supplier. Type: uuid.
+  string supplier_id = 1;
+  // Why despite the warning. Type: nte_.
+  optional string reason_ref = 2;
+}
+
+// Answer of ConfirmSupplier.
+message BusinessServiceConfirmSupplierResponse {
+  // The supplier.
+  BusinessSupplier supplier = 1;
+}
+
+// Request of ListInvoices.
+message BusinessServiceListInvoicesRequest {
+  // Only this state.
+  optional BusinessInvoiceState state = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListInvoices.
+message BusinessServiceListInvoicesResponse {
+  // Invoices.
+  repeated BusinessInvoice invoices = 1;
+  // Open amounts in minor units by bands of 30 days of age.
+  repeated uint64 aging = 2;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 3;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 4;
+}
+
+// Request of GetInvoice.
+message BusinessServiceGetInvoiceRequest {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+}
+
+// Answer of GetInvoice.
+message BusinessServiceGetInvoiceResponse {
+  // The invoice.
+  BusinessInvoice invoice = 1;
+  // Credit notes.
+  repeated BusinessCreditNote credit_notes = 2;
+}
+
+// Request of ListUnmatched.
+message BusinessServiceListUnmatchedRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListUnmatched.
+message BusinessServiceListUnmatchedResponse {
+  // Payments.
+  repeated BusinessUnmatched payments = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of CreateInvoice.
+message BusinessServiceCreateInvoiceRequest {
+  // Customer. Type: entity.
+  string customer_ref = 1;
+  // Lines. At most 200.
+  repeated BusinessInvoiceLine lines = 2;
+  // Due date. Type: calendar date.
+  string due_date = 3;
+  // Series. Type: code.
+  optional string series = 4;
+  // Plan. Type: code.
+  optional string reminder_plan = 5;
+}
+
+// Answer of CreateInvoice.
+message BusinessServiceCreateInvoiceResponse {
+  // The draft.
+  BusinessInvoice invoice = 1;
+}
+
+// Request of ChangeInvoice.
+message BusinessServiceChangeInvoiceRequest {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+  // Lines. At most 200.
+  repeated BusinessInvoiceLine lines = 2;
+  // Due date. Type: calendar date.
+  optional string due_date = 3;
+  // Customer. Type: entity.
+  optional string customer_ref = 4;
+}
+
+// Answer of ChangeInvoice.
+message BusinessServiceChangeInvoiceResponse {
+  // The draft.
+  BusinessInvoice invoice = 1;
+}
+
+// Request of SendInvoice.
+message BusinessServiceSendInvoiceRequest {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+  // Send to the inbox of a customer.
+  bool by_message = 2;
+}
+
+// Answer of SendInvoice.
+message BusinessServiceSendInvoiceResponse {
+  // The sent invoice.
+  BusinessInvoice invoice = 1;
+  // Token of the link. Type: token.
+  optional string link_token = 2;
+}
+
+// Request of CancelInvoice.
+message BusinessServiceCancelInvoiceRequest {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+  // Why. Type: nte_.
+  optional string reason_ref = 2;
+}
+
+// Answer of CancelInvoice.
+message BusinessServiceCancelInvoiceResponse {
+  // State now.
+  BusinessInvoiceState state = 1;
+}
+
+// Request of CreateCreditNote.
+message BusinessServiceCreateCreditNoteRequest {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Why. Type: nte_.
+  optional string reason_ref = 3;
+}
+
+// Answer of CreateCreditNote.
+message BusinessServiceCreateCreditNoteResponse {
+  // The credit note.
+  BusinessCreditNote credit_note = 1;
+}
+
+// Request of MatchPayment.
+message BusinessServiceMatchPaymentRequest {
+  // Invoice. Type: inv_.
+  string invoice_id = 1;
+  // Payment. Type: mov_.
+  string movement_id = 2;
+}
+
+// Answer of MatchPayment.
+message BusinessServiceMatchPaymentResponse {
+  // The invoice.
+  BusinessInvoice invoice = 1;
+}
+
+// Request of OpenInvoice.
+message BusinessServiceOpenInvoiceRequest {
+  // Token of the link. Type: token.
+  string link_token = 1;
+}
+
+// Answer of OpenInvoice.
+message BusinessServiceOpenInvoiceResponse {
+  // The invoice as sent.
+  BusinessInvoice invoice = 1;
+}
+
+// Request of CreateCollection.
+message BusinessServiceCreateCollectionRequest {
+  // Title. Type: nte_.
+  string title_ref = 1;
+  // Payers.
+  repeated BusinessPayer payers = 2;
+  // Due date. Type: calendar date.
+  optional string due_date = 3;
+}
+
+// Answer of CreateCollection.
+message BusinessServiceCreateCollectionResponse {
+  // The collection.
+  BusinessCollection collection = 1;
+}
+
+// Request of ChangeCollection.
+message BusinessServiceChangeCollectionRequest {
+  // Collection. Type: uuid.
+  string collection_id = 1;
+  // Lines to add or change.
+  repeated BusinessPayer payers = 2;
+}
+
+// Answer of ChangeCollection.
+message BusinessServiceChangeCollectionResponse {
+  // The collection.
+  BusinessCollection collection = 1;
+}
+
+// Request of CloseCollection.
+message BusinessServiceCloseCollectionRequest {
+  // Collection. Type: uuid.
+  string collection_id = 1;
+  // Cancel it; only before any payment.
+  bool cancel = 2;
+}
+
+// Answer of CloseCollection.
+message BusinessServiceCloseCollectionResponse {
+  // State now.
+  BusinessCollectionState state = 1;
+}
+
+// Request of ListCollections.
+message BusinessServiceListCollectionsRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListCollections.
+message BusinessServiceListCollectionsResponse {
+  // Collections.
+  repeated BusinessCollection collections = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetCollection.
+message BusinessServiceGetCollectionRequest {
+  // Collection. Type: uuid.
+  string collection_id = 1;
+  // Where the page begins. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of GetCollection.
+message BusinessServiceGetCollectionResponse {
+  // The collection.
+  BusinessCollection collection = 1;
+  // Payers.
+  repeated BusinessPayer payers = 2;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 3;
+}
+
+// Request of RequestExport.
+message BusinessServiceRequestExportRequest {
+  // Wallet. Type: wal_.
+  string wallet_id = 1;
+  // First day. Type: calendar date.
+  string from_date = 2;
+  // Last day. Type: calendar date.
+  string to_date = 3;
+  // Format.
+  BusinessExportFormat format = 4;
+}
+
+// Answer of RequestExport.
+message BusinessServiceRequestExportResponse {
+  // Export. Type: uuid.
+  string export_id = 1;
+}
+
+// Request of GetExport.
+message BusinessServiceGetExportRequest {
+  // Export. Type: uuid.
+  string export_id = 1;
+  // Part of the file.
+  uint32 position = 2;
+}
+
+// Answer of GetExport.
+message BusinessServiceGetExportResponse {
+  // The export.
+  BusinessExport export = 1;
+}
+
+// Request of SetDelivery.
+message BusinessServiceSetDeliveryRequest {
+  // Kind of target.
+  BusinessDeliveryTarget target = 1;
+  // Secret reference of the address. Type: code.
+  string address_ref = 2;
+  // Secret reference of the key. Type: code.
+  string key_ref = 3;
+  // Format.
+  BusinessExportFormat format = 4;
+  // Daily.
+  bool daily = 5;
+}
+
+// Answer of SetDelivery.
+message BusinessServiceSetDeliveryResponse {
+  // The change, waiting for a second person or for its time. Type: uuid.
+  string change_id = 1;
+  // State.
+  BusinessChangeState state = 2;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 3;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 4;
+}
+
+// Request of CreateTechnicalUser.
+message BusinessServiceCreateTechnicalUserRequest {
+  // Request key. Type: hash.
+  string key_fingerprint = 1;
+  // Payment key, for payments without a person. Type: hash.
+  optional string payment_key_fingerprint = 2;
+  // Rights.
+  repeated BusinessRight rights = 3;
+  // Network addresses that may call. At most 20. Type: token.
+  repeated string allowed_addresses = 4;
+}
+
+// Answer of CreateTechnicalUser.
+message BusinessServiceCreateTechnicalUserResponse {
+  // The change, waiting for a second person or for its time. Type: uuid.
+  string change_id = 1;
+  // State.
+  BusinessChangeState state = 2;
+  // When it takes effect. Type: instant.
+  optional string effective_at = 3;
+  // Content the second administrator approves. Type: hash.
+  optional string content_hash = 4;
+}
+
+// Request of RevokeTechnicalUser.
+message BusinessServiceRevokeTechnicalUserRequest {
+  // Technical user. Type: uuid.
+  string technical_user_id = 1;
+}
+
+// Answer of RevokeTechnicalUser.
+message BusinessServiceRevokeTechnicalUserResponse {
+  // State now.
+  BusinessTechnicalState state = 1;
+}
+
+// Request of ListDeliveries.
+message BusinessServiceListDeliveriesRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListDeliveries.
+message BusinessServiceListDeliveriesResponse {
+  // Targets.
+  repeated BusinessDelivery deliveries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListTechnicalUsers.
+message BusinessServiceListTechnicalUsersRequest {
+  // Where the page begins. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListTechnicalUsers.
+message BusinessServiceListTechnicalUsersResponse {
+  // Users.
+  repeated BusinessTechnicalUser technical_users = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ApiCreatePayment.
+message BusinessServiceApiCreatePaymentRequest {
+  // Source. Type: wal_.
+  string source_wallet = 1;
+  // Receiver. Type: entity.
+  string target_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Supplier. Type: uuid.
+  optional string supplier_id = 4;
+  // Reference. Type: nte_.
+  optional string reference_ref = 5;
+  // Statement wallet-software. Type: token.
+  optional string statement = 6;
+}
+
+// Answer of ApiCreatePayment.
+message BusinessServiceApiCreatePaymentResponse {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // State now.
+  BusinessOrderState state = 2;
+  // Movement. Type: mov_.
+  optional string movement_id = 3;
+}
+
+// Request of ApiUploadFile.
+message BusinessServiceApiUploadFileRequest {
+  // One part of the file.
+  FilePart part = 1;
+  // Kind.
+  BusinessFileKind kind = 2;
+  // Format.
+  BusinessFileFormat format = 3;
+  // Source. Type: wal_.
+  string source_wallet = 4;
+}
+
+// Answer of ApiUploadFile.
+message BusinessServiceApiUploadFileResponse {
+  // Whether all parts have arrived.
+  bool complete = 1;
+  // The file. Type: blk_.
+  optional string file_id = 2;
+}
+
+// Request of ApiGetStatus.
+message BusinessServiceApiGetStatusRequest {
+  // Order. Type: uuid.
+  optional string order_id = 1;
+  // File. Type: blk_.
+  optional string file_id = 2;
+}
+
+// Answer of ApiGetStatus.
+message BusinessServiceApiGetStatusResponse {
+  // State of the order.
+  optional BusinessOrderState order_state = 1;
+  // State of the file.
+  optional BusinessFileState file_state = 2;
+  // Lines per state.
+  repeated BusinessStateSum sums = 3;
+}
+
+// Request of GetPosition.
+message BusinessServiceGetPositionRequest {}
+
+// Answer of GetPosition.
+message BusinessServiceGetPositionResponse {
+  // Accounts.
+  repeated BusinessPositionWallet wallets = 1;
+  // Lines of 90 days per scenario. At most 300.
+  repeated BusinessPositionPoint points = 2;
+  // Alert floor.
+  optional Money alert_floor = 3;
+  // Time of the figures. Type: instant.
+  string as_of = 4;
+}
+
+// Request of SetAlertFloor.
+message BusinessServiceSetAlertFloorRequest {
+  // Floor; absent: none.
+  optional Money alert_floor = 1;
+}
+
+// Answer of SetAlertFloor.
+message BusinessServiceSetAlertFloorResponse {
+  // Floor in force.
+  optional Money alert_floor = 1;
+}
+
+// Request of RequestClosure.
+message BusinessServiceRequestClosureRequest {
+  // Why. Type: code.
+  optional string reason_code = 1;
+}
+
+// Answer of RequestClosure.
+message BusinessServiceRequestClosureResponse {
+  // State now.
+  BusinessAccountState state = 1;
+  // Open items. Type: entity.
+  repeated string obligations = 2;
+}
+
+// Request of SetAccountStatus.
+message BusinessServiceSetAccountStatusRequest {
+  // Company. Type: biz_.
+  string account_id = 1;
+  // Suspend or restore.
+  BusinessAccountDecision decision = 2;
+}
+
+// Answer of SetAccountStatus.
+message BusinessServiceSetAccountStatusResponse {
+  // State now.
+  BusinessAccountState state = 1;
+}
+
+// Request of ResetAdministrator.
+message BusinessServiceResetAdministratorRequest {
+  // Company. Type: biz_.
+  string account_id = 1;
+  // The user. Type: pty_.
+  string party_id = 2;
+  // Proof. Type: nte_.
+  string proof_ref = 3;
+  // Back to single owner mode.
+  bool single_owner = 4;
+}
+
+// Answer of ResetAdministrator.
+message BusinessServiceResetAdministratorResponse {
+  // Mode now.
+  BusinessMode mode = 1;
+  // State of the administrator.
+  BusinessUserState state = 2;
+}

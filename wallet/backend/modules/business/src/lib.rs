@@ -1,0 +1,134 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Business Banking.
+//!
+//! Other modules see [`BusinessApi`], its types and [`BusinessError`]. The operations stand in
+//! `docs/modules/business.md`.
+
+mod access;
+mod account;
+mod changes;
+mod fault;
+mod interface;
+mod module;
+mod once;
+mod ports;
+mod queries;
+mod rights;
+mod seal;
+mod server;
+mod settings;
+mod users;
+mod work;
+
+pub use fault::Fault;
+pub use interface::*;
+pub use module::BusinessModule;
+pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
+pub use seal::Secrets;
+pub use settings::Settings;
+
+use kit_db::Migration;
+use kit_errors::codes::business::Business as Codes;
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        340,
+        "0340_business",
+        include_str!("../../../migrations/0340_business.sql"),
+    ),
+    Migration::new(
+        341,
+        "0341_business_functions",
+        include_str!("../../../migrations/0341_business_functions.sql"),
+    ),
+];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
+/// The samples of every operation and refusal: cases of the suite and script of the fake.
+pub const CASES: &str = include_str!("../cases.json");
+
+/// The samples of [`kit_contract::shared::closure::ClosureParticipant`] of this module.
+pub const CLOSURE_CASES: &str = include_str!("../closure.json");
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "business"
+);
+
+kit_events::published!(BusinessEvent: source = "business", module = crate::Storage, subscribers = []);
+
+kit_contract::module_errors! {
+    /// Why the module refuses. A refused request changes nothing.
+    pub enum BusinessError(Codes) {
+        /// Service, account or amount outside the rights.
+        RightMissing = RIGHT_MISSING, PermissionDenied, No;
+        /// Outside accountant given more than view and export.
+        ExternalUserLimited = EXTERNAL_USER_LIMITED, FailedPrecondition, No;
+        /// Removal or change of the last administrator.
+        LastAdministrator = LAST_ADMINISTRATOR, FailedPrecondition, No;
+        /// Not enough eligible approvers.
+        ApproversMissing = APPROVERS_MISSING, FailedPrecondition, No;
+        /// Order is decided, expired, withdrawn or executing.
+        OrderNotOpen = ORDER_NOT_OPEN, FailedPrecondition, No;
+        /// Vote on an old content version.
+        ContentChanged = CONTENT_CHANGED, FailedPrecondition, No;
+        /// Fixed order not respected.
+        OrderOfApproval = ORDER_OF_APPROVAL, FailedPrecondition, No;
+        /// Creator votes on an own order.
+        OwnOrder = OWN_ORDER, PermissionDenied, No;
+        /// A change of the same item is open.
+        ChangeWaiting = CHANGE_WAITING, AlreadyExists, No;
+        /// Expired, used or wrong person.
+        InvitationInvalid = INVITATION_INVALID, PermissionDenied, No;
+        /// Above lines or size.
+        FileTooLarge = FILE_TOO_LARGE, FailedPrecondition, No;
+        /// Virus check failed.
+        FileUnsafe = FILE_UNSAFE, FailedPrecondition, No;
+        /// Format not recognised or invalid.
+        FileUnreadable = FILE_UNREADABLE, FailedPrecondition, No;
+        /// Same items hash and source wallet.
+        FileAlreadySent = FILE_ALREADY_SENT, AlreadyExists, No;
+        /// Faulty lines not corrected or left out.
+        FaultyLines = FAULTY_LINES, FailedPrecondition, No;
+        /// No cover on the execution day.
+        FileNotCovered = FILE_NOT_COVERED, FailedPrecondition, No;
+        /// All lines already sent.
+        FileNotStoppable = FILE_NOT_STOPPABLE, FailedPrecondition, No;
+        /// Proposed or waiting supplier.
+        SupplierNotUsable = SUPPLIER_NOT_USABLE, FailedPrecondition, No;
+        /// Confirmation by the proposer.
+        SupplierSamePerson = SUPPLIER_SAME_PERSON, PermissionDenied, No;
+        /// Removal of a payer with money.
+        PayerHasPaid = PAYER_HAS_PAID, FailedPrecondition, No;
+        /// Change of a sent invoice.
+        InvoiceLocked = INVOICE_LOCKED, FailedPrecondition, No;
+        /// Credit note above the invoice.
+        CreditTooHigh = CREDIT_TOO_HIGH, FailedPrecondition, No;
+        /// Signature, address, time or replay.
+        ApiRequestRefused = API_REQUEST_REFUSED, PermissionDenied, No;
+        /// Payment outside the technical rights or daily limit.
+        TechnicalUserLimit = TECHNICAL_USER_LIMIT, PermissionDenied, No;
+        /// Closing with open items.
+        ObligationsOpen = OBLIGATIONS_OPEN, FailedPrecondition, No;
+    }
+}
+
+/// The checks that every implementation of [`BusinessApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{BusinessError, CASES, Codes, OPERATIONS};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        // A file without cover is found by the job of the execution day, which no operation is.
+        run_all::<_, BusinessError>(bench, OPERATIONS, CASES, &[Codes::FILE_NOT_COVERED.code()])
+            .await
+    }
+}
