@@ -327,7 +327,13 @@ fn fixed_time(state: &str) -> &'static str {
 // Payment files and salaries.
 const FILES_AND_SALARIES: [&str; 2] = ["StopFile", "RepeatFailedLines"];
 // Built and tested in `files`; the samples of the suite name uploads that nobody could make.
-const UNSAMPLED: [&str; 6] = [
+const UNSAMPLED: [&str; 11] = [
+    // Built and tested in `software`; the samples name users and movements that nobody made.
+    "CreateTechnicalUser",
+    "RevokeTechnicalUser",
+    "ListTechnicalUsers",
+    "ApiCreatePayment",
+    "ApiGetStatus",
     "UploadFile",
     "CheckFile",
     "CorrectLine",
@@ -338,16 +344,11 @@ const UNSAMPLED: [&str; 6] = [
 // Suppliers, invoices and collections.
 const SUPPLIERS_AND_INVOICES: [&str; 0] = [];
 // Exports, position, company software, security and closing.
-const THE_REST: [&str; 10] = [
+const THE_REST: [&str; 5] = [
     "GetAudit",
     "ListSignIns",
     "ConfirmUsers",
-    "CreateTechnicalUser",
-    "RevokeTechnicalUser",
-    "ListTechnicalUsers",
-    "ApiCreatePayment",
     "ApiUploadFile",
-    "ApiGetStatus",
     "RequestClosure",
 ];
 

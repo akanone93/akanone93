@@ -427,6 +427,13 @@ BEGIN
                 o.movement_type, o.wallet_id, o.amount_minor, o.currency, o.new_supplier,
                 false))
         HAVING count(*) > 0;
+    ELSIF p_change.kind = 'technical_user' THEN
+        INSERT INTO business.technical_user (id, account_id, party_id, key_fingerprint,
+            payment_key_fingerprint, rights, allowed_addresses, state)
+        VALUES (p_change.id, p_change.account_id,
+            body ->> 'party',
+            body ->> 'fingerprint', body ->> 'paymentFingerprint', body -> 'rights',
+            ARRAY(SELECT jsonb_array_elements_text(body -> 'addresses')), 'active');
     ELSIF p_change.kind = 'substitute' THEN
         INSERT INTO business.substitution (account_id, from_party, to_party, from_date,
             to_date)

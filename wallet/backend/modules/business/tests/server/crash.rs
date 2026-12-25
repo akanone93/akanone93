@@ -18,8 +18,8 @@ use serde_json::json;
 use crate::orders::{decides, vote};
 use crate::world::{World, caller, company, id, member, of_kind, uuid, waiting};
 
-struct Dies {
-    left: AtomicU32,
+pub(crate) struct Dies {
+    pub(crate) left: AtomicU32,
 }
 
 impl Watch for Dies {

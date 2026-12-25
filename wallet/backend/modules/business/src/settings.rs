@@ -42,11 +42,14 @@ pub struct Settings {
     pub delivery_retry: Duration,
     /// `business.lateShift`.
     pub late_shift: Duration,
+    /// How far the time of a signed call of company software may be off (`BUS-100`).
+    pub signature_skew: Duration,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            signature_skew: Duration::from_secs(300),
             files: FileSettings {
                 max_lines: 10_000,
                 max_size: 10 * 1024 * 1024,

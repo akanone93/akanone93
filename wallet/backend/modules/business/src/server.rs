@@ -143,6 +143,11 @@ api! {
     acts decide_change / do_decide_change(DecideChange, DecideChangeRequest) -> DecideChangeResponse;
     writes withdraw_change / do_withdraw_change(WithdrawChange, WithdrawChangeRequest) -> WithdrawChangeResponse;
     reads list_changes / do_list_changes(ListChanges, ListChangesRequest) -> ListChangesResponse;
+    writes create_technical_user / do_create_technical_user(CreateTechnicalUser, CreateTechnicalUserRequest) -> CreateTechnicalUserResponse;
+    writes revoke_technical_user / do_revoke_technical_user(RevokeTechnicalUser, RevokeTechnicalUserRequest) -> RevokeTechnicalUserResponse;
+    reads list_technical_users / do_list_technical_users(ListTechnicalUsers, ListTechnicalUsersRequest) -> ListTechnicalUsersResponse;
+    acts api_create_payment / do_api_create_payment(ApiCreatePayment, ApiCreatePaymentRequest) -> ApiCreatePaymentResponse;
+    reads api_get_status / do_api_get_status(ApiGetStatus, ApiGetStatusRequest) -> ApiGetStatusResponse;
     writes set_account_status / do_set_account_status(SetAccountStatus, SetAccountStatusRequest) -> SetAccountStatusResponse;
     acts reset_administrator / do_reset_administrator(ResetAdministrator, ResetAdministratorRequest) -> ResetAdministratorResponse;
     acts decide_approval / do_decide_approval(DecideApproval, DecideApprovalRequest) -> DecideApprovalResponse;
@@ -198,12 +203,7 @@ api! {
     reads get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;
     reads list_sign_ins(ListSignIns, ListSignInsRequest) -> ListSignInsResponse;
     writes confirm_users(ConfirmUsers, ConfirmUsersRequest) -> ConfirmUsersResponse;
-    writes create_technical_user(CreateTechnicalUser, CreateTechnicalUserRequest) -> CreateTechnicalUserResponse;
-    writes revoke_technical_user(RevokeTechnicalUser, RevokeTechnicalUserRequest) -> RevokeTechnicalUserResponse;
-    reads list_technical_users(ListTechnicalUsers, ListTechnicalUsersRequest) -> ListTechnicalUsersResponse;
-    acts api_create_payment(ApiCreatePayment, ApiCreatePaymentRequest) -> ApiCreatePaymentResponse;
     acts api_upload_file(ApiUploadFile, ApiUploadFileRequest) -> ApiUploadFileResponse;
-    reads api_get_status(ApiGetStatus, ApiGetStatusRequest) -> ApiGetStatusResponse;
     acts request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse;
     }
 }

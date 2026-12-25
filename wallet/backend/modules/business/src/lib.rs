@@ -43,6 +43,8 @@ mod seal;
 mod sending;
 mod server;
 mod settings;
+mod software;
+mod software_api;
 mod suppliers;
 mod users;
 mod ussd;
@@ -61,6 +63,7 @@ pub use module::BusinessModule;
 pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
 pub use seal::Secrets;
 pub use settings::{FileSettings, Settings};
+pub use software_api::SoftwareCall;
 
 use kit_db::Migration;
 use kit_errors::codes::business::Business as Codes;

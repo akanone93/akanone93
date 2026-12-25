@@ -71,6 +71,15 @@ pub trait Others: crate::Engine {
     ) -> Work<'a, (), Denied> {
         silent(Denied::Unavailable)
     }
+    /// Whether this P-256 key signed the text (`BUS-100`). Until joined nobody answers.
+    fn verifies<'a>(
+        &'a self,
+        _public_key: &'a str,
+        _text: &'a str,
+        _signature: &'a [u8],
+    ) -> Work<'a, bool, Unavailable> {
+        silent(Unavailable)
+    }
     /// `party.CheckRight`, outside a transaction.
     fn check_right(
         &self,

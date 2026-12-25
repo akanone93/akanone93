@@ -50,8 +50,10 @@ DECLARE
     p_hash text := p ->> 'hash';
 BEGIN
     SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
-    IF company.state IS DISTINCT FROM 'active' OR NOT EXISTS (SELECT 1 FROM business.member m
+    IF company.state IS DISTINCT FROM 'active' OR NOT (EXISTS (SELECT 1 FROM business.member m
         WHERE m.account_id = p_account AND m.party_id = p_creator AND m.state = 'active')
+        OR EXISTS (SELECT 1 FROM business.technical_user t
+        WHERE t.account_id = p_account AND t.party_id = p_creator AND t.state = 'active'))
         OR NOT p_wallet = ANY (company.wallet_ids) THEN
         RETURN jsonb_build_object('outcome', 'FORBIDDEN');
     END IF;

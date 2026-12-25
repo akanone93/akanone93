@@ -134,6 +134,16 @@ impl Others for StandIn {
         })
     }
 
+    fn verifies<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, bool, Unavailable> {
+        let holds = signature == b"signed";
+        self.answer(|_| Some(holds))
+    }
+
     fn ussd_proof<'a>(
         &'a self,
         _: PartyId,

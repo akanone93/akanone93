@@ -504,7 +504,7 @@ All rules whose conditions match are combined: the required total is the largest
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BUS-100` | Company software **MUST** be authenticated with the same means as the merchant interface: a key held by the company, signed requests, allowed addresses, idempotency keys and replay refusal (`WLT-2180`). | S, C | High | SPEC |
+| `BUS-100` | Company software **MUST** be authenticated with the same means as the merchant interface: a key held by the company, signed requests, allowed addresses, idempotency keys and replay refusal (`WLT-2180`). | S, C | High | WIP |
 | `BUS-101` | A technical user **MUST** have own rights per service and account with a ceiling, **MUST NOT** approve or administer, and every payment it creates **MUST** need the approvals of persons, except under `BUS-102`. | S, U | High | SPEC |
 | `BUS-102` | Where a rule with `technical_auto` matches, a payment of a technical user below its amount band to an `active` supplier **MUST** be allowed without a person, up to `business.technicalDailyLimit`. The request **MUST** carry the statement `wallet-software` of the technical user ([proofs](../contracts/proofs.md) §2.6), and rule, key, suppliers and daily amount **MUST** be in the register of the guard with the evidence of the administrators. A new supplier, changed details or a file **MUST NOT** use this way. | S, I | High | SPEC |
 
@@ -809,3 +809,6 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | Another account than the saved one is paid only if `parties` can show it masked | An absent answer is never a yes | `BUS-062` |
 | `TryRules` names the fewest persons over every account of the company, known and new receivers, payments and files, and only persons whose ceiling covers the band | A warning must show the weakest case | `BUS-025` |
 | On USSD only single payments are listed and decided, not mandates; a decline needs the PIN too. `identity` is asked through `ussd_proof`; unjoined it refuses | The stricter reading | `BUS-122` |
+| Company software holds `payments.create` with a ceiling and nothing else, and every payment it creates waits for persons. `BUS-102`, `ApiUploadFile` and `ListDeliveries` for software are not built and are refused | What is not built is refused | Build the rest of `BUS-101`, `BUS-102` |
+| A signed call is verified through `verifies` and the engine submits the payment through `submit`; unjoined both refuse. The time may be off by 5 minutes (`signature_skew`, no key in §9 yet) | Another module keeps the key code and the engine | Question to the lead |
+| Revoking software ends its access; orders it has made still wait for persons, who may decline them | No money moves without them | `BUS-101` |

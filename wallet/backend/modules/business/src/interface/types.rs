@@ -116,6 +116,8 @@ kit_contract::codes! {
         Delivery = "BUSINESS_CHANGE_KIND_DELIVERY", "delivery";
         /// Administrator.
         Administrator = "BUSINESS_CHANGE_KIND_ADMINISTRATOR", "administrator";
+        /// Technical user.
+        TechnicalUser = "BUSINESS_CHANGE_KIND_TECHNICAL_USER", "technical_user";
     }
     /// `ChangeState` of business banking.
     pub enum BusinessChangeState {

@@ -1000,6 +1000,8 @@ enum BusinessChangeKind {
   BUSINESS_CHANGE_KIND_DELIVERY = 9;
   // Administrator.
   BUSINESS_CHANGE_KIND_ADMINISTRATOR = 10;
+  // Technical user.
+  BUSINESS_CHANGE_KIND_TECHNICAL_USER = 11;
 }
 
 // ChangeState of business banking.

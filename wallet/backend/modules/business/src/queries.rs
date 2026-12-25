@@ -60,6 +60,12 @@ queries! {
         (&'a str, &'a str, &'a str) -> (String,);
     write Comment = "queries/add_comment.sql":
         (&'a str, &'a str, &'a str, &'a str, bool) -> (i32,);
+    write TakeCall = "queries/take_call.sql":
+        (&'a str, &'a str, &'a str, &'a str, i32) -> (Option<String>,);
+    write RevokeSoftware = "queries/revoke_technical_user.sql":
+        (&'a str, &'a str, &'a str) -> (String,);
+    read SoftwareRows = "queries/technical_users.sql": (&'a str, Option<&'a str>) -> (String,);
+    read SoftwareOrder = "queries/software_order.sql": (&'a str, &'a str) -> (String,);
     write TakeNotices = "queries/take_notices.sql": (i32,) -> (String,);
     write OrderEnd = "queries/order_end.sql": (&'a str,) -> (Option<String>,);
     write StartRelease = "queries/start_release.sql": (&'a str, &'a str) -> (Option<String>,);

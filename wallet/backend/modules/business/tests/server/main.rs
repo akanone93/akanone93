@@ -26,6 +26,7 @@ mod others;
 mod payments;
 mod refusals;
 mod rules;
+mod software;
 mod statements;
 mod suppliers;
 mod users;

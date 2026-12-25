@@ -49,6 +49,30 @@ fn taken(known: &Known) -> Taken {
 }
 
 impl Engine for StandIn {
+    fn submit<'a>(
+        &'a self,
+        organisation: PartyId,
+        software: PartyId,
+        wallet: WalletId,
+        target: &'a str,
+        amount: Money,
+        _key: &'a str,
+    ) -> Work<'a, String, Unavailable> {
+        let content = "mov_01jv000000e00800000000000z".to_owned();
+        let facts = Facts {
+            organisation,
+            creator: software,
+            wallet,
+            amount,
+            movement_type: "payment_send".to_owned(),
+            content_hash: "0".repeat(64),
+            target: target.to_owned(),
+            deadline: None,
+        };
+        self.said().engine.facts.insert(content.clone(), facts);
+        self.engine(|_| Some(content))
+    }
+
     fn quote<'a>(
         &'a self,
         _: PartyId,

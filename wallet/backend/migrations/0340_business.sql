@@ -299,6 +299,17 @@ BEGIN
     IF company.id IS NULL THEN
         RETURN NULL;
     END IF;
+    -- Company software is a user of its own that is nobody else (BUS-101).
+    IF EXISTS (SELECT 1 FROM business.technical_user t
+        WHERE t.account_id = company.id AND t.party_id = p_person) THEN
+        RETURN (SELECT jsonb_build_object('account', company.id,
+            'account_state', company.state, 'mode', company.mode, 'owner', false,
+            'wallets', to_jsonb(company.wallet_ids), 'state',
+            CASE t.state WHEN 'active' THEN 'active' ELSE 'removed' END, 'administer', false,
+            'external', false, 'technical', true, 'rights', t.rights)::text
+            FROM business.technical_user t
+            WHERE t.account_id = company.id AND t.party_id = p_person);
+    END IF;
     RETURN (SELECT jsonb_build_object('account', company.id, 'account_state', company.state,
         'mode', company.mode, 'owner', p_person = ANY (company.owner_ids),
         'wallets', to_jsonb(company.wallet_ids), 'state', m.state, 'administer', m.administer,

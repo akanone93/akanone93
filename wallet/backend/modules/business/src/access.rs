@@ -77,8 +77,10 @@ fn holds_action(member: &Member, service: &str, action: &str, touches: Touches<'
 /// Whether this name of §10.2 is the user's, for this account and amount.
 fn grants(member: &Member, name: &str, touches: Touches<'_>) -> bool {
     // Software never approves or administers (BUS-101).
-    let of_persons = matches!(name, "company.manage" | "company.owner" | "company.debits")
-        || name.ends_with(".approve");
+    let of_persons = matches!(
+        name,
+        "company.user" | "company.manage" | "company.owner" | "company.debits"
+    ) || name.ends_with(".approve");
     if member.technical && of_persons {
         return false;
     }
@@ -174,6 +176,10 @@ impl BusinessModule {
         let member = member_in(tx, who, true).await?;
         if !member.may(names, true, touches) {
             return Err(BusinessError::RightMissing.into());
+        }
+        // Software is no relation of `parties`: its rights are those the company gave it.
+        if member.technical {
+            return Ok(member);
         }
         let code = relation_code(names);
         self.others
