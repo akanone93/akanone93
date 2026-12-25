@@ -1,0 +1,94 @@
+{
+  "callers": [
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "agents",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents"
+      ],
+      "operation": "agent.FindOutlets",
+      "purpose": "Finder and genuine check",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "agents"
+      ],
+      "operation": "agent.CheckOutlet",
+      "purpose": "Finder and genuine check",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "agent.Apply",
+    "agent.GetAgent",
+    "agent.DecideApplication",
+    "agent.ApproveContract",
+    "agent.AcceptContract",
+    "agent.GetTraining",
+    "agent.SubmitTest",
+    "agent.AddOutlet",
+    "agent.UpdateOutlet",
+    "agent.RequestOutletMove",
+    "agent.DecideOutletMove",
+    "agent.RecordVisit",
+    "agent.BindDevice",
+    "agent.ReplaceOutletCode",
+    "agent.SetOutletStatus",
+    "agent.SetAgentStatus",
+    "agent.Terminate",
+    "agent.AddAssistant",
+    "agent.UpdateAssistant",
+    "agent.RemoveAssistant",
+    "agent.OpenShift",
+    "agent.CloseShift",
+    "agent.RecordCashEntry",
+    "agent.CloseDay",
+    "agent.GetCashBook",
+    "agent.PrepareCashIn",
+    "agent.PrepareCashOut",
+    "agent.ConfirmHandover",
+    "agent.ReportNoCash",
+    "agent.SetStrangerDeposits",
+    "agent.PrepareFloatTransfer",
+    "agent.PrepareFloatWithdrawal",
+    "agent.GetFloat",
+    "agent.GetCommission",
+    "agent.GetStatement",
+    "agent.ListAgents",
+    "agent.ListOutlets",
+    "agent.ListVisits",
+    "agent.GetHandOver",
+    "agent.DecideHandOver",
+    "agent.RequestFloat",
+    "agent.AcceptRequest",
+    "agent.UpdateRequest",
+    "agent.ConfirmCash",
+    "agent.CancelRequest",
+    "agent.PrintBalance",
+    "agent.RecordCardHandout",
+    "agent.FindOutlets",
+    "agent.CheckOutlet",
+    "agent.ReportOutlet",
+    "agent.EndPayoutAccount"
+  ]
+}

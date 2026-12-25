@@ -1,0 +1,2097 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Agents and their outlets: application, devices and place, assistants, float and
+// cash services. Every text field ends its comment with "Type:" and a word of
+// interfaces-howto.md. This module moves no money.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Agents and outlets.
+service AgentService {
+  // Creates the agent record of an application.
+  rpc Apply(AgentServiceApplyRequest) returns (AgentServiceApplyResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["apply"]
+    };
+  }
+  // The agent record, or the reduced view of a super-agent.
+  rpc GetAgent(AgentServiceGetAgentRequest) returns (AgentServiceGetAgentResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Records the suitability decision.
+  rpc DecideApplication(AgentServiceDecideApplicationRequest) returns (AgentServiceDecideApplicationResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.approve", "wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["decide_application"]
+    };
+  }
+  // Approves the accepted contract and with it the agent.
+  rpc ApproveContract(AgentServiceApproveContractRequest) returns (AgentServiceApproveContractResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.approve", "wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["approve_contract"]
+    };
+  }
+  // The applicant accepts the contract.
+  rpc AcceptContract(AgentServiceAcceptContractRequest) returns (AgentServiceAcceptContractResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_contract:code"]
+      steps: ["accept_contract"]
+    };
+  }
+  // The course and the state of the test.
+  rpc GetTraining(AgentServiceGetTrainingRequest) returns (AgentServiceGetTrainingResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Grades a test attempt.
+  rpc SubmitTest(AgentServiceSubmitTestRequest) returns (AgentServiceSubmitTestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["submit_test"]
+    };
+  }
+  // Adds an outlet in the state setup.
+  rpc AddOutlet(AgentServiceAddOutletRequest) returns (AgentServiceAddOutletResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_outlet:text"]
+      steps: ["add_outlet"]
+    };
+  }
+  // Changes what an outlet offers.
+  rpc UpdateOutlet(AgentServiceUpdateOutletRequest) returns (AgentServiceUpdateOutletResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_outlet_change:code"]
+      steps: ["update_outlet"]
+    };
+  }
+  // Asks to move an outlet; the old place stays.
+  rpc RequestOutletMove(AgentServiceRequestOutletMoveRequest) returns (AgentServiceRequestOutletMoveResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_outlet_move:text"]
+      steps: ["request_outlet_move"]
+    };
+  }
+  // Decides a move with a visit or evidence.
+  rpc DecideOutletMove(AgentServiceDecideOutletMoveRequest) returns (AgentServiceDecideOutletMoveResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["decide_outlet_move"]
+    };
+  }
+  // Plans or records a visit.
+  rpc RecordVisit(AgentServiceRecordVisitRequest) returns (AgentServiceRecordVisitResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.visit"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_visit"]
+    };
+  }
+  // Binds a device to an outlet or ends the binding.
+  rpc BindDevice(AgentServiceBindDeviceRequest) returns (AgentServiceBindDeviceResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_device:code"]
+      steps: ["bind_device"]
+    };
+  }
+  // Voids the sticker and issues a new one.
+  rpc ReplaceOutletCode(AgentServiceReplaceOutletCodeRequest) returns (AgentServiceReplaceOutletCodeResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.review"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_outlet_code:code"]
+      steps: ["replace_outlet_code"]
+    };
+  }
+  // Pauses, closes, suspends or lifts an outlet.
+  rpc SetOutletStatus(AgentServiceSetOutletStatusRequest) returns (AgentServiceSetOutletStatusResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.suspend"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["set_outlet_status"]
+    };
+  }
+  // Suspends or lifts an agent.
+  rpc SetAgentStatus(AgentServiceSetAgentStatusRequest) returns (AgentServiceSetAgentStatusResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.suspend"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["set_agent_status"]
+    };
+  }
+  // Ends the contract.
+  rpc Terminate(AgentServiceTerminateRequest) returns (AgentServiceTerminateResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.terminate"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_termination:code"]
+      steps: ["terminate"]
+    };
+  }
+  // Adds an assistant to an outlet.
+  rpc AddAssistant(AgentServiceAddAssistantRequest) returns (AgentServiceAddAssistantResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_assistant:code"]
+      steps: ["add_assistant"]
+    };
+  }
+  // Changes rights, limits and hours of an assistant.
+  rpc UpdateAssistant(AgentServiceUpdateAssistantRequest) returns (AgentServiceUpdateAssistantResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_assistant_change:code"]
+      steps: ["update_assistant"]
+    };
+  }
+  // Ends the place of an assistant.
+  rpc RemoveAssistant(AgentServiceRemoveAssistantRequest) returns (AgentServiceRemoveAssistantResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_assistant_end:code"]
+      steps: ["remove_assistant"]
+    };
+  }
+  // Opens a shift with a count of cash.
+  rpc OpenShift(AgentServiceOpenShiftRequest) returns (AgentServiceOpenShiftResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["open_shift"]
+    };
+  }
+  // Closes a shift with a count of cash.
+  rpc CloseShift(AgentServiceCloseShiftRequest) returns (AgentServiceCloseShiftResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["close_shift"]
+    };
+  }
+  // Records cash that moved outside a service.
+  rpc RecordCashEntry(AgentServiceRecordCashEntryRequest) returns (AgentServiceRecordCashEntryResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_cash_entry"]
+    };
+  }
+  // Gives the daily closing of an outlet.
+  rpc CloseDay(AgentServiceCloseDayRequest) returns (AgentServiceCloseDayResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["close_day"]
+    };
+  }
+  // Cash book of an outlet with shifts and differences.
+  rpc GetCashBook(AgentServiceGetCashBookRequest) returns (AgentServiceGetCashBookResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Quotes a deposit.
+  rpc PrepareCashIn(AgentServicePrepareCashInRequest) returns (AgentServicePrepareCashInResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_cash_in"]
+    };
+  }
+  // Quotes a withdrawal.
+  rpc PrepareCashOut(AgentServicePrepareCashOutRequest) returns (AgentServicePrepareCashOutResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_cash_out"]
+    };
+  }
+  // Cash was given.
+  rpc ConfirmHandover(AgentServiceConfirmHandoverRequest) returns (AgentServiceConfirmHandoverResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["confirm_handover"]
+    };
+  }
+  // The customer got no cash.
+  rpc ReportNoCash(AgentServiceReportNoCashRequest) returns (AgentServiceReportNoCashResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["report_no_cash"]
+    };
+  }
+  // Allows or refuses deposits by others.
+  rpc SetStrangerDeposits(AgentServiceSetStrangerDepositsRequest) returns (AgentServiceSetStrangerDepositsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["set_stranger_deposits"]
+    };
+  }
+  // Quotes a transfer of float to another agent.
+  rpc PrepareFloatTransfer(AgentServicePrepareFloatTransferRequest) returns (AgentServicePrepareFloatTransferResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_float_transfer"]
+    };
+  }
+  // Quotes a withdrawal to the verified payout account.
+  rpc PrepareFloatWithdrawal(AgentServicePrepareFloatWithdrawalRequest) returns (AgentServicePrepareFloatWithdrawalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_float_withdrawal"]
+    };
+  }
+  // The float of an outlet with threshold and prediction.
+  rpc GetFloat(AgentServiceGetFloatRequest) returns (AgentServiceGetFloatResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Accrued and paid commission.
+  rpc GetCommission(AgentServiceGetCommissionRequest) returns (AgentServiceGetCommissionResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The statement of a period.
+  rpc GetStatement(AgentServiceGetStatementRequest) returns (AgentServiceGetStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Agents by state, class and end of training.
+  rpc ListAgents(AgentServiceListAgentsRequest) returns (AgentServiceListAgentsResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Outlets by state, agent and next visit.
+  rpc ListOutlets(AgentServiceListOutletsRequest) returns (AgentServiceListOutletsResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Visits by outlet and date.
+  rpc ListVisits(AgentServiceListVisitsRequest) returns (AgentServiceListVisitsResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The evidence of a hand-over.
+  rpc GetHandOver(AgentServiceGetHandOverRequest) returns (AgentServiceGetHandOverResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Decides a disputed or unanswered hand-over.
+  rpc DecideHandOver(AgentServiceDecideHandOverRequest) returns (AgentServiceDecideHandOverResponse) {
+    option (declaration) = {
+      permission: ["wallet.agent.disputes"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["decide_hand_over"]
+    };
+  }
+  // Asks for float or cash.
+  rpc RequestFloat(AgentServiceRequestFloatRequest) returns (AgentServiceRequestFloatResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["request_float"]
+    };
+  }
+  // Accepts a request as helper.
+  rpc AcceptRequest(AgentServiceAcceptRequestRequest) returns (AgentServiceAcceptRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["accept_request"]
+    };
+  }
+  // The helper is on the way or withdraws.
+  rpc UpdateRequest(AgentServiceUpdateRequestRequest) returns (AgentServiceUpdateRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["update_request"]
+    };
+  }
+  // One side confirms the cash.
+  rpc ConfirmCash(AgentServiceConfirmCashRequest) returns (AgentServiceConfirmCashResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["confirm_cash"]
+    };
+  }
+  // Cancels a request.
+  rpc CancelRequest(AgentServiceCancelRequestRequest) returns (AgentServiceCancelRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["cancel_request"]
+    };
+  }
+  // Sends the balance to the customer only.
+  rpc PrintBalance(AgentServicePrintBalanceRequest) returns (AgentServicePrintBalanceResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_balance_print:phone"]
+      steps: ["print_balance"]
+    };
+  }
+  // Records a card that was handed out.
+  rpc RecordCardHandout(AgentServiceRecordCardHandoutRequest) returns (AgentServiceRecordCardHandoutResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:agent_card_handout:code"]
+      steps: ["record_card_handout"]
+    };
+  }
+  // Open outlets ordered by distance.
+  rpc FindOutlets(AgentServiceFindOutletsRequest) returns (AgentServiceFindOutletsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether a number is a registered outlet.
+  rpc CheckOutlet(AgentServiceCheckOutletRequest) returns (AgentServiceCheckOutletResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Reports a closed outlet.
+  rpc ReportOutlet(AgentServiceReportOutletRequest) returns (AgentServiceReportOutletResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["report_outlet"]
+    };
+  }
+  // Ends the payout account with the right of the owner.
+  rpc EndPayoutAccount(AgentServiceEndPayoutAccountRequest) returns (AgentServiceEndPayoutAccountResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["end_payout_account"]
+    };
+  }
+}
+
+// State.
+enum AgentState {
+  // Not declared.
+  AGENT_STATE_UNSPECIFIED = 0;
+  // Applied.
+  AGENT_STATE_APPLIED = 1;
+  // Checking.
+  AGENT_STATE_CHECKING = 2;
+  // Approved.
+  AGENT_STATE_APPROVED = 3;
+  // Training.
+  AGENT_STATE_TRAINING = 4;
+  // Active.
+  AGENT_STATE_ACTIVE = 5;
+  // Suspended.
+  AGENT_STATE_SUSPENDED = 6;
+  // Terminating.
+  AGENT_STATE_TERMINATING = 7;
+  // Terminated.
+  AGENT_STATE_TERMINATED = 8;
+}
+
+// OutletState.
+enum AgentOutletState {
+  // Not declared.
+  AGENT_OUTLET_STATE_UNSPECIFIED = 0;
+  // Setup.
+  AGENT_OUTLET_STATE_SETUP = 1;
+  // Open.
+  AGENT_OUTLET_STATE_OPEN = 2;
+  // Paused.
+  AGENT_OUTLET_STATE_PAUSED = 3;
+  // Closed temporarily.
+  AGENT_OUTLET_STATE_CLOSED_TEMPORARILY = 4;
+  // Suspended.
+  AGENT_OUTLET_STATE_SUSPENDED = 5;
+  // Closed.
+  AGENT_OUTLET_STATE_CLOSED = 6;
+}
+
+// HandoverState.
+enum AgentHandoverState {
+  // Not declared.
+  AGENT_HANDOVER_STATE_UNSPECIFIED = 0;
+  // Not due.
+  AGENT_HANDOVER_STATE_NOT_DUE = 1;
+  // Awaiting.
+  AGENT_HANDOVER_STATE_AWAITING = 2;
+  // Handed over.
+  AGENT_HANDOVER_STATE_HANDED_OVER = 3;
+  // Disputed.
+  AGENT_HANDOVER_STATE_DISPUTED = 4;
+  // Unconfirmed.
+  AGENT_HANDOVER_STATE_UNCONFIRMED = 5;
+  // Resolved.
+  AGENT_HANDOVER_STATE_RESOLVED = 6;
+}
+
+// RequestState.
+enum AgentRequestState {
+  // Not declared.
+  AGENT_REQUEST_STATE_UNSPECIFIED = 0;
+  // Open.
+  AGENT_REQUEST_STATE_OPEN = 1;
+  // Accepted.
+  AGENT_REQUEST_STATE_ACCEPTED = 2;
+  // On the way.
+  AGENT_REQUEST_STATE_ON_THE_WAY = 3;
+  // Done.
+  AGENT_REQUEST_STATE_DONE = 4;
+  // Cancelled.
+  AGENT_REQUEST_STATE_CANCELLED = 5;
+  // Expired.
+  AGENT_REQUEST_STATE_EXPIRED = 6;
+}
+
+// RequestKind.
+enum AgentRequestKind {
+  // Not declared.
+  AGENT_REQUEST_KIND_UNSPECIFIED = 0;
+  // Need float.
+  AGENT_REQUEST_KIND_NEED_FLOAT = 1;
+  // Excess cash.
+  AGENT_REQUEST_KIND_EXCESS_CASH = 2;
+  // Need cash.
+  AGENT_REQUEST_KIND_NEED_CASH = 3;
+}
+
+// ServiceKind.
+enum AgentServiceKind {
+  // Not declared.
+  AGENT_SERVICE_KIND_UNSPECIFIED = 0;
+  // Cash in.
+  AGENT_SERVICE_KIND_CASH_IN = 1;
+  // Cash out.
+  AGENT_SERVICE_KIND_CASH_OUT = 2;
+  // Registration.
+  AGENT_SERVICE_KIND_REGISTRATION = 3;
+  // Bills.
+  AGENT_SERVICE_KIND_BILLS = 4;
+  // Airtime.
+  AGENT_SERVICE_KIND_AIRTIME = 5;
+  // Claim transfer.
+  AGENT_SERVICE_KIND_CLAIM_TRANSFER = 6;
+  // Card handout.
+  AGENT_SERVICE_KIND_CARD_HANDOUT = 7;
+  // Balance print.
+  AGENT_SERVICE_KIND_BALANCE_PRINT = 8;
+  // Rebalance provider.
+  AGENT_SERVICE_KIND_REBALANCE_PROVIDER = 9;
+}
+
+// Right.
+enum AgentRight {
+  // Not declared.
+  AGENT_RIGHT_UNSPECIFIED = 0;
+  // Cash.
+  AGENT_RIGHT_CASH = 1;
+  // Assist.
+  AGENT_RIGHT_ASSIST = 2;
+  // Float.
+  AGENT_RIGHT_FLOAT = 3;
+  // View.
+  AGENT_RIGHT_VIEW = 4;
+  // Manage.
+  AGENT_RIGHT_MANAGE = 5;
+}
+
+// PayoutRhythm.
+enum AgentPayoutRhythm {
+  // Not declared.
+  AGENT_PAYOUT_RHYTHM_UNSPECIFIED = 0;
+  // Instant.
+  AGENT_PAYOUT_RHYTHM_INSTANT = 1;
+  // Daily.
+  AGENT_PAYOUT_RHYTHM_DAILY = 2;
+  // Monthly.
+  AGENT_PAYOUT_RHYTHM_MONTHLY = 3;
+}
+
+// CashEntryKind.
+enum AgentCashEntryKind {
+  // Not declared.
+  AGENT_CASH_ENTRY_KIND_UNSPECIFIED = 0;
+  // Service in.
+  AGENT_CASH_ENTRY_KIND_SERVICE_IN = 1;
+  // Service out.
+  AGENT_CASH_ENTRY_KIND_SERVICE_OUT = 2;
+  // Float in.
+  AGENT_CASH_ENTRY_KIND_FLOAT_IN = 3;
+  // Float out.
+  AGENT_CASH_ENTRY_KIND_FLOAT_OUT = 4;
+  // Bank deposit.
+  AGENT_CASH_ENTRY_KIND_BANK_DEPOSIT = 5;
+  // Bank withdrawal.
+  AGENT_CASH_ENTRY_KIND_BANK_WITHDRAWAL = 6;
+  // Owner add.
+  AGENT_CASH_ENTRY_KIND_OWNER_ADD = 7;
+  // Owner take.
+  AGENT_CASH_ENTRY_KIND_OWNER_TAKE = 8;
+  // Correction.
+  AGENT_CASH_ENTRY_KIND_CORRECTION = 9;
+}
+
+// VisitKind.
+enum AgentVisitKind {
+  // Not declared.
+  AGENT_VISIT_KIND_UNSPECIFIED = 0;
+  // Approval.
+  AGENT_VISIT_KIND_APPROVAL = 1;
+  // Routine.
+  AGENT_VISIT_KIND_ROUTINE = 2;
+  // Complaint.
+  AGENT_VISIT_KIND_COMPLAINT = 3;
+  // Move.
+  AGENT_VISIT_KIND_MOVE = 4;
+}
+
+// VisitResult.
+enum AgentVisitResult {
+  // Not declared.
+  AGENT_VISIT_RESULT_UNSPECIFIED = 0;
+  // Planned.
+  AGENT_VISIT_RESULT_PLANNED = 1;
+  // Passed.
+  AGENT_VISIT_RESULT_PASSED = 2;
+  // Failed.
+  AGENT_VISIT_RESULT_FAILED = 3;
+}
+
+// Decision.
+enum AgentDecision {
+  // Not declared.
+  AGENT_DECISION_UNSPECIFIED = 0;
+  // Approve.
+  AGENT_DECISION_APPROVE = 1;
+  // Refuse.
+  AGENT_DECISION_REFUSE = 2;
+}
+
+// StatusAction.
+enum AgentStatusAction {
+  // Not declared.
+  AGENT_STATUS_ACTION_UNSPECIFIED = 0;
+  // Suspend.
+  AGENT_STATUS_ACTION_SUSPEND = 1;
+  // Lift.
+  AGENT_STATUS_ACTION_LIFT = 2;
+}
+
+// OutletAction.
+enum AgentOutletAction {
+  // Not declared.
+  AGENT_OUTLET_ACTION_UNSPECIFIED = 0;
+  // Pause.
+  AGENT_OUTLET_ACTION_PAUSE = 1;
+  // Resume.
+  AGENT_OUTLET_ACTION_RESUME = 2;
+  // Close temporarily.
+  AGENT_OUTLET_ACTION_CLOSE_TEMPORARILY = 3;
+  // Reopen.
+  AGENT_OUTLET_ACTION_REOPEN = 4;
+  // Close.
+  AGENT_OUTLET_ACTION_CLOSE = 5;
+  // Suspend.
+  AGENT_OUTLET_ACTION_SUSPEND = 6;
+  // Lift.
+  AGENT_OUTLET_ACTION_LIFT = 7;
+}
+
+// DeviceAction.
+enum AgentDeviceAction {
+  // Not declared.
+  AGENT_DEVICE_ACTION_UNSPECIFIED = 0;
+  // Bind.
+  AGENT_DEVICE_ACTION_BIND = 1;
+  // Unbind.
+  AGENT_DEVICE_ACTION_UNBIND = 2;
+}
+
+// LocationSource.
+enum AgentLocationSource {
+  // Not declared.
+  AGENT_LOCATION_SOURCE_UNSPECIFIED = 0;
+  // Device.
+  AGENT_LOCATION_SOURCE_DEVICE = 1;
+  // Simulated.
+  AGENT_LOCATION_SOURCE_SIMULATED = 2;
+}
+
+// CashClass.
+enum AgentCashClass {
+  // Not declared.
+  AGENT_CASH_CLASS_UNSPECIFIED = 0;
+  // Yes.
+  AGENT_CASH_CLASS_YES = 1;
+  // Limited.
+  AGENT_CASH_CLASS_LIMITED = 2;
+  // No.
+  AGENT_CASH_CLASS_NO = 3;
+}
+
+// FloatLevel.
+enum AgentFloatLevel {
+  // Not declared.
+  AGENT_FLOAT_LEVEL_UNSPECIFIED = 0;
+  // Ok.
+  AGENT_FLOAT_LEVEL_OK = 1;
+  // Low.
+  AGENT_FLOAT_LEVEL_LOW = 2;
+  // Unknown.
+  AGENT_FLOAT_LEVEL_UNKNOWN = 3;
+}
+
+// FloatWay.
+enum AgentFloatWay {
+  // Not declared.
+  AGENT_FLOAT_WAY_UNSPECIFIED = 0;
+  // Bank transfer.
+  AGENT_FLOAT_WAY_BANK_TRANSFER = 1;
+  // Agent transfer.
+  AGENT_FLOAT_WAY_AGENT_TRANSFER = 2;
+  // Loan.
+  AGENT_FLOAT_WAY_LOAN = 3;
+}
+
+// RequestStep.
+enum AgentRequestStep {
+  // Not declared.
+  AGENT_REQUEST_STEP_UNSPECIFIED = 0;
+  // On the way.
+  AGENT_REQUEST_STEP_ON_THE_WAY = 1;
+  // Withdraw.
+  AGENT_REQUEST_STEP_WITHDRAW = 2;
+}
+
+// A place of business.
+message AgentLocation {
+  // Latitude. Type: decimal.
+  string latitude = 1;
+  // Longitude. Type: decimal.
+  string longitude = 2;
+  // Accuracy metres.
+  uint32 accuracy_metres = 3;
+  // Measured at. Type: instant.
+  string measured_at = 4;
+}
+
+// Where a device is, and who says so.
+message AgentFix {
+  // Latitude. Type: personal.
+  string latitude = 1;
+  // Longitude. Type: personal.
+  string longitude = 2;
+  // Accuracy metres.
+  uint32 accuracy_metres = 3;
+  // Measured at. Type: instant.
+  string measured_at = 4;
+  // Source.
+  AgentLocationSource source = 5;
+}
+
+// Opening or working hours of one weekday, 1 is Monday.
+message AgentHours {
+  // Weekday.
+  uint32 weekday = 1;
+  // From time. Type: code.
+  string from_time = 2;
+  // To time. Type: code.
+  string to_time = 3;
+}
+
+// An outlet that the applicant wishes.
+message AgentWishedOutlet {
+  // Public name. Type: personal.
+  string public_name = 1;
+  // Address text. Type: personal.
+  string address_text = 2;
+  // Location.
+  AgentLocation location = 3;
+}
+
+// The agent record.
+message AgentRecord {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Application id. Type: app_.
+  string application_id = 2;
+  // Class code. Type: code.
+  string class_code = 3;
+  // Super agent id. Type: pty_.
+  optional string super_agent_id = 4;
+  // State.
+  AgentState state = 5;
+  // Reason code. Type: code.
+  optional string reason_code = 6;
+  // Exclusive.
+  bool exclusive = 7;
+  // Contract version. Type: code.
+  optional string contract_version = 8;
+  // Contract accepted at. Type: instant.
+  optional string contract_accepted_at = 9;
+  // Contract approved by. Type: stf_.
+  repeated string contract_approved_by = 10;
+  // Deposit wallet id. Type: wal_.
+  optional string deposit_wallet_id = 11;
+  // Deposit required.
+  optional Money deposit_required = 12;
+  // Training passed at. Type: instant.
+  optional string training_passed_at = 13;
+  // Training due at. Type: instant.
+  optional string training_due_at = 14;
+  // Payout rhythm.
+  AgentPayoutRhythm payout_rhythm = 15;
+  // Payout account ref. Type: xac_.
+  optional string payout_account_ref = 16;
+  // Outlet ids. Type: agt_.
+  repeated string outlet_ids = 17;
+  // Etag.
+  uint64 etag = 18;
+}
+
+// What a super-agent sees of its own agent: no customer and no personal data.
+message AgentSupervised {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Class code. Type: code.
+  string class_code = 2;
+  // State.
+  AgentState state = 3;
+  // Outlets.
+  repeated AgentSupervisedOutlet outlets = 4;
+}
+
+// An outlet of a supervised agent.
+message AgentSupervisedOutlet {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // State.
+  AgentOutletState state = 2;
+  // Float level.
+  AgentFloatLevel float_level = 3;
+  // Day in.
+  optional Money day_in = 4;
+  // Day out.
+  optional Money day_out = 5;
+}
+
+// An outlet.
+message AgentOutlet {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Agent id. Type: pty_.
+  string agent_id = 2;
+  // Number. Type: token.
+  string number = 3;
+  // Public name. Type: personal.
+  string public_name = 4;
+  // Address text. Type: personal.
+  string address_text = 5;
+  // Location.
+  AgentLocation location = 6;
+  // Services.
+  repeated AgentServiceKind services = 7;
+  // Hours.
+  repeated AgentHours hours = 8;
+  // Accessible.
+  bool accessible = 9;
+  // Languages. Type: language.
+  repeated string languages = 10;
+  // Ussd phone ref. Type: xac_.
+  optional string ussd_phone_ref = 11;
+  // State.
+  AgentOutletState state = 12;
+  // Reason code. Type: code.
+  optional string reason_code = 13;
+  // State until. Type: instant.
+  optional string state_until = 14;
+  // Cash class.
+  AgentCashClass cash_class = 15;
+  // Float wallet id. Type: wal_.
+  optional string float_wallet_id = 16;
+  // Move requested.
+  bool move_requested = 17;
+}
+
+// The binding of a device to an outlet.
+message AgentBinding {
+  // Device id. Type: dev_.
+  string device_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Bound at. Type: instant.
+  string bound_at = 3;
+  // Unbound at. Type: instant.
+  optional string unbound_at = 4;
+}
+
+// An assistant of an outlet.
+message AgentAssistant {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Rights.
+  repeated AgentRight rights = 3;
+  // Limit per service.
+  Money limit_per_service = 4;
+  // Limit per day.
+  Money limit_per_day = 5;
+  // Working hours.
+  repeated AgentHours working_hours = 6;
+  // Active.
+  bool active = 7;
+}
+
+// An answer of the course test.
+message AgentAnswer {
+  // Question code. Type: code.
+  string question_code = 1;
+  // Answer code. Type: code.
+  string answer_code = 2;
+}
+
+// One check of the suitability record.
+message AgentCheck {
+  // Check code. Type: code.
+  string check_code = 1;
+  // Passed.
+  bool passed = 2;
+}
+
+// A shift with its counts.
+message AgentShift {
+  // Shift id. Type: uuid.
+  string shift_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Party id. Type: pty_.
+  string party_id = 3;
+  // Opened at. Type: instant.
+  string opened_at = 4;
+  // Opening count.
+  repeated Money opening_count = 5;
+  // Closed at. Type: instant.
+  optional string closed_at = 6;
+  // Closing count.
+  repeated Money closing_count = 7;
+  // Expected.
+  repeated Money expected = 8;
+  // Difference.
+  repeated Money difference = 9;
+  // Counted.
+  bool counted = 10;
+}
+
+// A total of one kind.
+message AgentTotal {
+  // Kind.
+  AgentCashEntryKind kind = 1;
+  // Entries.
+  uint32 entries = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// One commission item.
+message AgentCommissionItem {
+  // Item id. Type: uuid.
+  string item_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Gross.
+  Money gross = 3;
+  // Tax.
+  Money tax = 4;
+  // Net.
+  Money net = 5;
+  // State. Type: code.
+  string state = 6;
+  // Payout movement id. Type: mov_.
+  optional string payout_movement_id = 7;
+}
+
+// A visit.
+message AgentVisit {
+  // Visit id. Type: uuid.
+  string visit_id = 1;
+  // Agent id. Type: pty_.
+  string agent_id = 2;
+  // Outlet id. Type: agt_.
+  optional string outlet_id = 3;
+  // Kind.
+  AgentVisitKind kind = 4;
+  // Result.
+  AgentVisitResult result = 5;
+  // Planned date. Type: calendar date.
+  string planned_date = 6;
+}
+
+// A rebalancing request.
+message AgentRebalance {
+  // Request id. Type: uuid.
+  string request_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Kind.
+  AgentRequestKind kind = 3;
+  // Amount.
+  Money amount = 4;
+  // Needed by. Type: instant.
+  string needed_by = 5;
+  // State.
+  AgentRequestState state = 6;
+  // Helper id. Type: entity.
+  optional string helper_id = 7;
+  // Movement id. Type: mov_.
+  optional string movement_id = 8;
+}
+
+// What anybody may know of an outlet.
+message AgentPublicOutlet {
+  // Number. Type: token.
+  string number = 1;
+  // Public name. Type: personal.
+  string public_name = 2;
+  // Address text. Type: personal.
+  string address_text = 3;
+  // Location.
+  AgentLocation location = 4;
+  // State.
+  AgentOutletState state = 5;
+  // Services.
+  repeated AgentServiceKind services = 6;
+  // Hours.
+  repeated AgentHours hours = 7;
+  // Accessible.
+  bool accessible = 8;
+  // Languages. Type: language.
+  repeated string languages = 9;
+  // Cash class.
+  AgentCashClass cash_class = 10;
+}
+
+// A quote of the engine with what the actor sees.
+message AgentQuote {
+  // Quote id. Type: uuid.
+  string quote_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Fee.
+  Money fee = 3;
+  // Tax.
+  Money tax = 4;
+  // Total.
+  Money total = 5;
+  // Commission.
+  optional Money commission = 6;
+}
+
+// Request of Apply.
+message AgentServiceApplyRequest {
+  // Application id. Type: app_.
+  string application_id = 1;
+  // Party id. Type: pty_.
+  optional string party_id = 2;
+  // Class code. Type: code.
+  string class_code = 3;
+  // Wished outlets.
+  repeated AgentWishedOutlet wished_outlets = 4;
+  // Payout account ref. Type: xac_.
+  string payout_account_ref = 5;
+  // Serves another institution.
+  bool serves_another_institution = 6;
+  // Super agent id. Type: pty_.
+  optional string super_agent_id = 7;
+}
+
+// Answer of Apply.
+message AgentServiceApplyResponse {
+  // Agent.
+  AgentRecord agent = 1;
+}
+
+// Request of GetAgent.
+message AgentServiceGetAgentRequest {
+  // Agent id. Type: pty_.
+  optional string agent_id = 1;
+}
+
+// Answer of GetAgent.
+message AgentServiceGetAgentResponse {
+  // Agent.
+  optional AgentRecord agent = 1;
+  // Supervised.
+  optional AgentSupervised supervised = 2;
+}
+
+// Request of DecideApplication.
+message AgentServiceDecideApplicationRequest {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Decision.
+  AgentDecision decision = 2;
+  // Checks.
+  repeated AgentCheck checks = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of DecideApplication.
+message AgentServiceDecideApplicationResponse {
+  // Agent.
+  AgentRecord agent = 1;
+}
+
+// Request of ApproveContract.
+message AgentServiceApproveContractRequest {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Contract version. Type: code.
+  string contract_version = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of ApproveContract.
+message AgentServiceApproveContractResponse {
+  // Agent.
+  AgentRecord agent = 1;
+}
+
+// Request of AcceptContract.
+message AgentServiceAcceptContractRequest {
+  // Contract version. Type: code.
+  string contract_version = 1;
+}
+
+// Answer of AcceptContract.
+message AgentServiceAcceptContractResponse {
+  // Agent.
+  AgentRecord agent = 1;
+}
+
+// Request of GetTraining.
+message AgentServiceGetTrainingRequest {
+  // Language. Type: language.
+  string language = 1;
+}
+
+// Answer of GetTraining.
+message AgentServiceGetTrainingResponse {
+  // Course version. Type: code.
+  string course_version = 1;
+  // Languages. Type: language.
+  repeated string languages = 2;
+  // Question codes. Type: code.
+  repeated string question_codes = 3;
+  // Passed at. Type: instant.
+  optional string passed_at = 4;
+  // Due at. Type: instant.
+  optional string due_at = 5;
+  // Failed attempts.
+  uint32 failed_attempts = 6;
+  // Next attempt at. Type: instant.
+  optional string next_attempt_at = 7;
+}
+
+// Request of SubmitTest.
+message AgentServiceSubmitTestRequest {
+  // Course version. Type: code.
+  string course_version = 1;
+  // Answers.
+  repeated AgentAnswer answers = 2;
+}
+
+// Answer of SubmitTest.
+message AgentServiceSubmitTestResponse {
+  // Passed.
+  bool passed = 1;
+  // Score percent.
+  uint32 score_percent = 2;
+  // Next attempt at. Type: instant.
+  optional string next_attempt_at = 3;
+}
+
+// Request of AddOutlet.
+message AgentServiceAddOutletRequest {
+  // Agent id. Type: pty_.
+  optional string agent_id = 1;
+  // Public name. Type: personal.
+  string public_name = 2;
+  // Address text. Type: personal.
+  string address_text = 3;
+  // Location.
+  AgentLocation location = 4;
+  // Services.
+  repeated AgentServiceKind services = 5;
+  // Hours.
+  repeated AgentHours hours = 6;
+  // Accessible.
+  bool accessible = 7;
+  // Languages. Type: language.
+  repeated string languages = 8;
+  // Ussd phone ref. Type: xac_.
+  optional string ussd_phone_ref = 9;
+  // Reason code. Type: code.
+  optional string reason_code = 10;
+}
+
+// Answer of AddOutlet.
+message AgentServiceAddOutletResponse {
+  // Outlet.
+  AgentOutlet outlet = 1;
+}
+
+// Request of UpdateOutlet.
+message AgentServiceUpdateOutletRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Public name. Type: personal.
+  optional string public_name = 2;
+  // Services.
+  repeated AgentServiceKind services = 3;
+  // Hours.
+  repeated AgentHours hours = 4;
+  // Accessible.
+  optional bool accessible = 5;
+  // Languages. Type: language.
+  repeated string languages = 6;
+  // Cash class.
+  optional AgentCashClass cash_class = 7;
+  // Reason code. Type: code.
+  optional string reason_code = 8;
+}
+
+// Answer of UpdateOutlet.
+message AgentServiceUpdateOutletResponse {
+  // Outlet.
+  AgentOutlet outlet = 1;
+}
+
+// Request of RequestOutletMove.
+message AgentServiceRequestOutletMoveRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Address text. Type: personal.
+  string address_text = 2;
+  // Location.
+  AgentLocation location = 3;
+  // Reason code. Type: code.
+  optional string reason_code = 4;
+}
+
+// Answer of RequestOutletMove.
+message AgentServiceRequestOutletMoveResponse {
+  // Outlet.
+  AgentOutlet outlet = 1;
+}
+
+// Request of DecideOutletMove.
+message AgentServiceDecideOutletMoveRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Decision.
+  AgentDecision decision = 2;
+  // Visit id. Type: uuid.
+  optional string visit_id = 3;
+  // Evidence. Type: entity.
+  repeated string evidence = 4;
+  // Reason code. Type: code.
+  string reason_code = 5;
+}
+
+// Answer of DecideOutletMove.
+message AgentServiceDecideOutletMoveResponse {
+  // Outlet.
+  AgentOutlet outlet = 1;
+}
+
+// Request of RecordVisit.
+message AgentServiceRecordVisitRequest {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Outlet id. Type: agt_.
+  optional string outlet_id = 2;
+  // Kind.
+  AgentVisitKind kind = 3;
+  // Result.
+  AgentVisitResult result = 4;
+  // Planned date. Type: calendar date.
+  string planned_date = 5;
+  // Photographs. Type: entity.
+  repeated string photographs = 6;
+  // Location.
+  optional AgentLocation location = 7;
+  // Note ref. Type: nte_.
+  optional string note_ref = 8;
+  // Reason code. Type: code.
+  string reason_code = 9;
+}
+
+// Answer of RecordVisit.
+message AgentServiceRecordVisitResponse {
+  // Visit.
+  AgentVisit visit = 1;
+}
+
+// Request of BindDevice.
+message AgentServiceBindDeviceRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Device id. Type: dev_.
+  string device_id = 2;
+  // Action.
+  AgentDeviceAction action = 3;
+  // Reason code. Type: code.
+  optional string reason_code = 4;
+}
+
+// Answer of BindDevice.
+message AgentServiceBindDeviceResponse {
+  // Binding.
+  AgentBinding binding = 1;
+}
+
+// Request of ReplaceOutletCode.
+message AgentServiceReplaceOutletCodeRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Reason code. Type: code.
+  optional string reason_code = 2;
+}
+
+// Answer of ReplaceOutletCode.
+message AgentServiceReplaceOutletCodeResponse {
+  // Code id. Type: qrc_.
+  string code_id = 1;
+  // Issued at. Type: instant.
+  string issued_at = 2;
+}
+
+// Request of SetOutletStatus.
+message AgentServiceSetOutletStatusRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Action.
+  AgentOutletAction action = 2;
+  // Until. Type: instant.
+  optional string until = 3;
+  // Reason code. Type: code.
+  optional string reason_code = 4;
+}
+
+// Answer of SetOutletStatus.
+message AgentServiceSetOutletStatusResponse {
+  // Outlet.
+  AgentOutlet outlet = 1;
+}
+
+// Request of SetAgentStatus.
+message AgentServiceSetAgentStatusRequest {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Action.
+  AgentStatusAction action = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of SetAgentStatus.
+message AgentServiceSetAgentStatusResponse {
+  // Agent.
+  AgentRecord agent = 1;
+}
+
+// Request of Terminate.
+message AgentServiceTerminateRequest {
+  // Agent id. Type: pty_.
+  optional string agent_id = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of Terminate.
+message AgentServiceTerminateResponse {
+  // Agent.
+  AgentRecord agent = 1;
+}
+
+// Request of AddAssistant.
+message AgentServiceAddAssistantRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Rights.
+  repeated AgentRight rights = 3;
+  // Limit per service.
+  Money limit_per_service = 4;
+  // Limit per day.
+  Money limit_per_day = 5;
+  // Working hours.
+  repeated AgentHours working_hours = 6;
+}
+
+// Answer of AddAssistant.
+message AgentServiceAddAssistantResponse {
+  // Assistant.
+  AgentAssistant assistant = 1;
+}
+
+// Request of UpdateAssistant.
+message AgentServiceUpdateAssistantRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Rights.
+  repeated AgentRight rights = 3;
+  // Limit per service.
+  Money limit_per_service = 4;
+  // Limit per day.
+  Money limit_per_day = 5;
+  // Working hours.
+  repeated AgentHours working_hours = 6;
+  // Active.
+  bool active = 7;
+}
+
+// Answer of UpdateAssistant.
+message AgentServiceUpdateAssistantResponse {
+  // Assistant.
+  AgentAssistant assistant = 1;
+}
+
+// Request of RemoveAssistant.
+message AgentServiceRemoveAssistantRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+}
+
+// Answer of RemoveAssistant.
+message AgentServiceRemoveAssistantResponse {
+  // Assistant.
+  AgentAssistant assistant = 1;
+}
+
+// Request of OpenShift.
+message AgentServiceOpenShiftRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Opening count.
+  repeated Money opening_count = 2;
+  // Fix.
+  AgentFix fix = 3;
+}
+
+// Answer of OpenShift.
+message AgentServiceOpenShiftResponse {
+  // Shift.
+  AgentShift shift = 1;
+}
+
+// Request of CloseShift.
+message AgentServiceCloseShiftRequest {
+  // Shift id. Type: uuid.
+  string shift_id = 1;
+  // Closing count.
+  repeated Money closing_count = 2;
+  // Note ref. Type: nte_.
+  optional string note_ref = 3;
+}
+
+// Answer of CloseShift.
+message AgentServiceCloseShiftResponse {
+  // Shift.
+  AgentShift shift = 1;
+}
+
+// Request of RecordCashEntry.
+message AgentServiceRecordCashEntryRequest {
+  // Shift id. Type: uuid.
+  string shift_id = 1;
+  // Kind.
+  AgentCashEntryKind kind = 2;
+  // Amount.
+  Money amount = 3;
+  // Movement id. Type: mov_.
+  optional string movement_id = 4;
+}
+
+// Answer of RecordCashEntry.
+message AgentServiceRecordCashEntryResponse {
+  // Entry id. Type: uuid.
+  string entry_id = 1;
+}
+
+// Request of CloseDay.
+message AgentServiceCloseDayRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Business date. Type: business date.
+  string business_date = 2;
+}
+
+// Answer of CloseDay.
+message AgentServiceCloseDayResponse {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Business date. Type: business date.
+  string business_date = 2;
+  // Totals.
+  repeated AgentTotal totals = 3;
+  // Commission.
+  repeated Money commission = 4;
+  // Differences.
+  repeated Money differences = 5;
+}
+
+// Request of GetCashBook.
+message AgentServiceGetCashBookRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // From date. Type: business date.
+  optional string from_date = 2;
+  // To date. Type: business date.
+  optional string to_date = 3;
+  // Page token. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of GetCashBook.
+message AgentServiceGetCashBookResponse {
+  // Shifts.
+  repeated AgentShift shifts = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of PrepareCashIn.
+message AgentServicePrepareCashInRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Customer phone. Type: personal.
+  optional string customer_phone = 2;
+  // Receive code. Type: token.
+  optional string receive_code = 3;
+  // Amount.
+  Money amount = 4;
+  // Fix.
+  AgentFix fix = 5;
+  // Payer name. Type: personal.
+  optional string payer_name = 6;
+  // Payer document type. Type: code.
+  optional string payer_document_type = 7;
+  // Payer document number. Type: personal.
+  optional string payer_document_number = 8;
+}
+
+// Answer of PrepareCashIn.
+message AgentServicePrepareCashInResponse {
+  // Quote.
+  AgentQuote quote = 1;
+  // Masked name. Type: masked.
+  string masked_name = 2;
+}
+
+// Request of PrepareCashOut.
+message AgentServicePrepareCashOutRequest {
+  // Outlet id. Type: agt_.
+  optional string outlet_id = 1;
+  // Outlet number. Type: token.
+  optional string outlet_number = 2;
+  // Customer phone. Type: personal.
+  optional string customer_phone = 3;
+  // Payer code. Type: token.
+  optional string payer_code = 4;
+  // Amount.
+  Money amount = 5;
+  // Fix.
+  optional AgentFix fix = 6;
+}
+
+// Answer of PrepareCashOut.
+message AgentServicePrepareCashOutResponse {
+  // Quote.
+  AgentQuote quote = 1;
+}
+
+// Request of ConfirmHandover.
+message AgentServiceConfirmHandoverRequest {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Identity compared.
+  bool identity_compared = 3;
+}
+
+// Answer of ConfirmHandover.
+message AgentServiceConfirmHandoverResponse {
+  // State.
+  AgentHandoverState state = 1;
+}
+
+// Request of ReportNoCash.
+message AgentServiceReportNoCashRequest {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of ReportNoCash.
+message AgentServiceReportNoCashResponse {
+  // State.
+  AgentHandoverState state = 1;
+}
+
+// Request of SetStrangerDeposits.
+message AgentServiceSetStrangerDepositsRequest {
+  // Allowed.
+  bool allowed = 1;
+}
+
+// Answer of SetStrangerDeposits.
+message AgentServiceSetStrangerDepositsResponse {
+  // Allowed.
+  bool allowed = 1;
+}
+
+// Request of PrepareFloatTransfer.
+message AgentServicePrepareFloatTransferRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // To outlet id. Type: agt_.
+  string to_outlet_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Fix.
+  AgentFix fix = 4;
+  // Request id. Type: uuid.
+  optional string request_id = 5;
+}
+
+// Answer of PrepareFloatTransfer.
+message AgentServicePrepareFloatTransferResponse {
+  // Quote.
+  AgentQuote quote = 1;
+}
+
+// Request of PrepareFloatWithdrawal.
+message AgentServicePrepareFloatWithdrawalRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Amount.
+  Money amount = 2;
+  // Fix.
+  AgentFix fix = 3;
+}
+
+// Answer of PrepareFloatWithdrawal.
+message AgentServicePrepareFloatWithdrawalResponse {
+  // Quote.
+  AgentQuote quote = 1;
+}
+
+// Request of GetFloat.
+message AgentServiceGetFloatRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+}
+
+// Answer of GetFloat.
+message AgentServiceGetFloatResponse {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Balance.
+  optional Money balance = 2;
+  // As of. Type: instant.
+  string as_of = 3;
+  // Stale.
+  bool stale = 4;
+  // Threshold.
+  Money threshold = 5;
+  // Empty at. Type: instant.
+  optional string empty_at = 6;
+  // Lasts the day.
+  bool lasts_the_day = 7;
+  // Prediction known.
+  bool prediction_known = 8;
+  // Ways.
+  repeated AgentFloatWay ways = 9;
+  // Float reference. Type: code.
+  string float_reference = 10;
+}
+
+// Request of GetCommission.
+message AgentServiceGetCommissionRequest {
+  // Agent id. Type: pty_.
+  optional string agent_id = 1;
+  // Page token. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of GetCommission.
+message AgentServiceGetCommissionResponse {
+  // Items.
+  repeated AgentCommissionItem items = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of GetStatement.
+message AgentServiceGetStatementRequest {
+  // Agent id. Type: pty_.
+  optional string agent_id = 1;
+  // Period. Type: code.
+  string period = 2;
+}
+
+// Answer of GetStatement.
+message AgentServiceGetStatementResponse {
+  // Document id. Type: entity.
+  string document_id = 1;
+}
+
+// Request of ListAgents.
+message AgentServiceListAgentsRequest {
+  // State.
+  optional AgentState state = 1;
+  // Class code. Type: code.
+  optional string class_code = 2;
+  // Training due before. Type: instant.
+  optional string training_due_before = 3;
+  // Page token. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListAgents.
+message AgentServiceListAgentsResponse {
+  // Agents.
+  repeated AgentRecord agents = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of ListOutlets.
+message AgentServiceListOutletsRequest {
+  // State.
+  optional AgentOutletState state = 1;
+  // Agent id. Type: pty_.
+  optional string agent_id = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListOutlets.
+message AgentServiceListOutletsResponse {
+  // Outlets.
+  repeated AgentOutlet outlets = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of ListVisits.
+message AgentServiceListVisitsRequest {
+  // Outlet id. Type: agt_.
+  optional string outlet_id = 1;
+  // From date. Type: calendar date.
+  optional string from_date = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListVisits.
+message AgentServiceListVisitsResponse {
+  // Visits.
+  repeated AgentVisit visits = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of GetHandOver.
+message AgentServiceGetHandOverRequest {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of GetHandOver.
+message AgentServiceGetHandOverResponse {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // State.
+  AgentHandoverState state = 3;
+  // Location.
+  AgentLocation location = 4;
+  // Due at. Type: instant.
+  string due_at = 5;
+  // Handed over at. Type: instant.
+  optional string handed_over_at = 6;
+}
+
+// Request of DecideHandOver.
+message AgentServiceDecideHandOverRequest {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+  // Cash given.
+  bool cash_given = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of DecideHandOver.
+message AgentServiceDecideHandOverResponse {
+  // State.
+  AgentHandoverState state = 1;
+}
+
+// Request of RequestFloat.
+message AgentServiceRequestFloatRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Kind.
+  AgentRequestKind kind = 2;
+  // Amount.
+  Money amount = 3;
+  // Needed by. Type: instant.
+  string needed_by = 4;
+}
+
+// Answer of RequestFloat.
+message AgentServiceRequestFloatResponse {
+  // Request.
+  AgentRebalance request = 1;
+}
+
+// Request of AcceptRequest.
+message AgentServiceAcceptRequestRequest {
+  // Request id. Type: uuid.
+  string request_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+}
+
+// Answer of AcceptRequest.
+message AgentServiceAcceptRequestResponse {
+  // Request.
+  AgentRebalance request = 1;
+}
+
+// Request of UpdateRequest.
+message AgentServiceUpdateRequestRequest {
+  // Request id. Type: uuid.
+  string request_id = 1;
+  // Step.
+  AgentRequestStep step = 2;
+}
+
+// Answer of UpdateRequest.
+message AgentServiceUpdateRequestResponse {
+  // Request.
+  AgentRebalance request = 1;
+}
+
+// Request of ConfirmCash.
+message AgentServiceConfirmCashRequest {
+  // Request id. Type: uuid.
+  string request_id = 1;
+}
+
+// Answer of ConfirmCash.
+message AgentServiceConfirmCashResponse {
+  // Request.
+  AgentRebalance request = 1;
+}
+
+// Request of CancelRequest.
+message AgentServiceCancelRequestRequest {
+  // Request id. Type: uuid.
+  string request_id = 1;
+}
+
+// Answer of CancelRequest.
+message AgentServiceCancelRequestResponse {
+  // Request.
+  AgentRebalance request = 1;
+}
+
+// Request of PrintBalance.
+message AgentServicePrintBalanceRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Customer phone. Type: personal.
+  string customer_phone = 2;
+  // Payer code. Type: token.
+  string payer_code = 3;
+  // Fix.
+  AgentFix fix = 4;
+}
+
+// Answer of PrintBalance.
+message AgentServicePrintBalanceResponse {
+  // Sent.
+  bool sent = 1;
+}
+
+// Request of RecordCardHandout.
+message AgentServiceRecordCardHandoutRequest {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Envelope number. Type: token.
+  string envelope_number = 2;
+  // Customer phone. Type: personal.
+  string customer_phone = 3;
+  // Payer code. Type: token.
+  string payer_code = 4;
+  // Fix.
+  AgentFix fix = 5;
+}
+
+// Answer of RecordCardHandout.
+message AgentServiceRecordCardHandoutResponse {
+  // Handed out at. Type: instant.
+  string handed_out_at = 1;
+}
+
+// Request of FindOutlets.
+message AgentServiceFindOutletsRequest {
+  // Latitude. Type: personal.
+  string latitude = 1;
+  // Longitude. Type: personal.
+  string longitude = 2;
+  // Service.
+  optional AgentServiceKind service = 3;
+}
+
+// Answer of FindOutlets.
+message AgentServiceFindOutletsResponse {
+  // Outlets.
+  repeated AgentPublicOutlet outlets = 1;
+}
+
+// Request of CheckOutlet.
+message AgentServiceCheckOutletRequest {
+  // Outlet number. Type: token.
+  optional string outlet_number = 1;
+  // Code id. Type: qrc_.
+  optional string code_id = 2;
+}
+
+// Answer of CheckOutlet.
+message AgentServiceCheckOutletResponse {
+  // Outlet.
+  AgentPublicOutlet outlet = 1;
+}
+
+// Request of ReportOutlet.
+message AgentServiceReportOutletRequest {
+  // Outlet number. Type: token.
+  string outlet_number = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of ReportOutlet.
+message AgentServiceReportOutletResponse {
+  // Counted.
+  bool counted = 1;
+}
+
+// Request of EndPayoutAccount.
+message AgentServiceEndPayoutAccountRequest {
+  // Destination id. Type: code.
+  string destination_id = 1;
+}
+
+// Answer of EndPayoutAccount.
+message AgentServiceEndPayoutAccountResponse {
+  // Ended at. Type: instant.
+  string ended_at = 1;
+}

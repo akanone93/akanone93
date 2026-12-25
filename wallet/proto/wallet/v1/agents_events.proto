@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of agents. The envelope is the same for every event and
+// stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/agents.proto";
+import "wallet/v1/types.proto";
+
+// agent.registered: An agent became active.
+message AgentRegistered {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Class code. Type: code.
+  string class_code = 2;
+  // Outlet ids. Type: agt_.
+  repeated string outlet_ids = 3;
+}
+
+// agent.statusChanged: State of an agent or outlet changed.
+message AgentStatusChanged {
+  // Id of the agent or outlet whose state changed. Type: entity.
+  string id = 1;
+  // Old state. Type: code.
+  string old_state = 2;
+  // New state. Type: code.
+  string new_state = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// agent.floatLow: Float below the threshold.
+message AgentFloatLow {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Balance.
+  Money balance = 3;
+  // Threshold.
+  Money threshold = 4;
+}
+
+// agent.rebalanceRequested: A request was opened.
+message AgentRebalanceRequested {
+  // Request id. Type: uuid.
+  string request_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+  // Kind. Type: code.
+  string kind = 3;
+  // Amount.
+  Money amount = 4;
+}
+
+// agent.commissionPaid: A payout completed.
+message AgentCommissionPaid {
+  // Agent id. Type: pty_.
+  string agent_id = 1;
+  // Period. Type: code.
+  string period = 2;
+  // Amount.
+  Money amount = 3;
+  // Movement id. Type: mov_.
+  string movement_id = 4;
+}
+
+// agent.outletMoved: A move was approved.
+message AgentOutletMoved {
+  // Outlet id. Type: agt_.
+  string outlet_id = 1;
+  // Old location.
+  AgentLocation old_location = 2;
+  // New location.
+  AgentLocation new_location = 3;
+}
+
+// agent.cashHandoverQuestioned: No answer about a hand-over.
+message AgentCashHandoverQuestioned {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+}
+
+// agent.cardHandedOut: A card was handed out.
+message AgentCardHandedOut {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Outlet id. Type: agt_.
+  string outlet_id = 2;
+}

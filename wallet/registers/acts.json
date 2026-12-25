@@ -8,6 +8,78 @@
     },
     {
       "acts": [
+        "change:agent_contract:code"
+      ],
+      "operation": "agent.AcceptContract"
+    },
+    {
+      "acts": [
+        "change:agent_assistant:code"
+      ],
+      "operation": "agent.AddAssistant"
+    },
+    {
+      "acts": [
+        "change:agent_outlet:text"
+      ],
+      "operation": "agent.AddOutlet"
+    },
+    {
+      "acts": [
+        "change:agent_device:code"
+      ],
+      "operation": "agent.BindDevice"
+    },
+    {
+      "acts": [
+        "change:agent_balance_print:phone"
+      ],
+      "operation": "agent.PrintBalance"
+    },
+    {
+      "acts": [
+        "change:agent_card_handout:code"
+      ],
+      "operation": "agent.RecordCardHandout"
+    },
+    {
+      "acts": [
+        "change:agent_assistant_end:code"
+      ],
+      "operation": "agent.RemoveAssistant"
+    },
+    {
+      "acts": [
+        "change:agent_outlet_code:code"
+      ],
+      "operation": "agent.ReplaceOutletCode"
+    },
+    {
+      "acts": [
+        "change:agent_outlet_move:text"
+      ],
+      "operation": "agent.RequestOutletMove"
+    },
+    {
+      "acts": [
+        "change:agent_termination:code"
+      ],
+      "operation": "agent.Terminate"
+    },
+    {
+      "acts": [
+        "change:agent_assistant_change:code"
+      ],
+      "operation": "agent.UpdateAssistant"
+    },
+    {
+      "acts": [
+        "change:agent_outlet_change:code"
+      ],
+      "operation": "agent.UpdateOutlet"
+    },
+    {
+      "acts": [
         "change:card_activation:code"
       ],
       "operation": "card.Activate"

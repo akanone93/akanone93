@@ -1,0 +1,367 @@
+{
+  "module": "agents",
+  "settings": [
+    {
+      "bounds": "country pack rules",
+      "change": "Dated",
+      "default": "delivered examples",
+      "keys": [
+        "agent.classes"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off",
+      "change": "Dated",
+      "default": "country value",
+      "keys": [
+        "agent.oneInstitution"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "50–100%",
+      "change": "Four-eyes",
+      "default": "80%",
+      "keys": [
+        "agent.passMark"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10; 0–7 d",
+      "change": "Live",
+      "default": "3, 24 h",
+      "keys": [
+        "agent.testAttempts",
+        "agent.testWait"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "90–730 d",
+      "change": "Dated",
+      "default": "365 d",
+      "keys": [
+        "agent.trainingValidity"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "agent.trainingReminder"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–180 d",
+      "change": "Four-eyes",
+      "default": "60 d",
+      "keys": [
+        "agent.activationDeadline"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–60 d",
+      "change": "Live",
+      "default": "7 d",
+      "keys": [
+        "agent.classNotice"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–500 m",
+      "change": "Four-eyes",
+      "default": "50 m",
+      "keys": [
+        "agent.maxDistance"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30 s–15 min",
+      "change": "Four-eyes",
+      "default": "5 min",
+      "keys": [
+        "agent.maxLocationAge"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–500 m",
+      "change": "Four-eyes",
+      "default": "100 m",
+      "keys": [
+        "agent.maxAccuracy"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "on, off",
+      "change": "Four-eyes",
+      "default": "off",
+      "keys": [
+        "agent.ussdCashServices"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "15 min–24 h",
+      "change": "Live",
+      "default": "4 h",
+      "keys": [
+        "agent.pauseMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–60; 0.1–5",
+      "change": "Live",
+      "default": "14, 0.5",
+      "keys": [
+        "agent.floatHistoryDays",
+        "agent.floatLowDays"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 upwards",
+      "change": "Live",
+      "default": "country value",
+      "keys": [
+        "agent.floatLowMinimum"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–100%",
+      "change": "Live",
+      "default": "20%",
+      "keys": [
+        "agent.floatRearm"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0.5–50 km",
+      "change": "Live",
+      "default": "3 km",
+      "keys": [
+        "agent.rebalanceRadius"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30 min–48 h",
+      "change": "Live",
+      "default": "4 h",
+      "keys": [
+        "agent.rebalanceLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–10",
+      "change": "Live",
+      "default": "2",
+      "keys": [
+        "agent.rebalanceOpenMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–60 min",
+      "change": "Four-eyes",
+      "default": "10 min",
+      "keys": [
+        "agent.handoverTimeout"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–72 h",
+      "change": "Four-eyes",
+      "default": "24 h",
+      "keys": [
+        "agent.handoverAnswerLimit"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 upwards",
+      "change": "Dated",
+      "default": "country values",
+      "keys": [
+        "agent.payerIdThreshold",
+        "agent.cashOutIdThreshold"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–600",
+      "change": "Live",
+      "default": "60",
+      "keys": [
+        "agent.lookupsPerHour"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 upwards",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "agent.selfDealingLimit"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0 upwards",
+      "change": "Live",
+      "default": "country value",
+      "keys": [
+        "agent.differenceAlert"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "8–24 h",
+      "change": "Live",
+      "default": "18 h",
+      "keys": [
+        "agent.shiftMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "10–100",
+      "change": "Live",
+      "default": "50",
+      "keys": [
+        "agent.finderMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "two ascending amounts",
+      "change": "Live",
+      "default": "country values",
+      "keys": [
+        "agent.cashClassThresholds"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "2–20",
+      "change": "Live",
+      "default": "3",
+      "keys": [
+        "agent.closedReports"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any",
+      "change": "Four-eyes",
+      "default": "delivered values",
+      "keys": [
+        "agent.supervisionThresholds"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "30–730 d",
+      "change": "Live",
+      "default": "180 d",
+      "keys": [
+        "agent.visitInterval"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "3–10",
+      "change": "Live",
+      "default": "5",
+      "keys": [
+        "agent.ussdHistory"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}
