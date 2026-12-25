@@ -148,9 +148,12 @@ BEGIN
         RETURN NEW;
     END IF;
     IF OLD.state <> 'waiting' OR (NEW.id, NEW.account_id, NEW.kind, NEW.item, NEW.payload,
-        NEW.content_hash, NEW.proposer, NEW.asked_at, NEW.effective_at) IS DISTINCT FROM
+        NEW.content_hash, NEW.proposer, NEW.asked_at) IS DISTINCT FROM
         (OLD.id, OLD.account_id, OLD.kind, OLD.item, OLD.payload,
-        OLD.content_hash, OLD.proposer, OLD.asked_at, OLD.effective_at) THEN
+        OLD.content_hash, OLD.proposer, OLD.asked_at)
+        -- The time only falls away: then a second person has to decide.
+        OR (NEW.effective_at IS NOT NULL AND NEW.effective_at IS DISTINCT FROM OLD.effective_at)
+    THEN
         RAISE EXCEPTION 'change is fixed' USING ERRCODE = 'WC003';
     END IF;
     IF NEW.state = 'applied' AND NEW.decider IS NULL

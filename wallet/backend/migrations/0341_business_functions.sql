@@ -240,6 +240,11 @@ BEGIN
         OR company.state <> 'active' THEN
         RETURN jsonb_build_object('outcome', 'NOT_OPEN');
     END IF;
+    IF company.mode <> 'single_owner' THEN
+        -- The company has become a team since: its second person decides (BUS-015).
+        UPDATE business.change SET effective_at = NULL WHERE id = p_change;
+        RETURN jsonb_build_object('outcome', 'NOT_OPEN');
+    END IF;
     IF business.is_admin(company.id, found_change.proposer) THEN
         verdict := business.carry_out(found_change, NULL);
     ELSE
@@ -336,6 +341,14 @@ BEGIN
     IF target.external THEN
         RETURN jsonb_build_object('outcome', 'EXTERNAL');
     END IF;
+    -- Looked at before anything is written; a suspended target counts, it becomes active.
+    IF p_single_owner AND company.mode = 'team' AND (SELECT count(*)
+        FROM business.member m WHERE m.account_id = p_account
+        AND (m.state = 'active' OR (m.state = 'suspended' AND m.party_id = p_party))
+        AND jsonb_path_exists(m.rights,
+            '$[*].actions[*] ? (@ == "BUSINESS_ACTION_APPROVE")')) > 1 THEN
+        RETURN jsonb_build_object('outcome', 'TEAM');
+    END IF;
     IF target.party_id IS NULL OR target.state IN ('removed', 'expired') THEN
         INSERT INTO business.member (account_id, party_id, state, rights, administer,
             external, invited_until, changed_by)
@@ -352,11 +365,6 @@ BEGIN
         WHERE account_id = p_account AND party_id = p_party RETURNING state INTO now_state;
     END IF;
     IF p_single_owner AND company.mode = 'team' THEN
-        IF (SELECT count(*) FROM business.member m WHERE m.account_id = p_account
-            AND m.state = 'active' AND jsonb_path_exists(m.rights,
-                '$[*].actions[*] ? (@ == "BUSINESS_ACTION_APPROVE")')) > 1 THEN
-            RETURN jsonb_build_object('outcome', 'TEAM');
-        END IF;
         UPDATE business.account SET mode = 'single_owner', changed_by = p_first,
             changed_second = p_second, etag = etag + 1 WHERE id = p_account;
     END IF;

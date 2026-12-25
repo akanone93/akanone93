@@ -330,6 +330,40 @@ async fn a_single_owner_waits_and_may_only_take_back() {
     assert_eq!(world.state_of("a", &id("pty", "m")), "invited");
 }
 
+// Verifies: BUS-015. What a single owner asked for waits for the second person of the team.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_change_of_a_single_owner_needs_the_second_person_of_a_team() {
+    let world = World::empty().await;
+    world.seed(
+        &(company("a", COMPANY, "team", &[PERSON])
+            + &member("a", PERSON, "active", true)
+            + &member("a", OTHER_PERSON, "active", true)),
+    );
+    let hash = "ab".repeat(32);
+    world.seed(&format!(
+        "INSERT INTO business.change (id, account_id, kind, item, payload, content_hash,
+            proposer, state, asked_at, effective_at, cause_id)
+         VALUES ('{}', '{}', 'user_add', '{}',
+            '{{\"rights\":[],\"administer\":false,\"external\":false,\"invite_seconds\":86400}}',
+            '{hash}', '{PERSON}', 'waiting', transaction_timestamp() - interval '2 days',
+            transaction_timestamp() - interval '1 day', gen_random_uuid());",
+        uuid(1),
+        id("biz", "a"),
+        id("pty", "m"),
+    ));
+    let mut context = world.context();
+    world.module.run_due(&mut context).await.unwrap();
+    let open = "SELECT state || ' ' || (effective_at IS NULL) FROM business.change";
+    assert_eq!(world.one(open), "waiting true");
+    assert_eq!(world.users(), "2", "one person alone added a user");
+    let own = world.as_module(&format!(
+        "UPDATE business.change SET state = 'applied', decider = '{PERSON}', decided_at = now()"
+    ));
+    assert!(own.is_err(), "the proposer decided alone");
+    world.module.run_due(&mut context).await.unwrap();
+    assert_eq!(world.users(), "2");
+}
+
 // Verifies: BUS-007.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_second_approver_makes_a_team_and_a_suspension_does_not_undo_it() {
