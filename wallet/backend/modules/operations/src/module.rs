@@ -23,6 +23,7 @@ use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
+use crate::entry::Entry;
 use crate::fault::{halt, queue_refusal, refusal};
 use crate::once::Once;
 use crate::peers::Peers;
@@ -64,6 +65,8 @@ pub struct OpsModule<P> {
     /// Calls that got no answer, with the pass under which they were made. They are lost
     /// with the program; a repeat of a person then carries them out.
     pub(crate) pending: Mutex<Vec<(Principal, Pending)>>,
+    /// Entries of refusals whose transaction was rolled back.
+    pub(crate) unwritten: Mutex<Vec<Entry>>,
 }
 
 impl<P> core::fmt::Debug for OpsModule<P> {
@@ -80,6 +83,7 @@ impl<P: Peers> OpsModule<P> {
             clock,
             random,
             pending: Mutex::new(Vec::new()),
+            unwritten: Mutex::new(Vec::new()),
         }
     }
 }
@@ -267,15 +271,15 @@ operations! {
     writes publish_announcement(op::PublishAnnouncement, PublishAnnouncementRequest) -> PublishAnnouncementResponse = announce;
     writes declare_staff_link(op::DeclareStaffLink, DeclareStaffLinkRequest) -> DeclareStaffLinkResponse = link_declare;
     reads get_day(op::GetDay, GetDayRequest) -> GetDayResponse = day_get;
-    writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse;
-    reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse;
-    acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse;
-    writes download_export(op::DownloadExport, DownloadExportRequest) -> DownloadExportResponse;
-    reads list_bulk(op::ListBulk, ListBulkRequest) -> ListBulkResponse;
-    reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse;
-    acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse;
-    acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse;
+    writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse = presence_confirm;
+    reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse = export_list;
+    reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse = export_get;
+    acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse = export_request;
+    writes download_export(op::DownloadExport, DownloadExportRequest) -> DownloadExportResponse = export_download;
+    reads list_bulk(op::ListBulk, ListBulkRequest) -> ListBulkResponse = bulk_list;
+    reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse = bulk_get;
+    acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse = bulk_prepare;
+    acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse = bulk_approve;
     reads list_filters(op::ListFilters, ListFiltersRequest) -> ListFiltersResponse;
     writes put_filter(op::PutFilter, PutFilterRequest) -> PutFilterResponse;
     writes end_filter(op::EndFilter, EndFilterRequest) -> EndFilterResponse;

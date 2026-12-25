@@ -15,11 +15,13 @@ use kit_jobs::{Step, Stopping, repeat_until};
 use crate::OpsError;
 use crate::fault::{DAMAGED, Fault, refusal};
 use crate::module::OpsModule;
-use crate::peers::Peers;
+use crate::peers::{ActFault, ActionCall, Peers};
 use crate::ports::Record;
 use crate::queries::{MarkDelivered, Unanswered, Undelivered};
+use crate::view::uuid;
 
 /// The pause between two rounds.
+const APPROVE: &str = "ops.ApproveAction";
 const PAUSE: Duration = Duration::from_secs(1);
 /// How long an entry may wait for the watch before it is told (`OPS-074`).
 const LATE_SECONDS: i64 = 60;
@@ -31,6 +33,7 @@ const WAITING: usize = 1_000;
 pub(crate) enum Pending {
     Action(RowId),
     Adjustment(RowId),
+    Bulk(RowId),
 }
 
 impl<P: Peers> OpsModule<P> {
@@ -51,6 +54,7 @@ impl<P: Peers> OpsModule<P> {
         self.ask_pending(context).await.map_err(refusal)?;
         self.tell_unanswered(context).await.map_err(refusal)?;
         self.expire_adjustments(context).await.map_err(refusal)?;
+        self.end_exports(context).await.map_err(refusal)?;
         self.tell_unsigned(context).await.map_err(refusal)?;
         self.send_probe(context).await.map_err(refusal)?;
         self.deliver(context).await.map_err(refusal)
@@ -83,6 +87,7 @@ impl<P: Peers> OpsModule<P> {
             let done = match what {
                 Pending::Action(id) => self.ask_again(context, &principal, id).await,
                 Pending::Adjustment(id) => self.post_again(context, &principal, id).await,
+                Pending::Bulk(id) => self.bulk_apply(context, &principal, id).await,
             };
             if !matches!(done, Ok(true)) {
                 self.later(&principal, what);
@@ -141,5 +146,49 @@ impl<P: Peers> OpsModule<P> {
                 })
             })
             .await
+    }
+}
+
+impl<P: Peers> OpsModule<P> {
+    /// Asks the owner once more about an action that got no answer, under the same key and
+    /// pass. `true` when nothing is left to do.
+    pub(crate) async fn ask_again(
+        &self,
+        context: &mut Context,
+        principal: &Principal,
+        id: RowId,
+    ) -> Result<bool, Fault> {
+        let kept = self.by_id(context, &uuid(*id.as_bytes())?).await?;
+        if kept.state != "sent" {
+            return Ok(true);
+        }
+        let call = ActionCall {
+            action: kept.spec.0,
+            class: kept.spec.3,
+            subject: &kept.subject,
+            party: kept.party,
+            change: kept.change.as_deref(),
+            content: None,
+            key: &kept.key,
+            reason: &kept.reason,
+        };
+        match self.peers.act(principal, call).await {
+            Ok(()) => {
+                let entry = self
+                    .entry(principal, APPROVE, None)
+                    .party(kept.party)
+                    .subject(&kept.subject)
+                    .reason(&kept.reason);
+                self.shift(context, &kept, "sent", "done", None, None, entry)
+                    .await?;
+                Ok(true)
+            }
+            // A refusal of a later try does not say what became of the first one.
+            Err(ActFault::Refused(_)) => {
+                self.peers.raise("ops.actionUnanswered", &kept.key);
+                Ok(true)
+            }
+            Err(ActFault::Lost) => Ok(false),
+        }
     }
 }

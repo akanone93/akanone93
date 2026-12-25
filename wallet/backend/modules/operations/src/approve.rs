@@ -9,6 +9,7 @@ use crate::fault::Fault;
 use crate::module::OpsModule;
 use crate::once::Once;
 use crate::peers::Peers;
+use crate::queries::ReadPresence;
 use crate::sensitive::row_of;
 use crate::view::staff_of;
 use crate::view::uuid;
@@ -17,6 +18,7 @@ use crate::{
     RejectActionResponse, op,
 };
 use kit_contract::Admitted;
+use kit_contract::Principal;
 use kit_db::Context;
 use kit_db::RowId;
 use kit_ids::PartyId;
@@ -55,6 +57,31 @@ pub(crate) fn kept(stored: Stored) -> Result<Kept, Fault> {
 }
 
 impl<P: Peers> OpsModule<P> {
+    /// Assisted service from a view needs the recorded presence of the customer
+    /// (`OPS-105`).
+    pub(crate) async fn present(
+        &self,
+        context: &mut Context,
+        principal: &Principal,
+        action: &str,
+        view: Option<RowId>,
+    ) -> Result<(), Fault> {
+        let Some(view) = view else {
+            return Ok(());
+        };
+        if !self.peers.needs_presence(principal, action) {
+            return Ok(());
+        }
+        let found = context
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.optional::<ReadPresence>((view,)).await?) })
+            })
+            .await?;
+        found
+            .map(|_| ())
+            .ok_or(Fault::Own(OpsError::CustomerNotPresent))
+    }
+
     pub(crate) async fn approve(
         &self,
         context: &mut Context,

@@ -22,7 +22,6 @@ use crate::view::{staff_of, uuid};
 use crate::{OpsError, PrepareActionRequest, PrepareActionResponse, op};
 
 const PREPARE: &str = "ops.PrepareAction";
-const APPROVE: &str = "ops.ApproveAction";
 /// How often a lost answer is asked for again within one request (`OPS-035`).
 const TRIES: u32 = 3;
 
@@ -201,6 +200,10 @@ impl<P: Peers> OpsModule<P> {
             kept
         } else {
             let source = self.source(context, person, &request, &entry).await?;
+            if class > 0 {
+                self.present(context, principal, spec.0, source.view)
+                    .await?;
+            }
             self.still_open(context, principal, person, source.party, class, &entry)
                 .await?;
             self.create(context, admitted, &request, spec, source, once, entry)
@@ -454,47 +457,5 @@ impl<P: Peers> OpsModule<P> {
         }
         self.later(principal, Pending::Action(kept.id));
         Ok(false)
-    }
-
-    /// Asks the owner once more about an action that got no answer, under the same key and
-    /// pass. `true` when nothing is left to do.
-    pub(crate) async fn ask_again(
-        &self,
-        context: &mut Context,
-        principal: &Principal,
-        id: RowId,
-    ) -> Result<bool, Fault> {
-        let kept = self.by_id(context, &uuid(*id.as_bytes())?).await?;
-        if kept.state != "sent" {
-            return Ok(true);
-        }
-        let call = ActionCall {
-            action: kept.spec.0,
-            class: kept.spec.3,
-            subject: &kept.subject,
-            party: kept.party,
-            change: kept.change.as_deref(),
-            content: None,
-            key: &kept.key,
-            reason: &kept.reason,
-        };
-        match self.peers.act(principal, call).await {
-            Ok(()) => {
-                let entry = self
-                    .entry(principal, APPROVE, None)
-                    .party(kept.party)
-                    .subject(&kept.subject)
-                    .reason(&kept.reason);
-                self.shift(context, &kept, "sent", "done", None, None, entry)
-                    .await?;
-                Ok(true)
-            }
-            // A refusal of a later try does not say what became of the first one.
-            Err(ActFault::Refused(_)) => {
-                self.peers.raise("ops.actionUnanswered", &kept.key);
-                Ok(true)
-            }
-            Err(ActFault::Lost) => Ok(false),
-        }
     }
 }

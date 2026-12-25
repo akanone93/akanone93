@@ -132,4 +132,26 @@ kit_db::queries! {
         (RowId, &'a str, &'a str, &'a str, &'a str, i64, Option<i64>, &'a str) -> ();
     read LinkConfirmed = "queries/link_confirmed.sql": (&'a str, &'a str, &'a str) -> (bool,);
     write TakeProbe = "queries/take_probe.sql": () -> (i64,);
+    write AddExport = "queries/add_export.sql":
+        (RowId, &'a str, &'a str, i32, &'a [u8], &'a [u8], i64, i64) -> (i64,);
+    read ReadExport = "queries/read_export.sql":
+        (RowId,) -> (RowId, String, String, i32, bool, i64, Option<Vec<u8>>, Vec<u8>, i64);
+    read ListExportRows = "queries/list_export_rows.sql": (&'a str, bool, RowId) -> (RowId, String, String, i32, bool, i64);
+    write AddDownload = "queries/add_download.sql": (RowId, RowId, &'a str) -> ();
+    write ExpireExports = "queries/expire_exports.sql": () -> ();
+    read AuditRows = "queries/audit_rows.sql":
+        (i64,) -> (String, i64, String, String, String, Vec<String>);
+    write AddPresence = "queries/add_presence.sql": (RowId, &'a str) -> (i64,);
+    read ReadPresence = "queries/read_presence.sql": (RowId,) -> (RowId,);
+    write AddBulk = "queries/add_bulk.sql":
+        (RowId, &'a str, &'a str, i16, &'a [u8], i32, &'a str) -> ();
+    write AddBulkRows = "queries/add_bulk_rows.sql": (RowId, &'a [String], &'a [String]) -> ();
+    read ReadBulk = "queries/read_bulk.sql": (RowId,) -> (RowId, String, String, i16, i32, String, String, i64, i64);
+    read ListBulkRows = "queries/list_bulk_rows.sql": (RowId,) -> (RowId, String, String, i16, i32, String, String, i64, i64);
+    read PendingRows = "queries/pending_rows.sql": (RowId,) -> (i32, String, String);
+    read BulkRows = "queries/bulk_rows.sql": (RowId,) -> (i32, String, String);
+    read BulkResults = "queries/bulk_results.sql": (RowId,) -> (i32, String);
+    write ApproveBulkRow = "queries/approve_bulk_row.sql": (RowId, &'a str) -> ();
+    write SetBulkRow = "queries/set_bulk_row.sql": (RowId, i32, &'a str) -> ();
+    write FinishBulk = "queries/finish_bulk.sql": (RowId,) -> ();
 }

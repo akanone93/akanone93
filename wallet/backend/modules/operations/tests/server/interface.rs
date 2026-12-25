@@ -67,6 +67,51 @@ fn item(id: &str, state: &str, holder: &str) -> Vec<String> {
     all
 }
 
+/// What the operations on exports and bulk actions find.
+fn exports_and_bulk(
+    others: &std::sync::Arc<crate::world::Others>,
+    operation: &str,
+    given: &str,
+    rows: &mut Vec<String>,
+) {
+    if operation.contains("Export") && operation != "RequestExport" {
+        let owner = if given == "export_not_available" {
+            OTHER_STAFF
+        } else {
+            STAFF
+        };
+        let id = kit_db::RowId::new(0x0000_0000_0000_4000_8000_0000_0000_0001_u128.to_be_bytes());
+        let sealed = hex(&operations::Daily::seal(
+            &**others,
+            id.as_bytes(),
+            b"sample",
+        ));
+        let digest = hex(&crate::world::mark(b"sample"));
+        rows.push(format!(
+            "INSERT INTO operations.export (id, owner, kind, row_count, sealed, digest, size,
+                expires_at) VALUES ('{FIRST}', '{owner}', 'sample', 1, '\\x{sealed}',
+                '\\x{digest}', 6, now() + interval '1 day')"
+        ));
+    }
+    if operation.ends_with("Bulk") && operation != "PrepareBulk" {
+        let mark = hex(&crate::world::mark(crate::parts::BULK_FILE));
+        rows.push(format!(
+            "INSERT INTO operations.bulk (id, preparer, action, class, file_hash, row_count,
+                change_id) VALUES ('{FIRST}', 'stf_01m8qedc00e008000000000009',
+                'identity.UnblockAccess', 2, '\\x{mark}', 1, '{CHANGE}')"
+        ));
+        rows.push(format!(
+            "INSERT INTO operations.bulk_row (bulk_id, line, subject_id, party_id)
+             VALUES ('{FIRST}', 1, '{PARTY}', '{PARTY}')"
+        ));
+    }
+    if operation == "PrepareBulk" {
+        *others.role.lock().unwrap() = Some("support_agent");
+    } else if operation == "ApproveBulk" {
+        *others.role.lock().unwrap() = Some("support_lead");
+    }
+}
+
 fn situation(world: &World, operation: &str, given: &str) {
     let others = &world.others;
     *others.role.lock().unwrap() = Some(match operation {
@@ -143,7 +188,9 @@ fn situation(world: &World, operation: &str, given: &str) {
                 'stf_01m8qedc00e008000000000009')"
         ));
     }
+    exports_and_bulk(others, operation, given, &mut rows);
     match given {
+        "customer_not_present" => *others.absent.lock().unwrap() = true,
         "note_has_customer_data" => *others.personal.lock().unwrap() = true,
         "adjustment_invalid" => *others.no_case.lock().unwrap() = true,
         "adjustment_funds" => *others.balance.lock().unwrap() = Some(100),
@@ -255,9 +302,9 @@ fn witness(world: &World) {
 fn effects(world: &World) -> usize {
     let stored = world.db.ask(
         "SELECT count(*) FILTER (WHERE action NOT IN ('ops.SearchCustomers',
-                'ops.GetCustomerSection', 'ops.RevealValue'))
+                'ops.GetCustomerSection', 'ops.RevealValue', 'ops.DownloadExport'))
             + count(DISTINCT (actor_id, action, subject_ids, result)) FILTER (WHERE action IN
-                ('ops.SearchCustomers', 'ops.GetCustomerSection', 'ops.RevealValue'))
+                ('ops.SearchCustomers', 'ops.GetCustomerSection', 'ops.RevealValue', 'ops.DownloadExport'))
          FROM operations.audit",
     );
     let asked: std::collections::BTreeSet<String> =
@@ -436,20 +483,7 @@ impl Bench for Database {
 }
 
 /// Operations that are not built yet; the list only gets shorter.
-const UNBUILT: &[&str] = &[
-    "ConfirmPresence",
-    "ListExports",
-    "GetExport",
-    "RequestExport",
-    "DownloadExport",
-    "ListBulk",
-    "GetBulk",
-    "PrepareBulk",
-    "ApproveBulk",
-    "ListFilters",
-    "PutFilter",
-    "EndFilter",
-];
+const UNBUILT: &[&str] = &["ListFilters", "PutFilter", "EndFilter"];
 
 // Verifies: OPS-001, OPS-035.
 #[tokio::test(flavor = "multi_thread")]
