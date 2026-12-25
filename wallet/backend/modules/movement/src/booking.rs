@@ -16,6 +16,7 @@ use kit_contract::{
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
 use kit_ids::{Instant, MovementId};
+use kit_money::Money;
 use wallets::WalletHoldReason;
 use wallets::provider::{
     CaptureHoldRequest, FirstPart, FirstStop, FirstThenBook, PlaceHoldRequest, PlaceHoldResponse,
@@ -203,7 +204,11 @@ fn outcome(
 }
 
 /// The lines of the journal of a definition with the amounts of this movement.
-fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, Fault> {
+fn lines(
+    definition: &Definition,
+    stored: &Stored,
+    discount: Option<Money>,
+) -> Result<Vec<ProviderLine>, Fault> {
     let movement = &stored.movement;
     let total = movement.total.ok_or(Fault::Damaged("total"))?;
     let mut lines = Vec::new();
@@ -214,6 +219,10 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
             Amount::Total => total,
             Amount::Fee => stored.fee,
             Amount::Tax => stored.tax,
+            Amount::Discount => discount.ok_or_else(invalid)?,
+            Amount::AmountLessDiscount => {
+                movement.amount.checked_sub(discount.ok_or_else(invalid)?)?
+            }
             Amount::Margin | Amount::AmountLessMargin => return Err(invalid()),
         };
         if amount.minor_units() == 0 {
@@ -222,7 +231,7 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
         let place = match (posting.party, posting.account) {
             (Party::Source, _) => ProviderPlace::Wallet(stored.source),
             (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
-            (Party::Institution, account @ ("4000" | "2500" | "2400")) => {
+            (Party::Institution, account @ ("4000" | "2500" | "2400" | "2410" | "2420")) => {
                 ProviderPlace::Account(ProviderAccount {
                     account_code: code(account)?,
                     owner_ref: None,
@@ -391,12 +400,13 @@ impl Engine {
         let act = failed.map_or(Act::Finish, Act::Fail);
         let booking = self.booking(id, act, proof);
         let provider = &self.parts.provider;
+        let discount = self.discount_of(ctx, stored).await?;
         let done = if finish {
             let request = CaptureHoldRequest {
                 hold_id,
                 movement_id: id,
                 r#type: stored.movement.movement_type.clone(),
-                lines: lines(definition_of(stored)?, stored)?,
+                lines: lines(definition_of(stored)?, stored, discount)?,
                 release_rest: true,
             };
             let admitted = self.call_of(stored, None, Vec::new(), CAPTURE)?;
@@ -513,7 +523,7 @@ impl Engine {
         Ok(PostRequest {
             movement_id: movement.movement_id,
             r#type: movement.movement_type.clone(),
-            lines: lines(definition, stored)?,
+            lines: lines(definition, stored, None)?,
             value_date,
             approved_by: approvers(stored, kept)?,
         })

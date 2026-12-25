@@ -21,6 +21,7 @@ mod interface;
 mod mandate;
 mod open_outcomes;
 mod outbound;
+mod payee;
 mod ports;
 mod price;
 mod process;

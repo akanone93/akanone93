@@ -9,7 +9,8 @@
 -- The types whose money leaves; a release of the module adds to them, never the module.
 CREATE FUNCTION movement.leaves(p_type text) RETURNS boolean
 LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE SET search_path = pg_catalog, pg_temp AS $$
-    SELECT p_type IN ('bank_transfer_out', 'instant_out');
+    SELECT p_type IN ('bank_transfer_out', 'instant_out', 'bill_payment', 'airtime_purchase',
+        'prepaid_purchase');
 $$;
 
 CREATE TABLE movement.sent (

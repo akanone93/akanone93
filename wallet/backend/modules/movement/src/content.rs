@@ -11,6 +11,7 @@ use kit_ids::Instant;
 use kit_money::Money;
 
 use crate::engine::Fault;
+use crate::payee::account_type;
 use crate::quote::code;
 use crate::{MovementContent, MovementContentRow};
 
@@ -48,7 +49,11 @@ pub(crate) fn is_name(text: &str) -> bool {
 pub(crate) fn rows(payment: &Payment<'_>) -> [Row; 6] {
     [
         ("amount", "amount", value(payment.amount)),
-        ("to_account", "account", payment.to_account.to_owned()),
+        (
+            "to_account",
+            account_type(payment.act),
+            payment.to_account.to_owned(),
+        ),
         ("to_name", "name", payment.to_name.to_owned()),
         ("name_check", "code", "not_checked".to_owned()),
         ("charges", "amount", value(payment.charges)),

@@ -14,6 +14,7 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 
 use crate::engine::{Fault, row};
+use crate::payee::outside_kind;
 use crate::queries::{Find, FindMore, Travel, Uses};
 use crate::quote::code;
 use crate::{
@@ -53,11 +54,11 @@ fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
     })
 }
 
-fn outside(id: RowId) -> Result<MovementEndpoint, Fault> {
+fn outside(kind: MovementEndpointKind, id: RowId) -> Result<MovementEndpoint, Fault> {
     let account = id_of(id, OutsideAccountId::from_bytes)?;
     let reference = EntityRef::parse(&account.to_string());
     Ok(MovementEndpoint {
-        kind: MovementEndpointKind::ExternalAccount,
+        kind,
         reference: Some(reference.map_err(|_| Fault::Damaged("endpoint"))?),
         account_id: None,
         account_code: None,
@@ -243,10 +244,9 @@ fn movement_of(
         outcome: MovementOutcome::Known,
         initiator: initiator(ends.owner, device)?,
         source: endpoint(ends.source)?,
-        destination: if crate::engine::outbound(kind) {
-            outside(ends.destination)?
-        } else {
-            endpoint(wallet(ends.destination)?)?
+        destination: match outside_kind(kind) {
+            Some(kind) => outside(kind, ends.destination)?,
+            None => endpoint(wallet(ends.destination)?)?,
         },
         amount: money(amount),
         received: money(received),

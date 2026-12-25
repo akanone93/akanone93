@@ -126,6 +126,10 @@ kit_db::queries! {
     write Settle = "queries/resolve.sql": (
         RowId, bool, Digest, Option<&'a str>, &'a [String], &'a str, i64, i64
     ) -> (bool);
+    /// Fixes the discount of a quote.
+    write PutDiscount = "queries/put_discount.sql": (RowId, i64) -> ();
+    /// The discount of a quote.
+    read Discount = "queries/discount.sql": (RowId) -> (i64);
     /// Contradictions for which no exception is open yet.
     read Unexcepted = "queries/unexcepted.sql": (RowId, i64) -> (RowId, String, bool, Digest);
     /// Notes that the exception is open.

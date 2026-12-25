@@ -11,6 +11,7 @@
     reason = "tests may stop"
 )]
 
+mod bills;
 mod cancel;
 mod canonical;
 mod checks;

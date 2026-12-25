@@ -101,8 +101,8 @@ fn every_journal_balances_for_all_amounts() {
         Amount::Total => a + f + t,
         Amount::Fee => f,
         Amount::Tax => t,
-        Amount::Margin => m,
-        Amount::AmountLessMargin => a - m,
+        Amount::Margin | Amount::Discount => m,
+        Amount::AmountLessMargin | Amount::AmountLessDiscount => a - m,
     };
     for definition in DEFINITIONS {
         for (a, f, t, m) in [(1, 0, 0, 0), (100_000, 500, 75, 30), (7, 3, 1, 7)] {

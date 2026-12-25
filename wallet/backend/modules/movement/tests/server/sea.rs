@@ -36,6 +36,10 @@ pub(crate) const MINUTE: i64 = 60_000;
 
 pub(crate) struct Sea {
     pub(crate) payees: Mutex<BTreeMap<[u8; 16], (PartyId, Payee)>>,
+    /// Saved accounts at billers.
+    pub(crate) billers: Mutex<BTreeMap<[u8; 16], (PartyId, Payee)>>,
+    /// The reference that the external system gives with its answers.
+    pub(crate) reference: Mutex<String>,
     pub(crate) shut: AtomicBool,
     pub(crate) permits: AtomicU32,
     /// Which of the two outbound types is quoted.
@@ -67,6 +71,8 @@ impl Default for Sea {
     fn default() -> Self {
         Self {
             payees: Mutex::default(),
+            billers: Mutex::default(),
+            reference: Mutex::new("ref-1".to_owned()),
             shut: AtomicBool::new(false),
             permits: AtomicU32::new(0),
             instant: AtomicBool::new(false),
@@ -118,6 +124,14 @@ pub(crate) fn answer(say: Say, request: Request<'_>, amount: i64) -> Option<Answ
     Some(answer)
 }
 
+impl Sea {
+    fn said(&self, say: Say, request: Request<'_>, amount: i64) -> Option<Answer> {
+        let mut answer = answer(say, request, amount)?;
+        answer.network_ref = Some(self.reference.lock().unwrap().clone());
+        Some(answer)
+    }
+}
+
 impl Payees for Sea {
     fn payee<'t>(
         &'t self,
@@ -127,6 +141,22 @@ impl Payees for Sea {
     ) -> Work<'t, Option<Payee>, DbError> {
         let found = self
             .payees
+            .lock()
+            .unwrap()
+            .get(&account.to_bytes())
+            .cloned();
+        let found = found.filter(|(of, _)| *of == owner).map(|(_, payee)| payee);
+        Box::pin(async move { Ok(found) })
+    }
+
+    fn biller_account<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        owner: PartyId,
+        account: OutsideAccountId,
+    ) -> Work<'t, Option<Payee>, DbError> {
+        let found = self
+            .billers
             .lock()
             .unwrap()
             .get(&account.to_bytes())
@@ -188,7 +218,7 @@ impl Network for Sea {
         if found.is_none() && !matches!(say, Say::Silence) {
             say = Say::Is(Class::NotKnown);
         }
-        let said = answer(say, request, found.unwrap_or(0));
+        let said = self.said(say, request, found.unwrap_or(0));
         Box::pin(async move { said.ok_or(Silence) })
     }
 

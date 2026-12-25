@@ -299,7 +299,8 @@ impl Engine {
         let from = self.parts.directory.wallet(tx, source).await?;
         let from = from.ok_or(MovementError::SourceNotUsable)?;
         let to = if outbound(movement_type) {
-            self.outside_receiver(tx, party, destination).await?
+            self.outside_receiver(tx, movement_type, party, destination)
+                .await?
         } else {
             let wallet = WalletId::from_bytes(*destination.as_bytes());
             let wallet = wallet.map_err(|_| Fault::Damaged("wallet"))?;
@@ -331,14 +332,13 @@ impl Engine {
     async fn outside_receiver(
         &self,
         tx: &mut kit_db::Tx<'_>,
+        movement_type: &str,
         party: PartyId,
         destination: RowId,
     ) -> Result<Receiver, Fault> {
-        let outbound = self.outbound.as_ref();
-        let outbound = outbound.ok_or(MovementError::TypeNotAvailable)?;
         let account = OutsideAccountId::from_bytes(*destination.as_bytes());
         let account = account.map_err(|_| Fault::Damaged("account"))?;
-        let payee = outbound.payees.payee(tx, party, account).await?;
+        let payee = self.payee_of(tx, movement_type, party, account).await?;
         let payee = payee.ok_or(MovementError::DestinationNotUsable)?;
         Ok(Receiver {
             owner: party,

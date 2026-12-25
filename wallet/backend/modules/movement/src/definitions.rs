@@ -37,6 +37,10 @@ pub enum Amount {
     Margin,
     /// `A - M`.
     AmountLessMargin,
+    /// `D`, what the receiving side leaves to the institution.
+    Discount,
+    /// `A - D`.
+    AmountLessDiscount,
 }
 
 /// One line of a journal.
@@ -115,14 +119,33 @@ const SENT: &[Posting] = &[
     TAX,
 ];
 
-const fn outbound(name: &'static str, exit: &'static str) -> Definition {
+/// The journal of a paid bill.
+const BILL: &[Posting] = &[
+    line("2000", Source, Debit, Amount::Total),
+    line("2410", Institution, Credit, Amount::Amount),
+    FEE,
+    TAX,
+];
+
+/// The journal of airtime: the operator leaves the discount to the institution.
+const AIRTIME: &[Posting] = &[
+    line("2000", Source, Debit, Amount::Amount),
+    line("2410", Institution, Credit, Amount::AmountLessDiscount),
+    line("4000", Institution, Credit, Amount::Discount),
+];
+
+const fn outbound(
+    name: &'static str,
+    exit: &'static str,
+    postings: &'static [Posting],
+) -> Definition {
     Definition {
         name,
         version: 1,
         flow: Flow::Outbound,
         proof: &[Person, Company, Mandate],
         exit: Some(exit),
-        postings: SENT,
+        postings,
         reserve: &[],
     }
 }
@@ -133,10 +156,13 @@ use Party::{Destination, Institution, Source};
 const FEE: Posting = line("4000", Institution, Credit, A::Fee);
 const TAX: Posting = line("2500", Institution, Credit, A::Tax);
 
-/// The delivered types of movement.md §15.1 and §15.2.
+/// The delivered types of movement.md §15.
 pub const DEFINITIONS: &[Definition] = &[
-    outbound("bank_transfer_out", "bank"),
-    outbound("instant_out", "network"),
+    outbound("bank_transfer_out", "bank", SENT),
+    outbound("instant_out", "network", SENT),
+    outbound("bill_payment", "biller", BILL),
+    outbound("airtime_purchase", "biller", AIRTIME),
+    outbound("prepaid_purchase", "biller", BILL),
     internal(
         "own_transfer",
         &[Person, Mandate],

@@ -59,4 +59,45 @@ CREATE CONSTRAINT TRIGGER movement_agrees AFTER UPDATE ON ledger.hold
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION movement.guard_agrees();
 ALTER TABLE ledger.hold ENABLE ALWAYS TRIGGER movement_agrees;
 
+-- What the receiving side leaves to the institution, fixed with the quote of airtime: what was
+-- quoted is what is booked.
+CREATE TABLE movement.quote_discount (
+    quote_id uuid PRIMARY KEY REFERENCES movement.quote (id),
+    discount bigint NOT NULL CHECK (discount >= 0),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('movement.quote_discount', 'history');
+
+CREATE FUNCTION movement.put_discount(p_quote uuid, p_discount bigint) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM FROM movement.quote AS q WHERE q.id = p_quote
+        AND q.movement_type = 'airtime_purchase' AND p_discount < q.amount
+        AND NOT EXISTS (SELECT FROM movement.movement AS m WHERE m.quote_id = q.id);
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'no discount for this quote' USING ERRCODE = 'check_violation';
+    END IF;
+    INSERT INTO movement.quote_discount (quote_id, discount) VALUES (p_quote, p_discount);
+END;
+$$;
+
+-- The reference of a prepaid purchase may be its token, which is personal data of the payer:
+-- no role keeps it here.
+CREATE FUNCTION movement.guard_token() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF EXISTS (SELECT FROM movement.movement AS m
+        WHERE m.id = NEW.movement_id AND m.movement_type = 'prepaid_purchase')
+    THEN
+        NEW.network_ref := NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER a_token BEFORE INSERT ON movement.verdict
+    FOR EACH ROW EXECUTE FUNCTION movement.guard_token();
+ALTER TABLE movement.verdict ENABLE ALWAYS TRIGGER a_token;
+
+REVOKE INSERT, UPDATE, DELETE ON movement.quote_discount FROM movement_write;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA movement FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION movement.put_discount(uuid, bigint) TO movement_write;
