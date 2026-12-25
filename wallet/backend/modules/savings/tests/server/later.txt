@@ -1,14 +1,5 @@
-CreateGoal
-UpdateGoal
-CloseGoal
-GetGoal
-ListGoals
 PutRule
 EndRule
-PrepareContribution
-PrepareWithdrawal
-RequestEmergencyExit
-CancelEmergencyExit
 GetInterestStatement
 ListDepositTerms
 GetDeposit

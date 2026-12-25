@@ -1,0 +1,248 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The tests' own `wallets`, `movement`, `parties` and configuration. Money moves only here,
+//! once for each key, and never below zero.
+
+use core::sync::atomic::{AtomicBool, Ordering};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Mutex, MutexGuard};
+
+use jiff::civil::{Date, Weekday, date};
+use kit_ids::{MovementId, PartyId, QuoteId, SavingsId, WalletId};
+use kit_money::{Currency, Money};
+use savings::{
+    Answer, DayCount, Mandate, Moved, Outside, ProductTerms, Protection, Settings, Tier, Transfer,
+    Unanswered, WalletFacts, WalletRole,
+};
+
+pub(crate) const ME: &str = "pty_01jv000000e00800000000000a";
+pub(crate) const OTHER: &str = "pty_01jv000000e00800000000000g";
+
+pub(crate) fn wallet(end: &str) -> WalletId {
+    WalletId::parse(&format!("wal_01m8qedc00e0080000000000{end}")).unwrap()
+}
+
+pub(crate) fn party(text: &str) -> PartyId {
+    PartyId::parse(text).unwrap()
+}
+
+pub(crate) fn xaf(units: i64) -> Money {
+    Money::new(Currency::parse("XAF").unwrap(), units)
+}
+
+pub(crate) struct State {
+    pub(crate) today: Date,
+    pub(crate) settings: Settings,
+    pub(crate) wallets: BTreeMap<String, WalletFacts>,
+    pub(crate) moved: BTreeMap<String, (Transfer, Moved)>,
+    pub(crate) pots: BTreeMap<String, WalletId>,
+    pub(crate) mandates: BTreeMap<[u8; 16], Mandate>,
+    pub(crate) wards: BTreeSet<(String, String)>,
+    pub(crate) quotes: usize,
+    pub(crate) refuse_moves: bool,
+    serial: u64,
+}
+
+impl State {
+    pub(crate) fn add_wallet(&mut self, id: WalletId, owner: &str, role: WalletRole, money: i64) {
+        let facts = WalletFacts {
+            owner: party(owner),
+            role,
+            currency: xaf(0).currency(),
+            booked: xaf(money),
+            available: xaf(money),
+            can_receive: true,
+        };
+        self.wallets.insert(id.to_string(), facts);
+    }
+
+    fn next(&mut self, prefix: &str) -> String {
+        self.serial += 1;
+        format!("{prefix}_01m8qedc00e008000000{:06}", self.serial)
+    }
+
+    pub(crate) fn balance(&self, id: WalletId) -> i64 {
+        self.wallets[&id.to_string()].booked.minor_units()
+    }
+
+    pub(crate) fn add_money(&mut self, id: WalletId, units: i64) {
+        let facts = self.wallets.get_mut(&id.to_string()).unwrap();
+        let sum = facts.booked.minor_units() + units;
+        facts.booked = Money::new(facts.currency, sum);
+        facts.available = facts.booked;
+    }
+
+    fn carry_out(&mut self, transfer: &Transfer) -> Moved {
+        let amount = transfer.amount.minor_units();
+        let short = transfer
+            .from
+            .is_some_and(|from| self.balance(from) < amount);
+        if short || self.refuse_moves {
+            return Moved::Refused;
+        }
+        if let Some(from) = transfer.from {
+            self.add_money(from, -amount);
+        }
+        if let Some(to) = transfer.to {
+            let gross = transfer.interest.minor_units() - transfer.tax.minor_units();
+            self.add_money(to, amount + gross);
+        }
+        Moved::Done(MovementId::parse(&self.next("mov")).unwrap())
+    }
+}
+
+pub(crate) struct Fake {
+    state: Mutex<State>,
+    /// Submits are carried out, but their answer is lost.
+    pub(crate) deaf: AtomicBool,
+}
+
+fn terms(product: &str) -> ProductTerms {
+    let tier = Tier {
+        code: "all".to_owned(),
+        from: 0,
+        to: None,
+        rate_ppm: 45_000,
+    };
+    ProductTerms {
+        product: product.to_owned(),
+        version: 1,
+        from: date(2020, 1, 1),
+        until: None,
+        currency: xaf(0).currency(),
+        day_count: DayCount::Actual365,
+        tiers: vec![tier],
+        tax_ppm: 50_000,
+        islamic: false,
+        minimum: 1000,
+        maximum: 1_000_000_000,
+        term_days: vec![30, 90, 365],
+        early_rate_ppm: 10_000,
+        partial_allowed: false,
+        protection: Some(Protection {
+            text_code: "sample".to_owned(),
+            limit: Some(xaf(5000)),
+        }),
+    }
+}
+
+impl Default for Fake {
+    fn default() -> Self {
+        let settings = Settings {
+            max_goals: 10,
+            rule_failure_limit: 3,
+            exit_delay_hours: 24,
+            forecast_window_days: 90,
+            connected: false,
+            cooling_off_days: 0,
+            rate_notice_days: 30,
+            terms: vec![terms("sample"), terms("other")],
+        };
+        let mut state = State {
+            today: date(2026, 12, 1),
+            settings,
+            wallets: BTreeMap::new(),
+            moved: BTreeMap::new(),
+            pots: BTreeMap::new(),
+            mandates: BTreeMap::new(),
+            wards: BTreeSet::new(),
+            quotes: 0,
+            refuse_moves: false,
+            serial: 100,
+        };
+        state.add_wallet(wallet("01"), ME, WalletRole::Own, 100_000);
+        state.add_wallet(wallet("02"), ME, WalletRole::Own, 100_000);
+        state.add_wallet(wallet("99"), OTHER, WalletRole::Own, 100_000);
+        Self {
+            state: Mutex::new(state),
+            deaf: AtomicBool::new(false),
+        }
+    }
+}
+
+impl Fake {
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
+        self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+impl Outside for Fake {
+    fn settings(&self) -> Settings {
+        self.state().settings.clone()
+    }
+
+    fn today(&self) -> Date {
+        self.state().today
+    }
+
+    fn business_day(&self, date: Date) -> bool {
+        !matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday)
+    }
+
+    async fn wallet(&self, id: WalletId) -> Answer<Option<WalletFacts>> {
+        Ok(self.state().wallets.get(&id.to_string()).copied())
+    }
+
+    async fn open_pot(&self, goal: SavingsId, owner: PartyId, _: Currency) -> Answer<WalletId> {
+        let mut state = self.state();
+        if let Some(pot) = state.pots.get(&goal.to_string()) {
+            return Ok(*pot);
+        }
+        let pot = WalletId::parse(&state.next("wal")).unwrap();
+        state.add_wallet(pot, &owner.to_string(), WalletRole::Pot, 0);
+        state.pots.insert(goal.to_string(), pot);
+        Ok(pot)
+    }
+
+    async fn close_pot(&self, pot: WalletId) -> Answer<bool> {
+        Ok(self.state().balance(pot) == 0)
+    }
+
+    async fn may_act(&self, actor: PartyId, holder: PartyId) -> Answer<bool> {
+        let pair = (actor.to_string(), holder.to_string());
+        Ok(self.state().wards.contains(&pair))
+    }
+
+    async fn quote(&self, _: &Transfer) -> Answer<Option<QuoteId>> {
+        let mut state = self.state();
+        state.quotes += 1;
+        Ok(Some(
+            QuoteId::parse("qte_01m8qedc00e008000000000001").unwrap(),
+        ))
+    }
+
+    async fn outcome(&self, key: &str) -> Answer<Option<Moved>> {
+        Ok(self.state().moved.get(key).map(|(_, end)| *end))
+    }
+
+    async fn submit(&self, transfer: &Transfer) -> Answer<Moved> {
+        let mut state = self.state();
+        let end = match state.moved.get(&transfer.key) {
+            Some((_, end)) => *end,
+            None => {
+                let end = state.carry_out(transfer);
+                state
+                    .moved
+                    .insert(transfer.key.clone(), (transfer.clone(), end));
+                end
+            }
+        };
+        if self.deaf.load(Ordering::SeqCst) {
+            return Err(Unanswered);
+        }
+        Ok(end)
+    }
+
+    async fn put_mandate(&self, mandate: &Mandate) -> Answer<bool> {
+        self.state().mandates.insert(mandate.id, mandate.clone());
+        Ok(true)
+    }
+
+    async fn end_mandate(&self, id: [u8; 16]) -> Answer<()> {
+        self.state().mandates.remove(&id);
+        Ok(())
+    }
+}

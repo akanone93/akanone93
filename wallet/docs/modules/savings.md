@@ -334,7 +334,7 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAV-001` | When a customer creates a goal, the module **MUST** open a wallet of kind `pot` with `wallet.Open`, with the same key for every repeat, and **MUST** refuse more than `savings.maxGoals` with `WLT-2000`. | I, F | Medium | SPEC |
+| `SAV-001` | When a customer creates a goal, the module **MUST** open a wallet of kind `pot` with `wallet.Open`, with the same key for every repeat, and **MUST** refuse more than `savings.maxGoals` with `WLT-2000`. | I, F | Medium | WIP |
 | `SAV-002` | A saving rule **MUST** be approved with its kind, amounts and bounds, and every run **MUST** stay within `max_per_run` and `max_per_month` of that approval. A change that raises a bound **MUST** need a new approval; pausing **MUST** need only a session. The rule **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
 | `SAV-003` | A fixed plan **MUST** run once per period on its day; on a day that the month lacks, on the last day of the month. | U, P | Medium | SPEC |
 | `SAV-004` | A round-up rule **MUST** add the differences between each completed payment of the source wallet and the next multiple of the rounding unit, and collect them once a day in one movement; a payment that is returned or reversed **MUST** be left out if not yet collected. | U, P | Medium | SPEC |
@@ -343,10 +343,10 @@ stateDiagram-v2
 | `SAV-007` | A rule run **MUST** be unique per rule and period, so that repeated events, restarts and two replicas give at most one movement. | P, F | High | SPEC |
 | `SAV-008` | If a run would take the source below the floor, below zero or past a limit, then the module **MUST** skip it wholly, record `skipped` and publish `savings.ruleSkipped`; it **MUST NOT** move a part. | U, I | Medium | SPEC |
 | `SAV-009` | After `savings.ruleFailureLimit` skipped or failed runs in a row, the module **MUST** pause the rule and inform the owner. | U | Low | SPEC |
-| `SAV-010` | While a goal is locked, the module **MUST** refuse a withdrawal with `WLT-2001`, naming the date or target and the emergency way out. A lock **MUST** be extended but not shortened by the owner. | S, U | High | SPEC |
-| `SAV-011` | When the owner asks for the emergency way out, the module **MUST** allow withdrawal only after `savings.emergencyExitDelay`, without penalty unless the terms state one, shown before approval; the owner **MUST** be able to cancel the request. | E, F | High | SPEC |
-| `SAV-012` | A withdrawal from an unlocked goal **MUST** be offered at once, to the owner's own wallet only. | S, E | High | SPEC |
-| `SAV-013` | A goal **MUST** show a forecast month from the average net saving of the last `savings.forecastWindow`; with no positive saving it **MUST** show none. On reaching the target the module **MUST** publish `savings.goalReached` once per target. | U | Low | SPEC |
+| `SAV-010` | While a goal is locked, the module **MUST** refuse a withdrawal with `WLT-2001`, naming the date or target and the emergency way out. A lock **MUST** be extended but not shortened by the owner. | S, U | High | WIP |
+| `SAV-011` | When the owner asks for the emergency way out, the module **MUST** allow withdrawal only after `savings.emergencyExitDelay`, without penalty unless the terms state one, shown before approval; the owner **MUST** be able to cancel the request. | E, F | High | WIP |
+| `SAV-012` | A withdrawal from an unlocked goal **MUST** be offered at once, to the owner's own wallet only. | S, E | High | WIP |
+| `SAV-013` | A goal **MUST** show a forecast month from the average net saving of the last `savings.forecastWindow`; with no positive saving it **MUST** show none. On reaching the target the module **MUST** publish `savings.goalReached` once per target. | U | Low | WIP |
 
 ### 5.2 Interest
 
@@ -582,3 +582,5 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | `OpenDeposit` is confirmed as `savings_put_in`, `CloseDeposit` as `savings_take_out`, `BuyPolicy` as `payment_partner` | The act of a payment follows from its movement type | [proofs](../contracts/proofs.md) §2.1 |
 | The interface treats every operation of a row "`session`, `approve` to …" as content-dependent; the module demands the approval only for what the words name, never to end, pause or cancel | Ending must stay as easy as `SAV-002` demands for pausing | §6 |
 | A rule names its source wallet; a deposit is opened with the terms version and rate that were shown, and other values are refused (`WLT-2006`) | `SAV-004`, `SAV-005` and `SAV-030` need both | §2.2, §2.4 |
+| Only the guardian changes a child's goal, checked again with `party.CheckRight`; a person who acts for a company has no right on any goal | Nobody else is named | `SAV-067` |
+| A lock until a date is never exchanged for a lock until the target; a target-locked goal opens once the target was reached, and a raised target locks it again | An exchange or a lower target would shorten the lock | `SAV-010` |

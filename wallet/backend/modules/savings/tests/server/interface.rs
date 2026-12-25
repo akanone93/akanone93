@@ -6,10 +6,11 @@
 
 use core::future::{Future, ready};
 
-use kit_contract::suite::Bench;
+use kit_contract::suite::{Bench, run};
 use kit_contract::testing::Ask;
-use kit_contract::{Body, Door, Halted, Operation};
-use savings::{CASES, OPERATIONS};
+use kit_contract::{Body, ContractError, Door, Halted, Operation};
+use kit_errors::Code;
+use savings::{CASES, OPERATIONS, SavingsError};
 use serde_json::Value;
 
 use crate::world::World;
@@ -22,12 +23,12 @@ struct Real;
 impl Bench for Real {
     type Door = World;
 
-    fn stage(&self, _given: &str) -> impl Future<Output = World> + Send {
-        World::new()
+    fn stage(&self, given: &str) -> impl Future<Output = World> + Send {
+        crate::stage::stage(given.to_owned())
     }
 
-    fn effects(&self, _door: &World) -> impl Future<Output = usize> + Send {
-        ready(0)
+    fn effects(&self, door: &World) -> impl Future<Output = usize> + Send {
+        ready(crate::stage::effects(door) - door.marked())
     }
 }
 
@@ -38,14 +39,28 @@ fn cases() -> Vec<Value> {
 // Verifies: DLV-004, DLV-006.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite() {
-    let later: Vec<String> = cases()
+    let built = |name: &str| !LATER.lines().any(|later| later == name);
+    let table: Vec<Operation> = OPERATIONS
         .iter()
-        .filter(|case| LATER.lines().any(|name| case["operation"] == name))
-        .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
-        .chain(LATER.lines().map(|name| format!("savings.{name}: ")))
+        .filter(|o| built(o.name))
+        .copied()
         .collect();
-    let mut findings = Box::pin(savings::suite::run(&Real)).await;
-    findings.retain(|finding| !later.iter().any(|name| finding.starts_with(name)));
+    let samples: Vec<Value> = cases()
+        .into_iter()
+        .filter(|case| built(case["operation"].as_str().unwrap()))
+        .collect();
+    let shown: Vec<&str> = samples
+        .iter()
+        .filter_map(|case| case["refusal"]["code"].as_str())
+        .collect();
+    let elsewhere: Vec<Code> = SavingsError::codes()
+        .iter()
+        .copied()
+        .filter(|code| !shown.contains(&code.to_string().as_str()))
+        .collect();
+    let samples = serde_json::to_string(&samples).unwrap();
+    let run = run::<_, SavingsError>(&Real, table.leak(), &samples, elsewhere.leak());
+    let findings = Box::pin(run).await;
     assert!(findings.is_empty(), "{}", findings.join("\n"));
 }
 

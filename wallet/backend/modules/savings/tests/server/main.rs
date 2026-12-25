@@ -3,10 +3,23 @@
 
 //! The module on a real database.
 
-#![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::unused_async_trait_impl,
+    clippy::format_collect,
+    clippy::manual_assert,
+    clippy::panic,
+    clippy::single_match_else,
+    reason = "a test may stop at a broken answer"
+)]
 
 mod door;
+mod goals;
 mod interface;
+mod outside;
+mod stage;
 mod world;
 
 use kit_db::{check_queries, unused_files};

@@ -6,12 +6,30 @@
 //! Other modules see [`SavingsApi`], its types and [`SavingsError`]. The operations stand in
 //! `docs/modules/savings.md`.
 
+mod common;
+mod fault;
+mod goal_money;
+mod goals;
 mod interface;
 mod module;
+mod ports;
 mod queries;
+mod tell;
+mod terms;
 
+pub use goal_money::GoalMovement;
 pub use interface::*;
 pub use module::SavingsModule;
+pub use ports::{
+    Answer, Mandate, MoveKind, Moved, Outside, ProviderState, Settings, Transfer, Unanswered,
+    WalletFacts, WalletRole,
+};
+pub use terms::{DayCount, ProductTerms, Protection, Tier};
+
+kit_db::module!(
+    /// The module of this crate.
+    pub Storage = "savings"
+);
 
 use kit_db::Migration;
 use kit_errors::codes::savings::Savings as Codes;
