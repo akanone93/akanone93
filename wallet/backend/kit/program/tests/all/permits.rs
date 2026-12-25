@@ -15,7 +15,7 @@ use kit_errors::{Failure, GeneralError};
 
 kit_db::module!(
     /// The storage of the test module.
-    pub Vouchers = "vouchers"
+    pub Vouchers = "permits"
 );
 
 kit_db::shared_queries! {

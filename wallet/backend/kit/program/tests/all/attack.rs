@@ -26,7 +26,7 @@ use tokio::net::TcpListener;
 
 use crate::authority::{Authority, NOW};
 use crate::passes::{Make, Signer, World, thumbprint};
-use crate::vouchers::{DbDoor, Module_, OPERATIONS, Vouchers};
+use crate::permits::{DbDoor, Module_, OPERATIONS, Vouchers};
 
 /// Stops the program at the boundary with this flow and step, while it is armed.
 #[derive(Default)]
@@ -65,17 +65,17 @@ fn run(db: &TestDb, statement: &str) {
 }
 
 async fn database() -> TestDb {
-    let vouchers = kit_db::Migration::new(
+    let permits = kit_db::Migration::new(
         900,
-        "0900_vouchers",
-        "SELECT kit.add_module('vouchers');
-         SELECT kit.add_part('message', '{vouchers}', '{}');
-         CREATE TABLE vouchers.voucher (
+        "0900_permits",
+        "SELECT kit.add_module('permits');
+         SELECT kit.add_part('message', '{permits}', '{}');
+         CREATE TABLE permits.voucher (
              key uuid PRIMARY KEY, item text NOT NULL CHECK (item <> 'boom'),
              cause_id uuid NOT NULL);
-         SELECT kit.keep('vouchers.voucher', 'state');",
+         SELECT kit.keep('permits.voucher', 'state');",
     );
-    TestDb::new(&[PASS_MIGRATION, RECORD_MIGRATION, COPIES_MIGRATION, vouchers]).await
+    TestDb::new(&[PASS_MIGRATION, RECORD_MIGRATION, COPIES_MIGRATION, permits]).await
 }
 
 struct Cell {
@@ -117,18 +117,18 @@ impl Sent<'_> {
 impl Cell {
     async fn new(name: &str) -> Self {
         let db = database().await;
-        run(&db, "SELECT kit.set_record_limit('vouchers', 1000, 2000)");
+        run(&db, "SELECT kit.set_record_limit('permits', 1000, 2000)");
         let world = World::new();
         let public = world.phone.public();
         let print = hex(thumbprint(&public).as_bytes());
         run(
             &db,
-            "INSERT INTO vouchers.kit_copy_state (one, as_of) VALUES (true, now())",
+            "INSERT INTO permits.kit_copy_state (one, as_of) VALUES (true, now())",
         );
         run(
             &db,
             &format!(
-                "INSERT INTO vouchers.kit_copy_keys (thumbprint, public) VALUES ('\\x{print}', '\\x{}')",
+                "INSERT INTO permits.kit_copy_keys (thumbprint, public) VALUES ('\\x{print}', '\\x{}')",
                 hex(&public)
             ),
         );
@@ -211,7 +211,7 @@ impl Cell {
     }
 
     fn fresh(&self) {
-        run(&self.db, "UPDATE vouchers.kit_copy_state SET as_of = now()");
+        run(&self.db, "UPDATE permits.kit_copy_state SET as_of = now()");
     }
 
     async fn send(&self, to: &Target, sent: Sent<'_>) -> Result<(u16, String), CallFault> {
@@ -255,13 +255,13 @@ impl Cell {
         self.send(to, sent).await.unwrap().0
     }
 
-    fn vouchers(&self) -> String {
-        self.db.ask("SELECT count(*) FROM vouchers.voucher")
+    fn permits(&self) -> String {
+        self.db.ask("SELECT count(*) FROM permits.voucher")
     }
 
     fn records(&self, kind: &str) -> String {
         self.db.ask(&format!(
-            "SELECT count(*) FROM vouchers.kit_records WHERE kind = '{kind}'"
+            "SELECT count(*) FROM permits.kit_records WHERE kind = '{kind}'"
         ))
     }
 }
@@ -286,13 +286,13 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
     for (case, pass) in &wrong {
         assert_eq!(cell.status(&server, Sent::add(pass)).await, 401, "{case}");
     }
-    assert_eq!(cell.vouchers(), "0");
+    assert_eq!(cell.permits(), "0");
     assert_eq!(cell.records("denied"), "7");
     let pass = cell.pass(|_| {});
     // A copy that is not complete, and a caller that may not bring a person by itself.
     run(
         &cell.db,
-        "UPDATE vouchers.kit_copy_state SET as_of = now() - interval '6 seconds'",
+        "UPDATE permits.kit_copy_state SET as_of = now() - interval '6 seconds'",
     );
     let stale = cell.send_stale(&server, Sent::add(&pass)).await;
     assert_eq!(stale.unwrap().0, 401);
@@ -303,7 +303,7 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
     assert_eq!(cell.status(&server, inner).await, 403);
     assert_eq!(cell.status(&server, Sent::add(&pass)).await, 200);
     assert_eq!(
-        (cell.vouchers().as_str(), cell.records("change").as_str()),
+        (cell.permits().as_str(), cell.records("change").as_str()),
         ("1", "1")
     );
     // Used twice: with the same key and with another.
@@ -313,7 +313,7 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
         ..Sent::add(&pass)
     };
     assert_eq!(cell.status(&server, again).await, 401);
-    assert_eq!(cell.vouchers(), "1");
+    assert_eq!(cell.permits(), "1");
     // An act notes its pass before it acts.
     let spend = cell.pass(|m| m.op = "message.TestTemplate");
     let spend = Sent {
@@ -327,7 +327,7 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
     run(
         &cell.db,
         &format!(
-            "INSERT INTO vouchers.kit_copy_ended (session) VALUES ('{}')",
+            "INSERT INTO permits.kit_copy_ended (session) VALUES ('{}')",
             hex(&cell.world.session.to_bytes())
         ),
     );
@@ -355,7 +355,7 @@ async fn one_pass_at_two_instances_at_one_moment_changes_once() {
         found.sort_unstable();
         assert_eq!(found, [200, 401], "round {round}");
     }
-    assert_eq!(cell.vouchers(), "5");
+    assert_eq!(cell.permits(), "5");
 }
 
 // Verifies: ARC-004, ARC-031, ARC-088, SCR-050, SCR-055.
@@ -424,7 +424,7 @@ async fn a_caller_gets_nothing_by_names_bodies_or_errors() {
     for word in ["voucher", "constraint", "check", "boom", "relation"] {
         assert!(!body.contains(word), "{body}");
     }
-    assert_eq!(cell.vouchers(), "1");
+    assert_eq!(cell.permits(), "1");
 }
 
 // Verifies: ARC-021, PRF-012.
@@ -443,7 +443,7 @@ async fn a_stop_at_every_boundary_and_a_repeat_with_the_same_key_change_once() {
         let stopped = cell.send(&server, sent).await;
         assert_eq!(stopped, Err(CallFault::Unknown), "{step}");
         let before = (number - 1).to_string();
-        assert_eq!(cell.vouchers(), before, "{step}");
+        assert_eq!(cell.permits(), before, "{step}");
         assert_eq!(
             cell.records("change"),
             ((number - 1) * 2).to_string(),
@@ -458,7 +458,7 @@ async fn a_stop_at_every_boundary_and_a_repeat_with_the_same_key_change_once() {
             };
             assert_eq!(cell.status(&server, sent).await, 200, "{step}");
         }
-        assert_eq!(cell.vouchers(), number.to_string(), "{step}");
+        assert_eq!(cell.permits(), number.to_string(), "{step}");
     }
     // An act stopped before its record does nothing.
     *cell.stop.0.lock().unwrap() = Some(("message.TestTemplate", "record"));
@@ -484,5 +484,5 @@ async fn a_stop_at_every_boundary_and_a_repeat_with_the_same_key_change_once() {
     };
     let found = bare.send_stale(&server, sent).await.unwrap();
     assert_eq!(found.0, 503, "{found:?}");
-    assert_eq!(bare.vouchers(), "0");
+    assert_eq!(bare.permits(), "0");
 }

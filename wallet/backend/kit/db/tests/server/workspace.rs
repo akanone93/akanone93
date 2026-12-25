@@ -38,8 +38,10 @@ fn findings(crates: &[Source]) -> Vec<String> {
         if folder != "kit/db" {
             for library in LIBRARIES {
                 // The test of the first payment opens the database of the PIN service,
-                // which is of the other workspace and has its own.
-                if folder == "tests/payment" && library == "tokio-postgres" {
+                // which is of the other workspace and has its own. The judge of the crash
+                // tests looks at the database from outside, past the program that it kills.
+                let tests = ["tests/payment", "tools/crash"];
+                if tests.contains(&folder.as_str()) && library == "tokio-postgres" {
                     continue;
                 }
                 if manifest
