@@ -78,34 +78,34 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-001` | Every text of app, portals, messages, documents, USSD and errors **MUST** exist in each language of the institution; a check in CI and, for the text pack of a release, in `config.Validate` **MUST** fail with `WLT-2451` on a missing, untranslated or too long text or a wrong, missing or extra placeholder. | U, C | Medium | SPEC |
-| `RCH-002` | If a text for a message, document or USSD page is missing at run time, then the program that writes it **MUST** use the parent language, then the first language of the institution, **MUST** announce `reach.translationMissing` once per day and key, and **MUST NOT** show a key or an empty label. | U, E | Medium | SPEC |
-| `RCH-003` | Texts **MUST** use ICU MessageFormat with plural, ordinal and gender rules; a build check **MUST** fail when a sentence is put together from translated parts or a text is written into a page. | U | Medium | SPEC |
-| `RCH-004` | Names of persons, businesses and products **MUST NOT** be translated or transliterated for display; amounts, dates, times and phone numbers **MUST** be formatted by language and region from the institution's currency and formats. | U, P | Medium | SPEC |
-| `RCH-005` | A machine translation **MUST** be marked as a draft in the translations of the plugin and **MUST NOT** reach a `live` release until a person who knows the language, and who did not ask for the draft, has checked it and taken the mark away in a recorded review. A check in CI and in `config.Validate` **MUST** refuse a release with a marked text (`WLT-2451`). | U, R | Medium | SPEC |
+| `RCH-001` | Every text of app, portals, messages, documents, USSD and errors **MUST** exist in each language of the institution; a check in CI and, for the text pack of a release, in `config.Validate` **MUST** fail with `WLT-2451` on a missing, untranslated or too long text or a wrong, missing or extra placeholder. | U, C | Medium | WIP |
+| `RCH-002` | If a text for a message, document or USSD page is missing at run time, then the program that writes it **MUST** use the parent language, then the first language of the institution, **MUST** announce `reach.translationMissing` once per day and key, and **MUST NOT** show a key or an empty label. | U, E | Medium | WIP |
+| `RCH-003` | Texts **MUST** use ICU MessageFormat with plural, ordinal and gender rules; a build check **MUST** fail when a sentence is put together from translated parts or a text is written into a page. | U | Medium | WIP |
+| `RCH-004` | Names of persons, businesses and products **MUST NOT** be translated or transliterated for display; amounts, dates, times and phone numbers **MUST** be formatted by language and region from the institution's currency and formats. | U, P | Medium | WIP |
+| `RCH-005` | A machine translation **MUST** be marked as a draft in the translations of the plugin and **MUST NOT** reach a `live` release until a person who knows the language, and who did not ask for the draft, has checked it and taken the mark away in a recorded review. A check in CI and in `config.Validate` **MUST** refuse a release with a marked text (`WLT-2451`). | U, R | Medium | WIP |
 | `RCH-006` | A change of language **MUST** apply at once without restart, before and after sign-in; after sign-in it **MUST** be saved with `party.Update`, and if that fails the device keeps it and repeats. | E, F | Low | SPEC |
-| `RCH-007` | If a language is chosen that the institution does not offer, or one is removed, then the module **MUST** answer `WLT-2450` or fall back to the first language and inform the customer once. | U, E | Low | SPEC |
-| `RCH-008` | Every legal document **MUST** state the binding language on its first page; other language versions **MUST** be marked as translations. | E, R | High | SPEC |
-| `RCH-083` | A program of the cell **MUST** take the words of a message, document or USSD page only from the text pack of an approved release (`PLT-036`) and **MUST** check signature and digest of the pack before its first use. A pack **MUST** be kept as long as a message, a document or evidence names its release. | S, I | High | SPEC |
+| `RCH-007` | If a language is chosen that the institution does not offer, or one is removed, then the module **MUST** answer `WLT-2450` or fall back to the first language and inform the customer once. | U, E | Low | WIP |
+| `RCH-008` | Every legal document **MUST** state the binding language on its first page; other language versions **MUST** be marked as translations. | E, R | High | WIP |
+| `RCH-083` | A program of the cell **MUST** take the words of a message, document or USSD page only from the text pack of an approved release (`PLT-036`) and **MUST** check signature and digest of the pack before its first use. A pack **MUST** be kept as long as a message, a document or evidence names its release. | S, I | High | WIP |
 
 ### 5.2 Scripts and direction
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `RCH-010` | In right-to-left languages layout, navigation and icons of direction **MUST** be mirrored, but not figures, phone numbers, card numbers, media controls, the order of the PIN pad digits or the time axis of charts. | E, A | Medium | SPEC |
-| `RCH-011` | Every value of another direction inserted into a text, including names typed by users, **MUST** be wrapped in isolates, and control characters that override direction **MUST** be removed from user text, also in SMS and documents. | U, S | High | SPEC |
-| `RCH-012` | The build **MUST** include fonts for every script of the institution, and a check **MUST** fail for any text with a glyph that no included font has. | U | Medium | SPEC |
+| `RCH-011` | Every value of another direction inserted into a text, including names typed by users, **MUST** be wrapped in isolates, and control characters that override direction **MUST** be removed from user text, also in SMS and documents. | U, S | High | WIP |
+| `RCH-012` | The build **MUST** include fonts for every script of the institution, and a check **MUST** fail for any text with a glyph that no included font has. | U | Medium | WIP |
 | `RCH-013` | Line height and field height **MUST** be set per script so that Ethiopic, Arabic and Devanagari marks are not cut at 100% and 200% text size. | A, E | Medium | SPEC |
-| `RCH-014` | Sorting and search **MUST** follow the rules of the language, ignore differences the language treats as equal, and find a name typed in Latin letters for its local-script form and the reverse. | U, P | Low | SPEC |
+| `RCH-014` | Sorting and search **MUST** follow the rules of the language, ignore differences the language treats as equal, and find a name typed in Latin letters for its local-script form and the reverse. | U, P | Low | WIP |
 
 ### 5.3 Calendars, names and addresses
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-020` | Dates **MUST** be stored in the Gregorian calendar and shown in the customer's calendar; where money, a due date or a contract depends on a date, the Gregorian date **MUST** stand beside it. | U, E | High | SPEC |
-| `RCH-021` | Date input **MUST** use `DualCalendarDatePicker` with both calendars, the week start of the country pack, and refuse dates that do not exist in the chosen calendar, including the 13th month rules. | U | Medium | SPEC |
-| `RCH-022` | Where a region counts hours differently, times **MUST** be shown in that convention with the international time on contracts, receipts and limits of time. | U, E | Medium | SPEC |
-| `RCH-023` | Name and address forms **MUST** use the parts of the country pack, accept a single name and any length from 2 to 200 characters in total, and **MUST NOT** require a family name or a postcode that the country does not use. | U, E | Medium | SPEC |
+| `RCH-020` | Dates **MUST** be stored in the Gregorian calendar and shown in the customer's calendar; where money, a due date or a contract depends on a date, the Gregorian date **MUST** stand beside it. | U, E | High | WIP |
+| `RCH-021` | Date input **MUST** use `DualCalendarDatePicker` with both calendars, the week start of the country pack, and refuse dates that do not exist in the chosen calendar, including the 13th month rules. | U | Medium | WIP |
+| `RCH-022` | Where a region counts hours differently, times **MUST** be shown in that convention with the international time on contracts, receipts and limits of time. | U, E | Medium | WIP |
+| `RCH-023` | Name and address forms **MUST** use the parts of the country pack, accept a single name and any length from 2 to 200 characters in total, and **MUST NOT** require a family name or a postcode that the country does not use. | U, E | Medium | WIP |
 
 ### 5.4 Accessibility
 
@@ -160,23 +160,23 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-070` | An institution **MUST** be able to offer a whole window or single products, each with one contract type; texts of these products **MUST** use the words of that type in every language, and a check **MUST** fail on a forbidden word such as "interest". | U, C | High | SPEC |
-| `RCH-071` | Money of window products **MUST** be held on separate ledger accounts and **MUST NOT** be mixed with, moved by interest to, or earn from interest-bearing products. | I, P | High | SPEC |
-| `RCH-072` | A sale with mark-up **MUST** fix the price at signing; a release whose terms or fees raise it later **MUST** be refused, and a late-payment amount **MUST** be booked to `2510` for charity, never to income. | U, I | High | SPEC |
-| `RCH-073` | Profit of sharing products **MUST** be shown as expected (marked as not guaranteed) and, once known, actual, with the period. | U, E | High | SPEC |
-| `RCH-074` | If a product has no approval document of the board of scholars, or it expired, then `config.Validate` **MUST** refuse the release with `WLT-2460`, new sales **MUST** stop, and the document **MUST** be shown at the product. | U, E | High | SPEC |
-| `RCH-075` | For window cards and payments the merchant categories in the product **MUST** be refused with `WLT-2461`; cards and payments ask `reach.CheckMerchantCategory`, and if it does not answer they **MUST** refuse. | I, F | High | SPEC |
-| `RCH-076` | A switch to the window **MUST** need an approval of the exact terms; if interest-bearing products are open it **MUST** refuse with `WLT-2462` and list them; a repeated switch **MUST** have no second effect. | E, I | High | SPEC |
-| `RCH-077` | A customer **MUST** be able to leave the window; open window products **MUST** run to their end under their contracts. | E | Medium | SPEC |
-| `RCH-078` | The module **MUST** give the board a report by period: products, balances, charity amounts, blocked attempts, profit expected and actual, without personal data. | I | Medium | SPEC |
+| `RCH-070` | An institution **MUST** be able to offer a whole window or single products, each with one contract type; texts of these products **MUST** use the words of that type in every language, and a check **MUST** fail on a forbidden word such as "interest". | U, C | High | WIP |
+| `RCH-071` | Money of window products **MUST** be held on separate ledger accounts and **MUST NOT** be mixed with, moved by interest to, or earn from interest-bearing products. | I, P | High | WIP |
+| `RCH-072` | A sale with mark-up **MUST** fix the price at signing; a release whose terms or fees raise it later **MUST** be refused, and a late-payment amount **MUST** be booked to `2510` for charity, never to income. | U, I | High | WIP |
+| `RCH-073` | Profit of sharing products **MUST** be shown as expected (marked as not guaranteed) and, once known, actual, with the period. | U, E | High | WIP |
+| `RCH-074` | If a product has no approval document of the board of scholars, or it expired, then `config.Validate` **MUST** refuse the release with `WLT-2460`, new sales **MUST** stop, and the document **MUST** be shown at the product. | U, E | High | WIP |
+| `RCH-075` | For window cards and payments the merchant categories in the product **MUST** be refused with `WLT-2461`; cards and payments ask `reach.CheckMerchantCategory`, and if it does not answer they **MUST** refuse. | I, F | High | WIP |
+| `RCH-076` | A switch to the window **MUST** need an approval of the exact terms; if interest-bearing products are open it **MUST** refuse with `WLT-2462` and list them; a repeated switch **MUST** have no second effect. | E, I | High | WIP |
+| `RCH-077` | A customer **MUST** be able to leave the window; open window products **MUST** run to their end under their contracts. | E | Medium | WIP |
+| `RCH-078` | The module **MUST** give the board a report by period: products, balances, charity amounts, blocked attempts, profit expected and actual, without personal data. | I | Medium | WIP |
 
 ### 5.8 Measures and closing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-080` | The module **MUST** count customers by language, mode, channel and screen reader, and success of key tasks per group, without party IDs; a screen reader is counted only with the consent purpose `insights`. | I, S | Medium | SPEC |
-| `RCH-081` | If the success rate of a key task in a group is more than `reach.gapThreshold` below the others with at least `reach.gapSample` tries, then the module **MUST** raise a fault for staff. | U | Medium | SPEC |
-| `RCH-082` | As `ClosureParticipant` the module **MUST** report no obligations and **MUST** delete the preferences of a closed customer. | I | Low | SPEC |
+| `RCH-080` | The module **MUST** count customers by language, mode, channel and screen reader, and success of key tasks per group, without party IDs; a screen reader is counted only with the consent purpose `insights`. | I, S | Medium | WIP |
+| `RCH-081` | If the success rate of a key task in a group is more than `reach.gapThreshold` below the others with at least `reach.gapSample` tries, then the module **MUST** raise a fault for staff. | U | Medium | WIP |
+| `RCH-082` | As `ClosureParticipant` the module **MUST** report no obligations and **MUST** delete the preferences of a closed customer. | I | Low | WIP |
 
 ## 6. Operations
 
@@ -304,6 +304,18 @@ Languages, releases of the plugins with their text packs and length preview, Isl
 | The platform notes what the PIN is given for before the call that carries the envelope; after a break it shows that result, or says that it follows by SMS, and asks no PIN again | A break between PIN and answer must not make a second movement | `RCH-057` |
 | A direct code is `*service*1*phone*whole amount#`; every other form opens the menu with a note | Only what is known is filled in | `RCH-060` |
 | The choice `off` refuses USSD also where no opt-in is needed; settings that cannot be told and a session limit outside its bounds refuse | What is not known is not allowed | `RCH-064` |
+| Preferences and window are those of the signed-in person; no request names another, and somebody who acts for a customer joins or leaves no window | An agent sets nobody else's | `RCH-076` |
+| A text pack is JSON with `release`, `languages`, `texts` (key, language, `text`, `draft`) and `words`; its signature is checked by the key that the program hands in; a pack with any draft is refused | The format and the algorithm of the platform are not stated | `RCH-083`, [platform integration](../platform-integration.md) §9 |
+| A text equal to that of the first language, or with a space at an end, is a fault; a plural or select needs `other` | Untranslated text and joined pieces are refused | `RCH-001`, `RCH-003` |
+| The words for a secret, for asking and for refusing of ten languages stand in the program as drafts and are never used as they are | Somebody who knows the language confirms them in the translations | `RCH-005` |
+| In a right-to-left text every value but right-to-left letters is isolated | Figures and Latin names change how a line reads | `RCH-011` |
+| The window is joined with the version of its terms (`terms` of the offer); single products (`products`) have no switch | The approval covers the exact terms | `RCH-076` |
+| A person has one window at a time; another one is refused with `WLT-2462` naming the first | One set of rules for a person | §3.2 |
+| For a window, an unknown merchant category and a window without products are refused | What is not known is not allowed | `RCH-075` |
+| An approval holds from its day to its expiry day, both included, by the day of the institution | | `RCH-074` |
+| Words for interest are matched at the start of a word, in other scripts anywhere; a language without a list is a fault | A false refusal is cheaper than the word on a contract | `RCH-070` |
+| A group of fewer than 10 tries on a day is left out of the measures; the daily check reads the last 30 days and compares a group with all others of the task | Small counts name a person | `RCH-080`, `RCH-081` |
+| A customer is counted as the task `visit`; channels and tasks are fixed words | No ID and no free text fits into a count | `RCH-080` |
 
 ## 15. USSD pages
 

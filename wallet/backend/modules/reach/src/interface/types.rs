@@ -112,6 +112,23 @@ kit_contract::message! {
         contract_type: super::ReachContractType,
         /// Approval document.
         approval_ref: kit_contract::Code,
+        /// Window.
+        window_code: kit_contract::Code,
+        /// Version of the terms of the window, which a switch approves.
+        terms: kit_contract::Code,
+    }
+    /// Profit of a sharing product in a period.
+    pub struct ReachProfitLine {
+        /// Product.
+        product_code: kit_contract::Code,
+        /// First day.
+        from: kit_ids::CalendarDate,
+        /// Last day.
+        to: kit_ids::CalendarDate,
+        /// Expected, not guaranteed.
+        expected: kit_money::Money,
+        /// Actual, once known.
+        actual: Option<kit_money::Money>,
     }
     /// Counts of one group and task.
     pub struct ReachAccessMeasure {
@@ -202,6 +219,8 @@ kit_contract::message! {
     pub struct SwitchWindowRequest {
         /// Window.
         window_code: kit_contract::Code,
+        /// Version of the terms that are approved.
+        terms: kit_contract::Code,
     }
     /// Answer of `SwitchWindow`.
     pub struct SwitchWindowResponse {
@@ -222,6 +241,10 @@ kit_contract::message! {
     pub struct GetBoardReportRequest {
         /// Window.
         window_code: kit_contract::Code,
+        /// First day.
+        from: kit_ids::CalendarDate,
+        /// Last day.
+        to: kit_ids::CalendarDate,
     }
     /// Answer of `GetBoardReport`.
     pub struct GetBoardReportResponse {
@@ -229,6 +252,16 @@ kit_contract::message! {
         products: u32,
         /// Refused sales.
         refused_sales: u32,
+        /// Attempts at a blocked merchant category.
+        blocked_attempts: u32,
+        /// Late amounts for charity, one for each currency.
+        charity: Vec<kit_money::Money>,
+        /// Profit expected and actual.
+        profit: Vec<super::ReachProfitLine>,
+        /// Balances of the window products, one for each currency.
+        balances: Vec<kit_money::Money>,
+        /// Whether the balances could be told; an empty list otherwise means nothing.
+        balances_known: bool,
     }
     /// Request of `GetAccessMeasures`.
     pub struct GetAccessMeasuresRequest {

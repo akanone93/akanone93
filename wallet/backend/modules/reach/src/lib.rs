@@ -7,17 +7,40 @@
 //! `docs/modules/reach.md`.
 
 mod access;
+pub mod calendar;
+mod closure;
+mod fault;
+pub mod format;
+pub mod forms;
 mod interface;
+pub mod languages;
+pub mod measures;
 mod module;
+pub mod names;
+mod once;
+mod preferences;
 mod queries;
+pub mod script;
+mod settings;
+mod tell;
+pub mod texts;
 pub mod ussd;
+pub mod window;
 
-pub use access::{Configuration, UssdSettings};
 pub use interface::*;
 pub use module::ReachModule;
+pub use settings::{
+    BoardApproval, Configuration, GapSettings, LanguageEntry, Offering, UssdSettings,
+    WindowProduct, WindowSettings,
+};
 
 use kit_db::Migration;
 use kit_errors::codes::reach::Reach as Codes;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "reach"
+);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[
@@ -31,13 +54,46 @@ pub const MIGRATIONS: &[Migration] = &[
         "0321_reach_preference",
         include_str!("../../../migrations/0321_reach_preference.sql"),
     ),
+    Migration::new(
+        322,
+        "0322_reach_preferences",
+        include_str!("../../../migrations/0322_reach_preferences.sql"),
+    ),
+    Migration::new(
+        323,
+        "0323_reach_texts",
+        include_str!("../../../migrations/0323_reach_texts.sql"),
+    ),
+    Migration::new(
+        324,
+        "0324_reach_contracts",
+        include_str!("../../../migrations/0324_reach_contracts.sql"),
+    ),
+    Migration::new(
+        325,
+        "0325_reach_window",
+        include_str!("../../../migrations/0325_reach_window.sql"),
+    ),
+    Migration::new(
+        326,
+        "0326_reach_measures",
+        include_str!("../../../migrations/0326_reach_measures.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+pub const QUERIES: &[&[kit_db::Checked]] = &[
+    queries::ALL,
+    queries::TEXT_QUERIES,
+    queries::CONTRACT_QUERIES,
+    queries::WINDOW_QUERIES,
+    queries::MEASURE_QUERIES,
+];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
+
+use kit_contract::Code;
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
@@ -51,7 +107,7 @@ kit_contract::module_errors! {
         /// Merchant category blocked in the window.
         CategoryNotPermitted = CATEGORY_NOT_PERMITTED, FailedPrecondition, No;
         /// Open interest-bearing products.
-        WindowSwitchBlocked = WINDOW_SWITCH_BLOCKED, FailedPrecondition, No;
+        WindowSwitchBlocked { products: Vec<Code> } = WINDOW_SWITCH_BLOCKED, FailedPrecondition, No;
         /// A page breaks a length or choice rule.
         MenuTooLong = MENU_TOO_LONG, FailedPrecondition, No;
         /// Not allowed or no opt-in.
