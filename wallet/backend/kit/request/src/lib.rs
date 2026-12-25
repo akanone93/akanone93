@@ -16,6 +16,7 @@
 //! The network itself stands behind [`Certificate`], [`Registers`] and [`SharedCount`].
 
 mod b64;
+mod copies;
 mod count;
 mod edge;
 mod handler;
@@ -31,6 +32,7 @@ mod recorded;
 mod register;
 mod table;
 
+pub use copies::{COPIES_MIGRATION, check_with_copies, copy_checks};
 pub use count::{Counter, SharedCount, Window};
 pub use edge::{Edge, EdgeLimits, SLOWEST_REQUEST};
 pub use handler::{Reply, serve};

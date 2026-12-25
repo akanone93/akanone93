@@ -20,11 +20,11 @@ use connectrpc::{
 };
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
-use kit_contract::{Call, Door, Module, Operation, UuidText};
+use kit_contract::{Call, Door, Operation};
 use kit_db::Deadline;
 use kit_errors::{Class, Failure, GeneralError};
 use kit_ids::{Instant, Random};
-use kit_request::{Home, Peer, deadline};
+use kit_request::{Home, Passed, Peer, Refused};
 use kit_telemetry::{Sink, Step, Trace};
 use rustls::pki_types::CertificateDer;
 use tokio::net::{TcpListener, TcpStream};
@@ -33,6 +33,7 @@ use tokio::task::JoinSet;
 use tokio_rustls::TlsAcceptor;
 use tower::Service as _;
 
+use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
 use crate::ground::{Asked, Audit, Told};
 use crate::tls::{CertificateSource, Time, caller};
 
@@ -42,7 +43,6 @@ pub const MOST_REQUEST: usize = 1 << 20;
 const MOST_CONNECTIONS: usize = 256;
 const HANDSHAKE: Duration = Duration::from_secs(5);
 const HEADERS: Duration = Duration::from_secs(10);
-const DEFAULT_TIME: Duration = Duration::from_secs(10);
 
 /// What one program serves.
 pub struct Served<F, A> {
@@ -106,29 +106,6 @@ where
         caller(self.source.as_ref(), first, rest, self.home, now).map(|(peer, _)| peer)
     }
 
-    /// The call of a module: its name counts only with the program of the certificate.
-    fn call(&self, ctx: &RequestContext) -> Result<(Module, Call), GeneralError> {
-        let header = |name: &str| ctx.headers().get(name).and_then(|v| v.to_str().ok());
-        let refused = GeneralError::NotAllowed;
-        let now = self.time.now();
-        let other: &Other = ctx.extensions().get().ok_or(refused)?;
-        let peer = self.peer(other, now).ok_or(refused)?;
-        let claimed = header("wallet-module").ok_or(refused)?;
-        let mut modules = Module::ALL.iter().copied();
-        let module = modules.find(|m| m.name() == claimed).ok_or(refused)?;
-        let principal = peer.module(module, header("wallet-purpose").ok_or(refused)?)?;
-        let asked = header("connect-timeout-ms").and_then(|v| v.parse().ok());
-        let until = deadline(asked.map(Duration::from_millis), DEFAULT_TIME, now);
-        let mut call = Call::new(principal, until);
-        if let Some(key) = header("wallet-key") {
-            let invalid = GeneralError::InvalidRequest {
-                field: "idempotency_key",
-            };
-            call = call.with_key(UuidText::parse(key).map_err(|_| invalid)?);
-        }
-        Ok((module, call))
-    }
-
     /// The request as causes, repeats and records know it. The content counts with who asks,
     /// so that nobody gets the answer to the request of another under the same key.
     fn asked(&self, call: Option<&Call>, request: &[u8], started: Instant) -> Asked {
@@ -164,7 +141,46 @@ where
             hash,
             trace,
             deadline: Deadline::after(left),
+            passed: None,
+            used: Arc::default(),
         }
+    }
+
+    /// The record of a call that was refused or answered; false if it could not be written.
+    async fn written(&self, asked: &Asked, told: Told, passed: Option<&Passed>) -> bool {
+        match (passed, told.operation) {
+            // A pass that was used before is told as such, with its signal.
+            (Some(passed), Some(operation)) if asked.was_used() => {
+                let refused = Refused::Used(passed);
+                self.audit.refused(asked, operation, refused).await
+            }
+            _ => self.audit.record(asked, told).await,
+        }
+    }
+
+    async fn deny(
+        &self,
+        asked: &Asked,
+        operation: &'static Operation,
+        denied: Denied,
+    ) -> ConnectError {
+        let (class, held) = match denied {
+            Denied::Call(error) => {
+                let class = Failure::from(error).class();
+                let told = Told {
+                    operation: Some(operation),
+                    module: None,
+                    refused: Some(class),
+                };
+                (class, self.audit.record(asked, told).await)
+            }
+            Denied::Pass(fault) => {
+                let class = Failure::from(GeneralError::from(fault)).class();
+                let refused = Refused::Pass(fault);
+                (class, self.audit.refused(asked, operation, refused).await)
+            }
+        };
+        refusal(if held { class } else { Class::Unavailable })
     }
 
     async fn answer(
@@ -174,25 +190,38 @@ where
         request: Bytes,
     ) -> Result<Bytes, ConnectError> {
         let started = self.time.now();
-        let told = |module, refused| Told {
-            operation: Some(operation),
-            module,
-            refused,
+        let header = |name: &str| ctx.headers().get(name).and_then(|v| v.to_str().ok());
+        let headers = Headers {
+            module: header("wallet-module"),
+            purpose: header("wallet-purpose"),
+            pass: header("wallet-pass"),
+            assertion: header("wallet-assertion"),
+            key: header("wallet-key"),
+            timeout: header("connect-timeout-ms"),
         };
-        let (module, call) = match self.call(&ctx) {
-            Ok(found) => found,
-            Err(refused) => {
-                let class = Failure::from(refused).class();
-                let asked = self.asked(None, &request, started);
-                self.audit.record(&asked, told(None, Some(class))).await;
-                return Err(refusal(class));
+        let mut asked = self.asked(None, &request, started);
+        let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));
+        let admitted = match peer {
+            Some(peer) => {
+                let audit = &self.audit;
+                admit(audit, &asked, operation, peer, headers, &request, started).await
             }
+            None => Err(Denied::Call(GeneralError::NotAllowed)),
         };
-        let header = ctx.headers().get("wallet-trace");
-        let trace = self.trace(&ctx, header.and_then(|v| v.to_str().ok()), started);
+        let admission = match admitted {
+            Ok(admission) => admission,
+            Err(denied) => return Err(self.deny(&asked, operation, denied).await),
+        };
+        let Admission {
+            module,
+            call,
+            passed,
+        } = admission;
+        let trace = self.trace(&ctx, header("wallet-trace"), started);
         let span = trace.step(self.random.as_ref(), Step::Request(operation), started);
         let id = trace.id().text();
-        let asked = self.asked(Some(&call), &request, started);
+        asked = self.asked(Some(&call), &request, started);
+        asked.passed.clone_from(&passed);
         let door = (self.door)(asked.clone());
         let work = kit_request::serve(&door, &call, operation.name, &request, MOST_REQUEST, &id);
         let left = call
@@ -206,8 +235,13 @@ where
             .map_or(Some(Class::DeadlineExceeded), |reply| reply.class);
         // Nothing is answered that no record holds. The record of a change is in its
         // transaction already.
+        let told = Told {
+            operation: Some(operation),
+            module,
+            refused: class,
+        };
         let held = class.is_none() && door.records_itself(operation);
-        if !held && !self.audit.record(&asked, told(Some(module), class)).await {
+        if !held && !self.written(&asked, told, passed.as_deref()).await {
             return Err(refusal(Class::Unavailable));
         }
         span.end(self.time.now(), None, self.sink.as_ref());

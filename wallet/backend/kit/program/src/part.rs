@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use aws_lc_rs::digest::{SHA256, digest};
-use kit_contract::{Door, Operation};
+use kit_contract::{Door, Module, Operation};
 use kit_db::{
     Checked, Config, Context, Database, Deadline, Digest, Limits, NoTls, Owner, Principal,
     Program as Instance, Request, Trace, check_queries,
@@ -19,14 +19,14 @@ use kit_db::{
 use kit_flow::Boundaries;
 use kit_ids::{CellId, Random, SystemClock};
 use kit_record::Journal;
-use kit_request::{Home, Part};
+use kit_request::{Home, Part, Setup};
 use kit_sandbox::{Network, Rules};
 use kit_telemetry::Sink;
-use proofs::Env;
+use proofs::{Algorithm, Env, Key, Keys, Session, StaffSession, Word as _};
 use tokio::net::TcpListener;
 
 use crate::config::{ConfigFault, Settings};
-use crate::ground::{Asked, Ground, PerCall};
+use crate::ground::{Asked, Ground, PerCall, Persons};
 use crate::health::{self, Health, Probe};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
@@ -80,6 +80,18 @@ pub fn context(database: &Database, random: &dyn Random, principal: &str) -> Opt
     };
     let deadline = Deadline::after(Duration::from_secs(10));
     Some(Context::new(database, deadline, request))
+}
+
+/// Bytes from their hexadecimal text; nothing for any other text.
+#[must_use]
+pub fn hex(text: &str) -> Option<Vec<u8>> {
+    if !text.len().is_multiple_of(2) || !text.is_ascii() {
+        return None;
+    }
+    let pairs = text.as_bytes().chunks(2);
+    pairs
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
+        .collect()
 }
 
 /// Traces go to the standard error output, which the machine collects.
@@ -170,6 +182,57 @@ impl Common {
             return Err(StartFault::Keys("the certificate"));
         }
         Ok(source)
+    }
+
+    /// What checks passes: the file `tokens` in the folder of keys, with lines
+    /// `identity <name> <hex of the public key>` and `staff <name> <hex>`. Without the file
+    /// every call for a person is refused.
+    ///
+    /// # Errors
+    /// For a file that cannot be read completely.
+    pub fn persons(&self) -> Result<Option<Persons>, StartFault> {
+        let Ok(text) = std::fs::read_to_string(self.keys.join("tokens")) else {
+            return Ok(None);
+        };
+        let setup = Setup {
+            identity_issuer: self.issuer(Module::Identity)?,
+            staff_issuer: self.issuer(Module::Staff)?,
+            tolerance: Duration::from_secs(1),
+            home: self.home,
+        };
+        let lines = text.lines().filter(|line| !line.is_empty());
+        let keys: Option<Vec<Key>> = lines.map(|line| self.token_key(&setup, line)).collect();
+        let keys = keys.and_then(|keys| Keys::new(keys).ok());
+        let keys = keys.ok_or(StartFault::Keys("the keys of tokens"))?;
+        Ok(Some(Persons { setup, keys }))
+    }
+
+    fn issuer(&self, module: Module) -> Result<String, StartFault> {
+        let part = Part::home(module).ok_or(StartFault::Keys("the keys of tokens"))?;
+        Ok(self.home.identity(part))
+    }
+
+    fn token_key(&self, setup: &Setup, line: &str) -> Option<Key> {
+        let words: Vec<&str> = line.split(' ').collect();
+        let [signer, name, public] = words.as_slice() else {
+            return None;
+        };
+        let cell = proofs::CellId::read(&self.home.cell.to_string()).ok()?;
+        let name = proofs::Text::read(name).ok()?;
+        let public = hex(public)?;
+        let (algorithm, env) = (Algorithm::Es256, self.home.env);
+        let key = |issuer: &str| proofs::Text::read(issuer).ok();
+        match *signer {
+            "identity" => {
+                let issuer = key(&setup.identity_issuer)?;
+                Key::new::<Session>(name, algorithm, issuer, cell, env, &public).ok()
+            }
+            "staff" => {
+                let issuer = key(&setup.staff_issuer)?;
+                Key::new::<StaffSession>(name, algorithm, issuer, cell, env, &public).ok()
+            }
+            _ => None,
+        }
     }
 
     /// The connections of the sign-in of this program.
@@ -271,6 +334,7 @@ impl Common {
         D: Door + 'static,
         F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
     {
+        let persons = self.persons()?;
         let source = self.source()?;
         let journal = self.journal(random.as_ref())?;
         let bound = |_| StartFault::Serve("the address cannot be used");
@@ -286,6 +350,7 @@ impl Common {
             database: offer.database,
             journal,
             boundaries: Boundaries::default(),
+            persons,
         });
         let (made, audit) = (offer.door, ground.clone());
         let served = Served {

@@ -170,10 +170,11 @@ impl World {
     ) -> Result<u16, CallFault> {
         let request = Request {
             operation: "ListVersions",
-            module,
+            module: Some(module),
             purpose,
             body: b"{}",
             time: Duration::from_secs(5),
+            headers: &[],
         };
         let time = Arc::new(SystemClock);
         client::call(source, home(REPORTING), &self.target, request, time)
@@ -226,10 +227,11 @@ async fn only_a_valid_certificate_of_a_named_part_connects() {
     elsewhere.part = Part::Own("staff", Module::Operations);
     let request = Request {
         operation: "ListVersions",
-        module: Module::Reporting,
+        module: Some(Module::Reporting),
         purpose: PURPOSE,
         body: b"{}",
         time: Duration::from_secs(5),
+        headers: &[],
     };
     let time = Arc::new(SystemClock);
     let found = client::call(source, home(REPORTING), &elsewhere, request, time).await;

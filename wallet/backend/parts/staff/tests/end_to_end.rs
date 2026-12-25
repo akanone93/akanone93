@@ -260,10 +260,11 @@ impl Installation {
         };
         let request = Request {
             operation,
-            module: claimed,
+            module: Some(claimed),
             purpose: "report.RequestReport",
             body: b"{}",
             time: Duration::from_secs(10),
+            headers: &[],
         };
         client::call(source, home(part), &target, request, Arc::new(SystemClock)).await
     }

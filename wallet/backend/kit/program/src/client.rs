@@ -39,14 +39,16 @@ pub struct Target {
 pub struct Request<'a> {
     /// The name of the operation without the package.
     pub operation: &'a str,
-    /// The module that calls.
-    pub module: Module,
+    /// The module that calls; nothing for a program of the edge that brings a person.
+    pub module: Option<Module>,
     /// The operation of that module for which it calls.
     pub purpose: &'a str,
     /// The request as JSON.
     pub body: &'a [u8],
     /// The longest time.
     pub time: Duration,
+    /// Further headers, such as `wallet-pass` and `wallet-key`.
+    pub headers: &'a [(&'a str, &'a str)],
 }
 
 /// The status and the body of an answer.
@@ -97,13 +99,20 @@ pub async fn call(
     };
     let whole = async {
         let (mut sender, connection) = connect.await?;
-        let wire = hyper::Request::post(format!("/{}/{}", target.service, request.operation))
+        let mut wire = hyper::Request::post(format!("/{}/{}", target.service, request.operation))
             .header("host", target.address.to_string())
             .header("content-type", "application/json")
             .header("connect-protocol-version", "1")
-            .header("connect-timeout-ms", request.time.as_millis().to_string())
-            .header("wallet-module", request.module.name())
-            .header("wallet-purpose", request.purpose)
+            .header("connect-timeout-ms", request.time.as_millis().to_string());
+        if let Some(module) = request.module {
+            wire = wire
+                .header("wallet-module", module.name())
+                .header("wallet-purpose", request.purpose);
+        }
+        for (name, value) in request.headers {
+            wire = wire.header(*name, *value);
+        }
+        let wire = wire
             .body(Full::new(Bytes::copy_from_slice(request.body)))
             .map_err(|_| CallFault::NotSent)?;
         let answered = async {

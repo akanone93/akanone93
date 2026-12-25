@@ -15,7 +15,7 @@ use configuration::{Compile, Configuration, QUERIES, Reader, Rulebook, Storage};
 use kit_db::Database;
 use kit_ids::{Clock, Random, StaffChangeId, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
-use kit_program::part::{COMMON, Common, Offer, context};
+use kit_program::part::{COMMON, Common, Offer, context, hex};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
@@ -37,16 +37,6 @@ fn configured(settings: &Settings) -> Result<Staff, ConfigFault> {
         institution: settings.text("cell.institution")?.to_owned(),
         pack: settings.path("pack.file")?,
     })
-}
-
-fn hex(text: &str) -> Option<Vec<u8>> {
-    if !text.len().is_multiple_of(2) || !text.is_ascii() {
-        return None;
-    }
-    let pairs = text.as_bytes().chunks(2);
-    pairs
-        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
-        .collect()
 }
 
 /// The lines `release-line <hex>`, `loosen-wait <seconds>` and `staff <signer> <key> <hex>`.
