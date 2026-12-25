@@ -1550,6 +1550,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-flow",
  "kit-ids",
  "kit-money",
  "proptest",
@@ -2864,6 +2865,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "service-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-db",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-sandbox",
+ "kit-testdb",
+ "messages",
+ "operations",
+ "proofs",
+ "reporting",
+ "tokio",
+]
+
+[[package]]
 name = "settlement"
 version = "0.0.0"
 dependencies = [
@@ -3041,13 +3064,11 @@ dependencies = [
  "kit-record",
  "kit-request",
  "kit-sandbox",
- "kit-telemetry",
  "kit-testdb",
  "proofs",
  "rustix",
  "rustls",
  "tokio",
- "tokio-postgres",
 ]
 
 [[package]]

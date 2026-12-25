@@ -1,0 +1,375 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module `operations`. The other modules, the watch and the alarms are not reachable
+//! yet: every port answers that it is down, limits are zero, and whatever needs a second
+//! person or a person present still does.
+
+use std::sync::Arc;
+
+use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
+use aws_lc_rs::{digest, hmac};
+use kit_contract::shared::queue::QueueKind;
+use kit_contract::{Code, EntityRef, PersonalText, Principal, Token};
+use kit_db::Database;
+use kit_ids::{
+    BusinessDate, Clock as _, MovementId, PartyId, PrivateTextId, Random, StaffChangeId, StaffId,
+    SystemClock,
+};
+use kit_money::Currency;
+use kit_program::part::{Common, Offer};
+use kit_program::run::StartFault;
+use operations::{
+    Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, Daily, DecisionCall,
+    Down, Files, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, Sheet,
+    System, SystemValue, Visibility, Watch,
+};
+
+use crate::setup::ModuleKeys;
+
+struct Absent {
+    mark: hmac::Key,
+    seal: RandomizedNonceKey,
+    started: BusinessDate,
+}
+
+fn down<T>() -> Result<T, Down> {
+    Err(Down)
+}
+
+fn peer<T>() -> Result<T, PeerFault> {
+    Err(PeerFault::Down)
+}
+
+fn sha(bytes: &[u8]) -> [u8; 32] {
+    let mut out = [0; 32];
+    out.copy_from_slice(digest::digest(&digest::SHA256, bytes).as_ref());
+    out
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl Files for Absent {
+    async fn rows(&self, _: &Principal, _: &Code, _: &[Code], _: bool) -> Result<Sheet, PeerFault> {
+        peer()
+    }
+    async fn change_class(&self, _: &Principal, _: &str) -> Result<i16, Down> {
+        down()
+    }
+    async fn bulk_file(&self, _: &Principal, _: &str) -> Result<Vec<u8>, PeerFault> {
+        peer()
+    }
+    async fn presence(
+        &self,
+        _: &Principal,
+        _: PartyId,
+        _: &'static str,
+        _: &Token,
+    ) -> Result<bool, PeerFault> {
+        peer()
+    }
+    fn needs_presence(&self, _: &Principal, _: &str) -> bool {
+        true
+    }
+    fn export_max_rows(&self) -> u32 {
+        0
+    }
+    fn export_lifetime_seconds(&self) -> u32 {
+        0
+    }
+    fn bulk_max_rows(&self) -> u32 {
+        0
+    }
+    fn persons_step(&self) -> u32 {
+        0
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl Daily for Absent {
+    fn checklist(&self, _: &Code) -> Vec<Code> {
+        Vec::new()
+    }
+    fn due_checklists(&self) -> Vec<(Code, BusinessDate)> {
+        Vec::new()
+    }
+    fn today(&self) -> BusinessDate {
+        let now = SystemClock.now().to_string();
+        let day = now.get(..10).and_then(|day| BusinessDate::parse(day).ok());
+        day.unwrap_or(self.started)
+    }
+    async fn note_has_customer_data(&self, _: &Principal, _: PrivateTextId) -> Result<bool, Down> {
+        down()
+    }
+    // A sealed row is the nonce and the content with its tag; a failure stores nothing
+    // that opens.
+    fn seal(&self, row: &[u8], plain: &[u8]) -> Vec<u8> {
+        let mut sealed = plain.to_vec();
+        match self
+            .seal
+            .seal_in_place_append_tag(Aad::from(row), &mut sealed)
+        {
+            Ok(nonce) => [nonce.as_ref().as_slice(), &sealed].concat(),
+            Err(_) => Vec::new(),
+        }
+    }
+    fn open(&self, row: &[u8], sealed: &[u8]) -> Option<Vec<u8>> {
+        let (nonce, content) = sealed.split_at_checked(NONCE_LEN)?;
+        let nonce = Nonce::try_assume_unique_for_key(nonce).ok()?;
+        let mut content = content.to_vec();
+        let plain = self
+            .seal
+            .open_in_place(nonce, Aad::from(row), &mut content)
+            .ok()?;
+        Some(plain.to_vec())
+    }
+    fn is_live(&self) -> bool {
+        true
+    }
+    async fn probe(&self, _: &str) -> Result<(), Down> {
+        down()
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl System for Absent {
+    async fn area(&self, _: &Principal, _: &'static str) -> Result<Vec<SystemValue>, Down> {
+        down()
+    }
+    async fn repeat_job(&self, _: &Principal, _: &EntityRef, _: &str) -> Result<(), ActFault> {
+        Err(ActFault::Lost)
+    }
+    async fn stop_job(&self, _: &Principal, _: &EntityRef, _: &str) -> Result<(), ActFault> {
+        Err(ActFault::Lost)
+    }
+    fn is_test(&self) -> bool {
+        false
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl Books for Absent {
+    async fn accounts(
+        &self,
+        _: &Principal,
+        _: Currency,
+        _: &[AdjustmentLine],
+    ) -> Result<Vec<Account>, PeerFault> {
+        peer()
+    }
+    async fn better_correction(
+        &self,
+        _: &Principal,
+        _: &str,
+        _: &[EntityRef],
+    ) -> Result<Option<Code>, Down> {
+        down()
+    }
+    async fn proof_difference(&self, _: &Principal, _: &[EntityRef]) -> Result<bool, Down> {
+        down()
+    }
+    async fn case_exists(&self, _: &Principal, _: &str) -> Result<bool, Down> {
+        down()
+    }
+    async fn open_adjustment(
+        &self,
+        _: &Principal,
+        _: &[u8],
+        _: i16,
+        _: &str,
+    ) -> Result<StaffChangeId, PeerFault> {
+        peer()
+    }
+    async fn post(
+        &self,
+        _: &Principal,
+        _: &[u8],
+        _: &str,
+        _: &str,
+    ) -> Result<MovementId, ActFault> {
+        Err(ActFault::Lost)
+    }
+    fn digest(&self, bytes: &[u8]) -> [u8; 32] {
+        sha(bytes)
+    }
+    fn adjustment_limit(&self, _: Currency) -> Option<i64> {
+        None
+    }
+    fn money_step(&self, _: Currency) -> Option<i64> {
+        None
+    }
+    fn adjustment_pairs(&self) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    fn amount_tries(&self) -> u32 {
+        0
+    }
+    fn change_life_seconds(&self) -> u32 {
+        0
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl Watch for Absent {
+    async fn store(&self, _: &[Record]) -> Result<(), Down> {
+        down()
+    }
+}
+
+impl Alarms for Absent {
+    // No monitoring is connected: the line goes to the log of the machine, without the subject.
+    fn raise(&self, code: &'static str, _: &str) {
+        let mut out = std::io::stderr();
+        drop(std::io::Write::write_fmt(
+            &mut out,
+            format_args!("alarm {code}\n"),
+        ));
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a refusing port awaits nothing"
+)]
+impl Peers for Absent {
+    async fn find(&self, _: &Principal, _: Criterion<'_>) -> Result<Vec<OpsMatch>, Down> {
+        down()
+    }
+    async fn protected(&self, _: &Principal, _: &[PartyId]) -> Result<Vec<PartyId>, Down> {
+        down()
+    }
+    async fn unit_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
+        down()
+    }
+    async fn queues_of(&self, _: &Principal) -> Result<Vec<QueueKind>, Down> {
+        down()
+    }
+    async fn role_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
+        down()
+    }
+    fn content_mark(&self, content: &[u8]) -> [u8; 32] {
+        let mut out = [0; 32];
+        out.copy_from_slice(hmac::sign(&self.mark, content).as_ref());
+        out
+    }
+    async fn witnessed(&self, _: &Principal, _: u64, _: u64) -> Result<Vec<Root>, Down> {
+        down()
+    }
+    async fn section(
+        &self,
+        _: &Principal,
+        _: PartyId,
+        _: OpsSection,
+    ) -> Result<Vec<OpsEntry>, PeerFault> {
+        peer()
+    }
+    async fn reveal(&self, _: &Principal, _: PartyId, _: &Code) -> Result<PersonalText, PeerFault> {
+        peer()
+    }
+    fn view_lifetime_seconds(&self) -> u32 {
+        0
+    }
+    fn view_visibility(&self) -> Visibility {
+        Visibility::None
+    }
+    fn reveal_hourly_max(&self) -> u32 {
+        0
+    }
+    async fn state_of(&self, _: &Principal, _: &'static str, _: &str) -> Result<[u8; 32], Down> {
+        down()
+    }
+    async fn prepare_change(
+        &self,
+        _: &Principal,
+        _: ActionCall<'_>,
+    ) -> Result<StaffChangeId, PeerFault> {
+        peer()
+    }
+    async fn end_change(&self, _: &Principal, _: &str) -> Result<(), Down> {
+        down()
+    }
+    async fn act(&self, _: &Principal, _: ActionCall<'_>) -> Result<(), ActFault> {
+        Err(ActFault::Lost)
+    }
+    async fn queues_for(&self, _: &Principal, _: StaffId) -> Result<Vec<QueueKind>, Down> {
+        down()
+    }
+    fn needs_second(&self, _: &str, _: &Code) -> bool {
+        true
+    }
+    async fn decide(&self, _: &Principal, _: DecisionCall<'_>) -> Result<(), ActFault> {
+        Err(ActFault::Lost)
+    }
+    fn escalate_before_seconds(&self) -> u32 {
+        0
+    }
+    fn queue_deadline_seconds(&self, _: QueueKind) -> u32 {
+        0
+    }
+    fn claim_idle_seconds(&self) -> u32 {
+        0
+    }
+    fn deadline_amber_percent(&self) -> u32 {
+        0
+    }
+    fn search_max_results(&self) -> u32 {
+        0
+    }
+    fn search_daily_max(&self) -> u32 {
+        0
+    }
+    async fn alert(&self, _: StaffId, code: &'static str) {
+        self.raise(code, "");
+    }
+}
+
+pub(crate) async fn serve(
+    common: Common,
+    database: Database,
+    keys: &ModuleKeys,
+    random: Arc<dyn Random>,
+) -> Result<(), StartFault> {
+    common
+        .check(
+            operations::Storage,
+            &database,
+            random.as_ref(),
+            operations::QUERIES,
+        )
+        .await?;
+    let now = SystemClock.now().to_string();
+    let started = now.get(..10).and_then(|day| BusinessDate::parse(day).ok());
+    let peers = Absent {
+        mark: hmac::Key::new(hmac::HMAC_SHA256, &keys.mark),
+        seal: RandomizedNonceKey::new(&AES_256_GCM, &keys.seal)
+            .map_err(|_| StartFault::Keys("the keys of the module"))?,
+        started: started.ok_or(StartFault::Serve("the clock"))?,
+    };
+    let module = Arc::new(OpsModule::new(
+        Arc::new(peers),
+        Arc::new(SystemClock),
+        random.clone(),
+    ));
+    let offer = Offer {
+        database,
+        module: operations::Storage,
+        service: "wallet.v1.OpsService",
+        operations: operations::OPERATIONS,
+        door: move |host| operations::DbDoor(module.clone(), host),
+    };
+    common.serve(offer, random, std::future::pending()).await
+}

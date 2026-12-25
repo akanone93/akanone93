@@ -26,6 +26,9 @@ pub enum StartFault {
     /// A query does not fit the database.
     #[error("queries: {0}")]
     Queries(String),
+    /// The applied migrations are not those the program was built with.
+    #[error("migrations: {0}")]
+    Migrations(String),
     /// The program cannot serve.
     #[error("serve: {0}")]
     Serve(&'static str),

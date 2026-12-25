@@ -40,6 +40,9 @@ x509-parser = { version = "0.18", default-features = false }
 
 [dev-dependencies]
 configuration = { path = "../../modules/configuration" }
+kit-contract = { path = "../contract", features = ["database"] }
+kit-flow = { path = "../flow", features = ["crash"] }
+kit-ids = { path = "../ids", features = ["testing"] }
 kit-testdb = { path = "../testdb" }
 rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }

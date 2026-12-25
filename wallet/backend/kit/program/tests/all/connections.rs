@@ -13,8 +13,9 @@ use kit_contract::{
 };
 use kit_ids::{CellId, SystemClock, SystemRandom};
 use kit_program::client::{self, CallFault, Request, Target};
+use kit_program::ground::{Asked, Audit, Told};
 use kit_program::health::{self, Health};
-use kit_program::server::{Audit, Served, Stopped, Told, serve};
+use kit_program::server::{Served, Stopped, serve};
 use kit_program::tls::FolderSource;
 use kit_request::{Home, Part};
 use kit_telemetry::Buffer;
@@ -46,7 +47,7 @@ const REPORTING: Part = Part::Own("staff", Module::Reporting);
 pub(crate) const PURPOSE: &str = "report.RequestReport";
 const _: Caller = Caller::Staff;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Slow {
     wait: Duration,
     ended: Arc<AtomicU64>,
@@ -68,7 +69,7 @@ impl Door for Slow {
 struct Records(Arc<Mutex<Vec<Told>>>, Arc<AtomicBool>);
 
 impl Audit for Records {
-    async fn record(&self, told: Told) -> bool {
+    async fn record(&self, _: &Asked, told: Told) -> bool {
         self.0.lock().unwrap().push(told);
         !self.1.load(Ordering::SeqCst)
     }
@@ -104,7 +105,11 @@ impl World {
         world
     }
 
-    pub(crate) async fn with<D: Door + 'static>(name: &str, door: D, grace: Duration) -> Self {
+    pub(crate) async fn with<D: Door + Clone + 'static>(
+        name: &str,
+        door: D,
+        grace: Duration,
+    ) -> Self {
         let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
         let authority = Authority::new();
         let own = authority.issue(&[&home(SERVER).identity(SERVER)], NOW);
@@ -117,7 +122,8 @@ impl World {
         let served = Served {
             home: home(SERVER),
             service: SERVICE,
-            door,
+            operations: OPERATIONS,
+            door: move |_: Asked| door.clone(),
             audit: records.clone(),
             source,
             time: Arc::new(SystemClock),
@@ -164,10 +170,11 @@ impl World {
     ) -> Result<u16, CallFault> {
         let request = Request {
             operation: "ListVersions",
-            module,
+            module: Some(module),
             purpose,
             body: b"{}",
             time: Duration::from_secs(5),
+            headers: &[],
         };
         let time = Arc::new(SystemClock);
         client::call(source, home(REPORTING), &self.target, request, time)
@@ -220,10 +227,11 @@ async fn only_a_valid_certificate_of_a_named_part_connects() {
     elsewhere.part = Part::Own("staff", Module::Operations);
     let request = Request {
         operation: "ListVersions",
-        module: Module::Reporting,
+        module: Some(Module::Reporting),
         purpose: PURPOSE,
         body: b"{}",
         time: Duration::from_secs(5),
+        headers: &[],
     };
     let time = Arc::new(SystemClock);
     let found = client::call(source, home(REPORTING), &elsewhere, request, time).await;

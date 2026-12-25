@@ -50,6 +50,8 @@ macro_rules! interface {
             })+
         }
 
+        $crate::stored_door! { $api; $($effect $op $method;)+ }
+
         /// The interface called by name with JSON, over an implementation without a database.
         pub struct $door<T>(pub T);
 
@@ -79,6 +81,106 @@ macro_rules! interface {
                 }
             }
         }
+    };
+}
+
+/// The door over the database: see [`Host`](crate::stored::Host). An operation that writes
+/// gets one transaction, one that reads or acts a context. Nothing is reachable by name that the
+/// table does not declare.
+#[cfg(feature = "database")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! stored_door {
+    ($api:ident; $($effect:ident $op:ident $method:ident;)+) => {
+        /// The interface called by name with JSON, over an implementation with a database.
+        pub struct DbDoor<T, H>(pub ::std::sync::Arc<T>, pub H);
+
+        impl<T: $api<Store = $crate::DbStore>, H: $crate::Host> $crate::Door for DbDoor<T, H> {
+            fn operations(&self) -> &'static [$crate::Operation] {
+                OPERATIONS
+            }
+
+            fn records_itself(&self, operation: &$crate::Operation) -> bool {
+                operation.changes()
+            }
+
+            fn call(
+                &self,
+                call: &$crate::Call,
+                operation: &str,
+                request: $crate::Body,
+            ) -> impl ::core::future::Future<
+                Output = ::core::result::Result<$crate::Body, $crate::Halted>,
+            > + Send {
+                async move {
+                    $(if operation == <op::$op as $crate::Declared>::OPERATION.name {
+                        let (module, host) = (&*self.0, &self.1);
+                        $crate::stored_call! {
+                            $effect (module, host, call, request) op::$op, $method
+                        }
+                    })+
+                    Err($crate::unknown_operation())
+                }
+            }
+        }
+    };
+}
+
+/// Without the database of `kit-db` there is no such door.
+#[cfg(not(feature = "database"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! stored_door {
+    ($($ignored:tt)*) => {};
+}
+
+/// One call through the door over the database, by the effect of its operation. It returns.
+#[cfg(feature = "database")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! stored_call {
+    (reads ($module:ident, $host:ident, $call:ident, $request:ident) $op:ty, $method:ident) => {
+        let (admitted, request) = $crate::enter::<$op>($call, $request)?;
+        let mut context = $crate::stored::context($host)?;
+        let answer = $module.$method(&mut context, &admitted, request).await?;
+        return Ok($crate::leave(&answer));
+    };
+    (writes ($module:ident, $host:ident, $call:ident, $request:ident) $op:ty, $method:ident) => {
+        // Refused before a transaction is opened; read again for each repeat of it.
+        let value = $request.into_value();
+        $crate::enter::<$op>($call, $crate::Body::new(value.clone()))?;
+        let value = &value;
+        let operation = <$op as $crate::Declared>::OPERATION;
+        let mut context = $crate::stored::context($host)?;
+        let boundaries = $crate::Host::boundaries($host);
+        return $crate::stored::write(&mut context, boundaries, operation, move |tx| {
+            ::std::boxed::Box::pin(async move {
+                let body = $crate::Body::new(value.clone());
+                let (admitted, request) = $crate::enter::<$op>($call, body)?;
+                let answer = $module
+                    .$method(tx, &admitted, request)
+                    .await
+                    .map_err($crate::Halted::from)?;
+                $crate::Host::boundaries($host).step_boundary($crate::stored::Boundary::new(
+                    operation.full_name,
+                    "record",
+                    $crate::stored::Moment::AfterChange,
+                ));
+                $crate::Host::record($host, tx, $call, operation).await?;
+                Ok($crate::leave(&answer))
+            })
+        })
+        .await;
+    };
+    ($effect:ident ($module:ident, $host:ident, $call:ident, $request:ident) $op:ty, $method:ident) => {
+        let (admitted, request) = $crate::enter::<$op>($call, $request)?;
+        let mut context = $crate::stored::context($host)?;
+        let operation = <$op as $crate::Declared>::OPERATION;
+        $crate::stored::note(&mut context, $host, $call, operation).await?;
+        let answer = $crate::interface_call! {
+            $effect $module, $method(&mut context, &admitted, request)
+        };
+        return Ok($crate::leave(&answer));
     };
 }
 

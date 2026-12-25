@@ -5,9 +5,13 @@
 //! ([`tls`]), the server and the caller of the interfaces ([`server`], [`client`]), health
 //! ([`health`]) and the one order of start and stop ([`run`]).
 
+mod admission;
+pub mod applied;
 pub mod client;
 pub mod config;
+pub mod ground;
 pub mod health;
+pub mod part;
 pub mod run;
 pub mod server;
 pub mod tls;

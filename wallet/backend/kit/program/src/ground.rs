@@ -1,0 +1,237 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the door of one module stands on in this program: its database and its records
+//! (`PRF-012`). A module without a record limit in its database cannot write a record, so
+//! nothing of it is answered or changed.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use kit_contract::{Call, Effect, Host, Module, Operation, Undone};
+use kit_db::{
+    Cause, Context, Database, Deadline, Digest, IdempotencyKey, Owner, Principal, Request, Trace,
+    Tx,
+};
+use kit_errors::Class;
+use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
+use kit_ids::Instant;
+use kit_record::{Journal, Kind, Op, Peer, Record, Signal};
+use kit_request::{
+    PassFault, Passed, Received, Refused, Setup, UseFault, check_with_copies, record_refusal,
+    use_pass,
+};
+use proofs::Keys;
+
+/// The database side of one module.
+pub struct Ground<M> {
+    /// The storage of the module.
+    pub module: M,
+    /// The connections of the sign-in of this program.
+    pub database: Database,
+    /// The pen of this instance.
+    pub journal: Journal,
+    /// The step boundaries.
+    pub boundaries: Boundaries,
+    /// What is needed to check the passes of persons; without it every one is refused.
+    pub persons: Option<Persons>,
+}
+
+/// What a program knows to check passes.
+pub struct Persons {
+    /// Cell, program and the signers of tokens.
+    pub setup: Setup,
+    /// The keys that sign tokens.
+    pub keys: Keys,
+}
+
+/// One call as the records tell it.
+#[derive(Clone, Copy, Debug)]
+pub struct Told {
+    /// The operation; nothing for a refused connection.
+    pub operation: Option<&'static Operation>,
+    /// The module that called, once it is checked.
+    pub module: Option<Module>,
+    /// Why it was refused; nothing for an answer.
+    pub refused: Option<Class>,
+}
+
+/// Where the records of calls and refusals go (`PRF-012`).
+pub trait Audit: Send + Sync + 'static {
+    /// Writes the record; false if it could not be written.
+    fn record(&self, asked: &Asked, told: Told) -> impl Future<Output = bool> + Send;
+
+    /// Checks the pass of a request. Without an answer of its own every pass is refused.
+    fn pass(
+        &self,
+        _: &Asked,
+        _: &Received<'_>,
+        _: Instant,
+    ) -> impl Future<Output = Result<Passed, PassFault>> + Send {
+        std::future::ready(Err(PassFault::Session))
+    }
+
+    /// Writes the records of a refused pass; false if they could not be written.
+    fn refused(
+        &self,
+        _: &Asked,
+        _: &'static Operation,
+        _: Refused<'_>,
+    ) -> impl Future<Output = bool> + Send {
+        std::future::ready(false)
+    }
+}
+
+/// The request as every cause and repeat knows it.
+#[derive(Clone)]
+pub struct Asked {
+    pub(crate) principal: String,
+    pub(crate) hash: [u8; 32],
+    pub(crate) trace: [u8; 16],
+    pub(crate) deadline: Deadline,
+    pub(crate) passed: Option<Arc<Passed>>,
+    /// Set when the pass had led to a change before.
+    pub(crate) used: Arc<AtomicBool>,
+}
+
+impl Asked {
+    pub(crate) fn was_used(&self) -> bool {
+        self.used.load(Ordering::SeqCst)
+    }
+}
+
+/// The ground of one call, which the door of the module gets.
+pub struct PerCall<M> {
+    /// The ground of the program.
+    pub ground: Arc<Ground<M>>,
+    /// The request.
+    pub asked: Asked,
+}
+
+fn record(told: Told) -> Record {
+    let Some(operation) = told.operation else {
+        return Record::signal(Signal::PartRefused);
+    };
+    let kind = match told.refused {
+        None => Kind::Call,
+        Some(_) => Kind::Denied,
+    };
+    from(Record::new(kind, Op::Operation(operation)), told.module)
+}
+
+fn from(record: Record, module: Option<Module>) -> Record {
+    match module {
+        Some(module) => record.peer(Peer::Module(module)),
+        None => record,
+    }
+}
+
+impl<M: Owner> Ground<M> {
+    /// A context for work of this program on the schema of the module.
+    pub(crate) fn context(&self, asked: &Asked) -> Option<Context> {
+        let request = Request {
+            trace: Trace::new(asked.trace),
+            hash: Digest::new(asked.hash),
+            principal: Principal::parse(&asked.principal).ok()?,
+        };
+        Some(Context::new(&self.database, asked.deadline, request))
+    }
+}
+
+impl<M: Owner> Audit for Arc<Ground<M>> {
+    /// Writes the record of a call alone, in a transaction of its own.
+    async fn record(&self, asked: &Asked, told: Told) -> bool {
+        let Some(mut context) = self.context(asked) else {
+            return false;
+        };
+        let mut records = vec![record(told)];
+        // A claim of a part that the certificate does not bear is a signal (security §5).
+        if told.refused == Some(Class::PermissionDenied) {
+            records.push(Record::signal(Signal::PartRefused));
+        }
+        let cause = Cause::operation("kit.Record");
+        self.boundaries.step_boundary(Boundary::new(
+            "program.Call",
+            "record",
+            Moment::BeforeChange,
+        ));
+        let written = self
+            .journal
+            .write_alone(&mut context, self.module, cause, &records);
+        written.await.is_ok()
+    }
+
+    async fn pass(
+        &self,
+        asked: &Asked,
+        received: &Received<'_>,
+        now: Instant,
+    ) -> Result<Passed, PassFault> {
+        let persons = self.persons.as_ref().ok_or(PassFault::Token)?;
+        let mut context = self.context(asked).ok_or(PassFault::Session)?;
+        let (setup, keys) = (&persons.setup, &persons.keys);
+        check_with_copies(setup, keys, &mut context, self.module, received, now).await
+    }
+
+    async fn refused(
+        &self,
+        asked: &Asked,
+        operation: &'static Operation,
+        refused: Refused<'_>,
+    ) -> bool {
+        let Some(mut context) = self.context(asked) else {
+            return false;
+        };
+        self.boundaries.step_boundary(Boundary::new(
+            "program.Call",
+            "refusal",
+            Moment::BeforeChange,
+        ));
+        let (module, journal) = (self.module, &self.journal);
+        let written = record_refusal(&mut context, module, journal, operation, refused);
+        written.await.is_ok()
+    }
+}
+
+impl<M: Owner> Host for PerCall<M> {
+    fn context(&self) -> Option<Context> {
+        self.ground.context(&self.asked)
+    }
+
+    fn boundaries(&self) -> &Boundaries {
+        &self.ground.boundaries
+    }
+
+    async fn record<'a>(
+        &'a self,
+        tx: &'a mut Tx<'_>,
+        call: &'a Call,
+        operation: &'static Operation,
+    ) -> Result<(), Undone> {
+        let ground = &self.ground;
+        if let Some(passed) = &self.asked.passed {
+            let field = "idempotency_key";
+            let invalid = || Undone::Halted(GeneralError::InvalidRequest { field }.into());
+            let key = call.key().ok_or_else(invalid)?;
+            let key = IdempotencyKey::parse(key.as_str()).map_err(|_| invalid())?;
+            let (module, journal) = (ground.module, &ground.journal);
+            let used = use_pass(tx, module, journal, passed, operation, key).await;
+            return used.map_err(|fault| match fault {
+                UseFault::Used => {
+                    self.asked.used.store(true, Ordering::SeqCst);
+                    Undone::Halted(GeneralError::NotAuthenticated.into())
+                }
+                UseFault::Database(error) => error.into(),
+            });
+        }
+        let kind = match operation.effect {
+            Effect::Reads => Kind::Call,
+            Effect::Writes | Effect::Acts => Kind::Change,
+        };
+        let record = Record::new(kind, Op::Operation(operation));
+        let record = from(record, call.principal().calling_module());
+        ground.journal.write(tx, ground.module, &record).await?;
+        Ok(())
+    }
+}

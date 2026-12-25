@@ -19,7 +19,11 @@
     clippy::unused_async_trait_impl
 )]
 
+mod attack;
 mod authority;
 mod config;
 mod connections;
+#[path = "../../../request/tests/support/mod.rs"]
+mod passes;
 mod transaction;
+mod vouchers;
