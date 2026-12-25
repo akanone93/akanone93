@@ -17,11 +17,11 @@ use kit_ids::{CellId, Clock, MigrationRunId, StaffId, SystemClock};
 use kit_ids::{FixedClock, SeededRandom};
 use kit_money::{Currency, Instant, Money};
 use kit_testdb::TestDb;
-use migration::{
-    Environments, Keys, MigrationApi, MigrationModule, OPERATIONS, Ports, Settings, op,
-};
+use migration::{Environments, Keys, MigrationApi, MigrationModule, OPERATIONS, Ports, op};
 use serde_json::{Value, json};
 
+pub(crate) use crate::defaults::{Defaults, HOME, INSTITUTION_KEY};
+use crate::defaults::{ROLES, public_key};
 use crate::owners::{Desks, Fake};
 use crate::systems::Systems;
 
@@ -29,76 +29,6 @@ pub(crate) const PREPARER: &str = "stf_01jv000000e00800000000000a";
 pub(crate) const APPROVER: &str = "stf_01jv000000e00800000000000b";
 pub(crate) const FINANCE: &str = "stf_01jv000000e00800000000000e";
 const HASH: [u8; 32] = [3; 32];
-
-pub(crate) struct Defaults {
-    pub(crate) retention: AtomicU32,
-    pub(crate) end: std::sync::Mutex<Option<Instant>>,
-    pub(crate) busy: std::sync::atomic::AtomicBool,
-    pub(crate) institution: std::sync::Mutex<Option<CellId>>,
-    /// The roles of every member of staff; all of the checklist unless a test says other.
-    pub(crate) roles: std::sync::Mutex<Vec<String>>,
-}
-
-pub(crate) const HOME: &str = "cel_01jv000000e00800000000000c";
-const ROLES: [&str; 14] = [
-    "compliance_officer",
-    "finance_controller",
-    "finance_operator",
-    "product_manager",
-    "aml_officer",
-    "fraud_analyst",
-    "institution_admin",
-    "auditor",
-    "engineer",
-    "support_lead",
-    "merchant_manager",
-    "card_operator",
-    "agent_manager",
-    "marketing",
-];
-
-impl Settings for Defaults {
-    fn old_code_lifetime_days(&self) -> u32 {
-        730
-    }
-    fn file_retention_days(&self) -> u32 {
-        self.retention.load(Ordering::SeqCst)
-    }
-    fn max_file_bytes(&self) -> u64 {
-        1_000_000
-    }
-    fn batch(&self) -> u32 {
-        2
-    }
-    fn batch_attempts(&self) -> u32 {
-        3
-    }
-    fn batches_per_pass(&self) -> u32 {
-        1_000
-    }
-    fn room(&self) -> bool {
-        !self.busy.load(Ordering::SeqCst)
-    }
-    fn way_back_days(&self) -> u32 {
-        14
-    }
-    fn end_notice_days(&self) -> u32 {
-        60
-    }
-    fn old_app_end(&self) -> Option<Instant> {
-        *self.end.lock().unwrap()
-    }
-    fn history_months(&self) -> u32 {
-        13
-    }
-    fn institution(&self) -> Option<CellId> {
-        *self.institution.lock().unwrap()
-    }
-    fn roles(&self, _: &str) -> Vec<String> {
-        self.roles.lock().unwrap().clone()
-    }
-}
-
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) module: MigrationModule,
@@ -129,6 +59,7 @@ impl World {
             busy: std::sync::atomic::AtomicBool::new(false),
             institution: std::sync::Mutex::new(CellId::parse(HOME).ok()),
             roles: std::sync::Mutex::new(ROLES.map(str::to_owned).to_vec()),
+            recipient: std::sync::Mutex::new(Some(public_key(&INSTITUTION_KEY))),
         });
         let desk = Arc::<Desks>::default();
         let systems = Arc::<Systems>::default();
@@ -147,6 +78,7 @@ impl World {
                 old: systems.clone(),
                 new: systems.clone(),
                 launch: systems.clone(),
+                departure: systems.clone(),
             },
         );
         Self {

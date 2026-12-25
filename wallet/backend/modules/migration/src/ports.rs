@@ -10,6 +10,7 @@ use core::pin::Pin;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::departure::Departure;
 use kit_contract::shared::queue::QueueItem;
 use kit_ids::CellId;
 use kit_ids::{MigrationRunId, PartyId};
@@ -168,6 +169,8 @@ pub struct Ports {
     pub new: Arc<dyn NewSystem>,
     /// What the launch in waves reads and sends.
     pub launch: Arc<dyn Launch>,
+    /// What the change of mode and leaving need.
+    pub departure: Arc<dyn Departure>,
 }
 
 impl fmt::Debug for Ports {
@@ -232,6 +235,15 @@ pub trait Settings: Send + Sync {
     fn end_notice_days(&self) -> u32;
     /// The end date of the old app, when the institution has set one.
     fn old_app_end(&self) -> Option<Instant>;
+    /// `migration.exportDeadline` in days.
+    fn export_deadline_days(&self) -> u32 {
+        30
+    }
+    /// The X25519 public key of the institution, for which a full export is sealed. Without
+    /// one nothing is exported.
+    fn export_recipient(&self) -> Option<[u8; 32]> {
+        None
+    }
     /// `migration.historyMonths`.
     fn history_months(&self) -> u32;
     /// The institution that this module serves. Unknown means nobody decides on waves.

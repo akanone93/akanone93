@@ -3,15 +3,17 @@
 
 //! The old system and the new one for one customer, as the tests play them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use kit_ids::PartyId;
 use kit_money::{Instant, Money};
 use migration::{
-    Cohort, Figures, Launch, Member, Movement, NewSystem, Notice, OldSystem, PortError, Report,
-    Standing, Work,
+    Cohort, Departure, EXPORT_FILES, ExportControl, ExportFile, Figures, Launch, Member, Movement,
+    NewSystem, Notice, OldSystem, PortError, Report, Side, Standing, WalletBalance, Work,
 };
+
+use crate::world::money;
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -39,6 +41,33 @@ pub(crate) struct Sides {
     pub(crate) invited: Vec<Notice>,
     pub(crate) alerts: Vec<(u8, String)>,
     pub(crate) reports: Vec<Report>,
+    pub(crate) leaving: Leaving,
+}
+
+/// The parts as a change of mode and leaving see them.
+#[derive(Default)]
+pub(crate) struct Leaving {
+    /// Who holds money still.
+    pub(crate) frozen: BTreeSet<String>,
+    pub(crate) open_money: bool,
+    pub(crate) before: Vec<(String, Vec<Money>)>,
+    pub(crate) after: Vec<(String, Vec<Money>)>,
+    pub(crate) took_effect: usize,
+    /// What the change of the provider answers instead of done.
+    pub(crate) effect_fails: Option<PortError>,
+    /// A documented file that the owners do not count.
+    pub(crate) uncounted: Option<&'static str>,
+    /// A file that lacks its last record.
+    pub(crate) cut: Option<&'static str>,
+    /// A file whose content has other sums than the owner says.
+    pub(crate) wrong_sums: Option<&'static str>,
+    /// A part that the institution does not take.
+    pub(crate) not_taken: Option<&'static str>,
+    pub(crate) handed: BTreeMap<String, Vec<u8>>,
+    pub(crate) confirmation: Option<String>,
+    pub(crate) retention: Option<Instant>,
+    pub(crate) moving: bool,
+    pub(crate) erased: usize,
 }
 
 /// Figures that pass every limit.
@@ -196,6 +225,122 @@ impl Launch for Systems {
         self.with(|s| {
             s.reports.push(report.clone());
             Ok(())
+        })
+    }
+}
+
+impl Departure for Systems {
+    fn freeze<'a>(&'a self, holder: &'a str) -> Work<'a, ()> {
+        self.with(|s| {
+            s.leaving.frozen.insert(holder.to_owned());
+            Ok(())
+        })
+    }
+
+    fn thaw<'a>(&'a self, holder: &'a str) -> Work<'a, ()> {
+        self.with(|s| {
+            s.leaving.frozen.remove(holder);
+            Ok(())
+        })
+    }
+
+    fn open_money(&self) -> Work<'_, bool> {
+        self.with(|s| Ok(s.leaving.open_money))
+    }
+
+    fn balances<'a>(&'a self, side: Side, after: &'a str) -> Work<'a, Vec<WalletBalance>> {
+        self.with(|s| {
+            assert!(
+                !s.leaving.frozen.is_empty(),
+                "money stands still while it is read"
+            );
+            let all = match side {
+                Side::Before => &s.leaving.before,
+                Side::After => &s.leaving.after,
+            };
+            Ok(all
+                .iter()
+                .filter(|w| w.0.as_str() > after)
+                .take(2)
+                .map(|(wallet, balances)| WalletBalance {
+                    wallet: wallet.clone(),
+                    balances: balances.clone(),
+                })
+                .collect())
+        })
+    }
+
+    fn take_effect(&self) -> Work<'_, ()> {
+        self.with(|s| {
+            let still = !s.leaving.frozen.is_empty();
+            assert!(still, "money stands still while the provider changes");
+            if let Some(fault) = s.leaving.effect_fails {
+                return Err(fault);
+            }
+            s.leaving.took_effect += 1;
+            Ok(())
+        })
+    }
+
+    fn export_controls<'a>(&'a self, _: &'a str) -> Work<'a, Vec<ExportControl>> {
+        self.with(|s| {
+            Ok(EXPORT_FILES
+                .iter()
+                .filter(|name| s.leaving.uncounted != Some(**name))
+                .map(|name| {
+                    let sums = vec![money("KWD", 5)];
+                    let written = if s.leaving.wrong_sums == Some(*name) {
+                        vec![money("KWD", 4)]
+                    } else {
+                        sums.clone()
+                    };
+                    ExportControl {
+                        name: (*name).to_owned(),
+                        records: 2,
+                        sums,
+                        written,
+                    }
+                })
+                .collect())
+        })
+    }
+
+    fn export_file<'a>(&'a self, _: &'a str, name: &'a str) -> Work<'a, ExportFile> {
+        self.with(|s| {
+            let mut content = format!("id,name\n1,{name}\n2,\"two\nlines\"\n");
+            if s.leaving.cut == Some(name) {
+                content.truncate(content.len() - 9);
+            }
+            Ok(ExportFile { content })
+        })
+    }
+
+    fn hand_over<'a>(&'a self, _: &'a str, name: &'a str, part: &'a [u8]) -> Work<'a, ()> {
+        self.with(|s| {
+            if s.leaving.not_taken == Some(name) {
+                return Err(PortError::Unknown);
+            }
+            s.leaving.handed.insert(name.to_owned(), part.to_vec());
+            Ok(())
+        })
+    }
+
+    fn confirmation<'a>(&'a self, _: &'a str) -> Work<'a, Option<String>> {
+        self.with(|s| Ok(s.leaving.confirmation.clone()))
+    }
+
+    fn retention_ends(&self) -> Work<'_, Option<Instant>> {
+        self.with(|s| Ok(s.leaving.retention))
+    }
+
+    fn still_moving(&self, _: Instant) -> Work<'_, bool> {
+        self.with(|s| Ok(s.leaving.moving))
+    }
+
+    fn erase<'a>(&'a self, _: &'a str) -> Work<'a, u64> {
+        self.with(|s| {
+            s.leaving.erased += 1;
+            Ok(41)
         })
     }
 }

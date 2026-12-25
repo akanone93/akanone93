@@ -106,7 +106,7 @@ pub(crate) async fn stop(
 }
 
 /// The two persons of a decision. One person who signs twice is one person.
-fn two<O: Declared>(admitted: &Admitted<O>) -> Result<(String, String), Fault> {
+pub(crate) fn two<O: Declared>(admitted: &Admitted<O>) -> Result<(String, String), Fault> {
     let signed = admitted.evidence().signed();
     let pair = signed.and_then(|s| Some((s.staff(), s.second()?)));
     let (first, second) = pair
@@ -161,7 +161,7 @@ pub(crate) async fn get(
 
 impl MigrationModule {
     /// The institution of the request. Staff of another one decide nothing here.
-    fn home<O: Declared>(&self, admitted: &Admitted<O>) -> Result<String, Fault> {
+    pub(crate) fn home<O: Declared>(&self, admitted: &Admitted<O>) -> Result<String, Fault> {
         let cell = admitted.principal().cell();
         let own = self.settings.institution() == Some(cell);
         own.then(|| cell.to_string())
