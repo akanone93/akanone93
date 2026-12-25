@@ -41,6 +41,10 @@ impl Drop for Real {
         if let Some((name, staged)) = self.staged.take()
             && stage::changes(&staged.world) == staged.changes
         {
+            // The next check asks with the same key.
+            if stage::has_keys(&staged.world) {
+                stage::behind(&staged.world, "request", "DELETE FROM identity.request");
+            }
             let mut kept = self.kept.ready.lock().unwrap();
             kept.entry(name).or_default().push(staged);
         }

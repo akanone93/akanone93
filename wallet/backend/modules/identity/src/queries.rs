@@ -368,6 +368,14 @@ kit_db::queries! {
         Option<&'a str>, Option<RowId>, Option<&'a [u8]>) -> ();
     /// The lock of a PIN, once.
     write AddPinLocked = "queries/add_pin_locked.sql": (RowId, Option<RowId>, Option<RowId>) -> ();
+    /// Takes the key of a change, or says what stands under it.
+    write ClaimRequest = "queries/claim_request.sql":
+        (&'a [u8], &'a str, RowId, &'a [u8], bool) -> (String, i32, Option<Vec<u8>>);
+    /// Ends the run that holds a key: its answer is kept, or the key is free again.
+    write EndRequest = "queries/end_request.sql":
+        (&'a [u8], &'a str, RowId, i32, &'a str, Option<&'a [u8]>) -> ();
+    /// Forgets keys that are older than 7 days.
+    take ForgetRequests = "queries/forget_requests.sql": () -> (RowId);
 }
 
 /// A recovery as it is stored.

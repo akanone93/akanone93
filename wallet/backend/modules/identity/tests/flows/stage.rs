@@ -36,12 +36,21 @@ pub(crate) struct Staged {
     pub(crate) changes: i64,
 }
 
-/// How many rows the database has counted as added, changed or removed.
+/// How many rows the database has counted as added, changed or removed. The keys of requests
+/// are no effect of an operation.
 pub(crate) fn changes(world: &World) -> i64 {
-    let count = world
-        .db
-        .ask("SELECT coalesce(sum(added + changed + removed), 0) FROM kit.changes");
+    let count = world.db.ask(
+        "SELECT coalesce(sum(added + changed + removed), 0) FROM kit.changes
+         WHERE relation <> 'identity.request'",
+    );
     count.trim().parse().unwrap()
+}
+
+pub(crate) fn has_keys(world: &World) -> bool {
+    let found = world
+        .db
+        .ask("SELECT EXISTS (SELECT 1 FROM identity.request)");
+    found.trim() == "t"
 }
 
 /// A caller of the checks, as a request of the module at the preparation.

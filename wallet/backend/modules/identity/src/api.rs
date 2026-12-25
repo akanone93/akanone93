@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The sign-in as other modules see it: each operation of [`IdentityApi`] calls the function
-//! that does it. No rule stands here.
+//! that does it. The one rule here is that of the key: every change takes its key before the
+//! function runs and ends it after (module `once`).
 
 use core::future::{Future, ready};
 
@@ -11,7 +12,8 @@ use kit_db::Context;
 use kit_errors::GeneralError;
 use pin::PinApi;
 
-use crate::module::{Outside, SignIn};
+use crate::module::{Fault, Outside, SignIn};
+use crate::once::{Step, still_running};
 use crate::{
     AddPasskeyRequest, AddPasskeyResponse, AddProofRequest, AddProofResponse,
     AnswerApprovalRequest, AnswerApprovalResponse, BlockAccessRequest, BlockAccessResponse,
@@ -69,8 +71,17 @@ macro_rules! interface_of {
                     admitted: &Admitted<op::$act_op>,
                     request: $act_in,
                 ) -> Result<$act_out, Halt<IdentityError>> {
+                    let intention = self.intention(admitted, &request);
+                    let intention = intention.map_err(Fault::refusal)?;
+                    let claimed = self.claim::<$act_out>(ctx, &intention).await;
+                    let turn = match claimed.map_err(Fault::refusal)? {
+                        Step::Answer(answer) => return Ok(answer),
+                        Step::Run(turn) => turn,
+                    };
                     // The function of the same name that is no part of the trait.
-                    SignIn::$act(self, ctx, admitted, request).await
+                    let done = SignIn::$act(self, ctx, admitted, request).await;
+                    self.conclude(ctx, &intention, turn, &done).await;
+                    done
                 }
             )+
 
@@ -92,7 +103,21 @@ macro_rules! interface_of {
                 admitted: &Admitted<op::StartSignIn>,
                 request: StartSignInRequest,
             ) -> Result<StartSignInResponse, Refusal<IdentityError>> {
-                SignIn::start_sign_in(self, tx, admitted, request).await
+                let intention = self.intention(admitted, &request);
+                let intention = intention.map_err(Fault::refusal)?;
+                let found = intention.take(tx).await.map_err(Fault::refusal)?;
+                let step = self.judge::<StartSignInResponse>(&intention, found);
+                let turn = match step.map_err(Fault::refusal)? {
+                    Some(Step::Answer(answer)) => return Ok(answer),
+                    Some(Step::Run(turn)) => turn,
+                    None => return Err(still_running().refusal()),
+                };
+                // A refusal takes the transaction of the caller back, and the claim with it.
+                let answer = SignIn::start_sign_in(self, tx, admitted, request).await?;
+                let kept = self.kept(&intention, &answer);
+                let ended = intention.end(tx, turn, "done", kept.as_deref()).await;
+                ended.map_err(Fault::refusal)?;
+                Ok(answer)
             }
 
             /// Not built: no registration begins (identity.md §14).

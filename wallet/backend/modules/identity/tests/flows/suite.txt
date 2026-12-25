@@ -4,65 +4,42 @@
 # The request is empty, so no second content exists (module document, decisions).
 identity.SignOut: needs a second sample with another request
 
-# Not built: identity keeps no answer for a repeat (contracts/types.md §6, ARC-030). A repeat or a
-# second request at the same time is carried out or refused on its own, and a second caller with
-# the same key finds nothing to do. No operation here moves money.
-identity.AddPasskey: two at the same time do not get one answer
+# The answer holds a token, a code, a challenge or a content to sign and is never stored: a
+# repeat after the end gets WLT-0008 (src/once.rs; tests/flows/once.rs).
 identity.AddProof: a repeat does not get the first answer
-identity.AddProof: two at the same time do not get one answer
-identity.AnswerApproval: two at the same time do not get one answer
-identity.BlockAccess: a repeat does not get the first answer
-identity.CancelPayerCode: the key with other content: WLT-0004 instead of WLT-0007
-identity.ChangePhone: two at the same time do not get one answer
-identity.ChangePin: a repeat is carried out again
-identity.ChangePin: two at the same time are both carried out
-identity.CompleteRecovery: two at the same time do not get one answer
 identity.CompleteSignIn: a repeat does not get the first answer
-identity.CompleteSignIn: two at the same time do not get one answer
-identity.ConfirmPerson: two at the same time do not get one answer
-identity.CreatePayerCode: the key with other content: WLT-0004 instead of WLT-0007
-identity.DecideRecovery: a repeat does not get the first answer
-identity.DecideRecovery: two at the same time do not get one answer
-identity.EndSession: a repeat does not get the first answer
-identity.EndSession: two at the same time do not get one answer
-identity.ExpectPerson: the key of another caller gets the stored answer
-identity.GetChallenge: two at the same time do not get one answer
-identity.GetEvidence: two at the same time do not get one answer
 identity.PrepareApproval: a repeat does not get the first answer
-identity.PrepareApproval: two at the same time are both carried out
-identity.RedeemPayerCode: two at the same time do not get one answer
 identity.RegisterDevice: a repeat does not get the first answer
-identity.RegisterDevice: two at the same time are both carried out
-identity.RemoveDevice: the key with other content: WLT-1370 instead of WLT-0007
-identity.RemovePasskey: the key with other content: WLT-0004 instead of WLT-0007
+identity.ScanWebCode: a repeat does not get the first answer
+identity.StartRecovery: a repeat does not get the first answer
+identity.StartSignIn: a repeat does not get the first answer
+identity.StartUssdSession: a repeat does not get the first answer
+identity.StopRecovery: a repeat does not get the first answer
+identity.SwitchRole: a repeat does not get the first answer
+
+# identity.md says what a repeat gets: the next token while the session is active. The function
+# decides, after the first request has ended.
 identity.RenewToken: a repeat is carried out again
 identity.RenewToken: two at the same time are both carried out
-identity.ReplaceKey: two at the same time do not get one answer
-identity.RequestSecondProof: the key with other content: WLT-0004 instead of WLT-0007
-identity.ScanWebCode: a repeat does not get the first answer
-identity.ScanWebCode: two at the same time do not get one answer
-identity.SendCode: a repeat does not get the first answer
-identity.SendCode: two at the same time are both carried out
+
+# The same request of another caller under a key of its own: the function finds it done already
+# and answers it, without a stored answer (tests/flows/once.rs).
+identity.ExpectPerson: the key of another caller gets the stored answer
 identity.SetConfirmer: the key of another caller gets the stored answer
-identity.SetConfirmer: the key with other content: WLT-0004 instead of WLT-0007
-identity.SetPin: two at the same time do not get one answer
-identity.SignOut: the key of another caller gets the stored answer
-identity.StartRecovery: the key with other content: WLT-0002 instead of WLT-0007
-identity.StartSignIn: a repeat does not get the first answer
-identity.StartSignIn: two at the same time are both carried out
-identity.StartUssdSession: a repeat does not get the first answer
-identity.StartUssdSession: two at the same time are both carried out
 identity.StopRecovery: the key of another caller gets the stored answer
-identity.StopRecovery: the key with other content: WLT-0004 instead of WLT-0007
-identity.SwitchRole: a repeat does not get the first answer
-identity.SwitchRole: two at the same time do not get one answer
 identity.UnblockAccess: the key of another caller gets the stored answer
-identity.UnblockAccess: the key with other content: an answer instead of WLT-0007
-identity.UnlockSession: a repeat does not get the first answer
-identity.UnlockSession: two at the same time do not get one answer
-identity.VerifyApproval: the key with other content: WLT-0012 instead of WLT-0007
+
+# The first of the two is refused already: the bench does not build the situation (below).
+identity.AnswerApproval: two at the same time do not get one answer
+identity.ChangePhone: two at the same time do not get one answer
+identity.CompleteRecovery: two at the same time do not get one answer
+identity.ConfirmPerson: two at the same time do not get one answer
+identity.GetChallenge: two at the same time do not get one answer
+identity.GetEvidence: two at the same time do not get one answer
+identity.RedeemPayerCode: two at the same time do not get one answer
+identity.ReplaceKey: two at the same time do not get one answer
+identity.SetPin: two at the same time do not get one answer
 identity.VerifyUssdPin: two at the same time do not get one answer
-~ identity.StartRecovery: two at the same time do not get one answer
 
 # An answer where the sample refuses, with the refusal proven elsewhere: an agent may be entered
 # before the institution lets agents confirm, and is not accepted while it does not (IDN-106;
