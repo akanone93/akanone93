@@ -253,9 +253,10 @@ impl MarketModule {
                 let number = number.ok_or(Fault::Damaged("number"))?;
                 let answer = serde_json::json!({ "customerNo": number, "profile": {} });
                 let mut answer: ExchangeCodeResponse = read_answer(&answer.to_string())?;
-                once.keep(tx, &answer).await?;
-                answer.profile = only(found.profile.clone(), &given);
+                // The scopes are kept, so that a repeat never gets more than the first answer.
                 answer.scopes = given;
+                once.keep(tx, &answer).await?;
+                answer.profile = only(found.profile.clone(), &answer.scopes);
                 Ok(Taken::Given(Box::new(answer)))
             }
             ("REUSED", _) => {
@@ -297,6 +298,13 @@ impl MarketModule {
                 Box::pin(async move { still(tx, partner, found).await })
             })
             .await?;
+        let scopes: Vec<_> = scopes
+            .into_iter()
+            .filter(|scope| first.scopes.contains(scope))
+            .collect();
+        if scopes.is_empty() {
+            return Err(Fault::not_found());
+        }
         first.profile = only(found.profile, &scopes);
         first.scopes = scopes;
         Ok(first)

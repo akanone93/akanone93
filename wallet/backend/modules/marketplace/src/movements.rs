@@ -116,7 +116,8 @@ impl MarketModule {
                     tx.run::<FinishRequest>((&found.id, word, kept)).await?;
                     finished(tx, &found.id, &found.partner, Some(movement), state).await?;
                 }
-                let values = (&**text, completed, fee.minor_units());
+                let currency = Some(fee.currency().code());
+                let values = (&**text, completed, fee.minor_units(), currency);
                 tx.optional::<FinishRefund>(values).await?;
                 tx.optional::<FinishCharge>(values).await?;
                 Ok::<_, Fault>(())

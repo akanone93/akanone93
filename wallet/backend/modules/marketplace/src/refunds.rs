@@ -139,7 +139,8 @@ impl MarketModule {
         ));
         ctx.transaction_boxed(Cause::operation("market.RefundPayment"), |tx| {
             Box::pin(async move {
-                tx.optional::<FinishRefund>((movement, false, 0)).await?;
+                tx.optional::<FinishRefund>((movement, false, 0, None))
+                    .await?;
                 Ok::<_, Fault>(())
             })
         })

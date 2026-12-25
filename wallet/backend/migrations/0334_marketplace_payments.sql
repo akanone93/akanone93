@@ -187,7 +187,9 @@ $$;
 
 -- What the engine has decided about a refund; a refused one frees its amount. A repeat does
 -- nothing.
-CREATE FUNCTION market.finish_refund(p_movement text, p_done boolean, p_fee bigint)
+CREATE FUNCTION market.finish_refund(
+    p_movement text, p_done boolean, p_fee bigint, p_currency text
+)
 RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -200,6 +202,10 @@ BEGIN
     WHERE f.movement_id = p_movement AND f.state = 'asked' FOR UPDATE;
     IF asked.movement_id IS NULL THEN
         RETURN 'NONE';
+    END IF;
+    IF p_done AND NOT EXISTS (SELECT 1 FROM market.payment_request AS r
+        WHERE r.id = asked.request_id AND r.currency = p_currency) THEN
+        RAISE EXCEPTION 'a fee of another currency' USING ERRCODE = 'WC003';
     END IF;
     UPDATE market.refund AS f SET state = CASE WHEN p_done THEN 'done' ELSE 'refused' END,
         fee = CASE WHEN p_done THEN p_fee ELSE 0 END,
@@ -314,7 +320,7 @@ $$;
 
 GRANT EXECUTE ON FUNCTION
     market.reserve_refund(text, text, text, text, text, bigint, text),
-    market.finish_refund(text, boolean, bigint),
+    market.finish_refund(text, boolean, bigint, text),
     market.number_payer(text, text, text),
     market.request_payment(text, text, text, text, bigint, text, text, text, bigint),
     market.lock_request(text, text),

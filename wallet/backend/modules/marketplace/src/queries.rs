@@ -182,7 +182,7 @@ queries! {
     write ReserveRefund = "queries/reserve_refund.sql":
         (&'a str, &'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>, Option<String>, Option<String>);
     write FinishRefund = "queries/finish_refund.sql":
-        (&'a str, bool, i64) -> (String,);
+        (&'a str, bool, i64, Option<&'a str>) -> (String,);
     write ExpireRequests = "queries/expire_requests.sql":
         (i64,) -> (String, String);
     read ListPaymentRows = "queries/list_payments.sql":
@@ -198,7 +198,7 @@ queries! {
     write TakeCharge = "queries/take_charge.sql":
         (&'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>);
     write FinishCharge = "queries/finish_charge.sql":
-        (&'a str, bool, i64) -> (String,);
+        (&'a str, bool, i64, Option<&'a str>) -> (String,);
     read Listed = "queries/listed.sql":
         (Option<&'a str>, Option<i64>, Option<&'a str>, i64) -> (String, String, String);
     read Statement = "queries/statement.sql":

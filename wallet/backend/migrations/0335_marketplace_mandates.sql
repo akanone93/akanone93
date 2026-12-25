@@ -139,16 +139,23 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION market.finish_charge(p_movement text, p_done boolean, p_fee bigint)
-RETURNS text
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    WITH done AS (UPDATE market.charge AS c
-        SET state = CASE WHEN p_done THEN 'done' ELSE 'refused' END,
-            fee = CASE WHEN p_done THEN p_fee ELSE 0 END,
-            finished_at = date_trunc('milliseconds', transaction_timestamp())
-        WHERE c.movement_id = p_movement AND c.state = 'asked'
-        RETURNING 1)
-    SELECT CASE WHEN EXISTS (SELECT 1 FROM done) THEN 'DONE' ELSE 'NONE' END;
+CREATE FUNCTION market.finish_charge(
+    p_movement text, p_done boolean, p_fee bigint, p_currency text
+) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF p_done AND EXISTS (SELECT 1 FROM market.charge AS c
+        JOIN market.mandate AS m ON m.id = c.mandate_id
+        WHERE c.movement_id = p_movement AND m.currency IS DISTINCT FROM p_currency) THEN
+        RAISE EXCEPTION 'a fee of another currency' USING ERRCODE = 'WC003';
+    END IF;
+    UPDATE market.charge AS c
+    SET state = CASE WHEN p_done THEN 'done' ELSE 'refused' END,
+        fee = CASE WHEN p_done THEN p_fee ELSE 0 END,
+        finished_at = date_trunc('milliseconds', transaction_timestamp())
+    WHERE c.movement_id = p_movement AND c.state = 'asked';
+    RETURN CASE WHEN FOUND THEN 'DONE' ELSE 'NONE' END;
+END;
 $$;
 
 CREATE FUNCTION market.lock_mandate(p_id text)
@@ -160,6 +167,6 @@ $$;
 GRANT EXECUTE ON FUNCTION
     market.partner_today(text),
     market.take_charge(text, text, text, text, bigint, text),
-    market.finish_charge(text, boolean, bigint),
+    market.finish_charge(text, boolean, bigint, text),
     market.lock_mandate(text)
     TO market_write;

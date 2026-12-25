@@ -298,7 +298,8 @@ impl MarketModule {
         ));
         ctx.transaction_boxed(Cause::operation("market.ChargeMandate"), |tx| {
             Box::pin(async move {
-                tx.optional::<FinishCharge>((movement, false, 0)).await?;
+                tx.optional::<FinishCharge>((movement, false, 0, None))
+                    .await?;
                 Ok::<_, Fault>(())
             })
         })
