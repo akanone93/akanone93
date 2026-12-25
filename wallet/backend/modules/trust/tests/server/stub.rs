@@ -13,9 +13,9 @@ use kit_ids::{DeviceId, PartyId, QuoteId};
 use kit_money::Currency;
 use tokio::sync::{Barrier, Notify};
 use trust::{
-    Attention, ChangeContent, Enforcer, LiftContent, LiftProof, PartyStanding, PhoneStanding,
-    Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel, Settings, StepDone, StepOrder,
-    TrustPointCode, TrustStep, TrustWarningCode, WarningRecord,
+    Attention, ChangeContent, Enforcer, LiftContent, LiftProof, NoticeLimits, PartyStanding,
+    PhoneStanding, Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel, Settings,
+    StepDone, StepOrder, TrustPointCode, TrustStep, TrustWarningCode, WarningRecord,
 };
 
 use crate::world::{NUMBER, PERSON, at, order, party};
@@ -61,6 +61,7 @@ pub(crate) struct State {
     pub(crate) languages: Option<Vec<Language>>,
     pub(crate) payments: Option<u64>,
     pub(crate) told: Vec<(u64, u64)>,
+    pub(crate) notices: Option<NoticeLimits>,
 }
 
 pub(crate) const ADULT: PartyStanding = PartyStanding {
@@ -126,6 +127,10 @@ impl Stub {
             ]),
             payments: None,
             told: Vec::new(),
+            notices: Some(NoticeLimits {
+                most: 2,
+                life: Duration::from_hours(30 * 24),
+            }),
         };
         Self {
             state: Mutex::new(state),
@@ -156,6 +161,9 @@ impl Stub {
 }
 
 impl Ports for Stub {
+    fn notice_limits(&self) -> impl Future<Output = Option<NoticeLimits>> + Send {
+        ready(self.state().notices)
+    }
     fn quote(&self, quote: QuoteId) -> impl Future<Output = Option<Option<QuoteFacts>>> + Send {
         let quotes = self.state().quotes.clone();
         ready(quotes.map(|all| all.get(&quote).cloned()))

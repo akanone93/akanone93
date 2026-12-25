@@ -13,6 +13,7 @@ mod helper;
 mod interface;
 mod lift;
 mod module;
+mod notice;
 mod once;
 mod overview;
 mod ports;
@@ -32,9 +33,9 @@ mod warning;
 pub use interface::*;
 pub use module::{Timing, TrustModule};
 pub use ports::{
-    Attention, ChangeContent, ChangeProof, Enforcer, LiftContent, LiftProof, PartyStanding,
-    PhoneStanding, Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel, Settings,
-    SignedOrder, StepDone, StepOrder, Unjoined, WarningRecord,
+    Attention, ChangeContent, ChangeProof, Enforcer, LiftContent, LiftProof, NoticeLimits,
+    PartyStanding, PhoneStanding, Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel,
+    Settings, SignedOrder, StepDone, StepOrder, Unjoined, WarningRecord,
 };
 pub use secrets::Keys;
 pub use sweep::SweepFailed;
@@ -67,10 +68,20 @@ pub const MIGRATIONS: &[Migration] = &[
         "0292_trust_warnings",
         include_str!("../../../migrations/0292_trust_warnings.sql"),
     ),
+    Migration::new(
+        293,
+        "0293_trust_notices",
+        include_str!("../../../migrations/0293_trust_notices.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::PROTECTIONS, queries::WARNINGS];
+pub const QUERIES: &[&[kit_db::Checked]] = &[
+    queries::ALL,
+    queries::PROTECTIONS,
+    queries::WARNINGS,
+    queries::NOTICES,
+];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

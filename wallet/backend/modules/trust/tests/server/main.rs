@@ -15,6 +15,7 @@ mod database;
 mod helper;
 mod interface;
 mod lift;
+mod notice;
 mod overview;
 mod people;
 mod protect;

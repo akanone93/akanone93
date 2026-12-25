@@ -255,6 +255,15 @@ pub struct ProtectionOrder {
     pub proofs: Vec<ChangeProof>,
 }
 
+/// The released settings of notices about frauds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NoticeLimits {
+    /// `trust.noticeMax`.
+    pub most: u8,
+    /// `trust.noticeLife`.
+    pub life: Duration,
+}
+
 /// What `movement` knows of a quote.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct QuoteFacts {
@@ -395,6 +404,10 @@ pub trait Ports: Send + Sync + 'static {
     }
     /// Tells staff that so many of the payments of a day carry a warning: true when told.
     fn warnings_too_common(&self, _: u64, _: u64) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// The released settings of notices.
+    fn notice_limits(&self) -> impl Future<Output = Option<NoticeLimits>> + Send {
         ready(None)
     }
     /// What the owner of a point of the overview says.

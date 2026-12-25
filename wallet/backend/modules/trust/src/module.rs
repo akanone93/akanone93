@@ -341,20 +341,20 @@ impl<P: Ports> TrustApi for TrustModule<P> {
 
     async fn publish_fraud_notice(
         &self,
-        _: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::PublishFraudNotice>,
-        _: PublishFraudNoticeRequest,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PublishFraudNotice>,
+        request: PublishFraudNoticeRequest,
     ) -> Result<PublishFraudNoticeResponse, Refusal<TrustError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled))
+        Ok(self.publish(tx, admitted, request).await?)
     }
 
     async fn end_fraud_notice(
         &self,
-        _: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::EndFraudNotice>,
-        _: EndFraudNoticeRequest,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndFraudNotice>,
+        request: EndFraudNoticeRequest,
     ) -> Result<EndFraudNoticeResponse, Refusal<TrustError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled))
+        Ok(self.end_notice(tx, admitted, request).await?)
     }
 }
 

@@ -133,3 +133,15 @@ kit_db::queries! {
     read WarnedToday = "queries/warned_today.sql": () -> (i64, bool);
     write NoteTold = "queries/note_told.sql": () -> ();
 }
+
+kit_db::queries! {
+    module = "trust", list = NOTICES;
+    write LockNotices = "queries/lock_notices.sql": () -> (i64);
+    read OpenNotices = "queries/open_notices.sql": () -> (i64, At);
+    write InsertNotice = "queries/insert_notice.sql":
+        (&'a [String], At, At, RowId, RowId, i16) -> (RowId);
+    write InsertTexts = "queries/insert_texts.sql":
+        (RowId, &'a [String], &'a [String], &'a [String]) -> ();
+    write EndNotice = "queries/end_notice.sql": (RowId, RowId) -> ();
+    read NoticesFor = "queries/notices_for.sql": (&'a [String]) -> (RowId, String, String, String);
+}

@@ -317,10 +317,10 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-070` | Staff with the right **MUST** be able to publish a notice about a current fraud, with a second person, in every active language, for at most `trust.noticeLife`. At most `trust.noticeMax` **MUST** be active at a time. | E, S | Medium | SPEC |
+| `TRS-070` | Staff with the right **MUST** be able to publish a notice about a current fraud, with a second person, in every active language, for at most `trust.noticeLife`. At most `trust.noticeMax` **MUST** be active at a time. | E, S | Medium | WIP |
 | `TRS-071` | An active notice **MUST** appear on the start page once per person until it is read, and inside the warnings it names. | E | Low | SPEC |
 | `TRS-075` | The app **MUST** send the hints of §15 with every preparation of a payment and every confirmation as `yes`, `no` or `unknown` with their time. A hint older than `trust.hintMaxAge` **MUST** count as `unknown`. | U, E | High | SPEC |
-| `TRS-076` | A hint **MUST** be used only to make a decision stricter. A missing, false or contradicting hint **MUST NOT** lower what is asked. | P, S | High | SPEC |
+| `TRS-076` | A hint **MUST** be used only to make a decision stricter. A missing, false or contradicting hint **MUST NOT** lower what is asked. | P, S | High | WIP |
 | `TRS-077` | The app **MUST NOT** ask for a permission of the phone for a hint, read the names of other apps out of it, or send more than the values of §15. The privacy notice **MUST** name them. | S, R | High | SPEC |
 | `TRS-078` | While `remote_control` or `screen_shared` is `yes`, the pages for PIN, codes and payer codes **MUST NOT** open, and the page **MUST** say why and how to end the sharing. | E | High | SPEC |
 
@@ -520,6 +520,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | A warning that the module does not know refuses the whole answer of `GetWarning` | It could not be shown, and leaving it out would hide it | `trust.GetWarning` |
 | Where `trust.warningPause` is not known it is 60 s; an answer in a language that is not active is refused | Unknown never makes the way shorter; a text that does not exist was not read | `TRS-041`, `TRS-046` |
 | An answer is final; the same answer is handed to `risk` again until it has taken it, and counts only then | `TRS-042`, `TRS-043` | `trust.AnswerWarning` |
+| A notice counts against `trust.noticeMax` from its publishing until its end, also before it begins; its texts cannot be added to later | The second person signed what stands there | `trust.PublishFraudNotice` |
 
 ## 15. Hints of the phone
 

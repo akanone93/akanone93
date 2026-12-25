@@ -158,7 +158,8 @@ impl<P: Ports> TrustModule<P> {
         let (quote, id) = (row(request.quote_id.to_bytes()), row(party.to_bytes()));
         let until = At(facts.until);
         if !warnings.is_empty() {
-            let (words, pauses) = (&words, &pauses);
+            let (words, pauses) = (words.clone(), &pauses);
+            let words = &words;
             ctx.transaction_boxed(Cause::operation("trust.GetWarning"), |tx| {
                 Box::pin(async move {
                     let params = (quote, id, until, &words[..], &pauses[..]);
@@ -168,10 +169,8 @@ impl<P: Ports> TrustModule<P> {
             })
             .await?;
         }
-        Ok(GetWarningResponse {
-            warnings,
-            notices: Vec::new(),
-        })
+        let notices = self.notices_for(ctx, words).await?;
+        Ok(GetWarningResponse { warnings, notices })
     }
 
     async fn proof(&self, principal: &Principal) -> Result<(Proof, Vec<u8>), Fault> {
