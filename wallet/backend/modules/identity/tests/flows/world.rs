@@ -320,12 +320,16 @@ impl<P: Send + Sync> World<P> {
 
     /// One change of the module, written directly.
     pub(crate) fn write(&self, statements: &str) {
+        self.attempt(statements).unwrap();
+    }
+
+    /// The same, and what the database answered.
+    pub(crate) fn attempt(&self, statements: &str) -> Result<String, String> {
         let cause = "SELECT kit.open_cause('test', sha256('a'), 'identity.StartSignIn', \
                      '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
         let role = "SET LOCAL ROLE identity_write";
         self.db
             .psql("identity", &["BEGIN", cause, role, statements, "COMMIT"])
-            .unwrap();
     }
 
     pub(crate) async fn start(

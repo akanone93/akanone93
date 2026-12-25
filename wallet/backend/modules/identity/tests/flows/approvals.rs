@@ -182,15 +182,27 @@ async fn an_approval_is_used_once_and_its_evidence_stays_closed_without_the_purp
     assert_eq!(count(&world, open), "0");
 
     // What is stored stays, also for the role of the module.
-    for statement in [
-        "UPDATE identity.approval SET expires_at = now()",
-        "DELETE FROM identity.approval_state",
-        "UPDATE identity.evidence SET person_copy = watch_copy",
-        "INSERT INTO identity.approval_state (approval_id, state)
-         SELECT id, 'open' FROM identity.approval",
+    for (statement, expected) in [
+        (
+            "UPDATE identity.approval SET expires_at = now()",
+            "42501: permission denied for table approval",
+        ),
+        (
+            "DELETE FROM identity.approval_state",
+            "42501: permission denied for table approval_state",
+        ),
+        (
+            "UPDATE identity.evidence SET person_copy = watch_copy",
+            "WC003: evidence is fixed",
+        ),
+        (
+            "INSERT INTO identity.approval_state (approval_id, state)
+             SELECT id, 'open' FROM identity.approval",
+            "WC003: state of an approval refused",
+        ),
     ] {
-        let attempt = std::panic::AssertUnwindSafe(|| world.write(statement));
-        assert!(std::panic::catch_unwind(attempt).is_err(), "{statement}");
+        let answer = world.attempt(statement).unwrap_err();
+        assert!(answer.contains(expected), "{statement}: {answer}");
     }
 }
 
