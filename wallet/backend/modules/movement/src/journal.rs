@@ -40,12 +40,13 @@ pub(crate) fn lines(
         let place = match (posting.party, posting.account) {
             (Party::Source, _) => ProviderPlace::Wallet(stored.source),
             (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
-            (Party::Institution, account @ ("4000" | "2500" | "2400" | "2410" | "2420")) => {
-                ProviderPlace::Account(ProviderAccount {
-                    account_code: code(account)?,
-                    owner_ref: None,
-                })
-            }
+            (
+                Party::Institution,
+                account @ ("4000" | "2500" | "2050" | "2400" | "2410" | "2420"),
+            ) => ProviderPlace::Account(ProviderAccount {
+                account_code: code(account)?,
+                owner_ref: None,
+            }),
             (Party::Institution, _) => return Err(invalid()),
         };
         lines.push(ProviderLine {

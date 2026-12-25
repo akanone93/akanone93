@@ -15,7 +15,7 @@ use kit_money::{Currency, Money};
 
 use crate::engine::{Fault, row};
 use crate::payee::outside_kind;
-use crate::queries::{Find, FindMore, Services, Travel, Uses};
+use crate::queries::{ClaimsOf, Find, FindMore, Services, Travel, Uses};
 use crate::quote::code;
 use crate::{
     Movement, MovementCharge, MovementEndpoint, MovementEndpointKind, MovementInitiator,
@@ -27,6 +27,13 @@ use crate::{
 pub(crate) struct Served {
     pub(crate) module: String,
     pub(crate) lifetime_ms: i64,
+}
+
+/// The terms of a claim.
+#[derive(Clone, Copy)]
+pub(crate) struct Claim {
+    pub(crate) until_ms: i64,
+    pub(crate) give_back: bool,
 }
 
 /// A movement as the database holds it.
@@ -42,6 +49,8 @@ pub(crate) struct Stored {
     pub(crate) tax: Money,
     pub(crate) approval_hash: [u8; 32],
     pub(crate) created_ms: i64,
+    /// Present for money that waits, or has waited, for a claimant.
+    pub(crate) claim: Option<Claim>,
     /// Present for a movement that waits for a service.
     pub(crate) service: Option<Served>,
 }
@@ -172,6 +181,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let uses = tx.all::<Uses>((ids,)).await?;
     let travel = tx.all::<Travel>((ids,)).await?;
     let services = tx.all::<Services>((ids,)).await?;
+    let claims = tx.all::<ClaimsOf>((ids,)).await?;
     let both = found.iter().zip(&more);
     both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
@@ -195,6 +205,16 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
                 lifetime_ms: *lifetime_ms,
             });
             as_booked(&mut stored, *captured)?;
+        }
+        if let Some((_, until_ms, give_back, claimant)) = claims.iter().find(|one| one.0 == more.11)
+        {
+            stored.claim = Some(Claim {
+                until_ms: *until_ms,
+                give_back: *give_back,
+            });
+            if let Some(claimant) = claimant {
+                stored.destination_party = party(claimant)?;
+            }
         }
         Ok(stored)
     })
@@ -279,6 +299,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         tax: Money::new(currency, tax),
         approval_hash,
         created_ms,
+        claim: None,
         service: None,
     })
 }

@@ -60,12 +60,18 @@ impl Engine {
             }
             self.point()?;
             self.whole(ctx, id).await?;
-            let given = self.give_back(ctx, &stored).await;
+            let given = if stored.claim.is_some() {
+                let by = EntityRef::parse(&customer.party.to_string())
+                    .map_err(|_| Fault::Damaged("party"))?;
+                self.close_claim(ctx, &stored, Some(by)).await
+            } else {
+                self.give_back(ctx, &stored).await
+            };
             // Whatever the call of the provider said, the row tells who has won.
             let now = self.movement(ctx, id).await?;
             match now.state {
                 MovementState::Cancelled => {}
-                MovementState::Authorised => {
+                MovementState::Authorised | MovementState::AwaitingApproval => {
                     let cause = given.err().unwrap_or(Fault::Unresolved);
                     return Err(Fault::Unsettled(id, Box::new(cause)));
                 }
@@ -92,6 +98,8 @@ impl Engine {
         let stored = stored.ok_or(Fault::General(GeneralError::NotFound))?;
         match stored.movement.state {
             MovementState::Cancelled => Ok(None),
+            // The reserved money of a claim goes back with a journal.
+            MovementState::AwaitingApproval if stored.claim.is_some() => Ok(Some(stored)),
             MovementState::AwaitingApproval => {
                 let by = EntityRef::parse(&customer.party.to_string())
                     .map_err(|_| Fault::Damaged("party"))?;

@@ -6,24 +6,25 @@
 
 use kit_contract::{Admitted, Code};
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_ids::{Instant, OutsideAccountId, PartyId, QuoteId, WalletId};
+use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
-use pricing_limits::{Effect, Payer, Price, PriceRequest, PricingRefusal};
+use pricing_limits::{Effect, GiveBack, Payer, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
 use crate::content::{Payment, canonical, object};
-use crate::engine::{Asker, Customer, Fault, Receiver, outbound, row, wallet_of};
+use crate::engine::{Asker, CLAIM, Customer, Fault, Receiver, outbound, row, wallet_of};
 use crate::holders::{RULE, others};
-use crate::payee::outside_kind;
+use crate::payee::outside_of;
 use crate::ports::{Rules, WalletFacts};
 use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
-use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, PutService, Recent};
+use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutClaim, PutQuote, PutService, Recent};
 use crate::stored::charges;
 use crate::{
-    Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementEndpoint,
-    MovementError, MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest,
-    QuoteResponse, op,
+    Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
+    MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest, QuoteResponse, op,
 };
+
+const DAY: i64 = 86_400_000;
 
 pub(crate) fn act(movement_type: &str) -> &'static str {
     match movement_type {
@@ -142,6 +143,11 @@ impl Engine {
                 if service.is_some() {
                     return d.name == "partner_payment" && customer.key.is_some();
                 }
+                if d.name == CLAIM {
+                    return self.claims.is_some()
+                        && self.outbound.is_some()
+                        && customer.key.is_some();
+                }
                 matches!(d.name, "own_transfer" | "p2p_transfer")
                     || (outbound(d.name) && self.outbound.is_some() && customer.key.is_some())
             })
@@ -169,6 +175,8 @@ impl Engine {
                 .sending(name, request.amount.currency())
                 .ok_or(MovementError::NetworkUnavailable)?;
             outside_of(name, &request.destination)?
+        } else if name == CLAIM {
+            outside_of(name, &request.destination)?
         } else {
             row(wallet_of(&request.destination, "destination")?.to_bytes())
         };
@@ -191,14 +199,28 @@ impl Engine {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
         // Money sent out waits for nobody else yet.
-        if (outbound(name) || owned.is_some()) && !others.is_empty() {
+        let alone = outbound(name) || owned.is_some() || name == CLAIM;
+        if alone && !others.is_empty() {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
-        if (outbound(name) || owned.is_some() || !others.is_empty())
-            && request.second_person.is_some()
-        {
+        if (alone || !others.is_empty()) && request.second_person.is_some() {
             return Err(MovementError::TypeNotAvailable.into());
         }
+        let claim = if name == CLAIM {
+            // The claimant gets the whole amount.
+            if priced.price.receiver_gets != request.amount {
+                return Err(MovementError::TypeNotAvailable.into());
+            }
+            let lifetime = self
+                .parts
+                .configuration
+                .claim_lifetime(request.amount.currency())
+                .filter(|ms| (DAY..=30 * DAY).contains(ms))
+                .ok_or(MovementError::TypeNotAvailable)?;
+            Some((lifetime, priced.price.give_back != GiveBack::None))
+        } else {
+            None
+        };
         let discount = self.discount_for(name, request.amount)?;
         let new = self.new_quote(&rules)?;
         let drawn = Drawn {
@@ -210,6 +232,7 @@ impl Engine {
             version: definition.version,
             new,
             others,
+            claim,
             service: owned.map(|(module, payee)| (module, payee.lifetime_ms, payee.most_captures)),
         };
         self.store(tx, customer, &rules, &drawn).await
@@ -238,6 +261,11 @@ impl Engine {
         drawn.insert(tx, customer, &canonical(&payment)).await?;
         if let Some(discount) = drawn.discount {
             Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
+        }
+        if let Some((lifetime, give_back)) = drawn.claim {
+            let quote = row(drawn.new.id.to_bytes());
+            tx.optional::<PutClaim>((quote, lifetime, give_back))
+                .await?;
         }
         if let Some((module, lifetime, most)) = drawn.service {
             let quote = row(drawn.new.id.to_bytes());
@@ -301,6 +329,8 @@ struct Drawn<'r> {
     others: Vec<PartyId>,
     /// What the receiving side leaves to the institution.
     discount: Option<Money>,
+    /// The lifetime of the claim and whether the charges come back without one.
+    claim: Option<(i64, bool)>,
     /// The module that owns the service, its lifetime and the most captures.
     service: Option<(&'static str, i64, u32)>,
 }
@@ -420,20 +450,6 @@ impl Drawn<'_> {
             expires_at: self.new.expires,
         })
     }
-}
-
-/// The account outside that an endpoint names.
-fn outside_of(movement_type: &str, endpoint: &MovementEndpoint) -> Result<RowId, Fault> {
-    let other = endpoint.account_id.is_some() || endpoint.account_code.is_some();
-    if outside_kind(movement_type) != Some(endpoint.kind) || other {
-        return Err(Fault::invalid("destination"));
-    }
-    let reference = endpoint.reference.as_ref();
-    let reference = reference.ok_or(Fault::invalid("destination"))?.to_string();
-    let account = OutsideAccountId::parse(&reference);
-    Ok(row(account
-        .map_err(|_| Fault::invalid("destination"))?
-        .to_bytes()))
 }
 
 /// What is not built is refused and never ignored.

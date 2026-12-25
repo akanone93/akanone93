@@ -178,6 +178,9 @@ impl Engine {
         admitted: &Admitted<op::DecideApproval>,
         request: DecideApprovalRequest,
     ) -> Result<DecideApprovalResponse, Fault> {
+        if request.decision == MovementDecision::Claim {
+            return self.claim(ctx, admitted, &request).await;
+        }
         let decision = decision(admitted, &request)?;
         let asked = &decision;
         let cause = Cause::operation("movement.DecideApproval");

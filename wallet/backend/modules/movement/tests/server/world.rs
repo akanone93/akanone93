@@ -172,6 +172,7 @@ impl World {
             ("airtime_purchase", p2p.clone()),
             ("instant_out", p2p.clone()),
             ("partner_payment", p2p.clone()),
+            ("claim_transfer", p2p.clone()),
             ("p2p_transfer", p2p),
             ("own_transfer", own),
         ]);
@@ -184,7 +185,7 @@ impl World {
         let mut context = kit_testdb::context(&database, "movement");
         world.turn_day("2026-03-10").await;
         let mut opened = Vec::new();
-        for of_account in ["4000", "2500", "1000", "2400", "2410", "2420"] {
+        for of_account in ["4000", "2500", "1000", "2400", "2410", "2420", "2050"] {
             let request = ledger::OpenAccountRequest {
                 code: code(of_account),
                 currency: etb(),

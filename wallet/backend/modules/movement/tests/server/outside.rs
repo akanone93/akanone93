@@ -88,6 +88,10 @@ impl Configuration for Outside {
         })
     }
 
+    fn claim_lifetime(&self, _: Currency) -> Option<i64> {
+        Some(7 * 24 * 3_600_000)
+    }
+
     fn sending(&self, _: &str, _: Currency) -> Option<movement::SendRules> {
         Some(self.sea.rules.lock().unwrap().clone())
     }
@@ -221,6 +225,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         "prepaid_purchase",
         "airtime_purchase",
         "partner_payment",
+        "claim_transfer",
     ]
     .into_iter()
     .map(|kind| pricing::Allowed {
@@ -246,6 +251,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
                     pcode("bill_payment"),
                     pcode("prepaid_purchase"),
                     pcode("partner_payment"),
+                    pcode("claim_transfer"),
                 ]
             } else {
                 vec![pcode(kind)]

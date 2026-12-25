@@ -55,6 +55,12 @@ pub trait Configuration: Send + Sync {
         None
     }
 
+    /// `transfer.claimLifetime` in milliseconds; nothing by default, and then no money is
+    /// sent to a phone number without a wallet.
+    fn claim_lifetime(&self, _: Currency) -> Option<i64> {
+        None
+    }
+
     /// The payee of a service that this module may charge for; nothing by default, and then
     /// there is no such payment.
     fn service(&self, _: &str, _: &str, _: &str, _: Currency) -> Option<ServiceRules> {

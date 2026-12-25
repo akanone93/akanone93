@@ -130,6 +130,18 @@ kit_db::queries! {
     read Unbooked = "queries/unbooked.sql": (RowId) -> (i32, bool, i64, bool, i64);
     /// Movements whose service has something to book or has lasted its lifetime.
     read Served = "queries/served.sql": (i64, i64, i64, RowId) -> (RowId, i64);
+    /// Keeps the terms of the claim of a quote.
+    write PutClaim = "queries/put_claim.sql": (RowId, i64, bool) -> ();
+    /// Opens the time of a claim; answers its end.
+    write OpenClaim = "queries/open_claim.sql": (RowId, i64) -> (Option<i64>);
+    /// Records who claims.
+    write AcceptClaim = "queries/accept_claim.sql": (
+        RowId, &'a str, RowId, RowId, Digest, i64
+    ) -> (String);
+    /// The claims of movements.
+    read ClaimsOf = "queries/claims.sql": (&'a [RowId]) -> (RowId, i64, bool, Option<String>);
+    /// Claims that nobody has taken in time.
+    read ClaimsDue = "queries/claims_due.sql": (i64, i64, i64, RowId) -> (RowId, i64);
     /// Puts a movement into the staff queue.
     write RaiseAlert = "queries/raise_alert.sql": (RowId, &'a str, i64) -> ();
     /// Judges an answer of the external system.

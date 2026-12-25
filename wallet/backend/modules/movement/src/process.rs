@@ -14,7 +14,7 @@ use pricing_limits::{PricingError, PricingRefusal, Reserved};
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
 use crate::definitions::{Definition, definition};
-use crate::engine::{Fault, Receiver, held_first, outbound, row};
+use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row};
 use crate::events_out::{publish, publish_waiting};
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::limit_request;
@@ -265,6 +265,20 @@ impl Engine {
         if !matches!(counted, Some((true,))) {
             return Err(MovementError::MandateNotValid.into());
         }
+        if stored.movement.movement_type.as_str() == CLAIM {
+            // It waits for its claimant with the reservation that the same commit books.
+            self.opened(tx, id, now).await?;
+            step(
+                tx,
+                id,
+                (Checking, MovementState::AwaitingApproval),
+                None,
+                now,
+            )
+            .await?;
+            self.point()?;
+            return Ok(true);
+        }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
         // What can still fail stays reserved until its end (`settle`, `withdrawn`).
@@ -279,6 +293,10 @@ impl Engine {
     pub(crate) async fn complete(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<(), Fault> {
         use MovementState::{Authorised, Completed};
         self.point()?;
+        let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+        if stored.movement.state == MovementState::AwaitingApproval {
+            return self.announce_claim(tx, &stored).await;
+        }
         step(tx, id, (Authorised, Completed), None, self.now()).await?;
         self.point()?;
         let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;

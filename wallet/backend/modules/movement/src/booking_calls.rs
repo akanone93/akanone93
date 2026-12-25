@@ -10,7 +10,8 @@ use kit_ids::Instant;
 use wallets::provider::PostRequest;
 
 use crate::booking::{CALL_MS, PROLONG, key_of_step};
-use crate::engine::{Fault, row};
+use crate::definitions::Definition;
+use crate::engine::{CLAIM, Fault, row};
 use crate::journal::{approvers, definition_of, invalid, lines};
 use crate::queries::LockMovement;
 use crate::sending::JOB;
@@ -70,7 +71,16 @@ impl Engine {
         kept: &[KeptApproval],
     ) -> Result<PostRequest, Fault> {
         let movement = &stored.movement;
-        let definition = definition_of(stored)?;
+        let known = definition_of(stored)?;
+        // A claim is reserved with a journal of its own.
+        let definition = &if movement.movement_type.as_str() == CLAIM {
+            Definition {
+                postings: known.reserve,
+                ..*known
+            }
+        } else {
+            *known
+        };
         // The provider books under the first version of the rule of a type.
         if definition.version != 1 {
             return Err(invalid());

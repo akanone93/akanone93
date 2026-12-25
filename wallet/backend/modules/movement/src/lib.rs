@@ -12,6 +12,7 @@ mod approval;
 mod booking;
 mod booking_calls;
 mod cancel;
+mod claims;
 mod content;
 pub mod definitions;
 mod ends;
@@ -38,6 +39,7 @@ mod state;
 mod stored;
 mod submit;
 
+pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
@@ -119,6 +121,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         230,
         "0230_movement_services",
         include_str!("../../../migrations/0230_movement_services.sql"),
+    ),
+    kit_db::Migration::new(
+        231,
+        "0231_movement_claims",
+        include_str!("../../../migrations/0231_movement_claims.sql"),
     ),
 ];
 

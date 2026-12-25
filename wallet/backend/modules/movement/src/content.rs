@@ -11,7 +11,7 @@ use kit_ids::Instant;
 use kit_money::Money;
 
 use crate::engine::Fault;
-use crate::payee::account_type;
+use crate::payee::{account_type, is_phone};
 use crate::quote::code;
 use crate::{MovementContent, MovementContentRow};
 
@@ -51,7 +51,12 @@ pub(crate) fn rows(payment: &Payment<'_>) -> [Row; 6] {
         ("amount", "amount", value(payment.amount)),
         (
             "to_account",
-            account_type(payment.act),
+            // Money for a number without a wallet is sent like any other, to a phone.
+            if payment.act == "payment_send" && is_phone(payment.to_account) {
+                "phone"
+            } else {
+                account_type(payment.act)
+            },
             payment.to_account.to_owned(),
         ),
         ("to_name", "name", payment.to_name.to_owned()),

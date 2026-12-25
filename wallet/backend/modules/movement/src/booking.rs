@@ -63,6 +63,10 @@ pub(crate) enum Act {
     Fail(String),
     /// This person withdraws what has not left: `cancelled`, before the release.
     Cancel(EntityRef),
+    /// The claimant takes the money: `completed`.
+    Claim(crate::claims::Taking),
+    /// Nobody has taken it: `expired`, or `cancelled` by this person.
+    Unclaimed(Option<EntityRef>),
     /// A report of the service is booked, and the movement takes its end if the report is the
     /// last one.
     Served {
@@ -109,6 +113,8 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
             Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
+            Act::Claim(taking) => self.engine.claimed(tx, self.id, taking).await,
+            Act::Unclaimed(by) => self.engine.unclaimed(tx, self.id, by.is_some()).await,
         };
         match done {
             Ok(true) => Ok(()),
@@ -146,8 +152,9 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &ProviderPosting,
     ) -> Result<(), Failure> {
-        let done = match self.act {
+        let done = match &self.act {
             Act::Authorise => self.engine.complete(tx, self.id).await,
+            Act::Unclaimed(by) => self.engine.gave_up(tx, self.id, by.clone()).await,
             // A part that is not the last changes no state.
             Act::Served { end: None, .. } => Ok(()),
             _ => self.engine.announce(tx, self.id).await,
@@ -217,6 +224,9 @@ pub(crate) const RELEASE: u8 = 0x60;
 pub(crate) const REQUEST: u8 = 0x40;
 const CANCEL: u8 = 0x10;
 pub(crate) const PROLONG: u8 = 0x20;
+/// The second journal of a claim, the claim or its mirror: one key, so that the ledger can
+/// book only one of them.
+pub(crate) const CLAIMED: u8 = 0x30;
 
 /// The key of one step of a movement: its ID with the step in the place of the version of the
 /// ID, so that a step happens at most once and no key is the ID of another movement.

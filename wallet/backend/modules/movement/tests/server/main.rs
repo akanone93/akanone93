@@ -15,6 +15,7 @@ mod bills;
 mod cancel;
 mod canonical;
 mod checks;
+mod claims;
 mod crash;
 mod ended;
 mod flows;
