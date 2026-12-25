@@ -20,10 +20,9 @@ use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, halt, refusal};
-use crate::once::Once;
+use crate::ports::Ports;
 use crate::queries::Fold;
 use crate::release::InForce;
-use crate::settings::Ports;
 use crate::signals::{Observation, observe};
 use crate::{
     AddEvidenceRequest, AddEvidenceResponse, AnswerInformationRequestRequest,
@@ -118,7 +117,8 @@ impl RiskModule {
         done.await.map_err(refusal)
     }
 
-    /// Answers within the deadline or not at all (`RSK-001`, `RSK-002`).
+    /// Answers within the deadline or not at all (`RSK-001`, `RSK-002`). Nothing is kept
+    /// of "no decision", so the same key may be asked again.
     async fn in_time(
         &self,
         ctx: &mut Context,
@@ -126,38 +126,16 @@ impl RiskModule {
         request: DecideRequest,
     ) -> Result<DecideResponse, Halt<RiskError>> {
         let limit = Duration::from_millis(self.ports.settings().decision_deadline_ms);
-        let again = request.clone();
         let answer = tokio::time::timeout(limit, self.decide_act(ctx, admitted, request)).await;
         let late = Fault::Own(RiskError::DecisionNotAvailable);
-        let fault = match answer.unwrap_or(Err(late)) {
-            Ok(answer) => return Ok(answer),
-            Err(fault @ Fault::General(_)) => return Err(halt(fault)),
-            Err(fault) => fault,
-        };
-        self.missed.fetch_add(1, Ordering::Relaxed);
-        if !again.preview {
-            self.expire(ctx, admitted, &again, limit).await;
+        match answer.unwrap_or(Err(late)) {
+            Ok(answer) => Ok(answer),
+            Err(fault @ Fault::General(_)) => Err(halt(fault)),
+            Err(fault) => {
+                self.missed.fetch_add(1, Ordering::Relaxed);
+                Err(halt(fault))
+            }
         }
-        Err(halt(fault))
-    }
-
-    /// The answer was "no decision", so no repeat of the key may ever read one.
-    async fn expire(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::Decide>,
-        request: &DecideRequest,
-        limit: Duration,
-    ) {
-        let Ok(once) = Once::of(admitted, request) else {
-            return;
-        };
-        let once = &once;
-        let spent = ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
-            Box::pin(async move { once.expire(tx).await })
-        });
-        // Where the database cannot be reached, the decision was not committed either.
-        let _ = tokio::time::timeout(limit.saturating_mul(4), spent).await;
     }
 }
 
@@ -333,30 +311,168 @@ macro_rules! operations {
                 self.late_result(tx, admitted, request).await.map_err(refusal)
             }
 
+            async fn get_party_rating(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetPartyRating>,
+                request: GetPartyRatingRequest,
+            ) -> Result<GetPartyRatingResponse, Refusal<RiskError>> {
+                self.party_rating(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn set_rating(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SetRating>,
+                request: SetRatingRequest,
+            ) -> Result<SetRatingResponse, Refusal<RiskError>> {
+                self.set_party_rating(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn approve_suspicion_report(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ApproveSuspicionReport>,
+                request: ApproveSuspicionReportRequest,
+            ) -> Result<ApproveSuspicionReportResponse, Refusal<RiskError>> {
+                self.approve_report(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_suspicion_report(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::GetSuspicionReport>,
+                request: GetSuspicionReportRequest,
+            ) -> Result<GetSuspicionReportResponse, Refusal<RiskError>> {
+                self.suspicion_report(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn list_suspicion_reports(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListSuspicionReports>,
+                request: ListSuspicionReportsRequest,
+            ) -> Result<ListSuspicionReportsResponse, Refusal<RiskError>> {
+                self.suspicion_reports(ctx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn open_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::OpenCase>,
+                request: OpenCaseRequest,
+            ) -> Result<OpenCaseResponse, Refusal<RiskError>> {
+                self.open_case_now(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn list_cases(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListCases>,
+                request: ListCasesRequest,
+            ) -> Result<ListCasesResponse, Refusal<RiskError>> {
+                self.list(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_case(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetCase>,
+                request: GetCaseRequest,
+            ) -> Result<GetCaseResponse, Refusal<RiskError>> {
+                self.case_of_id(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn return_case(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ReturnCase>,
+                request: ReturnCaseRequest,
+            ) -> Result<ReturnCaseResponse, Refusal<RiskError>> {
+                self.return_case_now(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn link_cases(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::LinkCases>,
+                request: LinkCasesRequest,
+            ) -> Result<LinkCasesResponse, Refusal<RiskError>> {
+                self.link(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn add_evidence(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AddEvidence>,
+                request: AddEvidenceRequest,
+            ) -> Result<AddEvidenceResponse, Refusal<RiskError>> {
+                self.add_to_case(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn put_staff_link(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PutStaffLink>,
+                request: PutStaffLinkRequest,
+            ) -> Result<PutStaffLinkResponse, Refusal<RiskError>> {
+                self.put_link(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn list_staff_links(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ListStaffLinks>,
+                request: ListStaffLinksRequest,
+            ) -> Result<ListStaffLinksResponse, Refusal<RiskError>> {
+                self.links(ctx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn keep_amount(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::KeepAmount>,
+                request: KeepAmountRequest,
+            ) -> Result<KeepAmountResponse, Halt<RiskError>> {
+                let done = self.keep(ctx, admitted, request).await;
+                done.map_err(|e| refusal(e).into())
+            }
+            async fn release_amount(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::ReleaseAmount>,
+                request: ReleaseAmountRequest,
+            ) -> Result<ReleaseAmountResponse, Halt<RiskError>> {
+                let done = self.release_kept(ctx, admitted, request).await;
+                done.map_err(|e| refusal(e).into())
+            }
+            async fn request_information(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::RequestInformation>,
+                request: RequestInformationRequest,
+            ) -> Result<RequestInformationResponse, Refusal<RiskError>> {
+                self.ask_information(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn close_information_request(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::CloseInformationRequest>,
+                request: CloseInformationRequestRequest,
+            ) -> Result<CloseInformationRequestResponse, Refusal<RiskError>> {
+                self.close_request(tx, admitted, request).await.map_err(refusal)
+            }
+            async fn get_information_request(
+                &self,
+                ctx: &mut Context,
+                admitted: &Admitted<op::GetInformationRequest>,
+                request: GetInformationRequestRequest,
+            ) -> Result<GetInformationRequestResponse, Refusal<RiskError>> {
+                self.request_view(ctx, admitted, request).await.map_err(refusal)
+            }
+            async fn answer_information_request(
+                &self,
+                tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AnswerInformationRequest>,
+                request: AnswerInformationRequestRequest,
+            ) -> Result<AnswerInformationRequestResponse, Refusal<RiskError>> {
+                self.answer_request(tx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    acts keep_amount(op::KeepAmount, KeepAmountRequest) -> KeepAmountResponse;
-    acts release_amount(op::ReleaseAmount, ReleaseAmountRequest) -> ReleaseAmountResponse;
-    reads get_party_rating(op::GetPartyRating, GetPartyRatingRequest) -> GetPartyRatingResponse;
-    writes set_rating(op::SetRating, SetRatingRequest) -> SetRatingResponse;
-    writes open_case(op::OpenCase, OpenCaseRequest) -> OpenCaseResponse;
-    reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
-    reads get_case(op::GetCase, GetCaseRequest) -> GetCaseResponse;
-    writes return_case(op::ReturnCase, ReturnCaseRequest) -> ReturnCaseResponse;
-    writes link_cases(op::LinkCases, LinkCasesRequest) -> LinkCasesResponse;
-    writes add_evidence(op::AddEvidence, AddEvidenceRequest) -> AddEvidenceResponse;
-    writes request_information(op::RequestInformation, RequestInformationRequest) -> RequestInformationResponse;
-    writes close_information_request(op::CloseInformationRequest, CloseInformationRequestRequest) -> CloseInformationRequestResponse;
-    reads get_information_request(op::GetInformationRequest, GetInformationRequestRequest) -> GetInformationRequestResponse;
-    writes answer_information_request(op::AnswerInformationRequest, AnswerInformationRequestRequest) -> AnswerInformationRequestResponse;
     reads get_rule_quality(op::GetRuleQuality, GetRuleQualityRequest) -> GetRuleQualityResponse;
-    writes approve_suspicion_report(op::ApproveSuspicionReport, ApproveSuspicionReportRequest) -> ApproveSuspicionReportResponse;
-    writes get_suspicion_report(op::GetSuspicionReport, GetSuspicionReportRequest) -> GetSuspicionReportResponse;
-    writes put_staff_link(op::PutStaffLink, PutStaffLinkRequest) -> PutStaffLinkResponse;
-    reads list_staff_links(op::ListStaffLinks, ListStaffLinksRequest) -> ListStaffLinksResponse;
-    reads list_suspicion_reports(op::ListSuspicionReports, ListSuspicionReportsRequest) -> ListSuspicionReportsResponse;
 }

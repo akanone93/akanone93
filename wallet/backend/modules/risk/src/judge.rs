@@ -4,15 +4,16 @@
 //! The order of `risk.md` §4.2: own protection, block entries, rules; the strictest wins.
 
 use kit_contract::{Code, UuidText};
-use kit_db::{At, Tx};
+use kit_db::Tx;
 use kit_ids::Instant;
 
 use crate::facts::{Act, Gathered, moves_money};
 use crate::fault::Fault;
 use crate::once::uuid;
-use crate::queries::{EntriesInEffect, Protections, Standing, WarningAnswers};
+use crate::own::protection;
+use crate::queries::{EntriesInEffect, Released, Standing, WarningAnswers};
 use crate::release::InForce;
-use crate::rules::{Rule, RuleSet};
+use crate::rules::RuleSet;
 use crate::{
     DecideRequest, RiskChallenge, RiskCustomerClass, RiskDecisionKind, RiskMatch, RiskOutcome,
     RiskRuleMode, RiskStartedBy, Settings,
@@ -28,11 +29,13 @@ pub(crate) struct Verdict {
     pub(crate) matches: Vec<RiskMatch>,
     /// What silent runs would have matched, as `content:rule`; without any effect.
     pub(crate) silent: Vec<String>,
+    /// The reasons for which this act would be held, before any release.
+    pub(crate) held: Vec<String>,
 }
 
 /// One reason against the act.
-struct Against {
-    outcome: RiskOutcome,
+pub(crate) struct Against {
+    pub(crate) outcome: RiskOutcome,
     priority: u32,
     reason: String,
     approval: Option<String>,
@@ -41,7 +44,7 @@ struct Against {
 }
 
 /// A fixed reason of the steps 1 to 4, which comes before every rule.
-fn fixed(outcome: RiskOutcome, reason: &str) -> Against {
+pub(crate) fn fixed(outcome: RiskOutcome, reason: &str) -> Against {
     Against {
         outcome,
         priority: 1_001,
@@ -50,85 +53,6 @@ fn fixed(outcome: RiskOutcome, reason: &str) -> Against {
         warning: None,
         second_person: outcome == RiskOutcome::Challenge,
     }
-}
-
-const BY_INSTITUTION: &[&str] = &[
-    "fee",
-    "interest",
-    "reversal",
-    "adjustment",
-    "dormancy_transfer",
-];
-
-/// Whether an own stop of the person stops this act (§4.2 step 1).
-fn stoppable(request: &DecideRequest) -> bool {
-    let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-    let institution =
-        request.started_by == Some(RiskStartedBy::Institution) && BY_INSTITUTION.contains(&kind);
-    let repayment = request.started_by == Some(RiskStartedBy::Mandate) && kind == "loan_repayment";
-    match request.kind {
-        RiskDecisionKind::NewPayee
-        | RiskDecisionKind::PhoneChange
-        | RiskDecisionKind::CardOnline => true,
-        RiskDecisionKind::LimitChange => request
-            .action
-            .as_ref()
-            .is_none_or(|a| a.as_str() != "lift_stop"),
-        other => moves_money(other) && !institution && !repayment,
-    }
-}
-
-/// Step 1. Returns whether a stop of the person is active.
-async fn protection(
-    tx: &mut Tx<'_>,
-    settings: &Settings,
-    request: &DecideRequest,
-    act: &Act,
-    found: &Gathered,
-    against: &mut Vec<Against>,
-    not_before: &mut Option<Instant>,
-) -> Result<bool, Fault> {
-    let persons = act.subjects();
-    let rows = tx.all::<Protections>((&persons,)).await?;
-    let stoppable = stoppable(request);
-    let mut stopped = false;
-    for (party, stop, trusted, above, also, choice, wait) in rows {
-        if stop && stoppable {
-            stopped = true;
-            against.push(fixed(RiskOutcome::Refuse, "OWN_STOP"));
-        }
-        let protected = [&act.party, &act.owner]
-            .iter()
-            .any(|p| p.as_deref() == Some(&*party));
-        if !protected || !moves_money(request.kind) || !stoppable {
-            continue;
-        }
-        let first = found.first_payment != Some(false) && act.payee.is_some();
-        let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-        let abroad = request
-            .destination_country
-            .as_ref()
-            .is_some_and(|c| c.as_str() != settings.home_country);
-        let has = |word: &str| also.iter().any(|a| a == word);
-        let met = (above.is_none() && also.is_empty())
-            || above
-                .zip(request.amount)
-                .is_some_and(|(a, m)| m.minor_units() > a)
-            || (has("first_payment") && first)
-            || (has("cash_out") && kind == "cash_out")
-            || (has("abroad") && abroad);
-        if met && trusted.is_some_and(|t| !act.approvers.contains(&t)) {
-            against.push(fixed(RiskOutcome::Challenge, "SECOND_PERSON"));
-        }
-        if first && choice == "off" {
-            against.push(fixed(RiskOutcome::Refuse, "NEW_PAYEES_OFF"));
-        } else if first && choice == "wait" {
-            let wait = core::time::Duration::from_secs(wait.unsigned_abs());
-            let until = At(found.now).later(wait).0;
-            *not_before = Some(not_before.map_or(until, |n| n.max(until)));
-        }
-    }
-    Ok(stopped)
 }
 
 /// Steps 3 and 4: a prohibited rating or a confirmed match, an unclear screening, and the
@@ -248,15 +172,6 @@ async fn lists(
     Ok(allows)
 }
 
-fn applies(rule: &Rule, request: &DecideRequest, now: Instant) -> bool {
-    let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
-    let now = now.unix_millis();
-    rule.kinds.iter().any(|k| k == request.kind.code())
-        && (rule.types.is_empty() || rule.types.iter().any(|t| t == kind))
-        && rule.from <= now
-        && rule.until.is_none_or(|until| now < until)
-}
-
 /// Step 5: every rule of the kind is evaluated, also after a match (`RSK-021`).
 fn rules(
     set: &RuleSet,
@@ -266,7 +181,7 @@ fn rules(
     against: &mut Vec<Against>,
 ) -> Result<Vec<RiskMatch>, Fault> {
     let mut matches = Vec::new();
-    for rule in set.rules.iter().filter(|r| applies(r, request, found.now)) {
+    for rule in set.rules.iter().filter(|r| r.applies(request, found.now)) {
         if !rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
             continue;
         }
@@ -302,7 +217,7 @@ fn rules(
 fn silent(set: &InForce, request: &DecideRequest, found: &Gathered) -> Vec<String> {
     let mut hits = Vec::new();
     for (hash, run) in &set.silent {
-        for rule in run.rules.iter().filter(|r| applies(r, request, found.now)) {
+        for rule in run.rules.iter().filter(|r| r.applies(request, found.now)) {
             let changed = !set.rules.rules.iter().any(|o| o.same(rule));
             if changed && rule.when.eval(&found.facts).unwrap_or(rule.unknown_matches) {
                 hits.push(format!("{hash}:{}", rule.id));
@@ -395,6 +310,73 @@ async fn missing(
     }))
 }
 
+/// The reasons that a release of this movement covers: those known when it was held, of the
+/// same amount and payee. A screening is never covered; it is decided anew (`RSK-094`).
+async fn released(
+    tx: &mut Tx<'_>,
+    settings: &Settings,
+    request: &DecideRequest,
+) -> Result<Vec<String>, Fault> {
+    let amount = request
+        .amount
+        .filter(|m| m.currency().code() == settings.currency)
+        .map(kit_money::Money::minor_units);
+    let payee = request
+        .payee_ref
+        .as_ref()
+        .map(kit_contract::EntityRef::as_str);
+    let found = tx
+        .optional::<Released>((request.subject_id.as_str(), amount, payee))
+        .await?;
+    let mut covered = found.map_or_else(Vec::new, |r| r.0);
+    covered.retain(|reason| reason != "SCREENING_UNCLEAR");
+    Ok(covered)
+}
+
+/// The strictest outcome wins, among equal ones the highest priority (`RSK-021`).
+fn strictest(request: &DecideRequest, against: &[Against]) -> (RiskOutcome, String) {
+    let worst = against
+        .iter()
+        .max_by_key(|a| (offered(request, a.outcome), a.priority));
+    let outcome = worst.map_or(RiskOutcome::Allow, |a| offered(request, a.outcome));
+    let reason = worst.map_or_else(|| "NONE".to_owned(), |a| a.reason.clone());
+    (outcome, reason)
+}
+
+/// A score alone never refuses an application: a person decides (`RSK-052`).
+fn score_only(
+    set: &InForce,
+    request: &DecideRequest,
+    found: &mut Gathered,
+    allows: &[Allow],
+    against: &[Against],
+    outcome: RiskOutcome,
+) -> Result<bool, Fault> {
+    let onboarding = request.kind == RiskDecisionKind::Onboarding;
+    if !onboarding || outcome != RiskOutcome::Refuse || !found.facts.0.contains_key("score") {
+        return Ok(false);
+    }
+    let mut without = Vec::new();
+    let score = found.facts.0.remove("score");
+    rules(&set.rules, request, found, allows, &mut without)?;
+    found.facts.0.extend(score.map(|s| ("score".to_owned(), s)));
+    let fixed = against
+        .iter()
+        .any(|a| a.priority > 1_000 && a.outcome == outcome);
+    Ok(!fixed && !without.iter().any(|a| a.outcome == RiskOutcome::Refuse))
+}
+
+/// The neutral class that the asking module may show.
+const fn class_of(outcome: RiskOutcome, stopped: bool) -> RiskCustomerClass {
+    match outcome {
+        RiskOutcome::Allow => RiskCustomerClass::None,
+        RiskOutcome::Challenge => RiskCustomerClass::Confirm,
+        RiskOutcome::Hold => RiskCustomerClass::Review,
+        RiskOutcome::Refuse if stopped => RiskCustomerClass::OwnStop,
+        RiskOutcome::Refuse => RiskCustomerClass::Stopped,
+    }
+}
+
 pub(crate) async fn judge(
     tx: &mut Tx<'_>,
     settings: &Settings,
@@ -419,26 +401,21 @@ pub(crate) async fn judge(
     standing(tx, settings, request, act, found, &mut against).await?;
     let matches = rules(&set.rules, request, found, &allows, &mut against)?;
     let silent = silent(set, request, found);
-    // The strictest outcome wins, among equal ones the highest priority (`RSK-021`).
-    let worst = against
+    let mut held: Vec<String> = against
         .iter()
-        .max_by_key(|a| (offered(request, a.outcome), a.priority));
-    let mut outcome = worst.map_or(RiskOutcome::Allow, |a| offered(request, a.outcome));
-    let mut reason = worst.map_or_else(|| "NONE".to_owned(), |a| a.reason.clone());
-    // A score alone never refuses an application: a person decides (`RSK-052`).
-    let onboarding = request.kind == RiskDecisionKind::Onboarding;
-    if onboarding && outcome == RiskOutcome::Refuse && found.facts.0.contains_key("score") {
-        let mut without = Vec::new();
-        let score = found.facts.0.remove("score");
-        rules(&set.rules, request, found, &allows, &mut without)?;
-        found.facts.0.extend(score.map(|s| ("score".to_owned(), s)));
-        let fixed = against
-            .iter()
-            .any(|a| a.priority > 1_000 && a.outcome == outcome);
-        if !fixed && !without.iter().any(|a| a.outcome == RiskOutcome::Refuse) {
-            outcome = RiskOutcome::Hold;
-            "SCORE_ONLY".clone_into(&mut reason);
-        }
+        .filter(|a| offered(request, a.outcome) == RiskOutcome::Hold)
+        .map(|a| a.reason.clone())
+        .collect();
+    held.sort_unstable();
+    held.dedup();
+    let covered = released(tx, settings, request).await?;
+    against.retain(|a| {
+        offered(request, a.outcome) != RiskOutcome::Hold || !covered.contains(&a.reason)
+    });
+    let (mut outcome, mut reason) = strictest(request, &against);
+    if score_only(set, request, found, &allows, &against, outcome)? {
+        outcome = RiskOutcome::Hold;
+        "SCORE_ONLY".clone_into(&mut reason);
     }
     let mut challenge = None;
     if outcome == RiskOutcome::Challenge {
@@ -447,20 +424,14 @@ pub(crate) async fn judge(
             outcome = RiskOutcome::Allow;
         }
     }
-    let class = match outcome {
-        RiskOutcome::Allow => RiskCustomerClass::None,
-        RiskOutcome::Challenge => RiskCustomerClass::Confirm,
-        RiskOutcome::Hold => RiskCustomerClass::Review,
-        RiskOutcome::Refuse if stopped => RiskCustomerClass::OwnStop,
-        RiskOutcome::Refuse => RiskCustomerClass::Stopped,
-    };
     Ok(Verdict {
         outcome,
         reason,
         challenge,
         not_before,
-        class,
+        class: class_of(outcome, stopped),
         matches,
         silent,
+        held,
     })
 }

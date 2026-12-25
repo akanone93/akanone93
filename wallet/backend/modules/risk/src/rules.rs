@@ -4,6 +4,8 @@
 //! Rules as data (`risk.md` §4.4): read strictly, checked, and evaluated without any code of the
 //! institution. The work of one evaluation is bounded by the limits below.
 
+use crate::DecideRequest;
+use kit_ids::Instant;
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
@@ -84,7 +86,30 @@ pub(crate) struct Outcome {
     pub warning: Option<String>,
 }
 
-/// One rule that runs before the act.
+/// How often a rule that watches completed movements runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Grain {
+    Hourly,
+    Daily,
+}
+
+impl Grain {
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            Self::Hourly => "hourly",
+            Self::Daily => "daily",
+        }
+    }
+
+    pub(crate) const fn seconds(self) -> i64 {
+        match self {
+            Self::Hourly => 3_600,
+            Self::Daily => 86_400,
+        }
+    }
+}
+
+/// One rule, before the act or over completed movements.
 #[derive(Debug, Clone)]
 pub(crate) struct Rule {
     pub(crate) id: String,
@@ -100,9 +125,30 @@ pub(crate) struct Rule {
     pub(crate) from: i64,
     pub(crate) until: Option<i64>,
     pub(crate) mandatory: bool,
+    /// For a rule that watches: how often, and the kind of case of its alerts.
+    pub(crate) alert: Option<(Grain, String)>,
 }
 
 impl Rule {
+    /// Whether the rule runs before this act now.
+    pub(crate) fn applies(&self, request: &DecideRequest, now: Instant) -> bool {
+        let kind = request.r#type.as_ref().map_or("", |c| c.as_str());
+        let now = now.unix_millis();
+        self.alert.is_none()
+            && self.kinds.iter().any(|k| k == request.kind.code())
+            && (self.types.is_empty() || self.types.iter().any(|t| t == kind))
+            && self.from <= now
+            && self.until.is_none_or(|until| now < until)
+    }
+
+    /// Whether the rule examines the period that ends at this moment.
+    pub(crate) fn watches(&self, grain: Grain, end: i64) -> bool {
+        let own = self.alert.as_ref().is_some_and(|a| a.0 == grain);
+        own && self.mode == RiskRuleMode::Active
+            && self.from < end
+            && self.until.is_none_or(|until| end <= until)
+    }
+
     /// Whether both say the same in every part.
     pub(crate) fn same(&self, other: &Self) -> bool {
         format!("{self:?}") == format!("{other:?}")
@@ -200,9 +246,12 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
     if object.keys().any(|key| !PARTS.contains(&key.as_str())) {
         return Err("unknown part");
     }
-    if text(object, "runs")? != "before" {
-        return Err("only rules that run before the act exist yet");
-    }
+    let grain = match text(object, "runs")? {
+        "before" => None,
+        "hourly" => Some(Grain::Hourly),
+        "daily" => Some(Grain::Daily),
+        _ => return Err("unknown time to run"),
+    };
     let most = catalog.limits.bounded().list;
     let kinds = texts(object, "kinds", most)?;
     if kinds.is_empty() || kinds.iter().any(|k| !is_kind(k)) {
@@ -215,19 +264,16 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
     if when.never() {
         return Err("can never match");
     }
-    let outcome = outcome(object.get("outcome").ok_or("no outcome")?, catalog)?;
-    let types = object.get("types").and_then(Value::as_array);
-    if outcome.decision == RiskOutcome::Refuse
-        && types.is_none_or(Vec::is_empty)
-        && kinds.iter().any(|k| refuses_all(&when, k))
-    {
+    let given = object.get("outcome").ok_or("no outcome")?;
+    let (outcome, alert) = match grain {
+        None => (outcome(given, catalog)?, None),
+        Some(grain) => (watching(&when)?, Some((grain, alert_kind(given)?))),
+    };
+    // Naming types narrows a rule; it never allows it to refuse everything of them.
+    if outcome.decision == RiskOutcome::Refuse && kinds.iter().any(|k| refuses_all(&when, k)) {
         return Err("refuses every act of a kind");
     }
-    let priority = object.get("priority").and_then(Value::as_u64);
-    let priority = priority.and_then(|p| u32::try_from(p).ok());
-    let priority = priority
-        .filter(|p| (1..=1_000).contains(p))
-        .ok_or("priority")?;
+    let priority = priority(object)?;
     Ok(Rule {
         id: name(object, "id")?,
         pack: name(object, "pack")?,
@@ -237,37 +283,83 @@ fn rule(value: &Value, catalog: &Catalog, mandatory: bool) -> Result<Rule, &'sta
             None => Vec::new(),
         },
         when,
-        unknown_matches: match object.get("when_unknown").map(Value::as_str) {
-            None | Some(Some("no_match")) => false,
-            Some(Some("match")) => true,
-            Some(_) => return Err("when_unknown"),
-        },
+        unknown_matches: unknown_matches(object.get("when_unknown"))?,
         outcome,
         reason: name(object, "reason_code")?,
         priority,
-        mode: match text(object, "mode")? {
-            "silent" => RiskRuleMode::Silent,
-            "active" => RiskRuleMode::Active,
-            _ => return Err("mode"),
-        },
+        mode: mode(text(object, "mode")?)?,
         from: instant(object.get("valid_from"))?.ok_or("valid_from")?,
         until: instant(object.get("valid_until"))?,
         mandatory,
+        alert,
     })
+}
+
+fn priority(object: &serde_json::Map<String, Value>) -> Result<u32, &'static str> {
+    let priority = object.get("priority").and_then(Value::as_u64);
+    let priority = priority.and_then(|p| u32::try_from(p).ok());
+    priority
+        .filter(|p| (1..=1_000).contains(p))
+        .ok_or("priority")
+}
+
+fn unknown_matches(given: Option<&Value>) -> Result<bool, &'static str> {
+    match given.map(Value::as_str) {
+        None | Some(Some("no_match")) => Ok(false),
+        Some(Some("match")) => Ok(true),
+        Some(_) => Err("when_unknown"),
+    }
+}
+
+fn mode(word: &str) -> Result<RiskRuleMode, &'static str> {
+    match word {
+        "silent" => Ok(RiskRuleMode::Silent),
+        "active" => Ok(RiskRuleMode::Active),
+        _ => Err("mode"),
+    }
+}
+
+/// A rule that watches knows only signals of the owner of money; another field would
+/// never be known, so it would never match.
+fn watching(when: &Cond) -> Result<Outcome, &'static str> {
+    let mut fields = Vec::new();
+    when.fields(&mut fields);
+    let owned =
+        |f: &&str| crate::signals::signal(f).is_some_and(|s| s.per == crate::signals::Per::Owner);
+    if !fields.iter().all(owned) {
+        return Err("a field that a rule over completed movements does not know");
+    }
+    Ok(Outcome {
+        decision: RiskOutcome::Allow,
+        approval: None,
+        warning: None,
+    })
+}
+
+/// The kind of case of the alerts of a rule that watches.
+fn alert_kind(outcome: &Value) -> Result<String, &'static str> {
+    let object = outcome.as_object().filter(|o| o.len() == 1);
+    let kind = object.and_then(|o| o.get("alert")).and_then(Value::as_str);
+    kind.filter(|k| ["aml", "fraud", "insider"].contains(k))
+        .map(str::to_owned)
+        .ok_or("outcome")
 }
 
 fn is_kind(code: &str) -> bool {
     RiskDecisionKind::of(code).is_some()
 }
 
-/// Whether the rule matches every act of the kind: the condition holds for every value
-/// that any of its tests tells apart. A condition with too many such values to try is taken
-/// as one that does.
+/// Whether the rule matches every act of the kind: the condition holds when only the kind
+/// is known, or for every value that any of its tests tells apart. A condition with too many
+/// such values to try is taken as one that does.
 fn refuses_all(when: &Cond, kind: &str) -> bool {
     let mut probes = when.probes();
     probes.remove("kind");
     let mut all = Facts::default();
     all.text("kind", kind);
+    if when.eval(&all) == Some(true) {
+        return true;
+    }
     let count = probes
         .values()
         .try_fold(1_usize, |n, values| n.checked_mul(values.len()));

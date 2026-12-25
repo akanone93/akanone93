@@ -13,7 +13,7 @@ use proofs::{Hash, StaffContent, StaffKind, Word as _};
 
 use crate::fault::Fault;
 use crate::module::Core;
-use crate::queries::{ActiveAmong, AddSetting, KeyByCredential, LatestSetting};
+use crate::queries::{AddSetting, KeyByCredential, LatestSetting, MayRelease};
 use crate::webauthn::{decode, signed};
 use crate::{Outside, SettingsVersion, StaffError, Trust};
 
@@ -55,6 +55,11 @@ pub(crate) struct Settings {
     pub(crate) sessions_max: u32,
     pub(crate) refusals_max: u32,
     pub(crate) list_age: u32,
+    pub(crate) change_life: u32,
+    pub(crate) assignment_life: u32,
+    pub(crate) unused_life: u32,
+    pub(crate) loosen_wait: u32,
+    pub(crate) emergency_life: u32,
     pub(crate) computers_required: bool,
     pub(crate) models: Vec<String>,
     pub(crate) open: Vec<String>,
@@ -122,6 +127,11 @@ pub(crate) fn read(values: &BTreeMap<&str, &str>, trust: &Trust) -> Option<Setti
         sessions_max: 2,
         refusals_max: 5,
         list_age: 600,
+        change_life: 259_200,
+        assignment_life: 12,
+        unused_life: 90,
+        loosen_wait: 24,
+        emergency_life: 7200,
         computers_required: true,
         models: trust.models.clone(),
         open: OWN_WORK.map(str::to_owned).to_vec(),
@@ -146,6 +156,11 @@ fn take(set: &mut Settings, (key, value): (&str, &str), trust: &Trust) -> Option
             "staff.sessionsMax" => set.sessions_max = number,
             "staff.refusalsMax" => set.refusals_max = number,
             "staff.listAge" => set.list_age = number,
+            "staff.changeLife" => set.change_life = number,
+            "staff.assignmentLife" => set.assignment_life = number,
+            "staff.unusedLife" => set.unused_life = number,
+            "staff.loosenWait" => set.loosen_wait = number,
+            "staff.emergencyLife" => set.emergency_life = number,
             _ => {}
         }
         return Some(());
@@ -209,8 +224,8 @@ fn content(version: &SettingsVersion, text: &str) -> Option<StaffContent> {
 }
 
 impl<O: Outside> Core<O> {
-    /// The settings in force. A newer version is taken only when two different active persons
-    /// have signed exactly its values with their keys.
+    /// The settings in force. A newer version is taken only when two different persons who hold
+    /// the right to release it have signed exactly its values with their keys.
     pub(crate) async fn rules(&self, tx: &mut Tx<'_>) -> Result<Rules, Fault> {
         let stored = tx.optional::<LatestSetting>(()).await?;
         let (mut number, text) = stored.unwrap_or_default();
@@ -288,8 +303,9 @@ impl<O: Outside> Core<O> {
         }
         let persons: Vec<_> = persons.into_iter().collect();
         // Read without a lock: the request locks its persons later, all in one statement.
-        let active = tx.all::<ActiveAmong>((&persons,)).await?;
-        let taken = active.len() == 2;
+        // Only those who hold the right for it now can release a setting (STF-020).
+        let may = tx.optional::<MayRelease>((&persons,)).await?;
+        let taken = may.is_some_and(|(may,)| may);
         Ok(taken.then_some((text, set)))
     }
 }

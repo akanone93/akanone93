@@ -64,7 +64,7 @@ pub(crate) struct Phone {
 }
 
 /// A trusted phone of a person, written as the module would have left it.
-pub(crate) fn trusted(world: &World) -> Phone {
+pub(crate) fn trusted<P: Send + Sync>(world: &World<P>) -> Phone {
     let (party, device) = (row_id(PARTY), row_id(DEVICE));
     let phone = Phone {
         phone_key: PhoneKey::new(),
@@ -96,7 +96,9 @@ pub(crate) fn trusted(world: &World) -> Phone {
     phone
 }
 
-pub(crate) async fn begin(world: &World) -> (SessionId, Instant) {
+pub(crate) async fn begin<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
+) -> (SessionId, Instant) {
     let device = DeviceId::parse(DEVICE).unwrap();
     let start = IdentitySignInStart::DeviceId(device);
     let answer = world.start(start).await;
@@ -115,6 +117,27 @@ pub(crate) fn content(session: SessionId, until: Instant) -> String {
 }
 
 /// The evidence of finger or face, signed with this key.
+/// The bytes behind a standard text.
+pub(crate) fn bytes(text: &Base64) -> Vec<u8> {
+    let (mut out, mut pool, mut bits) = (Vec::new(), 0_u32, 0_u32);
+    for sign in text.as_str().bytes().take_while(|sign| *sign != b'=') {
+        let value = match sign {
+            b'A'..=b'Z' => sign - b'A',
+            b'a'..=b'z' => sign - b'a' + 26,
+            b'0'..=b'9' => sign - b'0' + 52,
+            b'+' => 62,
+            _ => 63,
+        };
+        pool = ((pool & 0xff) << 6) | u32::from(value);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(u8::try_from((pool >> bits) & 0xff).unwrap());
+        }
+    }
+    out
+}
+
 pub(crate) fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> IdentityConfirmation {
     let (content, shown) = (content(session, until), shown());
     let signed = SignedBytes::new(&cell(), content.as_bytes(), shown.as_bytes());
@@ -137,8 +160,8 @@ pub(crate) fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> Iden
     IdentityConfirmation::Evidence(Base64::parse(&base64(evidence.write().as_bytes())).unwrap())
 }
 
-pub(crate) async fn complete(
-    world: &World,
+pub(crate) async fn complete<P: pin::PinApi<Store = kit_contract::NoStore>>(
+    world: &World<P>,
     session: SessionId,
     confirmation: IdentityConfirmation,
 ) -> Result<CompleteSignInResponse, Halt<E>> {
@@ -221,9 +244,15 @@ async fn no_session_without_risk_or_token() {
     let evidence = finger(&phone.approval_key, session, until);
     *world.answers.risk.lock().unwrap() = None;
     let answer = complete(&world, session, evidence.clone()).await;
-    refused(answer, &E::RefusedByCheck);
-    *world.answers.risk.lock().unwrap() = Some(true);
+    // Silence is `risk.missingAnswer`, a challenge: the finger alone opens nothing.
+    assert!(matches!(
+        answer,
+        Err(Halt::Module(E::MoreProofNeeded { .. }))
+    ));
+    *world.answers.risk.lock().unwrap() = Some("allow");
     *world.answers.no_token.lock().unwrap() = true;
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
     let answer = complete(&world, session, evidence).await;
     assert!(matches!(answer, Err(Halt::Passed(_))));
     assert_eq!(active(&world), "0");
@@ -296,4 +325,25 @@ pub(crate) fn decode(text: &str) -> Vec<u8> {
         }
     }
     out
+}
+
+/// The declarations of the parts, as the program would collect them.
+pub(crate) fn declaration(
+    operation: &str,
+    binding: &proofs::Binding,
+) -> Option<(proofs::Content, identity::IdentityLevel)> {
+    let level = match operation {
+        "movement.Submit" | "movement.Resolve" | "agents.Submit" => {
+            identity::IdentityLevel::Approve
+        }
+        "movement.Reverse" => identity::IdentityLevel::ApprovePlus,
+        _ => return None,
+    };
+    let facts = proofs::PayerCode {
+        purpose: Word::read("balance_print").unwrap(),
+        most: proofs::Money::new(0, Word::read("ETB").unwrap()).unwrap(),
+        only: None,
+    };
+    let content = proofs::content(&facts, binding, proofs::Channel::App).unwrap();
+    Some((content, level))
 }

@@ -8,33 +8,64 @@
 //! `proto/wallet/v1/identity.proto`.
 
 mod access;
+mod advance;
+mod api;
 mod approval;
 mod codes;
 mod complete;
+mod completion;
 mod confirm;
+mod confirmers;
 mod contract;
+mod decide;
 mod devices;
 mod errors;
 mod evidence;
+mod held;
+mod history;
 mod interface;
 mod jobs;
+mod kept;
 mod keys;
 mod manage;
 mod module;
 mod newphone;
+mod noted;
+mod passkey;
+mod payer;
+mod phonenumber;
+mod pinchange;
+mod presence;
 mod proof;
 mod queries;
+mod recovery;
+mod recovery_jobs;
+mod recovery_view;
+mod redeem;
+mod risk;
+mod roles;
 mod secrets;
 mod session;
 mod sets;
 mod sign_in;
+mod stops;
+mod switch;
 mod tell;
+mod ussd;
 mod verify;
+mod web;
+mod web_session;
+mod webauthn;
 
 pub use errors::IdentityError;
 pub use interface::*;
-pub use module::{Outside, Settings, SignIn, Sim, TokenClaims, Trust};
+pub use module::{
+    Attestation, Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust,
+    Web,
+};
+pub use risk::{RiskFallback, RiskFallbacks, RiskMoment, RiskQuestion};
 pub use secrets::Secrets;
+pub use stops::{ServiceLevel, StopState};
 
 use kit_db::Migration;
 
@@ -62,6 +93,9 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(84, "0084_identity_signals"),
     migration!(85, "0085_identity_persons"),
     migration!(86, "0086_identity_approvals"),
+    migration!(87, "0087_identity_roles"),
+    migration!(88, "0088_identity_codes"),
+    migration!(89, "0089_identity_recovery"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

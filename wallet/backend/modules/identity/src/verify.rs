@@ -12,12 +12,14 @@ use kit_ids::{ApprovalId, Instant, PartyId};
 use pin::PinApi;
 use proofs::{ActCode, Content, Word};
 
+use crate::approval::RAISES_LIMIT;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::proof::Proof;
 use crate::queries::UsedBy;
 use crate::queries::{AddApproval, AddEvidence, AddProofOf, AddRefused, AddState, ApprovalRow};
 use crate::queries::{FindAccess, FindApproval, FindQuestion, LockAccessAlone};
 use crate::secrets::base64;
+use crate::stops::Gives;
 use crate::{IdentityError, IdentityLevel, IdentityMethod};
 use crate::{VerifyApprovalRequest, VerifyApprovalResponse, op};
 
@@ -27,6 +29,8 @@ const CONFIRMATIONS: usize = 3;
 /// Why a confirmation was not taken. The reason of a failed check goes to the watch only.
 pub(crate) enum Stop {
     Wrong(&'static str),
+    /// Every proof is good, but the access is not open: said only then (`IDN-056`).
+    Blocked,
     Fault(Fault),
 }
 
@@ -48,6 +52,8 @@ pub(crate) struct Claim {
 
 /// What is stored already: the answer of this same request, or an approval that waits.
 enum Known {
+    /// The access is not open: nothing is stored or answered, only the proofs are checked.
+    Shut,
     Answered(VerifyApprovalResponse),
     Open(Option<RowId>),
 }
@@ -203,8 +209,27 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         match self.verify(ctx, deadline, module, &request).await {
             Ok(Outcome::Used(response)) => Ok(response),
             Ok(Outcome::More(kinds)) => Err(IdentityError::MoreProofNeeded { kinds }.into()),
+            Err(Stop::Blocked) => {
+                let noted = self
+                    .note_refusal(
+                        ctx,
+                        party,
+                        (&operation, request.action_key.as_str()),
+                        "access",
+                    )
+                    .await;
+                noted.map_err(|fault| Halt::from(fault.refusal()))?;
+                Err(IdentityError::AccessBlocked.into())
+            }
             Err(Stop::Wrong(reason)) => {
-                let noted = self.note_refusal(ctx, party, &operation, reason).await;
+                let noted = self
+                    .note_refusal(
+                        ctx,
+                        party,
+                        (&operation, request.action_key.as_str()),
+                        reason,
+                    )
+                    .await;
                 noted.map_err(|fault| Halt::from(fault.refusal()))?;
                 Err(Halt::from(GeneralError::ApprovalRequired))
             }
@@ -218,13 +243,17 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         party: PartyId,
-        operation: &str,
+        (operation, action): (&str, &str),
         reason: &'static str,
     ) -> Result<(), Fault> {
         let person = row(party.to_bytes());
+        // The same request refused for the same reason is one signal.
+        let cause = [person.as_bytes(), action.as_bytes(), reason.as_bytes()];
+        let once = self.secrets.hash("refused", &cause);
         ctx.transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
             Box::pin(async move {
-                tx.run::<AddRefused>((person, operation, reason)).await?;
+                let values = (person, operation, reason, &once[..]);
+                tx.run::<AddRefused>(values).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -251,8 +280,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 })
             })
             .await?;
-        if access.is_none_or(|(state, ..)| state != "open") {
-            return Err(Stop::Wrong("access"));
+        match access.map(|(state, ..)| state) {
+            Some(state) if state == "open" => {}
+            Some(_) => return Ok(Known::Shut),
+            None => return Err(Stop::Wrong("access")),
         }
         let known = standing_of(found.as_ref(), claim, request.approval_id)?;
         let used = found.is_some_and(|found| found.10 == "used");
@@ -275,9 +306,13 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         request: &VerifyApprovalRequest,
     ) -> Result<Outcome, Stop> {
         let claim = claim_of(module, request)?;
-        let known = match self.known(ctx, request, &claim).await? {
-            Known::Answered(stored) => return Ok(Outcome::Used(stored)),
-            Known::Open(known) => known,
+        let (known, shut) = match self.known(ctx, request, &claim).await? {
+            Known::Answered(stored) => {
+                self.may_confirm(ctx, &claim).await?;
+                return Ok(Outcome::Used(stored));
+            }
+            Known::Open(known) => (known, false),
+            Known::Shut => (None, true),
         };
         let answering = claim.operation == "identity.AnswerApproval";
         let now = self.proof_time()?;
@@ -291,6 +326,15 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         for confirmation in &request.confirmations {
             proofs.push(self.proof(ctx, deadline, &claim, confirmation).await?);
         }
+        if shut {
+            let none = proofs.is_empty();
+            return Err(if none {
+                Stop::Wrong("confirmation")
+            } else {
+                Stop::Blocked
+            });
+        }
+        self.may_confirm(ctx, &claim).await?;
         if answering {
             let id = known.ok_or(Stop::Wrong("approval"))?;
             return self.keep_answer(ctx, id, &claim, proofs).await;
@@ -299,6 +343,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             proofs.extend(self.stored_proofs(ctx, id, &claim).await?);
         }
         self.use_once(ctx, request, &claim, proofs).await
+    }
+
+    /// Asked once every proof holds, so that a stranger learns nothing about a stop.
+    async fn may_confirm(&self, ctx: &mut Context, claim: &Claim) -> Result<(), Fault> {
+        let gives = if claim.operation == RAISES_LIMIT {
+            Gives::NewMeans
+        } else {
+            Gives::Access
+        };
+        self.may_give(ctx, (Some(claim.party), None), gives).await
     }
 
     /// The signature of another phone, kept for the question that it answers.
@@ -362,7 +416,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     let done: Result<Outcome, Stop> = async {
                         let access = tx.lock::<LockAccessAlone>(&[person]).await?;
                         if access.first().is_none_or(|(state,)| state != "open") {
-                            return Err(Stop::Wrong("access"));
+                            return Err(Stop::Blocked);
                         }
                         let found = tx.optional::<FindApproval>((reference,)).await?;
                         let id = match standing_of(found.as_ref(), claim, request.approval_id)? {

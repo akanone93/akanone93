@@ -44,6 +44,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         _admitted: &Admitted<op::SendCode>,
         request: SendCodeRequest,
     ) -> Result<SendCodeResponse, Halt<IdentityError>> {
+        // The operation is public and so carries no session: a code to a new number has no
+        // one it could be bound to.
+        if request.purpose == IdentityCodePurpose::PhoneChange {
+            return Err(GeneralError::ApprovalRequired.into());
+        }
         let session = request
             .session_id
             .ok_or(Fault::invalid("session_id"))
@@ -65,7 +70,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let number = self.secrets.hash("number", &[digits(&phone).as_bytes()]);
         self.count(ctx, "number", &number, self.settings.number_attempts)
             .await?;
-        self.sim_allows(&phone).await?;
+        self.sim_noted(ctx, &phone, (None, session)).await?;
         let code = new_code(&*self.random);
         let id = row(session.to_bytes());
         let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
@@ -104,7 +109,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         code: &str,
     ) -> Result<(), Fault> {
         let phone = self.number_of(ctx, session).await?;
-        self.sim_allows(&phone).await?;
+        self.sim_noted(ctx, &phone, (None, session)).await?;
         let id = row(session.to_bytes());
         let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
         let proof = self
@@ -183,15 +188,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         within(count, limit)
     }
 
-    /// `sim_status`: no code after a change of SIM, and none without an answer.
-    async fn sim_allows(&self, phone: &PersonalText) -> Result<(), Fault> {
-        let refused = Fault::Refused(IdentityError::SmsCodeNotAccepted);
+    /// `sim_status`: no code after a change of SIM, and none without an answer. The signal
+    /// that says why, if the number is refused.
+    pub(crate) async fn sim_fault(&self, phone: &PersonalText) -> Option<&'static str> {
         let Some(sim) = self.outside.sim(phone).await else {
-            return if self.settings.sim_answer_needed {
-                Err(refused)
-            } else {
-                Ok(())
-            };
+            return self
+                .settings
+                .sim_answer_needed
+                .then_some("sim_check_missing");
         };
         let window = i64::try_from(self.settings.sim_change_window.as_millis()).unwrap_or(i64::MAX);
         let recent = sim.changed_at.is_some_and(|at| {
@@ -201,7 +205,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 .saturating_sub(at.unix_millis())
                 < window
         });
-        if recent { Err(refused) } else { Ok(()) }
+        recent.then_some("sim_changed")
     }
 }
 

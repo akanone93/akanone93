@@ -98,4 +98,6 @@ pub trait Outside: Send + Sync {
     /// Thumbprints of the keys that signed stop orders of the watch name; the signatures of the
     /// orders are checked by whoever answers.
     fn stopped(&self) -> Option<Vec<[u8; 32]>>;
+    /// Whether the watch can be reached now; no while that is not known (STF-038).
+    fn watched(&self) -> bool;
 }

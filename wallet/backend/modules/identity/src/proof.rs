@@ -86,6 +86,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             content: claim.content.clone(),
             purpose: pin_purpose(claim.content.act())?,
             proofs: Vec::new(),
+            recovery: None,
         };
         let mut id = [0_u8; 16];
         for (to, from) in id.iter_mut().zip(claim.hash) {
@@ -93,11 +94,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         }
         let step = (id, "identity.VerifyApproval");
         Ok(self
-            .with_pin(deadline, step, case, (&phone, sealed))
+            .with_pin(ctx, deadline, step, case, (&phone, sealed))
             .await?)
     }
 
-    async fn signing_phone(
+    pub(crate) async fn signing_phone(
         &self,
         ctx: &mut Context,
         party: PartyId,
@@ -137,7 +138,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         Err(Stop::Wrong("signature"))
     }
 
-    fn release(&self, shown: &str) -> Result<(), Stop> {
+    pub(crate) fn release(&self, shown: &str) -> Result<(), Stop> {
         let shown = Shown::read(shown.as_bytes()).map_err(|_| Stop::Wrong("release"))?;
         let approved = self.trust.releases.iter().any(|release| {
             release.digest == shown.release && release.languages.contains(&shown.language)

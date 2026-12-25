@@ -1,0 +1,71 @@
+{
+  "module": "onboarding",
+  "permissions": [
+    {
+      "allows": "Read applications and verifications without images",
+      "name": "wallet.onboarding.view",
+      "operations": [
+        "onboarding.ListApplications",
+        "onboarding.GetApplication",
+        "onboarding.ListClosures",
+        "onboarding.GetClosure",
+        "onboarding.ListJourneys",
+        "onboarding.GetMeasures"
+      ],
+      "text": "`onboarding.ListApplications`, `GetApplication`, `ListClosures`, `GetClosure`, `ListJourneys`, `GetMeasures`"
+    },
+    {
+      "allows": "See images, with a recorded reason",
+      "name": "wallet.onboarding.view_documents",
+      "operations": [
+        "onboarding.OpenImage"
+      ],
+      "text": "`onboarding.OpenImage`"
+    },
+    {
+      "allows": "Capture applications in a branch",
+      "name": "wallet.onboarding.assist",
+      "operations": [
+        "onboarding.StartAssisted",
+        "onboarding.SubmitStep",
+        "onboarding.Resume",
+        "onboarding.LinkCustomer"
+      ],
+      "text": "`onboarding.StartAssisted`, `SubmitStep`, `Resume`, `LinkCustomer`"
+    },
+    {
+      "allows": "Decide review cases",
+      "name": "wallet.onboarding.decide",
+      "operations": [
+        "onboarding.DecideApplication"
+      ],
+      "text": "`onboarding.DecideApplication`"
+    },
+    {
+      "allows": "Sign a decision as the second person",
+      "name": "wallet.onboarding.approve",
+      "operations": [
+        "onboarding.DecideApplication"
+      ],
+      "text": "Signs `onboarding.DecideApplication`"
+    },
+    {
+      "allows": "Prepare or sign the closing of a customer; stop a closing",
+      "name": "wallet.onboarding.close",
+      "operations": [
+        "onboarding.RequestClosure",
+        "onboarding.CancelClosure"
+      ],
+      "text": "`onboarding.RequestClosure`, `CancelClosure`"
+    },
+    {
+      "allows": "Edit journeys",
+      "name": "wallet.onboarding.journeys",
+      "operations": [
+        "onboarding.PutJourney"
+      ],
+      "text": "`onboarding.PutJourney`"
+    }
+  ],
+  "rights": []
+}

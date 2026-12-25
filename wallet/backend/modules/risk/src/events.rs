@@ -10,6 +10,7 @@ use kit_ids::Instant;
 use serde_json::Value;
 
 use crate::fault::{Fault, refusal};
+use crate::queries::AddCompleted;
 use crate::signals::{Observation, observe};
 use crate::{RiskError, RiskModule};
 
@@ -99,27 +100,20 @@ impl RiskModule {
 
 async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     match e.kind {
-        "identity.signInFailed" => {
-            for key in [e.some("partyId"), e.some("deviceId")]
-                .into_iter()
-                .flatten()
-            {
-                observe(tx, e.act(e.id, "sign_in_failures", key, "")).await?;
-            }
-        }
-        "identity.signedIn" | "identity.deviceRegistered" => {
-            let (party, device) = (e.text("partyId")?, e.text("deviceId")?);
-            observe(tx, e.act(e.id, "device_parties", device, party)).await?;
-            let name = format!("device:{device}");
-            observe(tx, e.mark(party, &name, "", true)).await?;
-            let first = e.data.get("first").and_then(Value::as_bool) == Some(true);
-            if e.kind == "identity.deviceRegistered" && !first {
-                observe(tx, e.mark(party, "security", "new_device", false)).await?;
-            }
+        "identity.signInFailed" | "identity.signedIn" | "identity.deviceRegistered" => {
+            sign_in(tx, e).await?;
         }
         // A name may have changed: screened again (`RSK-060`).
         "party.changed" => {
             RiskModule::queue_screening(tx, e.text("partyId")?, "name_change").await?;
+            RiskModule::queue_rating(tx, e.text("partyId")?).await?;
+        }
+        // A factor of the rating may have changed, or a registration reached a level.
+        "party.levelChanged"
+        | "party.relationAdded"
+        | "party.relationEnded"
+        | "onboarding.levelReached" => {
+            RiskModule::queue_rating(tx, e.text("partyId")?).await?;
         }
         "identity.pinChanged" => {
             observe(
@@ -159,6 +153,28 @@ async fn take(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     Ok(())
 }
 
+/// Failed and good sign-ins, and new devices.
+async fn sign_in(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
+    if e.kind == "identity.signInFailed" {
+        for key in [e.some("partyId"), e.some("deviceId")]
+            .into_iter()
+            .flatten()
+        {
+            observe(tx, e.act(e.id, "sign_in_failures", key, "")).await?;
+        }
+        return Ok(());
+    }
+    let (party, device) = (e.text("partyId")?, e.text("deviceId")?);
+    observe(tx, e.act(e.id, "device_parties", device, party)).await?;
+    let name = format!("device:{device}");
+    observe(tx, e.mark(party, &name, "", true)).await?;
+    let first = e.data.get("first").and_then(Value::as_bool) == Some(true);
+    if e.kind == "identity.deviceRegistered" && !first {
+        observe(tx, e.mark(party, "security", "new_device", false)).await?;
+    }
+    Ok(())
+}
+
 /// Money that arrived and cash, counted once for each movement.
 async fn movement(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     let id = e.text("movementId")?;
@@ -184,6 +200,11 @@ async fn movement(tx: &mut Tx<'_>, e: &Incoming<'_>) -> Result<(), Fault> {
     if let Some(party) = cash {
         observe(tx, sum("cash", party, "")).await?;
     }
+    let currency = e.data.get("amount").and_then(|a| a.get("currencyCode"));
+    let currency = currency.and_then(Value::as_str);
+    let at = kit_db::At(e.at);
+    tx.run::<AddCompleted>((id, kind, from, to, amount, at, currency))
+        .await?;
     if let (Some(from), Some(to), "movement.completed") = (from, to, e.kind) {
         let name = format!("paid:{to}");
         observe(tx, e.mark(from, &name, "", true)).await?;

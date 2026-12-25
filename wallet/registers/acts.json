@@ -172,6 +172,12 @@
     },
     {
       "acts": [
+        "change:onboarding_closure:code"
+      ],
+      "operation": "onboarding.RequestClosure"
+    },
+    {
+      "acts": [
         "change:party_relation_accept:code"
       ],
       "operation": "party.AcceptRelation"

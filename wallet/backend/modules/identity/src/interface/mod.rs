@@ -30,13 +30,13 @@ kit_contract::interface! {
         /// Ends the lock of a session with finger, face or PIN.
         acts UnlockSession(operations::UNLOCK_SESSION) fn unlock_session(UnlockSessionRequest) -> UnlockSessionResponse;
         /// Ends the session of the request.
-        writes SignOut(operations::SIGN_OUT) fn sign_out(SignOutRequest) -> SignOutResponse;
+        acts SignOut(operations::SIGN_OUT) fn sign_out(SignOutRequest) -> SignOutResponse;
         /// What ended after a position: sessions, persons and keys of the last 10 min. Waits for the next end if there is none yet.
         reads WatchEnded(operations::WATCH_ENDED) fn watch_ended(WatchEndedRequest) -> WatchEndedResponse;
         /// Opens a session for an outlet, shop, company or child, or for no one else, and ends the one before.
         acts SwitchRole(operations::SWITCH_ROLE) fn switch_role(SwitchRoleRequest) -> SwitchRoleResponse;
         /// Registers a phone with its two keys and gives the content that its owner has to confirm.
-        writes RegisterDevice(operations::REGISTER_DEVICE) fn register_device(RegisterDeviceRequest) -> RegisterDeviceResponse;
+        acts RegisterDevice(operations::REGISTER_DEVICE) fn register_device(RegisterDeviceRequest) -> RegisterDeviceResponse;
         /// Replaces the approval key of this phone.
         acts ReplaceKey(operations::REPLACE_KEY) fn replace_key(ReplaceKeyRequest) -> ReplaceKeyResponse;
         /// Phones and passkeys of a person, with the state of the access.
@@ -48,21 +48,21 @@ kit_contract::interface! {
         /// Removes a phone and ends its sessions and keys, also while it is offline.
         acts RemoveDevice(operations::REMOVE_DEVICE) fn remove_device(RemoveDeviceRequest) -> RemoveDeviceResponse;
         /// Ends one session, all others, or those for one company.
-        writes EndSession(operations::END_SESSION) fn end_session(EndSessionRequest) -> EndSessionResponse;
+        acts EndSession(operations::END_SESSION) fn end_session(EndSessionRequest) -> EndSessionResponse;
         /// Sets the first PIN in a registration or at a first access.
         acts SetPin(operations::SET_PIN) fn set_pin(SetPinRequest) -> SetPinResponse;
         /// Sets a new PIN with the present one and ends every other session.
         acts ChangePin(operations::CHANGE_PIN) fn change_pin(ChangePinRequest) -> ChangePinResponse;
         /// Adds a passkey, which only opens sessions of the portal.
-        writes AddPasskey(operations::ADD_PASSKEY) fn add_passkey(AddPasskeyRequest) -> AddPasskeyResponse;
+        acts AddPasskey(operations::ADD_PASSKEY) fn add_passkey(AddPasskeyRequest) -> AddPasskeyResponse;
         /// Ends a passkey.
-        writes RemovePasskey(operations::REMOVE_PASSKEY) fn remove_passkey(RemovePasskeyRequest) -> RemovePasskeyResponse;
+        acts RemovePasskey(operations::REMOVE_PASSKEY) fn remove_passkey(RemovePasskeyRequest) -> RemovePasskeyResponse;
         /// Makes the content of a change from the declaration of its operation. From a browser it sends the question to the phones of the same person.
         acts PrepareApproval(operations::PREPARE_APPROVAL) fn prepare_approval(PrepareApprovalRequest) -> PrepareApprovalResponse;
         /// Questions that wait for this person, and those answered in the last 10 min with their state.
         reads ListOpenApprovals(operations::LIST_OPEN_APPROVALS) fn list_open_approvals(ListOpenApprovalsRequest) -> ListOpenApprovalsResponse;
         /// Asks another phone or person for the second proof.
-        writes RequestSecondProof(operations::REQUEST_SECOND_PROOF) fn request_second_proof(RequestSecondProofRequest) -> RequestSecondProofResponse;
+        acts RequestSecondProof(operations::REQUEST_SECOND_PROOF) fn request_second_proof(RequestSecondProofRequest) -> RequestSecondProofResponse;
         /// The state of a question that this session has asked, and nothing else.
         reads GetApproval(operations::GET_APPROVAL) fn get_approval(GetApprovalRequest) -> GetApprovalResponse;
         /// Allows or denies a question, or says that it was not this person, which blocks the access. The acts are those of the questions that begin here; every other question carries the act of the operation that asks.
@@ -70,15 +70,15 @@ kit_contract::interface! {
         /// Checks the confirmation of one operation and uses its approval once. A fault is refused without saying which check has failed.
         acts VerifyApproval(operations::VERIFY_APPROVAL) fn verify_approval(VerifyApprovalRequest) -> VerifyApprovalResponse;
         /// The evidence again, for the permit of the movement that has used the approval and has not left yet. Each reading is recorded.
-        writes GetEvidence(operations::GET_EVIDENCE) fn get_evidence(GetEvidenceRequest) -> GetEvidenceResponse;
+        acts GetEvidence(operations::GET_EVIDENCE) fn get_evidence(GetEvidenceRequest) -> GetEvidenceResponse;
         /// Makes a payer code and ends the one before.
-        writes CreatePayerCode(operations::CREATE_PAYER_CODE) fn create_payer_code(CreatePayerCodeRequest) -> CreatePayerCodeResponse;
+        acts CreatePayerCode(operations::CREATE_PAYER_CODE) fn create_payer_code(CreatePayerCodeRequest) -> CreatePayerCodeResponse;
         /// Ends a payer code.
-        writes CancelPayerCode(operations::CANCEL_PAYER_CODE) fn cancel_payer_code(CancelPayerCodeRequest) -> CancelPayerCodeResponse;
+        acts CancelPayerCode(operations::CANCEL_PAYER_CODE) fn cancel_payer_code(CancelPayerCodeRequest) -> CancelPayerCodeResponse;
         /// Turns an active code into the approval of one action. An unknown, wrong, used or old code gets the same refusal.
-        writes RedeemPayerCode(operations::REDEEM_PAYER_CODE) fn redeem_payer_code(RedeemPayerCodeRequest) -> RedeemPayerCodeResponse;
+        acts RedeemPayerCode(operations::REDEEM_PAYER_CODE) fn redeem_payer_code(RedeemPayerCodeRequest) -> RedeemPayerCodeResponse;
         /// Connects the app with the browser that shows the code. A code is good for one scan.
-        writes ScanWebCode(operations::SCAN_WEB_CODE) fn scan_web_code(ScanWebCodeRequest) -> ScanWebCodeResponse;
+        acts ScanWebCode(operations::SCAN_WEB_CODE) fn scan_web_code(ScanWebCodeRequest) -> ScanWebCodeResponse;
         /// Opens a session for the number that the USSD gateway has signed, and ends an earlier one of this number.
         acts StartUssdSession(operations::START_USSD_SESSION) fn start_ussd_session(StartUssdSessionRequest) -> StartUssdSessionResponse;
         /// Opens the private pages of a USSD session with the PIN.
@@ -92,9 +92,9 @@ kit_contract::interface! {
         /// The state of a recovery with the proofs that are missing.
         reads GetRecovery(operations::GET_RECOVERY) fn get_recovery(GetRecoveryRequest) -> GetRecoveryResponse;
         /// Signs that a person is present with an identity document.
-        writes ConfirmPerson(operations::CONFIRM_PERSON) fn confirm_person(ConfirmPersonRequest) -> ConfirmPersonResponse;
+        acts ConfirmPerson(operations::CONFIRM_PERSON) fn confirm_person(ConfirmPersonRequest) -> ConfirmPersonResponse;
         /// Allows or refuses an item of the queue `recovery_review`. Who started or confirmed it is refused.
-        writes DecideRecovery(operations::DECIDE_RECOVERY) fn decide_recovery(DecideRecoveryRequest) -> DecideRecoveryResponse;
+        acts DecideRecovery(operations::DECIDE_RECOVERY) fn decide_recovery(DecideRecoveryRequest) -> DecideRecoveryResponse;
         /// Sets the new PIN where one is needed and finishes a recovery that is ready.
         acts CompleteRecovery(operations::COMPLETE_RECOVERY) fn complete_recovery(CompleteRecoveryRequest) -> CompleteRecoveryResponse;
         /// Stops all access of a person. Never refused because of a level, a limit or a missing part.

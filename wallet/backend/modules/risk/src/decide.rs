@@ -6,23 +6,44 @@
 use kit_contract::{Admitted, Code, EntityRef, UuidText, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
-use kit_ids::CaseId;
+use kit_ids::{CaseId, Instant};
 
 use crate::condition::Facts;
-use crate::facts::{Act, gather};
+use crate::facts::{Act, Gathered, gather};
 use crate::fault::Fault;
 use crate::judge::{Verdict, judge};
 use crate::once::{Once, row, uuid};
 use crate::queries::{AddDecision, AddEntry, AddReport, FindDecision, LockSubjects, SetMark};
+use crate::release::InForce;
 use crate::trial::written;
 use crate::{
     DecideRequest, DecideResponse, GetDecisionRequest, GetDecisionResponse, RiskActResult,
     RiskDecisionRecord, RiskDecisionTaken, RiskEvent, RiskFact, RiskModule, RiskOutcome,
-    RiskRuleMode, RiskScoreState, RiskVersion, op,
+    RiskRuleMode, RiskScoreState, RiskVersion, Settings, op,
 };
 
 /// The version of the evaluator (`RSK-023`).
 const EVALUATOR: &str = "1";
+
+/// What was read before the transaction of a decision.
+struct Asked<'a> {
+    act: &'a Act,
+    settings: &'a Settings,
+    request: &'a DecideRequest,
+    set: &'a InForce,
+    started: Instant,
+    reports: bool,
+}
+
+impl Asked<'_> {
+    /// The facts and the verdict, read in this transaction.
+    async fn judged(&self, tx: &mut Tx<'_>) -> Result<(Gathered, Verdict), Fault> {
+        let (settings, request) = (self.settings, self.request);
+        let mut facts = gather(tx, settings, request, self.act, self.set).await?;
+        let verdict = judge(tx, settings, request, self.act, self.set, &mut facts).await?;
+        Ok((facts, verdict))
+    }
+}
 
 impl RiskModule {
     pub(crate) async fn decide_act(
@@ -43,52 +64,73 @@ impl RiskModule {
             self.ask_score(&settings, &request, &mut act).await;
         }
         let reports = self.ports.reports_to_connector();
-        let (act, settings, request, set) = (&act, &*settings, &request, &*set);
+        let asked = Asked {
+            act: &act,
+            settings: &settings,
+            request: &request,
+            set: &set,
+            started,
+            reports,
+        };
+        let asked = &asked;
         ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
             Box::pin(async move {
+                let request = asked.request;
                 if request.preview {
-                    let mut facts = gather(tx, settings, request, act, set).await?;
-                    let verdict = judge(tx, settings, request, act, set, &mut facts).await?;
+                    // A preview keeps nothing under its key, but a key that stands for
+                    // another content is refused all the same (`types.md` §3).
+                    let once = Once::of(admitted, request)?;
+                    once.first::<DecideResponse>(tx).await?;
+                    let (_, verdict) = asked.judged(tx).await?;
                     return Ok(answer(None, &verdict));
                 }
                 let once = Once::of(admitted, request)?;
                 if let Some(first) = once.first::<DecideResponse>(tx).await? {
                     return Ok(first);
                 }
-                tx.optional::<LockSubjects>((&act.subjects(),)).await?;
-                let mut facts = gather(tx, settings, request, act, set).await?;
-                let verdict = judge(tx, settings, request, act, set, &mut facts).await?;
-                if matches!(verdict.outcome, RiskOutcome::Allow | RiskOutcome::Hold) {
-                    write_entries(tx, request, act, &facts).await?;
-                }
-                let id = CaseId::new(&*self.clock, &*self.random).to_bytes();
-                let id = uuid(RowId::new(id));
-                let spent = self
-                    .clock
-                    .now()
-                    .unix_millis()
-                    .saturating_sub(started.unix_millis());
-                let version = set.rules.version;
-                let record = record(&id, version, request, &facts, &verdict, spent)?;
-                let record = RiskDecisionRecord {
-                    score_state: act.score_state,
-                    ..record
-                };
-                store(tx, request, &verdict, &record, &facts.facts).await?;
-                let movement = request.subject_id.as_str();
-                if verdict.outcome == RiskOutcome::Hold && movement.starts_with("mov_") {
-                    crate::cases::held(tx, movement, &id).await?;
-                }
-                tell(tx, request, &verdict, &record).await?;
-                if reports {
-                    report(tx, request, &record).await?;
-                }
-                let response = answer(Some(record.decision_id), &verdict);
+                let response = self.take_decision(tx, asked).await?;
                 once.keep(tx, &response).await?;
                 Ok::<_, Fault>(response)
             })
         })
         .await
+    }
+
+    /// The new decision with everything that is stored and told with it.
+    async fn take_decision(
+        &self,
+        tx: &mut Tx<'_>,
+        asked: &Asked<'_>,
+    ) -> Result<DecideResponse, Fault> {
+        let (act, settings, request) = (asked.act, asked.settings, asked.request);
+        tx.optional::<LockSubjects>((&act.subjects(),)).await?;
+        let (facts, verdict) = asked.judged(tx).await?;
+        if matches!(verdict.outcome, RiskOutcome::Allow | RiskOutcome::Hold) {
+            write_entries(tx, request, act, &facts).await?;
+        }
+        let id = CaseId::new(&*self.clock, &*self.random).to_bytes();
+        let id = uuid(RowId::new(id));
+        let spent = self
+            .clock
+            .now()
+            .unix_millis()
+            .saturating_sub(asked.started.unix_millis());
+        let version = asked.set.rules.version;
+        let record = record(&id, version, request, &facts, &verdict, spent)?;
+        let record = RiskDecisionRecord {
+            score_state: act.score_state,
+            ..record
+        };
+        store(tx, settings, request, &verdict, &record, &facts.facts).await?;
+        let movement = request.subject_id.as_str();
+        if verdict.outcome == RiskOutcome::Hold && movement.starts_with("mov_") {
+            crate::cases::held(tx, settings, movement, &id).await?;
+        }
+        tell(tx, request, &verdict, &record).await?;
+        if asked.reports {
+            report(tx, request, &record).await?;
+        }
+        Ok(answer(Some(record.decision_id), &verdict))
     }
 
     pub(crate) async fn decision(
@@ -155,6 +197,7 @@ async fn write_entries(
 
 async fn store(
     tx: &mut Tx<'_>,
+    settings: &Settings,
     request: &DecideRequest,
     verdict: &Verdict,
     record: &RiskDecisionRecord,
@@ -169,6 +212,21 @@ async fn store(
         .filter(|m| m.mode == RiskRuleMode::Active && m.exempted_by.is_none())
         .map(|m| m.rule_id.as_str().to_owned())
         .collect();
+    // An amount in another currency is one that cannot be read.
+    let amount = request
+        .amount
+        .filter(|m| m.currency().code() == settings.currency)
+        .map(kit_money::Money::minor_units)
+        .filter(|a| *a >= 0);
+    let payee = request
+        .payee_ref
+        .as_ref()
+        .map(kit_contract::EntityRef::as_str);
+    let staff = request.staff_id.map(|s| s.to_string());
+    let incoming = request
+        .source_kind
+        .as_ref()
+        .is_some_and(|k| k.as_str() == "external_account");
     let params = (
         id,
         request.kind.code(),
@@ -180,6 +238,11 @@ async fn store(
         &*written(facts),
         &*matched,
         &*verdict.silent,
+        amount,
+        payee,
+        staff.as_deref(),
+        &*verdict.held,
+        incoming,
     );
     tx.run::<AddDecision>(params).await?;
     Ok(())

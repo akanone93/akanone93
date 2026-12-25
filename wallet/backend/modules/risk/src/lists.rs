@@ -303,7 +303,7 @@ impl RiskModule {
         _: &Admitted<op::FindListEntries>,
         request: FindListEntriesRequest,
     ) -> Result<FindListEntriesResponse, Fault> {
-        let size = request.page_size.unwrap_or(50).clamp(1, 200);
+        let size = self.ports.settings().page(request.page_size);
         let after = request
             .page_token
             .as_ref()
@@ -316,7 +316,7 @@ impl RiskModule {
         let subject = account.or_else(|| request.subject.as_ref().map(|s| s.as_str().to_owned()));
         let list = request.list.map(RiskList::code);
         let owner = request.owner.map(|o| o.to_string());
-        let most = i64::from(size).saturating_add(1);
+        let most = size.saturating_add(1);
         let which = match (subject, owner, list) {
             (Some(subject), None, _) => Which::Subject(subject),
             (None, Some(owner), _) => Which::Owner(owner),

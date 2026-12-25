@@ -1416,6 +1416,7 @@ dependencies = [
  "pin-fake",
  "proofs",
  "rustls",
+ "serde_json",
  "tokio",
 ]
 
@@ -2086,6 +2087,33 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "12f40cff3dde1b6087cc5d5f5d4d65712f34016a03ed60e9c08dcc392736b5b7"
 dependencies = [
  "asn1-rs",
+]
+
+[[package]]
+name = "onboarding"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "onboarding",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "onboarding-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "onboarding",
+ "tokio",
 ]
 
 [[package]]

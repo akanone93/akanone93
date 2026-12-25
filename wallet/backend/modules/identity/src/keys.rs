@@ -15,6 +15,7 @@ use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddApprovalKey, EndApprovalKey, FindSession, LockAccess};
 use crate::queries::{LockDevice, SetPhoneGuardState, UsableKeys};
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityError, ReplaceKeyRequest, ReplaceKeyResponse, op};
 
@@ -72,6 +73,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         caller: &Caller,
         request: &ReplaceKeyRequest,
     ) -> Result<ReplaceKeyResponse, Fault> {
+        self.may_give(ctx, (Some(caller.party), None), Gives::Access)
+            .await?;
         let public = base64(request.approval_key.as_str()).ok_or(Fault::invalid("approval_key"))?;
         let new = PersonKey::new(&public).map_err(|_| Fault::invalid("approval_key"))?;
         let enrolment = self

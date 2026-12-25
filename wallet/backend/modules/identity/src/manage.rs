@@ -25,14 +25,14 @@ use crate::{WatchEndedRequest, WatchEndedResponse, op};
 const ENDS: usize = 1000;
 
 /// Who ends or reads sessions: the person itself, or somebody else with the reason to note.
-enum By {
+pub(crate) enum By {
     Person(Asking),
     Other(&'static str),
 }
 
 impl By {
     /// Sessions of companies are not built, so `business` has nothing to ask for.
-    fn of(principal: &Principal) -> Result<Self, Fault> {
+    pub(crate) fn of(principal: &Principal) -> Result<Self, Fault> {
         match principal.caller() {
             Caller::Customer => Ok(Self::Person(Asking::of(principal)?)),
             Caller::Staff => Ok(Self::Other("staff")),
@@ -106,6 +106,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     let verdict = own(tx, asking, (Need::Use, idle, &targets)).await?;
                     if let Err(error) = verdict {
                         return Ok::<_, Fault>(Err(error));
+                    }
+                    // Naming a session of somebody else is not an end of nothing (`WLT-0004`).
+                    if let Which::One(one) = which
+                        && targets.is_empty()
+                    {
+                        let owner = tx.optional::<SessionOwner>((one,)).await?;
+                        if owner.and_then(|(party,)| party) != Some(person) {
+                            return Err(Fault::General(GeneralError::NotFound));
+                        }
                     }
                     let ended = tx.run::<EndSessions>((&targets, "signed_out")).await?;
                     tell(tx).await?;

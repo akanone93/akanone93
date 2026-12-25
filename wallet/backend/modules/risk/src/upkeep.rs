@@ -15,9 +15,6 @@ use crate::queries::{
 };
 use crate::{RiskError, RiskModule};
 
-/// Entries younger than this stay out of the buckets, so that a late commit is not passed.
-const FOLD_DELAY: core::time::Duration = core::time::Duration::from_secs(60);
-
 impl RiskModule {
     /// One run of the background work. The program calls it again and again.
     ///
@@ -26,7 +23,7 @@ impl RiskModule {
     pub async fn keep_up(&self, ctx: &mut Context) -> Result<(), Refusal<RiskError>> {
         let settings = self.ports.settings();
         let before = self.clock.now().unix_millis();
-        let delay = i64::try_from(FOLD_DELAY.as_millis()).unwrap_or(i64::MAX);
+        let delay = i64::from(settings.fold_delay_seconds).saturating_mul(1_000);
         let before = Instant::from_unix_millis(before.saturating_sub(delay));
         if let Ok(before) = before {
             self.fold(ctx, before, settings.upkeep_batch).await?;
@@ -36,6 +33,13 @@ impl RiskModule {
         self.check_daily(ctx).await.map_err(refusal)?;
         self.watch_rules(ctx).await.map_err(refusal)?;
         self.screen_due(ctx).await.map_err(refusal)?;
+        self.rate_due(ctx).await.map_err(refusal)?;
+        self.monitor(ctx).await.map_err(refusal)?;
+        self.follow_suspicions(ctx).await.map_err(refusal)?;
+        self.end_requests(ctx).await.map_err(refusal)?;
+        self.reject_overdue(ctx).await.map_err(refusal)?;
+        self.free_due(ctx).await.map_err(refusal)?;
+        self.tend_cases(ctx).await.map_err(refusal)?;
         Ok(())
     }
 
