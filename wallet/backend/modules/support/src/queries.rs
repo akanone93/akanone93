@@ -151,6 +151,7 @@ kit_db::queries! {
          Option<String>, String, Option<RowId>);
     read WatchCases = "queries/watch_cases.sql": () -> (RowId, String);
     write MarkClaim = "queries/mark_claim.sql": (&'a [RowId]) -> ();
+    write MarkTried = "queries/mark_tried.sql": (&'a [i64], &'a [i64], &'a [RowId]) -> ();
     write MarkLate = "queries/mark_late.sql": (&'a [RowId]) -> ();
     write MarkOverdue = "queries/mark_overdue.sql": (&'a [RowId]) -> ();
     take PassTime = "queries/pass_time.sql": () -> (RowId);

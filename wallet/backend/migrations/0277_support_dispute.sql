@@ -158,6 +158,7 @@ CREATE TABLE support.dispute_money (
     -- The notice before a credit is taken back (SUP-065).
     told_at timestamptz,
     confirmed_at timestamptz,
+    tried_at timestamptz,
     cause_id uuid NOT NULL,
     PRIMARY KEY (dispute_id, act, round),
     CHECK (state <> 'done' OR movement_id IS NOT NULL),
@@ -166,7 +167,7 @@ CREATE TABLE support.dispute_money (
     CHECK (act NOT IN ('take_back_provisional', 'take_back_credit') OR state <> 'done'
         OR told_at IS NOT NULL),
     CHECK (confirmed_at IS NULL OR state = 'done'));
-CREATE INDEX money_open ON support.dispute_money (asked_at)
+CREATE INDEX money_open ON support.dispute_money (tried_at NULLS FIRST, asked_at)
     WHERE state = 'asked' OR (state = 'done' AND confirmed_at IS NULL);
 CREATE INDEX money_movement ON support.dispute_money (movement_id);
 SELECT kit.keep('support.dispute_money', 'passing');
@@ -181,8 +182,10 @@ CREATE TABLE support.dispute_outbox (
     priority text NOT NULL DEFAULT 'normal' CHECK (priority IN ('critical', 'high', 'normal')),
     attempts integer NOT NULL DEFAULT 0,
     delivered_at timestamptz,
+    tried_at timestamptz,
     cause_id uuid NOT NULL);
-CREATE INDEX dispute_outbox_waiting ON support.dispute_outbox (id) WHERE delivered_at IS NULL;
+CREATE INDEX dispute_outbox_waiting ON support.dispute_outbox (tried_at NULLS FIRST, (kind <> 'protect'), id)
+    WHERE delivered_at IS NULL;
 CREATE INDEX dispute_outbox_dispute ON support.dispute_outbox (dispute_id);
 SELECT kit.keep('support.dispute_outbox', 'passing');
 REVOKE DELETE ON support.dispute_outbox FROM support_write;

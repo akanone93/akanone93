@@ -163,6 +163,8 @@ impl<P: Ports> SupportModule<P> {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<DisputeOutboxDue>(()).await?) })
             })
             .await?;
+        let ids: Vec<i64> = rows.iter().map(|row| row.0).collect();
+        self.mark_tried(ctx, &[], &ids, &[]).await?;
         for row in rows {
             let entry = row.0;
             let delivered = self.deliver_entry(ctx, &row).await?;

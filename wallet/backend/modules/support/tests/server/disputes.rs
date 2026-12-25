@@ -303,6 +303,27 @@ async fn one_movement_has_one_open_dispute_also_for_two_at_once() {
     assert!(why.contains("within its window"), "{why}");
 }
 
+// Verifies: SUP-064.
+#[tokio::test]
+async fn stuck_steps_never_hold_up_new_ones() {
+    let world = World::new().await;
+    world.stub.state().dispute.protect_up = false;
+    world.open(CUSTOMER, 1, 1, "not_me").await.unwrap();
+    world.set(
+        "dispute_outbox",
+        "INSERT INTO support.dispute_outbox (dispute_id, kind, code, cause_id)
+         SELECT d.id, 'protect', 'report_to_trust', d.cause_id FROM support.dispute AS d,
+             generate_series(1, 120)",
+    );
+    world.work().await;
+    world.open(CUSTOMER, 2, 3, "not_me").await.unwrap();
+    world.stub.state().dispute.protected.clear();
+    world.work().await;
+    let waiting = "SELECT count(*) FROM support.dispute_outbox
+        WHERE delivered_at IS NULL AND tried_at IS NULL AND kind = 'protect'";
+    assert_eq!(world.number(waiting), "0");
+}
+
 // Verifies: SUP-063, SUP-064, SUP-085.
 #[tokio::test]
 async fn evidence_is_collected_and_a_failed_step_is_repeated_without_stopping() {

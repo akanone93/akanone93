@@ -13,4 +13,4 @@ SELECT m.act, m.round, m.amount, m.asked_by,
 FROM support.dispute_money AS m
 JOIN support.dispute AS d ON d.id = m.dispute_id
 WHERE m.state = 'asked' OR (m.state = 'done' AND m.confirmed_at IS NULL)
-ORDER BY m.asked_at LIMIT 100
+ORDER BY m.tried_at NULLS FIRST, m.asked_at LIMIT 100

@@ -8,4 +8,4 @@ SELECT o.id, o.kind, o.code, o.priority, o.attempts, (to_jsonb(d) - 'answers' - 
     'other_due_ms', floor(extract(epoch FROM d.other_due_at) * 1000)::bigint))::text
 FROM support.dispute_outbox AS o
 JOIN support.dispute AS d ON d.id = o.dispute_id
-WHERE o.delivered_at IS NULL ORDER BY o.id LIMIT 100
+WHERE o.delivered_at IS NULL ORDER BY o.tried_at NULLS FIRST, (o.kind <> 'protect'), o.id LIMIT 100

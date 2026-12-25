@@ -222,13 +222,26 @@ impl Door for Real {
     }
 }
 
-struct Stage;
+/// Every situation has a database of its own. They are made ahead beside the test, because one
+/// after the other they take most of its time.
+struct Stage(tokio::sync::Mutex<tokio::sync::mpsc::Receiver<World>>);
+
+impl Stage {
+    fn new() -> Self {
+        let (ahead, ready) = tokio::sync::mpsc::channel(3);
+        for _ in 0..3 {
+            let ahead = ahead.clone();
+            tokio::spawn(async move { while ahead.send(World::new().await).await.is_ok() {} });
+        }
+        Self(tokio::sync::Mutex::new(ready))
+    }
+}
 
 impl Bench for Stage {
     type Door = Real;
 
     async fn stage(&self, given: &str) -> Real {
-        let world = World::new().await;
+        let world = self.0.lock().await.recv().await.unwrap();
         world.conversation('1', PERSON);
         world.conversation('2', OTHER);
         // The first conversation was answered after 600 s: the median of its team.
@@ -477,8 +490,9 @@ async fn the_built_operations_pass_the_suite() {
         .filter(|c| !shown.contains(&c.to_string().as_str()))
         .copied()
         .collect();
+    let stage = Stage::new();
     let table = Box::leak(table.into_boxed_slice());
-    let run = kit_contract::suite::run::<_, SupportError>(&Stage, table, &cases, &elsewhere);
+    let run = kit_contract::suite::run::<_, SupportError>(&stage, table, &cases, &elsewhere);
     let found = Box::pin(run).await;
     assert_eq!(found, Vec::<String>::new());
 }

@@ -133,6 +133,8 @@ impl<P: Ports> SupportModule<P> {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<WaitingCases>(()).await?) })
             })
             .await?;
+        let ids: Vec<i64> = waiting.iter().map(|row| row.0).collect();
+        self.mark_tried(ctx, &ids, &[], &[]).await?;
         for row in waiting {
             let id = row.0;
             let Some(document) = self.hand_one(ctx, row).await? else {

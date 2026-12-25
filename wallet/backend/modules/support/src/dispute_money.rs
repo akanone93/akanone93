@@ -127,6 +127,9 @@ impl<P: Ports> SupportModule<P> {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<MoneyOpen>(()).await?) })
             })
             .await?;
+        let ids = rows.iter().map(|row| DisputeRow::read(&row.6)?.row());
+        let ids = ids.collect::<Result<Vec<_>, Fault>>()?;
+        self.mark_tried(ctx, &[], &[], &ids).await?;
         for row in rows {
             self.move_one(ctx, &row).await?;
         }

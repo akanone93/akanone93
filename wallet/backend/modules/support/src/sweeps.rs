@@ -11,7 +11,7 @@ use crate::content::kind_of;
 use crate::convo::{seconds, uuid};
 use crate::fault::Fault;
 use crate::queries::{
-    Abandon, CloseSolved, DeskAlerted, DropParts, LateDesk, LateScans, LateTurns, Parts,
+    Abandon, CloseSolved, DeskAlerted, DropParts, LateDesk, LateScans, LateTurns, MarkTried, Parts,
     QueueClosed, ReleaseClaims, ScanRow, ScansAlerted, SolveIdle, TakeScan, TakeUntold, Told,
     Verdict,
 };
@@ -93,6 +93,24 @@ impl<P: Ports> SupportModule<P> {
     /// Of the database, or unknown settings.
     pub async fn sweep(&self, ctx: &mut Context) -> Result<(), crate::SweepFailed> {
         Ok(self.sweep_all(ctx).await?)
+    }
+
+    /// Notes what is tried now, before anything is asked, so that the next time begins with
+    /// what waits longest: entries that stay stuck never hold up new ones.
+    pub(crate) async fn mark_tried(
+        &self,
+        ctx: &mut Context,
+        cases: &[i64],
+        disputes: &[i64],
+        money: &[RowId],
+    ) -> Result<(), Fault> {
+        ctx.transaction_boxed(cause(), |tx| {
+            Box::pin(async move {
+                tx.run::<MarkTried>((cases, disputes, money)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     async fn sweep_all(&self, ctx: &mut Context) -> Result<(), Fault> {

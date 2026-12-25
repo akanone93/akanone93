@@ -124,9 +124,12 @@ CREATE TABLE support.case_outbox (
     reason text NOT NULL CHECK (reason <> ''),
     statement_id uuid REFERENCES support.case_statement (id),
     delivered_at timestamptz,
+    -- What was tried longest ago goes first, so that stuck entries never hold up new ones.
+    tried_at timestamptz,
     cause_id uuid NOT NULL,
     CHECK (kind <> 'release' OR statement_id IS NOT NULL));
-CREATE INDEX outbox_waiting ON support.case_outbox (id) WHERE delivered_at IS NULL;
+CREATE INDEX outbox_waiting ON support.case_outbox (tried_at NULLS FIRST, id)
+    WHERE delivered_at IS NULL;
 CREATE INDEX outbox_complaint ON support.case_outbox (complaint_id);
 SELECT kit.keep('support.case_outbox', 'passing');
 REVOKE DELETE ON support.case_outbox FROM support_write;
