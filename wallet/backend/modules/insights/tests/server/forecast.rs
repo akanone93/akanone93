@@ -5,7 +5,9 @@
 
 use core::time::Duration;
 
-use insights::{Balance, Counterparty, Direction, Entry, EntryState, OwnAccount, Source, Upcoming};
+use insights::{
+    Balance, Counterparty, Direction, Entry, EntryState, Holding, OwnAccount, Source, Upcoming,
+};
 use kit_contract::testing::PERSON;
 use kit_ids::{CalendarDate, Instant};
 use kit_money::{Currency, Money};
@@ -153,6 +155,7 @@ async fn a_source_that_is_silent_slow_or_wrong_marks_the_forecast_and_warns_nobo
         said.upcoming[0].party = person();
         said.accounts = Some(vec![OwnAccount {
             id: ACCOUNT.to_owned(),
+            holding: Holding::Wallet,
             balance: Some(Balance {
                 amount: xaf(300_000),
                 current: false,
@@ -168,6 +171,7 @@ async fn a_source_that_is_silent_slow_or_wrong_marks_the_forecast_and_warns_nobo
     // No balance: the last stored forecast, marked old.
     world.others.said().accounts = Some(vec![OwnAccount {
         id: ACCOUNT.to_owned(),
+        holding: Holding::Wallet,
         balance: None,
     }]);
     let old = forecast(&world).await.unwrap();

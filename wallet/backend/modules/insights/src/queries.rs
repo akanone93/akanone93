@@ -105,4 +105,17 @@ queries! {
     write AddWarning = "queries/add_warning.sql":
         (&'a str, &'a str, &'a str, &'a str, i64) -> ();
     read ForecastErrors = "queries/forecast_errors.sql": (&'a str,) -> (String, i64, i64);
+    read ScoreKey = "queries/score_key.sql":
+        (&'a str, &'a str, &'a str)
+        -> (String, String, Option<i32>, Option<i32>, Option<String>, Option<String>, bool);
+    read ScoreUsed = "queries/score_used.sql": (&'a str, &'a str, &'a str) -> (i64,);
+    read ScoreLast = "queries/score_last.sql": (&'a str,) -> (i32, i32, String, String);
+    write ScoreAsk = "queries/score_ask.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, &'a str, &'a str, i32) -> ();
+    write ScoreForget = "queries/score_forget.sql": (&'a str,) -> ();
+    write ScoreShown = "queries/score_shown.sql":
+        (&'a str, &'a str, i32, i32, &'a str, &'a str) -> (String,);
+    write ScoreFailed = "queries/score_failed.sql": (&'a str, &'a str) -> ();
+    read Tips = "queries/tips.sql": (&'a str, &'a str) -> (String, bool);
+    write AddTip = "queries/add_tip.sql": (&'a str, &'a str, i64, &'a str) -> ();
 }

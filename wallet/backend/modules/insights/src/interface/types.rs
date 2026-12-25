@@ -413,10 +413,19 @@ kit_contract::message! {
     pub struct GetYearSummaryResponse {
         /// By currency. At most 50.
         totals: Vec<super::InsightTotals> [50],
-        /// Months in which less was spent than came in.
-        saved_months: u32,
+        /// Months of expenses that savings and wallet balances cover, in tenths; absent where they cannot be said.
+        saved_months_tenths: Option<u32>,
         /// Tips. At most 20.
         tip_codes: Vec<kit_contract::Code> [20],
+        /// The year by month and main category. At most 12.
+        months: Vec<super::InsightMonthView> [12],
+    }
+    /// One month of the year.
+    pub struct InsightMonthView {
+        /// First day of the month.
+        month: kit_ids::CalendarDate,
+        /// By main category and currency. At most 200.
+        categories: Vec<super::InsightCategoryAmount> [200],
     }
     /// Request of Recalculate.
     pub struct RecalculateRequest {

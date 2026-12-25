@@ -7,7 +7,7 @@ use core::time::Duration;
 
 use kit_money::{Currency, Money};
 
-use crate::CategoryRules;
+use crate::{CategoryRules, TipRules};
 
 /// The most rows of sums that one answer is made from; more are never cut off but refused.
 pub(crate) const SUM_ROWS: u32 = 100_000;
@@ -33,6 +33,10 @@ pub struct Settings {
     pub low_balance: Vec<Money>,
     /// `insight.forecastAlert`, in percent of the balance: 5 to 100.
     pub forecast_alert_percent: u32,
+    /// `insight.scorePerMonth`: 0 to 12.
+    pub score_per_month: u32,
+    /// `insight.tipRules`; without rules no tip is offered.
+    pub tip_rules: TipRules,
     /// How long another part is waited for, at most 30 seconds.
     pub answer_within: Duration,
     /// Entries read in one step of a calculation: 1 to 100.
@@ -62,6 +66,8 @@ impl Settings {
             low_balance: Vec::new(),
             forecast_alert_percent: 20,
             answer_within: Duration::from_secs(5),
+            score_per_month: 1,
+            tip_rules: TipRules::default(),
             currency,
             sum_rows: SUM_ROWS,
             export_rows: EXPORT_ROWS,
@@ -87,6 +93,12 @@ impl Settings {
             return Err("page size");
         }
         self.check_forecast()?;
+        if self.score_per_month > 12 {
+            return Err("insight.scorePerMonth");
+        }
+        if !self.tip_rules.valid() {
+            return Err("insight.tipRules");
+        }
         if !(1..=SUM_ROWS).contains(&self.sum_rows) {
             return Err("sum rows");
         }

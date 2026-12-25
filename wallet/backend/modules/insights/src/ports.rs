@@ -157,11 +157,46 @@ pub struct Balance {
     pub current: bool,
 }
 
+/// What an account is for, as far as this module asks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Holding {
+    /// A wallet.
+    Wallet,
+    /// Savings.
+    Savings,
+    /// Any other account.
+    Other,
+}
+
+/// What `credit_bureau` answers to `RequestReport` for the own view of a person.
+#[derive(Clone, PartialEq, Eq)]
+pub struct BureauReport {
+    /// Whom the report is about.
+    pub party: PartyId,
+    /// The score.
+    pub score: u32,
+    /// The highest score of the scale.
+    pub scale: u32,
+    /// The state of the data.
+    pub as_of: CalendarDate,
+    /// The codes of the main factors.
+    pub factors: Vec<String>,
+}
+
+/// Nothing: a report is never written to a log.
+impl core::fmt::Debug for BureauReport {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("BureauReport")
+    }
+}
+
 /// An account on which the person has the owner right.
 #[derive(Clone, PartialEq, Eq)]
 pub struct OwnAccount {
     /// The account, an entity ID.
     pub id: String,
+    /// What it is for.
+    pub holding: Holding,
     /// Absent where its source did not answer.
     pub balance: Option<Balance>,
 }
@@ -239,6 +274,13 @@ pub trait Others: Send + Sync {
     /// The accounts on which the person has the owner right, with their balances.
     fn accounts(&self, party: PartyId) -> Answer<'_, Vec<OwnAccount>>;
 
+    /// `consent.Check` for `bureau_request`: whether it answers yes now.
+    fn bureau_consent(&self, party: PartyId) -> Answer<'_, bool>;
+
+    /// `credit_bureau.RequestReport` for the own view, which does not lower the score.
+    /// `request` names this one attempt and is never used twice.
+    fn bureau_report<'a>(&'a self, party: PartyId, request: &'a str) -> Answer<'a, BureauReport>;
+
     /// Tells staff that the median error of the forecasts of a week is above
     /// `insight.forecastAlert` (`INS-046`). Nothing about a person.
     fn forecast_off(&self, currency: Currency, median: Money) -> Answer<'_, ()>;
@@ -273,6 +315,14 @@ impl Others for Unjoined {
     }
 
     fn forecast_off(&self, _: Currency, _: Money) -> Answer<'_, ()> {
+        silent()
+    }
+
+    fn bureau_consent(&self, _: PartyId) -> Answer<'_, bool> {
+        silent()
+    }
+
+    fn bureau_report<'a>(&'a self, _: PartyId, _: &'a str) -> Answer<'a, BureauReport> {
         silent()
     }
 

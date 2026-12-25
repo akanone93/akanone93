@@ -251,8 +251,25 @@ impl InsightApi for InsightModule {
             .map_err(refusal)
     }
 
+    async fn get_credit_score(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetCreditScore>,
+        request: GetCreditScoreRequest,
+    ) -> Result<GetCreditScoreResponse, Halt<InsightError>> {
+        let done = self.score(ctx, admitted, &request).await;
+        done.map_err(|fault| refusal(fault).into())
+    }
+
+    async fn get_year_summary(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetYearSummary>,
+        request: GetYearSummaryRequest,
+    ) -> Result<GetYearSummaryResponse, Refusal<InsightError>> {
+        self.year(ctx, admitted, &request).await.map_err(refusal)
+    }
+
     // The one list of the operations that are not built.
-    unbuilt!(acts get_credit_score(op::GetCreditScore, GetCreditScoreRequest) -> GetCreditScoreResponse);
-    unbuilt!(reads get_year_summary(op::GetYearSummary, GetYearSummaryRequest) -> GetYearSummaryResponse);
     unbuilt!(writes recalculate(op::Recalculate, RecalculateRequest) -> RecalculateResponse);
 }

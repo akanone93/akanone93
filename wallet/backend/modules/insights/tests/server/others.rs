@@ -7,8 +7,9 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use insights::{
-    Answer, Balance, CategoryRules, Consented, Counterparty, Direction, Entry, EntryKind,
-    EntryPage, EntryState, Others, OwnAccount, Source, Unavailable, Upcoming, UpcomingSource,
+    Answer, Balance, BureauReport, CategoryRules, Consented, Counterparty, Direction, Entry,
+    EntryKind, EntryPage, EntryState, Holding, Others, OwnAccount, Source, Unavailable, Upcoming,
+    UpcomingSource,
 };
 use kit_ids::{CalendarDate, ConsentId, Instant, PartyId};
 use kit_money::{Currency, Money};
@@ -75,6 +76,14 @@ pub(crate) struct Said {
     /// Sources that never answer.
     pub(crate) slow_sources: Vec<Source>,
     pub(crate) forecasts_off: Vec<Money>,
+    /// Nothing: the answer is that no consent can be told.
+    pub(crate) bureau_consent: Option<bool>,
+    /// Nothing: the bureau does not answer.
+    pub(crate) report: Option<BureauReport>,
+    /// The bureau never answers.
+    pub(crate) bureau_slow: bool,
+    /// The requests that reached the bureau.
+    pub(crate) bureau_asked: Vec<String>,
     /// The consent ends while this source is asked.
     pub(crate) ends_at: Option<Source>,
 }
@@ -156,6 +165,19 @@ impl Others for StandIn {
         ready(Some(()))
     }
 
+    fn bureau_consent(&self, _: PartyId) -> Answer<'_, bool> {
+        ready(self.said().bureau_consent)
+    }
+
+    fn bureau_report<'a>(&'a self, _: PartyId, request: &'a str) -> Answer<'a, BureauReport> {
+        let mut said = self.said();
+        said.bureau_asked.push(request.to_owned());
+        if said.bureau_slow {
+            return Box::pin(core::future::pending());
+        }
+        ready(said.report.clone())
+    }
+
     fn erasure_late(&self, party: PartyId, _: Instant) -> Answer<'_, ()> {
         self.said().alerts.push(party);
         ready(Some(()))
@@ -190,6 +212,7 @@ impl UpcomingSource for Named {
 pub(crate) fn account(id: &str, minor: i64) -> OwnAccount {
     OwnAccount {
         id: id.to_owned(),
+        holding: Holding::Wallet,
         balance: Some(Balance {
             amount: Money::new(Currency::parse("XAF").unwrap(), minor),
             current: true,

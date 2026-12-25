@@ -180,8 +180,9 @@ impl InsightModule {
         if found.state != InsightState::Ready {
             return Err(InsightError::NotReady.into());
         }
-        let accounts = self.accounts("insight.Forecast", party).await?;
         let today = self.today()?;
+        self.offer_tip(ctx, (party, number), today).await?;
+        let accounts = self.accounts("insight.Forecast", party).await?;
         self.tidy(ctx, party, number, today).await?;
         for account in accounts {
             let Some(balance) = account.balance else {

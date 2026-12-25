@@ -31,22 +31,27 @@ mod queries;
 mod recurring;
 mod recurring_data;
 mod rules;
+mod score;
 mod settings;
 mod spending;
 mod summary;
 mod sync;
+mod tips;
+mod year;
 
 pub use category::{CategoryRules, Sample, TREE};
 pub use fault::Fault;
 pub use interface::*;
 pub use module::InsightModule;
 pub use ports::{
-    Answer, Balance, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage, EntryState,
-    Others, OwnAccount, Source, Unavailable, Unjoined, Upcoming, UpcomingSource,
+    Answer, Balance, BureauReport, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage,
+    EntryState, Holding, Others, OwnAccount, Source, Unavailable, Unjoined, Upcoming,
+    UpcomingSource,
 };
 pub use privacy::Swept;
 pub use settings::Settings;
 pub use sync::Synced;
+pub use tips::{TipKind, TipRule, TipRules};
 
 use kit_db::Migration;
 kit_db::module!(
@@ -82,6 +87,16 @@ pub const MIGRATIONS: &[Migration] = &[
         306,
         "0306_insights_forecast",
         include_str!("../../../migrations/0306_insights_forecast.sql"),
+    ),
+    Migration::new(
+        307,
+        "0307_insights_score",
+        include_str!("../../../migrations/0307_insights_score.sql"),
+    ),
+    Migration::new(
+        308,
+        "0308_insights_tips",
+        include_str!("../../../migrations/0308_insights_tips.sql"),
     ),
 ];
 

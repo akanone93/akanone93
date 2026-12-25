@@ -123,7 +123,7 @@ impl World {
 }
 
 /// Operations of the later order; the list only gets shorter.
-const LATER: [&str; 3] = ["GetCreditScore", "GetYearSummary", "Recalculate"];
+const LATER: [&str; 1] = ["Recalculate"];
 
 /// Entry `e1`, a payment of 1000, and `e2`, cash of 500; budgets `b1` and `b2`; and an entry
 /// and a budget of another person.
@@ -158,6 +158,19 @@ async fn situation(given: &str) -> World {
     world.others.said().history = vec![shop("f1", 100)];
     world.module.sync(&mut context, other(), 5).await.unwrap();
     world.others.said().accounts = Some(vec![crate::others::account(ACCOUNT, 1000)]);
+    seed_view(
+        &world,
+        if given == "view used" {
+            "2026-12-01"
+        } else {
+            "2026-11-01"
+        },
+    );
+    {
+        let mut said = world.others.said();
+        said.bureau_consent = Some(given != "no bureau consent");
+        said.report = (given != "bureau down").then(crate::score::report);
+    }
     seed_recurring(&world, "c1", PERSON);
     seed_recurring(&world, "f3", OTHER_PERSON);
     seed_budget(&world, "b1", PERSON, "transport");
@@ -192,12 +205,25 @@ fn seed_recurring(world: &World, id: &str, party: &str) {
     ));
 }
 
+fn seed_view(world: &World, month: &str) {
+    world.one(&format!(
+        "ALTER TABLE insight.score_view DISABLE TRIGGER USER;
+         INSERT INTO insight.score_view (caller, key, content, party_id, consent_no, month, state,
+             asked_at, allowed, score, scale, as_of, factor_codes, cause_id)
+         VALUES ('earlier', '00000000-0000-4000-8000-00000000000a', repeat('a', 64),
+             '{PERSON}', 0, '{month}', 'shown', '{month}T10:00:00Z', 1, 500, 1000,
+             '2026-12-01', 'history', gen_random_uuid());
+         ALTER TABLE insight.score_view ENABLE TRIGGER USER"
+    ));
+}
+
 /// The rows that a change of a customer moves.
 fn changes(world: &World) -> usize {
     let sum = world.one(
         "SELECT (SELECT coalesce(sum(etag), 0) FROM insight.entry)
             + (SELECT coalesce(sum(etag), 0) FROM insight.budget)
-            + (SELECT count(*) FROM insight.recurring WHERE state <> 'detected')",
+            + (SELECT count(*) FROM insight.recurring WHERE state <> 'detected')
+            + (SELECT count(*) FROM insight.score_view WHERE state = 'shown')",
     );
     sum.trim().parse().unwrap()
 }

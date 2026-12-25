@@ -18,9 +18,11 @@ mod forecast;
 mod interface;
 mod others;
 mod privacy;
+mod score;
 mod stops;
 mod views;
 mod world;
+mod year;
 
 use kit_db::{check_queries, unused_files};
 use world::World;

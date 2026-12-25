@@ -160,11 +160,11 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-050` | The module **MUST** ask `credit_bureau` `RequestReport` for a score only after `consent.Check` answers yes for `bureau_request`, else `WLT-2354`, and only as the customer's own view, which does not lower the score. | S, C | High | SPEC |
-| `INS-051` | A score **MUST** be shown with its scale, date, main factors in plain words, what helps, and the way to correct wrong data. | E | Medium | SPEC |
-| `INS-052` | The customer **MUST** be able to request `insight.scorePerMonth` free views per calendar month; more **MUST** be refused with `WLT-2355` and the last view shown. | U, I | Medium | SPEC |
-| `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | SPEC |
-| `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | SPEC |
+| `INS-050` | The module **MUST** ask `credit_bureau` `RequestReport` for a score only after `consent.Check` answers yes for `bureau_request`, else `WLT-2354`, and only as the customer's own view, which does not lower the score. | S, C | High | WIP |
+| `INS-051` | A score **MUST** be shown with its scale, date, main factors in plain words, what helps, and the way to correct wrong data. | E | Medium | WIP |
+| `INS-052` | The customer **MUST** be able to request `insight.scorePerMonth` free views per calendar month; more **MUST** be refused with `WLT-2355` and the last view shown. | U, I | Medium | WIP |
+| `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | WIP |
+| `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | WIP |
 | `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | SPEC |
 | `INS-062` | Texts of views, alerts and tips **MUST** state facts and **MUST NOT** judge the customer or the way money is spent. | R | Medium | SPEC |
 
@@ -327,3 +327,10 @@ A code is written as main and sub with a point, for example `food.groceries`. `i
 | A price rise older than 35 days is stored as the usual amount without a message | History that is read late is not news | — |
 | `insight.lowBalance` and `insight.priceRise` are the institution's only | No operation takes a customer's value | Add one to §6 |
 | The error of a forecast is compared as a share of the real balance on that day | `insight.forecastAlert` is a percentage of the balance | — |
+| A minor gets `WLT-0005` for a score, and no answer about the age refuses | §8 names no code; `INS-006` | Name a code in §8 |
+| Showing the last view asks the same two consents as a new one | `WLT-2354` says the consent is needed to show the score | — |
+| A view is reserved before the bureau is asked and counts while asked (two minutes) and once shown; an attempt without a usable answer counts for nothing, and its key is never asked again | `INS-052`, `INS-053` | — |
+| Only the latest view keeps its figures | No more is needed to show the last view | — |
+| A tip rule is one of two kinds, both about the person's own budgets and recurring payments; categories of `finance` and `income` have none | `INS-061`: no advice on investments or products | Add a kind |
+| Months of expenses saved are given for the institution's currency only, and left out where six full months or one balance is missing | A part of the figures gives a wrong number | — |
+| No tip can be dismissed: §6 has no operation for it (open) | Who may call what stands in the document | Add `insight.DismissTip` to §6 |
