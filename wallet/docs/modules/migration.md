@@ -251,22 +251,22 @@ A run reads files into staged rows, checks them, and creates objects through the
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-070` | Launch **MUST** follow the waves of §15; a wave **MUST** open only after the previous one is `done` and a named role decided. | I, E | High | SPEC |
-| `MIG-071` | The members of a wave **MUST** be chosen by a stable hash of the party ID and the region, so that a person invited once stays invited. | U, P | Medium | SPEC |
-| `MIG-072` | A wave **MUST NOT** become `done` before its shortest duration, and **MUST NOT** while a watched figure is past its limit (`WLT-2611`). | U, I | High | SPEC |
-| `MIG-073` | When a stop limit is passed, the module **MUST** stop new invitations within 5 min, publish `migration.rolloutStopped` and alert the deciding roles; customers already switched **MUST** stay. | F, I | High | SPEC |
-| `MIG-074` | `migration.StopRollout` **MUST** be available to the named roles at any time, with a reason. | S, E | High | SPEC |
-| `MIG-075` | For `migration.hypercarePeriod` after the last wave, the module **MUST** show a daily report of success rate, complaints, differences and support load to the deciding roles. | I | Low | SPEC |
-| `MIG-076` | A notice about the move **MUST** be sent by the plan with a way for the customer to check that it comes from the institution; it **MUST NOT** contain a link that asks for a PIN, password or code. | S, E | High | SPEC |
-| `MIG-077` | No wave **MUST** open unless every point of §14 marked as required for it has a stored proof and the signature of its responsible role with `migration.SignLaunchPoint`. | I, E | High | SPEC |
+| `MIG-070` | Launch **MUST** follow the waves of §15; a wave **MUST** open only after the previous one is `done` and a named role decided. | I, E | High | WIP |
+| `MIG-071` | The members of a wave **MUST** be chosen by a stable hash of the party ID and the region, so that a person invited once stays invited. | U, P | Medium | WIP |
+| `MIG-072` | A wave **MUST NOT** become `done` before its shortest duration, and **MUST NOT** while a watched figure is past its limit (`WLT-2611`). | U, I | High | WIP |
+| `MIG-073` | When a stop limit is passed, the module **MUST** stop new invitations within 5 min, publish `migration.rolloutStopped` and alert the deciding roles; customers already switched **MUST** stay. | F, I | High | WIP |
+| `MIG-074` | `migration.StopRollout` **MUST** be available to the named roles at any time, with a reason. | S, E | High | WIP |
+| `MIG-075` | For `migration.hypercarePeriod` after the last wave, the module **MUST** show a daily report of success rate, complaints, differences and support load to the deciding roles. | I | Low | WIP |
+| `MIG-076` | A notice about the move **MUST** be sent by the plan with a way for the customer to check that it comes from the institution; it **MUST NOT** contain a link that asks for a PIN, password or code. | S, E | High | WIP |
+| `MIG-077` | No wave **MUST** open unless every point of §14 marked as required for it has a stored proof and the signature of its responsible role with `migration.SignLaunchPoint`. | I, E | High | WIP |
 
 ### 5.9 Mode change and leaving
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-080` | A change of `wallet.mode` between `native` and `connected` **MUST** be a run with balances compared per wallet before and after, and **MUST NOT** take effect while any differs (`WLT-2612`). | I, E | High | SPEC |
-| `MIG-081` | On leaving, the module **MUST** deliver a complete export in documented formats within `migration.exportDeadline`, with counts, control sums and hashes as proof of completeness. | I, C | High | SPEC |
-| `MIG-082` | Deletion after leaving **MUST** follow the institution's written confirmation, the legal retention and two persons, and **MUST** produce a certificate; earlier deletion **MUST** be refused (`WLT-2613`). | S, I | High | SPEC |
+| `MIG-080` | A change of `wallet.mode` between `native` and `connected` **MUST** be a run with balances compared per wallet before and after, and **MUST NOT** take effect while any differs (`WLT-2612`). | I, E | High | WIP |
+| `MIG-081` | On leaving, the module **MUST** deliver a complete export in documented formats within `migration.exportDeadline`, with counts, control sums and hashes as proof of completeness. | I, C | High | WIP |
+| `MIG-082` | Deletion after leaving **MUST** follow the institution's written confirmation, the legal retention and two persons, and **MUST** produce a certificate; earlier deletion **MUST** be refused (`WLT-2613`). | S, I | High | WIP |
 
 ## 6. Operations
 
@@ -491,5 +491,15 @@ Preparation of people before wave 1: agents, branch staff and support receive tr
 | `StartRun` takes control sums of savings and points | MIG-038 compares balances | Template version |
 | A rollback is refused once a customer moved money, switched, or a later run started; updates of an update run are not undone | Nothing of another is removed (MIG-053) | Decision record |
 | A switch needs the same money on both sides in every currency; otherwise the old system stays leading | Nothing is spent twice (MIG-064) | Decision record |
-| Nobody switches until switching is opened; without the waves the module cannot know whose turn it is | A customer must not come before the wave (MIG-070) | The waves decide instead |
+| A customer switches only while the rollout is not stopped, the figures of the last opened wave were read in the last 5 minutes and are within its limits, and the customer belongs to an open or done wave; the database checks it at begin and end of the switch | A customer must not come before the wave; unknown is not good (MIG-070, MIG-073) | — |
+| Region and hash of a party are those of the first time the module saw it | A changed region moves nobody (MIG-071) | — |
+| Waves 1 and 2 are the groups that `party` names; a wave has no name and no region set of its own | `PlanWave` names none | Change of the interface |
+| The shortest time counts from the opening, and anew after a stop; times are those of the database | Another clock ends no wave | — |
+| A stop holds every wave, also between waves; it is lifted by two persons while the figures are good | MIG-074 says at any time | — |
+| The named role of a wave decision is the holder of `wallet.migration.waves`; a point of the checklist is signed by a member of staff who has its role, for the institution served | MIG-070, MIG-077 | — |
+| Stop limits are those of §15 or stricter; a weaker one approved by compliance is not taken | No proof of that approval reaches the module | Change of the interface |
+| A change of mode is no operation: the program calls the module with two persons who did not prepare the run, after the four-eyes change of `wallet.mode`; money stands still while both sides are read | MIG-080 names a run; no operation exists for it | Decision record |
+| A change of mode also needs both sides to add up to the control totals of the run; nothing compared is a difference | An empty answer proves nothing | — |
+| A full export has scope `all` only, the files of the templates of §2.3 and `journal` and `audit`, each sealed for the key of the institution (X25519, HKDF-SHA-256, AES-256-GCM) with a manifest of records, sums and hashes; a difference of sums is `WLT-2607` | MIG-081 asks for a complete export | Template version |
+| A confirmed deletion closes every switch; it is refused while money is open or moved after the export, or a run or switch is under way | What came after the export would be lost | — |
 | Only live runs put items into `migration_exceptions` | A trial reaches nobody (MIG-006) | — |
