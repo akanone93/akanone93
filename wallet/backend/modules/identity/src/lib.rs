@@ -27,6 +27,7 @@ mod keys;
 mod manage;
 mod module;
 mod newphone;
+mod passkey;
 mod payer;
 mod phonenumber;
 mod pinchange;
@@ -44,11 +45,17 @@ mod sets;
 mod sign_in;
 mod switch;
 mod tell;
+mod ussd;
 mod verify;
+mod web;
+mod web_session;
+mod webauthn;
 
 pub use errors::IdentityError;
 pub use interface::*;
-pub use module::{Outside, Settings, SignIn, Sim, TokenClaims, Trust};
+pub use module::{
+    Attestation, Browser, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
+};
 pub use secrets::Secrets;
 
 use kit_db::Migration;

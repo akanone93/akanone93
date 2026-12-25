@@ -161,7 +161,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         Ok(ListDevicesResponse {
             access,
             devices,
-            passkeys: Vec::new(),
+            passkeys: self.passkeys(ctx, party).await?,
             next_page_token,
             as_of: self.clock.now(),
         })

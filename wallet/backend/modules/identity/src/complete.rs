@@ -66,6 +66,9 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<CompleteSignInResponse, Fault> {
         let session = request.session_id;
         let found = self.find(ctx, session).await?;
+        if found.path == "web" {
+            return self.finish_web(ctx, request, found.expires_at).await;
+        }
         if request.passkey.is_some() {
             return Err(IdentityError::PasskeyInvalid.into());
         }
@@ -102,9 +105,11 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let claims = TokenClaims {
             session,
             party: confirmed.party,
-            device: confirmed.device,
+            device: Some(confirmed.device),
             key: confirmed.key.clone(),
-            with_device: confirmed.way == IdentityWay::Device,
+            way: confirmed.way,
+            channel: IdentityChannel::App,
+            until: None,
             at: self.clock.now(),
             role: crate::IdentityRole::Customer,
             acting_for: None,

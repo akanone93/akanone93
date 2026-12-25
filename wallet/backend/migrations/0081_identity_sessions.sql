@@ -118,10 +118,15 @@ BEGIN
         OR (NEW.state = 'locked' AND OLD.state = 'starting')
         OR (OLD.party_id IS NOT NULL AND NEW.party_id IS DISTINCT FROM OLD.party_id)
         OR (OLD.device_id IS NOT NULL AND NEW.device_id IS DISTINCT FROM OLD.device_id)
-        OR (OLD.state <> 'starting' AND (NEW.key, NEW.way, NEW.signed_in_at,
-            NEW.sign_in_evidence, NEW.role, NEW.acting_for, NEW.expires_at, NEW.device_id)
-            IS DISTINCT FROM (OLD.key, OLD.way, OLD.signed_in_at, OLD.sign_in_evidence,
-            OLD.role, OLD.acting_for, OLD.expires_at, OLD.device_id)) THEN
+        OR (OLD.state <> 'starting' AND (NEW.key, NEW.signed_in_at, NEW.role, NEW.acting_for,
+            NEW.expires_at, NEW.device_id) IS DISTINCT FROM (OLD.key, OLD.signed_in_at,
+            OLD.role, OLD.acting_for, OLD.expires_at, OLD.device_id))
+        -- Only a session on USSD gains a way later: once, by its PIN (IDN-111).
+        OR (OLD.state <> 'starting'
+            AND (NEW.way, NEW.sign_in_evidence) IS DISTINCT FROM (OLD.way, OLD.sign_in_evidence)
+            AND NOT coalesce(OLD.channel = 'ussd' AND OLD.state = 'active' AND NEW.state = 'active'
+                AND OLD.way = 'none' AND NEW.way = 'pin' AND NEW.sign_in_evidence IS NOT NULL
+                AND transaction_timestamp() < OLD.expires_at, false)) THEN
         RAISE EXCEPTION 'session is fixed' USING ERRCODE = 'WC003';
     END IF;
     IF TG_OP = 'UPDATE' THEN
@@ -138,7 +143,7 @@ BEGIN
         END IF;
     END IF;
     IF NEW.state = 'active' AND (TG_OP = 'INSERT' OR OLD.state <> 'active'
-        OR NEW.token_no <> OLD.token_no) THEN
+        OR NEW.token_no <> OLD.token_no OR NEW.way IS DISTINCT FROM OLD.way) THEN
         SELECT a.state INTO access_state FROM identity.access AS a
         WHERE a.party_id = NEW.party_id FOR SHARE;
         IF access_state IS NULL OR access_state NOT IN ('open', 'read_only') THEN

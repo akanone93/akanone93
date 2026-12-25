@@ -19,6 +19,8 @@ use pin_fake::PinFake;
 use proofs::{PersonKey, Release, Shown, Word};
 use tokio::sync::Notify;
 
+pub(crate) const ORIGIN: &str = "https://portal.example";
+pub(crate) const SITE: &str = "portal.example";
 pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
 pub(crate) const FACE: &[u8] = b"face-statement";
@@ -57,6 +59,16 @@ pub(crate) struct Answers {
     pub(crate) pin_silent: Mutex<bool>,
     /// The evidence that is stored with an approval.
     pub(crate) evidence: Mutex<Option<Vec<u8>>>,
+    /// What `reach` says to USSD.
+    pub(crate) ussd: Mutex<Option<bool>>,
+    /// The key of the USSD gateway.
+    pub(crate) gateway: std::sync::OnceLock<PhoneKey>,
+    /// While set, no browser can be named.
+    pub(crate) no_browser: Mutex<bool>,
+    /// The thumbprint of the browser key whose signature the request layer has checked.
+    pub(crate) browser_key: Mutex<Option<String>>,
+    /// While set, the attestation of a passkey cannot be read.
+    pub(crate) no_reader: Mutex<bool>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -71,6 +83,31 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    async fn ussd_access(&self, _: PartyId) -> Option<bool> {
+        *self.0.ussd.lock().unwrap()
+    }
+
+    async fn browser_of(&self, _: SessionId) -> Option<identity::Browser> {
+        (!*self.0.no_browser.lock().unwrap()).then(|| identity::Browser {
+            name: PersonalText::new("A browser".to_owned()),
+            place: PersonalText::new("A town".to_owned()),
+        })
+    }
+
+    async fn signed_by_browser(&self, _: SessionId, thumbprint: &str) -> Option<bool> {
+        let checked = self.0.browser_key.lock().unwrap().clone();
+        checked.map(|key| key == thumbprint)
+    }
+
+    /// The double of the reader: the point of 65 bytes, then the data of the authenticator.
+    async fn passkey_of(&self, attestation: &[u8]) -> Option<identity::Attestation> {
+        let (public_key, data) = attestation.split_at_checked(65)?;
+        (!*self.0.no_reader.lock().unwrap()).then(|| identity::Attestation {
+            authenticator_data: data.to_vec(),
+            public_key: public_key.to_vec(),
+        })
+    }
+
     async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
         self.0.lookups.fetch_add(1, Ordering::SeqCst);
         let person = self.0.person.lock().unwrap().clone();
@@ -211,6 +248,16 @@ fn build<P>(
         digest: Word::read("sha256:release-7").unwrap(),
         languages: vec![Word::read("en").unwrap()],
     };
+    let gateway = answers.gateway.get_or_init(PhoneKey::new);
+    let gateway = proofs::Key::new::<proofs::UssdInput>(
+        Word::read("gw-1").unwrap(),
+        proofs::Algorithm::Es256,
+        Word::read("ussd").unwrap(),
+        cell(),
+        proofs::Env::Test,
+        &gateway.public(),
+    )
+    .unwrap();
     let trust = Trust {
         cell: kit_ids::CellId::parse(CELL).unwrap(),
         env: proofs::Env::Test,
@@ -219,6 +266,14 @@ fn build<P>(
         pin_keys,
         releases: vec![release],
         watch_key: watch_public(),
+        gateway: Some(identity::Gateway {
+            issuer: "ussd".to_owned(),
+            keys: proofs::Keys::new(vec![gateway]).unwrap(),
+        }),
+        web: Some(identity::Web {
+            origin: ORIGIN.to_owned(),
+            site: SITE.to_owned(),
+        }),
     };
     SignIn::new(
         (pin, Double(answers.clone())),
@@ -268,6 +323,7 @@ impl<P> World<P> {
         let answers = Arc::new(Answers::default());
         *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
         *answers.risk.lock().unwrap() = Some(true);
+        *answers.ussd.lock().unwrap() = Some(true);
         PARTY.clone_into(&mut answers.person.lock().unwrap());
         *answers.face.lock().unwrap() = true;
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());
@@ -320,12 +376,16 @@ impl<P: Send + Sync> World<P> {
 
     /// One change of the module, written directly.
     pub(crate) fn write(&self, statements: &str) {
+        self.attempt(statements).unwrap();
+    }
+
+    /// The same, and what the database answered.
+    pub(crate) fn attempt(&self, statements: &str) -> Result<String, String> {
         let cause = "SELECT kit.open_cause('test', sha256('a'), 'identity.StartSignIn', \
                      '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
         let role = "SET LOCAL ROLE identity_write";
         self.db
             .psql("identity", &["BEGIN", cause, role, statements, "COMMIT"])
-            .unwrap();
     }
 
     pub(crate) async fn start(

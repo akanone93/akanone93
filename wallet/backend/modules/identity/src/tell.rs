@@ -157,7 +157,8 @@ fn event(row: SignalRow) -> Result<Option<(String, IdentityEvent)>, Fault> {
         "key_changed" => IdentityEvent::KeyChanged(IdentityKeyChanged {
             thumbprint: thumbprint(key.as_deref())?,
             party_id,
-            kind: IdentityKeyKind::Approval,
+            // A passkey belongs to no phone.
+            kind: device_id.map_or(IdentityKeyKind::Passkey, |_| IdentityKeyKind::Approval),
         }),
         other => match access_event(other, party_id, actor, reason.as_deref(), cooling)? {
             Some(event) => event,

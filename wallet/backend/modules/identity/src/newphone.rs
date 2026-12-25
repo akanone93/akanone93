@@ -333,9 +333,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let claims = TokenClaims {
             session,
             party,
-            device: phone.device,
+            device: Some(phone.device),
             key: confirmed.key.clone(),
-            with_device: false,
+            way: confirmed.way,
+            channel: crate::IdentityChannel::App,
+            until: None,
             at: self.clock.now(),
             role: crate::IdentityRole::Customer,
             acting_for: None,
