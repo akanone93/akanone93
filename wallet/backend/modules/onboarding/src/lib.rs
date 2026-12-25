@@ -6,19 +6,29 @@
 //! Other modules see [`OnboardingApi`], its types and [`OnboardingError`]. The operations stand in
 //! `docs/modules/onboarding.md`.
 
+mod activate;
 mod advance;
 mod app;
+mod assisted;
 mod checks;
+mod closing;
+mod closing_run;
 mod fault;
 mod interface;
+mod linking;
+mod measures;
 mod module;
 mod once;
+mod periodic;
 mod ports;
+mod ports_people;
 mod queries;
+mod related;
 mod rules;
 mod secrets;
 mod staff;
 mod start;
+mod step_data;
 mod submit;
 mod sweep;
 mod tell;
@@ -28,9 +38,11 @@ mod views;
 pub use interface::*;
 pub use module::OnboardingModule;
 pub use ports::{
-    CheckAnswer, CheckRequest, Checks, Consents, Identity, JourneyRule, Messages, Notice, Pack,
-    Parties, Ports, Rules, ScreenResult, Screening, Settings, Staff, Vault, Wallets,
+    CheckAnswer, CheckRequest, Checks, Consents, EndStep, Identity, JourneyRule, Leaving, Messages,
+    MinorRule, Notice, Pack, Parties, Ports, ReviewRating, Rules, ScreenResult, Screening,
+    Settings, Staff, Vault, Wallets,
 };
+pub use ports_people::{Agents, BankCustomer, BankLink, Business, Relations};
 pub use rules::{check_journey, levels_defined};
 pub use secrets::Secrets;
 
@@ -38,11 +50,33 @@ use kit_db::Migration;
 use kit_errors::codes::onboarding::Onboarding as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    150,
-    "0150_onboarding",
-    include_str!("../../../migrations/0150_onboarding.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        150,
+        "0150_onboarding",
+        include_str!("../../../migrations/0150_onboarding.sql"),
+    ),
+    Migration::new(
+        151,
+        "0151_onboarding_closing",
+        include_str!("../../../migrations/0151_onboarding_closing.sql"),
+    ),
+    Migration::new(
+        152,
+        "0152_onboarding_data_review",
+        include_str!("../../../migrations/0152_onboarding_data_review.sql"),
+    ),
+    Migration::new(
+        153,
+        "0153_onboarding_linking",
+        include_str!("../../../migrations/0153_onboarding_linking.sql"),
+    ),
+    Migration::new(
+        154,
+        "0154_onboarding_related",
+        include_str!("../../../migrations/0154_onboarding_related.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

@@ -260,39 +260,39 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-050` | Linking an existing bank customer **MUST** need a match of bank data through `core_banking.FindCustomer` and one strong factor: card with PIN at a machine, code to the number known to the bank, branch, or existing app sign-in in external mode. | E, S | High | SPEC |
-| `ONB-051` | If the number matches several bank customers, matches none, or the number at the bank differs, then the module **MUST** stop with `WLT-1459`, offer branch or staff processing and reveal nothing about the customers found. | S, E | High | SPEC |
-| `ONB-052` | When the link succeeds, the module **MUST** record the bank customer reference, publish `onboarding.completed` and grant the level that the data of the bank supports by the country pack. | I | High | SPEC |
-| `ONB-053` | An assisted application **MUST** record the agent or staff person, outlet and place, and count towards `onboarding.assistedPerDay`; above it the module **MUST** refuse with `WLT-1460`. | I, S | High | SPEC |
-| `ONB-054` | In an assisted application the applicant **MUST** prove the number and set the PIN on the applicant's own phone, by app or USSD, within `onboarding.handoverLifetime`; the module **MUST** refuse these steps from the device or outlet of the agent. | S, E | High | SPEC |
-| `ONB-055` | After the agent sends the data, the module **MUST NOT** return any of it to the agent; the agent sees only the state and the step still open. | S | High | SPEC |
-| `ONB-056` | When the applicant of an assisted application first completes a movement, the module **MUST** publish `onboarding.firstUsed` once with the outlet; `agents` pays commission only on this event. | I, P | High | SPEC |
+| `ONB-050` | Linking an existing bank customer **MUST** need a match of bank data through `core_banking.FindCustomer` and one strong factor: card with PIN at a machine, code to the number known to the bank, branch, or existing app sign-in in external mode. | E, S | High | WIP |
+| `ONB-051` | If the number matches several bank customers, matches none, or the number at the bank differs, then the module **MUST** stop with `WLT-1459`, offer branch or staff processing and reveal nothing about the customers found. | S, E | High | WIP |
+| `ONB-052` | When the link succeeds, the module **MUST** record the bank customer reference, publish `onboarding.completed` and grant the level that the data of the bank supports by the country pack. | I | High | WIP |
+| `ONB-053` | An assisted application **MUST** record the agent or staff person, outlet and place, and count towards `onboarding.assistedPerDay`; above it the module **MUST** refuse with `WLT-1460`. | I, S | High | WIP |
+| `ONB-054` | In an assisted application the applicant **MUST** prove the number and set the PIN on the applicant's own phone, by app or USSD, within `onboarding.handoverLifetime`; the module **MUST** refuse these steps from the device or outlet of the agent. | S, E | High | WIP |
+| `ONB-055` | After the agent sends the data, the module **MUST NOT** return any of it to the agent; the agent sees only the state and the step still open. | S | High | WIP |
+| `ONB-056` | When the applicant of an assisted application first completes a movement, the module **MUST** publish `onboarding.firstUsed` once with the outlet; `agents` pays commission only on this event. | I, P | High | WIP |
 | `ONB-057` | On USSD the module **MUST** take the number from the operator, ask identity number and date of birth, look both up in the register, show the masked name for confirmation only when both match, send the terms by SMS and inbox, and after the PIN grant `level1`. | E, S | High | SPEC |
 
 ### 5.7 Minors and organisations
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | SPEC |
-| `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | SPEC |
+| `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | WIP |
+| `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | WIP |
 | `ONB-062` | The access of a minor **MUST** follow the rights of the age group, and on reaching adulthood the module **MUST** ask for the missing adult steps before adult services are given. | U, I | High | SPEC |
-| `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | SPEC |
+| `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | WIP |
 
 ### 5.8 Closing and periodic review
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-070` | A customer **MUST** be able to ask for closing in the app, with reasons optional, after approval. | E | High | SPEC |
-| `ONB-071` | If any `ClosureParticipant` reports an obligation (balance, loan, card, group, pending payment, other), then the module **MUST** refuse with `WLT-1462` and return every obligation with a direct action. | I, E | High | SPEC |
-| `ONB-072` | When a customer's request is accepted, the module **MUST** set `waiting` for `onboarding.closureWait`, restrict the wallets with `wallet.SetRestriction` and publish `onboarding.closureRequested`. | I | High | SPEC |
-| `ONB-073` | While `waiting`, the customer **MUST** be able to cancel; the module then lifts the restrictions and keeps everything as before. | E | Medium | SPEC |
-| `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | SPEC |
-| `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | SPEC |
-| `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | SPEC |
-| `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | SPEC |
+| `ONB-070` | A customer **MUST** be able to ask for closing in the app, with reasons optional, after approval. | E | High | WIP |
+| `ONB-071` | If any `ClosureParticipant` reports an obligation (balance, loan, card, group, pending payment, other), then the module **MUST** refuse with `WLT-1462` and return every obligation with a direct action. | I, E | High | WIP |
+| `ONB-072` | When a customer's request is accepted, the module **MUST** set `waiting` for `onboarding.closureWait`, restrict the wallets with `wallet.SetRestriction` and publish `onboarding.closureRequested`. | I | High | WIP |
+| `ONB-073` | While `waiting`, the customer **MUST** be able to cancel; the module then lifts the restrictions and keeps everything as before. | E | Medium | WIP |
+| `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | WIP |
+| `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | WIP |
+| `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | WIP |
+| `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | WIP |
 | `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | SPEC |
-| `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | SPEC |
-| `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | SPEC |
+| `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | WIP |
+| `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | WIP |
 
 ## 6. Operations
 
@@ -450,7 +450,25 @@ Review queue `identity_review`, application detail with images, assisted registr
 | Without a sign-in a phone opens only a `new_customer` application | An upgrade belongs to a signed-in customer | — |
 | An identity number that another party holds sends an upgrade to review, and nothing is written to the customer's record while there is doubt | A number alone proves nobody | — |
 | The database ends a review only with a decision of a person and keeps the two-person mark | `ONB-034`, `ONB-035` | — |
-| USSD registration and capture by agent or staff are refused (`WLT-0013` as for any unbuilt operation) | The confirmed number and the captured applicant do not arrive with the call | Build with the request layer |
+| A closing asked for by staff is the institution's; a customer asks only for himself, in the app, and no other person acts for him | The stricter reading of `ONB-070` and `ONB-076` | State it in §6 |
+| No answer about obligations counts as an obligation, also at the end of the wait: a customer's request is then cancelled | An absent answer is never a yes | Wait for the answer instead |
+| The wallets of an institution's closing are restricted only for the final check and the end; during the notice the customer can settle | Otherwise the balance could never leave | Restrict during the notice |
+| The end asks `wallets`, `cards`, every other participant, `identity`, the party and `consent` in this order, and stops at the first that does not answer | Money first; an unknown step is never skipped | — |
+| A second request while a closing is open is refused (`WLT-0005`) | One open closing for a party | Answer with the open one |
+| The review is due after the shortest interval until `risk` states the rating; a rating changes the date from the last review, and an overdue review stays overdue | An unknown rating is the shortest review | — |
+| While a review is overdue an upgrade is refused (`WLT-0005`) and an approved one waits | Otherwise the level comes back without the review | Approve the review |
+| Approval gives back the level only if it is still the one that the review set | Another part may have lowered it for another reason | — |
+| The proof of a strong factor is checked by its owner for the very bank customer that was found; a customer gives card with PIN, bank code or app sign-in, a branch is two persons of the staff | One factor, bound to one customer | — |
+| A link of a party that is a customer already needs no new PIN, terms or wallet and never lowers the level | They exist | — |
+| Linking below `AL2` is refused with `WLT-1456` | Stricter reading of `ONB-025` | — |
+| An assisted applicant proves the number first; agent and staff then give data steps only, never phone, terms, consents or PIN | `ONB-054`; an act of the applicant is not given by another | Name further steps in §4 |
+| A device that captured for an agent or outlet does no part of the applicant of its captures; an open application of a number is not taken over by a capture | `ONB-054`, `ONB-055` | — |
+| Only new customers are captured; USSD registration stays refused because the number that the operator confirms does not come with a call | The module may not take a typed number for a confirmed one | The request layer hands the number |
+| A minor is registered only by a signed-in guardian; `parties` answers whether he may register one, and before activation whether he is this minor's guardian; terms and consents are his | Nobody is made a guardian by his own word | Let the minor start and a guardian join, which needs an operation |
+| The age is checked against the typed date and again against the register; an own application needs the age from which no guardian is needed | A typed date proves nothing | — |
+| An organisation is registered by a signed-in representative who has passed the checks of a person; every owner and representative of the register needs a completed own application; staff always decide | `ONB-063`; nothing reads the papers but a person | — |
+| An organisation gets no level, PIN or wallet here | `agents`, `merchants` or `business` decide the contract | — |
+| On coming of age a minor is told once; upgrades are refused before; the rights of the age group belong to other modules | `ONB-062` is built only in part | State the adult steps |
 
 ## 15. Reference
 

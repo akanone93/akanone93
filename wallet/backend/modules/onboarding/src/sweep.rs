@@ -14,7 +14,7 @@ use crate::fault::{Fault, refusal};
 use crate::module::OnboardingModule;
 use crate::ports::{CheckAnswer, Notice, Pack, Ports};
 use crate::queries::{
-    DropDocument, DropParts, Due, DueDocuments, DueVerifications, FindPartyOpen, FindToken,
+    DropDocument, DropParts, Due, DueDocuments, DueVerifications, FindPartySetup, FindToken,
     FindVerification, ListDocuments, PurgeApplication, PurgeSteps, PurgeVerifications,
     SetReviewDue,
 };
@@ -62,7 +62,12 @@ impl<P: Ports> OnboardingModule<P> {
         for (document, reference) in documents {
             first = first.and(self.delete_image(ctx, document, &reference).await);
         }
+        let closings = self.closures_due(ctx, &pack).await;
+        let grown = self.grown_up(ctx, &pack).await;
         first
+            .and(closings)
+            .and(grown)
+            .and(self.reviews_due(ctx, &pack).await)
     }
 
     /// Repeats a request that had no answer, and tells the applicant when it came
@@ -258,14 +263,15 @@ impl<P: Ports> OnboardingModule<P> {
             .transaction_boxed(Cause::event(event), |tx| {
                 let holder = holder.as_str();
                 Box::pin(async move {
-                    let open = tx
-                        .optional::<FindPartyOpen>((holder, "new_customer"))
-                        .await?;
+                    let open = tx.optional::<FindPartySetup>((holder,)).await?;
                     let Some((id,)) = open else {
                         return Ok::<_, Fault>(None);
                     };
                     let id = application_of(id)?;
-                    if let Some(mut app) = lock_app(tx, id).await? {
+                    // A PIN after the handover time does not revive the application.
+                    if let Some(mut app) = lock_app(tx, id).await?
+                        && !app.has_run_out()
+                    {
                         app.pin |= pin;
                         app.registered |= !pin;
                         app.save(tx).await?;

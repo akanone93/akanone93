@@ -1,18 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One that is not built yet answers `FeatureDisabled`.
-
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
+//! The module and its operations.
 
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{Fault, refusal};
@@ -118,19 +112,6 @@ macro_rules! built {
     };
 }
 
-macro_rules! unbuilt {
-    ($method:ident($op:ident, $context:ty, $request:ty) -> $answer:ty, $halt:ty) => {
-        async fn $method(
-            &self,
-            _: &mut $context,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> Result<$answer, $halt> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
 impl<P: Ports> OnboardingApi for OnboardingModule<P> {
     type Store = DbStore;
 
@@ -147,11 +128,12 @@ impl<P: Ports> OnboardingApi for OnboardingModule<P> {
     built!(writes put_journey(PutJourney, PutJourneyRequest) -> PutJourneyResponse = journey_put);
     built!(reads list_journeys(ListJourneys, ListJourneysRequest) -> ListJourneysResponse = journeys_listed);
 
-    unbuilt!(link_customer(LinkCustomer, Context, LinkCustomerRequest) -> LinkCustomerResponse, Halt<OnboardingError>);
-    unbuilt!(start_assisted(StartAssisted, Context, StartAssistedRequest) -> StartAssistedResponse, Halt<OnboardingError>);
-    unbuilt!(list_closures(ListClosures, Context, ListClosuresRequest) -> ListClosuresResponse, Refusal<OnboardingError>);
-    unbuilt!(request_closure(RequestClosure, Context, RequestClosureRequest) -> RequestClosureResponse, Halt<OnboardingError>);
-    unbuilt!(get_closure(GetClosure, Context, GetClosureRequest) -> GetClosureResponse, Refusal<OnboardingError>);
-    unbuilt!(cancel_closure(CancelClosure, Context, CancelClosureRequest) -> CancelClosureResponse, Halt<OnboardingError>);
-    unbuilt!(get_measures(GetMeasures, Context, GetMeasuresRequest) -> GetMeasuresResponse, Refusal<OnboardingError>);
+    built!(reads list_closures(ListClosures, ListClosuresRequest) -> ListClosuresResponse = closures_listed);
+    built!(acts request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse = request_close);
+    built!(reads get_closure(GetClosure, GetClosureRequest) -> GetClosureResponse = closure_of);
+    built!(acts cancel_closure(CancelClosure, CancelClosureRequest) -> CancelClosureResponse = undo_close);
+
+    built!(acts link_customer(LinkCustomer, LinkCustomerRequest) -> LinkCustomerResponse = link);
+    built!(acts start_assisted(StartAssisted, StartAssistedRequest) -> StartAssistedResponse = capture);
+    built!(reads get_measures(GetMeasures, GetMeasuresRequest) -> GetMeasuresResponse = measures);
 }

@@ -17,11 +17,13 @@ use crate::module::OnboardingModule;
 use crate::once::Once;
 use crate::ports::{Pack, Ports};
 use crate::queries::{PutStep, TouchApplication, UseCode};
-use crate::rules::{SYSTEM_STEPS, in_hex, old_enough};
+use crate::rules::{SYSTEM_STEPS, in_hex, of_age};
+use crate::step_data::written;
 use crate::views::{etag, owns};
 use crate::{
-    OnboardingError, OnboardingJourneyStep, OnboardingPerson, OnboardingState, OnboardingStepData,
-    OnboardingStepStatus, SubmitStepRequest, SubmitStepResponse, Within, op, tell,
+    OnboardingError, OnboardingJourneyStep, OnboardingKind, OnboardingPerson, OnboardingState,
+    OnboardingStepData, OnboardingStepStatus, SubmitStepRequest, SubmitStepResponse, Within, op,
+    tell,
 };
 
 /// A locked application with its journey and steps.
@@ -75,10 +77,30 @@ impl<P: Ports> OnboardingModule<P> {
         admitted: &Admitted<op::SubmitStep>,
         request: SubmitStepRequest,
     ) -> Result<SubmitStepResponse, Fault> {
-        // Capture for another person is not built yet.
-        if admitted.principal().caller() != Caller::Customer {
-            return Err(GeneralError::FeatureDisabled.into());
+        let captured = self
+            .capturing(
+                ctx,
+                admitted,
+                request.application_id,
+                request.step_code.as_str(),
+            )
+            .await?;
+        let done = self.submitted(ctx, admitted, request).await;
+        // Who captured learns the state, never why it ended.
+        match done {
+            Err(Fault::Refused(
+                OnboardingError::SignInInstead | OnboardingError::ApplicationRefused,
+            )) if captured => Err(OnboardingError::ApplicationEnded.into()),
+            done => done,
         }
+    }
+
+    async fn submitted(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SubmitStep>,
+        request: SubmitStepRequest,
+    ) -> Result<SubmitStepResponse, Fault> {
         let once = self.once(admitted, &request)?;
         if let Some(first) = self.kept(ctx, &once).await? {
             return Ok(first);
@@ -127,8 +149,25 @@ impl<P: Ports> OnboardingModule<P> {
             return Ok(());
         }
         match (step, data) {
+            ("organisation_data", Some(OnboardingStepData::Organisation(data))) => {
+                self.organisation_step(ctx, pack, id, data).await
+            }
+            ("owners" | "representatives", Some(OnboardingStepData::RelatedPersons(given))) => {
+                self.persons_step(ctx, pack, id, step, given).await
+            }
+            ("organisation_documents", Some(OnboardingStepData::File(part))) => {
+                self.paper_step(ctx, pack, id, part).await
+            }
+            ("organisation_data" | "organisation_documents" | "owners" | "representatives", _) => {
+                Err(Fault::invalid("data"))
+            }
             ("register" | "document" | "face", Some(data)) => {
-                self.identity_step(ctx, pack, id, step, data).await
+                let by = match admitted.principal().caller() {
+                    Caller::Agent => "agent",
+                    Caller::Staff => "staff",
+                    _ => "applicant",
+                };
+                self.identity_step(ctx, pack, id, step, data, by).await
             }
             ("personal_data", Some(OnboardingStepData::Person(person))) => {
                 self.person_step(ctx, pack, id, person).await
@@ -169,6 +208,21 @@ impl<P: Ports> OnboardingModule<P> {
                 let checked = matches!(step, "register" | "document" | "face");
                 if checked && remote && level < Assurance::Al2 {
                     return Err(OnboardingError::RemoteCheckNotPossible.into());
+                }
+                // The terms and consents of a minor are those of the guardian.
+                let party = admitted.principal().party().map(|p| p.to_string());
+                if app.kind == OnboardingKind::Minor
+                    && matches!(step, "terms" | "consents")
+                    && party != app.acting
+                {
+                    return Err(GeneralError::NotAllowed.into());
+                }
+                if let Some(device) = admitted.principal().device()
+                    && admitted.principal().caller() == Caller::Customer
+                {
+                    let party = admitted.principal().party();
+                    let device = device.id.to_string();
+                    self.own_phone(tx, &app, &device, party).await?;
                 }
                 let open = open(tx, pack, app).await?;
                 Ok(Ok(to_take(&open, step)?))
@@ -251,6 +305,7 @@ impl<P: Ports> OnboardingModule<P> {
         mut app: App,
         proof: &Proof<'_>,
     ) -> Result<(), Fault> {
+        self.own_phone(tx, &app, proof.device, None).await?;
         app.device = Some(proof.device.to_owned());
         app.token = Some(proof.token.as_bytes().to_vec());
         let first = app.state == OnboardingState::Started;
@@ -284,6 +339,7 @@ impl<P: Ports> OnboardingModule<P> {
                     .filter(|a| a.phone_hash.as_deref() == Some(&hash.as_bytes()[..]))
                     .ok_or(GeneralError::NotFound)?;
                 ended(&app)?;
+                self.own_phone(tx, &app, device, None).await?;
                 if !self.count_codes_of(tx, pack, phone, device).await? {
                     return Err(OnboardingError::CodeLimit.into());
                 }
@@ -306,8 +362,14 @@ impl<P: Ports> OnboardingModule<P> {
         person: &OnboardingPerson,
     ) -> Result<(), Fault> {
         let born = person.date_of_birth.reveal_for(&Within);
+        let kind = self
+            .whole(ctx, id)
+            .await?
+            .ok_or(GeneralError::NotFound)?
+            .0
+            .kind;
         let name = person.name.display_name.reveal_for(&Within);
-        if !old_enough(born, &pack.today.to_string(), pack.minimum_age) {
+        if !of_age(pack, kind, born) {
             return Err(OnboardingError::AgeNotAllowed.into());
         }
         let party = self.ports.prospect(id, name, born).await;
@@ -317,7 +379,7 @@ impl<P: Ports> OnboardingModule<P> {
             .await
     }
 
-    async fn store(
+    pub(crate) async fn store(
         &self,
         ctx: &mut Context,
         pack: &Pack,
@@ -429,31 +491,4 @@ struct Proof<'a> {
     device: &'a str,
     code: kit_db::Digest,
     token: kit_db::Digest,
-}
-
-/// The data of a step that has no check, as it is stored. A consent is only what the applicant
-/// sent; nothing is added (`ONB-042`).
-fn written(pack: &Pack, step: &str, data: &OnboardingStepData) -> Result<String, Fault> {
-    use OnboardingStepData as D;
-    let value = match (step, data) {
-        ("language", D::Language(x)) => x.write(),
-        ("terms", D::Terms(x)) => {
-            if x.terms_version.as_str() != pack.terms_version {
-                return Err(Fault::invalid("terms_version"));
-            }
-            x.write()
-        }
-        ("consents", D::Consents(x)) => {
-            let known = |p: &kit_contract::Code| pack.purposes.iter().any(|k| k == p.as_str());
-            if !x.purposes.iter().all(known) {
-                return Err(Fault::invalid("purposes"));
-            }
-            x.write()
-        }
-        ("address", D::Address(x)) => x.write(),
-        ("occupation_funds", D::OccupationFunds(x)) => x.write(),
-        ("tax_residence", D::TaxResidence(x)) => x.write(),
-        _ => return Err(Fault::invalid("data")),
-    };
-    Ok(value.to_string())
 }

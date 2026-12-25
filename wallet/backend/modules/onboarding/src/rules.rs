@@ -3,6 +3,8 @@
 
 //! The rules that need no database: journeys, levels, ages, codes and images.
 
+use crate::OnboardingKind;
+use crate::ports::Pack;
 use kit_ids::Random;
 
 use crate::ports::JourneyRule;
@@ -21,6 +23,10 @@ pub(crate) const STEPS: &[&str] = &[
     "address",
     "occupation_funds",
     "tax_residence",
+    "organisation_data",
+    "organisation_documents",
+    "owners",
+    "representatives",
     "screening",
     "pin",
     "biometrics",
@@ -154,6 +160,7 @@ pub(crate) fn kinds_of(step: &str) -> &'static [OnboardingDocumentKind] {
     match step {
         "document" => &[K::IdentityFront, K::IdentityBack],
         "face" => &[K::Selfie, K::LivenessRecord],
+        "organisation_documents" => &[K::OrganisationPaper],
         _ => &[],
     }
 }
@@ -216,4 +223,18 @@ pub(crate) fn to_base64(bytes: &[u8]) -> String {
         }
     }
     out
+}
+
+/// Whether a person born then may have an application of this kind today (`ONB-061`): an own
+/// one from the age at which no guardian is needed, that of a minor below it.
+pub(crate) fn of_age(pack: &Pack, kind: OnboardingKind, date_of_birth: &str) -> bool {
+    let today = pack.today.to_string();
+    let old = |age: u16| old_enough(date_of_birth, &today, age);
+    match (kind, pack.minor) {
+        (OnboardingKind::Minor, Some(rule)) => old(rule.lowest_age) && !old(rule.guardian_below),
+        (OnboardingKind::Minor, None) => false,
+        (_, rule) => old(pack
+            .minimum_age
+            .max(rule.map_or(0, |rule| rule.guardian_below))),
+    }
 }

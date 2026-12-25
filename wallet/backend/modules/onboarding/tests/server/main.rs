@@ -16,7 +16,12 @@
     reason = "the modules that the tests play await nothing"
 )]
 
+mod assisted;
+mod closing;
 mod journeys;
+mod linking;
+mod periodic;
+mod related;
 mod review;
 mod world;
 

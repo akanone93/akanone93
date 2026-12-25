@@ -12,9 +12,8 @@ use crate::checks::identity_of;
 use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::ports::{Notice, Pack, Ports, ScreenResult};
-use crate::queries::{
-    ClaimIdentity, DropParts, KeepLevelBefore, LatestVerifications, PutStep, SetReviewDue,
-};
+use crate::queries::{ClaimIdentity, LatestVerifications, PutStep, SetReviewDue};
+use crate::rules::of_age;
 use crate::{OnboardingJourneyStep, OnboardingKind, OnboardingState, tell};
 
 /// What the checks of an application came to.
@@ -23,6 +22,7 @@ enum Outcome {
     Wait,
     Repeat,
     Duplicate,
+    Underage,
     Review {
         reason: &'static str,
         two: bool,
@@ -58,6 +58,7 @@ impl<P: Ports> OnboardingModule<P> {
             Outcome::Wait => Ok(()),
             Outcome::Repeat => self.back_to_applicant(ctx, pack, seen).await,
             Outcome::Duplicate => self.close(ctx, seen, "duplicate").await,
+            Outcome::Underage => self.close(ctx, seen, "age").await,
             Outcome::Review { reason, two } => {
                 self.to_review(ctx, pack, seen, screening, reason, two)
                     .await
@@ -99,15 +100,37 @@ impl<P: Ports> OnboardingModule<P> {
         let Some(party) = app.party else {
             return Ok((Outcome::Wait, None));
         };
+        // The papers of an organisation are judged by a person of the staff.
+        if app.of_organisation() {
+            return self.screened(party, true).await;
+        }
+        // The bank data and the strong factor are the proof of a link.
+        if app.kind == OnboardingKind::LinkCustomer {
+            return self.screened(party, false).await;
+        }
         let identity = self.proven(app, steps)?;
         let proof = is_done(steps, "register") || is_done(steps, "document");
         let mut unclear = !proof || latest.iter().any(|v| v.3 == "unclear");
+        // The register knows the age better than what was typed.
+        if let Some(identity) = &identity
+            && matches!(
+                app.kind,
+                OnboardingKind::NewCustomer | OnboardingKind::Minor
+            )
+            && !identity.date_of_birth.is_empty()
+            && !of_age(&self.pack().await?, app.kind, &identity.date_of_birth)
+        {
+            return Ok((Outcome::Underage, None));
+        }
         // Before the proof has passed, nothing tells whether a number is a customer's.
         if !unclear && let Some(identity) = &identity {
             match self.ports.holder_of(&identity.number, party).await {
                 None => return Ok((Outcome::Wait, None)),
                 Some(Some(_))
-                    if app.kind == OnboardingKind::NewCustomer && of_the_person(steps) =>
+                    if matches!(
+                        app.kind,
+                        OnboardingKind::NewCustomer | OnboardingKind::Minor
+                    ) && of_the_person(steps) =>
                 {
                     return Ok((Outcome::Duplicate, None));
                 }
@@ -317,147 +340,6 @@ impl<P: Ports> OnboardingModule<P> {
         }
         Ok(())
     }
-
-    /// Activation of an approved application (`ONB-040`, `ONB-041`). Every call to another
-    /// module can be asked again; the state changes only after all of them have answered.
-    pub(crate) async fn activate(
-        &self,
-        ctx: &mut Context,
-        pack: &Pack,
-        id: ApplicationId,
-    ) -> Result<(), Fault> {
-        let Some((app, journey, steps)) = self.whole(ctx, id).await? else {
-            return Ok(());
-        };
-        if app.state != OnboardingState::Approved || app.expired {
-            return Ok(());
-        }
-        let new = app.kind == OnboardingKind::NewCustomer;
-        let device = app.channel != "app" || app.registered;
-        if new && !(app.pin && device && is_done(&steps, "terms")) {
-            return Ok(());
-        }
-        let Some(party) = app.party else {
-            return Ok(());
-        };
-        let Some(before) = self.ports.level_of(party).await else {
-            return Ok(());
-        };
-        let Some(before) = level_before(ctx, id, before).await? else {
-            return Ok(());
-        };
-        if self.ports.activate(party).await.is_none()
-            || self.ports.set_level(party, &app.level).await.is_none()
-        {
-            return Ok(());
-        }
-        if new && self.record_consents(&app, party, &steps).await?.is_none() {
-            return Ok(());
-        }
-        let wallet = if new {
-            let Some(wallet) = self.ports.open_first(party, id).await else {
-                return Ok(());
-            };
-            Some(wallet)
-        } else {
-            None
-        };
-        let lifetime = pack.settings.application_lifetime;
-        let done = self
-            .complete(ctx, id, &journey, wallet, &before, lifetime)
-            .await?;
-        if done {
-            self.ports.notify(id, Notice::Completed).await;
-        }
-        Ok(())
-    }
-
-    /// The terms in the version accepted, and each consent by itself (`ONB-042`).
-    async fn record_consents(
-        &self,
-        app: &App,
-        party: PartyId,
-        steps: &[Step],
-    ) -> Result<Option<()>, Fault> {
-        for (code, field, terms) in [
-            ("terms", "termsVersion", true),
-            ("consents", "purposes", false),
-        ] {
-            let data = steps.iter().find(|s| s.code == code);
-            let Some(data) = data.and_then(|s| s.data.as_deref()) else {
-                continue;
-            };
-            let bound = format!("step:{}:{code}", app.id);
-            let written = self.secrets.open_text(&bound, data)?;
-            let value: kit_contract::Value =
-                serde_json::from_str(&written).map_err(|_| Fault::Damaged("consent"))?;
-            let given = match value.get(field) {
-                Some(kit_contract::Value::Array(list)) => list.clone(),
-                Some(one) => vec![one.clone()],
-                None => Vec::new(),
-            };
-            for what in given.iter().filter_map(kit_contract::Value::as_str) {
-                if self.ports.give(party, app.id, what, terms).await.is_none() {
-                    return Ok(None);
-                }
-            }
-        }
-        Ok(Some(()))
-    }
-
-    async fn complete(
-        &self,
-        ctx: &mut Context,
-        id: ApplicationId,
-        journey: &[OnboardingJourneyStep],
-        wallet: Option<String>,
-        before: &str,
-        lifetime: i64,
-    ) -> Result<bool, Fault> {
-        ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
-            let wallet = wallet.clone();
-            Box::pin(async move {
-                let found = lock_app(tx, id).await?;
-                let Some(mut app) = found.filter(|a| a.state == OnboardingState::Approved) else {
-                    return Ok::<_, Fault>(false);
-                };
-                app.wallet = wallet;
-                app.level_set = true;
-                app.state = OnboardingState::Completed;
-                app.save(tx).await?;
-                tx.run::<DropParts>((row(id), None)).await?;
-                let none: Option<&[u8]> = None;
-                let system = ["pin", "biometrics", "first_wallet", "done", "screening"];
-                for step in journey.iter().map(|s| s.code.as_str()) {
-                    if system.contains(&step) {
-                        tx.run::<PutStep>((row(id), step, "done", none, lifetime))
-                            .await?;
-                    }
-                }
-                tell::completed(tx, &app, before).await?;
-                Ok(true)
-            })
-        })
-        .await
-    }
-}
-
-/// Keeps the level before it is changed: after a stop the changed level is not taken for it.
-async fn level_before(
-    ctx: &mut Context,
-    id: ApplicationId,
-    now: String,
-) -> Result<Option<String>, Fault> {
-    ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
-        let now = now.clone();
-        Box::pin(async move {
-            let kept = tx
-                .optional::<KeepLevelBefore>((row(id), now.as_str()))
-                .await?;
-            Ok::<_, Fault>(kept.map(|(level,)| level))
-        })
-    })
-    .await
 }
 
 /// Whether a picture of the person or of the document has passed, not only a number.

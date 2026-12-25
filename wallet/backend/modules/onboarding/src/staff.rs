@@ -40,10 +40,11 @@ impl<P: Ports> OnboardingModule<P> {
     pub(crate) async fn listed(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::ListApplications>,
+        admitted: &Admitted<op::ListApplications>,
         request: ListApplicationsRequest,
     ) -> Result<ListApplicationsResponse, Fault> {
-        self.applications(ctx, request).await
+        let viewer = admitted.principal().name();
+        self.applications(ctx, request, &viewer).await
     }
 
     pub(crate) async fn requirements_of(
@@ -58,7 +59,8 @@ impl<P: Ports> OnboardingModule<P> {
     /// Nobody judges himself, a relative or what he captured; not knowing refuses.
     async fn may_judge(&self, staff: StaffId, app: &App) -> Result<(), Fault> {
         let conflicted = self.ports.conflicted(staff, app.party, app.id).await;
-        if conflicted == Some(false) {
+        let captured = app.assisted_by == Some(staff.to_string());
+        if conflicted == Some(false) && !captured {
             Ok(())
         } else {
             Err(OnboardingError::DecisionNotAllowed.into())

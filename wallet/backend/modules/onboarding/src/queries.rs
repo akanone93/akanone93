@@ -19,10 +19,12 @@ kit_db::queries! {
         (&'a [u8], &'a str) -> (RowId);
     read FindToken = "queries/find_token.sql":
         (&'a [u8], &'a str) -> (RowId);
+    read FindPartySetup = "queries/find_party_setup.sql":
+        (&'a str) -> (RowId);
     read FindPartyOpen = "queries/find_party_open.sql":
         (&'a str, &'a str) -> (RowId);
     write AddApplication = "queries/add_application.sql":
-        (RowId, &'a str, Option<&'a str>, Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a str>, Option<&'a str>, &'a str, &'a str, &'a str, i32, &'a str, i64) -> (RowId);
+        (RowId, &'a str, Option<&'a str>, Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a str>, Option<&'a str>, &'a str, &'a str, &'a str, i32, &'a str, i64, Option<&'a str>) -> (RowId);
     write SaveApplication = "queries/save_application.sql":
         (RowId, &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, bool, Option<&'a [u8]>, Option<&'a [u8]>, bool, bool, Option<&'a str>, Option<&'a str>, bool, bool) -> ();
     write TouchApplication = "queries/touch_application.sql":
@@ -42,7 +44,7 @@ kit_db::queries! {
     read Due = "queries/due.sql":
         (i64, i64) -> (RowId);
     read ListApplications = "queries/list_applications.sql":
-        (Option<&'a str>, Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64) -> (String);
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64, &'a str) -> (String);
     write KeepLevelBefore = "queries/keep_level_before.sql":
         (RowId, &'a str) -> (String);
     read HeldSteps = "queries/held_steps.sql":
@@ -78,7 +80,7 @@ kit_db::queries! {
     write DropParts = "queries/drop_parts.sql":
         (RowId, Option<&'a str>) -> ();
     write AddDocument = "queries/add_document.sql":
-        (RowId, RowId, &'a str, &'a str, &'a str, &'a str, &'a [u8], &'a str) -> ();
+        (RowId, RowId, &'a str, &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str) -> ();
     read ListDocuments = "queries/list_documents.sql":
         (RowId) -> (RowId, String, String, String, String);
     read DueDocuments = "queries/due_documents.sql":
@@ -101,4 +103,68 @@ kit_db::queries! {
         (Option<&'a str>, Option<&'a str>, &'a str, i32, i64) -> (String);
     read Moment = "queries/moment.sql":
         () -> (i64);
+    write AddClosure = "queries/add_closure.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, &'a str, Option<&'a str>, i64) -> (RowId);
+    read ReadClosure = "queries/read_closure.sql":
+        (RowId) -> (String);
+    lock(2) LockClosure = "queries/lock_closure.sql":
+        (&'a [RowId]) -> (String);
+    read ListClosures = "queries/list_closures.sql":
+        (Option<&'a str>, Option<&'a str>, RowId, Option<i64>, i64) -> (String);
+    write SaveClosure = "queries/save_closure.sql":
+        (RowId, &'a str, bool, bool, bool, Option<i64>) -> ();
+    write AskRestriction = "queries/ask_restriction.sql":
+        (RowId) -> ();
+    write TryClosure = "queries/try_closure.sql":
+        (RowId) -> ();
+    read DueClosures = "queries/due_closures.sql":
+        (i64) -> (RowId);
+    write AddClosureSteps = "queries/add_closure_steps.sql":
+        (RowId, &'a [RowId]) -> ();
+    read ListClosureSteps = "queries/list_closure_steps.sql":
+        (RowId) -> (String, RowId, bool);
+    write AskStep = "queries/ask_step.sql":
+        (RowId, &'a str) -> ();
+    write DoneStep = "queries/done_step.sql":
+        (RowId, &'a str) -> ();
+    write AddReview = "queries/add_review.sql":
+        (RowId, &'a str, &'a str, i32) -> ();
+    write RateReview = "queries/rate_review.sql":
+        (&'a str, Option<&'a str>, i32) -> ();
+    read DueReviews = "queries/due_reviews.sql":
+        (&'a str, i32, i32, i64, i64) -> (RowId, bool, bool);
+    write RemindReview = "queries/remind_review.sql":
+        (RowId, &'a str, i32) -> (String);
+    read ReviewParty = "queries/review_party.sql":
+        (RowId) -> (String);
+    write OverdueReview = "queries/overdue_review.sql":
+        (RowId, Option<&'a str>, Option<&'a str>, &'a str, i32) -> ();
+    write ClaimLowering = "queries/claim_lowering.sql":
+        (RowId, i64) -> (String, Option<String>, Option<String>);
+    write LoweringDone = "queries/lowering_done.sql":
+        (RowId) -> ();
+    read OpenReview = "queries/open_review.sql":
+        (&'a str) -> (RowId, String, Option<String>, Option<String>, bool);
+    write FinishReview = "queries/finish_review.sql":
+        (RowId, &'a str) -> ();
+    write EndReviews = "queries/end_reviews.sql":
+        (&'a str) -> ();
+    read Measures = "queries/measures.sql":
+        (&'a str, &'a str, Option<&'a str>, Option<&'a str>) -> (String);
+    write SetCaptured = "queries/set_captured.sql":
+        (RowId, &'a str, Option<&'a str>, &'a [u8], Option<&'a str>, i64) -> (i64);
+    write SetLinked = "queries/set_linked.sql":
+        (RowId, &'a [u8], &'a [u8]) -> ();
+    read CapturedOn = "queries/captured_on.sql":
+        (&'a str, &'a str, Option<&'a str>) -> (RowId);
+    write FirstUse = "queries/first_use.sql":
+        (&'a str) -> (RowId, String);
+    write SetAdultOn = "queries/set_adult_on.sql":
+        (RowId, &'a str, i32) -> ();
+    write Grown = "queries/grown.sql":
+        (&'a str, i64) -> (String);
+    read StillMinor = "queries/still_minor.sql":
+        (&'a str, &'a str) -> (RowId);
+    read ProvenPersons = "queries/proven_persons.sql":
+        (&'a [RowId]) -> (String, String);
 }
