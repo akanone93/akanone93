@@ -15,7 +15,9 @@ CREATE TABLE staff.emergency (
     requested_by uuid NOT NULL REFERENCES staff.person,
     cell_id uuid NOT NULL,
     procedure text NOT NULL REFERENCES staff.procedure,
-    reason text NOT NULL,
+    -- The reason, sealed for this row; its keyed hash stands in the signed text.
+    reason_sealed bytea NOT NULL,
+    reason_hash bytea NOT NULL CHECK (octet_length(reason_hash) = 32),
     life_seconds integer NOT NULL CHECK (life_seconds BETWEEN 900 AND 14400),
     from_at timestamptz,
     until_at timestamptz,
@@ -60,9 +62,10 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
-    IF (NEW.id, NEW.person_id, NEW.requested_by, NEW.cell_id, NEW.procedure, NEW.life_seconds)
+    IF (NEW.id, NEW.person_id, NEW.requested_by, NEW.cell_id, NEW.procedure, NEW.life_seconds,
+            NEW.reason_sealed, NEW.reason_hash)
             <> (OLD.id, OLD.person_id, OLD.requested_by, OLD.cell_id, OLD.procedure,
-                OLD.life_seconds)
+                OLD.life_seconds, OLD.reason_sealed, OLD.reason_hash)
         OR (OLD.from_at IS NOT NULL
             AND (NEW.from_at, NEW.until_at) IS DISTINCT FROM (OLD.from_at, OLD.until_at))
         OR (OLD.result IS NOT NULL AND (NEW.result, NEW.checked_by, NEW.checked_with)
@@ -82,11 +85,11 @@ ALTER TABLE staff.emergency ENABLE ALWAYS TRIGGER guard_emergency;
 
 -- The text whose digest the approvers sign.
 CREATE FUNCTION staff.emergency_text(p_person uuid, p_cell uuid, p_procedure text,
-    p_reason text, p_life integer
+    p_reason_hash bytea, p_life integer
 ) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
-    SELECT concat_ws(E'\n', 'emergency', p_person::text, p_cell::text, p_procedure, p_reason,
-        p_life::text);
+    SELECT staff.signed_text(jsonb_build_array('emergency', p_person, p_cell, p_procedure,
+        encode(p_reason_hash, 'hex'), p_life));
 $$;
 
 -- Whether this person may ask: the procedure is delivered and no earlier access of the person is
@@ -112,7 +115,7 @@ END;
 $$;
 
 CREATE FUNCTION staff.add_emergency(p_id uuid, p_person uuid, p_by uuid, p_cell uuid,
-    p_procedure text, p_reason text, p_life integer
+    p_procedure text, p_reason_sealed bytea, p_reason_hash bytea, p_life integer
 ) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -124,12 +127,13 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT FROM staff.change AS c WHERE c.id = p_id AND c.prepared_by = p_by
         AND c.op = 'staff.ApproveEmergency' AND c.digest = sha256(convert_to(
-            staff.emergency_text(p_person, p_cell, p_procedure, p_reason, p_life), 'UTF8'))) THEN
+            staff.emergency_text(p_person, p_cell, p_procedure, p_reason_hash, p_life),
+            'UTF8'))) THEN
         RETURN 'differs';
     END IF;
-    INSERT INTO staff.emergency (id, person_id, requested_by, cell_id, procedure, reason,
-        life_seconds)
-    VALUES (p_id, p_person, p_by, p_cell, p_procedure, p_reason, p_life);
+    INSERT INTO staff.emergency (id, person_id, requested_by, cell_id, procedure, reason_sealed,
+        reason_hash, life_seconds)
+    VALUES (p_id, p_person, p_by, p_cell, p_procedure, p_reason_sealed, p_reason_hash, p_life);
     RETURN 'ok';
 END;
 $$;
@@ -148,7 +152,7 @@ BEGIN
         RETURN 'over';
     END IF;
     SELECT * INTO found FROM staff.consume('staff.ApproveEmergency', p_id::text,
-        sha256(convert_to(staff.emergency_text(e.person_id, e.cell_id, e.procedure, e.reason,
+        sha256(convert_to(staff.emergency_text(e.person_id, e.cell_id, e.procedure, e.reason_hash,
             e.life_seconds), 'UTF8')));
     IF found.word <> 'ok' THEN
         RETURN found.word;
@@ -245,12 +249,12 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION staff.emergency_text(uuid, uuid, text, text, integer),
+GRANT EXECUTE ON FUNCTION staff.emergency_text(uuid, uuid, text, bytea, integer),
     staff.client_text(uuid, text, text[], text[], bytea),
     staff.emergency_active(uuid, text, uuid)
     TO staff_write, staff_read;
 GRANT EXECUTE ON FUNCTION staff.may_request(uuid, text),
-    staff.add_emergency(uuid, uuid, uuid, uuid, text, text, integer), staff.start_emergency(uuid),
+    staff.add_emergency(uuid, uuid, uuid, uuid, text, bytea, bytea, integer), staff.start_emergency(uuid),
     staff.check_emergency(uuid, uuid, uuid, text), staff.end_emergencies(),
     staff.put_client(uuid, text, text[], text[], bytea, text)
     TO staff_write;

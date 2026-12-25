@@ -74,7 +74,7 @@ pub(crate) type EmergencyRow = (
     RowId,
     RowId,
     String,
-    String,
+    Vec<u8>,
     Vec<RowId>,
     Option<At>,
     Option<At>,
@@ -194,16 +194,16 @@ kit_db::queries! {
     write Object = "queries/object_change.sql": (RowId, RowId) -> (String);
     write Withdraw = "queries/withdraw.sql": (RowId, RowId) -> (String);
     read EmergencyText = "queries/emergency_text.sql":
-        (RowId, RowId, &'a str, &'a str, i32) -> (String);
+        (RowId, RowId, &'a str, &'a [u8], i32) -> (String);
     write MayRequest = "queries/may_request.sql": (RowId, &'a str) -> (String);
     write AddEmergency = "queries/add_emergency.sql":
-        (RowId, RowId, RowId, RowId, &'a str, &'a str, i32) -> (String);
+        (RowId, RowId, RowId, RowId, &'a str, &'a [u8], &'a [u8], i32) -> (String);
     write StartEmergency = "queries/start_emergency.sql": (RowId) -> (String);
     write CheckOne = "queries/check_emergency.sql": (RowId, RowId, RowId, &'a str) -> (String);
     read Emergency = "queries/emergency.sql": (RowId) ->
-        (RowId, RowId, RowId, String, String, Vec<RowId>, Option<At>, Option<At>, Option<String>, Option<RowId>, i64);
+        (RowId, RowId, RowId, String, Vec<u8>, Vec<RowId>, Option<At>, Option<At>, Option<String>, Option<RowId>, i64);
     read ListEmergenciesPage = "queries/list_emergencies.sql": (RowId, RowId, i64) ->
-        (RowId, RowId, RowId, String, String, Vec<RowId>, Option<At>, Option<At>, Option<String>, Option<RowId>, i64);
+        (RowId, RowId, RowId, String, Vec<u8>, Vec<RowId>, Option<At>, Option<At>, Option<String>, Option<RowId>, i64);
     read Review = "queries/review.sql": (RowId) ->
         (RowId, RowId, RowId, String, String, At, Option<RowId>, Option<String>, Option<At>);
     read ListReviewsPage = "queries/list_reviews.sql": (&'a str, RowId, i64) ->

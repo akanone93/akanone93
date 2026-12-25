@@ -300,3 +300,43 @@ async fn a_tool_is_registered_with_exact_addresses_and_two_signatures() {
     }
     assert_eq!(world.db.ask("SELECT count(*) FROM staff.client"), "1");
 }
+
+// Verifies: STF-040.
+#[tokio::test]
+async fn the_reason_of_an_access_is_stored_sealed_and_signed_as_a_keyed_hash() {
+    let s = staffed().await;
+    let id = s.request("day.repeat", None).await.unwrap();
+    let clear = "SELECT position(convert_to('day_not_closed', 'UTF8') IN reason_sealed || \
+                 reason_hash) FROM staff.emergency";
+    assert_eq!(s.world.db.ask(clear), "0");
+    let signed = "SELECT position(convert_to('day_not_closed', 'UTF8') IN content) + position(\
+                  convert_to(encode(sha256(convert_to('day_not_closed', 'UTF8')), 'hex'), \
+                  'UTF8') IN content) FROM staff.change WHERE op = 'staff.ApproveEmergency'";
+    assert_eq!(s.world.db.ask(signed), "0");
+    let hash = "SELECT count(*) FROM staff.change AS c, staff.emergency AS e WHERE c.id = e.id \
+                AND position(convert_to(encode(e.reason_hash, 'hex'), 'UTF8') IN c.content) > 0";
+    assert_eq!(s.world.db.ask(hash), "1");
+    let other = "UPDATE staff.emergency SET reason_hash = sha256('x')";
+    refused_with(
+        as_owner(&s.world, other),
+        "WC003",
+        "an access cannot change so",
+    );
+    // The reason is read again where the access is shown.
+    let request = staff::ListEmergenciesRequest {
+        page_size: None,
+        page_token: None,
+    };
+    let admitted = s.world.by::<op::ListEmergencies>(s.engineers.0.id, None);
+    let module = std::sync::Arc::new(s.world.module.clone());
+    let mut context = s.world.context();
+    let listed = {
+        use staff::StaffApi as _;
+        module
+            .list_emergencies(&mut context, &admitted, request)
+            .await
+    };
+    let listed = listed.unwrap().emergencies;
+    assert_eq!(listed[0].id, id);
+    assert_eq!(listed[0].reason_code.as_str(), "day_not_closed");
+}
