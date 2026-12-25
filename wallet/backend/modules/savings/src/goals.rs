@@ -3,7 +3,7 @@
 
 //! Goals: created with a pot, changed, closed and read (`SAV-001`, `SAV-010`, `SAV-013`).
 
-use jiff::{ToSpan, civil::Date};
+use jiff::civil::Date;
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
@@ -15,12 +15,11 @@ use serde::Deserialize;
 use crate::common::{Once, calendar, date, id, person, read_row, rid};
 use crate::fault::{Fault, NOT_FOUND};
 use crate::ports::{Outside, WalletFacts};
-use crate::queries::{ChangeGoal, CloseGoal as CloseRow, GoalById, GoalsOf, NewGoal, SetPot};
+use crate::queries::{GoalById, GoalsOf, NewGoal, SetPot};
 use crate::tell::{SavingsEvent, tell};
 use crate::{
     CreateGoalRequest, CreateGoalResponse, ListGoalsRequest, ListGoalsResponse, SavingsError,
-    SavingsGoal, SavingsGoalCreated, SavingsGoalState, SavingsModule, SavingsProtection,
-    UpdateGoalRequest, op,
+    SavingsGoal, SavingsGoalCreated, SavingsGoalState, SavingsModule, SavingsProtection, op,
 };
 
 /// A goal as the database holds it.
@@ -273,8 +272,7 @@ impl<O: Outside> SavingsModule<O> {
                 if let Some(first) = once.first(tx).await? {
                     return Ok(Ok(first));
                 }
-                let r = &row.request;
-                let key = once.request_key();
+                let (r, key) = (&row.request, once.request_key());
                 let target_date = r.target_date.map(|d| d.to_string());
                 let lock = r.lock_until.map(|d| d.to_string());
                 let terms = format!(
@@ -326,16 +324,13 @@ impl<O: Outside> SavingsModule<O> {
         self.boundaries
             .step_boundary(Boundary::new("CreateGoal", "set_pot", Moment::BeforeChange));
         let pot_facts = self.facts(pot).await?;
-        let settings = self.outside.settings();
         ctx.transaction_boxed(Cause::operation("savings.CreateGoal"), |tx| {
-            let settings = &settings;
             Box::pin(async move {
                 if let Some(first) = once.first(tx).await? {
                     return Ok(first);
                 }
                 let set = tx.run::<SetPot>((rid!(goal), rid!(pot))).await?;
                 let row = load(tx, rid!(goal)).await?;
-                let _ = settings;
                 let shown = self.shown_with(&row, pot_facts.booked)?;
                 if set > 0 {
                     let created = SavingsGoalCreated {
@@ -407,58 +402,6 @@ impl<O: Outside> SavingsModule<O> {
         })
     }
 
-    /// Changes a goal; the database refuses a shorter lock and a changed closed goal.
-    pub(crate) async fn update_goal_flow(
-        &self,
-        tx: &mut Tx<'_>,
-        admitted: &Admitted<op::UpdateGoal>,
-        request: UpdateGoalRequest,
-    ) -> Result<SavingsGoal, Fault> {
-        let party = person(admitted)?;
-        let goal = load(tx, rid!(request.goal_id)).await?;
-        let guardian = goal.controller()?;
-        if guardian.unwrap_or(goal.owner()?) != party || goal.state == "closed" {
-            return Err(NOT_FOUND);
-        }
-        if guardian.is_some() && !self.outside.may_act(party, goal.owner()?).await? {
-            return Err(NOT_FOUND);
-        }
-        let money = |m: Option<Money>| match m {
-            Some(m) if m.currency().code() != goal.currency || m.minor_units() < 0 => {
-                Err(Fault::General(GeneralError::NotAllowed))
-            }
-            m => Ok(m.map(Money::minor_units)),
-        };
-        let target = money(request.target)?;
-        let floor = money(request.floor)?;
-        let name = request.name_ref.map(|n| rid!(n));
-        let target_date = request.target_date.map(|d| d.to_string());
-        let lock = request.lock_until.map(|d| d.to_string());
-        let found = tx
-            .optional::<ChangeGoal>((
-                rid!(request.goal_id),
-                name,
-                request
-                    .picture_code
-                    .as_ref()
-                    .map(kit_contract::Code::as_str),
-                target,
-                floor,
-                target_date.as_deref(),
-                lock.as_deref(),
-                request.lock_until_target,
-            ))
-            .await?;
-        match found {
-            Some((word,)) if word == "DONE" => {}
-            Some((word,)) if word == "LOCK" => return Err(SavingsError::GoalLocked.into()),
-            _ => return Err(Fault::Damaged),
-        }
-        let changed = load(tx, rid!(request.goal_id)).await?;
-        let pot = self.facts(changed.pot()?).await?;
-        self.shown_with(&changed, pot.booked)
-    }
-
     /// An answer built without a call outside, for use inside a transaction.
     pub(crate) fn shown_with(&self, goal: &Goal, balance: Money) -> Result<SavingsGoal, Fault> {
         let optional = |d: &Option<String>| -> Result<_, Fault> {
@@ -494,56 +437,6 @@ impl<O: Outside> SavingsModule<O> {
             protection: self.protection(&goal.product_code)?,
             created_at: kit_ids::Instant::parse(&goal.created).map_err(|_| Fault::Damaged)?,
         })
-    }
-
-    /// Closes an empty goal: the pot first, which `wallets` refuses with money in it.
-    pub(crate) async fn close_goal_flow(
-        &self,
-        ctx: &mut Context,
-        once: &Once,
-        party: PartyId,
-        goal: SavingsId,
-    ) -> Result<SavingsGoal, Fault> {
-        let found = self.mine(ctx, goal, party).await?;
-        if found.state != "closed" {
-            let pot = found.pot()?;
-            if self.facts(pot).await?.booked.minor_units() != 0 {
-                return Err(SavingsError::GoalNotEmpty.into());
-            }
-            self.boundaries.step_boundary(Boundary::new(
-                "CloseGoal",
-                "close_pot",
-                Moment::BeforeSending,
-            ));
-            let closed = self.outside.close_pot(pot).await;
-            if !closed.map_err(|_| Fault::Pending(goal))? {
-                return Err(SavingsError::GoalNotEmpty.into());
-            }
-            self.boundaries.step_boundary(Boundary::new(
-                "CloseGoal",
-                "close_pot",
-                Moment::BeforeStoring,
-            ));
-        }
-        self.boundaries.step_boundary(Boundary::new(
-            "CloseGoal",
-            "close_goal",
-            Moment::BeforeChange,
-        ));
-        ctx.transaction_boxed(Cause::operation("savings.CloseGoal"), |tx| {
-            Box::pin(async move {
-                if once.first::<crate::CloseGoalResponse>(tx).await?.is_none() {
-                    tx.run::<CloseRow>((rid!(goal),)).await?;
-                    let row = load(tx, rid!(goal)).await?;
-                    let shown = self.shown_with(&row, row.money(0)?)?;
-                    once.keep(tx, &crate::CloseGoalResponse { goal: shown })
-                        .await?;
-                }
-                let row = load(tx, rid!(goal)).await?;
-                self.shown_with(&row, row.money(0)?)
-            })
-        })
-        .await
     }
 }
 
@@ -587,5 +480,5 @@ pub(crate) fn forecast(
     let days = i64::try_from(up.checked_div(i128::from(net))?).ok()?;
     let span = jiff::Span::new().try_days(days).ok()?;
     let reached = today.checked_add(span).ok()?;
-    reached.first_of_month().checked_add(0.days()).ok()
+    Some(reached.first_of_month())
 }

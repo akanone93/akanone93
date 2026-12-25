@@ -8,6 +8,7 @@
 
 mod common;
 mod fault;
+mod goal_change;
 mod goal_money;
 mod goals;
 mod interest;
