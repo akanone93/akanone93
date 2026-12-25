@@ -11,7 +11,7 @@ use crate::check::{due, within};
 use crate::fault::Fault;
 use crate::module::PaymentModule;
 use crate::ports::{Outside, Rules};
-use crate::queries::{InsertReminder, Looked, TakeSaved};
+use crate::queries::{InsertReminder, Looked, StopParty, TakeSaved};
 use crate::{PaymentBillDue, PaymentError, PaymentEvent};
 
 const NAME: &str = "payment.Remind";
@@ -25,6 +25,29 @@ struct Saved {
 }
 
 impl<O: Outside> PaymentModule<O> {
+    /// Takes `party.statusChanged`: `active` only for the state `active`. Anything else stops
+    /// reminders and pauses automatic payments (PMT-048).
+    ///
+    /// # Errors
+    /// The database did not do the work.
+    pub async fn party_status_changed(
+        &self,
+        ctx: &mut Context,
+        party: kit_ids::PartyId,
+        active: bool,
+    ) -> Result<(), kit_contract::Refusal<PaymentError>> {
+        let party = party.to_string();
+        let party = party.as_str();
+        ctx.transaction_boxed(Cause::operation("payment.PartyStatus"), |tx| {
+            Box::pin(async move {
+                tx.run::<StopParty>((party, !active)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await?;
+        Ok(())
+    }
+
     /// Reads the bills of saved billers with reminders, each once a day, and publishes
     /// `payment.billDue`. A biller that does not answer is asked again at the next call. To
     /// be called by a timer; how many were looked at.
@@ -45,7 +68,11 @@ impl<O: Outside> PaymentModule<O> {
             })
             .await?;
         let count = taken.len();
-        for (id, biller, reference_ref, hash) in taken {
+        for (id, biller, reference_ref, hash, party) in taken {
+            // An inactive party gets nothing (PMT-048); without an answer it is asked later.
+            if self.outside.active(&party).await.ok() != Some(true) {
+                continue;
+            }
             let saved = Saved {
                 id,
                 biller,

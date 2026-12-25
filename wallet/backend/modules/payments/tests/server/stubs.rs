@@ -30,6 +30,8 @@ pub(crate) struct Says {
     pub(crate) standing: BTreeMap<String, Standing>,
     pub(crate) references: BTreeMap<String, String>,
     pub(crate) notes: BTreeMap<String, String>,
+    /// Parties that are not `active`.
+    pub(crate) inactive: Vec<String>,
     /// What was sent: `(number, token)`.
     pub(crate) sent: Vec<(String, String)>,
     pub(crate) late: Vec<String>,
@@ -74,6 +76,9 @@ pub(crate) fn rules() -> Rules {
         resends_per_day: 5,
         reminder_lead_days: 3,
         favourites_max: 20,
+        saved_list_max: 500,
+        favourite_list_max: 100,
+        token_missing_retry: seconds(86_400),
         today: "2026-12-01".to_owned(),
         languages: vec!["en".to_owned()],
     }
@@ -208,6 +213,10 @@ impl Parties for Stub {
             PaymentSource::AccountId(id) => !id.as_str().ends_with('9'),
         };
         Ok(own.then(|| Currency::parse("ETB").unwrap()))
+    }
+
+    async fn active(&self, party: &str) -> Answered<bool> {
+        Ok(self.set(|s| !s.inactive.iter().any(|p| p == party)))
     }
 
     async fn phones(&self, _: &str) -> Answered<Vec<String>> {

@@ -245,7 +245,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PMT-001` | The module **MUST** import billers and products with `biller.ListBillers` and `biller.ListProducts` every `payment.catalogueRefresh` as a new catalogue version; prepared payments keep the version they were made with. | C, I | Medium | SPEC |
+| `PMT-001` | The module **MUST** import billers and products with `biller.ListBillers` and `biller.ListProducts` every `payment.catalogueRefresh` as a new catalogue version; prepared payments keep the version they were made with. | C, I | Medium | WIP |
 | `PMT-002` | If an import fails, is empty, or would stop more than `payment.catalogueMaxRemoval` of the billers, then the module **MUST** keep the previous version and alert staff. | F, C | High | WIP |
 | `PMT-003` | The billers of the institution **MUST** be documents of `configuration` with all fields of §2.1 and §2.2; a document with a check rule outside the list, a missing language or a duplicate `ussd_code` **MUST** be refused. A new biller **MUST** need no change of code. | U, E | Medium | SPEC |
 | `PMT-004` | `payment.ListBillers` **MUST** search by name, category and region and find a name with one wrong, missing or swapped letter per word of five letters or more. | U, E | Low | WIP |
@@ -434,6 +434,9 @@ A payee charges the account of a customer through a network. The function exists
 | `payment.autoPayRetryTimes` | 12:00, 18:00 | none to 5 times after the run time | Institution | Live |
 | `payment.autoPayPauseAfter` | 3 | 1–10 | Institution | Live |
 | `payment.favouritesMax` | 20 | 1–100 | Institution | Live |
+| `payment.savedListMax` | 500 | 1–1,000 | Institution | Live |
+| `payment.favouriteListMax` | 100 | 1–100 | Institution | Live |
+| `payment.tokenMissingRetry` | 24 h | 1 h–7 d | Institution | Live |
 | `payment.newMerchantAge` | 30 d | 1–365 d | Institution | Live |
 | `payment.debitMax` | 1,000 in the main unit | 1 up to the daily limit of the level | Country, Institution, Customer | Four-eyes |
 | `payment.debitNotice` | 1 bd | 1–5 bd | Country, Institution | Live |
@@ -519,4 +522,5 @@ Billers, their state and service level, catalogue documents, purchases and token
 | Checks of phone numbers count against `payment.lookupLimit` | Numbers must not be searched by trial | `PMT-015` |
 | A purchase is given up only after its quote ended and `movement` says that none can follow | An unknown outcome is never taken for a failure | `PMT-022` |
 | A second, different token for one payment is not taken, and staff are alerted; a token with broken units or deductions is not taken either | Another module's answer is checked whole | — |
-| The list of saved billers shows at most the newest 500 | No setting limits saved billers | Add a setting |
+| The lists of saved billers and favourites show the newest entries up to `payment.savedListMax` and `payment.favouriteListMax`; a missing token is asked for every `payment.tokenMissingRetry` | Limits come from settings | The settings |
+| The catalogue version of a purchase is set by the database from its biller | It cannot be forged or changed | — |

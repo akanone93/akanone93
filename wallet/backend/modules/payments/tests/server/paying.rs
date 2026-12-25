@@ -130,6 +130,9 @@ async fn only_the_checked_amount_of_an_own_source_is_prepared() {
     assert_eq!(again.purchase_id, first.purchase_id);
     assert_eq!(again.quote.quote_id, first.quote.quote_id);
     assert_eq!(world.db.ask("SELECT count(*) FROM payment.purchase"), "1");
+    // Verifies: PMT-001. The purchase keeps the version of the catalogue it was made with.
+    let version = "SELECT catalogue_version FROM payment.purchase";
+    assert_eq!(world.db.ask(version), "1");
 }
 
 // Verifies: PMT-014, PMT-022.

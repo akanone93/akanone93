@@ -30,8 +30,6 @@ use crate::{
 
 const NAME: &str = "payment.Collect";
 const SEND: &str = "payment.SendToken";
-/// PMT-032: a missing token is asked for daily.
-const DAILY: Duration = Duration::from_hours(24);
 /// The longest token that is taken from a biller.
 const LONGEST: usize = 500;
 
@@ -71,11 +69,12 @@ impl Due {
     fn next(&self, rules: &Rules, answered: bool, ready: bool, receipt: bool) -> Option<Duration> {
         let token_due = self.returns_token && !ready;
         let receipt_due = self.returns_receipt && !receipt;
-        if !token_due && (!receipt_due || !self.returns_token && self.paid_for > DAILY.as_secs()) {
+        let daily = rules.token_missing_retry;
+        if !token_due && (!receipt_due || !self.returns_token && self.paid_for > daily.as_secs()) {
             return (!answered && !self.returns_token).then_some(rules.token_then);
         }
         if token_due && self.paid_for >= rules.token_alert_age.as_secs() {
-            return Some(DAILY);
+            return Some(daily);
         }
         let at = usize::try_from(self.asks.saturating_sub(1)).unwrap_or(0);
         Some(*rules.token_retries.get(at).unwrap_or(&rules.token_then))

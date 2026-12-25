@@ -215,6 +215,8 @@ pub trait Parties: Send + Sync {
         party: &str,
         source: &PaymentSource,
     ) -> impl Future<Output = Answered<Option<Currency>>> + Send;
+    /// Whether the party is in the state `active` now.
+    fn active(&self, party: &str) -> impl Future<Output = Answered<bool>> + Send;
     /// The verified phone numbers of the party, with the country code.
     fn phones(&self, party: &str) -> impl Future<Output = Answered<Vec<String>>> + Send;
     /// Stores a number or reference in the vault; the `xac_` reference.
@@ -293,6 +295,12 @@ pub struct Rules {
     pub reminder_lead_days: u32,
     /// `payment.favouritesMax`.
     pub favourites_max: u32,
+    /// `payment.savedListMax`.
+    pub saved_list_max: u32,
+    /// `payment.favouriteListMax`.
+    pub favourite_list_max: u32,
+    /// `payment.tokenMissingRetry`.
+    pub token_missing_retry: Duration,
     /// The day of the institution, `YYYY-MM-DD`.
     pub today: String,
     /// The languages that every document of a biller has.
@@ -326,6 +334,9 @@ impl Rules {
         self.resends_per_day = self.resends_per_day.clamp(1, 20);
         self.reminder_lead_days = self.reminder_lead_days.clamp(1, 14);
         self.favourites_max = self.favourites_max.clamp(1, 100);
+        self.saved_list_max = self.saved_list_max.clamp(1, 1_000);
+        self.favourite_list_max = self.favourite_list_max.clamp(1, 100);
+        self.token_missing_retry = held(self.token_missing_retry, 3_600, 7 * DAY);
         self
     }
 }

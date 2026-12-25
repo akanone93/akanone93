@@ -208,6 +208,39 @@
       ]
     },
     {
+      "bounds": "1–1,000",
+      "change": "Live",
+      "default": "500",
+      "keys": [
+        "payment.savedListMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100",
+      "change": "Live",
+      "default": "100",
+      "keys": [
+        "payment.favouriteListMax"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1 h–7 d",
+      "change": "Live",
+      "default": "24 h",
+      "keys": [
+        "payment.tokenMissingRetry"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
       "bounds": "1–365 d",
       "change": "Live",
       "default": "30 d",

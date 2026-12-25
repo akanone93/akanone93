@@ -170,11 +170,17 @@ impl<O: Outside> PaymentModule<O> {
     ) -> Result<ListSavedBillersResponse, Fault> {
         let party = customer(admitted)?;
         let party = party.as_str();
+        let rules = self.rules();
+        let (most, favourites) = (
+            i64::from(rules.saved_list_max),
+            i64::from(rules.favourite_list_max),
+        );
         let (billers, numbers) = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
-                    let billers = rx.all::<SavedList>((party,)).await?;
-                    Ok::<_, Fault>((billers, rx.all::<FavouriteList>((party,)).await?))
+                    let billers = rx.all::<SavedList>((party, most)).await?;
+                    let numbers = rx.all::<FavouriteList>((party, favourites)).await?;
+                    Ok::<_, Fault>((billers, numbers))
                 })
             })
             .await?;
