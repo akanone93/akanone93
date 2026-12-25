@@ -47,6 +47,28 @@ Branch `feat/p3-business`: `business` (0340 to 0349, 72 of 79 `WIP`), `marketpla
 | 28 | Who sends a payment file of company software for approval? Nobody can now | A person with `create`, who then may not approve it |
 | 29 | An order that a sole owner approved keeps that one approval if the company becomes a team before the release. Return it to `draft`? | Yes |
 | 30 | How long does the closing keep new owners waiting: does `business.ownerChangeDelay` apply to a change of owner? Now not | Keep, `onboarding` has checked them |
+| 31 | A late refund of a paid cashback: may the system reverse it by itself? Now staff are told and do it with two persons (`MOV-042`) | Keep it by hand |
+| 32 | Points taken back for a refund stay gone if that refund is reversed. Give them back? | Yes, with an own movement type |
+| 33 | A test key of a partner takes no server call now. An own address for test calls? | Yes |
+| 34 | May staff add a partner key (refused now)? What gives a referral (built: the offer for the movement type `referral`)? Does `approve+` of a key need more than the second person? How are service levels changed later? | No; as built; as built; an own operation |
+| 35 | `BUS-014`: a substitute's vote is checked again at release, and the order waits again if the dates have ended. Right? | Yes |
+| 36 | `BUS-016`: a lowered own value does not bind orders that wait already. Right? | Bind them |
+| 37 | `BUS-025`: should `TryRules` also name a substitute who may release above the own ceiling? | Yes |
+| 38 | No operation dismisses a tip (`INS-061`): add `insight.DismissTip`? | Yes |
+| 39 | Which code refuses the score of a minor? Now `WLT-0005` | Keep |
+| 40 | Delete the stored score view when the consent `bureau_request` ends? | Yes |
+| 41 | Do the 300 ms of `INS-071` hold for `Export` (501 ms measured)? | No, it is a download |
+| 42 | `SetBudget` has no field for a partial sum and answers `WLT-2351` until the history is read. Add a field? | Yes |
+
+## Hardening after the first hand-over
+
+Each module was attacked as a taken-over module, a partner or a user without the right. Repaired, the worst first:
+
+- Business: a missing decision counted as one; a wallet of another company was accepted; a return heard early was booked as paid; a person who is no user proposed or confirmed suppliers; one staff person was enough to restore an account; a staff reset could give rights; a lapsed substitute still counted at release.
+- Marketplace: a test key took live server calls; one person was enough for a partner key if the second value was empty; a missing answer freed reserved money; late refunds and refunds of refunds were lost; offers above the bound were cut silently.
+- Insights: budgets showed and alerted on half a history; a silent consent hung a call; forecast and year answered after the consent had ended meanwhile; the role could delete young forecasts and repeat an alert.
+
+Migrations 0301 to 0349 of these modules were edited in place: a database that has run them must be built anew.
 
 ## Weak spots
 
@@ -55,18 +77,20 @@ Branch `feat/p3-business`: `business` (0340 to 0349, 72 of 79 `WIP`), `marketpla
 - `movement.DecideApproval` does not accept evidence of `business` yet, so no order is really carried out. `movement` and `guard` have to check the approvers again at a repeated release.
 - Approvers of a delivery target see its kind and hash only.
 - `account.ListEntries` lacks fields that insights need: merchant category, biller, refund link and mark of an own transfer.
-- At most 200 offers for each movement type; a refund of a refund is followed one level; a refund that arrives while its cashback is being paid is not taken back.
-- `market.partner_call` grows until a job of the platform clears it.
 - The operations on files and software are tested in `tests/server/files.rs` and `software.rs`, not by the shared suite: its samples name uploads that cannot be made. The real `FileWork` must send one container for each file ID and refuse a repeat of another content.
 - A taken-over `business` can report line results and incoming payments that never were, and price a file wrongly; it cannot send a file without the approvals for its account, wallet, currency, total and content.
 - The database trusts the module for the owners that `onboarding` names and for the mark that a vote came by USSD.
-- `business.software_call` grows until a job of the platform clears it.
 - The attention list names every person who may add suppliers and pay, also where a team asks for a second person; sign-ins are asked for at most 100 users.
 - Test removed: `the_operations_of_later_parts_are_switched_off` of `business`, because no operation of a later part is left.
-- Of the rules of the partner keys none was broken by hand.
+- Several repairs were never seen red without the repair: most of business, three of insights, some of marketplace (the notes name them). The new flows across the parts of business have no stop at every step; the suspension while a file is sent is raced at `start_release` only.
+- Coupon use and redemption are thinly reached by the generated histories of marketplace.
+- 0342, 0343 and 0345 are longer than 500 lines.
 - `clippy -p marketplace-fake` alone fails in `kit/flow/src/boundary.rs:84`, as before.
 
 ## Last run
 
-On this branch, joined with `plux3_cld` `ed1fed54`, all without a fault: `business` 15 + 2 + 114 tests, `marketplace` 1 + 2 + 83, `insights` 8 + 1 + 50, their fakes 1 each, `consent the_register` 1, crash register 3 (1 ignored as before; `lacking.txt` unchanged at 540 lines), clippy of the three modules, `make wallet-registers-check` and `make wallet-fakes-check`.
-Not run: load tests and tests over joined modules.
+On the joined branch, which contains `plux3_cld` `ed1fed54`, all without a fault: `business` 15 + 2 + 136 tests, `marketplace` 1 + 2 + 97, `insights` 10 + 1 + 59, their fakes 1 each, `consent the_register` 1, crash register 3 (1 ignored as before; `lacking.txt` unchanged at 540 lines), clippy of the three modules, `make wallet-registers-check` and `make wallet-fakes-check`.
+
+Load, measured before the joining with stand-ins, a debug build and a shared machine: a file of 10,000 lines is checked in 2.5 to 3.2 s and its results are booked in 42 to 44 s (`QLT-010`); the pages of insights need 24 to 262 ms at the 95th percentile (`INS-071`). Both stay `SPEC`: the reference installation and the effect on other customers were not measured. The load tests are ignored in a normal run.
+
+Not run: tests over joined modules.
