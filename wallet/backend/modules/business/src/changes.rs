@@ -167,6 +167,7 @@ impl BusinessModule {
             state: BusinessChangeState::Withdrawn,
         };
         once.keep(tx, &answer).await?;
+        crate::ended::tell_withdrawn(tx).await?;
         self.boundaries.step_boundary(Boundary::new(
             "business.WithdrawChange",
             "withdraw_change",

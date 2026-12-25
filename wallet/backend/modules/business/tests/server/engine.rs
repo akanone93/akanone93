@@ -5,8 +5,10 @@
 
 use std::collections::BTreeMap;
 
-use business::{BusinessRequirement, Engine, Facts, OutsideAccount, Quoted, Taken, Unavailable};
-use kit_contract::KeptApproval;
+use business::{
+    BusinessRequirement, BusinessSignIn, Engine, Facts, OutsideAccount, Quoted, Taken, Unavailable,
+};
+use kit_contract::{EntityRef, KeptApproval};
 use kit_db::Work;
 use kit_ids::{PartyId, QuoteId, WalletId};
 use kit_money::Money;
@@ -26,6 +28,9 @@ pub(crate) struct Known {
     pub(crate) cancelled: Vec<String>,
     pub(crate) rules: Vec<String>,
     pub(crate) quoted: Vec<BusinessRequirement>,
+    pub(crate) sign_ins: Vec<BusinessSignIn>,
+    /// What other parts hold open.
+    pub(crate) obligations: Vec<EntityRef>,
 }
 
 impl StandIn {
@@ -104,6 +109,18 @@ impl Engine for StandIn {
             known.rules.push(change.to_owned());
             Some(taken(known))
         })
+    }
+
+    fn sign_ins(&self, _: PartyId, _: PartyId) -> Work<'_, Vec<BusinessSignIn>, Unavailable> {
+        self.engine(|known| Some(known.sign_ins.clone()))
+    }
+
+    fn obligations<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'a [String],
+    ) -> Work<'a, Vec<EntityRef>, Unavailable> {
+        self.engine(|known| Some(known.obligations.clone()))
     }
 
     fn outside_account<'a>(

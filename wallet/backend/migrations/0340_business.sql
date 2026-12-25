@@ -41,7 +41,8 @@ BEGIN
         RETURN NEW;
     END IF;
     IF NEW.id <> OLD.id OR NEW.party_id <> OLD.party_id
-        OR NEW.application_id <> OLD.application_id OR NEW.owner_ids <> OLD.owner_ids
+        OR NEW.application_id <> OLD.application_id
+        OR (NEW.owner_ids <> OLD.owner_ids AND NEW.changed_by <> 'system')
         OR NOT NEW.wallet_ids @> OLD.wallet_ids THEN
         RAISE EXCEPTION 'account identity is fixed' USING ERRCODE = 'WC003';
     END IF;
@@ -126,6 +127,9 @@ CREATE TABLE business.change (
     asked_at timestamptz NOT NULL DEFAULT date_trunc('milliseconds', transaction_timestamp()),
     -- Set only where one owner decides alone, who then waits (BUS-015).
     effective_at timestamptz,
+    -- Whether the administrators were told that it ended, or that the guard did not take it.
+    told_ended boolean NOT NULL DEFAULT false,
+    told_untaken boolean NOT NULL DEFAULT false,
     cause_id uuid NOT NULL,
     CONSTRAINT change_delay CHECK (effective_at >= asked_at + interval '24 hours'),
     -- A second person, or the delay of a single owner.
@@ -134,6 +138,7 @@ CREATE TABLE business.change (
 );
 CREATE UNIQUE INDEX change_open ON business.change (account_id, item) WHERE state = 'waiting';
 CREATE INDEX change_account ON business.change (account_id, asked_at);
+CREATE INDEX change_untold ON business.change (id) WHERE state = 'withdrawn' AND NOT told_ended;
 CREATE INDEX change_due ON business.change (effective_at)
     WHERE state = 'waiting' AND effective_at IS NOT NULL;
 SELECT kit.keep('business.change', 'state');
@@ -145,6 +150,11 @@ BEGIN
         IF NEW.state <> 'waiting' THEN
             RAISE EXCEPTION 'change begins waiting' USING ERRCODE = 'WC003';
         END IF;
+        RETURN NEW;
+    END IF;
+    -- The marks of what was told move in every state.
+    IF to_jsonb(NEW) - '{told_ended,told_untaken,cause_id}'::text[]
+        = to_jsonb(OLD) - '{told_ended,told_untaken,cause_id}'::text[] THEN
         RETURN NEW;
     END IF;
     IF OLD.state <> 'waiting' OR (NEW.id, NEW.account_id, NEW.kind, NEW.item, NEW.payload,
@@ -230,7 +240,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 $$;
 
 REVOKE INSERT, UPDATE, DELETE ON business.account, business.member, business.change,
-    business.task FROM business_write;
+    business.task, business.audit FROM business_write;
 REVOKE INSERT, UPDATE, DELETE ON business.request FROM business_write;
 GRANT EXECUTE ON FUNCTION business.take_key(text, text, text, text),
     business.keep_answer(text, text, text, text, text) TO business_write;

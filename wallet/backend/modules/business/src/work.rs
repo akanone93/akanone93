@@ -21,7 +21,7 @@ use crate::users::{codes_for, tell_removed, word};
 use crate::{Application, BusinessModule, BusinessRight, Fault, Unavailable};
 
 /// Every right of §10.2 on every account, which the owners of a new company hold.
-fn everything() -> Value {
+pub(crate) fn everything() -> Value {
     let upper = str::to_ascii_uppercase;
     let rights = PAIRS.iter().map(|(service, actions)| {
         let actions: Vec<String> = actions
@@ -143,7 +143,7 @@ impl BusinessModule {
         .await
     }
 
-    async fn relate_owners(
+    pub(crate) async fn relate_owners(
         &self,
         ctx: &mut Context,
         account: &str,
@@ -272,6 +272,8 @@ impl BusinessModule {
         })
         .await?;
         self.apply_due(ctx).await?;
+        self.run_reviews(ctx).await?;
+        self.run_withdrawn(ctx).await?;
         self.end_outside(ctx).await
     }
 

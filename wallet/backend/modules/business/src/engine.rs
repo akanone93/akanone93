@@ -4,12 +4,12 @@
 //! What orders and suppliers need from `movement`, `guard` and `parties`. A method that is not
 //! joined answers that nobody could be asked, which is never a yes.
 
-use kit_contract::{KeptApproval, Masked};
+use kit_contract::{EntityRef, KeptApproval, Masked};
 use kit_db::Work;
 use kit_ids::{Instant, PartyId, QuoteId, WalletId};
 use kit_money::Money;
 
-use crate::{BusinessNameCheck, BusinessRequirement, Unavailable};
+use crate::{BusinessNameCheck, BusinessRequirement, BusinessSignIn, Unavailable};
 
 /// A price of `movement` for a payment with a second person.
 #[derive(Clone, Debug)]
@@ -118,6 +118,23 @@ pub trait Engine: Send + Sync {
         _organisation: PartyId,
         _external: &'a str,
     ) -> Work<'a, Option<OutsideAccount>, Unavailable> {
+        silent()
+    }
+    /// The sign-ins of a person for this company as `identity` knows them, newest first, at
+    /// most 100: time, place and kind of device, never a web address or an ID of a device.
+    fn sign_ins(
+        &self,
+        _organisation: PartyId,
+        _person: PartyId,
+    ) -> Work<'_, Vec<BusinessSignIn>, Unavailable> {
+        silent()
+    }
+    /// What the other parts hold open for the organisation, such as money in its wallets.
+    fn obligations<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _wallets: &'a [String],
+    ) -> Work<'a, Vec<EntityRef>, Unavailable> {
         silent()
     }
 }

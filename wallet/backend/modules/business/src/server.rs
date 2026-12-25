@@ -188,6 +188,10 @@ api! {
     acts submit_file / do_submit_file(SubmitFile, SubmitFileRequest) -> SubmitFileResponse;
     reads list_files / do_list_files(ListFiles, ListFilesRequest) -> ListFilesResponse;
     reads get_file / do_get_file(GetFile, GetFileRequest) -> GetFileResponse;
+    reads get_audit / do_get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;
+    reads list_sign_ins / do_list_sign_ins(ListSignIns, ListSignInsRequest) -> ListSignInsResponse;
+    writes confirm_users / do_confirm_users(ConfirmUsers, ConfirmUsersRequest) -> ConfirmUsersResponse;
+    acts request_closure / do_request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse;
     }
     later {
     // Payment files and salaries.
@@ -195,15 +199,11 @@ api! {
     writes repeat_failed_lines(RepeatFailedLines, RepeatFailedLinesRequest) -> RepeatFailedLinesResponse;
     // Suppliers, invoices and collections are built.
     // Exports, position, company software, security and closing.
-    reads get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;
-    reads list_sign_ins(ListSignIns, ListSignInsRequest) -> ListSignInsResponse;
-    writes confirm_users(ConfirmUsers, ConfirmUsersRequest) -> ConfirmUsersResponse;
     writes create_technical_user(CreateTechnicalUser, CreateTechnicalUserRequest) -> CreateTechnicalUserResponse;
     writes revoke_technical_user(RevokeTechnicalUser, RevokeTechnicalUserRequest) -> RevokeTechnicalUserResponse;
     reads list_technical_users(ListTechnicalUsers, ListTechnicalUsersRequest) -> ListTechnicalUsersResponse;
     acts api_create_payment(ApiCreatePayment, ApiCreatePaymentRequest) -> ApiCreatePaymentResponse;
     acts api_upload_file(ApiUploadFile, ApiUploadFileRequest) -> ApiUploadFileResponse;
     reads api_get_status(ApiGetStatus, ApiGetStatusRequest) -> ApiGetStatusResponse;
-    acts request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse;
     }
 }

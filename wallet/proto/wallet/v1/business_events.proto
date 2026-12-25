@@ -51,6 +51,26 @@ message BusinessChangeApplied {
   string effective_at = 4;
 }
 
+// business.changeNotApplied: a change was withdrawn or the guard did not take it.
+message BusinessChangeNotApplied {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Change. Type: uuid.
+  string change_id = 2;
+  // Kind.
+  BusinessChangeKind kind = 3;
+  // Why. Type: code.
+  string reason_code = 4;
+}
+
+// business.reviewDue: administrators are asked to confirm users.
+message BusinessReviewDue {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Users to confirm. Type: pty_.
+  repeated string party_ids = 2;
+}
+
 // business.approvalNeeded: an order waits for persons.
 message BusinessApprovalNeeded {
   // Company. Type: biz_.
