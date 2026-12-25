@@ -124,29 +124,36 @@ pub(crate) fn read_answer<A: Wire>(json: &str) -> Result<A, Fault> {
     A::accept(value).map_err(|_| Fault::Damaged("answer"))
 }
 
-/// Mandates and access end here when they are built.
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl ClosureParticipant for MarketModule {
     type Store = DbStore;
 
     async fn list_obligations(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<closure::ListObligations>,
-        _: ListObligationsRequest,
+        request: ListObligationsRequest,
     ) -> Result<ListObligationsResponse, Refusal<NoError>> {
-        Err(GeneralError::FeatureDisabled.into())
+        let done = self.obligations(ctx, &request).await;
+        done.map_err(|_| {
+            GeneralError::DependencyUnavailable {
+                after: core::time::Duration::from_secs(1),
+            }
+            .into()
+        })
     }
 
     async fn close(
         &self,
-        _: &mut Context,
+        ctx: &mut Context,
         _: &Admitted<closure::Close>,
-        _: CloseRequest,
+        request: CloseRequest,
     ) -> Result<CloseResponse, Halt<NoError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        let done = self.end_person(ctx, &request).await;
+        done.map_err(|_| {
+            Refusal::from(GeneralError::DependencyUnavailable {
+                after: core::time::Duration::from_secs(1),
+            })
+            .into()
+        })
     }
 }

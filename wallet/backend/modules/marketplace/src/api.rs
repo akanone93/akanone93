@@ -11,7 +11,6 @@
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 use kit_ids::{MovementId, OfferId, PartnerId};
 
 use crate::MarketModule;
@@ -40,39 +39,6 @@ use crate::{
     StartRolloutRequest, StartRolloutResponse, StopMiniAppRequest, StopMiniAppResponse,
     SubmitVersionRequest, SubmitVersionResponse, op,
 };
-
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<MarketError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<MarketError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<MarketError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
 
 impl MarketApi for MarketModule {
     type Store = DbStore;
@@ -475,6 +441,22 @@ impl MarketApi for MarketModule {
         let done = self.redeem(ctx, admitted, &request, id).await;
         done.map_err(|fault| halt(fault, &id.to_string()))
     }
-    unbuilt!(writes create_referral(op::CreateReferral, CreateReferralRequest) -> CreateReferralResponse);
-    unbuilt!(writes rotate_key(op::RotateKey, RotateKeyRequest) -> RotateKeyResponse);
+    async fn create_referral(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CreateReferral>,
+        request: CreateReferralRequest,
+    ) -> Result<CreateReferralResponse, Refusal<MarketError>> {
+        self.referral(tx, admitted, &request).await.map_err(refusal)
+    }
+    async fn rotate_key(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RotateKey>,
+        request: RotateKeyRequest,
+    ) -> Result<RotateKeyResponse, Refusal<MarketError>> {
+        self.change_key(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
 }

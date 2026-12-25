@@ -718,6 +718,18 @@ message MarketLimits {
   Money per_mandate = 3;
 }
 
+// Service levels agreed with a partner.
+message MarketServiceLevels {
+  // Smallest share of calls without an error.
+  Ppm availability = 1;
+  // Largest share of calls with an error.
+  Ppm errors = 2;
+  // Smallest share of successful payments.
+  Ppm payment_success = 3;
+  // Most complaints.
+  uint64 complaints = 4;
+}
+
 // A key of a partner, shown by its fingerprint.
 message MarketKey {
   // SHA-256 of the public key. Type: hash.
@@ -774,6 +786,10 @@ message MarketPartner {
   repeated MarketMiniAppSummary mini_apps = 14;
   // Its keys.
   repeated MarketKey keys = 15;
+  // Service levels.
+  optional MarketServiceLevels service_levels = 16;
+  // Contact for customers. Type: code.
+  optional string contact_ref = 17;
 }
 
 // A partner in a list.
@@ -930,6 +946,12 @@ message MarketMiniAppEntry {
   optional string link = 6;
   // Whether the place is paid.
   bool paid = 7;
+  // Categories. At most 10. Type: code.
+  repeated string categories = 8;
+  // Contact for customers. Type: code.
+  optional string contact_ref = 9;
+  // Complaint way. Type: code.
+  optional string complaint_channel_ref = 10;
 }
 
 // Data of a person, only of the scopes given.
@@ -990,6 +1012,8 @@ message MarketServicePutContactsRequest {
   string complaint_channel_ref = 3;
   // Opening hours. At most 21.
   repeated MarketOpeningHours opening_hours = 4;
+  // Contact for customers. Type: code.
+  optional string contact_ref = 5;
 }
 
 // Answer of PutContacts.
@@ -1058,6 +1082,8 @@ message MarketServiceDecidePartnerRequest {
   optional MarketLimits limits = 4;
   // Fee rule, with an approval. Type: code.
   optional string fee_code = 5;
+  // Service levels, with an approval.
+  optional MarketServiceLevels service_levels = 6;
 }
 
 // Answer of DecidePartner.
@@ -1228,6 +1254,8 @@ message MarketServiceListMiniAppsResponse {
   optional string next_page_token = 2;
   // Time to which the list is complete. Type: instant.
   string as_of = 3;
+  // Categories that have an entry. At most 200. Type: code.
+  repeated string categories = 4;
 }
 
 // Request of OpenMiniApp.
@@ -1258,6 +1286,10 @@ message MarketServiceOpenMiniAppResponse {
   repeated MarketOpeningHours opening_hours = 8;
   // After this time the host asks again, or closes.
   uint32 recheck_seconds = 9;
+  // Contact for customers. Type: code.
+  optional string contact_ref = 10;
+  // Complaint way. Type: code.
+  optional string complaint_channel_ref = 11;
 }
 
 // Request of RequestScopes.
@@ -1603,6 +1635,24 @@ message MarketServiceGetPointsResponse {
 message MarketServiceRedeemPointsRequest {
   // Points.
   int64 points = 1;
+  // What the points pay for; absent means money on the own wallet.
+  optional MarketRedeemTarget target = 2;
+  // The completed movement whose fee is paid, for the target fee. Type: mov_.
+  optional string fee_movement_id = 3;
+  // The offer of the partner whose coupon is taken, for the target coupon. Type: ofr_.
+  optional string offer_id = 4;
+}
+
+// What points pay for.
+enum MarketRedeemTarget {
+  // Not given; refused.
+  MARKET_REDEEM_TARGET_UNSPECIFIED = 0;
+  // Money on the own wallet.
+  MARKET_REDEEM_TARGET_WALLET = 1;
+  // A fee that was paid.
+  MARKET_REDEEM_TARGET_FEE = 2;
+  // A coupon of a partner.
+  MARKET_REDEEM_TARGET_COUPON = 3;
 }
 
 // Answer of RedeemPoints.
@@ -1642,6 +1692,10 @@ message MarketServiceGetHealthResponse {
   Ppm payment_success = 5;
   // Availability.
   Ppm availability = 6;
+  // Agreed service levels.
+  optional MarketServiceLevels service_levels = 7;
+  // Levels that are missed. At most 4. Type: code.
+  repeated string missed = 8;
 }
 
 // Request of GetStatement.

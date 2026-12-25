@@ -308,7 +308,11 @@ BEGIN
             OR (o.level IS NOT NULL AND o.level IS DISTINCT FROM p_level)
             OR (o.segment IS NOT NULL AND NOT coalesce(o.segment = ANY (p_segments), false))
             OR NOT o.tags <@ coalesce(p_tags, '{}');
-        worth := CASE WHEN o.benefit = 'free_fee' THEN p_fee
+        worth := CASE WHEN o.benefit = 'free_fee'
+            -- What points have paid of this fee is not repaid a second time.
+            THEN p_fee - coalesce((SELECT sum(r.value) FROM market.redemption AS r
+                WHERE r.fee_movement = p_source AND r.target = 'fee'
+                    AND r.state <> 'refused'), 0)::bigint
             WHEN o.value IS NOT NULL THEN o.value
             ELSE div(p_amount::numeric * o.share_ppm, 1000000)::bigint END;
         IF o.benefit <> 'free_fee' THEN

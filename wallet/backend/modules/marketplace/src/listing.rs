@@ -13,7 +13,8 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::module::read_answer;
-use crate::queries::{Health, Listed, Statement};
+use crate::ports::code;
+use crate::queries::{Health, Listed, ListedCategories, Statement};
 use crate::{
     Fault, GetHealthRequest, GetHealthResponse, GetStatementRequest, GetStatementResponse,
     ListMiniAppsRequest, ListMiniAppsResponse, MarketMiniAppEntry, MarketModule, op,
@@ -74,10 +75,14 @@ impl MarketModule {
         let category = request.category.as_ref().map(|c| c.as_str().to_owned());
         let after = request.page_token.as_ref().map(|t| t.as_str().to_owned());
         let limit = i64::try_from(PAGE).map_err(|_| Fault::Damaged("page"))?;
-        let rows = ctx
+        let (rows, categories) = ctx
             .read_boxed(|rx| {
                 let (category, after) = (category.as_deref(), after.as_deref());
-                Box::pin(async move { rx.all::<Listed>((category, age, after, limit)).await })
+                Box::pin(async move {
+                    let rows = rx.all::<Listed>((category, age, after, limit)).await?;
+                    let categories = rx.all::<ListedCategories>((age,)).await?;
+                    Ok::<_, kit_db::DbError>((rows, categories))
+                })
             })
             .await?;
         let next = rows.last().filter(|_| rows.len() == PAGE);
@@ -108,6 +113,7 @@ impl MarketModule {
             mini_apps,
             next_page_token: next,
             as_of: self.clock.now(),
+            categories: categories.iter().filter_map(|row| code(&row.0)).collect(),
         })
     }
 

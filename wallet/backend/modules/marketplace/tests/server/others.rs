@@ -9,11 +9,13 @@ use std::sync::{Mutex, MutexGuard};
 use kit_contract::shared::queue::QueueItem;
 use kit_contract::{Code, Hash, PersonalText, Refused, Token};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{Instant, MandateId, MiniAppId, OfferId, PartnerId, PartyId, QuoteId, ShopId};
+use kit_ids::{
+    Instant, MandateId, MiniAppId, MovementId, OfferId, PartnerId, PartyId, QuoteId, ShopId,
+};
 use kit_money::Money;
 use marketplace::{
     Alert, Company, Consents, MarketAutomaticCheck, MarketProfile, MarketScope, Notice, Notices,
-    Organisation, Outside, People, Standing, Submitted, Unavailable,
+    Organisation, Outside, People, Standing, Submitted, Tie, Unavailable,
 };
 use marketplace::{Audience, Campaigns, OfferTerms, PointRate, Profile, RewardAsk};
 use marketplace::{ChargeAsk, Engine, MandateAsk, Quote, QuoteAsk, RefundAsk, Sent};
@@ -62,6 +64,15 @@ pub(crate) struct Said {
     pub(crate) rate: Option<PointRate>,
     pub(crate) reports: Vec<(Money, Money)>,
     pub(crate) rewards: Vec<RewardAsk>,
+    /// The fees that `movement` knows, by movement and payer.
+    pub(crate) fees: BTreeMap<(MovementId, PartyId), Money>,
+    /// What `parties` says of new persons and of what two share.
+    pub(crate) newcomer: Option<bool>,
+    pub(crate) ties: Option<Vec<Tie>>,
+    /// The signature that holds.
+    pub(crate) signature: Option<Vec<u8>>,
+    /// The marketing channel does not answer.
+    pub(crate) market_down: bool,
 }
 
 pub(crate) struct Others(Mutex<Said>);
@@ -99,6 +110,11 @@ impl Others {
             rate: None,
             reports: Vec::new(),
             rewards: Vec::new(),
+            fees: BTreeMap::new(),
+            market_down: false,
+            signature: Some(b"good".to_vec()),
+            newcomer: Some(true),
+            ties: Some(Vec::new()),
         }))
     }
 
@@ -204,6 +220,23 @@ impl People for Others {
         })
     }
 
+    fn newcomer(&self, _: PartyId) -> Work<'_, Option<bool>, Unavailable> {
+        done(self.said().newcomer)
+    }
+
+    fn ties(&self, _: PartyId, _: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable> {
+        done(self.said().ties.clone())
+    }
+
+    fn verifies<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, Option<bool>, Unavailable> {
+        done(self.said().signature.as_ref().map(|good| good == signature))
+    }
+
     fn registered_name(&self, _: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {
         done(Some(PersonalText::new("A sample name".to_owned())))
     }
@@ -264,6 +297,10 @@ impl Engine for Others {
         done(Sent::Accepted)
     }
 
+    fn fee_of(&self, movement: MovementId, payer: PartyId) -> Work<'_, Option<Money>, Unavailable> {
+        done(self.said().fees.get(&(movement, payer)).copied())
+    }
+
     fn put_mandate<'a>(&'a self, _: &'a MandateAsk) -> Work<'a, (), Unavailable> {
         done(())
     }
@@ -319,6 +356,9 @@ impl Campaigns for Others {
     }
 
     fn market(&self, person: PartyId, offer: OfferId) -> Work<'_, (), Unavailable> {
+        if self.said().market_down {
+            return Box::pin(core::future::ready(Err(Unavailable)));
+        }
         self.said().marketed.push((person, offer));
         done(())
     }

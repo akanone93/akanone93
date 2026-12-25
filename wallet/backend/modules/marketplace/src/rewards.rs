@@ -11,9 +11,9 @@ use kit_ids::{Instant, MovementId, OfferId, PartyId, ShopId};
 use kit_money::{Currency, Money};
 
 use crate::queries::{
-    FinishReward, FinishTake, GrantBenefits, IssueCoupons, LinkSource, MatchingOffers, OpenTakes,
-    StartRewards,
+    FinishReward, GrantBenefits, IssueCoupons, LinkMirror, LinkSource, MatchingOffers, StartRewards,
 };
+use crate::referrals::REFERRAL;
 use crate::{
     Alert, Fault, MarketBenefitGranted, MarketEvent, MarketModule, MarketPointsEarned, Profile,
     RewardAsk, RewardKind, Sent,
@@ -37,6 +37,8 @@ pub struct Completed {
     pub fee: Money,
     /// When it was completed.
     pub at: Instant,
+    /// Who was paid, if that is a party.
+    pub payee: Option<PartyId>,
 }
 
 /// `movement.linked`: a refund, reversal or return of an earlier movement.
@@ -74,6 +76,11 @@ impl MarketModule {
         if done.fee.currency() != done.amount.currency() {
             return Err(Fault::invalid("fee"));
         }
+        // No movement has the type that stands for a referral in an offer.
+        if done.kind.as_str() == REFERRAL {
+            return Err(Fault::invalid("kind"));
+        }
+        self.qualify(ctx, done).await?;
         let (kind, at) = (done.kind.as_str().to_owned(), done.at.to_string());
         let offers = ctx
             .read_boxed(|rx| {
@@ -115,12 +122,14 @@ impl MarketModule {
 
     /// A single code of an offer for a source: the same at every delivery, unknown to all who
     /// do not have the key.
-    async fn single_code(&self, offer: &str, source: MovementId) -> Result<(Token, String), Fault> {
-        self.boundaries.step_boundary(Boundary::new(
-            "market.movementCompleted",
-            "code_hash",
-            Moment::BeforeSending,
-        ));
+    pub(crate) async fn single_code(
+        &self,
+        operation: &'static str,
+        offer: &str,
+        source: MovementId,
+    ) -> Result<(Token, String), Fault> {
+        self.boundaries
+            .step_boundary(Boundary::new(operation, "code_hash", Moment::BeforeSending));
         let seed = format!("code|{offer}|{source}");
         let seed = self.outside.keyed_hash(&seed).await?;
         let code: String = seed.as_str().chars().take(16).collect();
@@ -139,7 +148,9 @@ impl MarketModule {
         let mut codes = Vec::new();
         let mut hashes = Vec::new();
         for (offer, _) in offers.iter().filter(|(_, kind)| kind == "single") {
-            let (code, hash) = self.single_code(offer, done.movement).await?;
+            let (code, hash) = self
+                .single_code("market.movementCompleted", offer, done.movement)
+                .await?;
             codes.push((offer.clone(), code));
             hashes.push(hash);
         }
@@ -177,13 +188,14 @@ impl MarketModule {
         }
         let (source, link) = (linked.source.to_string(), linked.link.to_string());
         let take = MovementId::new(&*self.clock, &*self.random).to_string();
+        let second = MovementId::new(&*self.clock, &*self.random).to_string();
         self.boundaries.step_boundary(Boundary::new(
             "market.movementLinked",
             "link",
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::event("market.movementLinked"), |tx| {
-            let (source, link, take) = (&source, &link, &take);
+            let (source, link, take, second) = (&source, &link, &take, &second);
             Box::pin(async move {
                 let amount = linked.amount;
                 let params = (
@@ -194,14 +206,23 @@ impl MarketModule {
                     &**take,
                 );
                 tx.optional::<LinkSource>(params).await?;
+                let params = (
+                    &**source,
+                    &**link,
+                    amount.minor_units(),
+                    amount.currency().code(),
+                    &**second,
+                );
+                tx.optional::<LinkMirror>(params).await?;
                 Ok::<_, Fault>(())
             })
         })
         .await
     }
 
-    /// Asks `movement` for the benefits whose hold has ended and for the bookings of points
-    /// taken back; what has no answer is asked again with the same movement.
+    /// Asks `movement` for the benefits whose hold has ended, for the bookings of points
+    /// taken back and for redemptions; what has no answer is asked again with the same
+    /// movement, the longest untried first.
     ///
     /// # Errors
     /// Those of the database, and when the engine does not answer.
@@ -225,11 +246,13 @@ impl MarketModule {
         for row in rows {
             silent |= !self.send_benefit(ctx, row).await?;
         }
-        let takes = self.send_takes(ctx).await?;
+        let (takes, quiet) = self.send_takes(ctx).await?;
+        let (redemptions, mute) = self.send_redemptions(ctx).await?;
+        silent |= quiet || mute;
         if silent {
             return Err(Fault::unavailable());
         }
-        Ok(count.saturating_add(takes))
+        Ok(count.saturating_add(takes).saturating_add(redemptions))
     }
 
     /// Asks for one benefit; `false` when no answer came.
@@ -272,47 +295,7 @@ impl MarketModule {
         Ok(true)
     }
 
-    async fn send_takes(&self, ctx: &mut Context) -> Result<usize, Fault> {
-        let rows = ctx
-            .read_boxed(|rx| Box::pin(async move { rx.all::<OpenTakes>((BATCH,)).await }))
-            .await?;
-        let count = rows.len();
-        for (movement, party, currency, points) in rows {
-            let ask = RewardAsk {
-                movement: movement_of(&movement)?,
-                kind: RewardKind::PointsRedeem,
-                party: party_of(&party)?,
-                shop: None,
-                money: None,
-                points: Some(Money::new(currency_of(&currency)?, points)),
-            };
-            self.boundaries.step_boundary(Boundary::new(
-                "market.payBenefits",
-                "take",
-                Moment::BeforeSending,
-            ));
-            if let Sent::Refused(_) = self.outside.reward(&ask).await? {
-                self.boundaries.step_boundary(Boundary::new(
-                    "market.payBenefits",
-                    "take_refused",
-                    Moment::BeforeChange,
-                ));
-                ctx.transaction_boxed(Cause::job("market.payBenefits"), |tx| {
-                    let movement = &movement;
-                    Box::pin(async move {
-                        tx.optional::<FinishTake>((movement, false)).await?;
-                        Ok::<_, Fault>(())
-                    })
-                })
-                .await?;
-                self.alert_refused(ctx, "points_take_refused", &movement)
-                    .await?;
-            }
-        }
-        Ok(count)
-    }
-
-    async fn alert_refused(
+    pub(crate) async fn alert_refused(
         &self,
         ctx: &mut Context,
         reason: &'static str,

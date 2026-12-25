@@ -167,6 +167,15 @@ kit_contract::codes! {
         /// Year.
         Year = "MARKET_PERIOD_YEAR", "year";
     }
+    /// What points pay for.
+    pub enum MarketRedeemTarget {
+        /// Money on the own wallet.
+        Wallet = "MARKET_REDEEM_TARGET_WALLET", "wallet";
+        /// A fee that was paid.
+        Fee = "MARKET_REDEEM_TARGET_FEE", "fee";
+        /// A coupon of a partner.
+        Coupon = "MARKET_REDEEM_TARGET_COUPON", "coupon";
+    }
 }
 
 kit_contract::message! {
@@ -206,6 +215,17 @@ kit_contract::message! {
         per_day: kit_money::Money,
         /// Largest mandate.
         per_mandate: kit_money::Money,
+    }
+    /// Service levels agreed with a partner.
+    pub struct Levels {
+        /// Smallest share of calls without an error.
+        availability: kit_money::Ppm,
+        /// Largest share of calls with an error.
+        errors: kit_money::Ppm,
+        /// Smallest share of successful payments.
+        payment_success: kit_money::Ppm,
+        /// Most complaints.
+        complaints: u64,
     }
     /// A key of a partner, shown by its fingerprint.
     pub struct MarketKey {
@@ -261,6 +281,10 @@ kit_contract::message! {
         mini_apps: Vec<super::MarketMiniAppSummary>,
         /// Its keys.
         keys: Vec<super::MarketKey>,
+        /// Service levels.
+        service_levels: Option<super::Levels>,
+        /// Contact for customers.
+        contact_ref: Option<kit_contract::Code>,
     }
     /// A partner in a list.
     pub struct MarketPartnerRow {
@@ -405,6 +429,12 @@ kit_contract::message! {
         link: Option<kit_contract::Code>,
         /// Whether the place is paid.
         paid: bool,
+        /// Categories. At most 10.
+        categories: Vec<kit_contract::Code> [10],
+        /// Contact for customers.
+        contact_ref: Option<kit_contract::Code>,
+        /// Complaint way.
+        complaint_channel_ref: Option<kit_contract::Code>,
     }
     /// Data of a person, only of the scopes given.
     pub struct MarketProfile {
@@ -459,6 +489,8 @@ kit_contract::message! {
         complaint_channel_ref: kit_contract::Code,
         /// Opening hours. At most 21.
         opening_hours: Vec<super::MarketOpeningHours> [21],
+        /// Contact for customers.
+        contact_ref: Option<kit_contract::Code>,
     }
     /// Answer of `PutContacts`.
     pub struct PutContactsResponse {
@@ -519,6 +551,8 @@ kit_contract::message! {
         limits: Option<super::MarketLimits>,
         /// Fee rule, with an approval.
         fee_code: Option<kit_contract::Code>,
+        /// Service levels, with an approval.
+        service_levels: Option<super::Levels>,
     }
     /// Answer of `DecidePartner`.
     pub struct DecidePartnerResponse {
@@ -670,6 +704,8 @@ kit_contract::message! {
         next_page_token: Option<kit_contract::Token>,
         /// Time to which the list is complete.
         as_of: kit_ids::Instant,
+        /// Categories that have an entry. At most 200.
+        categories: Vec<kit_contract::Code> [200],
     }
     /// Request of `OpenMiniApp`.
     pub struct OpenMiniAppRequest {
@@ -698,6 +734,10 @@ kit_contract::message! {
         opening_hours: Vec<super::MarketOpeningHours> [21],
         /// After this time the host asks again, or closes.
         recheck_seconds: u32,
+        /// Contact for customers.
+        contact_ref: Option<kit_contract::Code>,
+        /// Complaint way.
+        complaint_channel_ref: Option<kit_contract::Code>,
     }
     /// Request of `RequestScopes`.
     pub struct RequestScopesRequest {
@@ -1001,6 +1041,12 @@ kit_contract::message! {
     pub struct RedeemPointsRequest {
         /// Points.
         points: i64,
+        /// What the points pay for; absent means money on the own wallet.
+        target: Option<super::MarketRedeemTarget>,
+        /// The completed movement whose fee is paid, for the target fee.
+        fee_movement_id: Option<kit_ids::MovementId>,
+        /// The offer of the partner whose coupon is taken, for the target coupon.
+        offer_id: Option<kit_ids::OfferId>,
     }
     /// Answer of `RedeemPoints`.
     pub struct RedeemPointsResponse {
@@ -1036,6 +1082,10 @@ kit_contract::message! {
         payment_success: kit_money::Ppm,
         /// Availability.
         availability: kit_money::Ppm,
+        /// Agreed service levels.
+        service_levels: Option<super::Levels>,
+        /// Levels that are missed. At most 4.
+        missed: Vec<kit_contract::Code> [4],
     }
     /// Request of `GetStatement`.
     pub struct GetStatementRequest {

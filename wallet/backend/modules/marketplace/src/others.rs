@@ -43,9 +43,37 @@ pub trait People: Send + Sync {
         person: PartyId,
         scopes: &'a [MarketScope],
     ) -> Work<'a, MarketProfile, Unavailable>;
+    /// Whether this registration made the person a customer for the first time; nothing if
+    /// unknown.
+    fn newcomer(&self, person: PartyId) -> Work<'_, Option<bool>, Unavailable>;
+    /// Everything that the two share (`MKT-114`); nothing if it cannot be told.
+    fn ties(&self, referrer: PartyId, referee: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable>;
+    /// Whether this signature over the text holds under the public key; nothing if it cannot
+    /// be told.
+    fn verifies<'a>(
+        &'a self,
+        public_key: &'a str,
+        text: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, Option<bool>, Unavailable>;
     /// The registered name of an organisation, if it is known.
     fn registered_name(&self, organisation: PartyId)
     -> Work<'_, Option<PersonalText>, Unavailable>;
+}
+
+/// What two persons share, which refuses the reward of a referral (`MKT-114`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tie {
+    /// A device.
+    Device,
+    /// An identity document.
+    Document,
+    /// An account relation.
+    Account,
+    /// The history of a phone number.
+    PhoneHistory,
+    /// The referred person was a customer before.
+    CustomerBefore,
 }
 
 /// What the server of a partner is told. It carries no data of a person.
@@ -190,6 +218,9 @@ pub trait Engine: Send + Sync {
     fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable>;
     /// A `promotion_credit`, `points_earn` or `points_redeem` (`MKT-075`, `MKT-081`).
     fn reward<'a>(&'a self, ask: &'a RewardAsk) -> Work<'a, Sent, Unavailable>;
+    /// The fee that the person paid on this completed movement; nothing if the movement is
+    /// not completed, has no fee or is not the person's.
+    fn fee_of(&self, movement: MovementId, payer: PartyId) -> Work<'_, Option<Money>, Unavailable>;
     /// `movement.PutMandate`.
     fn put_mandate<'a>(&'a self, mandate: &'a MandateAsk) -> Work<'a, (), Unavailable>;
     /// `movement.EndMandate`; no charge of it is taken afterwards.

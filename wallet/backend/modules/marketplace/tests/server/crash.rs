@@ -282,3 +282,217 @@ async fn a_benefit_survives_a_crash_at_every_step() {
     }
     assert!(died > 0);
 }
+
+/// Runs a job once for each of its boundaries, dies there and runs it twice again; `effects`
+/// then has this one answer.
+#[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+async fn job_survives<S, R>(start: S, run: R, effects: &str, expected: &str)
+where
+    S: AsyncFn() -> World,
+    R: Fn(World) -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>>,
+{
+    let mut died = 0;
+    for step in 0.. {
+        let world = start().await;
+        let mortal = Arc::new(Dies {
+            left: AtomicU32::new(step),
+        });
+        let mut watched = world.clone();
+        watched.module = world.module.clone().watched_by(Boundaries::watched(mortal));
+        if tokio::spawn(run(watched)).await.is_ok() {
+            assert_eq!(world.one(effects), expected, "unstopped");
+            break;
+        }
+        died += 1;
+        run(world.clone()).await;
+        run(world.clone()).await;
+        assert_eq!(world.one(effects), expected, "at step {step}");
+    }
+    assert!(died > 0);
+}
+
+// Verifies: MKT-081, MKT-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn expiry_and_report_survive_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.others.said().rate = Some(crate::points::rate());
+        world.lot("0a", 500, "-1 day");
+        world.lot("0b", 200, "1 year");
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            world.module.expire_points(&mut context).await.unwrap();
+            world.module.pay_benefits(&mut context).await.unwrap();
+            world
+                .module
+                .report_points_value(&mut context)
+                .await
+                .unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT sum(remaining) FROM market.points_lot) || ' '
+        || (SELECT count(*) FROM market.points_take)";
+    job_survives(start, run, effects, "200 1").await;
+}
+
+// Verifies: MKT-074.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.offer(1, "offer.points", points_tenth()).await;
+        world.completes(&completed(1, 1_000)).await;
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            let linked = marketplace::Linked {
+                source: crate::offers::movement(1),
+                link: crate::offers::movement(2),
+                amount: xaf(400),
+            };
+            world
+                .module
+                .movement_linked(&mut context, &linked)
+                .await
+                .unwrap();
+        })
+    };
+    let effects = "SELECT b.value || ' ' || o.reserved FROM market.benefit AS b, market.offer AS o";
+    job_survives(start, run, effects, "60 60").await;
+}
+
+// Verifies: MKT-110, MKT-112.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_referral_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        let terms = marketplace::OfferTerms {
+            movement_type: kit_contract::Code::parse("referral").unwrap(),
+            ..crate::offers::cashback(30)
+        };
+        world.offer(1, "offer.referral", terms).await;
+        world
+            .customer_does("CreateReferral", 2, json!({}))
+            .await
+            .unwrap();
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let code = world.one("SELECT code FROM market.referral_link");
+            let code = kit_contract::Token::parse(&code).unwrap();
+            let friend = kit_ids::PartyId::parse(&crate::world::id("pty", "0x")).unwrap();
+            let mut context = world.context();
+            let module = &world.module;
+            module
+                .registered_through(&mut context, friend, &code)
+                .await
+                .unwrap();
+            let done = crate::referrals::uses(&world, 1, friend, 500);
+            module
+                .movement_completed(&mut context, &done)
+                .await
+                .unwrap();
+            module.settle_referrals(&mut context).await.unwrap();
+            world.hold_passes();
+            world.settles().await;
+            module.settle_referrals(&mut context).await.unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT string_agg(state, ',') FROM market.referral) || ' '
+        || (SELECT used || ' ' || reserved FROM market.offer)";
+    job_survives(start, run, effects, "rewarded 60 0").await;
+}
+
+// Verifies: MKT-076.
+#[tokio::test(flavor = "multi_thread")]
+async fn marketing_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.offer(1, "offer.points", points_tenth()).await;
+        let person = kit_ids::PartyId::parse(kit_contract::testing::PERSON).unwrap();
+        world.others.said().audience = vec![person];
+        world.others.said().marketing.insert(person);
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let offer = world.one("SELECT id FROM market.offer");
+            let offer = kit_ids::OfferId::parse(&offer).unwrap();
+            let mut context = world.context();
+            let module = &world.module;
+            module
+                .announce_offer(&mut context, offer, None)
+                .await
+                .unwrap();
+            module.send_marketing(&mut context).await.unwrap();
+        })
+    };
+    // Claimed once; never more than one message recorded as sent.
+    let effects = "SELECT count(*) FILTER (WHERE state = 'sent') || ' ' || count(*)
+        FROM market.marketing";
+    job_survives(start, run, effects, "1 1").await;
+}
+
+// Verifies: MKT-122, MKT-123.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_closure_and_the_end_of_a_partner_survive_a_crash_at_every_step() {
+    use kit_contract::shared::closure::{self, ClosureParticipant};
+
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world.lot("0a", 500, "1 year");
+        world.seed("market.mandate", &crate::keys::mandate_row());
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            let ask = kit_contract::testing::admitted::<closure::op::Close>(Caller::System);
+            let request = closure::CloseRequest {
+                party_id: kit_ids::PartyId::parse(kit_contract::testing::PERSON).unwrap(),
+                closure_id: kit_ids::CaseId::parse(&id("cas", "0a")).unwrap(),
+            };
+            let module = &world.module;
+            module
+                .close(&mut context, &ask.unwrap(), request)
+                .await
+                .unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT sum(remaining) FROM market.points_lot) || ' '
+        || (SELECT state FROM market.mandate) || ' '
+        || (SELECT count(*) FROM market.points_take)";
+    job_survives(start, run, effects, "0 ended 1").await;
+
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world.seed("market.mandate", &crate::keys::mandate_row());
+        let partner = id("ptn", "0a");
+        world.seed(
+            "market.partner",
+            &format!("UPDATE market.partner SET state = 'ended' WHERE id = '{partner}'"),
+        );
+        world
+            .as_module(&format!("SELECT market.begin_end('{partner}', 60)"))
+            .unwrap();
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            world.module.wind_down(&mut context).await.unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT state FROM market.mandate) || ' '
+        || (SELECT count(*) FROM market.partner_end WHERE wound_down) || ' '
+        || (SELECT count(*) FROM market.payment_request WHERE state = 'open')";
+    job_survives(start, run, effects, "ended 1 0").await;
+}
