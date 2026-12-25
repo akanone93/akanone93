@@ -14,8 +14,14 @@ use crate::change::change;
 use crate::core::{Need, Outlet, code, money, person, read_id, tell};
 use crate::fault::{DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
-use crate::queries::*;
-use crate::*;
+use crate::queries::{Bound, HourFlow, InsertFlow, PayoutRef, SetWarned, Spent, Warned};
+use crate::{
+    AgentError, AgentEvent, AgentFix, AgentFloatLevel, AgentFloatLow, AgentFloatWay,
+    AgentLocationSource, AgentModule, AgentQuote, Answer, GetFloatRequest, GetFloatResponse,
+    Outside, PrepareFloatTransferRequest, PrepareFloatTransferResponse,
+    PrepareFloatWithdrawalRequest, PrepareFloatWithdrawalResponse, QuoteAsk, Unanswered, Values,
+    op,
+};
 
 /// Where the money of a preparation goes.
 enum Target {
@@ -240,14 +246,13 @@ impl<O: Outside> AgentModule<O> {
         let area = crate::application::class_of(values, &outlet.class)?
             .area
             .as_deref();
-        let near = match area {
-            Some(corners) => crate::place::inside(place, corners),
-            None => {
-                let limit = values
-                    .max_distance_metres
-                    .saturating_add(fix.accuracy_metres);
-                crate::place::within(place, outlet.place()?, limit)
-            }
+        let near = if let Some(corners) = area {
+            crate::place::inside(place, corners)
+        } else {
+            let limit = values
+                .max_distance_metres
+                .saturating_add(fix.accuracy_metres);
+            crate::place::within(place, outlet.place()?, limit)
         };
         if near {
             Ok(())

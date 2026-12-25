@@ -14,8 +14,16 @@ use crate::core::{Need, changed_state, outlet_record, person, read, record, staf
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
 use crate::outlets::words;
-use crate::queries::*;
-use crate::*;
+use crate::queries::{
+    AddAssistant, AssistantCount, AssistantJson, ChangeAssistant, LiftAgent, LiftOutlets,
+    LockAgent, LockRow, RemoveAssistant, SetOutlet, SetState, SuspendOutlets,
+};
+use crate::{
+    AddAssistantRequest, AddAssistantResponse, AgentAssistant, AgentError, AgentModule,
+    AgentOutletAction, AgentStatusAction, Outside, Relation, RemoveAssistantRequest,
+    RemoveAssistantResponse, SetAgentStatusRequest, SetAgentStatusResponse, SetOutletStatusRequest,
+    SetOutletStatusResponse, UpdateAssistantRequest, UpdateAssistantResponse, Values, op,
+};
 
 /// Who lifts: two persons, or nothing.
 fn two(principal: &kit_contract::Principal) -> Result<String, Fault> {

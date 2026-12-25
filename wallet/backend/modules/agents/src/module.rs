@@ -3,11 +3,7 @@
 
 //! The operations. One that is not built yet answers `FeatureDisabled`.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
-
+use core::future::{Future, ready};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
@@ -89,23 +85,23 @@ macro_rules! operation {
         }
     };
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+        fn $method(
             &self,
             _: &mut Context,
             _: &Admitted<$op>,
             _: $request,
-        ) -> Result<$answer, Refusal<AgentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        ) -> impl Future<Output = Result<$answer, Refusal<AgentError>>> + Send {
+            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
     (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+        fn $method(
             &self,
             _: &mut <DbStore as Store>::Transaction<'_>,
             _: &Admitted<$op>,
             _: $request,
-        ) -> Result<$answer, Refusal<AgentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        ) -> impl Future<Output = Result<$answer, Refusal<AgentError>>> + Send {
+            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
     (built_acts $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
@@ -120,13 +116,13 @@ macro_rules! operation {
         }
     };
     (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+        fn $method(
             &self,
             _: &mut Context,
             _: &Admitted<$op>,
             _: $request,
-        ) -> Result<$answer, Halt<AgentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+        ) -> impl Future<Output = Result<$answer, Halt<AgentError>>> + Send {
+            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
 }

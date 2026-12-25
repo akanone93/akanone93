@@ -159,12 +159,12 @@ async fn an_applicant_becomes_active_once_and_a_suspension_stops_the_float() {
             &[Approval::Permission, Approval::Reason],
         )
     };
-    world.outside.state().related_staff = true;
+    world.outside.state().yes.insert("own_record");
     let refused = world
         .send(staff(), "SetAgentStatus", 10, suspend.clone())
         .await;
     assert_eq!(refused.unwrap_err(), "WLT-0005", "the own record");
-    world.outside.state().related_staff = false;
+    world.outside.state().yes.clear();
     world
         .send(staff(), "SetAgentStatus", 11, suspend)
         .await
@@ -218,7 +218,7 @@ async fn others_see_and_change_nothing_and_a_device_serves_one_outlet() {
         shown["threshold"]["minorUnits"], "100000",
         "the minimum without history"
     );
-    assert_eq!(shown["predictionKnown"].as_bool().unwrap_or(false), false);
+    assert!(!shown["predictionKnown"].as_bool().unwrap_or(false));
     let refused = world
         .send(mine("GetFloat").another(), "GetFloat", 21, float)
         .await;

@@ -13,7 +13,11 @@ use crate::change::change;
 use crate::core::{changed_state, person, read_id, record, staff};
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
-use crate::queries::*;
+use crate::queries::{
+    AcceptContract, AgentByApplication, ApprovalFacts, Approve, CloseOutlets, Failures,
+    InsertAgent, InsertAttempt, InsertOutlet, LockAgent, LockAttempts, PassTraining, PreparedBy,
+    RecordCheck, RecordJson, SetPrepared, SetState, TrainingDone,
+};
 use crate::{
     AcceptContractRequest, AcceptContractResponse, AgentDecision, AgentError, AgentFloatLevel,
     AgentModule, AgentSupervised, AgentSupervisedOutlet, ApplyRequest, ApplyResponse,
@@ -466,5 +470,5 @@ async fn failures(
 ) -> Result<(i64, Option<At>), Fault> {
     let attempts = i64::from(values.test_attempts);
     let params = (party, attempts, values.test_wait_seconds);
-    Ok(tx.optional::<Failures>(params).await?.ok_or(DAMAGED)?)
+    tx.optional::<Failures>(params).await?.ok_or(DAMAGED)
 }

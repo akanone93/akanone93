@@ -25,7 +25,7 @@ async fn only_the_owner_ends_the_payout_account_and_no_answer_ends_nothing() {
         .send(other, "EndPayoutAccount", 1, request.clone())
         .await;
     assert_eq!(refused.unwrap_err(), "WLT-0004");
-    assert!(world.outside.state().calls.is_empty());
+    assert_eq!(world.outside.state().calls.len(), 0);
 
     world.outside.state().silent.insert("settlement");
     let refused = world
@@ -39,15 +39,15 @@ async fn only_the_owner_ends_the_payout_account_and_no_answer_ends_nothing() {
         .agent_does("EndPayoutAccount", 2, request.clone())
         .await
         .unwrap();
-    let again = world
+    let second = world
         .agent_does("EndPayoutAccount", 2, request)
         .await
         .unwrap();
-    assert_eq!(first, again);
+    assert_eq!(first, second);
     assert_eq!(refs(&world), "0");
     assert_eq!(world.outside.state().calls.len(), 1);
-    let reused = world
+    let other_content = world
         .agent_does("EndPayoutAccount", 2, json!({"destinationId": "dst2"}))
         .await;
-    assert_eq!(reused.unwrap_err(), "WLT-0007");
+    assert_eq!(other_content.unwrap_err(), "WLT-0007");
 }

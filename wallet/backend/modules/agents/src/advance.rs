@@ -11,7 +11,10 @@ use kit_ids::{DeviceId, PartyId, WalletId};
 use crate::application::class_of;
 use crate::core::{Agent, changed_state, code, read_id, tell};
 use crate::fault::{DAMAGED, Fault};
-use crate::queries::*;
+use crate::queries::{
+    DepositOf, LockAgent, OpenReady, OutletsOf, ResumeDue, SetDepositWallet, SetFloatWallet,
+    SetRestricted, SetState, TrainingDone, Unactivated, UnbindEverywhere, Unrestricted,
+};
 use crate::{AgentEvent, AgentModule, AgentRegistered, Answer, Outside, Purpose, Unanswered};
 
 /// Outlet, state, float wallet and whether a device is bound.
@@ -76,9 +79,15 @@ impl<O: Outside> AgentModule<O> {
             return Ok(());
         };
         let party = agent.party.to_string();
-        let wallet: WalletId = match wallet {
-            Some(wallet) => read_id(&wallet)?,
-            None => self.outside.open_wallet(&party, Purpose::Deposit).await?,
+        let wallet: WalletId = if let Some(wallet) = wallet {
+            read_id(&wallet)?
+        } else {
+            self.boundaries.step_boundary(Boundary::new(
+                "agent.Advance",
+                "deposit",
+                Moment::BeforeSending,
+            ));
+            self.outside.open_wallet(&party, Purpose::Deposit).await?
         };
         self.boundaries.step_boundary(Boundary::new(
             "agent.Advance",

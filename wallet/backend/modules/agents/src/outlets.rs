@@ -13,8 +13,18 @@ use crate::change::change;
 use crate::core::{Need, Use, outlet_record, person, staff, tell};
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
-use crate::queries::*;
-use crate::*;
+use crate::queries::{
+    Bind, DecideMove, InsertOutlet, InsertVisit, IssueCode, LockAgent, LockRow, MoveFacts,
+    OutletCount, RequestMove, Unbind, UpdateOutlet, VoidCodes,
+};
+use crate::{
+    AddOutletRequest, AddOutletResponse, AgentBinding, AgentCashClass, AgentDecision,
+    AgentDeviceAction, AgentError, AgentEvent, AgentModule, AgentOutletMoved, AgentVisit,
+    AgentVisitResult, BindDeviceRequest, BindDeviceResponse, DecideOutletMoveRequest,
+    DecideOutletMoveResponse, Outside, RecordVisitRequest, RecordVisitResponse, Relation,
+    ReplaceOutletCodeRequest, ReplaceOutletCodeResponse, RequestOutletMoveRequest,
+    RequestOutletMoveResponse, UpdateOutletRequest, UpdateOutletResponse, op,
+};
 
 /// The words of a list as one text; the queries make an array of it.
 pub(crate) fn words(list: impl Iterator<Item = &'static str>) -> String {
@@ -71,7 +81,7 @@ impl<O: Outside> AgentModule<O> {
         let languages = request
             .languages
             .iter()
-            .map(|l| l.as_str())
+            .map(kit_contract::Language::as_str)
             .collect::<Vec<_>>()
             .join(",");
         let ussd = request.ussd_phone_ref.map(|r| r.to_string());
@@ -121,7 +131,7 @@ impl<O: Outside> AgentModule<O> {
             request
                 .languages
                 .iter()
-                .map(|l| l.as_str())
+                .map(kit_contract::Language::as_str)
                 .collect::<Vec<_>>()
                 .join(",")
         });
@@ -131,7 +141,7 @@ impl<O: Outside> AgentModule<O> {
         change!(self, ctx, once, "agent.UpdateOutlet", tx => {
             let name = request.public_name.as_ref().map(|n| n.reveal_for(&Use).as_str());
             tx.optional::<UpdateOutlet>((id, name, services.as_deref(), hours.as_deref(),
-                request.accessible, languages.as_deref(), request.cash_class.map(|c| c.code())))
+                request.accessible, languages.as_deref(), request.cash_class.map(AgentCashClass::code)))
                 .await?.ok_or(CHANGED)?;
             UpdateOutletResponse { outlet: outlet_record(tx, id).await? }
         })
