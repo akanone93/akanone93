@@ -26,3 +26,4 @@ mod connections;
 #[path = "../../../request/tests/support/mod.rs"]
 mod passes;
 mod transaction;
+mod vouchers;
