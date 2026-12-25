@@ -103,6 +103,9 @@ DECLARE
     had market.redemption;
     owed bigint;
 BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
     SELECT r.* INTO had FROM market.redemption AS r WHERE r.movement_id = p_movement;
     IF had.movement_id IS NULL THEN
         RETURN;
@@ -454,6 +457,10 @@ DECLARE
     asked record;
     had text;
 BEGIN
+    IF num_nulls(p_party, p_type, p_source, p_amount, p_currency, p_completed) > 0
+        OR p_amount <= 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     FOR asked IN SELECT u.id, u.hash FROM unnest(p_offers, p_hashes) AS u (id, hash)
         ORDER BY u.id
     LOOP
@@ -499,6 +506,9 @@ DECLARE
     paid market.payment_request;
     asked market.refund;
 BEGIN
+    IF num_nulls(p_partner, p_request, p_amount, p_currency) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     PERFORM pg_advisory_xact_lock(7383, hashtext(p_caller || ' ' || p_key));
     SELECT r.* INTO paid FROM market.payment_request AS r
     WHERE r.id = p_request AND r.partner_id = p_partner FOR UPDATE;

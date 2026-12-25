@@ -279,6 +279,9 @@ DECLARE
     said text;
     row_state text;
 BEGIN
+    IF num_nulls(p_party, p_type, p_source, p_amount, p_currency, p_fee, p_completed) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     IF p_amount <= 0 OR p_fee < 0 THEN
         RAISE EXCEPTION 'no such movement' USING ERRCODE = 'WC003';
     END IF;
@@ -509,6 +512,9 @@ DECLARE
     o market.offer;
     now_value bigint;
 BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
     SELECT x.* INTO b FROM market.benefit AS x WHERE x.reward_movement = p_movement;
     IF b.offer_id IS NULL THEN
         RETURN;
@@ -569,10 +575,15 @@ END;
 $$;
 
 CREATE FUNCTION market.finish_take(p_movement text, p_done boolean) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    UPDATE market.points_take
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
+    UPDATE market.points_take AS t
     SET state = CASE WHEN p_done THEN 'done' ELSE 'refused' END
-    WHERE movement_id = p_movement AND state = 'asked';
+    WHERE t.movement_id = p_movement AND t.state = 'asked';
+END;
 $$;
 
 GRANT EXECUTE ON FUNCTION market.offer_now(text, timestamptz, timestamptz, text)

@@ -97,6 +97,9 @@ DECLARE
     used numeric;
     serving boolean;
 BEGIN
+    IF num_nulls(p_reference, p_amount, p_currency) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     -- One charge or submission of a partner at a time, for the day.
     PERFORM pg_advisory_xact_lock(7381, hashtext(p_partner));
     SELECT p.* INTO partner FROM market.partner AS p WHERE p.id = p_partner FOR SHARE;
@@ -144,6 +147,9 @@ CREATE FUNCTION market.finish_charge(
 ) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
     IF p_done AND EXISTS (SELECT 1 FROM market.charge AS c
         JOIN market.mandate AS m ON m.id = c.mandate_id
         WHERE c.movement_id = p_movement AND m.currency IS DISTINCT FROM p_currency) THEN

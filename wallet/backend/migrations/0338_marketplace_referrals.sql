@@ -295,6 +295,10 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     r market.referral;
 BEGIN
+    IF num_nulls(p_referee, p_movement, p_amount, p_currency, p_min, p_min_currency,
+            p_days, p_at) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     SELECT x.* INTO r FROM market.referral AS x WHERE x.referee_id = p_referee FOR UPDATE;
     IF r.id IS NULL OR r.state <> 'linked' OR p_payee IS NULL OR p_payee = r.referee_id
         OR p_payee = r.referrer_id OR p_currency <> p_min_currency OR p_amount < p_min
@@ -333,6 +337,8 @@ RETURNS TABLE (id text, referrer text, referee text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 #variable_conflict use_column
 BEGIN
+    -- The window is never shorter than the least that can be set: a lapse is final.
+    p_days := CASE WHEN p_days IS NOT NULL THEN greatest(p_days, 7) END;
     UPDATE market.referral AS x SET state = 'lapsed' WHERE x.id IN (
         SELECT y.id FROM market.referral AS y WHERE y.state = 'linked'
             AND y.linked_at + make_interval(days => p_days) <= transaction_timestamp()
