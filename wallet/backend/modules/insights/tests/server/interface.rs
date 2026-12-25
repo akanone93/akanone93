@@ -124,7 +124,7 @@ impl World {
 
 /// Entry `e1`, a payment of 1000, and `e2`, cash of 500; budgets `b1` and `b2`; and an entry
 /// and a budget of another person.
-async fn situation(given: &str) -> World {
+pub(crate) async fn situation(given: &str) -> World {
     let world = World::new().await;
     let mut context = world.context();
     if given == "no consent" {

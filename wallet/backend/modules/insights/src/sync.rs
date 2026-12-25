@@ -163,7 +163,7 @@ impl InsightModule {
             .step_boundary(Boundary::new("insight.Sync", "read", Moment::BeforeChange));
         let cursor = found.cursor.as_deref();
         let page = self.others.entries(party, cursor, self.settings.page_size);
-        let Ok(page) = page.await else {
+        let Ok(page) = self.in_time(page).await else {
             return Ok(Synced::Stopped);
         };
         // The consent may have ended while the history was read.

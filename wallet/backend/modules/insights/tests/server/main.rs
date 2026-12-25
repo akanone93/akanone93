@@ -15,6 +15,7 @@ mod attack;
 mod bounds;
 mod budgets;
 mod categories;
+mod consent;
 mod forecast;
 mod interface;
 mod life;
