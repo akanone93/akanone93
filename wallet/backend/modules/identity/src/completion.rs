@@ -6,6 +6,8 @@
 //! two is marked and repeated until both have happened.
 
 use crate::kept::{Entry, Kept, WRONG, entry};
+use crate::queries::AddNoted;
+use crate::stops::Gives;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Halt, Halted};
 use kit_db::{At, Cause, Context};
@@ -63,6 +65,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Err(NOT_POSSIBLE);
         }
         self.settings.recovery_wait().ok_or_else(unanswered)?;
+        self.may_give(ctx, (found.party, None), Gives::NewMeans)
+            .await?;
         if !found.completing {
             if matches!(found.state, State::Proving | State::Waiting) {
                 self.advance(ctx, id, deadline).await?;
@@ -276,6 +280,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let Some(sealed) = found.sealed_set.as_deref().filter(|_| found.completing) else {
             return Ok(());
         };
+        // While a stop or the level forbids it, what was begun stands still.
+        self.may_give(ctx, (found.party, None), Gives::NewMeans)
+            .await?;
         let text = self.secrets.open(id.to_bytes(), sealed);
         let kept = Kept::read(&text.ok_or_else(Fault::damaged)?)?;
         let request = self.set_request(ctx, &found, &kept).await?;
@@ -300,6 +307,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             Ok(enrolment) => enrolment,
             Err(fault) => return Err(self.not_done(ctx, &found, fault).await?),
         };
+        self.may_give(ctx, (found.party, None), Gives::NewMeans)
+            .await?;
         self.switch_phone(ctx, &found, &kept, enrolment.as_ref())
             .await?;
         let found = self.recovery(ctx, id).await?;
@@ -315,6 +324,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         fault: Fault,
     ) -> Result<Fault, Fault> {
         let certain = matches!(fault, Fault::Below(Halted::Refused(_)) | Fault::Refused(_));
+        // The PIN service has checked the proofs itself and they do not hold (`IDN-014`).
+        let invented = matches!(&fault, Fault::Below(Halted::Refused(refused))
+            if refused.failure.code().number() == 1365);
         if certain {
             let person = found.party.ok_or_else(Fault::damaged)?;
             let (person, key) = (row(person.to_bytes()), found.row());
@@ -323,6 +335,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     tx.lock::<LockAccessAlone>(&[person]).await?;
                     tx.lock::<LockRecovery>(&[key]).await?;
                     tx.run::<UnmarkCompleting>((key,)).await?;
+                    if invented {
+                        let kind = "recovery_proof_refused";
+                        let values = (kind, person, None, None, None, Some(key), None);
+                        tx.run::<AddNoted>(values).await?;
+                    }
                     Ok::<_, Fault>(())
                 })
             })

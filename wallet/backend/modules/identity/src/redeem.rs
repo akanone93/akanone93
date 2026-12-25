@@ -16,6 +16,7 @@ use crate::payer::{outlet, pays};
 use crate::queries::{AddSignal, CountAttempt, EndPayerCodes, LatestPayerCode, LockAccess};
 use crate::queries::{LockPayerCode, PayerByScan, RedeemCode, TryPayerCode};
 use crate::secrets::{same, to_base64};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityError, IdentityPayerCodeInput, RedeemPayerCodeRequest};
 use crate::{RedeemPayerCodeResponse, op};
@@ -158,6 +159,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Some(party) => self.known_code(ctx, party).await?,
             None => None,
         };
+        // A stop of the payer spends no code, and the answer says no more than for any other.
+        let free = match presented.party {
+            Some(party) => {
+                let who = (Some(party), None);
+                self.may_give(ctx, who, Gives::Access).await.is_ok()
+            }
+            None => false,
+        };
         let receiver = self
             .secrets
             .hash("receiver", &[request.receiver_id.as_str().as_bytes()]);
@@ -182,7 +191,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     }
                     let outcome = match (over, presented.party, known) {
                         (Err(limit), ..) => Err(limit),
-                        (Ok(()), Some(party), Some(known)) => {
+                        (Ok(()), Some(party), Some(known)) if free => {
                             spend(tx, party, presented, known, request).await?
                         }
                         _ => Err(INVALID),

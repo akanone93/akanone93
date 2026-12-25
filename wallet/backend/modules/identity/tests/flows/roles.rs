@@ -377,7 +377,7 @@ async fn during_the_cooling_off_nothing_is_raised_and_the_new_phone_is_no_other_
     assert!(asked.is_err());
 }
 
-fn sealed(key: &PhoneKey, what: &str) -> IdentitySealedPin {
+pub(crate) fn sealed(key: &PhoneKey, what: &str) -> IdentitySealedPin {
     let shown = shown();
     let signed = SignedBytes::new(&cell(), what.as_bytes(), shown.as_bytes());
     IdentitySealedPin {
@@ -391,7 +391,7 @@ fn sealed(key: &PhoneKey, what: &str) -> IdentitySealedPin {
 }
 
 /// The answer of the PIN service to the change with these three entries.
-fn pin_script(phone: &Phone) -> String {
+pub(crate) fn pin_script(phone: &Phone) -> String {
     let envelope = |what: &str| {
         let sealed = sealed(&phone.phone_key, what);
         format!(
@@ -418,7 +418,7 @@ fn pin_script(phone: &Phone) -> String {
     )
 }
 
-async fn change_pin(
+pub(crate) async fn change_pin(
     world: &World,
     phone: &Phone,
     session: SessionId,

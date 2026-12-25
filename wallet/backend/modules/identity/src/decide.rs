@@ -12,6 +12,8 @@ use crate::advance::hold;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{AddReview, MoveRecovery, RecoveryConfirmers};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
+use crate::risk::Verdict;
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{DecideRecoveryRequest, DecideRecoveryResponse, IdentityApprovalState};
 use crate::{IdentityError, IdentityRecoveryState as State, IdentityReviewDecision, op};
@@ -83,12 +85,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Err(IdentityError::SamePerson.into());
         }
         if allowed {
-            let session = found.session.ok_or_else(Fault::damaged).or_else(|_| {
-                kit_ids::SessionId::from_bytes(found.id.to_bytes()).map_err(|_| Fault::damaged())
-            })?;
-            let risk = self.outside.allows(party, session).await;
-            if !risk.ok_or_else(unanswered)? {
-                return self.refuse(ctx, found, "risk").await;
+            self.may_give(ctx, (Some(party), None), Gives::NewMeans)
+                .await?;
+            // Two members of staff meet a challenge and a hold; silence decides nothing.
+            let judged = self.recovery_judged(ctx, found, party).await?;
+            if judged.verdict == Verdict::Refuse {
+                self.refuse(ctx, found, "risk").await?;
+                return Err(IdentityError::RefusedByCheck.into());
+            }
+            if !judged.answered {
+                return Err(unanswered());
             }
         }
         let person = row(party.to_bytes());

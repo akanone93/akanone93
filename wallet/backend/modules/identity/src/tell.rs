@@ -19,8 +19,11 @@ use crate::{
 };
 use crate::{IdentityCoolingOffCause, IdentityCoolingOffStarted, IdentityDeviceRegistered};
 use crate::{IdentityDeviceRemoved, IdentityEvent, IdentityKeyChanged, IdentityKeyKind};
+use crate::{
+    IdentityPinLocked, IdentitySessionEnd, IdentitySessionEnded, IdentitySignInFailed,
+    IdentitySignedIn,
+};
 use crate::{IdentityRecoveryCase, IdentityRecoveryCompleted, IdentityRecoveryStopped};
-use crate::{IdentitySessionEnd, IdentitySessionEnded, IdentitySignInFailed, IdentitySignedIn};
 use proofs::Word;
 
 kit_events::published!(IdentityEvent: source = "identity", module = crate::Storage, subscribers = []);
@@ -154,10 +157,16 @@ fn event(row: SignalRow) -> Result<Option<(String, IdentityEvent)>, Fault> {
             pin_way: IdentityPinWay::Changed,
             channel: channel()?,
         }),
+        // Only the app and USSD take a PIN, and only the app names its phone.
+        "pin_locked" => IdentityEvent::PinLocked(IdentityPinLocked {
+            party_id,
+            channel: device_id.map_or(IdentityChannel::Ussd, |_| IdentityChannel::App),
+        }),
         "key_changed" => IdentityEvent::KeyChanged(IdentityKeyChanged {
             thumbprint: thumbprint(key.as_deref())?,
             party_id,
-            kind: IdentityKeyKind::Approval,
+            // A passkey belongs to no phone.
+            kind: device_id.map_or(IdentityKeyKind::Passkey, |_| IdentityKeyKind::Approval),
         }),
         other => match access_event(other, party_id, actor, reason.as_deref(), cooling)? {
             Some(event) => event,

@@ -117,6 +117,27 @@ pub(crate) fn content(session: SessionId, until: Instant) -> String {
 }
 
 /// The evidence of finger or face, signed with this key.
+/// The bytes behind a standard text.
+pub(crate) fn bytes(text: &Base64) -> Vec<u8> {
+    let (mut out, mut pool, mut bits) = (Vec::new(), 0_u32, 0_u32);
+    for sign in text.as_str().bytes().take_while(|sign| *sign != b'=') {
+        let value = match sign {
+            b'A'..=b'Z' => sign - b'A',
+            b'a'..=b'z' => sign - b'a' + 26,
+            b'0'..=b'9' => sign - b'0' + 52,
+            b'+' => 62,
+            _ => 63,
+        };
+        pool = ((pool & 0xff) << 6) | u32::from(value);
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(u8::try_from((pool >> bits) & 0xff).unwrap());
+        }
+    }
+    out
+}
+
 pub(crate) fn finger(key: &PhoneKey, session: SessionId, until: Instant) -> IdentityConfirmation {
     let (content, shown) = (content(session, until), shown());
     let signed = SignedBytes::new(&cell(), content.as_bytes(), shown.as_bytes());
@@ -223,9 +244,15 @@ async fn no_session_without_risk_or_token() {
     let evidence = finger(&phone.approval_key, session, until);
     *world.answers.risk.lock().unwrap() = None;
     let answer = complete(&world, session, evidence.clone()).await;
-    refused(answer, &E::RefusedByCheck);
-    *world.answers.risk.lock().unwrap() = Some(true);
+    // Silence is `risk.missingAnswer`, a challenge: the finger alone opens nothing.
+    assert!(matches!(
+        answer,
+        Err(Halt::Module(E::MoreProofNeeded { .. }))
+    ));
+    *world.answers.risk.lock().unwrap() = Some("allow");
     *world.answers.no_token.lock().unwrap() = true;
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
     let answer = complete(&world, session, evidence).await;
     assert!(matches!(answer, Err(Halt::Passed(_))));
     assert_eq!(active(&world), "0");

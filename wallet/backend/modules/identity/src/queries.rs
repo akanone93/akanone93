@@ -74,7 +74,7 @@ kit_db::queries! {
     read ListQuestions = "queries/list_questions.sql": (RowId, RowId, RowId, i64) -> (RowId, String, String, String,
         String, String, At, At, bool);
     /// AddRefused, see its statement.
-    write AddRefused = "queries/add_refused.sql": (RowId, &'a str, &'a str) -> ();
+    write AddRefused = "queries/add_refused.sql": (RowId, &'a str, &'a str, &'a [u8]) -> ();
     /// OpenEvidence, see its statement.
     read OpenEvidence = "queries/open_evidence.sql": (RowId, RowId) -> (RowId, Vec<u8>);
     /// AddReading, see its statement.
@@ -139,6 +139,17 @@ kit_db::queries! {
     read ListedSessions = "queries/list_sessions.sql":
         (RowId, Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
         Option<String>, At, Option<At>, Option<At>, At, Option<At>, String, Option<String>);
+    /// What happened to a person, newest first.
+    read ListedSignals = "queries/list_signals.sql":
+        (RowId, Option<RowId>, Option<At>, i64) -> (
+        RowId, String, At, Option<RowId>, Option<RowId>, Option<String>, Option<String>, Option<RowId>
+    );
+    /// The access of a person with whether a phone can confirm.
+    read SecurityState = "queries/security_state.sql":
+        (RowId) -> (String, Option<At>, Option<String>, Option<At>, Option<At>, Option<At>, bool);
+    /// Agents who may confirm persons, with their numbers.
+    read ListedConfirmers = "queries/list_confirmers.sql":
+        (Option<&'a str>, Option<RowId>, i64) -> (RowId, RowId, String, At, Option<At>, i64, i64, i64);
     /// The access of a person, held by this change alone.
     lock(1) LockAccessAlone = "queries/lock_access_alone.sql": (&'a [RowId]) -> (String);
     /// A phone, held by this change alone.
@@ -299,6 +310,64 @@ kit_db::queries! {
     read EnrolmentWaiting = "queries/enrolment_waiting.sql": (RowId) -> (RowId, Vec<u8>);
     /// Starts the cooling-off of a completed recovery.
     write StartRecoveryCooling = "queries/start_recovery_cooling.sql": (RowId, i32) -> ();
+    /// A one-time number for a passkey.
+    write AddChallenge = "queries/add_challenge.sql": (&'a [u8], RowId, i32) -> (At);
+    /// Uses a one-time number of this session, once.
+    write TakeChallenge = "queries/take_challenge.sql": (&'a [u8], RowId) -> (bool,);
+    /// Adds a passkey.
+    write AddPasskeyRow = "queries/add_passkey.sql":
+        (&'a str, RowId, &'a [u8], &'a str, &'a [u8], i64, RowId) -> (String,);
+    /// The passkey that an approval has added.
+    read PasskeyOfApproval = "queries/passkey_of_approval.sql": (RowId) -> (String, RowId);
+    /// Whether this person has this passkey.
+    read PasskeyState = "queries/passkey_state.sql": (&'a str, RowId) -> (String,);
+    /// Ends a passkey.
+    write EndPasskey = "queries/remove_passkey.sql": (&'a str, RowId) -> ();
+    /// The passkeys of a person.
+    read ListPasskeys = "queries/list_passkeys.sql": (RowId) -> (String, Vec<u8>, RowId);
+    /// Opens the sign-in of a browser.
+    write AddWebSession = "queries/add_web_session.sql": (RowId, i32) -> (At);
+    /// Keeps the key and the code of a browser.
+    write AddWeb = "queries/add_web.sql": (RowId, &'a [u8], &'a str, &'a [u8], i32) -> (At);
+    /// The sign-in that shows this code and was not scanned.
+    read WebByCode = "queries/web_by_code.sql": (&'a [u8]) -> (RowId, At);
+    /// Gives a code to one phone, once.
+    write ScanWeb = "queries/scan_web.sql": (RowId, RowId, RowId, RowId, i16) -> (bool,);
+    /// The browser that asked with this approval.
+    read WebByApproval = "queries/web_by_approval.sql":
+        (RowId) -> (RowId, RowId, RowId, i16);
+    /// The sign-in of a browser.
+    read WebBySession = "queries/web_by_session.sql":
+        (RowId) -> (String, Option<RowId>, Option<RowId>, Option<i16>, Option<Vec<u8>>);
+    /// Keeps the yes of the phone, once.
+    write AllowWeb = "queries/allow_web.sql": (RowId, &'a [u8]) -> ();
+    /// A passkey that counts.
+    read FindPasskey = "queries/find_passkey.sql": (&'a str) -> (RowId, Vec<u8>, i64);
+    /// Takes the next counter of a passkey.
+    write UsePasskey = "queries/use_passkey.sql": (&'a str, RowId, i64) -> (bool,);
+    /// Makes the sign-in of a browser the session, once.
+    write ActivateWeb = "queries/activate_web.sql":
+        (RowId, RowId, &'a str, &'a str, &'a [u8], i32) -> (At, At, At);
+    /// Opens a session on USSD; nothing for a session of the operator that was used.
+    write AddUssdSession = "queries/add_ussd_session.sql": (RowId, RowId, &'a str, i32) -> (At);
+    /// The sessions on USSD of a person that run.
+    read UssdSessions = "queries/ussd_sessions.sql": (RowId) -> (RowId,);
+    /// Opens the private pages of a session on USSD, once.
+    write OpenUssdPages = "queries/open_ussd_pages.sql": (RowId, &'a [u8]) -> (bool,);
+    /// What `risk` is told about phone and person.
+    read RiskFacts = "queries/risk_facts.sql":
+        (RowId, Option<RowId>) -> (Option<i16>, Option<At>, Option<String>);
+    /// The proof with which a challenged sign-in began.
+    read FindRiskChallenge = "queries/find_risk_challenge.sql": (RowId) -> (String);
+    /// Notes that a sign-in needs a second proof.
+    write AddRiskChallenge = "queries/add_risk_challenge.sql": (RowId, &'a str) -> ();
+    /// Sends a running recovery to the two members of staff.
+    write HoldRecovery = "queries/hold_recovery.sql": (RowId) -> ();
+    /// A signal that is noted once for its cause.
+    write AddNoted = "queries/add_noted.sql": (&'a str, RowId, Option<RowId>, Option<RowId>,
+        Option<&'a str>, Option<RowId>, Option<&'a [u8]>) -> ();
+    /// The lock of a PIN, once.
+    write AddPinLocked = "queries/add_pin_locked.sql": (RowId, Option<RowId>, Option<RowId>) -> ();
 }
 
 /// A recovery as it is stored.

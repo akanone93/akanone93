@@ -5,7 +5,7 @@
 //! app lock and the sign-out. Each one is checked against the session as it stands now.
 
 use kit_class::Personal;
-use kit_contract::{Admitted, EntityRef, Halt, Principal};
+use kit_contract::{Admitted, Channel, EntityRef, Halt, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{DeviceId, PartyId, SessionId};
@@ -20,6 +20,7 @@ use crate::queries::{
 };
 use crate::queries::{OwnSession, SessionRow, UnlockScreen, UseConfirmation, ViewSession};
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityChannel, IdentityConfirmation, IdentityError, IdentityPath, IdentityRole};
 use crate::{IdentitySession, IdentitySessionEnd, IdentitySessionState, IdentityToken};
@@ -36,7 +37,7 @@ pub(crate) struct Asking {
     pub(crate) session: SessionId,
     pub(crate) party: PartyId,
     /// Thumbprint of the key that signed the pass, in hexadecimal.
-    key: String,
+    pub(crate) key: String,
     pub(crate) device: Option<DeviceId>,
 }
 
@@ -70,6 +71,8 @@ pub(crate) enum Need {
     Use,
     /// Also from a locked session.
     Unlocked,
+    /// Of an unlocked session, to take something away: no stop order and no level is asked.
+    TakeAway,
 }
 
 /// The session of the request, locked and checked.
@@ -161,7 +164,7 @@ pub(crate) async fn own_beside(
 }
 
 /// The refusal for a session that has ended.
-fn ended(reason: Option<&str>) -> Result<IdentityError, Fault> {
+pub(crate) fn ended(reason: Option<&str>) -> Result<IdentityError, Fault> {
     if reason == Some("blocked") {
         return Ok(IdentityError::AccessBlocked);
     }
@@ -237,6 +240,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         asking: &Asking,
         (need, operation): (Need, &'static str),
     ) -> Result<Own, Fault> {
+        if matches!(need, Need::Use | Need::Token) {
+            let who = (Some(asking.party), Some(asking.key.as_str()));
+            self.may_give(ctx, who, Gives::Access).await?;
+        }
         let idle = self.idle();
         let verdict = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
@@ -270,18 +277,26 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         asking: &Asking,
     ) -> Result<IdentityToken, Fault> {
         let operation = "identity.RenewToken";
+        if self.of_browser(ctx, asking.session).await? {
+            return self.next_web_token(ctx, asking).await;
+        }
         let held = self.standing(ctx, asking, (Need::Token, operation)).await?;
         let claims = TokenClaims {
             session: asking.session,
             party: asking.party,
-            device: DeviceId::from_bytes(*held.device.as_bytes()).map_err(|_| Fault::damaged())?,
+            device: Some(
+                DeviceId::from_bytes(*held.device.as_bytes()).map_err(|_| Fault::damaged())?,
+            ),
             key: held.key,
-            with_device: held.way == IdentityWay::Device.code(),
+            way: IdentityWay::of(&held.way).ok_or_else(Fault::damaged)?,
+            channel: crate::IdentityChannel::App,
+            until: None,
             at: self.clock.now(),
             role: IdentityRole::of(&held.role).ok_or_else(Fault::damaged)?,
             acting_for: entity(held.acting_for)?,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         // The session may have ended while the token was made: then nobody gets it.
         let idle = self.idle();
         let id = row(asking.session.to_bytes());
@@ -315,6 +330,24 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<SignOutResponse, Halt<IdentityError>> {
         let asking = Asking::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
         let (idle, id) = (self.idle(), row(asking.session.to_bytes()));
+        if admitted.principal().channel() == Channel::Ussd {
+            let done = self.leave_ussd(ctx, &asking).await;
+            done.map_err(|fault| fault.halt(asking.session))?;
+            return Ok(SignOutResponse {
+                session_id: asking.session,
+            });
+        }
+        if self
+            .of_browser(ctx, asking.session)
+            .await
+            .map_err(|fault| fault.halt(asking.session))?
+        {
+            let done = self.leave_web(ctx, &asking).await;
+            done.map_err(|fault| fault.halt(asking.session))?;
+            return Ok(SignOutResponse {
+                session_id: asking.session,
+            });
+        }
         let of = &asking;
         let done = ctx
             .transaction_boxed(Cause::operation("identity.SignOut"), |tx| {
@@ -402,6 +435,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let confirmed = self
             .confirmed(ctx, deadline, of, (&phone, confirmation))
             .await?;
+        let who = (Some(asking.party), Some(asking.key.as_str()));
+        self.may_give(ctx, who, Gives::Access).await?;
         let (idle, id) = (self.idle(), row(asking.session.to_bytes()));
         let used = &confirmed.used[..];
         let found = ctx

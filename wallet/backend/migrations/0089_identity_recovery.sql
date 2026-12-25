@@ -289,16 +289,17 @@ CREATE FUNCTION identity.after_recovery() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF NEW.party_id IS NOT NULL AND (TG_OP = 'INSERT' OR OLD.party_id IS NULL) THEN
-        INSERT INTO identity.signal (kind, party_id) VALUES ('recovery_started', NEW.party_id);
+        INSERT INTO identity.signal (kind, party_id, approval_id)
+        VALUES ('recovery_started', NEW.party_id, NEW.id);
     END IF;
     IF TG_OP = 'INSERT' OR NEW.state = OLD.state
         OR NEW.state NOT IN ('completed', 'refused', 'stopped', 'expired') THEN
         RETURN NULL;
     END IF;
     IF NEW.party_id IS NOT NULL THEN
-        INSERT INTO identity.signal (kind, party_id)
+        INSERT INTO identity.signal (kind, party_id, approval_id)
         VALUES (CASE NEW.state WHEN 'completed' THEN 'recovery_completed'
-            ELSE 'recovery_stopped' END, NEW.party_id);
+            ELSE 'recovery_stopped' END, NEW.party_id, NEW.id);
     END IF;
     UPDATE identity.session SET state = 'ended', end_reason = 'recovery',
         ended_at = transaction_timestamp(), phone = NULL
@@ -468,3 +469,343 @@ CREATE TRIGGER guard_child BEFORE UPDATE OF state ON identity.device
     FOR EACH ROW WHEN (NEW.state = 'trusted' AND OLD.state = 'registered')
     EXECUTE FUNCTION identity.guard_child();
 ALTER TABLE identity.device ENABLE ALWAYS TRIGGER guard_child;
+
+-- Passkeys of the business portal and the one-time numbers that they sign (identity.md §2.8,
+-- IDN-025). A passkey is added once by one approval, its counter only goes up, and a removed one
+-- stays removed.
+CREATE TABLE identity.passkey (
+    id text PRIMARY KEY CHECK (id ~ '^[A-Za-z0-9_-]{1,64}$'),
+    party_id uuid NOT NULL REFERENCES identity.access (party_id),
+    public_key bytea NOT NULL CHECK (octet_length(public_key) = 65),
+    thumbprint text NOT NULL CHECK (thumbprint ~ '^[A-Za-z0-9_-]{43}$'),
+    -- Sealed by the program.
+    name bytea NOT NULL CHECK (octet_length(name) <= 256),
+    sign_count bigint NOT NULL CHECK (sign_count BETWEEN 0 AND 4294967295),
+    approval_id uuid NOT NULL UNIQUE,
+    state text NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'removed')),
+    added_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    used_at timestamptz,
+    removed_at timestamptz,
+    cause_id uuid NOT NULL,
+    CHECK ((state = 'removed') = (removed_at IS NOT NULL))
+);
+COMMENT ON TABLE identity.passkey IS 'Passkeys, which only open sessions of the portal.';
+CREATE INDEX passkey_by_party ON identity.passkey (party_id, added_at, id)
+    WHERE state = 'active';
+SELECT kit.keep('identity.passkey', 'state');
+
+CREATE FUNCTION identity.guard_passkey() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'active' OR NEW.used_at IS NOT NULL THEN
+            RAISE EXCEPTION 'passkey begins unused' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.added_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF OLD.state = 'removed'
+        OR (NEW.id, NEW.party_id, NEW.public_key, NEW.thumbprint, NEW.name, NEW.approval_id,
+            NEW.added_at) IS DISTINCT FROM (OLD.id, OLD.party_id, OLD.public_key,
+            OLD.thumbprint, OLD.name, OLD.approval_id, OLD.added_at) THEN
+        RAISE EXCEPTION 'passkey is fixed' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'removed' THEN
+        IF (NEW.sign_count, NEW.used_at) IS DISTINCT FROM (OLD.sign_count, OLD.used_at) THEN
+            RAISE EXCEPTION 'passkey is fixed' USING ERRCODE = 'WC003';
+        END IF;
+    ELSIF NEW.sign_count <= OLD.sign_count THEN
+        RAISE EXCEPTION 'counter of a passkey did not go up' USING ERRCODE = 'WC003';
+    ELSE
+        NEW.used_at := transaction_timestamp();
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.passkey
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_passkey();
+ALTER TABLE identity.passkey ENABLE ALWAYS TRIGGER guard;
+CREATE TRIGGER guard_child BEFORE INSERT ON identity.passkey
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_child();
+ALTER TABLE identity.passkey ENABLE ALWAYS TRIGGER guard_child;
+
+-- A change of a passkey is noted; a removal ends the sessions that a passkey opened.
+CREATE FUNCTION identity.after_passkey() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR (NEW.state = 'removed' AND OLD.state = 'active') THEN
+        INSERT INTO identity.signal (kind, party_id, key)
+        VALUES ('key_changed', NEW.party_id, NEW.thumbprint);
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.state = 'removed' AND OLD.state = 'active' THEN
+        UPDATE identity.session SET state = 'ended', end_reason = 'device_removed',
+            ended_at = transaction_timestamp(), phone = NULL
+        WHERE party_id = NEW.party_id AND path = 'web' AND way = 'key' AND state <> 'ended';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER after_change AFTER INSERT OR UPDATE ON identity.passkey
+    FOR EACH ROW EXECUTE FUNCTION identity.after_passkey();
+ALTER TABLE identity.passkey ENABLE ALWAYS TRIGGER after_change;
+
+CREATE FUNCTION identity.after_closed_passkeys() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE identity.passkey SET state = 'removed', removed_at = transaction_timestamp()
+    WHERE party_id = NEW.party_id AND state = 'active';
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER after_closed AFTER UPDATE OF state ON identity.access
+    FOR EACH ROW WHEN (NEW.state = 'closed' AND NEW.state <> OLD.state)
+    EXECUTE FUNCTION identity.after_closed_passkeys();
+ALTER TABLE identity.access ENABLE ALWAYS TRIGGER after_closed;
+
+CREATE TABLE identity.challenge (
+    -- A keyed hash of the one-time number.
+    number_hash bytea PRIMARY KEY CHECK (octet_length(number_hash) = 32),
+    session_id uuid NOT NULL REFERENCES identity.session (id),
+    created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz,
+    cause_id uuid NOT NULL,
+    CHECK (expires_at <= created_at + interval '5 minutes')
+);
+COMMENT ON TABLE identity.challenge IS 'One-time numbers for passkeys, as keyed hashes.';
+SELECT kit.keep('identity.challenge', 'state');
+
+CREATE FUNCTION identity.guard_challenge() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.used_at IS NOT NULL THEN
+            RAISE EXCEPTION 'number begins unused' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.created_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF OLD.used_at IS NOT NULL OR NEW.used_at IS NULL
+        OR transaction_timestamp() >= OLD.expires_at
+        OR (NEW.number_hash, NEW.session_id, NEW.created_at, NEW.expires_at)
+            IS DISTINCT FROM (OLD.number_hash, OLD.session_id, OLD.created_at, OLD.expires_at) THEN
+        RAISE EXCEPTION 'number is used up' USING ERRCODE = 'WC003';
+    END IF;
+    NEW.used_at := transaction_timestamp();
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.challenge
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_challenge();
+ALTER TABLE identity.challenge ENABLE ALWAYS TRIGGER guard;
+
+-- The sign-in to the business portal (identity.md §4.8, IDN-090..092): the key that the browser
+-- made, one code that is good for one scan, the number to choose and the yes of the phone.
+CREATE TABLE identity.web_sign_in (
+    session_id uuid PRIMARY KEY REFERENCES identity.session (id),
+    public_key bytea NOT NULL CHECK (octet_length(public_key) = 65),
+    thumbprint text NOT NULL CHECK (thumbprint ~ '^[A-Za-z0-9_-]{43}$'),
+    code_hash bytea NOT NULL UNIQUE CHECK (octet_length(code_hash) = 32),
+    created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    code_expires_at timestamptz NOT NULL,
+    party_id uuid REFERENCES identity.access (party_id),
+    device_id uuid REFERENCES identity.device (id),
+    approval_id uuid UNIQUE REFERENCES identity.approval (id),
+    number smallint CHECK (number BETWEEN 10 AND 99),
+    evidence bytea CHECK (octet_length(evidence) <= 16384),
+    cause_id uuid NOT NULL,
+    CHECK (code_expires_at <= created_at + interval '120 seconds'),
+    CHECK (num_nulls(party_id, device_id, approval_id, number) IN (0, 4)),
+    CHECK (evidence IS NULL OR party_id IS NOT NULL)
+);
+COMMENT ON TABLE identity.web_sign_in IS 'Sign-ins of a browser.';
+SELECT kit.keep('identity.web_sign_in', 'state');
+
+CREATE FUNCTION identity.guard_web_sign_in() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.party_id IS NOT NULL OR NEW.evidence IS NOT NULL THEN
+            RAISE EXCEPTION 'code begins unscanned' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.created_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF (NEW.session_id, NEW.public_key, NEW.thumbprint, NEW.code_hash, NEW.created_at,
+            NEW.code_expires_at) IS DISTINCT FROM (OLD.session_id, OLD.public_key,
+            OLD.thumbprint, OLD.code_hash, OLD.created_at, OLD.code_expires_at) THEN
+        RAISE EXCEPTION 'sign-in of a browser is fixed' USING ERRCODE = 'WC003';
+    END IF;
+    IF (NEW.party_id, NEW.device_id, NEW.approval_id, NEW.number) IS DISTINCT FROM
+            (OLD.party_id, OLD.device_id, OLD.approval_id, OLD.number)
+        AND (OLD.party_id IS NOT NULL OR transaction_timestamp() >= OLD.code_expires_at) THEN
+        RAISE EXCEPTION 'code is good for one scan' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.evidence IS DISTINCT FROM OLD.evidence AND (OLD.evidence IS NOT NULL
+        OR (SELECT s.state FROM identity.approval_state AS s
+            WHERE s.approval_id = NEW.approval_id ORDER BY s.no DESC LIMIT 1)
+            IS DISTINCT FROM 'granted') THEN
+        RAISE EXCEPTION 'no yes of the phone' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.web_sign_in
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_web_sign_in();
+ALTER TABLE identity.web_sign_in ENABLE ALWAYS TRIGGER guard;
+
+-- A session of a browser begins only with a passkey that signed a number of this sign-in, or with
+-- the yes of the phone that scanned its code, and only for the key of the browser that began it.
+CREATE FUNCTION identity.guard_web_session() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF OLD.state = 'active' THEN
+        IF NEW.token_no <> OLD.token_no
+            AND OLD.last_token_at < transaction_timestamp() - interval '30 minutes' THEN
+            RAISE EXCEPTION 'session was idle too long' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.channel <> 'business' OR NEW.device_id IS NOT NULL
+        OR NEW.expires_at > transaction_timestamp() + interval '24 hours'
+        OR EXISTS (SELECT FROM identity.guardian AS g WHERE g.party_id = NEW.party_id)
+        OR NOT EXISTS (SELECT FROM identity.web_sign_in AS w
+            WHERE w.session_id = NEW.id AND w.thumbprint = NEW.key AND (
+                (NEW.way = 'code' AND w.party_id = NEW.party_id AND w.evidence IS NOT NULL)
+                OR (NEW.way = 'key'
+                    AND EXISTS (SELECT FROM identity.challenge AS c WHERE c.session_id = NEW.id
+                        AND c.used_at = transaction_timestamp())
+                    AND EXISTS (SELECT FROM identity.passkey AS p WHERE p.party_id = NEW.party_id
+                        AND p.state = 'active' AND p.used_at = transaction_timestamp())))) THEN
+        RAISE EXCEPTION 'no proof for this browser' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_web BEFORE UPDATE ON identity.session
+    FOR EACH ROW WHEN (NEW.path = 'web' AND NEW.state = 'active')
+    EXECUTE FUNCTION identity.guard_web_session();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_web;
+CREATE FUNCTION identity.refuse_web_session() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    RAISE EXCEPTION 'a browser session begins with a proof' USING ERRCODE = 'WC003';
+END;
+$$;
+CREATE TRIGGER guard_web_begin BEFORE INSERT ON identity.session
+    FOR EACH ROW WHEN (NEW.path = 'web' AND NEW.state <> 'starting')
+    EXECUTE FUNCTION identity.refuse_web_session();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_web_begin;
+
+-- Sessions on USSD (identity.md §4.10, IDN-110): begun by a number alone, one at a time for a
+-- person, one for each session of the operator, and at most three minutes long.
+ALTER TABLE identity.session ADD CONSTRAINT session_ussd CHECK (channel <> 'ussd'
+    OR (path = 'ussd' AND device_id IS NULL AND way IN ('none', 'pin')
+        AND expires_at <= created_at + interval '3 minutes'));
+CREATE UNIQUE INDEX session_ussd_one ON identity.session (party_id)
+    WHERE channel = 'ussd' AND state <> 'ended';
+CREATE UNIQUE INDEX session_ussd_once ON identity.session (key) WHERE channel = 'ussd';
+
+CREATE FUNCTION identity.guard_ussd_begin() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state <> 'active' OR NEW.way IS DISTINCT FROM 'none'
+        OR NEW.sign_in_evidence IS NOT NULL THEN
+        RAISE EXCEPTION 'a session on USSD begins without PIN' USING ERRCODE = 'WC003';
+    END IF;
+    IF EXISTS (SELECT FROM identity.guardian AS g WHERE g.party_id = NEW.party_id) THEN
+        RAISE EXCEPTION 'a guardian must confirm' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_ussd_begin BEFORE INSERT ON identity.session
+    FOR EACH ROW WHEN (NEW.channel = 'ussd') EXECUTE FUNCTION identity.guard_ussd_begin();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_ussd_begin;
+
+-- Signals that come with another row (identity.md §15, IDN-123).
+CREATE FUNCTION identity.note_refused_approval() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO identity.signal (kind, party_id, ref)
+    VALUES ('evidence_refused', NEW.party_id, NEW.request)
+    ON CONFLICT (kind, ref) WHERE ref IS NOT NULL DO NOTHING;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note AFTER INSERT ON identity.approval_refused
+    FOR EACH ROW EXECUTE FUNCTION identity.note_refused_approval();
+ALTER TABLE identity.approval_refused ENABLE ALWAYS TRIGGER note;
+
+CREATE FUNCTION identity.note_confirmation() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO identity.signal (kind, party_id, approval_id)
+    SELECT 'person_confirmed', r.party_id, r.id FROM identity.recovery AS r
+    WHERE r.id = NEW.recovery_id AND r.party_id IS NOT NULL;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note AFTER INSERT ON identity.recovery_confirmation
+    FOR EACH ROW EXECUTE FUNCTION identity.note_confirmation();
+ALTER TABLE identity.recovery_confirmation ENABLE ALWAYS TRIGGER note;
+
+-- A person or the other phone has said no to a question (identity.md §3.5).
+CREATE FUNCTION identity.note_no() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO identity.signal (kind, party_id, approval_id)
+    SELECT 'approval_refused', a.party_id, a.id FROM identity.approval AS a
+    WHERE a.id = NEW.approval_id;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note AFTER INSERT ON identity.approval_state
+    FOR EACH ROW WHEN (NEW.state = 'refused') EXECUTE FUNCTION identity.note_no();
+ALTER TABLE identity.approval_state ENABLE ALWAYS TRIGGER note;
+
+CREATE FUNCTION identity.note_device_limit() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state = 'limited' AND OLD.state <> 'limited' THEN
+        INSERT INTO identity.signal (kind, party_id, device_id)
+        VALUES ('device_limited', NEW.party_id, NEW.id);
+    ELSIF NEW.state = 'removed' AND OLD.state <> 'removed'
+        AND NEW.removed_reason = 'enrolment_refused' THEN
+        INSERT INTO identity.signal (kind, party_id, device_id)
+        VALUES ('enrolment_refused', NEW.party_id, NEW.id);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note_limit AFTER UPDATE OF state ON identity.device
+    FOR EACH ROW EXECUTE FUNCTION identity.note_device_limit();
+ALTER TABLE identity.device ENABLE ALWAYS TRIGGER note_limit;
+
+CREATE INDEX confirmer_by_state ON identity.confirmer (state, party_id);
+
+-- A sign-in that `risk` has challenged (identity.md §4.9, IDN-122): it opens only with a proof
+-- other than the one that was shown first.
+CREATE TABLE identity.risk_challenge (
+    session_id uuid PRIMARY KEY REFERENCES identity.session (id),
+    way text NOT NULL CHECK (way IN ('pin', 'device')),
+    at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    cause_id uuid NOT NULL
+);
+COMMENT ON TABLE identity.risk_challenge IS 'Sign-ins that need a second proof.';
+SELECT kit.keep('identity.risk_challenge', 'history');
+
+CREATE FUNCTION identity.guard_challenged() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state = 'active' AND OLD.state = 'starting' AND EXISTS (
+            SELECT FROM identity.risk_challenge AS c
+            WHERE c.session_id = NEW.id AND c.way = NEW.way) THEN
+        RAISE EXCEPTION 'another proof is needed' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_challenged BEFORE UPDATE OF state ON identity.session
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_challenged();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_challenged;

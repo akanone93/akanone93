@@ -70,7 +70,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         };
         let step = (found.id.to_bytes(), "identity.CompleteRecovery");
         let sent = self
-            .with_pin(deadline, step, case, (&phone, &sealed))
+            .with_pin(ctx, deadline, step, case, (&phone, &sealed))
             .await?;
         sent.check(facts, &binding, (&phone.person, &self.trust, self.now()?))?;
         let confirmed = Confirmed {

@@ -96,7 +96,7 @@ async fn two_others_decide_what_staff_had_blocked() {
     let silent = decide(&world, id, (THIRD, FOURTH), allow).await;
     assert!(silent.is_err());
     assert_eq!(look(&world, id).await.state, State::Review);
-    *world.answers.risk.lock().unwrap() = Some(true);
+    *world.answers.risk.lock().unwrap() = Some("allow");
     decide(&world, id, (THIRD, FOURTH), allow).await.unwrap();
     assert_eq!(look(&world, id).await.state, State::Ready);
     let again = decide(&world, id, (THIRD, OTHER_STAFF), allow).await;
