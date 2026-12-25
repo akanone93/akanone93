@@ -83,6 +83,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     /// # Errors
     /// [`Fault::Store`].
     pub async fn compare(&self) -> Result<(), Fault> {
+        self.touched().await?;
         let mut found = Found::new();
         for (kind, sql) in COMPARISONS {
             let rows = self.db.lock().await.query(sql, &[]).await.map_err(db)?;

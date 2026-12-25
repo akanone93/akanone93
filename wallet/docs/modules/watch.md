@@ -256,13 +256,13 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAF-040` | Every cell in `live` **MUST** have decoys of each kind of §4.9 in the numbers of `watch.decoys`, changed at least every 30 days. | I, R | High | SPEC |
-| `SAF-041` | A touched decoy **MUST** stop the part or staff account that touched it within 5 s. | S | High | SPEC |
-| `SAF-042` | No program of the cell **MUST** be able to tell a decoy from a real entry. A review **MUST** try it before each release. | S, R | High | SPEC |
-| `SAF-043` | For an action of class `S3` or `S4`, the acting part **MUST** refuse unless at least one approving signature carries the web origin of the safety console. | S, E | High | SPEC |
-| `SAF-044` | The safety console **MUST** compute the digest and the shown text itself from the complete content, and **MUST** show all fields that change, with old and new value. | S, E | High | SPEC |
-| `SAF-046` | The content of a change of class `S3` or `S4` **MUST** be shown in the console within 5 s after its preparation, taken from the change stream only. `watch.WatchSignatures` **MUST** hand over every signature and objection in order and without gaps, also after an interruption. | I, F, S | High | SPEC |
-| `SAF-045` | `watch.GetVerdicts` **MUST** answer only `proven` or `not yet proven`. Reasons, checks, findings and decoys **MUST NOT** leave the watch on this way, and no part of the cell **MUST** decide anything with the answer. | S, R | High | SPEC |
+| `SAF-040` | Every cell in `live` **MUST** have decoys of each kind of §4.9 in the numbers of `watch.decoys`, changed at least every 30 days. | I, R | High | WIP |
+| `SAF-041` | A touched decoy **MUST** stop the part or staff account that touched it within 5 s. | S | High | WIP |
+| `SAF-042` | No program of the cell **MUST** be able to tell a decoy from a real entry. A review **MUST** try it before each release. | S, R | High | WIP |
+| `SAF-043` | For an action of class `S3` or `S4`, the acting part **MUST** refuse unless at least one approving signature carries the web origin of the safety console. | S, E | High | WIP |
+| `SAF-044` | The safety console **MUST** compute the digest and the shown text itself from the complete content, and **MUST** show all fields that change, with old and new value. | S, E | High | WIP |
+| `SAF-046` | The content of a change of class `S3` or `S4` **MUST** be shown in the console within 5 s after its preparation, taken from the change stream only. `watch.WatchSignatures` **MUST** hand over every signature and objection in order and without gaps, also after an interruption. | I, F, S | High | WIP |
+| `SAF-045` | `watch.GetVerdicts` **MUST** answer only `proven` or `not yet proven`. Reasons, checks, findings and decoys **MUST NOT** leave the watch on this way, and no part of the cell **MUST** decide anything with the answer. | S, R | High | WIP |
 
 ### 5.6 Report
 
@@ -448,6 +448,13 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | A signal code is one of [security](../security.md) §5, or `foreign_release` or `forbidden_ability` of §15 | §15 names two that §5 does not | Security §5 |
 | Only the watch sends to `server.monitoringTarget`; a signal is queued with the record and never removed | SCR-121; a part that is taken must have no way to the monitoring | — |
 | A module takes no record until the installation has applied `watch.recordsWaiting` and `watch.signalsWaiting` | A default of a migration is not the registry | `kit.set_record_limit` |
+| A decoy is matched to records apart from their intake, the stop it brings has the reason `finding`, and a decoy taken out still counts as one | Nothing in an answer, a time or an order may tell a decoy from a real entry | — |
+| A stop order cannot name a staff account: a touched decoy stops the part that served the person, and a finding names the person for the module `staff` | The scope of the contract has no staff | A scope in the shared library |
+| A decoy is changed after 29 days | 30 days are the most | — |
+| A change is read from `staff.change` (`id`, `class`, `content`, `complete`, `prepared_by`): `content` is the staff content of [proofs](../contracts/proofs.md) §4, `complete` the canonical object whose hash is its digest, with the same `amount`, `currency` and `to`; every member is shown, `old_x` beside `new_x` | The documents name no form of a complete content; what is signed and what is shown must not differ | `staff` |
+| A value with a control character or a change of direction is not shown and not signed | It could look like another value | — |
+| An approval is a signature over the content, an objection over `object ` and the content | One must not count as the other | Contract of the staff signature |
+| The safety console page, the sign-in and whether the old value is the one in force are not built | No console program; the watch has no copy of the configuration | — |
 | Only a part that may write movements hands a proof to `kit.sealed_proofs` | No other part may take the place of a proof | `kit-db` migration 0005 |
 
 ## 15. Automatic reactions
