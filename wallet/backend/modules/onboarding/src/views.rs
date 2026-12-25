@@ -36,7 +36,11 @@ where
     let device = principal.device().map(|d| d.id.to_string());
     let same_phone = app.device.is_some() && app.device == device;
     match principal.party() {
-        Some(party) => app.party == Some(party) || (app.party.is_none() && same_phone),
+        Some(party) => {
+            app.party == Some(party)
+                || app.acting == Some(party.to_string())
+                || (app.party.is_none() && same_phone)
+        }
         // An upgrade belongs to a customer: without a sign-in the phone alone opens nothing.
         None => app.kind != crate::OnboardingKind::Upgrade && same_phone,
     }

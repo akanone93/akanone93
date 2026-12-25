@@ -23,10 +23,12 @@ mod periodic;
 mod ports;
 mod ports_people;
 mod queries;
+mod related;
 mod rules;
 mod secrets;
 mod staff;
 mod start;
+mod step_data;
 mod submit;
 mod sweep;
 mod tell;
@@ -37,10 +39,10 @@ pub use interface::*;
 pub use module::OnboardingModule;
 pub use ports::{
     CheckAnswer, CheckRequest, Checks, Consents, EndStep, Identity, JourneyRule, Leaving, Messages,
-    Notice, Pack, Parties, Ports, ReviewRating, Rules, ScreenResult, Screening, Settings, Staff,
-    Vault, Wallets,
+    MinorRule, Notice, Pack, Parties, Ports, ReviewRating, Rules, ScreenResult, Screening,
+    Settings, Staff, Vault, Wallets,
 };
-pub use ports_people::{Agents, BankCustomer, BankLink};
+pub use ports_people::{Agents, BankCustomer, BankLink, Business, Relations};
 pub use rules::{check_journey, levels_defined};
 pub use secrets::Secrets;
 
@@ -68,6 +70,11 @@ pub const MIGRATIONS: &[Migration] = &[
         153,
         "0153_onboarding_linking",
         include_str!("../../../migrations/0153_onboarding_linking.sql"),
+    ),
+    Migration::new(
+        154,
+        "0154_onboarding_related",
+        include_str!("../../../migrations/0154_onboarding_related.sql"),
     ),
 ];
 

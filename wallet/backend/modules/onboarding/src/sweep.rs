@@ -63,7 +63,11 @@ impl<P: Ports> OnboardingModule<P> {
             first = first.and(self.delete_image(ctx, document, &reference).await);
         }
         let closings = self.closures_due(ctx, &pack).await;
-        first.and(closings).and(self.reviews_due(ctx, &pack).await)
+        let grown = self.grown_up(ctx, &pack).await;
+        first
+            .and(closings)
+            .and(grown)
+            .and(self.reviews_due(ctx, &pack).await)
     }
 
     /// Repeats a request that had no answer, and tells the applicant when it came

@@ -21,12 +21,12 @@ use kit_ids::{
 };
 use kit_testdb::TestDb;
 use onboarding::{
-    Agents, BankCustomer, BankLink, CheckAnswer, CheckRequest, Checks, Consents,
+    Agents, BankCustomer, BankLink, Business, CheckAnswer, CheckRequest, Checks, Consents,
     DecideApplicationRequest, DecideApplicationResponse, EndStep, Identity, JourneyRule, Leaving,
-    Messages, Notice, OnboardingApi, OnboardingDecision, OnboardingDocumentKind, OnboardingError,
-    OnboardingLinkFactor, OnboardingModule, OnboardingStepData, Pack, Parties, PutJourneyRequest,
-    ReviewRating, Rules, ScreenResult, Screening, Secrets, Settings, Staff, StartRequest,
-    StartResponse, SubmitStepRequest, SubmitStepResponse, Vault, Wallets, op,
+    Messages, MinorRule, Notice, OnboardingApi, OnboardingDecision, OnboardingDocumentKind,
+    OnboardingError, OnboardingLinkFactor, OnboardingModule, OnboardingStepData, Pack, Parties,
+    PutJourneyRequest, Relations, ReviewRating, Rules, ScreenResult, Screening, Secrets, Settings,
+    Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault, Wallets, op,
 };
 
 pub(crate) const OUTLET: &str = "agt_01jv000000e00800000000000g";
@@ -104,6 +104,11 @@ pub(crate) struct State {
     pub(crate) factors: usize,
     pub(crate) references: Vec<(PartyId, String)>,
     pub(crate) own_numbers: Vec<String>,
+    pub(crate) register_born: Option<String>,
+    /// People who may register a minor but are not this minor's guardian.
+    pub(crate) no_guardian: bool,
+    pub(crate) wards: Vec<(PartyId, PartyId)>,
+    pub(crate) business: Option<Business>,
 }
 
 #[derive(Default)]
@@ -127,10 +132,11 @@ impl Checks for Fake {
         if let Some(answer) = state.answers.get(request.kind) {
             return answer.clone();
         }
+        let born = state.register_born.clone();
         CheckAnswer::Passed((request.kind == "register").then(|| Identity {
             number: request.identity_number.unwrap(),
             name: "Register Name".to_owned(),
-            date_of_birth: "1990-01-01".to_owned(),
+            date_of_birth: born.unwrap_or_else(|| "1990-01-01".to_owned()),
         }))
     }
 }
@@ -368,6 +374,25 @@ impl Agents for Fake {
     }
 }
 
+impl Relations for Fake {
+    async fn look_up_business(&self, _: &str, _: &str) -> Option<Option<Business>> {
+        Some(self.state().business.clone())
+    }
+
+    async fn organisation(&self, _: ApplicationId, _: &str) -> Option<PartyId> {
+        Some(PartyId::parse("pty_01jv000000e00800000000000r").unwrap())
+    }
+
+    async fn guardian_proven(&self, _: PartyId, minor: Option<PartyId>) -> Option<bool> {
+        Some(minor.is_none() || !self.state().no_guardian)
+    }
+
+    async fn add_guardian(&self, guardian: PartyId, minor: PartyId) -> Option<()> {
+        self.state().wards.push((guardian, minor));
+        Some(())
+    }
+}
+
 fn uuid(last: u8) -> [u8; 16] {
     [1, 0x8f, 0, 0, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, last]
 }
@@ -393,12 +418,18 @@ fn pack() -> Pack {
             rule("new_customer", "level1", &["phone", "terms", "register"]),
             rule("upgrade", "level2", &["phone", "address"]),
             rule("link_customer", "level2", &["phone", "terms"]),
+            rule("minor", "level1", &["phone", "terms", "register"]),
+            rule("business", "level1", &["phone"]),
         ],
         link_levels: vec![("full".to_owned(), "level2".to_owned())],
         review_fallback_level: "level1".to_owned(),
         terms_version: "t1".to_owned(),
         purposes: owned(&["marketing", "statistics"]),
         minimum_age: 18,
+        minor: Some(MinorRule {
+            lowest_age: 12,
+            guardian_below: 18,
+        }),
         today: day("2026-03-02"),
         settings: Settings {
             code_length: 6,

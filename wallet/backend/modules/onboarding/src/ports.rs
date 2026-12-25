@@ -11,7 +11,7 @@ use kit_contract::Wire;
 use kit_contract::shared::closure::Obligation;
 use kit_ids::{ApplicationId, BusinessDate, CaseId, Instant, PartyId, StaffId, VerificationId};
 
-use crate::ports_people::{Agents, BankLink};
+use crate::ports_people::{Agents, BankLink, Relations};
 use crate::{OnboardingDocumentKind, OnboardingKind};
 
 /// The rules of the country pack and the settings (`configuration`).
@@ -31,6 +31,8 @@ pub struct Pack {
     pub purposes: Vec<String>,
     /// Lowest age of a new customer, in years.
     pub minimum_age: u16,
+    /// The rule for minors; `None` where the country allows none.
+    pub minor: Option<MinorRule>,
     /// Today's business date.
     pub today: BusinessDate,
     /// The level that each class of bank data supports, as `(class, level)` (`ONB-052`).
@@ -39,6 +41,15 @@ pub struct Pack {
     pub review_fallback_level: String,
     /// Values of the settings `onboarding.*`.
     pub settings: Settings,
+}
+
+/// What the country pack states about minors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MinorRule {
+    /// Lowest age of a minor who may be registered.
+    pub lowest_age: u16,
+    /// Below this age a guardian is needed.
+    pub guardian_below: u16,
 }
 
 /// What the pack states for a kind of application and a level.
@@ -286,6 +297,8 @@ pub enum Notice {
     Closed,
     /// The data of the customer has to be reviewed.
     ReviewDue,
+    /// A minor has come of age; the steps of an adult are missing.
+    AdultSteps,
     /// Registration is done.
     Completed,
 }
@@ -411,6 +424,7 @@ pub trait Ports:
     + Leaving
     + BankLink
     + Agents
+    + Relations
     + Send
     + Sync
     + 'static
@@ -430,6 +444,7 @@ impl<P> Ports for P where
         + Leaving
         + BankLink
         + Agents
+        + Relations
         + Send
         + Sync
         + 'static

@@ -21,6 +21,7 @@ mod closing;
 mod journeys;
 mod linking;
 mod periodic;
+mod related;
 mod review;
 mod world;
 

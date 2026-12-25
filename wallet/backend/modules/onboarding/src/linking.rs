@@ -17,7 +17,7 @@ use crate::once::Once;
 use crate::ports::{Pack, Ports};
 use crate::ports_people::BankCustomer;
 use crate::queries::{CountAttempt, FindOpen, PassAttempt, PutStep, SetLinked};
-use crate::rules::{higher, is_phone, masked, old_enough};
+use crate::rules::{higher, is_phone, masked, of_age};
 use crate::start::NewApplication;
 use crate::{
     LinkCustomerRequest, LinkCustomerResponse, OnboardingError, OnboardingKind,
@@ -258,7 +258,7 @@ impl<P: Ports> OnboardingModule<P> {
         phone: String,
     ) -> Result<Matched, Fault> {
         let born = customer.identity.date_of_birth.as_str();
-        if !old_enough(born, &pack.today.to_string(), pack.minimum_age) {
+        if !of_age(&pack, OnboardingKind::LinkCustomer, born) {
             return Err(OnboardingError::AgeNotAllowed.into());
         }
         let id = ApplicationId::new(&*self.clock, &*self.random);
@@ -343,6 +343,7 @@ impl<P: Ports> OnboardingModule<P> {
         let new = NewApplication {
             id,
             kind,
+            acting: None,
             party: Some(&holder),
             phone: Some((&sealed, &hash.as_bytes()[..], masked(&matched.phone))),
             device: matched.who.device.as_deref(),

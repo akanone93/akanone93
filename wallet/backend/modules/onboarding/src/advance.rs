@@ -13,6 +13,7 @@ use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::ports::{Notice, Pack, Ports, ScreenResult};
 use crate::queries::{ClaimIdentity, LatestVerifications, PutStep, SetReviewDue};
+use crate::rules::of_age;
 use crate::{OnboardingJourneyStep, OnboardingKind, OnboardingState, tell};
 
 /// What the checks of an application came to.
@@ -21,6 +22,7 @@ enum Outcome {
     Wait,
     Repeat,
     Duplicate,
+    Underage,
     Review {
         reason: &'static str,
         two: bool,
@@ -56,6 +58,7 @@ impl<P: Ports> OnboardingModule<P> {
             Outcome::Wait => Ok(()),
             Outcome::Repeat => self.back_to_applicant(ctx, pack, seen).await,
             Outcome::Duplicate => self.close(ctx, seen, "duplicate").await,
+            Outcome::Underage => self.close(ctx, seen, "age").await,
             Outcome::Review { reason, two } => {
                 self.to_review(ctx, pack, seen, screening, reason, two)
                     .await
@@ -97,6 +100,10 @@ impl<P: Ports> OnboardingModule<P> {
         let Some(party) = app.party else {
             return Ok((Outcome::Wait, None));
         };
+        // The papers of an organisation are judged by a person of the staff.
+        if app.of_organisation() {
+            return self.screened(party, true).await;
+        }
         // The bank data and the strong factor are the proof of a link.
         if app.kind == OnboardingKind::LinkCustomer {
             return self.screened(party, false).await;
@@ -104,12 +111,26 @@ impl<P: Ports> OnboardingModule<P> {
         let identity = self.proven(app, steps)?;
         let proof = is_done(steps, "register") || is_done(steps, "document");
         let mut unclear = !proof || latest.iter().any(|v| v.3 == "unclear");
+        // The register knows the age better than what was typed.
+        if let Some(identity) = &identity
+            && matches!(
+                app.kind,
+                OnboardingKind::NewCustomer | OnboardingKind::Minor
+            )
+            && !identity.date_of_birth.is_empty()
+            && !of_age(&self.pack().await?, app.kind, &identity.date_of_birth)
+        {
+            return Ok((Outcome::Underage, None));
+        }
         // Before the proof has passed, nothing tells whether a number is a customer's.
         if !unclear && let Some(identity) = &identity {
             match self.ports.holder_of(&identity.number, party).await {
                 None => return Ok((Outcome::Wait, None)),
                 Some(Some(_))
-                    if app.kind == OnboardingKind::NewCustomer && of_the_person(steps) =>
+                    if matches!(
+                        app.kind,
+                        OnboardingKind::NewCustomer | OnboardingKind::Minor
+                    ) && of_the_person(steps) =>
                 {
                     return Ok((Outcome::Duplicate, None));
                 }

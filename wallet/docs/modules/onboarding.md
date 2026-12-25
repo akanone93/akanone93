@@ -273,10 +273,10 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | SPEC |
-| `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | SPEC |
+| `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | WIP |
+| `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | WIP |
 | `ONB-062` | The access of a minor **MUST** follow the rights of the age group, and on reaching adulthood the module **MUST** ask for the missing adult steps before adult services are given. | U, I | High | SPEC |
-| `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | SPEC |
+| `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | WIP |
 
 ### 5.8 Closing and periodic review
 
@@ -464,6 +464,11 @@ Review queue `identity_review`, application detail with images, assisted registr
 | An assisted applicant proves the number first; agent and staff then give data steps only, never phone, terms, consents or PIN | `ONB-054`; an act of the applicant is not given by another | Name further steps in §4 |
 | A device that captured for an agent or outlet does no part of the applicant of its captures; an open application of a number is not taken over by a capture | `ONB-054`, `ONB-055` | — |
 | Only new customers are captured; USSD registration stays refused because the number that the operator confirms does not come with a call | The module may not take a typed number for a confirmed one | The request layer hands the number |
+| A minor is registered only by a signed-in guardian; `parties` answers whether he may register one, and before activation whether he is this minor's guardian; terms and consents are his | Nobody is made a guardian by his own word | Let the minor start and a guardian join, which needs an operation |
+| The age is checked against the typed date and again against the register; an own application needs the age from which no guardian is needed | A typed date proves nothing | — |
+| An organisation is registered by a signed-in representative who has passed the checks of a person; every owner and representative of the register needs a completed own application; staff always decide | `ONB-063`; nothing reads the papers but a person | — |
+| An organisation gets no level, PIN or wallet here | `agents`, `merchants` or `business` decide the contract | — |
+| On coming of age a minor is told once; upgrades are refused before; the rights of the age group belong to other modules | `ONB-062` is built only in part | State the adult steps |
 
 ## 15. Reference
 

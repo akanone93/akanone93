@@ -6,7 +6,7 @@
 
 use core::future::Future;
 
-use kit_ids::{OutletId, PartyId};
+use kit_ids::{ApplicationId, OutletId, PartyId};
 
 use crate::{Identity, OnboardingLinkFactor};
 
@@ -68,4 +68,50 @@ pub trait Agents {
         outlet: Option<OutletId>,
         phone: &str,
     ) -> impl Future<Output = Option<bool>> + Send;
+}
+
+/// An organisation as `registry.LookUpBusiness` knows it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Business {
+    /// Registered name.
+    pub name: String,
+    /// Identity numbers of every owner.
+    pub owners: Vec<String>,
+    /// Identity numbers of every representative.
+    pub representatives: Vec<String>,
+}
+
+impl core::fmt::Debug for Business {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("Business")
+    }
+}
+
+/// The register of organisations and the relations that `parties` holds.
+pub trait Relations {
+    /// `Some(None)` if the register knows no such organisation.
+    fn look_up_business(
+        &self,
+        registration_number: &str,
+        country: &str,
+    ) -> impl Future<Output = Option<Option<Business>>> + Send;
+    /// The party of the organisation of an application, made once.
+    fn organisation(
+        &self,
+        application: ApplicationId,
+        name: &str,
+    ) -> impl Future<Output = Option<PartyId>> + Send;
+    /// Without a minor, whether this person may register one; with the minor, whether he is
+    /// proven to be that minor's guardian.
+    fn guardian_proven(
+        &self,
+        guardian: PartyId,
+        minor: Option<PartyId>,
+    ) -> impl Future<Output = Option<bool>> + Send;
+    /// `party.AddRelation` `guardian_of`; safe to ask again.
+    fn add_guardian(
+        &self,
+        guardian: PartyId,
+        minor: PartyId,
+    ) -> impl Future<Output = Option<()>> + Send;
 }

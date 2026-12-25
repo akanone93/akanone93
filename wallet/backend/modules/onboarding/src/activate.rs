@@ -43,6 +43,17 @@ impl<P: Ports> OnboardingModule<P> {
         let Some(before) = level_before(ctx, id, before).await? else {
             return Ok(());
         };
+        if app.of_organisation() {
+            // No level, PIN or wallet: the contract decides what an organisation gets.
+            if self.ports.activate(party).await.is_some()
+                && self
+                    .complete(ctx, pack, id, &journey, None, (&before, false))
+                    .await?
+            {
+                self.ports.notify(id, Notice::Completed).await;
+            }
+            return Ok(());
+        }
         // Who is a customer already needs no PIN, terms or wallet again for a link.
         let new = match app.kind {
             OnboardingKind::Upgrade => false,
@@ -63,6 +74,9 @@ impl<P: Ports> OnboardingModule<P> {
             return Ok(());
         }
         if new && self.record_consents(&app, party, &steps).await?.is_none() {
+            return Ok(());
+        }
+        if app.kind == OnboardingKind::Minor && self.relate(&app, party).await?.is_none() {
             return Ok(());
         }
         let wallet = if new {
@@ -149,9 +163,12 @@ impl<P: Ports> OnboardingModule<P> {
                             .await?;
                     }
                 }
-                if app.kind != OnboardingKind::Upgrade {
+                if app.kind != OnboardingKind::Upgrade && !app.of_organisation() {
                     let party = app.party.ok_or(Fault::Damaged("party"))?;
                     self.schedule_review(tx, pack, id, party).await?;
+                }
+                if app.kind == OnboardingKind::Minor {
+                    self.note_adulthood(tx, pack, &app).await?;
                 }
                 tell::completed(tx, &app, before, raises).await?;
                 Ok(true)

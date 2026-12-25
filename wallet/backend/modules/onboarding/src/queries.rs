@@ -24,7 +24,7 @@ kit_db::queries! {
     read FindPartyOpen = "queries/find_party_open.sql":
         (&'a str, &'a str) -> (RowId);
     write AddApplication = "queries/add_application.sql":
-        (RowId, &'a str, Option<&'a str>, Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a str>, Option<&'a str>, &'a str, &'a str, &'a str, i32, &'a str, i64) -> (RowId);
+        (RowId, &'a str, Option<&'a str>, Option<&'a [u8]>, Option<&'a [u8]>, Option<&'a str>, Option<&'a str>, &'a str, &'a str, &'a str, i32, &'a str, i64, Option<&'a str>) -> (RowId);
     write SaveApplication = "queries/save_application.sql":
         (RowId, &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, bool, Option<&'a [u8]>, Option<&'a [u8]>, bool, bool, Option<&'a str>, Option<&'a str>, bool, bool) -> ();
     write TouchApplication = "queries/touch_application.sql":
@@ -159,4 +159,12 @@ kit_db::queries! {
         (&'a str, &'a str, Option<&'a str>) -> (RowId);
     write FirstUse = "queries/first_use.sql":
         (&'a str) -> (RowId, String);
+    write SetAdultOn = "queries/set_adult_on.sql":
+        (RowId, &'a str, i32) -> ();
+    write Grown = "queries/grown.sql":
+        (&'a str, i64) -> (String);
+    read StillMinor = "queries/still_minor.sql":
+        (&'a str, &'a str) -> (RowId);
+    read ProvenPersons = "queries/proven_persons.sql":
+        (&'a [RowId]) -> (String, String);
 }

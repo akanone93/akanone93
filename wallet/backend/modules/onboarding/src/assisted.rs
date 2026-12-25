@@ -219,6 +219,7 @@ impl<P: Ports> OnboardingModule<P> {
         let new = NewApplication {
             id,
             kind: OnboardingKind::NewCustomer,
+            acting: None,
             party: None,
             phone: Some((&sealed, &hash.as_bytes()[..], masked)),
             device: None,

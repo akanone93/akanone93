@@ -52,6 +52,8 @@ pub(crate) struct App {
     pub(crate) outlet: Option<String>,
     /// The sealed reference of the bank customer of a link.
     pub(crate) bank: Option<Vec<u8>>,
+    /// The guardian of a minor, or who acts for an organisation.
+    pub(crate) acting: Option<String>,
 }
 
 const DAMAGED: Fault = Fault::Damaged("application");
@@ -152,7 +154,14 @@ impl App {
             assisted_by: maybe(&v, "assistedBy"),
             outlet: maybe(&v, "outlet"),
             bank: bytes(&v, "bank")?,
+            acting: maybe(&v, "acting"),
         })
+    }
+
+    /// Whether an organisation is registered.
+    pub(crate) fn of_organisation(&self) -> bool {
+        use OnboardingKind as K;
+        matches!(self.kind, K::Agent | K::Merchant | K::Business)
     }
 
     pub(crate) fn is_final(&self) -> bool {
