@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Declared, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 
 use crate::fault::Fault;
 use crate::queries::{KeepAnswer, StartKey, TakeKey};
@@ -43,10 +44,16 @@ pub(crate) fn uuid(row: RowId) -> String {
 /// The first answer of this key, asked before work that goes on outside a transaction. The
 /// transaction of the change asks again, so that there is one effect.
 pub(crate) async fn first_answer<A: Wire + Send>(
+    bounds: &Boundaries,
     ctx: &mut Context,
     once: &Once,
     operation: &'static str,
 ) -> Result<Option<A>, Fault> {
+    bounds.step_boundary(Boundary::new(
+        "risk.once",
+        "first_answer 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation(operation), |tx| {
         Box::pin(async move { once.first(tx).await })
     })

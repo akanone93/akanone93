@@ -7,6 +7,7 @@
 //! published: the requests that add them carry no signatures of the administrators, and a list
 //! with unsigned entries must not exist.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_db::{Cause, Context, RowId, Tx};
@@ -73,6 +74,11 @@ impl<O: Outside + 'static> Core<O> {
         after: u64,
     ) -> Result<(u64, Vec<StaffAssignmentEntry>), Fault> {
         let after = i64::try_from(after).map_err(|_| Fault::invalid("after_version"))?;
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.lists",
+            "lists 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.GetLists"), move |tx| {
             Box::pin(entries(tx, after))
         })

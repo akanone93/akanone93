@@ -6,6 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{SessionId, StaffId};
 
 use crate::changes::session_ended;
@@ -27,6 +28,11 @@ impl<O: Outside + 'static> StaffModule<O> {
             let reports = self.0.outside.reports().ok_or_else(Fault::unanswered)?;
             for report in reports {
                 let core = std::sync::Arc::clone(&self.0);
+                self.0.boundaries.step_boundary(Boundary::new(
+                    "staff.outside",
+                    "follow_directory 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("staff.FollowDirectory"), move |tx| {
                     let (core, report) = (std::sync::Arc::clone(&core), report.clone());
                     Box::pin(async move { core.report(tx, &report).await })
@@ -47,6 +53,11 @@ impl<O: Outside + 'static> StaffModule<O> {
         let done = async {
             let stopped = self.0.outside.stopped().ok_or_else(Fault::unanswered)?;
             let stopped: Vec<Vec<u8>> = stopped.into_iter().map(Vec::from).collect();
+            self.0.boundaries.step_boundary(Boundary::new(
+                "staff.outside",
+                "follow_stops 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("staff.FollowStops"), move |tx| {
                 let stopped = stopped.clone();
                 Box::pin(async move { end_stopped(tx, &stopped).await })

@@ -6,6 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 
 use crate::fault::{Fault, refusal};
@@ -58,6 +59,11 @@ impl RiskModule {
     }
 
     async fn accepted(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.upkeep",
+            "accepted 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.SendReport"), |tx| {
             Box::pin(async move {
                 tx.run::<ReportAccepted>((id,)).await?;
@@ -75,6 +81,11 @@ impl RiskModule {
             .await?;
         for (id, owner) in due {
             if self.ports.tell_owner(&owner, &uuid(id)).await {
+                self.boundaries.step_boundary(Boundary::new(
+                    "risk.upkeep",
+                    "send_notices 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("risk.TellOwner"), |tx| {
                     Box::pin(async move {
                         tx.run::<AddNotice>((id,)).await?;
@@ -91,6 +102,11 @@ impl RiskModule {
     async fn check_daily(&self, ctx: &mut Context) -> Result<(), Fault> {
         let settings = self.ports.settings();
         let (zone, sample) = (settings.zone_offset_seconds, settings.signal_sample);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.upkeep",
+            "check_daily 1",
+            Moment::BeforeChange,
+        ));
         let differ = ctx
             .transaction_boxed(Cause::operation("risk.CheckSignals"), |tx| {
                 Box::pin(async move {

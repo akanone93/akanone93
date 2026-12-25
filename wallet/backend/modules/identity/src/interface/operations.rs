@@ -73,6 +73,7 @@ pub(super) const SEND_CODE: Operation = Operation {
     effect: Effect::Acts,
     access: &[
         Access::new(Caller::Public, &[Approval::None]),
+        Access::new(Caller::Customer, &[Approval::Session]),
     ],
     permissions: &[],
     feature: "",
@@ -500,7 +501,7 @@ pub(super) const ANSWER_APPROVAL: Operation = Operation {
     full_name: "identity.AnswerApproval",
     effect: Effect::Acts,
     access: &[
-        Access::new(Caller::Customer, &[Approval::None]).heavier(&[Heavier { needs: &[Approval::Approve], when: "to allow" }]),
+        Access::new(Caller::Customer, &[Approval::Session]).heavier(&[Heavier { needs: &[Approval::Approve], when: "to allow" }]),
     ],
     permissions: &[],
     feature: "",

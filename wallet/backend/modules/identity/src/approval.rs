@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Channel, Code, Halt, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId};
 use proofs::{Binding, Reference, Word};
 
@@ -223,6 +224,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let hash = sha256(text.as_bytes());
         let (approval, session) = (row(id.to_bytes()), row(session.to_bytes()));
         let person = holder.person;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.approval",
+            "prepare 1",
+            Moment::BeforeChange,
+        ));
         let expires = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let (text, id) = (text.as_str(), id.to_string());
@@ -426,6 +432,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let holder = self.holder(ctx, principal, (Need::Use, operation)).await?;
         let (id, phone) = (row(approval.to_bytes()), row(asked.to_bytes()));
         let (person, own) = (holder.person, holder.phone);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.approval",
+            "ask 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -482,6 +493,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let (person, phone) = (holder.person, holder.phone);
         let session = row(holder.asking.session.to_bytes());
         let answer = request.answer;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.approval",
+            "decide 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccessAlone>(&[person]).await?;

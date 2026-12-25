@@ -9,9 +9,9 @@ use crate::complete::{token_end, uuid};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::AddEvidence;
 use crate::queries::{
-    ActivateWeb, AddState, ApprovalById, EndSessions, FindAccess, FindPasskey, FindSession,
-    GuardianOf, LockAccess, LockDevice, LockSession, NoteToken, OwnSession, TakeChallenge,
-    UsePasskey, WebBySession,
+    ActivateWeb, AddState, ApprovalById, EndPasskey, EndSessions, FindAccess, FindPasskey,
+    FindSession, GuardianOf, LockAccess, LockDevice, LockSession, NoteToken, OwnSession,
+    TakeChallenge, UsePasskey, WebBySession,
 };
 use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
@@ -26,6 +26,7 @@ use crate::{
 };
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
 use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, SessionId};
 use proofs::Word;
 
@@ -90,7 +91,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .await?;
         let (thumbprint, scanner, approval, _, evidence) = web.ok_or(FAILED)?;
         let shown = match &request.passkey {
-            Some(answer) => self.by_passkey(ctx, answer).await?,
+            Some(answer) => self.by_passkey(ctx, id, answer).await?,
             None => match (scanner, approval, evidence) {
                 (Some(party), Some(approval), Some(evidence)) => {
                     let signed = self.outside.signed_by_browser(session, &thumbprint).await;
@@ -155,6 +156,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     async fn by_passkey(
         &self,
         ctx: &mut Context,
+        id: RowId,
         answer: &IdentityPasskeyAnswer,
     ) -> Result<Shown, Fault> {
         let web = self.portal()?;
@@ -180,8 +182,13 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, &public)
             .verify(&signed, &signature)
             .map_err(|_| PASSKEY)?;
-        // A counter that goes back or stands still tells of a copy.
-        if i64::from(said.counter) <= counted {
+        // A counter that was above 0 and does not rise tells of a copy. One that is 0 and was
+        // always 0 is that of a passkey without a counter.
+        let count = i64::from(said.counter);
+        if count <= counted && (counted != 0 || count != 0) {
+            let number = self.secrets.hash("challenge", &[number.as_bytes()]);
+            self.end_copied(ctx, id, (credential, party), number)
+                .await?;
             return Err(PASSKEY);
         }
         signed.extend(signature);
@@ -197,6 +204,36 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         })
     }
 
+    /// Ends the passkey whose counter tells of a copy. Only an answer to the number of this
+    /// sign-in ends it, so that an old answer that was read on the way ends nothing.
+    async fn end_copied(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+        (passkey, person): (&str, RowId),
+        number: [u8; 32],
+    ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "end_copied 1",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
+            Box::pin(async move {
+                tx.lock::<LockAccess>(&[person]).await?;
+                if tx
+                    .optional::<TakeChallenge>((&number[..], id))
+                    .await?
+                    .is_some()
+                {
+                    tx.run::<EndPasskey>((passkey, person)).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
     /// Uses up the proof and makes the sign-in the session, both or neither.
     async fn enter(
         &self,
@@ -206,6 +243,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         shown: Shown,
     ) -> Result<(Instant, Instant, Instant), Fault> {
         let seconds = i32::try_from(self.settings.web_session_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "enter 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             let shown = &shown;
             Box::pin(async move {
@@ -271,6 +313,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let who = (Some(asking.party), Some(asking.key.as_str()));
         self.may_give(ctx, who, Gives::Access).await?;
         let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "next_web_token 1",
+            Moment::BeforeChange,
+        ));
         let held = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 Box::pin(async move { own_browser(tx, asking, (Need::Token, idle)).await })
@@ -292,6 +339,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let id = row(asking.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "next_web_token 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 let held = own_browser(tx, asking, (Need::Token, idle)).await?;
@@ -311,6 +363,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub(crate) async fn leave_web(&self, ctx: &mut Context, asking: &Asking) -> Result<(), Fault> {
         let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
         let id = row(asking.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "leave_web 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.SignOut"), |tx| {
             Box::pin(async move {
                 let verdict = own_browser(tx, asking, (Need::Use, idle)).await?;

@@ -5,6 +5,7 @@
 //! of the sign-in into a session with its first token.
 
 use core::time::Duration;
+use kit_flow::{Boundaries, Boundary, Moment};
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Call, Halt, Module, NoStore, Principal, Token, UuidText};
@@ -97,7 +98,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let confirmed = match confirmed {
             Ok(confirmed) => confirmed,
             Err(fault) => {
-                failed(ctx, session, &phone, &fault).await?;
+                failed(&self.boundaries, ctx, session, &phone, &fault).await?;
                 return Err(fault);
             }
         };
@@ -354,6 +355,11 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         let person = row(confirmed.party.to_bytes());
         let phone = row(confirmed.device.to_bytes());
         let seconds = self.session_seconds();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.complete",
+            "activate 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             Box::pin(async move {
                 let access = tx.lock::<LockAccess>(&[person]).await?;
@@ -402,6 +408,7 @@ pub(crate) async fn become_active(
 
 /// Notes a sign-in that was refused after a proof was tried.
 pub(crate) async fn failed(
+    bounds: &Boundaries,
     ctx: &mut Context,
     session: SessionId,
     phone: &Phone,
@@ -419,6 +426,11 @@ pub(crate) async fn failed(
         row(phone.party.to_bytes()),
         Some(row(phone.device.to_bytes())),
     );
+    bounds.step_boundary(Boundary::new(
+        "identity.complete",
+        "failed 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
         Box::pin(async move {
             // The phone of a new sign-in is not yet one of the person.

@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Approval, Code};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CalendarDate, PartyId};
 use kit_money::Ppm;
 
@@ -64,6 +65,11 @@ impl RiskModule {
     /// The ratings that are due: after a change of a factor, a case or on the review date.
     pub(crate) async fn rate_due(&self, ctx: &mut Context) -> Result<(), Fault> {
         let most = i64::from(self.ports.settings().upkeep_batch);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.rating_ops",
+            "rate_due 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.RateParty"), |tx| {
             Box::pin(async move {
                 tx.run::<QueueReviews>((most,)).await?;
@@ -80,6 +86,11 @@ impl RiskModule {
                 continue;
             };
             let (party, profile) = (&*party, &profile);
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.rating_ops",
+                "rate_due 2",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.RateParty"), |tx| {
                 Box::pin(async move {
                     self.recalculate(tx, party, profile).await?;

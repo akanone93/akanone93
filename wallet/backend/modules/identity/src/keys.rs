@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Halt};
 use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{DeviceId, PartyId, SessionId};
 use proofs::{Line, PersonKey, PhoneAdd, Reference, RowKey, RowValue, Word};
 
@@ -91,7 +92,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             thumbprint: proofs::Word::write(&new.thumbprint()),
             enrolment,
         };
-        store(ctx, caller.party, &key).await?;
+        store(&self.boundaries, ctx, caller.party, &key).await?;
         let of = (caller.party, device);
         self.hand_over(ctx, of, &key.enrolment).await?;
         let device = view(ctx, device, Some(device)).await?;
@@ -171,6 +172,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         };
         let state = if entered { "entered" } else { "refused" };
         let id = row(device.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.keys",
+            "hand_over 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(CAUSE, |tx| {
             Box::pin(async move {
                 tx.run::<SetPhoneGuardState>((id, state)).await?;
@@ -191,9 +197,19 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
 }
 
 /// Ends the approval key before and adds the new one, or changes nothing.
-async fn store(ctx: &mut Context, party: PartyId, key: &NewKey) -> Result<(), Fault> {
+async fn store(
+    bounds: &Boundaries,
+    ctx: &mut Context,
+    party: PartyId,
+    key: &NewKey,
+) -> Result<(), Fault> {
     let person = row(party.to_bytes());
     let phone = row(key.device.to_bytes());
+    bounds.step_boundary(Boundary::new(
+        "identity.keys",
+        "store 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(CAUSE, |tx| {
         Box::pin(async move {
             let access = tx.lock::<LockAccess>(&[person]).await?;

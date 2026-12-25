@@ -183,8 +183,6 @@ async fn a_wrong_passkey_answer_opens_nothing() {
     let impostor = Authenticator::new(1);
     let unknown = Authenticator::new(2);
     for (authenticator, origin, counter) in [
-        (&passkey, ORIGIN, 7),
-        (&passkey, ORIGIN, 6),
         (&passkey, "https://other.example", 8),
         (&impostor, ORIGIN, 8),
         (&unknown, ORIGIN, 8),
@@ -224,6 +222,51 @@ async fn a_wrong_passkey_answer_opens_nothing() {
         answer.contains("WC003: no proof for this browser"),
         "{answer}"
     );
+}
+
+// Verifies: IDN-025.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_counter_that_does_not_rise_ends_the_passkey() {
+    for copied in [7, 6, 0] {
+        let portal = portal().await;
+        let passkey = enrolled(&portal).await;
+        let world = &portal.world;
+        let key = PhoneKey::new();
+        let (_, first) = by_passkey(world, &passkey, &key, (ORIGIN, 7)).await;
+        first.unwrap();
+        // An old answer that was read on the way ends nothing.
+        let (other, _) = browser(world, &key).await;
+        let fresh = number(world, other).await.unwrap();
+        let replayed = passkey.answer(&fresh, ORIGIN, copied);
+        let (late, _) = browser(world, &key).await;
+        finish(world, with(late, Some(replayed))).await.unwrap_err();
+        let (_, good) = by_passkey(world, &passkey, &key, (ORIGIN, 8)).await;
+        good.unwrap();
+
+        let (_, answer) = by_passkey(world, &passkey, &key, (ORIGIN, copied)).await;
+        answer.unwrap_err();
+        let (_, gone) = by_passkey(world, &passkey, &key, (ORIGIN, 20)).await;
+        assert!(gone.unwrap_err().contains("PASSKEY_INVALID"), "{copied}");
+        let state = world.db.ask("SELECT state FROM identity.passkey");
+        assert_eq!(state, "removed", "{copied}");
+    }
+}
+
+// Verifies: IDN-025.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_passkey_without_a_counter_keeps_working() {
+    let portal = portal().await;
+    let mut passkey = Authenticator::new(1);
+    passkey.first = 0;
+    let fresh = number(&portal.world, portal.app).await.unwrap();
+    let request = addition(&passkey, &fresh, ORIGIN);
+    let own = (portal.app, &portal.phone.phone_key);
+    add(&portal.world, own, 1, request).await.unwrap();
+    for _ in 0..3 {
+        let key = PhoneKey::new();
+        let (_, answer) = by_passkey(&portal.world, &passkey, &key, (ORIGIN, 0)).await;
+        answer.unwrap();
+    }
 }
 
 // Verifies: IDN-092.

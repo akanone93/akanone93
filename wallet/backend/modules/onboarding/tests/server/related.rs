@@ -81,6 +81,14 @@ async fn a_minor_is_registered_by_a_guardian_and_told_on_coming_of_age() {
         .await;
     assert!(alone.is_err(), "{alone:?}");
     give(&world, guardian(), id, "2012-05-05").await.unwrap();
+    // Staff prove the guardianship with a document before anything is activated.
+    assert_eq!(world.state_of(id), "review");
+    let etag = world.column(id, "version");
+    let approve = OnboardingDecision::Approve;
+    world
+        .decide(id, approve, FIRST_STAFF, false, &etag)
+        .await
+        .unwrap();
     world.pin_and_device(id).await;
     assert_eq!(world.state_of(id), "completed");
     let minor = world.party(id);
@@ -134,6 +142,12 @@ async fn a_guardian_who_is_not_proven_for_this_minor_completes_nothing() {
     let id = start(&world, guardian(), MINOR, Some(PHONE)).await.unwrap();
     world.prove(guardian(), id).await;
     give(&world, guardian(), id, "2012-05-05").await.unwrap();
+    let etag = world.column(id, "version");
+    let approve = OnboardingDecision::Approve;
+    world
+        .decide(id, approve, FIRST_STAFF, false, &etag)
+        .await
+        .unwrap();
     world.pin_and_device(id).await;
     world.sweep().await;
     assert_eq!(world.state_of(id), "approved");

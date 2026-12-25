@@ -5,6 +5,7 @@
 //! only as long as `party` says that the right holds (`IDN-060..062`).
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, EntityRef, Halt};
 use kit_db::{At, Cause, Context};
@@ -144,6 +145,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let (old, new) = (row(asking.session.to_bytes()), row(new.to_bytes()));
         let person = row(asking.party.to_bytes());
         let whom = whom.map(|whom| whom.as_str().to_owned());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.roles",
+            "follow 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.SwitchRole"), |tx| {
             let whom = whom.as_deref();
             Box::pin(async move {
@@ -171,6 +177,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         reason: &'static str,
     ) -> Result<(), Fault> {
         let id = row(session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.roles",
+            "end_session_of 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.EndSession"), |tx| {
             Box::pin(async move {
                 tx.run::<EndSessions>((&[id], reason)).await?;
@@ -200,6 +211,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             "party_status"
         };
         let whom = whom.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.roles",
+            "right_ended 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation("identity.EndSession"), |tx| {
                 Box::pin(async move {

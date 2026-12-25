@@ -3,6 +3,7 @@
 
 //! Persons (STF-010, STF-012, STF-014).
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, PersonalText, Token};
@@ -316,6 +317,11 @@ impl<O: Outside + 'static> Core<O> {
         };
         let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.persons",
+            "list_people 1",
+            Moment::BeforeChange,
+        ));
         let mut rows = ctx
             .transaction_boxed(Cause::operation("staff.ListPeople"), move |tx| {
                 let (core, request) = (Arc::clone(&core), request.clone());
@@ -351,6 +357,11 @@ impl<O: Outside + 'static> Core<O> {
         let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
         let person = request.person_id;
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.persons",
+            "get_person 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.GetPerson"), move |tx| {
             let core = Arc::clone(&core);
             Box::pin(async move {

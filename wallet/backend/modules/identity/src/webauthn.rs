@@ -57,3 +57,42 @@ pub(crate) fn authenticator(bytes: &[u8], site: &str) -> Option<Authenticator> {
         credential,
     })
 }
+
+/// The head of an attestation object with the attestation `none`, up to its data.
+const NONE_HEAD: &[u8] = b"\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData";
+/// The head of an ES256 public key, up to its first coordinate.
+const ES256_HEAD: &[u8] = &[0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20];
+/// What stands before the second coordinate.
+const ES256_SECOND: &[u8] = &[0x22, 0x58, 0x20];
+/// The data holds extensions.
+const HAS_EXTENSIONS: u8 = 0x80;
+
+/// The data of the authenticator and the public key of an attestation object (`IDN-025`).
+/// Only the one fixed form with the attestation `none` and an ES256 key is read, byte by byte.
+pub(crate) fn attestation(bytes: &[u8]) -> Option<(&[u8], [u8; 65])> {
+    let data = match bytes.strip_prefix(NONE_HEAD)? {
+        [0x58, length @ 24..=u8::MAX, data @ ..] if data.len() == usize::from(*length) => data,
+        [0x59, high @ 1..=u8::MAX, low, data @ ..]
+            if data.len() == usize::from(u16::from_be_bytes([*high, *low])) =>
+        {
+            data
+        }
+        _ => return None,
+    };
+    let flags = *data.get(32)?;
+    if flags & (HAS_CREDENTIAL | HAS_EXTENSIONS) != HAS_CREDENTIAL {
+        return None;
+    }
+    // The site, the flags, the counter and the model stand before the length of the name.
+    let (_, rest) = data.split_first_chunk::<53>()?;
+    let (length, rest) = rest.split_first_chunk::<2>()?;
+    let key = rest.get(usize::from(u16::from_be_bytes(*length))..)?;
+    let (first, rest) = key.strip_prefix(ES256_HEAD)?.split_first_chunk::<32>()?;
+    let second: &[u8; 32] = rest.strip_prefix(ES256_SECOND)?.try_into().ok()?;
+    let mut point = [4_u8; 65];
+    let (_, coordinates) = point.split_first_mut()?;
+    let (left, right) = coordinates.split_at_mut_checked(32)?;
+    left.copy_from_slice(first);
+    right.copy_from_slice(second);
+    Some((data, point))
+}

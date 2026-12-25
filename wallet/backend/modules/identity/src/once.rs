@@ -9,6 +9,7 @@
 //! rules; it sees keyed hashes and sealed bytes only.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Declared, Halt, Value, Wire};
 use kit_db::{Cause, Context, DbError, RowId, Tx};
@@ -257,6 +258,11 @@ impl<P, O> SignIn<P, O> {
         intention: &Intention,
     ) -> Result<Step<A>, Fault> {
         for _ in 0..LOOKS {
+            self.boundaries.step_boundary(Boundary::new(
+                "identity.once",
+                "claim 1",
+                Moment::BeforeChange,
+            ));
             let found = ctx
                 .transaction_boxed(Cause::operation(intention.operation), |tx| {
                     Box::pin(async move { intention.take(tx).await })
@@ -291,6 +297,11 @@ impl<P, O> SignIn<P, O> {
             Err(Halt::Unknown(_)) => return,
             Err(_) => ("free", None),
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.once",
+            "conclude 1",
+            Moment::BeforeChange,
+        ));
         let ended = ctx
             .transaction_boxed(Cause::operation(intention.operation), |tx| {
                 let answer = answer.as_deref();
@@ -308,6 +319,11 @@ impl<P, O> SignIn<P, O> {
     /// # Errors
     /// Every `DbError` of the transaction.
     pub async fn forget_requests(&self, ctx: &mut Context) -> Result<usize, DbError> {
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.once",
+            "forget_requests 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("identity.ForgetRequests"), |tx| {
             Box::pin(async move { Ok(tx.take::<ForgetRequests>(()).await?.len()) })
         })

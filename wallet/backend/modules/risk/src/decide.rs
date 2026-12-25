@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Code, EntityRef, UuidText, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, Instant};
 
 use crate::condition::Facts;
@@ -73,6 +74,11 @@ impl RiskModule {
             reports,
         };
         let asked = &asked;
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.decide",
+            "decide_act 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.Decide"), |tx| {
             Box::pin(async move {
                 let request = asked.request;

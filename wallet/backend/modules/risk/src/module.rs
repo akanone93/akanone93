@@ -11,6 +11,8 @@
 
 use core::sync::atomic::{AtomicU64, Ordering};
 use core::time::Duration;
+use kit_flow::Boundaries;
+use kit_flow::{Boundary, Moment};
 use std::sync::{Arc, RwLock};
 
 use aws_lc_rs::hmac;
@@ -54,6 +56,7 @@ pub struct RiskModule {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) ports: Arc<dyn Ports>,
     pub(crate) hash: hmac::Key,
+    pub(crate) boundaries: Boundaries,
     missed: AtomicU64,
     pub(crate) current: RwLock<Option<Arc<InForce>>>,
 }
@@ -76,7 +79,13 @@ impl RiskModule {
             hash,
             missed: AtomicU64::new(0),
             current: RwLock::new(None),
+            boundaries: Boundaries::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on (`VER-050`).
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 
     /// How many decisions were not ready in time or failed, since the start (`RSK-002`).
@@ -108,6 +117,8 @@ impl RiskModule {
         limit: i32,
     ) -> Result<i64, Refusal<RiskError>> {
         let zone = self.ports.settings().zone_offset_seconds;
+        self.boundaries
+            .step_boundary(Boundary::new("risk.module", "fold 1", Moment::BeforeChange));
         let done = ctx.transaction_boxed(Cause::operation("risk.FoldSignals"), |tx| {
             Box::pin(async move {
                 let row = tx.optional::<Fold>((At(before), zone, limit)).await?;

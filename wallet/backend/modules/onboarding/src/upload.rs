@@ -7,6 +7,7 @@ use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::Value;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::ApplicationId;
 
 use crate::app::{lock_app, row};
@@ -42,6 +43,11 @@ impl<P: Ports> OnboardingModule<P> {
         step: &str,
         part: &OnboardingFilePart,
     ) -> Result<Option<File>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.upload",
+            "upload 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {
@@ -182,6 +188,11 @@ impl<P: Ports> OnboardingModule<P> {
         let reference = self.ports.put(sealed).await;
         let reference = reference.ok_or(Fault::unanswered())?;
         let hash = digest(&SHA256, &file.content);
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.upload",
+            "keep_document 1",
+            Moment::BeforeChange,
+        ));
         let stored = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 let (until, reference) = (&until, &reference);

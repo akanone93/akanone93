@@ -16,6 +16,7 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
+kit-flow = { path = "../../kit/flow" }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-class = { path = "../../kit/class" }
 pin = { path = "../pin" }
@@ -32,6 +33,7 @@ serde_json = { version = "1.0.157", default-features = false, features = ["std"]
 tokio = { version = "~1.54", default-features = false, features = ["time"] }
 
 [dev-dependencies]
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 identity = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }

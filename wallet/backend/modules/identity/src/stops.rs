@@ -6,6 +6,7 @@
 //! removes or stops never asks.
 
 use core::time::Duration;
+use kit_flow::{Boundaries, Boundary, Moment};
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context};
@@ -68,7 +69,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let said = said.ok().flatten().ok_or_else(unanswered)?;
         if said.stopped {
             if let Some(party) = party {
-                end_for_stop(ctx, party).await?;
+                end_for_stop(&self.boundaries, ctx, party).await?;
             }
             return Err(GeneralError::StoppedForSafety.into());
         }
@@ -104,12 +105,19 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         party: PartyId,
     ) -> Result<(), Refusal<IdentityError>> {
-        end_for_stop(ctx, party).await.map_err(Fault::refusal)
+        end_for_stop(&self.boundaries, ctx, party)
+            .await
+            .map_err(Fault::refusal)
     }
 }
 
-async fn end_for_stop(ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
+async fn end_for_stop(bounds: &Boundaries, ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
     let person = row(party.to_bytes());
+    bounds.step_boundary(Boundary::new(
+        "identity.stops",
+        "end_for_stop 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.WatchEnded"), |tx| {
         Box::pin(async move {
             tx.lock::<LockAccessAlone>(&[person]).await?;

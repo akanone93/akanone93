@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Token};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::ApplicationId;
 
 use crate::app::{App, lock_app, row};
@@ -69,6 +70,11 @@ impl<P: Ports> OnboardingModule<P> {
         once: &Once,
         proof: &Proof<'_>,
     ) -> Result<Result<(SubmitStepResponse, bool), OnboardingError>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.phone_step",
+            "prove 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             Box::pin(async move {
                 if let Some(first) = self.first_answer(tx, once).await? {
@@ -134,6 +140,11 @@ impl<P: Ports> OnboardingModule<P> {
         let code = crate::rules::new_code(&*self.random, pack.settings.code_length);
         let hash = self.secrets.hash("phone", &[phone.as_bytes()])?;
         let code_hash = self.code_hash(id, &code)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.phone_step",
+            "resend 1",
+            Moment::BeforeChange,
+        ));
         let (answer, send) = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {

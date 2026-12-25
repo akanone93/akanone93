@@ -3,6 +3,7 @@
 
 //! The trial over the last 30 days and the silent run (`RSK-030`, `RSK-031`, `RSK-035`).
 
+use kit_flow::{Boundary, Moment};
 use std::collections::{BTreeMap, BTreeSet};
 
 use kit_contract::{Admitted, Refusal};
@@ -118,7 +119,7 @@ impl RiskModule {
         request: TrialRulesRequest,
     ) -> Result<TrialRulesResponse, Fault> {
         let once = Once::of(admitted, &request)?;
-        if let Some(first) = first_answer(ctx, &once, "risk.TrialRules").await? {
+        if let Some(first) = first_answer(&self.boundaries, ctx, &once, "risk.TrialRules").await? {
             return Ok(first);
         }
         let version = self
@@ -237,6 +238,11 @@ impl RiskModule {
             reference_data,
         };
         let text = kit_contract::Wire::write(&response).to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.trial",
+            "keep_trial 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.StartTrial"), |tx| {
             Box::pin(once.start(tx))
         })
@@ -248,6 +254,11 @@ impl RiskModule {
             }));
         }
         let (text, response) = (&*text, &response);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.trial",
+            "keep_trial 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.TrialRules"), |tx| {
             Box::pin(async move {
                 if let Some(first) = once.first(tx).await? {
@@ -306,6 +317,11 @@ impl RiskModule {
         let once = Once::of(admitted, &request)?;
         let once = &once;
         let key = RowId::new(request.version_id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.trial",
+            "stop_run 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.StopSilentRun"), |tx| {
             Box::pin(async move {
                 if let Some(first) = once.first(tx).await? {
@@ -392,6 +408,11 @@ impl RiskModule {
             .collect();
         let text = Value::Object(hits).to_string();
         if self.ports.put_trial(hash.as_bytes(), "silent", &text).await {
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.trial",
+                "deliver 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.SilentResult"), |tx| {
                 Box::pin(async move {
                     tx.run::<MarkDelivered>((version,)).await?;

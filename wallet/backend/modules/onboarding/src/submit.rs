@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Assurance, Caller, Channel, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::ApplicationId;
 
 use crate::app::{
@@ -126,6 +127,11 @@ impl<P: Ports> OnboardingModule<P> {
         ctx: &mut Context,
         once: &Once,
     ) -> Result<Option<SubmitStepResponse>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.submit",
+            "kept 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             Box::pin(async move { self.first_answer(tx, once).await })
         })
@@ -191,6 +197,11 @@ impl<P: Ports> OnboardingModule<P> {
             .device()
             .map_or(Assurance::Al0, |d| d.assurance);
         let remote = admitted.principal().channel() == Channel::App;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.submit",
+            "may_take 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             Box::pin(async move {
                 let found = lock_app(tx, id).await?;
@@ -265,6 +276,11 @@ impl<P: Ports> OnboardingModule<P> {
         let sealed = self
             .secrets
             .seal(&format!("step:{id}:{step}"), written.as_bytes())?;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.submit",
+            "store 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             let sealed = &sealed;
             Box::pin(async move {
@@ -321,6 +337,11 @@ impl<P: Ports> OnboardingModule<P> {
         id: ApplicationId,
         step: &str,
     ) -> Result<SubmitStepResponse, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.submit",
+            "answer 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             Box::pin(async move {
                 // A second request at once gets what the first was answered.

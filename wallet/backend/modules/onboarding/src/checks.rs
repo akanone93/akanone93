@@ -7,6 +7,7 @@
 use kit_contract::Value;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, VerificationId};
 
 use crate::app::{App, lock_app, row, steps};
@@ -130,6 +131,11 @@ impl<P: Ports> OnboardingModule<P> {
             .transpose()?;
         let number = claimed.map(|c| c.number);
         let verification = RowId::new(VerificationId::new(&*self.clock, &*self.random).to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.checks",
+            "begin_check 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             let (sealed, number) = (&sealed, &number);
             Box::pin(async move {
@@ -273,6 +279,11 @@ impl<P: Ports> OnboardingModule<P> {
         verification: RowId,
         answer: CheckAnswer,
     ) -> Result<Settled, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.checks",
+            "settle 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             let answer = &answer;
             Box::pin(async move { self.take(tx, pack, id, verification, answer).await })

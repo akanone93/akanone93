@@ -463,7 +463,7 @@ pub(crate) fn binary(bytes: &[u8]) -> kit_contract::Base64 {
 /// `BlockAccess`), so it is added here, as the request layer does. No other operation is touched.
 pub(crate) fn with_session(operation: &str, call: &Call) -> Option<Call> {
     let principal = call.principal();
-    let declared_without = matches!(operation, "AnswerApproval" | "BlockAccess");
+    let declared_without = operation == "BlockAccess";
     let bare = principal.evidence().session().is_none();
     if !declared_without || !bare || principal.caller() != Caller::Customer {
         return None;

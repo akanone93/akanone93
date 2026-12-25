@@ -5,6 +5,7 @@
 //! answer and an unknown word take `risk.missingAnswer`, which has no way to say `allow`.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_db::{At, Cause, Context};
 use kit_ids::{DeviceId, Instant, PartyId, SessionId};
@@ -274,6 +275,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Some(_) => {}
             None if judged.verdict == Verdict::Allow => return Ok(()),
             None => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "identity.risk",
+                    "sign_in_allowed 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
                     Box::pin(async move {
                         tx.run::<AddRiskChallenge>((id, way)).await?;
@@ -300,6 +306,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         party: PartyId,
     ) -> Result<(), Fault> {
         let (id, person) = (row(session.to_bytes()), row(party.to_bytes()));
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.risk",
+            "end_refused 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccess>(&[person]).await?;

@@ -4,6 +4,7 @@
 //! Tools that use the sign-in (STF-050) and the quarterly confirmation of rights (STF-024).
 //! The provider itself is not built: it would sign tokens.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Code, UuidText, WebAddress};
@@ -204,6 +205,11 @@ impl<O: Outside + 'static> Core<O> {
         };
         let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.tools",
+            "list_clients 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.ListClients"), move |tx| {
             let core = Arc::clone(&core);
             Box::pin(async move {
@@ -266,6 +272,11 @@ impl<O: Outside + 'static> Core<O> {
             None => RowId::new([0; 16]),
         };
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.tools",
+            "list_reviews 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.ListReviews"), move |tx| {
             let (core, request) = (Arc::clone(&core), request.clone());
             Box::pin(async move {

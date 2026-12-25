@@ -84,7 +84,6 @@ pub(crate) struct Answers {
     /// The thumbprint of the browser key whose signature the request layer has checked.
     pub(crate) browser_key: Mutex<Option<String>>,
     /// While set, the attestation of a passkey cannot be read.
-    pub(crate) no_reader: Mutex<bool>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -117,15 +116,6 @@ impl Outside for Double {
     async fn signed_by_browser(&self, _: SessionId, thumbprint: &str) -> Option<bool> {
         let checked = self.0.browser_key.lock().unwrap().clone();
         checked.map(|key| key == thumbprint)
-    }
-
-    /// The double of the reader: the point of 65 bytes, then the data of the authenticator.
-    async fn passkey_of(&self, attestation: &[u8]) -> Option<identity::Attestation> {
-        let (public_key, data) = attestation.split_at_checked(65)?;
-        (!*self.0.no_reader.lock().unwrap()).then(|| identity::Attestation {
-            authenticator_data: data.to_vec(),
-            public_key: public_key.to_vec(),
-        })
     }
 
     async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {

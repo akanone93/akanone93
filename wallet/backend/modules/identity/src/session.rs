@@ -8,6 +8,7 @@ use kit_class::Personal;
 use kit_contract::{Admitted, Channel, EntityRef, Halt, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, PartyId, SessionId};
 use proofs::{Binding, Content, Word};
 
@@ -249,6 +250,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             self.may_give(ctx, who, Gives::Access).await?;
         }
         let idle = self.idle();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.session",
+            "standing 1",
+            Moment::BeforeChange,
+        ));
         let verdict = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 Box::pin(async move { own(tx, asking, (need, idle, &[])).await })
@@ -304,6 +310,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         // The session may have ended while the token was made: then nobody gets it.
         let idle = self.idle();
         let id = row(asking.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.session",
+            "next_token 1",
+            Moment::BeforeChange,
+        ));
         let verdict = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 Box::pin(async move {
@@ -353,6 +364,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             });
         }
         let of = &asking;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.session",
+            "sign_out 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation("identity.SignOut"), |tx| {
                 Box::pin(async move {
@@ -448,6 +464,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         self.may_give(ctx, who, Gives::Access).await?;
         let (idle, id) = (self.idle(), row(asking.session.to_bytes()));
         let used = &confirmed.used[..];
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.session",
+            "unlock 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 Box::pin(async move {

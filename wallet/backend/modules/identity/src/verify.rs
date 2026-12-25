@@ -8,6 +8,7 @@ use aws_lc_rs::digest::{SHA256, digest};
 use kit_contract::{Admitted, Code, Halt, Module};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, PartyId};
 use pin::PinApi;
 use proofs::{ActCode, Content, Word};
@@ -250,6 +251,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         // The same request refused for the same reason is one signal.
         let cause = [person.as_bytes(), action.as_bytes(), reason.as_bytes()];
         let once = self.secrets.hash("refused", &cause);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "note_refusal 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
             Box::pin(async move {
                 let values = (person, operation, reason, &once[..]);
@@ -290,6 +296,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let Some(id) = known.filter(|_| used) else {
             return Ok(Known::Open(known));
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "known 1",
+            Moment::BeforeChange,
+        ));
         let stored = ctx
             .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(repeated(tx, id, claim, key).await) })
@@ -370,6 +381,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .seal_for_person(claim.party, id, &proof.bytes)
             .ok_or_else(Fault::damaged)?;
         let device = proof.device;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "keep_answer 1",
+            Moment::BeforeChange,
+        ));
         let asked = proof.key.is_some()
             && ctx
                 .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
@@ -409,6 +425,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let new = ApprovalId::new(&*self.clock, &*self.random);
         let reference = Word::write(&claim.content.binding().reference);
         let person = row(claim.party.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.verify",
+            "use_once 1",
+            Moment::BeforeChange,
+        ));
         let outcome = ctx
             .transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
                 let (proofs, reference) = (&proofs, reference.as_str());

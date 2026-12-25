@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Channel, Code, Value, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, PartyId};
 
 use crate::app::{App, lock_app, row, steps};
@@ -113,6 +114,11 @@ impl<P: Ports> OnboardingModule<P> {
     /// Tells those who came of age that the steps of an adult are missing, once (`ONB-062`).
     pub(crate) async fn grown_up(&self, ctx: &mut Context, pack: &Pack) -> Result<(), Fault> {
         let today = pack.today.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.related",
+            "grown_up 1",
+            Moment::BeforeChange,
+        ));
         let grown = ctx
             .transaction_boxed(Cause::job("onboarding.Sweep"), |tx| {
                 let today = today.as_str();
@@ -148,6 +154,11 @@ impl<P: Ports> OnboardingModule<P> {
         }
         let id = ApplicationId::new(&*self.clock, &*self.random);
         let (pack, once) = (&pack, &once);
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.related",
+            "start_organisation 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.Start"), |tx| {
             let (holder, device) = (holder.as_str(), device.as_str());
             Box::pin(async move {
@@ -267,6 +278,11 @@ impl<P: Ports> OnboardingModule<P> {
         let key = self.secrets.hash("business", &[holder.as_bytes()])?;
         let day = pack.today.to_string();
         let max = pack.settings.max_attempts;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.related",
+            "count_look_up 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             let day = day.as_str();
             Box::pin(async move {

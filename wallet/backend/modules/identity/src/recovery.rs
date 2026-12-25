@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Code, Halt};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, PartyId, SessionId};
 use pin::PinApi;
 
@@ -252,6 +253,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let found = self.recovery(ctx, id).await?;
         let person = found.party.map(|party| row(party.to_bytes()));
         let key = found.row();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.recovery",
+            "stop 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StopRecovery"), |tx| {
             Box::pin(async move {
                 if let Some(person) = person {
@@ -373,6 +379,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<(), Fault> {
         let key = row(id.to_bytes());
         let lifetime = i32::try_from(self.settings.recovery_seconds).map_err(|_| NOT_POSSIBLE)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.recovery",
+            "add 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartRecovery"), |tx| {
             let number = number.clone();
             Box::pin(async move {
@@ -411,6 +422,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let id = ApprovalId::new(&*self.clock, &*self.random);
         let (key, case) = (row(id.to_bytes()), request.case);
         let lifetime = i32::try_from(self.settings.recovery_seconds).map_err(|_| NOT_POSSIBLE)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.recovery",
+            "start_by_staff 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartRecovery"), |tx| {
             Box::pin(async move {
                 let values = (key, case.code(), None, None, Some(staff), lifetime);

@@ -3,6 +3,7 @@
 
 //! Changes with signatures (STF-030 to STF-038).
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Declared, EntityRef, PersonalText};
@@ -397,6 +398,11 @@ impl<O: Outside + 'static> Core<O> {
             None => Some(asking(admitted)?.0),
         };
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.drafts",
+            "list_changes 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.ListChanges"), move |tx| {
             let (core, request) = (Arc::clone(&core), request.clone());
             Box::pin(async move {
@@ -444,6 +450,11 @@ impl<O: Outside + 'static> Core<O> {
         };
         let core = Arc::clone(&self);
         let change = request.change_id;
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.drafts",
+            "get_change 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.GetChange"), move |tx| {
             let core = Arc::clone(&core);
             Box::pin(async move {

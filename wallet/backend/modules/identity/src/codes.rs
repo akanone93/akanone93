@@ -5,6 +5,7 @@
 //! answer is the same for every number.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Halt, PersonalText};
 use kit_db::{At, Cause, Context};
@@ -15,10 +16,12 @@ use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{AddCode, AddProof, CountAttempt, FindSession, LockCode, LockSession};
 use crate::queries::{TryCode, VoidCode};
 use crate::secrets::{new_code, same};
+use crate::session::{Asking, Need};
 use crate::{IdentityCodePurpose, IdentityError, SendCodeRequest, SendCodeResponse, op};
 
 /// The only purpose whose codes are built.
 const SIGN_IN: &str = "sign_in";
+const NEW_NUMBER: &str = "phone_change";
 
 struct Number;
 
@@ -41,13 +44,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn send_code(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::SendCode>,
+        admitted: &Admitted<op::SendCode>,
         request: SendCodeRequest,
     ) -> Result<SendCodeResponse, Halt<IdentityError>> {
-        // The operation is public and so carries no session: a code to a new number has no
-        // one it could be bound to.
         if request.purpose == IdentityCodePurpose::PhoneChange {
-            return Err(GeneralError::ApprovalRequired.into());
+            // A code to a new number is bound to the person who is signed in (`IDN-076`).
+            let asking = Asking::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
+            let done = self.code_for_new(ctx, &asking, &request).await;
+            return done.map_err(|fault| fault.halt(asking.session));
         }
         let session = request
             .session_id
@@ -59,6 +63,59 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         self.code_for(ctx, session)
             .await
             .map_err(|fault| fault.halt(session))
+    }
+
+    /// A code to the new number of the person, bound to this session and this number.
+    async fn code_for_new(
+        &self,
+        ctx: &mut Context,
+        asking: &Asking,
+        request: &SendCodeRequest,
+    ) -> Result<SendCodeResponse, Fault> {
+        if request.session_id.is_some_and(|own| own != asking.session) {
+            return Err(Fault::General(GeneralError::NotFound));
+        }
+        let phone = request.new_phone.as_ref();
+        let phone = phone.ok_or(Fault::invalid("new_phone"))?;
+        self.standing(ctx, asking, (Need::Use, "identity.SendCode"))
+            .await?;
+        let pace = self
+            .secrets
+            .hash("change-pace", &[&asking.party.to_bytes()]);
+        self.count(ctx, "address", &pace, self.settings.phone_attempts)
+            .await?;
+        let number = self.secrets.hash("number", &[digits(phone).as_bytes()]);
+        self.count(ctx, "number", &number, self.settings.number_attempts)
+            .await?;
+        let of = (Some(asking.party), asking.session);
+        self.sim_noted(ctx, phone, of).await?;
+        let code = new_code(&*self.random);
+        let id = row(asking.session.to_bytes());
+        let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
+        let tries = i16::from(self.settings.code_tries);
+        let seconds = i32::try_from(self.settings.code_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "code_for_new 1",
+            Moment::BeforeChange,
+        ));
+        let At(expires_at) = ctx
+            .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
+                Box::pin(async move {
+                    tx.lock::<LockSession>(&[id]).await?;
+                    tx.run::<VoidCode>((id, NEW_NUMBER)).await?;
+                    let values = (id, NEW_NUMBER, &number[..], &hash[..], tries, seconds);
+                    let added = tx.optional::<AddCode>(values).await?;
+                    let stopped = Fault::General(GeneralError::StoppedForSafety);
+                    Ok::<_, Fault>(added.ok_or(stopped)?.0)
+                })
+            })
+            .await?;
+        self.outside
+            .send_code(phone, &code)
+            .await
+            .ok_or_else(unanswered)?;
+        Ok(SendCodeResponse { expires_at })
     }
 
     async fn code_for(
@@ -76,6 +133,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
         let tries = i16::from(self.settings.code_tries);
         let seconds = i32::try_from(self.settings.code_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "code_for 1",
+            Moment::BeforeChange,
+        ));
         let expires = ctx
             .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
                 Box::pin(async move {
@@ -115,6 +177,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let proof = self
             .secrets
             .hash("proof", &[b"number", id.as_bytes(), &hash]);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "enter_code 1",
+            Moment::BeforeChange,
+        ));
         let right = ctx
             .transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
                 Box::pin(async move {
@@ -177,6 +244,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         key: &[u8; 32],
         limit: i32,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "count 1",
+            Moment::BeforeChange,
+        ));
         let count = ctx
             .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
                 Box::pin(async move {

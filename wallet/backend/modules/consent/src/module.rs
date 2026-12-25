@@ -3,6 +3,7 @@
 
 //! The operations.
 
+use kit_flow::Boundaries;
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Refusal, Store};
@@ -28,6 +29,7 @@ pub struct ConsentModule {
     pub(crate) random: Arc<dyn Random>,
     pub(crate) ports: Arc<dyn Ports>,
     pub(crate) secrets: Arc<Secrets>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl core::fmt::Debug for ConsentModule {
@@ -50,7 +52,13 @@ impl ConsentModule {
             random,
             ports,
             secrets: Arc::new(secrets),
+            boundaries: Boundaries::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on (`VER-050`).
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 }
 

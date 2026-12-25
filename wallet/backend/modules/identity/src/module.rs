@@ -5,6 +5,7 @@
 
 use core::future::Future;
 use core::time::Duration;
+use kit_flow::Boundaries;
 use std::sync::Arc;
 
 use kit_contract::{Base64, EntityRef, Halt, Halted, PersonalText, Refusal};
@@ -147,15 +148,6 @@ pub struct Web {
     pub site: String,
 }
 
-/// What the attestation object of a new passkey holds.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Attestation {
-    /// The data of the authenticator, as it is signed.
-    pub authenticator_data: Vec<u8>,
-    /// The public key as an uncompressed point of 65 bytes.
-    pub public_key: Vec<u8>,
-}
-
 /// The key under which the USSD gateway signs what it has seen.
 #[derive(Clone)]
 pub struct Gateway {
@@ -268,11 +260,6 @@ pub trait Outside: Send + Sync {
         let _ = (session, thumbprint);
         async { None }
     }
-    /// Reads the attestation object of a new passkey. Without a reader nothing is accepted.
-    fn passkey_of(&self, attestation: &[u8]) -> impl Future<Output = Option<Attestation>> + Send {
-        let _ = attestation;
-        async { None }
-    }
     /// The person who uses this number, as `party` knows it.
     fn person_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
     /// Whether the statement of the secure hardware holds for this key.
@@ -353,9 +340,15 @@ pub struct SignIn<P, O> {
     pub(crate) settings: Settings,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl<P, O> SignIn<P, O> {
+    /// Tells this register of each step boundary from now on (`VER-050`).
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
+    }
+
     /// The sign-in with these parts.
     #[must_use]
     pub fn new(
@@ -373,6 +366,7 @@ impl<P, O> SignIn<P, O> {
             settings,
             clock,
             random,
+            boundaries: Boundaries::default(),
         }
     }
 }

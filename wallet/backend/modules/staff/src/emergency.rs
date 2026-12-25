@@ -4,6 +4,7 @@
 //! Emergency access (STF-040 to STF-042). It names one delivered procedure, one person and one
 //! cell, always ends, and gives no right of this wallet system.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Code, Duration};
@@ -218,6 +219,11 @@ impl<O: Outside + 'static> Core<O> {
         };
         let (who, _) = crate::module::asking(admitted)?;
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.emergency",
+            "list_emergencies 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.ListEmergencies"), move |tx| {
             let core = Arc::clone(&core);
             Box::pin(async move {

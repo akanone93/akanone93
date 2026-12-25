@@ -11,6 +11,7 @@ use crate::stops::Gives;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Halt, Halted};
 use kit_db::{At, Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, SessionId};
 use pin::PinApi;
 use proofs::{Shown, SignedBytes, Word};
@@ -248,6 +249,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let job = crate::secrets::hex(&random);
         let now = At(self.clock.now());
         let due = now.later(core::time::Duration::from_secs(30)).0;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.completion",
+            "mark 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteRecovery"), |tx| {
             let (sealed, job) = (sealed.clone(), job.clone());
             Box::pin(async move {
@@ -330,6 +336,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         if certain {
             let person = found.party.ok_or_else(Fault::damaged)?;
             let (person, key) = (row(person.to_bytes()), found.row());
+            self.boundaries.step_boundary(Boundary::new(
+                "identity.completion",
+                "not_done 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("identity.CompleteRecovery"), |tx| {
                 Box::pin(async move {
                     tx.lock::<LockAccessAlone>(&[person]).await?;

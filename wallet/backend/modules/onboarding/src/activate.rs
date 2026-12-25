@@ -5,6 +5,7 @@
 //! so a stopped program goes on where it was.
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{ApplicationId, PartyId};
 
 use crate::app::{App, Step, is_done, lock_app, row};
@@ -40,7 +41,7 @@ impl<P: Ports> OnboardingModule<P> {
         let Some(before) = self.ports.level_of(party).await else {
             return Ok(());
         };
-        let Some(before) = level_before(ctx, id, before).await? else {
+        let Some(before) = level_before(&self.boundaries, ctx, id, before).await? else {
             return Ok(());
         };
         if app.of_organisation() {
@@ -143,6 +144,11 @@ impl<P: Ports> OnboardingModule<P> {
         (before, raises): (&str, bool),
     ) -> Result<bool, Fault> {
         let lifetime = pack.settings.application_lifetime;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.activate",
+            "complete 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             let wallet = wallet.clone();
             Box::pin(async move {
@@ -180,10 +186,16 @@ impl<P: Ports> OnboardingModule<P> {
 
 /// Keeps the level before it is changed: after a stop the changed level is not taken for it.
 async fn level_before(
+    bounds: &Boundaries,
     ctx: &mut Context,
     id: ApplicationId,
     now: String,
 ) -> Result<Option<String>, Fault> {
+    bounds.step_boundary(Boundary::new(
+        "onboarding.activate",
+        "level_before 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
         let now = now.clone();
         Box::pin(async move {

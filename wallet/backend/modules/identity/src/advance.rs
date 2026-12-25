@@ -5,6 +5,7 @@
 //! staff. The database checks every step against the proofs that it holds.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Call, Module, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
@@ -128,6 +129,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             let number = number.ok_or_else(Fault::damaged)?;
             if let Some(person) = self.outside.person_of(&number).await {
                 let of = (found.id, found.case);
+                self.boundaries.step_boundary(Boundary::new(
+                    "identity.advance",
+                    "proof_for_recovery 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
                     Box::pin(async move {
                         bind(tx, of, person).await?;
@@ -221,6 +227,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         person: PartyId,
     ) -> Result<(), Fault> {
         let (key, person) = (found.row(), row(person.to_bytes()));
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.advance",
+            "hold_recovery 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartRecovery"), |tx| {
             Box::pin(async move {
                 hold(tx, person, key).await?;
@@ -258,6 +269,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let key = found.row();
         let person = found.party.map(|party| row(party.to_bytes()));
         let person = person.ok_or_else(Fault::damaged)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.advance",
+            "moved 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartRecovery"), |tx| {
             Box::pin(async move {
                 hold(tx, person, key).await?;
@@ -281,6 +297,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let pin_until = self.pin_opens(found.id, person, deadline).await?;
         let (id, case, key) = (found.id, found.case, found.row());
         let party = row(person.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.advance",
+            "begin_wait 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartRecovery"), |tx| {
             Box::pin(async move {
                 hold(tx, party, key).await?;

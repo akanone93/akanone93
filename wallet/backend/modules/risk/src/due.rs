@@ -5,6 +5,7 @@
 //! screening holds is left alone: time never releases or returns it.
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::cases::{self, case_id};
@@ -40,6 +41,11 @@ impl RiskModule {
             })
             .await?;
         for (id,) in due {
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.due",
+                "reject_overdue 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.RejectOverdue"), |tx| {
                 Box::pin(reject(tx, id))
             })

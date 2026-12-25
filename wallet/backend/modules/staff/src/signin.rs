@@ -3,6 +3,7 @@
 
 //! Sign-in and sessions (STF-001 to STF-006).
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Token, UuidText};
@@ -117,6 +118,11 @@ impl<O: Outside + 'static> Core<O> {
         self.random.fill(&mut challenge);
         let ceremony = SessionId::new(&*self.clock, &*self.random).to_bytes();
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "begin_sign_in 1",
+            Moment::BeforeChange,
+        ));
         let made: Verdict<Instant> = ctx
             .transaction_boxed(Cause::operation("staff.BeginSignIn"), move |tx| {
                 let (core, browser) = (Arc::clone(&core), browser.clone());
@@ -159,6 +165,11 @@ impl<O: Outside + 'static> Core<O> {
         request: FinishSignInRequest,
     ) -> Result<FinishSignInResponse, Fault> {
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "finish_sign_in 1",
+            Moment::BeforeChange,
+        ));
         let made = ctx
             .transaction_boxed(Cause::operation("staff.FinishSignIn"), move |tx| {
                 let (core, request) = (Arc::clone(&core), request.clone());
@@ -310,6 +321,11 @@ impl<O: Outside + 'static> Core<O> {
     ) -> Result<(StaffSession, Token, Instant), Fault> {
         let token = self.outside.token(&made.claims).await;
         let row = RowId::new(made.claims.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "tokened 1",
+            Moment::BeforeChange,
+        ));
         let open = ctx
             .transaction_boxed(Cause::operation("staff.FinishSignIn"), move |tx| {
                 Box::pin(async move {
@@ -336,6 +352,11 @@ impl<O: Outside + 'static> Core<O> {
         let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
         let row = RowId::new(request.session_id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "renew_token 1",
+            Moment::BeforeChange,
+        ));
         let made = ctx
             .transaction_boxed(Cause::operation("staff.RenewToken"), move |tx| {
                 let core = Arc::clone(&core);
@@ -429,6 +450,11 @@ impl<O: Outside + 'static> Core<O> {
             None => [0; 16],
         };
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.signin",
+            "list_sessions 1",
+            Moment::BeforeChange,
+        ));
         let mut rows = ctx
             .transaction_boxed(Cause::operation("staff.ListSessions"), move |tx| {
                 let core = Arc::clone(&core);

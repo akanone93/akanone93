@@ -233,19 +233,6 @@ fn approved<O: Declared>(
 
 const NUMBER: &str = "+251911000001";
 
-/// `SendCode` is public and so carries no session: nobody can be sent a code to a new number.
-async fn send_to_new_number(world: &World, phone: &Phone, session: SessionId) -> GeneralError {
-    let admitted = asked::<op::SendCode>(session, PARTY, &phone.phone_key);
-    let request = SendCodeRequest {
-        purpose: IdentityCodePurpose::PhoneChange,
-        session_id: Some(session),
-        new_phone: Some(PersonalText::new(NUMBER.to_owned())),
-    };
-    let mut context = world.context();
-    let sign_in = &world.sign_in;
-    refused(sign_in.send_code(&mut context, &admitted, request).await)
-}
-
 /// The keyed hash of the module, with the key that the test gave it.
 fn keyed(label: &str, parts: &[&[u8]]) -> String {
     let key = hmac::Key::new(hmac::HMAC_SHA256, &[1; 32]);
@@ -295,10 +282,6 @@ async fn a_number_changes_with_a_code_and_not_more_often_than_allowed() {
     let world = World::new().await;
     let phone = trusted(&world);
     let session = sign_in(&world, &phone).await;
-    let sent = send_to_new_number(&world, &phone, session).await;
-    assert_eq!(sent, GeneralError::ApprovalRequired);
-    assert!(world.answers.codes.lock().unwrap().is_empty());
-
     let code = "314159";
     code_for_new_number(&world, session, code);
     // One proof is not enough: the request is not even admitted.
@@ -462,4 +445,55 @@ async fn a_new_pin_needs_three_signed_entries_and_ends_every_other_session() {
     renew(&world, session, &phone.phone_key).await.unwrap();
     let noted = "signal WHERE kind = 'pin_changed'";
     assert_eq!(count(&world, noted), "1");
+}
+
+async fn new_number_code(world: &World, phone: &Phone, session: SessionId) -> Result<(), E> {
+    let admitted = asked::<op::SendCode>(session, PARTY, &phone.phone_key);
+    let request = SendCodeRequest {
+        purpose: IdentityCodePurpose::PhoneChange,
+        session_id: None,
+        new_phone: Some(PersonalText::new(NUMBER.to_owned())),
+    };
+    let mut context = world.context();
+    let sign_in = &world.sign_in;
+    match sign_in.send_code(&mut context, &admitted, request).await {
+        Ok(_) => Ok(()),
+        Err(halt) => Err(module_error(Err::<(), _>(halt))),
+    }
+}
+
+// Verifies: IDN-076, IDN-023, IDN-120.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_person_signed_in_proves_a_new_number_with_a_code_sent_to_it() {
+    let world = World::new().await;
+    let phone = trusted(&world);
+    let session = sign_in(&world, &phone).await;
+    // A code of another purpose proves nothing about the new number.
+    let before = world.answers.codes.lock().unwrap().len();
+    world.write(&format!(
+        "INSERT INTO identity.sms_code (session_id, purpose, number_hash, code_hash,
+             max_tries, made_at, expires_at)
+         VALUES ('{}', 'sign_in', '\\x{}', '\\x{}', 3, now(), now() + interval '5 minutes')",
+        hex(&session.to_bytes()),
+        keyed("number", &[NUMBER.as_bytes()]),
+        keyed("code", &[&session.to_bytes(), b"161803"]),
+    ));
+    let other = renumber(&world, &phone, session, ("161803", true, 1)).await;
+    assert_eq!(module_error(other), E::SmsCodeWrong);
+
+    // A SIM that changed yesterday gets no code.
+    *world.answers.sim.lock().unwrap() = Some(identity::Sim {
+        changed_at: Some(world.now()),
+    });
+    let swapped = new_number_code(&world, &phone, session).await;
+    assert_eq!(swapped, Err(E::SmsCodeNotAccepted));
+    assert_eq!(world.answers.codes.lock().unwrap().len(), before);
+    *world.answers.sim.lock().unwrap() = Some(identity::Sim { changed_at: None });
+
+    new_number_code(&world, &phone, session).await.unwrap();
+    let code = world.answers.codes.lock().unwrap().last().cloned().unwrap();
+    renumber(&world, &phone, session, (&code, true, 2))
+        .await
+        .unwrap();
+    assert_eq!(count(&world, "phone_change"), "1");
 }

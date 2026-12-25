@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, EntityRef, Halt, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, PartyId};
 use kit_money::Money;
 
@@ -163,6 +164,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let mut nonce = [0_u8; 32];
         self.random.fill(&mut nonce);
         let id = row(approval.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.payer",
+            "make 1",
+            Moment::BeforeChange,
+        ));
         let (nonce, expires, length) = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 let (terms, content) = (&terms, &content);
@@ -279,6 +285,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         self.standing(ctx, asking, (Need::Unlocked, operation))
             .await?;
         let (person, id) = (row(asking.party.to_bytes()), row(approval.to_bytes()));
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.payer",
+            "cancel 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccess>(&[person]).await?;

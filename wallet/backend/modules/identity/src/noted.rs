@@ -6,6 +6,7 @@
 
 use kit_contract::{Halted, PersonalText};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{DeviceId, PartyId, SessionId};
 
 use crate::IdentityError;
@@ -32,11 +33,18 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let person = row(party.to_bytes());
         let device = device.map(|device| row(device.to_bytes()));
         match refused.failure.code().number() {
-            PIN_LOCKED => note_lock(ctx, person, device).await,
+            PIN_LOCKED => note_lock(&self.boundaries, ctx, person, device).await,
             ENVELOPE_INVALID => {
                 let once = self.secrets.hash("envelope", &[envelope.as_bytes()]);
                 let of = (None, device, None);
-                note(ctx, ("envelope_refused", person), of, once).await
+                note(
+                    &self.boundaries,
+                    ctx,
+                    ("envelope_refused", person),
+                    of,
+                    once,
+                )
+                .await
             }
             _ => Ok(()),
         }
@@ -64,12 +72,22 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .hash("sim", &[&session.to_bytes(), kind.as_bytes()]);
         // A recovery that staff started has no sign-in of this number.
         let of = (None, None, None);
-        note(ctx, (kind, person), of, once).await?;
+        note(&self.boundaries, ctx, (kind, person), of, once).await?;
         Err(IdentityError::SmsCodeNotAccepted.into())
     }
 }
 
-async fn note_lock(ctx: &mut Context, person: RowId, device: Option<RowId>) -> Result<(), Fault> {
+async fn note_lock(
+    bounds: &Boundaries,
+    ctx: &mut Context,
+    person: RowId,
+    device: Option<RowId>,
+) -> Result<(), Fault> {
+    bounds.step_boundary(Boundary::new(
+        "identity.noted",
+        "note_lock 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.VerifyApproval"), |tx| {
         Box::pin(async move {
             tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -83,11 +101,17 @@ async fn note_lock(ctx: &mut Context, person: RowId, device: Option<RowId>) -> R
 
 /// One signal for one cause; `once` is the keyed hash that names the cause.
 async fn note(
+    bounds: &Boundaries,
     ctx: &mut Context,
     (kind, person): (&'static str, RowId),
     (session, device, approval): (Option<RowId>, Option<RowId>, Option<RowId>),
     once: [u8; 32],
 ) -> Result<(), Fault> {
+    bounds.step_boundary(Boundary::new(
+        "identity.noted",
+        "note 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
         Box::pin(async move {
             let values = (

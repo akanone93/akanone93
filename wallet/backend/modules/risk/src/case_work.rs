@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Caller, PersonalText};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, Instant};
 
 use crate::cases::{self, New, conflict, restricted, staff};
@@ -332,6 +333,11 @@ impl RiskModule {
     /// Claims that nobody touched are given back; what is overdue goes to the team leader.
     pub(crate) async fn tend_cases(&self, ctx: &mut Context) -> Result<(), Fault> {
         let timeout = i32::try_from(self.ports.settings().cases.claim_timeout).unwrap_or(i32::MAX);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.case_work",
+            "tend_cases 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.TendCases"), |tx| {
             Box::pin(async move {
                 tx.run::<GiveBack>((timeout,)).await?;

@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Caller, Halt, Module, Principal};
 use kit_db::{At, Cause, Context};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::module::{Fault, Outside, SignIn, row};
@@ -68,7 +69,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         } else {
             request.party_id.ok_or(Fault::invalid("party_id"))?
         };
-        store_block(ctx, party, by, request).await?;
+        store_block(&self.boundaries, ctx, party, by, request).await?;
         let access = self.access_of(ctx, party).await?;
         Ok(BlockAccessResponse { access })
     }
@@ -88,7 +89,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             // Only the watch lifts a stop order: until then nothing here opens the access.
             let who = (Some(request.party_id), None);
             self.may_give(ctx, who, Gives::Access).await?;
-            store_unblock(ctx, &request).await?;
+            store_unblock(&self.boundaries, ctx, &request).await?;
             let access = self.access_of(ctx, request.party_id).await?;
             Ok::<_, Fault>(UnblockAccessResponse { access })
         };
@@ -97,6 +98,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
 }
 
 async fn store_block(
+    bounds: &Boundaries,
     ctx: &mut Context,
     party: PartyId,
     by: &'static str,
@@ -105,6 +107,11 @@ async fn store_block(
     let person = row(party.to_bytes());
     let reason = request.reason_code.as_str();
     let until = request.read_until;
+    bounds.step_boundary(Boundary::new(
+        "identity.access",
+        "store_block 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.BlockAccess"), |tx| {
         Box::pin(async move {
             let access = tx.lock::<LockAccessAlone>(&[person]).await?;
@@ -133,7 +140,11 @@ async fn store_block(
     .await
 }
 
-async fn store_unblock(ctx: &mut Context, request: &UnblockAccessRequest) -> Result<(), Fault> {
+async fn store_unblock(
+    bounds: &Boundaries,
+    ctx: &mut Context,
+    request: &UnblockAccessRequest,
+) -> Result<(), Fault> {
     let person = row(request.party_id.to_bytes());
     let reason = request.reason_code.as_str();
     let phones: Vec<_> = request
@@ -141,6 +152,11 @@ async fn store_unblock(ctx: &mut Context, request: &UnblockAccessRequest) -> Res
         .iter()
         .map(|device| row(device.to_bytes()))
         .collect();
+    bounds.step_boundary(Boundary::new(
+        "identity.access",
+        "store_unblock 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("identity.UnblockAccess"), |tx| {
         let phones = phones.clone();
         Box::pin(async move {
