@@ -234,7 +234,7 @@ async fn situation(given: &str) -> World {
         "the supplier waits" => "waiting_period",
         _ => "proposed",
     };
-    rows.push_str(&supplier(1, "b", proposer, first));
+    rows.push_str(&(supplier(1, "b", proposer, first) + fixed_time(first)));
     rows.push_str(&supplier(2, "c", &k, "proposed"));
     rows.push_str(&supplier(3, "d", &k, "active"));
     write!(
@@ -312,6 +312,14 @@ impl Bench for Real {
 
     fn effects(&self, door: &Staged) -> impl Future<Output = usize> + Send {
         ready(door.world.changes() - door.before)
+    }
+}
+
+/// A supplier that waits is usable at the fixed time which the sample of the refusal names.
+fn fixed_time(state: &str) -> &'static str {
+    match state {
+        "waiting_period" => "UPDATE business.supplier SET usable_from = '2030-01-01T09:00:00Z';",
+        _ => "",
     }
 }
 

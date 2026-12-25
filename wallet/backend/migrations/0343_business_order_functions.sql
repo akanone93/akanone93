@@ -59,7 +59,18 @@ BEGIN
     IF found_order.id IS NOT NULL THEN
         IF (found_order.account_id, found_order.content_hash, found_order.amount_minor)
             IS DISTINCT FROM (p_account, p_hash, p_amount) THEN
-            RETURN jsonb_build_object('outcome', 'CONTENT_CHANGED');
+            -- Other content: all votes go and it is a draft again (BUS-021).
+            IF found_order.account_id <> p_account OR business.return_order(found_order.id,
+                'order.content_changed') ->> 'outcome' <> 'OK' THEN
+                RETURN jsonb_build_object('outcome', 'CONTENT_CHANGED');
+            END IF;
+            UPDATE business.orders SET content_hash = p_hash, amount_minor = p_amount,
+                currency = p ->> 'currency', wallet_id = p_wallet,
+                movement_type = p ->> 'type',
+                new_supplier = (p ->> 'new_supplier')::boolean,
+                supplier_id = (p ->> 'supplier')::uuid WHERE id = found_order.id;
+            RETURN jsonb_build_object('outcome', 'RETURNED', 'order', found_order.id,
+                'requirement', found_order.requirement);
         END IF;
         IF found_order.state <> 'draft' THEN
             RETURN business.order_told('SAME', found_order.id);
@@ -104,6 +115,12 @@ BEGIN
     WHERE id = p_order;
     PERFORM business.note(target.account_id, 'system', p_why, p_order::text,
         target.content_hash);
+    -- The earlier approvers are told (BUS-021).
+    IF jsonb_array_length(voters) > 0 THEN
+        INSERT INTO business.order_notice (account_id, kind, order_ids, party_ids)
+        VALUES (target.account_id, 'returned', ARRAY[p_order::text],
+            ARRAY(SELECT jsonb_array_elements_text(voters)));
+    END IF;
     RETURN jsonb_build_object('outcome', 'OK', 'voters', voters);
 END $$;
 
@@ -133,7 +150,7 @@ END $$;
 -- One vote, counted here: one after another on an account (BUS-022).
 CREATE FUNCTION business.cast_vote(p_account text, p_order uuid, p_party text,
     p_approve boolean, p_version int, p_hash text, p_approval text, p_note text,
-    p_today date) RETURNS jsonb
+    p_today date, p_ussd boolean DEFAULT false) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     company business.account;
@@ -145,6 +162,10 @@ BEGIN
     WHERE o.id = p_order AND o.account_id = p_account FOR UPDATE;
     IF target.id IS NULL THEN
         RETURN jsonb_build_object('outcome', 'NOT_FOUND');
+    END IF;
+    -- A plain text page cannot show a file or a salary run (BUS-122).
+    IF p_ussd AND (target.kind <> 'payment' OR target.service <> 'payments') THEN
+        RETURN jsonb_build_object('outcome', 'NOT_USSD');
     END IF;
     IF target.state <> 'waiting' OR target.expires_at <= transaction_timestamp() THEN
         RETURN jsonb_build_object('outcome', 'NOT_OPEN');
@@ -211,7 +232,8 @@ BEGIN
     RETURN business.order_told('OK', p_order);
 END $$;
 
-CREATE FUNCTION business.add_comment(p_account text, p_order uuid, p_party text, p_ref text)
+CREATE FUNCTION business.add_comment(p_account text, p_order uuid, p_party text, p_ref text,
+    p_urgent boolean DEFAULT false)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
@@ -221,6 +243,14 @@ BEGIN
     END IF;
     IF (SELECT count(*) FROM business.comment c WHERE c.order_id = p_order) >= 100 THEN
         RETURN -1;
+    END IF;
+    -- Only the creator marks an order urgent, and only while it can be decided (BUS-027).
+    IF p_urgent THEN
+        UPDATE business.orders SET urgent = true WHERE id = p_order AND creator_id = p_party
+            AND state IN ('draft', 'waiting');
+        IF NOT FOUND THEN
+            RETURN -3;
+        END IF;
     END IF;
     INSERT INTO business.comment (order_id, party_id, comment_ref)
     VALUES (p_order, p_party, p_ref);
@@ -344,9 +374,9 @@ GRANT EXECUTE ON FUNCTION
     business.create_order(jsonb),
     business.send_order(uuid),
     business.change_order(text, text, bigint),
-    business.cast_vote(text, uuid, text, boolean, int, text, text, text, date),
+    business.cast_vote(text, uuid, text, boolean, int, text, text, text, date, boolean),
     business.withdraw_order(text, uuid, text),
-    business.add_comment(text, uuid, text, text),
+    business.add_comment(text, uuid, text, text, boolean),
     business.start_release(uuid, date),
     business.released(uuid, boolean),
     business.handed(uuid),
@@ -393,6 +423,9 @@ CREATE TABLE business.supplier (
     confirmed_by text CHECK (confirmed_by ~ '^pty_'),
     reason_ref text CHECK (reason_ref ~ '^nte_[0-9a-hjkmnp-tv-z]{26}$'),
     usable_from timestamptz,
+    -- Since when the saved account is this one (BUS-062).
+    details_since timestamptz NOT NULL
+        DEFAULT date_trunc('milliseconds', transaction_timestamp()),
     state text NOT NULL CHECK (state IN ('proposed', 'waiting_period', 'active', 'removed')),
     cause_id uuid NOT NULL,
     CONSTRAINT supplier_confirmed CHECK (state NOT IN ('waiting_period', 'active')
@@ -453,7 +486,8 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
         'state', 'BUSINESS_SUPPLIER_STATE_' || upper(CASE WHEN (s).state = 'waiting_period'
             AND (s).usable_from <= transaction_timestamp() THEN 'active' ELSE (s).state END),
         'proposedBy', (s).proposed_by, 'confirmedBy', (s).confirmed_by,
-        'usableFrom', business.utc((s).usable_from)));
+        'usableFrom', business.utc((s).usable_from),
+        'detailsSince', business.utc((s).details_since)));
 $$;
 
 -- Orders to a supplier that are not yet carried out become drafts (BUS-063).
@@ -500,6 +534,8 @@ BEGIN
     ELSE
         UPDATE business.supplier SET external_ref = p_external, masked = p_masked,
             details_hash = p_hash, name_check = p_check, proposed_by = p_person,
+            details_since = CASE WHEN details_hash = p_hash THEN details_since
+                ELSE date_trunc('milliseconds', transaction_timestamp()) END,
             confirmed_by = NULL, reason_ref = NULL, usable_from = NULL, state = 'proposed'
         WHERE id = p_id;
         PERFORM business.return_supplier_orders(p_id);
@@ -662,11 +698,12 @@ $$;
 -- What waits for this person: urgent first, then by expiry; only what the person can
 -- decide (BUS-026).
 CREATE FUNCTION business.list_waiting(p_account text, p_party text, p_today date,
-    p_after uuid) RETURNS jsonb
+    p_after uuid, p_ussd boolean DEFAULT false) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     WITH page AS (
         SELECT o.* FROM business.orders o
         WHERE o.account_id = p_account AND o.state = 'waiting'
+            AND (NOT p_ussd OR (o.kind = 'payment' AND o.service = 'payments'))
             AND o.expires_at > transaction_timestamp()
             AND (p_after IS NULL OR (NOT o.urgent, o.expires_at, o.id) > (SELECT
                 NOT a.urgent, a.expires_at, a.id FROM business.orders a
@@ -706,6 +743,6 @@ GRANT EXECUTE ON FUNCTION
     business.activate_suppliers(integer),
     business.get_order(text, uuid),
     business.list_orders(text, text, uuid, text[], text[], text[]),
-    business.list_waiting(text, text, date, uuid),
+    business.list_waiting(text, text, date, uuid, boolean),
     business.list_suppliers(text, uuid)
     TO business_write;

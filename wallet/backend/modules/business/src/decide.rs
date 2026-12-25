@@ -4,7 +4,7 @@
 //! Votes, withdrawal and comments (BUS-011 to BUS-014, BUS-020, BUS-022, BUS-027). The right
 //! of the person is asked in the transaction that writes; the database counts.
 
-use kit_contract::{Admitted, Approval, Halt};
+use kit_contract::{Admitted, Approval, Channel, Halt};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_money::Money;
@@ -167,6 +167,10 @@ impl BusinessModule {
                 .map_err(Fault::General)?;
         }
         let once = Once::of(admitted, &request)?;
+        let ussd = admitted.principal().channel() == Channel::Ussd;
+        if ussd {
+            self.pin_of_session(admitted, who, &request).await?;
+        }
         self.boundaries.step_boundary(Boundary::new(
             "business.DecideApproval",
             "record_vote",
@@ -203,7 +207,13 @@ impl BusinessModule {
         let found = fact(tx, &member.account, &order, &person, &today).await?;
         self.may_decide(tx, who, &found).await?;
         let approve = request.decision == BusinessDecision::Approve;
-        let approval = if approve {
+        let ussd = admitted.principal().channel() == Channel::Ussd;
+        // A plain text page cannot show a file or a salary run (BUS-122).
+        if ussd && (found.kind != "payment" || found.service != "payments") {
+            return Err(Fault::not_allowed());
+        }
+        // On USSD a decline, too, carries the PIN for this payment.
+        let approval = if approve || ussd {
             Some(confirmation(admitted, request, &found)?)
         } else {
             None
@@ -221,6 +231,7 @@ impl BusinessModule {
             approval.as_deref(),
             note.as_deref(),
             &*today,
+            ussd,
         );
         let row = tx.optional::<CastVote>(params).await?;
         let told = parsed(&row.ok_or(Fault::Damaged("answer"))?.0)?;
@@ -323,10 +334,12 @@ impl BusinessModule {
             return Err(Fault::not_found());
         }
         let comment = request.comment_ref.to_string();
-        let params = (&*member.account, &*order, &*person, &*comment);
+        let urgent = request.urgent == Some(true);
+        let params = (&*member.account, &*order, &*person, &*comment, urgent);
         let count = tx.optional::<Comment>(params).await?;
         let count = match count.map(|row| row.0) {
             Some(-2) => return Err(Fault::not_found()),
+            Some(-3) => return Err(BusinessError::RightMissing.into()),
             Some(n) => u32::try_from(n).map_err(|_| Fault::invalid("order_id"))?,
             None => return Err(Fault::Damaged("answer")),
         };

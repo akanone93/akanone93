@@ -20,7 +20,12 @@ SELECT jsonb_strip_nulls(jsonb_build_object('changes', coalesce((SELECT jsonb_ag
                 'group', 'BUSINESS_GROUP_' || upper(s.payload ->> 'group'),
                 'rights', coalesce(s.payload -> 'rights', m.rights, '[]'::jsonb),
                 'administer', coalesce((s.payload ->> 'administer')::boolean, m.administer, false),
-                'external', coalesce((s.payload ->> 'external')::boolean, m.external, false)) END)
+                'external', coalesce((s.payload ->> 'external')::boolean, m.external, false)) END,
+            -- What the proposed rules would have asked for, for the second person (BUS-025).
+            'trial', CASE WHEN s.kind = 'rules' AND s.state = 'waiting' THEN
+                business.try_rules(s.account_id, s.payload -> 'rules', '[]'::jsonb,
+                    jsonb_path_query_first(s.payload,
+                        '$.rules[*].amountFrom.currencyCode') #>> '{}') END)
         ORDER BY s.id::text)
         FROM shown s LEFT JOIN business.member m
             ON m.account_id = s.account_id AND m.party_id = s.item), '[]'::jsonb),

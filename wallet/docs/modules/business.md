@@ -410,20 +410,20 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-016` | An administrator **MUST** be able to choose the own values of the company for the settings of §9 that name `Customer`, within their bounds, with `business.SetOptions`. A longer `business.approvalLifetime`, a shorter `business.supplierWait` and a higher `business.technicalDailyLimit` loosen a protection and **MUST** be changes under `BUS-015`. | U, S | Medium | SPEC |
 | `BUS-018` | When rules, approvers or their keys change, the module **MUST** hand the new version with the evidence of the administrators to the guard (`guard.RegisterCompanyRule`) before it takes effect. If the guard refuses it, then the old version **MUST** stay in force and the administrators **MUST** be told. | I, S | High | SPEC |
 | `BUS-019` | Which right opens which operation **MUST** be taken from §10.2, for the operations of all modules that a company or a partner may call. An operation that no row names **MUST** be refused to every user with `WLT-2150`. The map in the programs **MUST** be generated from the table. | C, S | High | SPEC |
-| `BUS-017` | If a company has too few eligible approvers for the requirement of an order, then the module **MUST** refuse sending it for approval with `WLT-2153` and name what is missing. | U, E | Medium | SPEC |
-| `BUS-025` | `business.TryRules` **MUST** say for proposed rules, users and rights: for each payment of the last 90 days whether more or fewer approvers would have been asked for; for each band of amounts the smallest number of persons who can release a payment together, and who they are; and every person who can both enter a supplier and pay it without another person. The proposal **MUST** show this answer to the second administrator. | U, P, E | Medium | SPEC |
+| `BUS-017` | If a company has too few eligible approvers for the requirement of an order, then the module **MUST** refuse sending it for approval with `WLT-2153` and name what is missing. | U, E | Medium | WIP |
+| `BUS-025` | `business.TryRules` **MUST** say for proposed rules, users and rights: for each payment of the last 90 days whether more or fewer approvers would have been asked for; for each band of amounts the smallest number of persons who can release a payment together, and who they are; and every person who can both enter a supplier and pay it without another person. The proposal **MUST** show this answer to the second administrator. | U, P, E | Medium | WIP |
 
 ### 5.3 Orders
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `BUS-020` | Every approver **MUST** confirm the same content, which `movement` wrote, with an own key or PIN. The evidence **MUST** go unchanged to `movement`, and **MUST NOT** be usable for another order or version. | S, P | High | WIP |
-| `BUS-021` | If anything in the content of an order changes after the first approval, then the module **MUST** discard all votes, raise the content version, return the order to `draft` and tell the earlier approvers. A change of rules **MUST NOT** alter the requirement of an order that is already `waiting`, unless the new requirement is stricter; then the order **MUST** return to `draft`. | U, M, I | High | SPEC |
+| `BUS-021` | If anything in the content of an order changes after the first approval, then the module **MUST** discard all votes, raise the content version, return the order to `draft` and tell the earlier approvers. A change of rules **MUST NOT** alter the requirement of an order that is already `waiting`, unless the new requirement is stricter; then the order **MUST** return to `draft`. | U, M, I | High | WIP |
 | `BUS-022` | When two approvers decide at the same time, the module **MUST** apply the votes one after another, meet the requirement at most once and call `movement.DecideApproval` or submit the container exactly once. If a decline and the last approval arrive at the same time, then exactly one **MUST** win; a decline after `executing` **MUST** be refused with `WLT-2154`. | P, I, F | High | WIP |
-| `BUS-023` | A standing order, an automatic payment and every other mandate of a company **MUST** be an order of the kind `mandate` with the approvers that the rules ask for its largest amount (`MOV-056`). Its executions need no further approval. When the rules become stricter, the administrators **MUST** be told which mandates would not be approved under them. | I, S | High | SPEC |
+| `BUS-023` | A standing order, an automatic payment and every other mandate of a company **MUST** be an order of the kind `mandate` with the approvers that the rules ask for its largest amount (`MOV-056`). Its executions need no further approval. When the rules become stricter, the administrators **MUST** be told which mandates would not be approved under them. | I, S | High | WIP |
 | `BUS-024` | If an order is not fully approved within `business.approvalLifetime`, or the movement expires first, then the module **MUST** set it `expired`, cancel the movement and tell the creator. When an approval given for an order that was withdrawn, expired or declined is presented, the module **MUST** refuse it with `WLT-2154` and **MUST NOT** move money. | I, S, F | High | WIP |
 | `BUS-026` | The module **MUST** list per user the orders waiting for that person's decision, urgent first, then by expiry, and **MUST** hide orders on which the person cannot decide. An order created in the portal **MUST** be shown and decidable in the app with the same content, and an order created in the app **MUST** be decidable in the portal. | E | Medium | WIP |
-| `BUS-027` | A creator **MUST** be able to mark an order urgent; users **MUST** be able to add comments; the module **MUST** remind eligible approvers after `business.reminderAfter` and again for urgent orders after `business.urgentReminderAfter`. | E | Low | SPEC |
+| `BUS-027` | A creator **MUST** be able to mark an order urgent; users **MUST** be able to add comments; the module **MUST** remind eligible approvers after `business.reminderAfter` and again for urgent orders after `business.urgentReminderAfter`. | E | Low | WIP |
 | `BUS-029` | If the module or `movement` crashes between the last vote and execution, then the module **MUST** continue from the stored votes, and each movement **MUST** be executed once. | F | High | WIP |
 
 ### 5.4 Upload and check of files
@@ -463,8 +463,8 @@ All rules whose conditions match are combined: the required total is the largest
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `BUS-060` | The module **MUST** keep one supplier list per company; a new supplier or changed bank details **MUST** need a name check, confirmation by a second person with `approve+` rights or, in `single_owner` mode, `approve+` of the owner, and `business.supplierWait` before the first payment. If the name check answers `no_match`, then the second person **MUST** be shown the warning and give a reason before confirming. | I, E, S | High | WIP |
-| `BUS-061` | If a payment is prepared to a supplier in `proposed` or `waiting_period`, then the module **MUST** refuse it with `WLT-2170` and name the time from which it is usable. | U | High | SPEC |
-| `BUS-062` | If bank details typed, read from a file or read from an invoice differ from the saved details of that supplier, then the module **MUST** warn with both masked values and the date of the last change, and **MUST** treat the line as a new supplier for the rules. | I, E | High | SPEC |
+| `BUS-061` | If a payment is prepared to a supplier in `proposed` or `waiting_period`, then the module **MUST** refuse it with `WLT-2170` and name the time from which it is usable. | U | High | WIP |
+| `BUS-062` | If bank details typed, read from a file or read from an invoice differ from the saved details of that supplier, then the module **MUST** warn with both masked values and the date of the last change, and **MUST** treat the line as a new supplier for the rules. | I, E | High | WIP |
 | `BUS-063` | A user with `company.suppliers.create` **MUST** be able to remove a supplier at once with `business.RemoveSupplier`. Orders to this supplier that are not yet `executing` **MUST** return to `draft`. A new entry of the same supplier **MUST** start again under `BUS-060`. | I, E | Medium | WIP |
 
 ### 5.8 Invoices
@@ -585,6 +585,8 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.supplierChanged` | Supplier added, confirmed, changed or removed | Company ID, supplier ID, state |
 | `business.invoicePaid` | A payment matched an invoice or collection line | Invoice or collection ID, amount, open amount, movement ID |
 | `business.positionWarning` | A scenario falls below the floor | Company ID, wallet ID, date, scenario |
+| `business.orderReturned` | An order is a draft again and its votes are gone | Company ID, order ID, earlier approvers |
+| `business.mandatesOutdated` | New rules would not allow mandates that are given | Company ID, order IDs, administrator party IDs |
 | `business.accountClosed` | Company account closed | Company ID |
 
 ## 8. Errors
@@ -802,3 +804,7 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | An order of a file that expires discards the file; it is uploaded again | An old approval can never meet a new content | Change the trigger of the order and the index of the order content |
 | Only the creator of a file sends it for approval, and the ceiling of a user is checked against the largest line | Who uploaded must not approve the own lines as a second person | Decision record |
 | The same payments are the same targets and amounts; references do not count | A new reference must not make a second payment look new | Decision record |
+| A changed content returns the order to `draft`; it is sent again when `movement.awaitingApproval` arrives again. An `approved` order whose approvals were not handed over counts as `waiting` for new rules | The stricter reading of `BUS-021` | Change `business.create_order`, `business.carry_out` |
+| The creator marks an order urgent with a comment (`urgent` in `AddComment`) | No operation is added | `BUS-027` |
+| Another account than the saved one is paid only if `parties` can show it masked | An absent answer is never a yes | `BUS-062` |
+| `TryRules` names the fewest persons over every account of the company, known and new receivers, payments and files, and only persons whose ceiling covers the band | A warning must show the weakest case | `BUS-025` |

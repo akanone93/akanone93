@@ -54,12 +54,29 @@ pub(crate) fn refused(outcome: &str) -> Fault {
         "NOT_FOUND" => Fault::not_found(),
         "FORBIDDEN" => BusinessError::RightMissing.into(),
         "NOT_OPEN" => BusinessError::OrderNotOpen.into(),
+        "NOT_USSD" => Fault::not_allowed(),
         "CONTENT_CHANGED" => BusinessError::ContentChanged.into(),
         "OWN" => BusinessError::OwnOrder.into(),
         "ORDER" => BusinessError::OrderOfApproval.into(),
-        "APPROVERS_MISSING" => BusinessError::ApproversMissing.into(),
         _ => Fault::Damaged("outcome"),
     }
+}
+
+/// What is missing for the requirement, by group (BUS-017).
+fn approvers_missing(told: &Value) -> Fault {
+    let short = |key: &str| {
+        let number = |from: &str| {
+            let value = told.get(from).and_then(|v| v.get(key));
+            value.and_then(Value::as_u64).unwrap_or_default()
+        };
+        u32::try_from(number("requirement").saturating_sub(number("have"))).unwrap_or_default()
+    };
+    BusinessError::ApproversMissing {
+        missing: short("total"),
+        missing_group_a: short("groupA"),
+        missing_group_b: short("groupB"),
+    }
+    .into()
 }
 
 pub(crate) fn parsed(text: &str) -> Result<Value, Fault> {
@@ -165,7 +182,9 @@ impl BusinessModule {
         let told = parsed(&row.ok_or(Fault::Damaged("answer"))?.0)?;
         match said(&told, "outcome") {
             "OK" => tell_order(tx, &told).await?,
-            "SAME" => {}
+            // A returned order stays a draft until its content is sent again (BUS-021).
+            "SAME" | "RETURNED" => {}
+            "APPROVERS_MISSING" => return Err(approvers_missing(&told)),
             other => return Err(refused(other)),
         }
         let requirement = told.get("requirement").cloned();
