@@ -1848,6 +1848,33 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "marketplace"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "marketplace",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "marketplace-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "marketplace",
+ "tokio",
+]
+
+[[package]]
 name = "md-5"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

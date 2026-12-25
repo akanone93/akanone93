@@ -1,0 +1,75 @@
+{
+  "callers": [
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "marketplace",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "marketplace"
+      ],
+      "operation": "market.ListMiniApps",
+      "purpose": "Listing and index",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "market.ApplyAsPartner",
+    "market.GetPartner",
+    "market.PutContacts",
+    "market.GetTestArea",
+    "market.ResetTestArea",
+    "market.ListPartners",
+    "market.DecidePartner",
+    "market.PutMiniApp",
+    "market.SubmitVersion",
+    "market.StartRollout",
+    "market.ListVersions",
+    "market.GetVersion",
+    "market.ReviewVersion",
+    "market.StopMiniApp",
+    "market.ResumeMiniApp",
+    "market.ListMiniApps",
+    "market.OpenMiniApp",
+    "market.RequestScopes",
+    "market.ExchangeCode",
+    "market.GetProfile",
+    "market.ConfirmDeletion",
+    "market.ListAccess",
+    "market.RequestPayment",
+    "market.GetPaymentState",
+    "market.CancelPayment",
+    "market.RefundPayment",
+    "market.PreparePayment",
+    "market.ApproveMandate",
+    "market.ChargeMandate",
+    "market.ListPayments",
+    "market.ListDataRequests",
+    "market.EndMandate",
+    "market.ListOffers",
+    "market.PutOffer",
+    "market.PauseOffer",
+    "market.ListAllOffers",
+    "market.GetOfferReport",
+    "market.GetPoints",
+    "market.RedeemPoints",
+    "market.CreateReferral",
+    "market.GetHealth",
+    "market.GetStatement",
+    "market.RotateKey",
+    "market.ListObligations",
+    "market.Close"
+  ]
+}

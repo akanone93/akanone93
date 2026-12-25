@@ -1,0 +1,117 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The settings of marketplace.md §9 that the built operations use.
+
+use std::collections::BTreeMap;
+
+use kit_ids::PartnerId;
+use kit_money::Money;
+
+/// When a mini app is stopped by itself (`MKT-021`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Thresholds {
+    /// `market.stopErrorShare`, in parts per million.
+    pub error_share: u32,
+    /// `market.stopComplaintCount`.
+    pub complaints: u32,
+}
+
+/// The settings, at their defaults from [`Settings::new`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// `market.reviewPeriod`, in days.
+    pub review_days: u32,
+    /// `market.reviewGrace`, in days.
+    pub grace_days: u32,
+    /// `market.rolloutSteps`, in parts per million.
+    pub rollout_steps: Vec<i32>,
+    /// `market.rolloutStepTime`, in seconds.
+    pub step_seconds: u32,
+    /// The thresholds of the institution.
+    pub stop: Thresholds,
+    /// The thresholds of single partners.
+    pub stop_by_partner: BTreeMap<PartnerId, Thresholds>,
+    /// `market.stopMinCalls`.
+    pub stop_min_calls: u32,
+    /// `market.stopWindow`, in seconds.
+    pub stop_window_seconds: u32,
+    /// The device functions that a mini app may ask for (`MKT-011`).
+    pub capabilities: Vec<String>,
+    /// The addresses of the test area (`MKT-015`).
+    pub test_addresses: Vec<String>,
+    /// The test money of each test customer.
+    pub test_balance: Money,
+    /// Minutes by which the time of the institution is ahead of UTC, for opening hours.
+    pub utc_offset_minutes: i32,
+}
+
+impl Settings {
+    /// The defaults of the document, with this test money.
+    #[must_use]
+    pub fn new(test_balance: Money) -> Self {
+        Self {
+            review_days: 365,
+            grace_days: 30,
+            rollout_steps: vec![10_000, 100_000, 500_000, 1_000_000],
+            step_seconds: 24 * 3600,
+            stop: Thresholds {
+                error_share: 50_000,
+                complaints: 10,
+            },
+            stop_by_partner: BTreeMap::new(),
+            stop_min_calls: 200,
+            stop_window_seconds: 15 * 60,
+            capabilities: Vec::new(),
+            test_addresses: Vec::new(),
+            test_balance,
+            utc_offset_minutes: 0,
+        }
+    }
+
+    /// Refuses values outside the bounds of the document.
+    ///
+    /// # Errors
+    /// The key of the first setting that is out of its bounds.
+    pub fn check(&self) -> Result<(), &'static str> {
+        let within = |value: u32, low: u32, high: u32| (low..=high).contains(&value);
+        let thresholds = |t: &Thresholds| {
+            within(t.error_share, 10_000, 500_000) && within(t.complaints, 2, 1_000)
+        };
+        let steps = &self.rollout_steps;
+        let ascending = steps.iter().zip(steps.iter().skip(1)).all(|(a, b)| a < b);
+        let ends = steps.first().is_some_and(|first| *first > 0)
+            && steps.last() == Some(&1_000_000)
+            && steps.len() <= 20;
+        let checks = [
+            (within(self.review_days, 90, 365), "market.reviewPeriod"),
+            (within(self.grace_days, 0, 90), "market.reviewGrace"),
+            (ascending && ends, "market.rolloutSteps"),
+            (
+                within(self.step_seconds, 3600, 14 * 86_400),
+                "market.rolloutStepTime",
+            ),
+            (thresholds(&self.stop), "market.stopErrorShare"),
+            (
+                self.stop_by_partner.values().all(thresholds),
+                "market.stopComplaintCount",
+            ),
+            (
+                within(self.stop_min_calls, 10, 100_000),
+                "market.stopMinCalls",
+            ),
+            (
+                within(self.stop_window_seconds, 300, 86_400),
+                "market.stopWindow",
+            ),
+            (
+                self.utc_offset_minutes.unsigned_abs() <= 14 * 60,
+                "utcOffset",
+            ),
+        ];
+        match checks.iter().find(|(fits, _)| !fits) {
+            Some((_, key)) => Err(key),
+            None => Ok(()),
+        }
+    }
+}

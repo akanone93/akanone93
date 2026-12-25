@@ -124,6 +124,42 @@
     },
     {
       "acts": [
+        "change:partner_application:code"
+      ],
+      "operation": "market.ApplyAsPartner"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "market.ApproveMandate"
+    },
+    {
+      "acts": [
+        "change:partner_contacts:text"
+      ],
+      "operation": "market.PutContacts"
+    },
+    {
+      "acts": [
+        "points_redeem"
+      ],
+      "operation": "market.RedeemPoints"
+    },
+    {
+      "acts": [
+        "change:partner_key:code"
+      ],
+      "operation": "market.RotateKey"
+    },
+    {
+      "acts": [
+        "change:mini_app_stop:code"
+      ],
+      "operation": "market.StopMiniApp"
+    },
+    {
+      "acts": [
         "change:migration_go_back:code"
       ],
       "operation": "migration.GoBack"
