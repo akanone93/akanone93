@@ -3,8 +3,20 @@
 
 //! The module on a real database.
 
-#![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::disallowed_methods,
+    reason = "a test may stop at a broken answer and stands in for the request layer"
+)]
 
+mod calls;
+mod database;
+mod helper;
+mod interface;
+mod lift;
+mod overview;
+mod stop;
 mod world;
 
 use kit_db::{check_queries, unused_files};
@@ -17,14 +29,10 @@ async fn every_query_fits_the_database() {
     let found = check_queries(&mut context, trust::QUERIES).await.unwrap();
     assert!(found.is_empty(), "{found:?}");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if folder.join("queries").is_dir() {
-        let left = unused_files(folder, "queries", trust::QUERIES).unwrap();
-        assert!(left.is_empty(), "{left:?}");
-    }
+    let left = unused_files(folder, "queries", trust::QUERIES).unwrap();
+    assert!(left.is_empty(), "{left:?}");
     assert_eq!(
-        world
-            .db
-            .ask("SELECT count(*) FROM kit.modules WHERE name = 'trust'"),
+        world.ask("SELECT count(*) FROM kit.modules WHERE name = 'trust'"),
         "1"
     );
 }

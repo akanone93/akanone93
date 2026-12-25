@@ -1961,12 +1961,16 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 name = "trust"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-ids",
  "kit-money",
  "kit-testdb",
+ "serde_json",
  "tokio",
  "trust",
 ]
