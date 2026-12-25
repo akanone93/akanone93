@@ -1,38 +1,123 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
--- What a part keeps to check the passes of persons itself (ARC-087, IDN-054): the keys of
--- phones and browsers, the sessions that have ended, and when the copy was last complete.
--- Without a complete copy every call for a person is refused. The role that serves calls only
--- reads: the right to write comes with the job that checks and keeps the lists.
+-- What a part keeps to check the passes of persons itself (ARC-087, IDN-054, IDN-051): the keys
+-- that sign tokens, and what has ended. No part keeps the keys of persons: the pass shows its
+-- key and the signed token names the thumbprint. Each list of an owner has a number that rises
+-- without gaps. Only the function below writes, so that no role can set back a number, revive
+-- an ended key of tokens or remove an end. An end is kept for 10 minutes after it was last
+-- told, which is longer than any token lives.
 
 CREATE FUNCTION kit.equip_copies(module text) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     EXECUTE format($sql$
-        CREATE TABLE %1$I.kit_copy_state (
-            one boolean PRIMARY KEY CHECK (one),
+        CREATE TABLE %1$I.kit_copy_list (
+            owner text PRIMARY KEY CHECK (owner IN ('identity', 'staff')),
+            n bigint NOT NULL CHECK (n > 0),
             as_of timestamptz NOT NULL,
             cause_id uuid NOT NULL
         );
-        COMMENT ON TABLE %1$I.kit_copy_state IS 'Up to when the copy is complete.';
+        COMMENT ON TABLE %1$I.kit_copy_list IS 'The last list taken from each owner.';
+        CREATE TABLE %1$I.kit_copy_tokens (
+            owner text NOT NULL CHECK (owner IN ('identity', 'staff')),
+            name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+            public bytea CHECK (octet_length(public) = 65),
+            ended boolean NOT NULL DEFAULT false,
+            cause_id uuid NOT NULL,
+            PRIMARY KEY (owner, name),
+            CHECK (ended OR public IS NOT NULL)
+        );
+        COMMENT ON TABLE %1$I.kit_copy_tokens IS 'Keys that sign session tokens.';
         CREATE TABLE %1$I.kit_copy_ended (
             session uuid PRIMARY KEY,
+            seen timestamptz NOT NULL DEFAULT statement_timestamp(),
             cause_id uuid NOT NULL
         );
         COMMENT ON TABLE %1$I.kit_copy_ended IS 'Sessions that have ended.';
-        CREATE TABLE %1$I.kit_copy_keys (
+        CREATE INDEX kit_copy_ended_seen ON %1$I.kit_copy_ended (seen);
+        CREATE TABLE %1$I.kit_copy_thumbprints (
             thumbprint bytea PRIMARY KEY CHECK (octet_length(thumbprint) = 32),
-            public bytea NOT NULL CHECK (octet_length(public) = 65),
-            ended boolean NOT NULL DEFAULT false,
+            seen timestamptz NOT NULL DEFAULT statement_timestamp(),
             cause_id uuid NOT NULL
         );
-        COMMENT ON TABLE %1$I.kit_copy_keys IS 'Keys that sign passes.';
-        SELECT kit.keep('%1$I.kit_copy_state', 'state');
-        SELECT kit.keep('%1$I.kit_copy_ended', 'history');
-        SELECT kit.keep('%1$I.kit_copy_keys', 'state');
-        REVOKE INSERT, UPDATE ON %1$I.kit_copy_state, %1$I.kit_copy_keys FROM %2$I;
-        REVOKE INSERT ON %1$I.kit_copy_ended FROM %2$I;
+        COMMENT ON TABLE %1$I.kit_copy_thumbprints IS 'Keys of persons that have ended.';
+        CREATE INDEX kit_copy_thumbprints_seen ON %1$I.kit_copy_thumbprints (seen);
+        CREATE TABLE %1$I.kit_copy_persons (
+            party uuid PRIMARY KEY,
+            blocked boolean NOT NULL,
+            seen timestamptz NOT NULL DEFAULT statement_timestamp(),
+            cause_id uuid NOT NULL
+        );
+        COMMENT ON TABLE %1$I.kit_copy_persons IS 'Persons whom identity has ended.';
+        CREATE INDEX kit_copy_persons_seen ON %1$I.kit_copy_persons (seen);
+        SELECT kit.keep('%1$I.kit_copy_list', 'state');
+        SELECT kit.keep('%1$I.kit_copy_tokens', 'state');
+        SELECT kit.keep('%1$I.kit_copy_ended', 'passing');
+        SELECT kit.keep('%1$I.kit_copy_thumbprints', 'passing');
+        SELECT kit.keep('%1$I.kit_copy_persons', 'passing');
+        REVOKE INSERT, UPDATE ON %1$I.kit_copy_list, %1$I.kit_copy_tokens FROM %2$I;
+        REVOKE INSERT, UPDATE, DELETE ON %1$I.kit_copy_ended, %1$I.kit_copy_thumbprints,
+            %1$I.kit_copy_persons FROM %2$I;
+
+        CREATE FUNCTION %1$I.kit_take_list(of_owner text, number bigint,
+            complete timestamptz, items jsonb) RETURNS boolean
+        LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$
+        DECLARE
+            item jsonb;
+            past timestamptz := statement_timestamp() - interval '10 minutes';
+        BEGIN
+            IF complete > statement_timestamp() + interval '1 second' THEN
+                RETURN false;
+            END IF;
+            IF number = 1 THEN
+                INSERT INTO %1$I.kit_copy_list (owner, n, as_of)
+                VALUES (of_owner, 1, complete) ON CONFLICT (owner) DO NOTHING;
+            ELSE
+                UPDATE %1$I.kit_copy_list SET n = number, as_of = complete
+                WHERE owner = of_owner AND n = number - 1 AND as_of <= complete;
+            END IF;
+            IF NOT FOUND THEN
+                RETURN false;
+            END IF;
+            DELETE FROM %1$I.kit_copy_ended WHERE seen < past;
+            DELETE FROM %1$I.kit_copy_thumbprints WHERE seen < past;
+            DELETE FROM %1$I.kit_copy_persons WHERE seen < past;
+            FOR item IN SELECT * FROM jsonb_array_elements(items) LOOP
+                CASE item->>'kind'
+                WHEN 'session' THEN
+                    INSERT INTO %1$I.kit_copy_ended (session)
+                    VALUES ((item->>'id')::uuid)
+                    ON CONFLICT (session) DO UPDATE SET seen = statement_timestamp();
+                WHEN 'thumbprint' THEN
+                    INSERT INTO %1$I.kit_copy_thumbprints (thumbprint)
+                    VALUES (decode(item->>'id', 'hex'))
+                    ON CONFLICT (thumbprint) DO UPDATE SET seen = statement_timestamp();
+                WHEN 'person', 'person_back' THEN
+                    IF of_owner <> 'identity' THEN
+                        RAISE 'only identity ends persons';
+                    END IF;
+                    INSERT INTO %1$I.kit_copy_persons (party, blocked)
+                    VALUES ((item->>'id')::uuid, item->>'kind' = 'person')
+                    ON CONFLICT (party) DO UPDATE
+                    SET blocked = excluded.blocked, seen = statement_timestamp();
+                WHEN 'token', 'token_end' THEN
+                    INSERT INTO %1$I.kit_copy_tokens AS t (owner, name, public, ended)
+                    VALUES (of_owner, item->>'id', decode(item->>'public', 'hex'),
+                        item->>'kind' = 'token_end')
+                    ON CONFLICT (owner, name) DO UPDATE SET ended = true
+                    WHERE excluded.ended;
+                ELSE
+                    RAISE 'unknown entry of a list';
+                END CASE;
+            END LOOP;
+            RETURN true;
+        END;
+        $f$;
+        REVOKE ALL ON FUNCTION %1$I.kit_take_list(text, bigint, timestamptz, jsonb)
+            FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION %1$I.kit_take_list(text, bigint, timestamptz, jsonb)
+            TO %2$I;
     $sql$, module, module || '_write');
 END;
 $$;

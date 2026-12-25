@@ -207,6 +207,9 @@ Every request of the app carries a pass, made by the runtime of the platform wit
 | `op`, `bh` | Operation and SHA-256 of the content |
 | `iat`, `nonce` | Time; 16 random bytes |
 | `sig` | Signature of the phone key over the members above. On USSD there is no such key: the member is empty, and the assertion of the platform, whose `rh` covers the request, takes its place |
+| `key` | The public key of the phone or browser, as the point of 65 bytes. It is plain data beside the signed members; on USSD there is none |
+
+The key in `key` counts only if its thumbprint is the one in `cnf` of the signed token, and only a point of P-256 in this form is read. No part therefore keeps the keys of persons: it keeps the keys that sign tokens and what has ended.
 
 The **session token** is a statement of the type `wallet-session`, signed by `identity`:
 
@@ -222,6 +225,19 @@ The **session token** is a statement of the type `wallet-session`, signed by `id
 The token of staff is the type `wallet-staff-session`, signed by `staff`, with `sub` as a staff ID, `cnf` as the browser key and `sid`. It names no right.
 
 A pass is valid for 60 s and for the operation it names, with the calls to other parts that belong to this operation by the generated call table. A call that only reads belongs to it if the module map leads there. A call that changes something in another module belongs to it only if the register of calls names it for this operation, also where the called step asks for an approval of its own, or if the document of the called operation names the pass (`session` of). The register is `registers/calls/<module>.tsv`, one line `operation<TAB>called operation`, also for a call through a third module; the generator refuses an unknown name, an operation that changes nothing, one that no person calls and a module that no chain of the module map reaches, and writes the table. What a module does by its own steps, without the person, carries a purpose (`ARC-088`), not the pass. A part that is taken over can therefore only do for a person what this person is asking for at this moment. Browsers of staff and companies make the same pass with a key that the browser cannot give away.
+
+**Signed lists.** `identity` and `staff` tell every part what it needs to refuse, each in lists of its own. A list is a canonical object with a signature of the key of lists of its owner, which is installed in each part:
+
+| Member | Content |
+|---|---|
+| `cell`, `env` | As in §1.1 |
+| `owner` | `identity` or `staff` |
+| `n` | Number of the list of this owner, rising without gaps. A part takes only the next number; a gap is fetched, never skipped |
+| `at` | Up to when the owner has told everything; it never goes back and lies at most 1 s ahead |
+| `items` | List, left out if empty: `token;<name>;<public key>` and `token_end;<name>` for the keys that sign session tokens; `session;<ses_>` and `thumbprint;<thumbprint>` for an ended session or key; `person;<pty_>` and `person_back;<pty_>`, from `identity` alone |
+| `sig` | Signature over the members above |
+
+What has ended is what `identity.WatchEnded` names; a part keeps it for 10 min after it was last told, longer than any token lives. An owner publishes more often than every 5 s, also without an entry: a part refuses every person of an owner whose last list is older than that.
 
 ### 2.5 Confirmation on USSD
 

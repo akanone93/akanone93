@@ -18,14 +18,14 @@ use kit_program::ground::{Asked, Ground, PerCall, Persons};
 use kit_program::server::{Served, serve};
 use kit_program::tls::FolderSource;
 use kit_record::{Journal, RECORD_MIGRATION};
-use kit_request::{COPIES_MIGRATION, EdgePart, Home, LISTS_MIGRATION, PASS_MIGRATION, Part};
+use kit_request::{COPIES_MIGRATION, EdgePart, Home, PASS_MIGRATION, Part};
 use kit_telemetry::Buffer;
 use kit_testdb::{LIMITS, TestDb};
 use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::authority::{Authority, NOW};
-use crate::passes::{Make, Signer, World, thumbprint};
+use crate::passes::{Make, Signer, World};
 use crate::permits::{DbDoor, Module_, OPERATIONS, Vouchers};
 
 /// Stops the program at the boundary with this flow and step, while it is armed.
@@ -81,14 +81,7 @@ async fn database() -> TestDb {
              cause_id uuid NOT NULL);
          SELECT kit.keep('permits.voucher', 'state');",
     );
-    TestDb::new(&[
-        PASS_MIGRATION,
-        RECORD_MIGRATION,
-        COPIES_MIGRATION,
-        LISTS_MIGRATION,
-        permits,
-    ])
-    .await
+    TestDb::new(&[PASS_MIGRATION, RECORD_MIGRATION, COPIES_MIGRATION, permits]).await
 }
 
 pub struct Cell {
@@ -145,20 +138,9 @@ impl Cell {
 
     async fn new(name: &str) -> Self {
         let cell = Self::empty(name).await;
-        let (db, world) = (&cell.db, &cell.world);
-        let public = world.phone.public();
-        let print = hex(thumbprint(&public).as_bytes());
         run(
-            db,
+            &cell.db,
             "INSERT INTO permits.kit_copy_list (owner, n, as_of) VALUES ('identity', 1, now())",
-        );
-        run(
-            db,
-            &format!(
-                "INSERT INTO permits.kit_copy_keys (thumbprint, owner, public) \
-                 VALUES ('\\x{print}', 'identity', '\\x{}')",
-                hex(&public)
-            ),
         );
         cell
     }
@@ -303,11 +285,13 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
     let cell = Cell::new("passes").await;
     let server = cell.instance(1).await;
     let other_phone = Signer::new();
+    let other_public = other_phone.public();
     let elsewhere = World::other_cell();
     let wrong = [
         ("operation", cell.pass(|m| m.op = "message.GetPreferences")),
         ("content", cell.pass(|m| m.content = br#"{"id":"two"}"#)),
-        ("person", cell.pass(|m| m.phone = Some(&other_phone))),
+        // The key of another person beside a good token.
+        ("person", cell.pass(|m| m.shown = Some(&other_public))),
         ("cell", cell.pass(|m| m.cell = Some(elsewhere))),
         ("old", cell.pass(|m| m.made -= 61_000)),
         ("future", cell.pass(|m| m.made += 5_000)),

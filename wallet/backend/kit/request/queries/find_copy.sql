@@ -1,11 +1,11 @@
 -- SPDX-FileCopyrightText: 2026 Plux contributors
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
--- Whether the session has ended, the key with this thumbprint and its owner, from a list of
--- this owner that was complete at most 5 seconds ago. No row without such a list and key.
+-- Whether the session and the key with this thumbprint have ended, and whether the list of each
+-- owner was complete at most 5 seconds ago.
 SELECT EXISTS (SELECT 1 FROM {module}.kit_copy_ended AS e WHERE e.session = $1),
-    k.public, k.owner
-FROM {module}.kit_copy_keys AS k
-JOIN {module}.kit_copy_list AS l ON l.owner = k.owner
-WHERE k.thumbprint = $2 AND NOT k.ended
-    AND l.as_of > statement_timestamp() - interval '5 seconds'
+    EXISTS (SELECT 1 FROM {module}.kit_copy_thumbprints AS t WHERE t.thumbprint = $2),
+    EXISTS (SELECT 1 FROM {module}.kit_copy_list AS l WHERE l.owner = 'identity'
+        AND l.as_of > statement_timestamp() - interval '5 seconds'),
+    EXISTS (SELECT 1 FROM {module}.kit_copy_list AS l WHERE l.owner = 'staff'
+        AND l.as_of > statement_timestamp() - interval '5 seconds')

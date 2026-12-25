@@ -23,6 +23,28 @@ pub(crate) fn decode<const N: usize>(text: &str) -> Option<[u8; N]> {
     (places.next().is_none() && bits < 6 && unused == 0).then_some(out)
 }
 
+/// The one form of these bytes.
+pub(crate) fn encode(bytes: &[u8]) -> String {
+    let mut out = String::new();
+    let (mut held, mut bits) = (0_u32, 0_u32);
+    let letter = |held: u32| {
+        let place = usize::try_from(held & 0x3f).unwrap_or(0);
+        char::from(*LETTERS.get(place).unwrap_or(&b'A'))
+    };
+    for byte in bytes {
+        held = (held << 8 | u32::from(*byte)) & 0x3fff;
+        bits = bits.saturating_add(8);
+        while let Some(rest) = bits.checked_sub(6) {
+            bits = rest;
+            out.push(letter(held.checked_shr(bits).unwrap_or(0)));
+        }
+    }
+    if let Some(left) = 6_u32.checked_sub(bits).filter(|_| bits > 0) {
+        out.push(letter(held.checked_shl(left).unwrap_or(0)));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -33,6 +55,10 @@ mod tests {
         assert_eq!(decode::<2>("AQI"), Some([1, 2]));
         for wrong in ["AQ", "AQID", "AQJ", "AQI=", "AQ+", ""] {
             assert_eq!(decode::<2>(wrong), None, "{wrong}");
+        }
+        assert_eq!(encode(&[1, 2]), "AQI");
+        for bytes in [[0xff; 32], [0x5a; 32]] {
+            assert_eq!(decode::<32>(&encode(&bytes)), Some(bytes));
         }
     }
 }

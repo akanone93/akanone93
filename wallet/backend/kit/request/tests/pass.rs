@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The pass of a request: what is accepted and every way in which it is refused.
-#![allow(clippy::unwrap_used, clippy::arithmetic_side_effects)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
 
 mod support;
 
@@ -12,8 +16,13 @@ use kit_request::{Checker, PassFault, Received, SessionState};
 use proofs::{Channel as Line, SignInWay};
 use support::{
     BARE, CONTENT, END, Make, NOW, OPEN_ACCOUNT, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World,
-    at, b64,
+    at, b64, thumbprint,
 };
+
+fn member(pass: &str, name: &str) -> String {
+    let after = pass.split(&format!("\"{name}\":\"")).nth(1).unwrap();
+    after.split('"').next().unwrap().to_owned()
+}
 
 fn refused(found: Result<kit_request::Passed, PassFault>) -> PassFault {
     found.err().unwrap()
@@ -157,14 +166,51 @@ fn another_phone_person_cell_or_session_is_refused() {
     let forged = stolen.replace(signed, &b64(&thief.sign(b"anything")));
     let found = world.check("engine", forged.as_bytes(), &SUBMIT, NOW);
     assert_eq!(refused(found), PassFault::Signature);
-    // A phone whose key the part does not know.
-    let found = world.check(
-        "engine",
-        &world.pass(&Make::of("movement.Submit", &thief)),
-        &SUBMIT,
-        NOW,
-    );
+    // The key of another person beside a good pass, and a pass that the other signed with
+    // the own key beside the token of this person.
+    let other = thief.public();
+    let mut beside = Make::of("movement.Submit", &world.phone);
+    beside.shown = Some(&other);
+    let found = world.check("engine", &world.pass(&beside), &SUBMIT, NOW);
     assert_eq!(refused(found), PassFault::Signature);
+    let own = b64(&world.phone.public());
+    let swapped = stolen.replace(&own, &b64(&other));
+    let signed_bytes = kit_request::signed_bytes(
+        &member(&stolen, "token"),
+        "movement.Submit",
+        &member(&stolen, "bh"),
+        &member(&stolen, "iat"),
+        &member(&stolen, "nonce"),
+    )
+    .unwrap();
+    let swapped = swapped.replace(signed, &b64(&thief.sign(&signed_bytes)));
+    let found = world.check("engine", swapped.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    // Another curve or form: a point that is not on the curve, a compressed key, a longer one.
+    let mut off = world.phone.public();
+    off[64] ^= 1;
+    let mut compressed = world.phone.public()[..33].to_vec();
+    compressed[0] = 2;
+    for (shown, fault) in [
+        (off, PassFault::Signature),
+        (compressed, PassFault::Form),
+        ([4; 97].to_vec(), PassFault::Form),
+    ] {
+        let mut wrong = Make::of("movement.Submit", &world.phone);
+        wrong.shown = Some(&shown);
+        let found = world.check("engine", &world.pass(&wrong), &SUBMIT, NOW);
+        assert_eq!(refused(found), fault);
+    }
+    let without = stolen.replace(&format!(r#","key":"{own}""#), "");
+    let found = world.check("engine", without.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    // A key that has ended.
+    world
+        .ended
+        .insert(*thumbprint(&world.phone.public()).as_bytes());
+    let found = world.check("engine", &pass, &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    world.ended.clear();
     // A token of another cell.
     let mut elsewhere = Make::of("movement.Submit", &world.phone);
     elsewhere.cell = Some(World::new_cell());
@@ -266,6 +312,20 @@ fn on_ussd_the_assertion_of_the_platform_covers_the_pass() {
             "{assertion:?}"
         );
     }
+    // A key beside a pass of USSD has no place there.
+    let shown = format!(r#","key":"{}","nonce""#, b64(&world.phone.public()));
+    let with_key = text.replace(r#","nonce""#, &shown);
+    let received = Received {
+        pass: with_key.as_bytes(),
+        operation: &SUBMIT,
+        content: CONTENT,
+        edge: None,
+        assertion: Some(&good),
+    };
+    assert_eq!(
+        refused(checker.check(&received, at(NOW))),
+        PassFault::Assertion
+    );
     // A menu without PIN signs nobody in.
     make.way = SignInWay::None;
     let pass = world.pass(&make);

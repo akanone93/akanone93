@@ -40,8 +40,8 @@ pub use handler::{Reply, serve};
 pub use input::{Holder, MAX_PAGE, Visible, deadline, found, page, page_size, read_body};
 pub use limits::{Asker, Expensive, Floods, RequestLimits};
 pub use lists::{
-    CheckedList, LISTS_MIGRATION, LONGEST_LIST, ListFault, ListKeys, ListOwner, check_list,
-    last_list, list_bytes, list_checks, write_list,
+    CheckedList, LONGEST_LIST, ListFault, ListItem, ListKeys, ListOwner, check_list, last_list,
+    list_bytes, list_checks, make_list, write_list,
 };
 pub use pass::{
     Checker, LONGEST_AGE, PassFault, Received, Registers, SessionState, Setup, signed_bytes,

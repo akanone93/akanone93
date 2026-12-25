@@ -20,7 +20,7 @@ use crate::table::belongs;
 
 /// How long a pass is accepted after it was made.
 pub const LONGEST_AGE: Duration = Duration::from_secs(60);
-/// The longest pass: a token and five short members.
+/// The longest pass: a token and six short members.
 const LONGEST: usize = 8192;
 /// Keeps a signature for a pass from counting for anything else.
 const DOMAIN: &[u8] = b"wallet pass 1\0";
@@ -40,8 +40,8 @@ pub enum SessionState {
 pub trait Registers: Send + Sync {
     /// Whether the session stands, as `identity.WatchEnded` and `staff` tell.
     fn session(&self, id: SessionId) -> SessionState;
-    /// The public key, 65 bytes, with this thumbprint; nothing for an ended or unknown key.
-    fn key(&self, thumbprint: &proofs::Hash) -> Option<Vec<u8>>;
+    /// Whether the key with this thumbprint has ended. What cannot be told counts as ended.
+    fn key_ended(&self, thumbprint: &proofs::Hash) -> bool;
     /// Whether the assertion of the platform is genuine, for this session on USSD, and its
     /// request hash covers these bytes.
     fn platform_covers(&self, assertion: &str, ussd_session: &str, signed: &[u8]) -> bool;
@@ -113,6 +113,9 @@ struct Members {
     iat: proofs::Instant,
     nonce: [u8; 16],
     signature: Option<[u8; 64]>,
+    /// The public key as the device shows it. No signature covers it: it counts only if its
+    /// thumbprint is the one in the signed token.
+    key: Option<[u8; 65]>,
     signed: Vec<u8>,
 }
 
@@ -166,8 +169,14 @@ impl Members {
             Some(Value::Text(text)) => Some(b64::decode::<64>(&text).ok_or(PassFault::Form)?),
             Some(Value::List(_)) => return Err(PassFault::Form),
         };
+        let key = match object.take("key") {
+            None => None,
+            Some(Value::Text(text)) => Some(b64::decode::<65>(&text).ok_or(PassFault::Form)?),
+            Some(Value::List(_)) => return Err(PassFault::Form),
+        };
         object.finish().map_err(form)?;
         Ok(Self {
+            key,
             signed: signed_bytes(&token, &op, &content, &iat, &nonce)?,
             content: proofs::Hash::read(&content).map_err(form)?,
             iat: proofs::Instant::read(&iat).map_err(form)?,
@@ -186,7 +195,7 @@ pub struct Checker<'a> {
     pub setup: &'a Setup,
     /// The keys that sign session tokens.
     pub keys: &'a Keys,
-    /// Sessions, keys of phones and the platform.
+    /// Ended sessions and keys, and the platform.
     pub registers: &'a dyn Registers,
 }
 
@@ -279,6 +288,7 @@ impl Checker<'_> {
     ) -> Result<proofs::Hash, PassFault> {
         let Some(thumbprint) = token.key else {
             let covered = members.signature.is_none()
+                && members.key.is_none()
                 && assertion.is_some_and(|assertion| {
                     let session = &token.bound_to;
                     self.registers
@@ -291,10 +301,9 @@ impl Checker<'_> {
             };
         };
         let signature = members.signature.ok_or(PassFault::Signature)?;
-        let public = self.registers.key(&thumbprint);
-        let public = public.ok_or(PassFault::Signature)?;
+        let public = members.key.ok_or(PassFault::Signature)?;
         let key = PersonKey::new(&public).map_err(|_| PassFault::Signature)?;
-        if key.thumbprint() != thumbprint {
+        if key.thumbprint() != thumbprint || self.registers.key_ended(&thumbprint) {
             return Err(PassFault::Signature);
         }
         UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public)

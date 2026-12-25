@@ -15,7 +15,7 @@
     clippy::map_unwrap_or
 )]
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use aws_lc_rs::rand::SystemRandom;
@@ -122,7 +122,8 @@ pub struct World {
     pub party: PartyId,
     pub session: SessionId,
     pub state: SessionState,
-    pub phones: BTreeMap<[u8; 32], Vec<u8>>,
+    /// The thumbprints of keys that have ended.
+    pub ended: BTreeSet<[u8; 32]>,
 }
 
 /// What the phone puts into a pass.
@@ -133,6 +134,8 @@ pub struct Make<'a> {
     pub made: i64,
     pub nonce: u8,
     pub phone: Option<&'a Signer>,
+    /// The public key shown in the pass; that of `phone` if nothing.
+    pub shown: Option<&'a [u8]>,
     pub channel: Channel,
     pub way: SignInWay,
     pub cell: Option<CellId>,
@@ -146,6 +149,7 @@ impl<'a> Make<'a> {
             made: NOW,
             nonce: 1,
             phone: Some(phone),
+            shown: None,
             channel: Channel::App,
             way: SignInWay::Pin,
             cell: None,
@@ -173,8 +177,6 @@ impl World {
         )
         .unwrap();
         let phone = Signer::new();
-        let public = phone.public();
-        let phones = BTreeMap::from([(*thumbprint(&public).as_bytes(), public)]);
         Self {
             cell,
             keys: Keys::new(vec![key]).unwrap(),
@@ -183,7 +185,7 @@ impl World {
             party: PartyId::new(&clock, &random),
             session: SessionId::new(&clock, &random),
             state: SessionState::Live,
-            phones,
+            ended: BTreeSet::new(),
         }
     }
 
@@ -261,8 +263,14 @@ impl World {
             .filter(|_| make.channel != Channel::Ussd)
             .map(|phone| format!(r#","sig":"{}""#, b64(&phone.sign(&signed))))
             .unwrap_or_default();
+        let key = make
+            .phone
+            .filter(|_| make.channel != Channel::Ussd)
+            .map(|phone| make.shown.map_or_else(|| phone.public(), <[u8]>::to_vec))
+            .map(|public| format!(r#","key":"{}""#, b64(&public)))
+            .unwrap_or_default();
         format!(
-            r#"{{"bh":"{content}","iat":"{iat}","nonce":"{nonce}","op":"{}"{signature},"token":"{token}"}}"#,
+            r#"{{"bh":"{content}","iat":"{iat}"{key},"nonce":"{nonce}","op":"{}"{signature},"token":"{token}"}}"#,
             make.op
         )
         .into_bytes()
@@ -301,8 +309,8 @@ impl Registers for World {
         }
     }
 
-    fn key(&self, thumbprint: &proofs::Hash) -> Option<Vec<u8>> {
-        self.phones.get(thumbprint.as_bytes()).cloned()
+    fn key_ended(&self, thumbprint: &proofs::Hash) -> bool {
+        self.ended.contains(thumbprint.as_bytes())
     }
 
     fn platform_covers(&self, assertion: &str, session: &str, signed: &[u8]) -> bool {

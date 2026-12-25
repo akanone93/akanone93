@@ -40,6 +40,7 @@ impl Peek {
         let (operation, content) = (text("op")?, text("bh")?);
         let (iat, nonce) = (text("iat")?, text("nonce")?);
         let _signature = object.take("sig");
+        let _shown_key = object.take("key");
         object.finish().ok()?;
         let iat = proofs::Instant::read(&iat).ok()?;
         Some(Self {

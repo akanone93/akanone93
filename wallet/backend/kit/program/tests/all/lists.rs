@@ -10,11 +10,12 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use kit_contract::{Code, EntityRef};
+use kit_flow::Boundaries;
 use kit_ids::{PartyId, SystemRandom};
 use kit_program::ground::{Ground, Persons, RightsSource};
-use kit_program::lists::{Alerted, Copies, take_lists};
+use kit_program::lists::{Alerted, Copies, PublishFault, Publisher, take_lists};
 use kit_record::Journal;
-use kit_request::{ListKeys, list_bytes, signed_bytes};
+use kit_request::{ListFault, ListItem, ListKeys, ListOwner, list_bytes, signed_bytes};
 use kit_testdb::{LIMITS, TestDb};
 use proofs::{
     Algorithm, Channel, Common, Draft, Env, Key, Keys, Object, Role, Session, SignInWay,
@@ -101,17 +102,12 @@ impl Owners {
         self.put(owner, n, &list(world, signer, owner, n, at, items));
     }
 
-    /// The first list of each owner: the keys of tokens and of phone and browser.
+    /// The first list of each owner: the keys of tokens. No list holds a key of a person.
     fn first(&self, world: &World, at: i64) {
-        let of = |name: &str, token: &Signer, key: &Signer| {
-            [
-                format!("token;{name};{}", hex(&token.public())),
-                format!("key;{}", hex(&key.public())),
-            ]
-        };
-        let persons = of("token-1", &world.token_key, &world.phone);
+        let of = |name: &str, token: &Signer| [format!("token;{name};{}", hex(&token.public()))];
+        let persons = of("token-1", &world.token_key);
         self.tell(world, "identity", 1, at, &persons);
-        let staff = of("staff-1", &self.staff_token, &self.browser);
+        let staff = of("staff-1", &self.staff_token);
         self.tell(world, "staff", 1, at, &staff);
     }
 }
@@ -215,8 +211,9 @@ fn pass_of(cell: &Cell, owners: &Owners, staff: bool, whom: &str, nonce: u8) -> 
     let op = "message.SetPreferences";
     let signed = signed_bytes(&token, op, &content, &iat, &nonce).unwrap();
     let signature = b64(&key.sign(&signed));
+    let public = b64(&key.public());
     format!(
-        r#"{{"bh":"{content}","iat":"{iat}","nonce":"{nonce}","op":"{op}","sig":"{signature}","token":"{token}"}}"#
+        r#"{{"bh":"{content}","iat":"{iat}","key":"{public}","nonce":"{nonce}","op":"{op}","sig":"{signature}","token":"{token}"}}"#
     )
 }
 
@@ -269,21 +266,21 @@ async fn a_person_staff_and_a_company_user_pass_from_the_door_to_the_module() {
     owners.tell(&cell.world, "identity", 3, now(), &[back]);
     take(&cell, &owners, &mut alerted).await;
     assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 7).await, 200);
-    let print = hex(thumbprint(&cell.world.phone.public()).as_bytes());
-    owners.tell(
-        &cell.world,
-        "identity",
-        4,
-        now(),
-        &[format!("key_end;{print}")],
-    );
+    let print = b64(thumbprint(&cell.world.phone.public()).as_bytes());
+    let ended = format!("thumbprint;{print}");
+    owners.tell(&cell.world, "identity", 4, now(), &[ended]);
     take(&cell, &owners, &mut alerted).await;
     assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 8).await, 401);
-    // An ended key does not come back.
-    let again = format!("key;{}", hex(&cell.world.phone.public()));
-    owners.tell(&cell.world, "identity", 5, now(), &[again]);
-    take(&cell, &owners, &mut alerted).await;
-    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 9).await, 401);
+    // The end is in the database: a program that starts again knows it.
+    let again = cell.program(3, persons(&cell.world)).await;
+    fresh_lists(&cell);
+    assert_eq!(change(&cell, &again, &cell.pass(|_| {}), 9).await, 401);
+    // Another phone of the same person passes: only the ended key is refused.
+    assert_eq!(
+        cell.db
+            .ask("SELECT count(*) FROM permits.kit_copy_thumbprints"),
+        "1"
+    );
     fresh_lists(&cell);
     let staff = pass_of(&cell, &owners, true, "", 103);
     assert_eq!(change(&cell, &server, &staff, 10).await, 200);
@@ -385,7 +382,7 @@ async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
     // No role of a program writes the copies by itself.
     for statement in [
         "UPDATE permits.kit_copy_list SET n = 1",
-        "UPDATE permits.kit_copy_keys SET ended = false",
+        "UPDATE permits.kit_copy_tokens SET ended = false",
         "DELETE FROM permits.kit_copy_ended",
     ] {
         let found = cell
@@ -393,6 +390,106 @@ async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
             .psql("message", &["SET ROLE permits_write", statement]);
         assert!(found.is_err(), "{statement}");
     }
+}
+
+// Verifies: ARC-087, IDN-054.
+// Example: ARC-087/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_gap_is_fetched_and_an_old_list_or_a_missing_key_refuses() {
+    let cell = Cell::empty("lists-gap").await;
+    let owners = Owners::new(&cell);
+    let world = &cell.world;
+    let server = cell.program(1, persons(world)).await;
+    let mut alerted = Alerted::default();
+    owners.first(world, now());
+    take(&cell, &owners, &mut alerted).await;
+    let stale = "UPDATE permits.kit_copy_list SET as_of = now() - interval '11 minutes'";
+    run(&cell.db, stale);
+    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 1).await, 401);
+    fresh_lists(&cell);
+    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 2).await, 200);
+    let print = b64(thumbprint(&world.phone.public()).as_bytes());
+    let end = [format!("thumbprint;{print}")];
+    let at = now();
+    owners.tell(world, "identity", 3, at, &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(numbers(&cell), "identity:1,staff:1");
+    owners.tell(world, "identity", 2, at, &end);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(numbers(&cell), "identity:3,staff:1");
+    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 3).await, 401);
+    // An end is kept for 10 minutes and then goes with the next list.
+    let kept = "SELECT count(*) FROM permits.kit_copy_thumbprints";
+    run(
+        &cell.db,
+        "UPDATE permits.kit_copy_thumbprints SET seen = now() - interval '9 minutes'",
+    );
+    owners.tell(world, "identity", 4, now(), &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(cell.db.ask(kept), "1");
+    run(
+        &cell.db,
+        "UPDATE permits.kit_copy_thumbprints SET seen = now() - interval '11 minutes'",
+    );
+    owners.tell(world, "identity", 5, now(), &[]);
+    take(&cell, &owners, &mut alerted).await;
+    assert_eq!(cell.db.ask(kept), "0");
+}
+
+// Verifies: ARC-087, IDN-054.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_published_list_is_the_next_number_and_is_taken() {
+    let cell = Cell::empty("lists-publish").await;
+    let owners = Owners::new(&cell);
+    let world = &cell.world;
+    let server = cell.program(1, persons(world)).await;
+    let home = cell.home(SERVER);
+    let stop = Arc::new(crate::attack::Stop::at("program.Lists", "publish"));
+    let watched = kit_flow::Boundaries::watched(stop);
+    let mut publisher = Publisher::new(owners.folder.clone(), home, ListOwner::Identity, watched);
+    let sign = |bytes: &[u8]| Some(owners.identity.sign(bytes));
+    let token = [ListItem::Token(
+        "token-1".to_owned(),
+        world.token_key.public(),
+    )];
+    let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        publisher.publish(at(now()), &token, &sign)
+    }));
+    assert!(stopped.is_err());
+    assert!(!owners.folder.join("identity/1").exists());
+    let mut publisher = Publisher::new(
+        owners.folder.clone(),
+        home,
+        ListOwner::Identity,
+        Boundaries::default(),
+    );
+    assert_eq!(publisher.publish(at(now()), &token, &sign), Ok(1));
+    owners.tell(world, "staff", 1, now(), &[]);
+    take(&cell, &owners, &mut Alerted::default()).await;
+    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 1).await, 200);
+    // A second instance never writes over a list and goes on after the highest number.
+    let mut other = Publisher::new(
+        owners.folder.clone(),
+        home,
+        ListOwner::Identity,
+        Boundaries::default(),
+    );
+    assert_eq!(other.publish(at(now()), &[], &sign), Ok(2));
+    assert_eq!(publisher.publish(at(now()), &[], &sign), Ok(3));
+    let thumb = ListItem::Thumbprint(thumbprint(&world.phone.public()));
+    assert_eq!(publisher.publish(at(now()), &[thumb], &sign), Ok(4));
+    let without_a_signer = |_: &[u8]| None;
+    assert_eq!(
+        publisher.publish(at(now()), &[], &without_a_signer),
+        Err(PublishFault::List(ListFault::Signature))
+    );
+    take(&cell, &owners, &mut Alerted::default()).await;
+    assert_eq!(numbers(&cell), "identity:4,staff:1");
+    assert_eq!(change(&cell, &server, &cell.pass(|_| {}), 2).await, 401);
+}
+
+fn at(millis: i64) -> kit_ids::Instant {
+    kit_ids::Instant::from_unix_millis(millis).unwrap()
 }
 
 // Verifies: IDN-054, ARC-021.
@@ -420,6 +517,6 @@ async fn a_job_that_stops_between_check_and_write_leaves_nothing_and_takes_it_on
         take(&cell, &owners, &mut Alerted::default()).await;
     }
     assert_eq!(numbers(&cell), "identity:1,staff:1");
-    let keys = cell.db.ask("SELECT count(*) FROM permits.kit_copy_keys");
+    let keys = cell.db.ask("SELECT count(*) FROM permits.kit_copy_tokens");
     assert_eq!(keys, "2");
 }

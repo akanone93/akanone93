@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The registers of a part over its database (`ARC-087`, `IDN-054`): its copy of the keys and
-//! of the sessions that have ended. What the copy does not tell is refused.
+//! The registers of a part over its database (`ARC-087`, `IDN-054`): its copy of the keys of
+//! tokens and of what has ended. No part keeps the keys of persons: the pass shows its key, and
+//! the signed token names its thumbprint. What the copy cannot tell is refused.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -23,7 +24,7 @@ pub const COPIES_MIGRATION: Migration = Migration::new(
 kit_db::shared_queries! {
     list = copy_checks;
     /// Reads the copy for one pass.
-    read FindCopy = "queries/find_copy.sql": (RowId, &'a [u8]) -> (bool, Option<Vec<u8>>, String);
+    read FindCopy = "queries/find_copy.sql": (RowId, &'a [u8]) -> (bool, bool, bool, bool);
     /// The keys of tokens.
     read FindTokens = "queries/find_tokens.sql": () -> (String, String, Option<Vec<u8>>, bool);
     /// Whether a person has been ended.
@@ -69,9 +70,9 @@ impl Registers for Asked {
         SessionState::Live
     }
 
-    fn key(&self, thumbprint: &Hash) -> Option<Vec<u8>> {
+    fn key_ended(&self, thumbprint: &Hash) -> bool {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).1 = Some(*thumbprint);
-        None
+        true
     }
 
     fn platform_covers(&self, _: &str, _: &str, _: &[u8]) -> bool {
@@ -84,7 +85,7 @@ struct Copy {
     session: SessionId,
     state: SessionState,
     thumbprint: Hash,
-    public: Option<Vec<u8>>,
+    ended: bool,
 }
 
 impl Registers for Copy {
@@ -96,9 +97,8 @@ impl Registers for Copy {
         }
     }
 
-    fn key(&self, thumbprint: &Hash) -> Option<Vec<u8>> {
-        let asked = *thumbprint == self.thumbprint;
-        self.public.clone().filter(|_| asked)
+    fn key_ended(&self, thumbprint: &Hash) -> bool {
+        *thumbprint != self.thumbprint || self.ended
     }
 
     // No part holds the key of the platform yet: USSD is refused.
@@ -149,16 +149,16 @@ pub async fn check_with_copies<M: Owner>(
         })
         .await
         .map_err(unread)?;
-    let (ended, public, owner) = copy.ok_or(PassFault::Session)?;
+    let (session_ended, key_ended, persons_told, staff_told) = copy.ok_or(PassFault::Session)?;
     let registers = Copy {
         session,
-        state: if ended {
-            SessionState::Ended
-        } else {
-            SessionState::Live
+        state: match (session_ended, persons_told || staff_told) {
+            (true, _) => SessionState::Ended,
+            (false, true) => SessionState::Live,
+            (false, false) => SessionState::Unknown,
         },
         thumbprint,
-        public,
+        ended: key_ended,
     };
     let checker = Checker {
         setup,
@@ -166,14 +166,12 @@ pub async fn check_with_copies<M: Owner>(
         registers: &registers,
     };
     let passed = checker.check(received, now)?;
-    // A token of persons counts only with a key that identity has told, one of staff likewise.
+    // The list of the owner of the token is the one that has to be fresh.
     let Some(party) = passed.party() else {
-        return (owner == "staff")
-            .then_some(passed)
-            .ok_or(PassFault::Signature);
+        return staff_told.then_some(passed).ok_or(PassFault::Session);
     };
-    if owner != "identity" {
-        return Err(PassFault::Signature);
+    if !persons_told {
+        return Err(PassFault::Session);
     }
     let party = RowId::new(party.to_bytes());
     let gone = context
