@@ -6,7 +6,9 @@
 #![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
 
 mod check;
+mod database;
 mod interface;
+mod kinds;
 mod parts;
 mod payees;
 mod world;
