@@ -23,11 +23,12 @@ use crate::{
     AnswerWarningRequest, AnswerWarningResponse, CreateStopCodeRequest, CreateStopCodeResponse,
     EndFraudNoticeRequest, EndFraudNoticeResponse, EndStopCodeRequest, EndStopCodeResponse,
     GetEmergencyStopRequest, GetEmergencyStopResponse, GetProtectionRequest, GetProtectionResponse,
-    GetReportRequest, GetReportResponse, GetSecurityOverviewRequest, GetSecurityOverviewResponse,
-    GetWarningReportRequest, GetWarningReportResponse, GetWarningRequest, GetWarningResponse,
-    InviteTrustedPersonRequest, InviteTrustedPersonResponse, KeepStopRequest, KeepStopResponse,
-    LiftEmergencyStopRequest, LiftEmergencyStopResponse, ListReportsRequest, ListReportsResponse,
-    PublishFraudNoticeRequest, PublishFraudNoticeResponse, PutOffPointRequest, PutOffPointResponse,
+    GetReportNoteRequest, GetReportNoteResponse, GetReportRequest, GetReportResponse,
+    GetSecurityOverviewRequest, GetSecurityOverviewResponse, GetWarningReportRequest,
+    GetWarningReportResponse, GetWarningRequest, GetWarningResponse, InviteTrustedPersonRequest,
+    InviteTrustedPersonResponse, KeepStopRequest, KeepStopResponse, LiftEmergencyStopRequest,
+    LiftEmergencyStopResponse, ListReportsRequest, ListReportsResponse, PublishFraudNoticeRequest,
+    PublishFraudNoticeResponse, PutOffPointRequest, PutOffPointResponse,
     RemoveTrustedPersonRequest, RemoveTrustedPersonResponse, ReportForRequest, ReportForResponse,
     ReportFraudRequest, ReportFraudResponse, ResignRequest, ResignResponse,
     SetEmergencyStopRequest, SetEmergencyStopResponse, SetProtectionRequest, SetProtectionResponse,
@@ -308,6 +309,15 @@ impl<P: Ports> TrustApi for TrustModule<P> {
         request: GetReportRequest,
     ) -> Result<GetReportResponse, Refusal<TrustError>> {
         Ok(self.one_report(ctx, admitted, request).await?)
+    }
+
+    async fn get_report_note(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetReportNote>,
+        request: GetReportNoteRequest,
+    ) -> Result<GetReportNoteResponse, Refusal<TrustError>> {
+        Ok(self.report_note(ctx, admitted, request).await?)
     }
 
     async fn list_reports(

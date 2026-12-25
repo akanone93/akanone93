@@ -33,6 +33,7 @@
     "trust.WithdrawReport",
     "trust.GetReport",
     "trust.ListReports",
+    "trust.GetReportNote",
     "trust.ReportFor",
     "trust.PublishFraudNotice",
     "trust.EndFraudNotice",

@@ -181,6 +181,7 @@ kit_db::queries! {
         (&'a str, RowId, RowId, &'a str, bool, &'a str, i64) -> (RowId);
     write InsertPayments = "queries/insert_payments.sql": (RowId, RowId, &'a str) -> ();
     write LockReceiver = "queries/lock_receiver.sql": (&'a str) -> (i64);
+    write RecordNoteRead = "queries/record_note_read.sql": (RowId, &'a str, RowId, &'a [u8]) -> ();
     write InsertFact = "queries/insert_fact.sql": (RowId, &'a str, &'a [u8]) -> (RowId);
     write InsertReportSteps = "queries/insert_report_steps.sql": (RowId, &'a str) -> ();
     write JoinReports = "queries/join_reports.sql": (RowId) -> ();

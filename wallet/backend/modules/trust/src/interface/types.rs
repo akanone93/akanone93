@@ -727,4 +727,14 @@ kit_contract::message! {
         /// One for each warning and week. At most 100.
         rows: Vec<super::TrustWarningEffect> [100],
     }
+    /// Request of `GetReportNote`.
+    pub struct GetReportNoteRequest {
+        /// The report.
+        report_id: kit_ids::FraudReportId,
+    }
+    /// Answer of `GetReportNote`.
+    pub struct GetReportNoteResponse {
+        /// What the person wrote, the oldest first.
+        notes: Vec<kit_contract::PersonalNote>,
+    }
 }

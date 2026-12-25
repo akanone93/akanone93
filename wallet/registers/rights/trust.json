@@ -30,6 +30,14 @@
       "text": "`trust.LiftEmergencyStop`"
     },
     {
+      "allows": "Read the note of a fraud report",
+      "name": "wallet.trust.note",
+      "operations": [
+        "trust.GetReportNote"
+      ],
+      "text": "`trust.GetReportNote`"
+    },
+    {
       "allows": "Enter a report for a caller or visitor",
       "name": "wallet.trust.report",
       "operations": [

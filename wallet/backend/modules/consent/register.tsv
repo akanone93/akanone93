@@ -253,6 +253,7 @@ support.support_statement.text	cases	service	contract
 trust.trust_notice_text.text	cases	fraud_prevention	law
 trust.trust_notice_text.title	cases	fraud_prevention	law
 trust.trust_service_add_to_report_request.note	cases	fraud_prevention	law
+trust.trust_service_get_report_note_response.notes	cases	fraud_prevention	law
 trust.trust_service_report_for_request.note	cases	fraud_prevention	law
 trust.trust_service_report_fraud_request.note	cases	fraud_prevention	law
 trust.trust_service_set_emergency_stop_request.date_of_birth	cases	fraud_prevention	law

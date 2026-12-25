@@ -354,6 +354,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business` | Codes and notices for a quote; answer | `session` |
 | `trust.ReportFraud`, `AddToReport`, `WithdrawReport` | `customer`, `business`, `agent`, `merchant` | Report, later facts, withdrawal | `session`, `approve` to keep an amount |
 | `trust.GetReport`, `ListReports` | `customer`, `business`, `agent`, `merchant`, `staff` | State with steps | `session`, `permission` |
+| `trust.GetReportNote` | `staff` | The sealed note of one fraud report; each reading recorded | `permission+reason` |
 | `trust.ReportFor` | `staff` | Report for a caller or visitor | `permission+reason` |
 | `trust.PublishFraudNotice` | `staff` | Notice about a current fraud | `four-eyes` |
 | `trust.EndFraudNotice` | `staff` | End the notice | `permission+reason` |
@@ -431,6 +432,7 @@ Staff decide the case of a report with `risk.DecideCase`.
 | `wallet.trust.view` | Read protection, stops, reports and answers to warnings of a customer | `trust.GetEmergencyStop`, `GetProtection`, `GetReport`, `ListReports`, `GetWarningReport` |
 | `wallet.trust.stop` | Set an emergency stop for a customer | `trust.SetEmergencyStop` |
 | `wallet.trust.lift` | Sign a lift after a check in person | `trust.LiftEmergencyStop` |
+| `wallet.trust.note` | Read the note of a fraud report | `trust.GetReportNote` |
 | `wallet.trust.report` | Enter a report for a caller or visitor | `trust.ReportFor` |
 | `wallet.trust.notice` | Prepare, sign or end a notice about a fraud | `trust.PublishFraudNotice`, `EndFraudNotice` |
 
@@ -545,6 +547,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Closing ends relations on both sides and the stop code, and leaves reports and kept amounts as they are; a receiver's kept amount is an obligation without a reference | Work on a fraud goes on; the receiver never learns who reported | `TRS-085` |
 | An addition to an open report with nothing new answers with the report and changes nothing | The sample of the interface asks it; a phone that sends again after a lost answer gets no refusal | `trust.AddToReport` |
 | The key of `ReportFor` belongs to the staff member, so the same key for another caller is `WLT-0007` | One key is one intention of one caller of the operation | `trust.ReportFor` |
+| The note of a report (ADR W-0022) is read one report at a time, with a reason; each reading writes a record that nobody changes before the words leave; not by the party, a receiver or a declared relative of one of them | ADR W-0022, `STF-015`: a receiver must not learn who reported | `trust.note_read` |
 
 ## 15. Hints of the phone
 

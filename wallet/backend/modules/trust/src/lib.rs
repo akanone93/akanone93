@@ -6,6 +6,7 @@
 //! Other modules see [`TrustApi`], its types and [`TrustError`]. The operations stand in
 //! `docs/modules/trust.md`.
 
+mod abilities;
 mod asked;
 mod change;
 mod closing;
@@ -131,6 +132,11 @@ pub const MIGRATIONS: &[Migration] = &[
         395,
         "0395_trust_notice_read",
         include_str!("../../../migrations/0395_trust_notice_read.sql"),
+    ),
+    Migration::new(
+        398,
+        "0398_trust_note_read",
+        include_str!("../../../migrations/0398_trust_note_read.sql"),
     ),
 ];
 

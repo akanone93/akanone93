@@ -144,6 +144,7 @@ impl Real {
             "WithdrawReport" => acts!(world, call, request, WithdrawReport, withdraw_report),
             "GetReport" => reads!(world, call, request, GetReport, get_report),
             "ListReports" => reads!(world, call, request, ListReports, list_reports),
+            "GetReportNote" => reads!(world, call, request, GetReportNote, get_report_note),
             "ReportFor" => acts!(world, call, request, ReportFor, report_for),
             "PublishFraudNotice" => writes!(
                 world,

@@ -55,6 +55,8 @@ kit_contract::interface! {
         acts WithdrawReport(operations::WITHDRAW_REPORT) fn withdraw_report(WithdrawReportRequest) -> WithdrawReportResponse;
         /// One report with its steps.
         reads GetReport(operations::GET_REPORT) fn get_report(GetReportRequest) -> GetReportResponse;
+        /// Shows the sealed note of one fraud report; every reading is recorded.
+        reads GetReportNote(operations::GET_REPORT_NOTE) fn get_report_note(GetReportNoteRequest) -> GetReportNoteResponse;
         /// Reports of a party.
         reads ListReports(operations::LIST_REPORTS) fn list_reports(ListReportsRequest) -> ListReportsResponse;
         /// Report that staff enter for a caller or visitor.

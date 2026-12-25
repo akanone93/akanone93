@@ -237,6 +237,16 @@ service TrustService {
       effect: EFFECT_READS
     };
   }
+  // Shows the sealed note of one fraud report; every reading is recorded.
+  rpc GetReportNote(TrustServiceGetReportNoteRequest) returns (TrustServiceGetReportNoteResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.note"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
   // Reports of a party.
   rpc ListReports(TrustServiceListReportsRequest) returns (TrustServiceListReportsResponse) {
     option (declaration) = {
@@ -1117,4 +1127,16 @@ message TrustServiceGetWarningReportRequest {
 message TrustServiceGetWarningReportResponse {
   // One for each warning and week. At most 100.
   repeated TrustWarningEffect rows = 1;
+}
+
+// Request of GetReportNote.
+message TrustServiceGetReportNoteRequest {
+  // The report. Type: frp_.
+  string report_id = 1;
+}
+
+// Answer of GetReportNote.
+message TrustServiceGetReportNoteResponse {
+  // What the person wrote, the oldest first. Type: personal text.
+  repeated string notes = 1;
 }

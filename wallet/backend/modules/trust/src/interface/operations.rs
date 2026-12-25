@@ -418,6 +418,25 @@ pub(super) const GET_REPORT: Operation = Operation {
     takes_id: true,
 };
 
+/// `trust.GetReportNote`.
+#[rustfmt::skip]
+pub(super) const GET_REPORT_NOTE: Operation = Operation {
+    name: "GetReportNote",
+    full_name: "trust.GetReportNote",
+    effect: Effect::Reads,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.trust.note"],
+    feature: "",
+    assurance: Assurance::Al2,
+    steps: &[],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `trust.ListReports`.
 #[rustfmt::skip]
 pub(super) const LIST_REPORTS: Operation = Operation {
