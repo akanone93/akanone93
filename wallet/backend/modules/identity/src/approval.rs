@@ -26,7 +26,7 @@ use crate::tell::tell;
 use crate::verify::{level_code, of_a_part, sha256};
 use crate::{AnswerApprovalRequest, AnswerApprovalResponse, GetApprovalRequest};
 use crate::{GetApprovalResponse, IdentityAnswer, IdentityApprovalState, IdentityAsked};
-use crate::{IdentityChannel, IdentityError, IdentityLevel, IdentityMethod, IdentityOrigin};
+use crate::{IdentityChannel, IdentityError, IdentityLevel, IdentityOrigin};
 use crate::{IdentityPlanned, IdentityPlannedChange, IdentityQuestion, IdentityQuestionKind};
 use crate::{ListOpenApprovalsRequest, ListOpenApprovalsResponse, PrepareApprovalRequest};
 use crate::{PrepareApprovalResponse, RequestSecondProofRequest, RequestSecondProofResponse};
@@ -266,7 +266,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             approval_id: id,
             content: to_base64(text.as_bytes()).ok_or_else(Fault::damaged)?,
             level,
-            methods: vec![IdentityMethod::ApprovalKey, IdentityMethod::Pin],
+            methods: self.permitted_methods(),
             state: IdentityApprovalState::Open,
             expires_at: expires.0,
         })

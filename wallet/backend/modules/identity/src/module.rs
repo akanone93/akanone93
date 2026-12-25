@@ -38,6 +38,8 @@ pub struct Settings {
     pub max_persons_per_device: u8,
     /// `identity.approvalLifetime`.
     pub approval_seconds: u32,
+    /// `authentication.factorsForbidden` of the pack, as `check_factors` has accepted it.
+    pub factors_forbidden: crate::Forbidden,
     /// `identity.coolingOff`.
     pub cooling_off_seconds: u32,
     /// `identity.simChangeWindow`.
@@ -99,6 +101,7 @@ impl Default for Settings {
             max_devices: 3,
             max_persons_per_device: 2,
             approval_seconds: 2 * 60,
+            factors_forbidden: crate::Forbidden::default(),
             cooling_off_seconds: 24 * 3600,
             sim_change_window: Duration::from_hours(7 * 24),
             sim_answer_needed: true,

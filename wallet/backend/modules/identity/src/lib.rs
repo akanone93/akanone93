@@ -22,6 +22,7 @@ mod decide;
 mod devices;
 mod errors;
 mod evidence;
+mod factors;
 mod held;
 mod history;
 mod interface;
@@ -60,6 +61,7 @@ mod web_session;
 mod webauthn;
 
 pub use errors::IdentityError;
+pub use factors::{Forbidden, WAYS, check_factors};
 pub use interface::*;
 pub use module::{
     Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,

@@ -187,7 +187,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 kinds: kinds(&all)?,
                 missing: kinds(&missing)?,
             };
-            if self.settings.agents_confirm || !set.kinds.contains(&IdentityProofKind::Agent) {
+            let offered =
+                crate::factors::set_permitted(self.settings.factors_forbidden, &set.kinds);
+            if offered
+                && (self.settings.agents_confirm || !set.kinds.contains(&IdentityProofKind::Agent))
+            {
                 sets.push(set);
             }
         }

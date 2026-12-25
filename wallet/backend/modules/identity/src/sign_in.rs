@@ -162,6 +162,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             {
                 return self.web_progress(ctx, session).await;
             }
+            let way = match &request.proof {
+                IdentityProof::SmsCode(_) => Some("sms_code"),
+                IdentityProof::Face(_) => Some("face"),
+                _ => None,
+            };
+            let forbidden = self.settings.factors_forbidden;
+            if way.is_some_and(|way| !crate::factors::permits(forbidden, way)) {
+                return Err(IdentityError::ProofInvalid.into());
+            }
             let mut face = false;
             match &request.proof {
                 IdentityProof::SmsCode(code) => {
@@ -224,7 +233,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 let sets = self.sets(ctx, found.id).await?;
                 sets.into_iter().map(|set| set.missing).collect()
             }
-            None => open_sets(&kinds),
+            None => open_sets(&kinds, self.settings.factors_forbidden),
         };
         let proofs = given
             .into_iter()

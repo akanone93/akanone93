@@ -159,6 +159,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         id: RowId,
         answer: &IdentityPasskeyAnswer,
     ) -> Result<Shown, Fault> {
+        if !crate::factors::permits(self.settings.factors_forbidden, "passkey") {
+            return Err(PASSKEY);
+        }
         let web = self.portal()?;
         let credential = answer.credential_id.as_str();
         let found = ctx

@@ -189,6 +189,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         } else if purpose == proofs::PinPurpose::Change || shared {
             return Err(Stop::Wrong("method"));
         }
+        let way = if pin { "pin" } else { "device" };
+        if !crate::factors::permits(self.settings.factors_forbidden, way) {
+            return Err(Stop::Wrong("method"));
+        }
         Ok(Proof {
             device,
             key: (!pin).then(|| Word::write(&sent.key)),

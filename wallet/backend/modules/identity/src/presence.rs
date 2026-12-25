@@ -273,6 +273,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         by: &By,
         document: &Code,
     ) -> Result<(IdentityProofKind, Instant), Fault> {
+        let forbidden = self.settings.factors_forbidden;
+        if !crate::factors::kind_permitted(forbidden, by.kind()) {
+            return Err(NOT_ALLOWED);
+        }
         let found = &presented.found;
         let (key, confirmer) = (found.row(), by.confirmer());
         let earlier = ctx

@@ -109,3 +109,41 @@ async fn a_shown_code_tells_the_masked_name_once_recorded_and_stays_unused() {
     assert_eq!(owner(&world, &code).await, "WLT-1424 PERSON_CODE_INVALID");
     assert_eq!(views(&world), "1");
 }
+
+// Verifies: IDN-131.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_forbidden_way_is_neither_offered_nor_accepted() {
+    // No first access is left without a document.
+    let document = identity::check_factors(&["document".to_owned()]);
+    assert_eq!(document, Err("recovery"));
+    let forbidden = identity::check_factors(&["branch".to_owned()]).unwrap();
+    let settings = Settings {
+        factors_forbidden: forbidden,
+        ..Settings::default()
+    };
+    let Recovering { world, .. } = recovering(settings).await;
+    let _phone = trusted(&world);
+    let (session, _) = begin(&world).await;
+    let found = by_person(&world, IdentityRecoveryCase::ForgottenPin, session)
+        .await
+        .unwrap();
+    let offered = found.sets.iter().flat_map(|set| &set.missing);
+    let asked: Vec<_> = offered.map(|kind| kind.code()).collect();
+    assert_ne!(asked.len(), 0);
+    assert!(
+        !asked.contains(&"branch") && !asked.contains(&"agent"),
+        "{asked:?}"
+    );
+    let code = shown_code(&world, session).await;
+    let refused = confirm_code(&world, &code).await;
+    assert!(
+        refused.is_err(),
+        "a confirmation in a branch is not accepted"
+    );
+    assert_eq!(
+        world
+            .db
+            .ask("SELECT count(*) FROM identity.recovery_confirmation"),
+        "0"
+    );
+}
