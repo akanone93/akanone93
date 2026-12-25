@@ -14,6 +14,7 @@ use kit_ids::{FixedClock, Instant, SeededRandom};
 use kit_testdb::TestDb;
 use serde_json::Value;
 
+use crate::billing_world::{Ledger, keys};
 use crate::others::StandIn;
 
 pub(crate) const NOW: &str = "2026-12-01T09:15:04.120Z";
@@ -31,12 +32,21 @@ pub(crate) const ALL_RIGHTS: &str = r#"[
 {"service":"BUSINESS_RIGHT_SERVICE_PAYMENTS","actions":["BUSINESS_ACTION_VIEW",
  "BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true},
 {"service":"BUSINESS_RIGHT_SERVICE_SUPPLIERS","actions":["BUSINESS_ACTION_VIEW",
- "BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true}]"#;
+ "BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true},
+{"service":"BUSINESS_RIGHT_SERVICE_INVOICES","actions":["BUSINESS_ACTION_VIEW",
+ "BUSINESS_ACTION_CREATE"],"allAccounts":true},
+{"service":"BUSINESS_RIGHT_SERVICE_COLLECTIONS","actions":["BUSINESS_ACTION_VIEW",
+ "BUSINESS_ACTION_CREATE"],"allAccounts":true},
+{"service":"BUSINESS_RIGHT_SERVICE_STATEMENTS","actions":["BUSINESS_ACTION_VIEW",
+ "BUSINESS_ACTION_EXPORT"],"allAccounts":true},
+{"service":"BUSINESS_RIGHT_SERVICE_POSITION","actions":["BUSINESS_ACTION_VIEW"],
+ "allAccounts":true}]"#;
 
 #[derive(Clone)]
 pub(crate) struct World {
     pub(crate) db: Arc<TestDb>,
     pub(crate) others: Arc<StandIn>,
+    pub(crate) billing: Arc<Ledger>,
     pub(crate) module: BusinessModule,
 }
 
@@ -47,9 +57,16 @@ impl World {
         let others = Arc::new(StandIn::default());
         let clock = Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()));
         let random = Arc::new(SeededRandom::new(7));
-        let module =
-            BusinessModule::new(clock, random, Settings::default(), others.clone()).unwrap();
-        Self { db, others, module }
+        let billing = Arc::new(Ledger::default());
+        let module = BusinessModule::new(clock, random, Settings::default(), others.clone())
+            .unwrap()
+            .with_billing(billing.clone(), Arc::new(keys()));
+        Self {
+            db,
+            others,
+            billing,
+            module,
+        }
     }
 
     /// Writes rows past the rules, as the administrator: only a test starts in the middle. One
@@ -63,6 +80,16 @@ impl World {
             "business.supplier",
             "business.option",
             "business.vote",
+            "business.invoice",
+            "business.series",
+            "business.collection",
+            "business.line",
+            "business.reference",
+            "business.payment",
+            "business.export",
+            "business.delivery",
+            "business.delivery_run",
+            "business.floor",
         ];
         let off = tables.map(|t| format!("ALTER TABLE {t} DISABLE TRIGGER USER;"));
         let on = tables.map(|t| format!("ALTER TABLE {t} ENABLE TRIGGER USER;"));

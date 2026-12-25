@@ -281,7 +281,7 @@ impl BusinessModule {
             .await?;
         for (change,) in due {
             // The guard learns of the change before it takes effect (BUS-018).
-            if !self.register_due(ctx, &change).await? {
+            if !self.register_change(ctx, &change).await? {
                 continue;
             }
             self.boundaries.step_boundary(Boundary::new(

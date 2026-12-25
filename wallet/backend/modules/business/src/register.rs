@@ -103,7 +103,7 @@ impl BusinessModule {
     }
 
     /// The same for a change of a single owner whose time has come; whether it may apply.
-    pub(crate) async fn register_due(
+    pub(crate) async fn register_change(
         &self,
         ctx: &mut Context,
         change: &str,
