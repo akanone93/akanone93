@@ -1465,8 +1465,8 @@ message IdentityAccess {
   optional string read_until = 5;
   // End of the cooling-off. Type: instant.
   optional string cooling_off_until = 6;
-  // State of the PIN.
-  IdentityPinState pin_state = 7;
+  // State of the PIN; absent while the PIN service gives no answer.
+  optional IdentityPinState pin_state = 7;
 }
 
 // One entry of the login history.

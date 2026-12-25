@@ -160,6 +160,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let approval = request.approval_key.as_ref();
         let approval = approval.map(|k| bytes(k, "approval_key")).transpose()?;
         let proof = bytes(&request.phone_key_proof, "phone_key_proof")?;
+        // One phone that tries many numbers is one key.
+        let pace = self.secrets.hash("phone-key", &[&public]);
+        self.count(ctx, "phone", &pace, self.settings.phone_attempts)
+            .await?;
         let labels = (
             label(&request.name, "name")?,
             label(&request.model, "model")?,

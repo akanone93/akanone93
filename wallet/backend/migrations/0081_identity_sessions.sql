@@ -89,7 +89,7 @@ CREATE UNIQUE INDEX sms_code_one ON identity.sms_code (session_id, purpose)
 SELECT kit.keep('identity.sms_code', 'state');
 
 CREATE TABLE identity.attempt (
-    kind text NOT NULL CHECK (kind IN ('number', 'phone', 'address')),
+    kind text NOT NULL CHECK (kind IN ('number', 'phone', 'address', 'cell')),
     key_hash bytea NOT NULL CHECK (octet_length(key_hash) = 32),
     window_at timestamptz NOT NULL,
     count integer NOT NULL DEFAULT 1 CHECK (count > 0),
