@@ -268,13 +268,13 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-001` | The module **MUST** serve the modes `native` and `connected` of `lending.mode` through the same operations and pages, and **MUST** offer an operation only where the capability of §4 allows it. | C, E | High | SPEC |
-| `LND-002` | When a product version is submitted for approval, the module **MUST** check the fields of §2.1, the country pack caps on yearly cost, penalties and fees, the cancellation period and the store rule of `LND-004`, and **MUST** refuse with `WLT-1969` naming every failed check and an example case, also for a `short` product with a term above 60 days or a yearly rate on a method `none`. | U, P | High | SPEC |
-| `LND-004` | The module **MUST NOT** list or accept, on a channel named by a condition of `lending.appStoreRules`, a product whose yearly cost can exceed the condition's cost or whose whole amount can fall due within its days; it **MUST** offer the product on the other channels and answer `WLT-1971` to a direct call. | U, S, E | High | SPEC |
-| `LND-005` | A loan **MUST** keep the product version of its offer to the end, also when a newer version becomes active; withdrawing a product **MUST** stop new applications only. | I | High | SPEC |
-| `LND-006` | If an application, offer or loan would take a party's outstanding principal of an exposure group, or of all products, above the limit, then the module **MUST** reduce the offered amount to the rest, or refuse with `WLT-1953` when the rest is below the product minimum. | P, I | High | SPEC |
+| `LND-001` | The module **MUST** serve the modes `native` and `connected` of `lending.mode` through the same operations and pages, and **MUST** offer an operation only where the capability of §4 allows it. | C, E | High | WIP |
+| `LND-002` | When a product version is submitted for approval, the module **MUST** check the fields of §2.1, the country pack caps on yearly cost, penalties and fees, the cancellation period and the store rule of `LND-004`, and **MUST** refuse with `WLT-1969` naming every failed check and an example case, also for a `short` product with a term above 60 days or a yearly rate on a method `none`. | U, P | High | WIP |
+| `LND-004` | The module **MUST NOT** list or accept, on a channel named by a condition of `lending.appStoreRules`, a product whose yearly cost can exceed the condition's cost or whose whole amount can fall due within its days; it **MUST** offer the product on the other channels and answer `WLT-1971` to a direct call. | U, S, E | High | WIP |
+| `LND-005` | A loan **MUST** keep the product version of its offer to the end, also when a newer version becomes active; withdrawing a product **MUST** stop new applications only. | I | High | WIP |
+| `LND-006` | If an application, offer or loan would take a party's outstanding principal of an exposure group, or of all products, above the limit, then the module **MUST** reduce the offered amount to the rest, or refuse with `WLT-1953` when the rest is below the product minimum. | P, I | High | WIP |
 | `LND-009` | The yearly cost **MUST** be worked out by the method that the pack names (`loans.yearlyCostMethod`: `effective` of §4.2, or `nominal`, the periodic rate times the periods of a year), and offer, contract and advertisement **MUST** name the method. | U, P | High | WIP |
-| `LND-007` | When several offers or payouts of one party run at the same time, the module **MUST** reserve exposure under a lock of the party, so that the limits of `LND-006` are never exceeded. | P, I, F | High | SPEC |
+| `LND-007` | When several offers or payouts of one party run at the same time, the module **MUST** reserve exposure under a lock of the party, so that the limits of `LND-006` are never exceeded. | P, I, F | High | WIP |
 
 ### 5.2 Application
 
@@ -604,3 +604,8 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | A yearly cost beyond the largest rate that can be written, or without a payout, refuses the loan | A figure that cannot be shown is not replaced by another one | — |
 | `nominal` is the periodic rate of the effective rate times the periods of a year; for a single payment the cost divided by the amount, times 365 over the days | One method for schedules with a first period of odd length | `loans.yearlyCostMethod` |
 | A schedule has at most 1,000 instalments | What one list of an answer holds | — |
+| A store of a device that is not known has the conditions of every store; only the channel `app` has a store | An app that cannot be told from a restricted one is treated as restricted | `lending.appStoreRules` |
+| A month counts as 28 days for the days within which a whole loan can fall due; the highest yearly cost is taken over the smallest and largest amount, term and first due date | The rule speaks of what can happen | — |
+| A product needs levels and segments; an empty list admits nobody. A person needs a known age | What is not known is refused | Product |
+| A company or shop borrows under its own limits and level; the person who asks has to be active and of age | The borrower owes, the person decides | — |
+| The rights asked of `party.CheckRight` are `company.loans.view`, `company.loans.create` and `shop.owner` | The names of the tables of `business` and `merchants` | — |

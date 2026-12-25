@@ -1807,11 +1807,13 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-flow",
  "kit-ids",
  "kit-money",
  "kit-testdb",
  "lending",
  "parties",
+ "serde",
  "serde_json",
  "tokio",
 ]

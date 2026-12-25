@@ -6,15 +6,23 @@
 //! Other modules see [`LendingApi`], its types and [`LendingError`]. The operations stand in
 //! `docs/modules/lending.md`.
 
+mod access;
 pub mod cost;
+mod exposure;
+mod fault;
 mod interface;
+pub mod modes;
 mod module;
+pub mod ports;
+pub mod product;
+mod products;
 mod queries;
 pub mod schedule;
 mod wide;
 
+pub use exposure::Reservation;
 pub use interface::*;
-pub use module::LendingModule;
+pub use module::{LendingModule, Parts};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -28,11 +36,18 @@ use kit_ids::ApplicationId;
 use kit_money::Money;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    250,
-    "0250_lending",
-    include_str!("../../../migrations/0250_lending.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        250,
+        "0250_lending",
+        include_str!("../../../migrations/0250_lending.sql"),
+    ),
+    Migration::new(
+        251,
+        "0251_lending_exposure",
+        include_str!("../../../migrations/0251_lending_exposure.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;
@@ -79,7 +94,7 @@ kit_contract::module_errors! {
         /// A request is open.
         HardshipOpen = HARDSHIP_OPEN, FailedPrecondition, No;
         /// Checks of a product failed: every failed check.
-        ProductInvalid { failed: Vec<Code> } = PRODUCT_INVALID, InvalidArgument, No;
+        ProductInvalid { failed: Vec<Code>, example_amount: Money, example_term: u32 } = PRODUCT_INVALID, InvalidArgument, No;
         /// No sent record or dispute already open.
         RecordNotDisputable = RECORD_NOT_DISPUTABLE, FailedPrecondition, No;
         /// Store rule or channel of the product: the other channels.

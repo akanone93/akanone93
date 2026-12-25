@@ -10,6 +10,8 @@
     reason = "a test reads samples that it knows"
 )]
 
+mod fakes;
+mod products;
 mod suite;
 mod world;
 

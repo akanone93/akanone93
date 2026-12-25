@@ -9,10 +9,16 @@
     reason = "the unbuilt operations await nothing"
 )]
 
+use std::sync::Arc;
+
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
+use kit_ids::Clock;
 
+use crate::fault::refusal;
+use crate::ports::{Catalogue, Parties, Stores};
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
     AcceptOfferResponse, AnswerGuaranteeRequest, AnswerGuaranteeResponse, CancelLoanRequest,
@@ -33,9 +39,40 @@ use crate::{
     WithdrawApplicationRequest, WithdrawApplicationResponse, WriteOffRequest, WriteOffResponse, op,
 };
 
+/// What the module reaches outside its database.
+pub struct Parts {
+    /// Products and settings.
+    pub catalogue: Arc<dyn Catalogue>,
+    /// Parties and their rights.
+    pub parties: Arc<dyn Parties>,
+    /// The app stores of devices.
+    pub stores: Arc<dyn Stores>,
+    /// The time.
+    pub clock: Arc<dyn Clock>,
+}
+
 /// The module over its database.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct LendingModule;
+#[derive(Clone)]
+pub struct LendingModule {
+    pub(crate) outside: Arc<Parts>,
+    pub(crate) boundaries: Boundaries,
+}
+
+impl LendingModule {
+    /// The module with what it reaches.
+    #[must_use]
+    pub fn new(parts: Parts) -> Self {
+        Self {
+            outside: Arc::new(parts),
+            boundaries: Boundaries::default(),
+        }
+    }
+
+    /// The same, telling a test of each step boundary.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
+    }
+}
 
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
@@ -71,18 +108,38 @@ macro_rules! unbuilt {
 }
 
 macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
+    ({$($built:item)*} $($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
         impl LendingApi for LendingModule {
             type Store = DbStore;
 
+            $($built)*
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    reads list_products(op::ListProducts, ListProductsRequest) -> ListProductsResponse;
-    reads check_eligibility(op::CheckEligibility, CheckEligibilityRequest) -> CheckEligibilityResponse;
+    {
+        async fn list_products(
+            &self,
+            _: &mut Context,
+            admitted: &Admitted<op::ListProducts>,
+            _: ListProductsRequest,
+        ) -> Result<ListProductsResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            self.products_for(admitted.principal(), now).await.map_err(refusal)
+        }
+
+        async fn check_eligibility(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CheckEligibility>,
+            request: CheckEligibilityRequest,
+        ) -> Result<CheckEligibilityResponse, Refusal<LendingError>> {
+            let found = self.eligibility(ctx, admitted.principal(), &request).await;
+            found.map_err(refusal)
+        }
+    }
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     acts start_application(op::StartApplication, StartApplicationRequest) -> StartApplicationResponse;
     acts save_step(op::SaveStep, SaveStepRequest) -> SaveStepResponse;

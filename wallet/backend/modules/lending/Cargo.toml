@@ -17,6 +17,9 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
+kit-flow = { path = "../../kit/flow" }
+serde = { version = "1.0.230", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 jiff = { version = "~1.1", default-features = false, features = ["std"] }
 parties = { path = "../parties" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
@@ -26,6 +29,7 @@ kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 lending = { path = ".", features = ["suite"] }

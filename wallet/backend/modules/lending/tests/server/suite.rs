@@ -5,6 +5,8 @@
 //! operations of later steps answer `FeatureDisabled`; every other finding is a fault.
 
 use core::future::{Future, ready};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 use kit_contract::suite::Bench;
 use kit_contract::testing::Ask;
@@ -18,7 +20,7 @@ use serde_json::Value;
 use crate::world::World;
 
 /// The operations that are built.
-const BUILT: &[&str] = &[];
+const BUILT: &[&str] = &["ListProducts", "CheckEligibility"];
 
 macro_rules! doors {
     ($world:ident, $call:ident, $name:ident, $request:ident;
@@ -90,7 +92,7 @@ impl From<kit_db::DbError> for Done {
 }
 
 /// The module in a situation, with what was stored when it was made.
-pub(crate) struct Real(pub(crate) World, usize);
+pub(crate) struct Real(Arc<World>, usize);
 
 impl Door for Real {
     fn operations(&self) -> &'static [Operation] {
@@ -102,13 +104,24 @@ impl Door for Real {
     }
 }
 
-struct Stage;
+/// A database is made anew only for a situation of which the last one was changed: most calls
+/// of the suite are refused or only read, and leave it as it was.
+#[derive(Default)]
+struct Stage(Mutex<BTreeMap<String, Staged>>);
+
+type Staged = (Arc<World>, String);
 
 impl Bench for Stage {
     type Door = Real;
 
     async fn stage(&self, given: &str) -> Real {
-        let world = World::staged(given).await;
+        let kept = self.0.lock().unwrap().get(given).cloned();
+        let world = match kept {
+            Some((world, picture)) if world.picture() == picture => world,
+            _ => Arc::new(World::staged(given).await),
+        };
+        let entry = (Arc::clone(&world), world.picture());
+        self.0.lock().unwrap().insert(given.to_owned(), entry);
         let before = world.stored();
         Real(world, before)
     }
@@ -136,7 +149,7 @@ fn of_an_unbuilt(finding: &str, samples: &[Value]) -> bool {
 // Verifies: LND-001.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite_where_it_is_built() {
-    let found = lending::suite::run(&Stage).await;
+    let found = lending::suite::run(&Stage::default()).await;
     let samples = samples();
     let faults: Vec<_> = found
         .iter()
