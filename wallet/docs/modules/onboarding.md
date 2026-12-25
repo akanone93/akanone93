@@ -275,7 +275,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 |---|---|---|---|---|
 | `ONB-060` | Where the country pack allows minors, an application of kind `minor` **MUST** be made by a proven guardian, or by the minor together with one, and **MUST** create the relation `guardian_of` with `party.AddRelation`. | S, E | High | WIP |
 | `ONB-061` | If the applicant's age is below the minimum of the country pack or without a guardian where required, then the module **MUST** refuse with `WLT-1461`. | U, S | High | WIP |
-| `ONB-062` | The access of a minor **MUST** follow the rights of the age group, and on reaching adulthood the module **MUST** ask for the missing adult steps before adult services are given. | U, I | High | SPEC |
+| `ONB-062` | The access of a minor **MUST** follow the rights of the age group, and on reaching adulthood the module **MUST** ask for the missing adult steps before adult services are given. | U, I | High | WIP |
 | `ONB-063` | For the kinds `agent`, `merchant` and `business`, the module **MUST** look up the organisation with `registry.LookUpBusiness`, collect documents, identify every owner and representative as a person through the same checks, and publish `onboarding.completed` with the kind; the contract is decided by `agents`, `merchants` or `business`. | C, E | High | WIP |
 
 ### 5.8 Closing and periodic review
@@ -290,7 +290,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | WIP |
 | `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | WIP |
 | `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | WIP |
-| `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | SPEC |
+| `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | WIP |
 | `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | WIP |
 | `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | WIP |
 
@@ -308,6 +308,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `onboarding.StartAssisted` | `agent`, `staff` | Capture for another person | `session`, `permission` |
 | `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` where the country pack asks for two people |
 | `onboarding.OpenImage` | `staff` | One image of an application, with watermark, for one viewing | `permission+reason` |
+| `onboarding.ApproveDataReview` | `staff` | Approve the review of the data of a customer, with a reason code; a record that does not change (W-0022, P2 16) | `four-eyes+reason` |
 | `onboarding.ListApplications`, `ListClosures` | `staff` | By state, kind, channel and deadline, masked | `permission` |
 | `onboarding.RequestClosure` | `customer`, `staff` | Ask to close | `approve`, `four-eyes+reason` |
 | `onboarding.GetClosure`, `CancelClosure` | `customer`, `staff` | State and undo | `session`, `permission+reason` |
@@ -385,7 +386,8 @@ Before sign-in, a token bound to the application and device, issued after the ph
 | `wallet.onboarding.view_documents` | See images, with a recorded reason | `onboarding.OpenImage` |
 | `wallet.onboarding.assist` | Capture applications in a branch | `onboarding.StartAssisted`, `SubmitStep`, `Resume`, `LinkCustomer` |
 | `wallet.onboarding.decide` | Decide review cases | `onboarding.DecideApplication` |
-| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication` |
+| `wallet.onboarding.approve_review` | Approve the review of the data of a customer | `onboarding.ApproveDataReview` |
+| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication`, `ApproveDataReview` |
 | `wallet.onboarding.close` | Prepare or sign the closing of a customer; stop a closing | `onboarding.RequestClosure`, `CancelClosure` |
 | `wallet.onboarding.journeys` | Edit journeys | `onboarding.PutJourney` |
 
@@ -457,6 +459,7 @@ Review queue `identity_review`, application detail with images, assisted registr
 | A second request while a closing is open is refused (`WLT-0005`) | One open closing for a party | Answer with the open one |
 | The review is due after the shortest interval until `risk` states the rating; a rating changes the date from the last review, and an overdue review stays overdue | An unknown rating is the shortest review | — |
 | While a review is overdue an upgrade is refused (`WLT-0005`) and an approved one waits | Otherwise the level comes back without the review | Approve the review |
+| `onboarding.GetRequirements` tells the app why more is asked: `adult_steps` for a customer who came of age as a minor, else `data_review` while a review is reminded or overdue | `ONB-062`, `ONB-078` name no field for it | A field of its own |
 | Approval gives back the level only if it is still the one that the review set | Another part may have lowered it for another reason | — |
 | The proof of a strong factor is checked by its owner for the very bank customer that was found; a customer gives card with PIN, bank code or app sign-in, a branch is two persons of the staff | One factor, bound to one customer | — |
 | A link of a party that is a customer already needs no new PIN, terms or wallet and never lowers the level | They exist | — |

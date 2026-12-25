@@ -67,6 +67,22 @@
       "text": "`risk.AssignCase`, `DecideCase`, `PutStaffLink`, `ListStaffLinks`"
     },
     {
+      "allows": "Open a case of the kind `aml` by hand, with a reason code (W-0022, P1 15)",
+      "name": "wallet.risk.open_aml",
+      "operations": [
+        "risk.OpenCase"
+      ],
+      "text": "`risk.OpenCase`"
+    },
+    {
+      "allows": "Open a case of the kind `insider` by hand, with a reason code; it is not shown to the person it concerns nor to those who lead that person",
+      "name": "wallet.risk.open_insider",
+      "operations": [
+        "risk.OpenCase"
+      ],
+      "text": "`risk.OpenCase`"
+    },
+    {
       "allows": "Accept, raise or lower a rating",
       "name": "wallet.risk.rating",
       "operations": [

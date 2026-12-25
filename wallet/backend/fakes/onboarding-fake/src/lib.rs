@@ -19,6 +19,7 @@ kit_contract::fake! {
         writes StartUpgrade fn start_upgrade(StartUpgradeRequest) -> StartUpgradeResponse;
         acts StartAssisted fn start_assisted(StartAssistedRequest) -> StartAssistedResponse;
         writes DecideApplication fn decide_application(DecideApplicationRequest) -> DecideApplicationResponse;
+        acts ApproveDataReview fn approve_data_review(ApproveDataReviewRequest) -> ApproveDataReviewResponse;
         writes OpenImage fn open_image(OpenImageRequest) -> OpenImageResponse;
         reads ListApplications fn list_applications(ListApplicationsRequest) -> ListApplicationsResponse;
         reads ListClosures fn list_closures(ListClosuresRequest) -> ListClosuresResponse;

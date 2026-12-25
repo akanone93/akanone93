@@ -57,7 +57,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .session_id
             .ok_or(Fault::invalid("session_id"))
             .map_err(|fault| Halt::from(fault.refusal()))?;
-        if request.purpose != IdentityCodePurpose::SignIn {
+        let sms = crate::factors::permits(self.settings.factors_forbidden, "sms_code");
+        if request.purpose != IdentityCodePurpose::SignIn || !sms {
             return Err(IdentityError::ProofInvalid.into());
         }
         self.code_for(ctx, session)

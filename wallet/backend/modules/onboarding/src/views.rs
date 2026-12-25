@@ -14,7 +14,10 @@ use crate::app::{
 use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::ports::{Pack, Ports, kind_word};
-use crate::queries::{CurrentJourney, FindJourney, FindPartyOpen, HeldSteps, ListApplications};
+use crate::queries::{
+    AdultStepsDue, CurrentJourney, FindJourney, FindPartyOpen, HeldSteps, ListApplications,
+    OpenReview,
+};
 use crate::{
     GetApplicationRequest, GetApplicationResponse, GetRequirementsRequest, GetRequirementsResponse,
     ListApplicationsRequest, ListApplicationsResponse, OnboardingApplication,
@@ -165,7 +168,7 @@ impl<P: Ports> OnboardingModule<P> {
         };
         let higher = have.is_some_and(|have| crate::rules::higher(&pack.levels, &have, &level));
         let pack = &pack;
-        let (journey, done, held) = ctx
+        let (journey, done, held, due) = ctx
             .read_boxed(|rx| {
                 let (kind, level, today) = (kind.as_str(), level.as_str(), today.as_str());
                 Box::pin(async move {
@@ -174,15 +177,25 @@ impl<P: Ports> OnboardingModule<P> {
                     let found = found.ok_or(kit_errors::GeneralError::NotFound)?;
                     let mut done = Vec::new();
                     let mut held = Vec::new();
+                    // What the app has to show until it is done (`ONB-062`, `ONB-078`).
+                    let mut due = None;
                     if let Some(party) = party {
                         let party = party.to_string();
+                        let review = rx.optional::<OpenReview>((party.as_str(),)).await?;
+                        if review.is_some_and(|r| r.1 == "reminded" || r.1 == "overdue") {
+                            due = Some("data_review");
+                        }
+                        let adult = (party.as_str(), today);
+                        if rx.optional::<AdultStepsDue>(adult).await?.is_some() {
+                            due = Some("adult_steps");
+                        }
                         held = rx.all::<HeldSteps>((party.as_str(),)).await?;
                         let open = rx.optional::<FindPartyOpen>((party.as_str(), kind)).await?;
                         if let Some((id,)) = open {
                             done = read_steps(rx, crate::app::application_of(id)?).await?;
                         }
                     }
-                    Ok::<_, Fault>((journey_of(&found.2)?, done, held))
+                    Ok::<_, Fault>((journey_of(&found.2)?, done, held, due))
                 })
             })
             .await?;
@@ -201,7 +214,10 @@ impl<P: Ports> OnboardingModule<P> {
             .collect();
         Ok(GetRequirementsResponse {
             target_level: code(&level)?,
-            reason_code: higher.then(|| code("higher_level")).transpose()?,
+            reason_code: due
+                .or(higher.then_some("higher_level"))
+                .map(code)
+                .transpose()?,
             steps,
             documents,
         })

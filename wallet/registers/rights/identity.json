@@ -47,6 +47,14 @@
       "text": "`identity.StartRecovery`, `StopRecovery`"
     },
     {
+      "allows": "See the masked name behind a code that a person shows",
+      "name": "wallet.identity.code_owner",
+      "operations": [
+        "identity.GetCodeOwner"
+      ],
+      "text": "`identity.GetCodeOwner`"
+    },
+    {
       "allows": "Confirm a person who is present in a branch",
       "name": "wallet.identity.confirm_person",
       "operations": [

@@ -14,16 +14,17 @@ use crate::fault::{Fault, refusal};
 use crate::ports::{Pack, Ports};
 use crate::secrets::Secrets;
 use crate::{
-    CancelApplicationRequest, CancelApplicationResponse, CancelClosureRequest,
-    CancelClosureResponse, DecideApplicationRequest, DecideApplicationResponse,
-    GetApplicationRequest, GetApplicationResponse, GetClosureRequest, GetClosureResponse,
-    GetMeasuresRequest, GetMeasuresResponse, GetRequirementsRequest, GetRequirementsResponse,
-    LinkCustomerRequest, LinkCustomerResponse, ListApplicationsRequest, ListApplicationsResponse,
-    ListClosuresRequest, ListClosuresResponse, ListJourneysRequest, ListJourneysResponse,
-    OnboardingApi, OnboardingError, OpenImageRequest, OpenImageResponse, PutJourneyRequest,
-    PutJourneyResponse, RequestClosureRequest, RequestClosureResponse, ResumeRequest,
-    ResumeResponse, StartAssistedRequest, StartAssistedResponse, StartRequest, StartResponse,
-    StartUpgradeRequest, StartUpgradeResponse, SubmitStepRequest, SubmitStepResponse, op,
+    ApproveDataReviewRequest, ApproveDataReviewResponse, CancelApplicationRequest,
+    CancelApplicationResponse, CancelClosureRequest, CancelClosureResponse,
+    DecideApplicationRequest, DecideApplicationResponse, GetApplicationRequest,
+    GetApplicationResponse, GetClosureRequest, GetClosureResponse, GetMeasuresRequest,
+    GetMeasuresResponse, GetRequirementsRequest, GetRequirementsResponse, LinkCustomerRequest,
+    LinkCustomerResponse, ListApplicationsRequest, ListApplicationsResponse, ListClosuresRequest,
+    ListClosuresResponse, ListJourneysRequest, ListJourneysResponse, OnboardingApi,
+    OnboardingError, OpenImageRequest, OpenImageResponse, PutJourneyRequest, PutJourneyResponse,
+    RequestClosureRequest, RequestClosureResponse, ResumeRequest, ResumeResponse,
+    StartAssistedRequest, StartAssistedResponse, StartRequest, StartResponse, StartUpgradeRequest,
+    StartUpgradeResponse, SubmitStepRequest, SubmitStepResponse, op,
 };
 
 /// The module over its database and the modules around it.
@@ -133,6 +134,7 @@ impl<P: Ports> OnboardingApi for OnboardingModule<P> {
     built!(writes start_upgrade(StartUpgrade, StartUpgradeRequest) -> StartUpgradeResponse = upgrade);
     built!(writes decide_application(DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse = decide);
     built!(writes open_image(OpenImage, OpenImageRequest) -> OpenImageResponse = image);
+    built!(acts approve_data_review(ApproveDataReview, ApproveDataReviewRequest) -> ApproveDataReviewResponse = data_review_approved);
     built!(reads list_applications(ListApplications, ListApplicationsRequest) -> ListApplicationsResponse = listed);
     built!(writes put_journey(PutJourney, PutJourneyRequest) -> PutJourneyResponse = journey_put);
     built!(reads list_journeys(ListJourneys, ListJourneysRequest) -> ListJourneysResponse = journeys_listed);

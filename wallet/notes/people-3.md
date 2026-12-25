@@ -5,30 +5,36 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # people-3: rest of P1
 
-State: order people-5 stopped at its limit of calls: parts 1 and 2 done, part 3 begun.
+State: order people-6 stopped near its limit of calls: parts 1, 3 and 4 built, part 2 not begun.
 
-## Done and proven (`../scripts/orders/t.sh -f <crate>`)
+## Done and proven (`../scripts/orders/t.sh <crate>`)
 
-- Consent: a call under the lock of holds ends after 5 s and counts as not done (38 tests).
-- Staff: `DeclareRelative`, `ConfirmRelative` (STF-015), event `staff.rightEndsSoon` (STF-023),
-  old lists allow only reading and stopping (STF-025), `take_ceremony_list` (STF-060, 061),
-  migration 0381 (49 tests, staff-fake 1).
-- Identity: attack with 10 000 sign-in tries (IDN-120), no secret operation for staff or agents
-  (IDN-104); `protection::` 10 tests, the rest of the crate was not run.
+- people-5: consent ends a call under the lock of holds after 5 s; staff relatives, notice of
+  unused rights, old lists, ceremony list (STF-015, 023, 025, 060, 061); IDN-104, IDN-120 attack.
+- Abilities of W-0022: `identity.GetCodeOwner` (P1 9), `risk.OpenCase` with `open_aml` and
+  `open_insider` (P1 15), `onboarding.ApproveDataReview` (P2 16, stopped at every boundary).
+- IDN-131: `check_factors` and `Forbidden`; run time filters sets, codes, face, methods, staff
+  and agent confirmations, passkeys.
+- ONB-062, ONB-078: `GetRequirements` gives `adult_steps` or `data_review`.
+- `cargo test -p crash --test register` and `make wallet-registers-check` pass.
 
 ## Not done, next
 
-- Identity: IDN-130, 131, 079, 093, 094; IDN-120 events to `risk` (W-0022 P1 11, 12); P1 10.
-- Onboarding: ONB-062 with P2 18, ONB-078.
-- Approved abilities (W-0022, "Abilities of staff"): P1 9, P1 15, P2 16, none begun.
-- Stop tests of the flows with several steps in all five modules; none written.
-- Stay refused: STF-007 (request layer and token cannot mark a screen session), W-0022 P1 2, 6, 8.
+- IDN-130: a child with a guardian is still refused. The PIN interface has the proof kind
+  `guardian`; the question to the guardian and the evidence are to be built.
+- IDN-079, IDN-093, IDN-094 (server side): rows stay SPEC, not examined.
+- W-0022 P1 11, 12 (event to `risk` for IDN-120; no network address in `Call`), P1 10.
+- ONB-062: nothing proves that an upgrade asks every adult step of the pack (W-0022, P2 18).
+- Stop tests of the older flows with several steps in all five modules.
+- Stay refused: STF-007, W-0022 P1 2, 6, 8.
 
 ## Traps
 
-- STF-015 holds only for changes of `staff`; other modules have no way to ask for relatives.
-- STF-020: `GetLists` still has no key entries (no signature statements from the request layer).
-- IDN-131: the documents name no list of factor words but `sms_code`; decide them first.
-- A deletion or retention call dropped after 5 s may still run in the module that was called.
-- Over 500 lines: `identity` `approval.rs`, `complete.rs`, `newphone.rs`, `verify.rs`.
-- The crash tool needs no new entry; `staff.TakeCeremonyList` has its boundary.
+- The program must supply `related_to`, `masked_name` (identity), `led_by` (risk, `None` by
+  default, then no case `insider` is opened or worked on).
+- The pack check of `configuration` does not call `identity::check_factors` yet.
+- IDN-131: a forbidden `sms_code` keeps the code to a new number; USSD PIN entry was not
+  examined apart from the check of the proof; only the branch case has a flow test.
+- STF-015 in `risk` and `identity` reads the lists that each was given, not those of `staff`.
+- `onboarding.review_approved` is gone: a review is approved by the operation only.
+- Over 500 lines: `identity` `approval.rs`, `complete.rs`, `newphone.rs`, `verify.rs`, `web_session.rs`.

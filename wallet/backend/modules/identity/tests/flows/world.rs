@@ -47,6 +47,9 @@ pub(crate) struct Answers {
     pub(crate) question: Mutex<Option<identity::RiskMoment>>,
     pub(crate) no_token: Mutex<bool>,
     pub(crate) codes: Mutex<Vec<String>>,
+    /// The persons of the staff who are the person asked about or a relative; `None` where
+    /// that is not known.
+    pub(crate) related: Mutex<Option<Vec<kit_ids::StaffId>>>,
     pub(crate) tokens: AtomicUsize,
     /// Each sign-in that is built gets its own random source.
     pub(crate) built: std::sync::atomic::AtomicU64,
@@ -122,6 +125,15 @@ impl Outside for Double {
         self.0.lookups.fetch_add(1, Ordering::SeqCst);
         let person = self.0.person.lock().unwrap().clone();
         PartyId::parse(&person).ok()
+    }
+
+    async fn related_to(&self, staff: kit_ids::StaffId, _: PartyId) -> Option<bool> {
+        let related = self.0.related.lock().unwrap().clone();
+        related.map(|list| list.contains(&staff))
+    }
+
+    async fn masked_name(&self, _: PartyId) -> Option<PersonalText> {
+        Some(PersonalText::new("A*** B***".to_owned()))
     }
 
     async fn attested(&self, _: &[u8], _: &[u8]) -> Option<bool> {
@@ -354,6 +366,7 @@ impl<P> World<P> {
         *answers.stops.lock().unwrap() = Some(CLEAR);
         PARTY.clone_into(&mut answers.person.lock().unwrap());
         *answers.face.lock().unwrap() = true;
+        *answers.related.lock().unwrap() = Some(Vec::new());
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());
         Self {
             db,

@@ -299,7 +299,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<CompleteSignInResponse, Fault> {
         let session = request.session_id;
         let given: Vec<_> = given(ctx, session).await?.iter().map(|g| g.0).collect();
-        let missing = missing_kinds(&given);
+        let missing = missing_kinds(&given, self.settings.factors_forbidden);
         if missing != [IdentityProofKind::Pin] {
             let kinds = missing.into_iter();
             let kinds = kinds.filter_map(|kind| Code::parse(kind.code()).ok());

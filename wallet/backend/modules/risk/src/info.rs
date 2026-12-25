@@ -62,7 +62,7 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let case = cases::lock(tx, admitted, request.case_id, false).await?;
+        let case = cases::lock(tx, &*self.ports, admitted, request.case_id, false).await?;
         if restricted(&case.kind) {
             return Err(Fault::General(GeneralError::NotFound));
         }
@@ -139,7 +139,7 @@ impl RiskModule {
         let id = row(request.request_id.as_str()).ok_or(Fault::invalid("request_id"))?;
         let found = tx.optional::<RequestById>((id,)).await?;
         let found = found.ok_or(Fault::General(GeneralError::NotFound))?;
-        let case = cases::lock(tx, admitted, cases::case_id(found.0)?, false).await?;
+        let case = cases::lock(tx, &*self.ports, admitted, cases::case_id(found.0)?, false).await?;
         if tx.run::<EndRequest>((id, "closed")).await? == 0 {
             return Err(Fault::Own(RiskError::RequestClosed));
         }

@@ -117,6 +117,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let approval = admitted.evidence().approval();
         let approval = approval.ok_or(GeneralError::ApprovalRequired)?.id();
         let asking = Asking::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
+        if !crate::factors::permits(self.settings.factors_forbidden, "passkey") {
+            return Err(IdentityError::ProofInvalid.into());
+        }
         let done = self.enrol(ctx, &asking, approval, &request).await;
         done.map_err(|fault| fault.halt(asking.session))?;
         Ok(AddPasskeyResponse {

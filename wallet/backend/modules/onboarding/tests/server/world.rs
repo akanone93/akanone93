@@ -791,6 +791,15 @@ impl World {
             .unwrap();
     }
 
+    /// The statement is refused for the role of the module.
+    pub(crate) fn denied_to_module(&self, statement: &str) {
+        let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'onboarding.SubmitStep', \
+                     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let role = "SET LOCAL ROLE onboarding_write";
+        let run = ["BEGIN", cause, role, statement, "COMMIT"];
+        assert!(self.db.psql("postgres", &run).is_err(), "{statement}");
+    }
+
     pub(crate) async fn sweep(&self) {
         self.module.sweep(&mut self.context()).await.unwrap();
     }

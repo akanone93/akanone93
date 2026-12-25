@@ -704,7 +704,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-106` | `identity.ConfirmPerson` **MUST** need an identity document, the presence of the person and the code on the person's own phone, or the own number where there is no app. It is good once, within `identity.confirmationLifetime`. Agents **MUST** be accepted only as `identity.confirmers` and `identity.agentConfirmationsPerDay` allow. | S, E | High | WIP |
 | `IDN-107` | A telephone call, a video call, a voice, a picture of a document or an e-mail **MUST NOT** count as a proof or lead to `review`. An operation that records one **MUST NOT** exist. | S, R | High | WIP |
 | `IDN-130` | For a child with a guardian, every phone, the first PIN and a recovery **MUST** also need evidence from the guardian's app within `identity.requestLifetime`, which the PIN service checks as well (`WLT-1432`). | E, S | High | SPEC |
-| `IDN-131` | A way of proof that the pack forbids (`authentication.factorsForbidden`) **MUST NOT** be offered or accepted in sign-in, approval, enrolment or recovery. If no other permitted way remains for a purpose, then the pack **MUST** be refused at its check, not the customer at the moment of need. A code sent to a new phone number shows only that the number can be reached; it proves no person and stays permitted beside the required approval. | U, E, S | High | SPEC |
+| `IDN-131` | A way of proof that the pack forbids (`authentication.factorsForbidden`) **MUST NOT** be offered or accepted in sign-in, approval, enrolment or recovery. If no other permitted way remains for a purpose, then the pack **MUST** be refused at its check, not the customer at the moment of need. A code sent to a new phone number shows only that the number can be reached; it proves no person and stays permitted beside the required approval. | U, E, S | High | WIP |
 
 ### 5.9 Protection and faults
 
@@ -750,6 +750,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`identity`) | §4.10 | `none` |
 | `identity.ChangePhone` | `customer` | Prove a new number and hand it to `parties` | `approve+` |
 | `identity.StartRecovery`, `StopRecovery`, `GetRecovery` | `public`, `staff` | Begin, stop, state with missing proofs | `none`, `permission+reason` |
+| `identity.GetCodeOwner` | `staff` | The masked name of the person to whom a shown code belongs, with a reason code; a record of each answer (W-0022, P1 9) | `permission+reason` |
 | `identity.ConfirmPerson` | `staff`, `agent` | Sign that the person is present | `four-eyes+reason`, `approve` |
 | `identity.DecideRecovery` | `staff` | Allow or refuse an item of `recovery_review` | `four-eyes+reason` |
 | `identity.CompleteRecovery` | `public` | Set the new PIN and finish | `none` |
@@ -877,6 +878,7 @@ The life of a token (5 min) and of a pass (60 s) are fixed by [proofs](../contra
 | `wallet.identity.block` | Block access | `identity.BlockAccess` |
 | `wallet.identity.unblock` | Lift a block, as one of two | `identity.UnblockAccess` |
 | `wallet.identity.recover` | Start or stop a recovery | `identity.StartRecovery`, `StopRecovery` |
+| `wallet.identity.code_owner` | See the masked name behind a code that a person shows | `identity.GetCodeOwner` |
 | `wallet.identity.confirm_person` | Confirm a person who is present in a branch | `identity.ConfirmPerson` |
 | `wallet.identity.review` | Decide items of `recovery_review` | `identity.DecideRecovery` |
 | `wallet.identity.confirmers` | Enter or end agents who confirm persons | `identity.SetConfirmer`, `ListConfirmers` |
@@ -1046,6 +1048,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | The removal of a passkey ends every session that a passkey opened | A step to more protection | Keep the passkey with its session and end only those |
 | A sign-out on USSD ends the session of the same person without a key to compare | A session on USSD has the ID of the operator's session and no key | Name in `proofs` what such a request carries |
 | The usual number of a cell is a setting of the module (1 000 an hour); counted are sign-ins by number and of phones that are not known, never of trusted phones | `identity.attemptLimits` names no usual number (`IDN-120`) | Count it from the past weeks |
+| A forbidden word `document` also forbids confirmations in a branch and by an agent, `device` a signature of a phone; a pack that leaves one case of a recovery without a set is refused (`check_factors`) | `IDN-131` names the words, not their reach | Name what each word forbids |
 | A phone of `identity.RegisterDevice` is counted by its phone key | No ID of the phone exists before it (`IDN-120`) | An ID from the platform |
 | The state of the PIN in an access is absent while the PIN service gives no answer (incompatible only for readers that require it) | A block and a removal are never refused for a missing part (`IDN-124`) | A value `unknown` |
 | `identity.GetSecurityState` names only `approval_key` and `pin`, only for an open access, and refuses while the PIN service is silent | §6 does not say when another phone, another person or a payer code is possible | Name them |

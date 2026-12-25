@@ -14,7 +14,8 @@ use crate::cases::{self, New, conflict, restricted, staff};
 use crate::fault::Fault;
 use crate::once::{Once, uuid};
 use crate::queries::{
-    AddEvidenceRow, AddLink, GiveBack, PreviousCase, PutLink, RaiseOverdue, StaffLinks,
+    AddCaseOpening, AddEvidenceRow, AddLink, GiveBack, OwnParties, PreviousCase, PutLink,
+    RaiseOverdue, StaffLinks,
 };
 use crate::{
     AddEvidenceRequest, AddEvidenceResponse, LinkCasesRequest, LinkCasesResponse,
@@ -23,18 +24,30 @@ use crate::{
     RiskError, RiskFilePart, RiskModule, RiskStaffLink, Settings, op,
 };
 
-/// A fraud case, or the report of a customer for `trust` or the staff.
+/// Who may open which kind: `aml` and `insider` only staff with the right of its own
+/// (W-0022, P1 15), the other kinds no holder of those rights alone.
 fn may_open(admitted: &Admitted<op::OpenCase>, kind: RiskCaseKind) -> Result<(), Fault> {
     let principal = admitted.principal();
     let module = principal.calling_module().map(kit_contract::Module::name);
-    let allowed = match kind {
-        RiskCaseKind::Fraud => true,
-        RiskCaseKind::CustomerReport => {
-            module == Some("trust") || principal.caller() == Caller::Staff
-        }
-        _ => false,
+    let staff = principal.caller() == Caller::Staff;
+    let right = match kind {
+        RiskCaseKind::Fraud if !staff => return Ok(()),
+        RiskCaseKind::CustomerReport if module == Some("trust") => return Ok(()),
+        RiskCaseKind::Fraud | RiskCaseKind::CustomerReport if staff => "wallet.risk.decide",
+        RiskCaseKind::Aml if staff => "wallet.risk.open_aml",
+        RiskCaseKind::Insider if staff => "wallet.risk.open_insider",
+        _ => return Err(Fault::invalid("kind")),
     };
-    allowed.then_some(()).ok_or(Fault::invalid("kind"))
+    let held = admitted.holds(right);
+    held.then_some(())
+        .ok_or(Fault::General(GeneralError::NotAllowed))
+}
+
+/// What a member of staff opens by hand: who, about whom, and why.
+struct ByHand<'a> {
+    person: String,
+    parties: Vec<String>,
+    reason: Option<&'a str>,
 }
 
 impl RiskModule {
@@ -83,18 +96,14 @@ impl RiskModule {
         may_open(admitted, request.kind)?;
         let principal = admitted.principal();
         let kind = request.kind.code();
-        let parties: Vec<String> = request.party_ids.iter().map(ToString::to_string).collect();
-        let by = match principal.staff_id() {
-            Some(person) => {
-                let person = person.to_string();
-                let found = conflict(tx, core::slice::from_ref(&person), &parties).await?;
-                if found.1 {
-                    return Err(Fault::Own(RiskError::ConflictOfInterest));
-                }
-                Some(person)
-            }
+        let by_hand = match principal.staff_id() {
+            Some(person) => Some(self.by_hand(tx, person.to_string(), &request).await?),
             None => None,
         };
+        let parties = by_hand.as_ref().map_or_else(
+            || request.party_ids.iter().map(ToString::to_string).collect(),
+            |b| b.parties.clone(),
+        );
         let settings = self.ports.settings();
         let subject = request.subject_id.as_str();
         let seconds = self.open_seconds(&settings, &request)?;
@@ -112,11 +121,69 @@ impl RiskModule {
         if let Some((old,)) = tx.optional::<PreviousCase>((subject, kind)).await? {
             tx.run::<AddLink>((row_id, old, "follows")).await?;
         }
-        let by = by.unwrap_or_else(|| case.to_string());
+        if let Some(ByHand {
+            person,
+            reason: Some(reason),
+            ..
+        }) = &by_hand
+        {
+            tx.run::<AddCaseOpening>((row_id, person, reason)).await?;
+        }
+        let by = by_hand.map_or_else(|| case.to_string(), |b| b.person);
         self.attach(tx, case, &by, &request).await?;
         let response = OpenCaseResponse { case_id: case };
         once.keep(tx, &response).await?;
         Ok(response)
+    }
+
+    /// Refuses a member of staff for the own data, a relative and a case about them or about
+    /// somebody whom they lead. A case of a restricted kind names whom it is about and why.
+    async fn by_hand<'a>(
+        &self,
+        tx: &mut Tx<'_>,
+        person: String,
+        request: &'a OpenCaseRequest,
+    ) -> Result<ByHand<'a>, Fault> {
+        let subject = request.subject_id.as_str();
+        let mut parties: Vec<String> = request.party_ids.iter().map(ToString::to_string).collect();
+        let conflicting = || Fault::Own(RiskError::ConflictOfInterest);
+        let mut reason = None;
+        if restricted(request.kind.code()) {
+            let given = request.reason_code.as_ref();
+            reason = Some(given.ok_or(Fault::invalid("reason_code"))?.as_str());
+            let of = if request.kind == RiskCaseKind::Insider {
+                "stf_"
+            } else {
+                "pty_"
+            };
+            if !subject.starts_with(of) {
+                return Err(Fault::invalid("subject_id"));
+            }
+        }
+        if subject.starts_with("pty_") && !parties.iter().any(|p| p == subject) {
+            parties.push(subject.to_owned());
+        }
+        if request.kind == RiskCaseKind::Insider {
+            let led = self.ports.led_by(&person).await;
+            let led = led.ok_or(Fault::General(GeneralError::NotAllowed))?;
+            if subject == person || led.iter().any(|one| one == subject) {
+                return Err(conflicting());
+            }
+            // Kept with the case, so that it is also hidden from the own party.
+            let concerned = [subject.to_owned()];
+            for (own,) in tx.all::<OwnParties>((&concerned[..],)).await? {
+                parties.push(own);
+            }
+        }
+        let found = conflict(tx, core::slice::from_ref(&person), &parties).await?;
+        if found.1 {
+            return Err(conflicting());
+        }
+        Ok(ByHand {
+            person,
+            parties,
+            reason,
+        })
     }
 
     /// The time until the deadline: of a report of a customer the one `trust` gives.
@@ -171,7 +238,7 @@ impl RiskModule {
             return Ok(first);
         }
         // The leader does not take back the case of a relation (`RSK-092`).
-        let mut case = cases::lock(tx, admitted, request.case_id, true).await?;
+        let mut case = cases::lock(tx, &*self.ports, admitted, request.case_id, true).await?;
         if restricted(&case.kind) {
             return Err(Fault::General(GeneralError::NotFound));
         }
@@ -207,7 +274,7 @@ impl RiskModule {
         ids.sort_unstable_by_key(|c| c.to_bytes());
         for id in ids {
             // Linking takes the right of the kind of each case, as every other work does.
-            let case = cases::lock(tx, admitted, id, false).await?;
+            let case = cases::lock(tx, &*self.ports, admitted, id, false).await?;
             if restricted(&case.kind) {
                 return Err(Fault::General(GeneralError::NotFound));
             }
@@ -233,7 +300,7 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let case = cases::lock(tx, admitted, request.case_id, false).await?;
+        let case = cases::lock(tx, &*self.ports, admitted, request.case_id, false).await?;
         if restricted(&case.kind) {
             return Err(Fault::General(GeneralError::NotFound));
         }

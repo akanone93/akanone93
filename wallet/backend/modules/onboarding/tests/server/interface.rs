@@ -108,6 +108,9 @@ impl Real {
         request: Body,
     ) -> Result<Body, Halted> {
         match operation {
+            "ApproveDataReview" => {
+                acts!(self, call, request, ApproveDataReview, approve_data_review)
+            }
             "OpenImage" => writes!(self, call, request, OpenImage, open_image),
             "ListApplications" => {
                 acts!(self, call, request, ListApplications, list_applications)

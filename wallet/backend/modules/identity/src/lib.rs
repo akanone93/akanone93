@@ -11,6 +11,7 @@ mod access;
 mod advance;
 mod api;
 mod approval;
+mod code_owner;
 mod codes;
 mod complete;
 mod completion;
@@ -21,6 +22,7 @@ mod decide;
 mod devices;
 mod errors;
 mod evidence;
+mod factors;
 mod held;
 mod history;
 mod interface;
@@ -59,6 +61,7 @@ mod web_session;
 mod webauthn;
 
 pub use errors::IdentityError;
+pub use factors::{Forbidden, WAYS, check_factors};
 pub use interface::*;
 pub use module::{
     Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
@@ -97,6 +100,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(88, "0088_identity_codes"),
     migration!(89, "0089_identity_recovery"),
     migration!(380, "0380_identity_passkey_counter"),
+    migration!(382, "0382_identity_code_view"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

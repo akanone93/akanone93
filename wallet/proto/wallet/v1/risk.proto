@@ -125,7 +125,11 @@ service RiskService {
   // Opens a case for another module or by hand.
   rpc OpenCase(RiskServiceOpenCaseRequest) returns (RiskServiceOpenCaseResponse) {
     option (declaration) = {
-      permission: "wallet.risk.decide"
+      permission: [
+        "wallet.risk.decide",
+        "wallet.risk.open_aml",
+        "wallet.risk.open_insider"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE

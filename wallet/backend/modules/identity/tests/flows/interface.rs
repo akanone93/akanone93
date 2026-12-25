@@ -156,7 +156,7 @@ dispatch! {
         WatchEnded watch_ended, ListDevices list_devices, ListSessions list_sessions,
         ListSecurityEvents list_security_events, ListOpenApprovals list_open_approvals,
         GetApproval get_approval, GetRecovery get_recovery, ListConfirmers list_confirmers,
-        GetMonitor get_monitor, GetSecurityState get_security_state,
+        GetCodeOwner get_code_owner, GetMonitor get_monitor, GetSecurityState get_security_state,
     }
 }
 

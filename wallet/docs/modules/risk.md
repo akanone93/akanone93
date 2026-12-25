@@ -690,6 +690,8 @@ A threshold belongs to the rule set. Changing it makes a new version that goes t
 | `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.AssignCase`, `Screen`, `DecideCase` |
 | `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.AssignCase`, `DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
 | `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.AssignCase`, `DecideCase`, `PutStaffLink`, `ListStaffLinks` |
+| `wallet.risk.open_aml` | Open a case of the kind `aml` by hand, with a reason code (W-0022, P1 15) | `risk.OpenCase` |
+| `wallet.risk.open_insider` | Open a case of the kind `insider` by hand, with a reason code; it is not shown to the person it concerns nor to those who lead that person | `risk.OpenCase` |
 | `wallet.risk.rating` | Accept, raise or lower a rating | `risk.SetRating` |
 | `wallet.risk.lists` | Prepare or confirm list entries | `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` |
 | `wallet.risk.rules` | Prepare drafts of the kind `risk_rules`, trials and silent runs | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun`; drafts of `risk_rules` |
@@ -793,7 +795,8 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | A rule "refuses every act of a kind" if it names no type and its condition holds for every value that its tests tell apart; one with more than 10,000 such combinations is taken as one that does | A check that can be computed and sees the rule itself | — |
 | Without an adopted release there is no decision (`WLT-1700`); rules enter only as a release with two signatures that each instance checks | Settings can never carry rules | — |
 | A payment to an external account or another country needs a clear screening of this movement and payee; a script without a transliteration counts as alike; every known list must be fresh and searched in its current version | `RSK-062`: what cannot be compared is never clean | — |
-| Cases of kind `aml` and `insider` are in no list and are not read, returned, linked or added to | These operations carry no right of those kinds; deny | Permissions of the operations |
+| Cases of kind `aml` and `insider` are in no list and are not read, returned or linked; they are opened by hand only with the rights of their own | Listing and reading carry no right of those kinds; deny | Permissions of the operations |
+| A member of staff opens a case `aml` about a party and `insider` about a member of staff only, and not as a leader of that member; who leads whom must be known | `RSK-092`, W-0022 P1 15 | Say how else such a case names whom it concerns |
 | `risk.OpenCase` opens a fraud case or a customer report only; a report of a customer needs the deadline of `trust` | Every other kind is opened by what it is about or needs a right the operation cannot read | — |
 | Text and files of a case are kept by ports that refuse until the vault and file store are joined | No personal content lies in this schema | — |
 | An amount is kept only where the parts answer who reported, who holds the wallet and what was restricted; none is joined yet, so every report is refused (`WLT-1712`) | Unknown is never a yes | `trust`, `movement`, `party` |

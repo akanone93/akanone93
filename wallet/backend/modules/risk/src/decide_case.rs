@@ -60,7 +60,7 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let mut case = lock(tx, admitted, request.case_id, true).await?;
+        let mut case = lock(tx, &*self.ports, admitted, request.case_id, true).await?;
         let (person, _) = staff(admitted)?;
         let assignee = request.assignee.to_string();
         let leads = admitted.holds("wallet.risk.lead")
@@ -102,7 +102,7 @@ impl RiskModule {
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let mut case = lock(tx, admitted, request.case_id, false).await?;
+        let mut case = lock(tx, &*self.ports, admitted, request.case_id, false).await?;
         if case.state == "decided" || request.etag.as_str() != case.revision.to_string() {
             return Err(Fault::General(GeneralError::ChangedMeanwhile));
         }

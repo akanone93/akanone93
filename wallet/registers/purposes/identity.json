@@ -261,6 +261,7 @@
     "identity.StartRecovery",
     "identity.StopRecovery",
     "identity.GetRecovery",
+    "identity.GetCodeOwner",
     "identity.ConfirmPerson",
     "identity.DecideRecovery",
     "identity.CompleteRecovery",

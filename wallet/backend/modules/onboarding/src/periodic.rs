@@ -15,11 +15,12 @@ use crate::fault::{Fault, refusal};
 use crate::module::OnboardingModule;
 use crate::ports::{Notice, Pack, Ports, ReviewRating};
 use crate::queries::{
-    AddReview, ClaimLowering, DueReviews, FinishReview, LoweringDone, OpenReview, OverdueReview,
-    RateReview, RemindReview, ReviewParty,
+    AddReview, AddReviewApproval, ClaimLowering, DueReviews, FinishReview, LoweringDone,
+    OpenReview, OverdueReview, RateReview, RemindReview, ReviewParty,
 };
+use crate::review_approval::Approving;
 use crate::rules::higher;
-use crate::{OnboardingError, OnboardingEvent, OnboardingLevelReached};
+use crate::{ApproveDataReviewResponse, OnboardingError, OnboardingEvent, OnboardingLevelReached};
 
 /// Reviews taken in one round.
 const PAGE: i64 = 100;
@@ -284,20 +285,13 @@ impl<P: Ports> OnboardingModule<P> {
     }
 
     /// The review of this customer is approved: the level comes back to what it was, never
-    /// above, and only if nothing else has changed it since. No operation of the interface
-    /// approves a review; the part that will approve one calls this.
-    ///
-    /// # Errors
-    /// `NotFound` without an open review; `ChangedMeanwhile` while the level is being lowered.
-    pub async fn review_approved(
+    /// above, and only if nothing else has changed it since.
+    pub(crate) async fn approve_review(
         &self,
         ctx: &mut Context,
         party: PartyId,
-    ) -> Result<(), Refusal<OnboardingError>> {
-        self.approve_review(ctx, party).await.map_err(refusal)
-    }
-
-    async fn approve_review(&self, ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
+        approving: Approving,
+    ) -> Result<ApproveDataReviewResponse, Fault> {
         let pack = self.pack().await?;
         let holder = party.to_string();
         let open = self.open_review_of(ctx, &holder).await?;
@@ -309,9 +303,17 @@ impl<P: Ports> OnboardingModule<P> {
             let have = self.ports.level_of(party).await;
             let have = have.ok_or(Fault::unanswered())?;
             if have == *to && higher(&pack.levels, &have, before) {
+                self.boundaries.step_boundary(Boundary::new(
+                    "onboarding.ApproveDataReview",
+                    "restore_level",
+                    Moment::BeforeSending,
+                ));
                 if self.ports.set_level(party, before).await.is_none() {
                     return Err(Fault::unanswered());
                 }
+                restored = Some((to.as_str(), before.as_str()));
+            } else if have == *before && to != before {
+                // A run that stopped after the level was given back has not told it.
                 restored = Some((to.as_str(), before.as_str()));
             }
         }
@@ -320,24 +322,39 @@ impl<P: Ports> OnboardingModule<P> {
         let interval = shortest(&pack);
         let (id, state) = (open.id, open.state.as_str());
         self.boundaries.step_boundary(Boundary::new(
-            "onboarding.periodic",
-            "approve_review 1",
+            "onboarding.ApproveDataReview",
+            "approve_review",
             Moment::BeforeChange,
         ));
-        ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
-            let (holder, today) = (holder.as_str(), today.as_str());
-            Box::pin(async move {
-                if tx.run::<FinishReview>((id, state)).await? != 1 {
-                    return Err(GeneralError::ChangedMeanwhile.into());
-                }
-                tx.run::<AddReview>((next, holder, today, interval)).await?;
-                if let Some((from, to)) = restored {
-                    level_changed(tx, party, from, to).await?;
-                }
-                Ok::<_, Fault>(())
+        let approving = &approving;
+        let answer = ctx
+            .transaction_boxed(Cause::operation("onboarding.ApproveDataReview"), |tx| {
+                let (holder, today) = (holder.as_str(), today.as_str());
+                Box::pin(async move {
+                    if let Some(first) = self.first_answer(tx, &approving.once).await? {
+                        return Ok::<_, Fault>(first);
+                    }
+                    if tx.run::<FinishReview>((id, state)).await? != 1 {
+                        return Err(GeneralError::ChangedMeanwhile.into());
+                    }
+                    let (first, second) = (&*approving.first, &*approving.second);
+                    let params = (id, holder, first, second, &*approving.reason);
+                    tx.run::<AddReviewApproval>(params).await?;
+                    tx.run::<AddReview>((next, holder, today, interval)).await?;
+                    if let Some((from, to)) = restored {
+                        level_changed(tx, party, from, to).await?;
+                    }
+                    let answer = ApproveDataReviewResponse { party_id: party };
+                    self.keep_answer(tx, &approving.once, &answer).await?;
+                    Ok(answer)
+                })
             })
-        })
-        .await?;
-        self.rate(ctx, &pack, party).await
+            .await?;
+        // The date follows the rating; where that fails, the event of `risk` brings it.
+        if let Err(fault) = self.rate(ctx, &pack, party).await {
+            drop(fault);
+            eprintln!("the next review is due after the shortest interval");
+        }
+        Ok(answer)
     }
 }

@@ -15,6 +15,7 @@
 
 mod approvals;
 mod blocking;
+mod code_owner;
 mod codes;
 mod events;
 mod interface;

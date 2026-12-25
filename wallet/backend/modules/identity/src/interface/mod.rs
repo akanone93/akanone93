@@ -91,6 +91,8 @@ kit_contract::interface! {
         acts StopRecovery(operations::STOP_RECOVERY) fn stop_recovery(StopRecoveryRequest) -> StopRecoveryResponse;
         /// The state of a recovery with the proofs that are missing.
         reads GetRecovery(operations::GET_RECOVERY) fn get_recovery(GetRecoveryRequest) -> GetRecoveryResponse;
+        /// The masked name of the person to whom a shown code belongs.
+        acts GetCodeOwner(operations::GET_CODE_OWNER) fn get_code_owner(GetCodeOwnerRequest) -> GetCodeOwnerResponse;
         /// Signs that a person is present with an identity document.
         acts ConfirmPerson(operations::CONFIRM_PERSON) fn confirm_person(ConfirmPersonRequest) -> ConfirmPersonResponse;
         /// Allows or refuses an item of the queue `recovery_review`. Who started or confirmed it is refused.

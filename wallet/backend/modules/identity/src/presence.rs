@@ -26,9 +26,9 @@ use crate::tell::tell;
 use crate::{ConfirmPersonRequest, ConfirmPersonResponse, IdentityError, IdentityPerson};
 use crate::{IdentityPersonCode, IdentityProofKind, IdentityRecoveryState as State, op};
 
-const WRONG_CODE: Fault = Fault::Refused(IdentityError::PersonCodeInvalid);
+pub(crate) const WRONG_CODE: Fault = Fault::Refused(IdentityError::PersonCodeInvalid);
 const NOT_ALLOWED: Fault = Fault::General(GeneralError::NotAllowed);
-const LABEL: &str = "person-code";
+pub(crate) const LABEL: &str = "person-code";
 
 /// Who confirms.
 enum By {
@@ -200,7 +200,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
 
     /// The owner of the registered phone on which the recovery was begun. The completion needs
     /// the key of that phone, so naming its owner gives nothing away.
-    async fn owner_of_phone(
+    pub(crate) async fn owner_of_phone(
         &self,
         ctx: &mut Context,
         found: &Recovery,
@@ -273,6 +273,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         by: &By,
         document: &Code,
     ) -> Result<(IdentityProofKind, Instant), Fault> {
+        let forbidden = self.settings.factors_forbidden;
+        if !crate::factors::kind_permitted(forbidden, by.kind()) {
+            return Err(NOT_ALLOWED);
+        }
         let found = &presented.found;
         let (key, confirmer) = (found.row(), by.confirmer());
         let earlier = ctx

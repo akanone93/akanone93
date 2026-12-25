@@ -1466,6 +1466,18 @@ kit_contract::message! {
         /// The recovery.
         recovery: super::IdentityRecovery,
     }
+    /// Request of `GetCodeOwner`.
+    pub struct GetCodeOwnerRequest {
+        /// The code on the person's own phone, scanned or typed.
+        code: kit_contract::Token,
+        /// Why the name is asked for.
+        reason_code: kit_contract::Code,
+    }
+    /// Answer of `GetCodeOwner`.
+    pub struct GetCodeOwnerResponse {
+        /// The name as the server masks it.
+        masked_name: kit_contract::PersonalText,
+    }
     /// Request of `ConfirmPerson`.
     pub struct ConfirmPersonRequest {
         /// The person.

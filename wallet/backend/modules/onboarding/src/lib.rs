@@ -25,6 +25,7 @@ mod ports;
 mod ports_people;
 mod queries;
 mod related;
+mod review_approval;
 mod rules;
 mod secrets;
 mod staff;
@@ -76,6 +77,11 @@ pub const MIGRATIONS: &[Migration] = &[
         154,
         "0154_onboarding_related",
         include_str!("../../../migrations/0154_onboarding_related.sql"),
+    ),
+    Migration::new(
+        383,
+        "0383_onboarding_review_approval",
+        include_str!("../../../migrations/0383_onboarding_review_approval.sql"),
     ),
 ];
 

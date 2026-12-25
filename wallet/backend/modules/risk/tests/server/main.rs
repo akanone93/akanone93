@@ -19,6 +19,7 @@ mod interface;
 mod kept;
 mod lists;
 mod monitoring;
+mod opening;
 mod rating;
 mod releases;
 mod requests;

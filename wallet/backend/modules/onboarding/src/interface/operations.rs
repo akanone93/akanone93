@@ -207,6 +207,25 @@ pub(super) const DECIDE_APPLICATION: Operation = Operation {
     takes_id: true,
 };
 
+/// `onboarding.ApproveDataReview`.
+#[rustfmt::skip]
+pub(super) const APPROVE_DATA_REVIEW: Operation = Operation {
+    name: "ApproveDataReview",
+    full_name: "onboarding.ApproveDataReview",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.onboarding.approve", "wallet.onboarding.approve_review"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["restore_level", "approve_review"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `onboarding.OpenImage`.
 #[rustfmt::skip]
 pub(super) const OPEN_IMAGE: Operation = Operation {
