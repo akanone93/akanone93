@@ -122,6 +122,45 @@ kit_db::queries! {
         (RowId, i32, &'a str, &'a str) -> ();
     read Measures = "queries/measures.sql":
         (&'a str, &'a str) -> (i64, i64, i64);
+    write OpenCase = "queries/open_complaint.sql":
+        (RowId, &'a str, &'a str, RowId, &'a str, &'a str, &'a str, Option<RowId>, &'a [u8],
+         Option<RowId>, At, At, &'a str, i32, &'a str, i64) -> (String, Option<String>);
+    write SetAbout = "queries/set_about.sql": (RowId, Option<&'a str>, Option<&'a str>) -> ();
+    read ComplaintOf = "queries/complaint.sql": (RowId) ->
+        (RowId, String, String, RowId, String, String, Option<RowId>, String, i32, At, At, String,
+         Option<String>, bool, Option<String>, Option<String>);
+    lock(11) LockComplaint = "queries/lock_complaint.sql": (&'a [RowId]) -> (RowId);
+    read CaseStatements = "queries/case_statements.sql": (RowId) -> (RowId, Vec<u8>, At);
+    write AddStatement = "queries/add_statement.sql":
+        (RowId, RowId, &'a str, &'a str, &'a [u8], Option<&'a str>, At) -> ();
+    write QueueCase = "queries/queue_case.sql":
+        (&'a [RowId], &'a str, &'a str, &'a str, Option<RowId>) -> ();
+    write ClaimCase = "queries/claim_case.sql": (RowId, &'a str) -> ();
+    write AssignCase = "queries/assign_case.sql": (RowId, &'a str) -> ();
+    write AddStep = "queries/add_step.sql": (RowId, &'a str, &'a str, Option<&'a str>) -> ();
+    write AnswerCase = "queries/answer_case.sql": (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    read AnsweredBefore = "queries/answered_before.sql": (RowId, &'a str) -> (bool);
+    write EscalateCase = "queries/escalate_case.sql": (RowId, &'a str, &'a str) -> ();
+    write SetRootCause = "queries/set_root_cause.sql": (RowId, &'a str) -> ();
+    write WithdrawCase = "queries/withdraw_case.sql": (RowId, &'a str) -> ();
+    write ReplyCase = "queries/reply_case.sql": (RowId, &'a str) -> ();
+    read ListCaseRows = "queries/list_cases.sql":
+        (Option<&'a str>, Option<i32>, Option<&'a str>, Option<At>, Option<RowId>) ->
+        (RowId, String, String, i32, At, String, RowId, Option<String>, Option<String>,
+         Option<String>);
+    read WatchCases = "queries/watch_cases.sql": () -> (RowId, String);
+    write MarkClaim = "queries/mark_claim.sql": (&'a [RowId]) -> ();
+    write MarkLate = "queries/mark_late.sql": (&'a [RowId]) -> ();
+    write MarkOverdue = "queries/mark_overdue.sql": (&'a [RowId]) -> ();
+    take PassTime = "queries/pass_time.sql": () -> (RowId);
+    take DelayNotices = "queries/delay_notices.sql": (i64) -> (RowId, RowId, String, At, String);
+    write EndWaiting = "queries/end_waiting.sql": (i64) -> ();
+    write CloseAnswered = "queries/close_answered.sql": (i64) -> ();
+    read WaitingCases = "queries/waiting_cases.sql": () ->
+        (i64, String, RowId, String, RowId, Option<String>, String, String, At, Option<String>,
+         Option<String>, Option<Vec<u8>>, Option<String>, Option<RowId>);
+    write CaseDelivered = "queries/case_delivered.sql": (i64, Option<&'a str>) -> ();
+    read GroupOpen = "queries/group_open.sql": (&'a str) -> (bool);
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,
@@ -181,4 +220,44 @@ pub(crate) type DeskRow = (
     Option<String>,
     Option<String>,
     String,
+);
+
+/// id, number, owner, party, source, category, movement, state, level, received, due, unit,
+/// outcome, assigned, staff complained about, team complained about.
+pub(crate) type ComplaintRow = (
+    RowId,
+    String,
+    String,
+    RowId,
+    String,
+    String,
+    Option<RowId>,
+    String,
+    i32,
+    At,
+    At,
+    String,
+    Option<String>,
+    bool,
+    Option<String>,
+    Option<String>,
+);
+
+/// entry, kind, case, number, party, group item, priority, reason, due, outcome, reason of the
+/// answer, sealed words, authority, statement.
+pub(crate) type WaitingCaseRow = (
+    i64,
+    String,
+    RowId,
+    String,
+    RowId,
+    Option<String>,
+    String,
+    String,
+    At,
+    Option<String>,
+    Option<String>,
+    Option<Vec<u8>>,
+    Option<String>,
+    Option<RowId>,
 );

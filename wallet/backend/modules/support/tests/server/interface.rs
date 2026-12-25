@@ -4,12 +4,13 @@
 //! The built operations pass the checks of their interface on a real database.
 
 use core::future::Future;
+use std::sync::Mutex;
 
 use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, Declared, Door, Halted, Operation, enter, leave};
 use kit_db::Cause;
 use kit_errors::Code;
-use kit_ids::ServiceNoticeId;
+use kit_ids::{ComplaintId, ServiceNoticeId};
 use serde_json::{Value, json};
 use support::{Finding, OPERATIONS, SupportApi, SupportError, op};
 
@@ -17,7 +18,17 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 24] = [
+const BUILT: [&str; 34] = [
+    "OpenComplaint",
+    "OpenComplaintFor",
+    "RegisterComplaint",
+    "WithdrawComplaint",
+    "AnswerQuestion",
+    "GetComplaint",
+    "AnswerComplaint",
+    "Escalate",
+    "RecordRootCause",
+    "ListCases",
     "GetServiceState",
     "WatchNotice",
     "GetMeasures",
@@ -47,6 +58,9 @@ const BUILT: [&str; 24] = [
 struct Real {
     world: World,
     before: usize,
+    given: String,
+    /// The operations for which the first complaint was already put into its state.
+    ready: Mutex<Vec<String>>,
 }
 
 fn counted(world: &World) -> usize {
@@ -58,7 +72,11 @@ fn counted(world: &World) -> usize {
             + (SELECT count(*) FROM support.notice_watch)
             + (SELECT count(*) FROM support.notice_text)
             + (SELECT count(*) FROM support.quality)
-            + (SELECT count(*) FROM support.article_feedback)",
+            + (SELECT count(*) FROM support.article_feedback)
+            + (SELECT count(*) FROM support.complaint)
+            + (SELECT count(*) FROM support.case_step)
+            + (SELECT count(*) FROM support.case_statement)
+            + (SELECT count(*) FROM support.case_outbox)",
     );
     count.trim().parse().unwrap()
 }
@@ -101,7 +119,26 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, operation: &str, request: Body) -> Result<Body, Halted> {
+        self.complaint_for(operation);
         match operation {
+            "OpenComplaint" => writes!(self, call, request, OpenComplaint, open_complaint),
+            "OpenComplaintFor" => {
+                writes!(self, call, request, OpenComplaintFor, open_complaint_for)
+            }
+            "RegisterComplaint" => {
+                writes!(self, call, request, RegisterComplaint, register_complaint)
+            }
+            "WithdrawComplaint" => {
+                writes!(self, call, request, WithdrawComplaint, withdraw_complaint)
+            }
+            "AnswerQuestion" => writes!(self, call, request, AnswerQuestion, answer_question),
+            "GetComplaint" => reads!(self, call, request, GetComplaint, get_complaint),
+            "AnswerComplaint" => writes!(self, call, request, AnswerComplaint, answer_complaint),
+            "Escalate" => writes!(self, call, request, Escalate, escalate),
+            "RecordRootCause" => {
+                writes!(self, call, request, RecordRootCause, record_root_cause)
+            }
+            "ListCases" => reads!(self, call, request, ListCases, list_cases),
             "SearchHelp" => reads!(self, call, request, SearchHelp, search_help),
             "GetArticle" => reads!(self, call, request, GetArticle, get_article),
             "RateArticle" => writes!(self, call, request, RateArticle, rate_article),
@@ -183,6 +220,7 @@ impl Bench for Stage {
                 cnv_uuid(&cnv('1'))
             ),
         );
+        complaints(&world, given);
         calls(&world, given);
         notice(&world, '1');
         match given {
@@ -222,11 +260,93 @@ impl Bench for Stage {
             _ => {}
         }
         let before = counted(&world);
-        Real { world, before }
+        Real {
+            world,
+            before,
+            given: given.to_owned(),
+            ready: Mutex::new(Vec::new()),
+        }
     }
 
     fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {
         core::future::ready(counted(&door.world) - door.before)
+    }
+}
+
+impl Real {
+    /// The samples name one complaint for operations that need it in different states.
+    fn complaint_for(&self, operation: &str) {
+        let mut ready = self.ready.lock().unwrap();
+        if ready.iter().any(|o| o == operation) {
+            return;
+        }
+        ready.push(operation.to_owned());
+        let state = match operation {
+            "OpenComplaint" | "RegisterComplaint" | "OpenComplaintFor"
+                if self.given != "a complaint about this is open" =>
+            {
+                "state = 'closed', outcome = 'withdrawn', root_cause = 'withdrawn',
+                 closed_at = now()"
+            }
+            "AnswerQuestion" => "state = 'waiting_customer', waiting_since = now()",
+            "ListCases" => {
+                // Staff see every open case; the sample shows one.
+                let id = complaint_uuid('2');
+                self.world.set(
+                    "complaint",
+                    &format!(
+                        "UPDATE support.complaint SET state = 'closed', outcome = 'withdrawn',
+                             root_cause = 'withdrawn', closed_at = now() WHERE id = '{id}'"
+                    ),
+                );
+                return;
+            }
+            _ => return,
+        };
+        let id = complaint_uuid('1');
+        self.world.set(
+            "complaint",
+            &format!("UPDATE support.complaint SET {state} WHERE id = '{id}'"),
+        );
+    }
+}
+
+fn complaint_uuid(n: char) -> String {
+    let id = format!("cmp_01m8qedc00e00800000000000{n}");
+    uuid_of(ComplaintId::parse(&id).unwrap().to_bytes())
+}
+
+/// The complaints with sample IDs: one of the customer, one of somebody else and, for a second
+/// request, another of the customer.
+fn complaints(world: &World, given: &str) {
+    let mut seeded = vec![
+        ('1', PERSON, "K7F3Q9M2XAB", "fees"),
+        ('2', OTHER, "K7F3Q9M2XAD", "fees"),
+    ];
+    if given == "a second request" {
+        seeded.push(('3', PERSON, "K7F3Q9M2XAC", "cards"));
+    }
+    let staff = admit::<op::Escalate>(CLERK, 1);
+    let staff = staff.principal().staff_id().unwrap().to_string();
+    let excluded = (given == "the person or team is complained about").then_some(staff);
+    let about = excluded.map_or_else(|| "NULL".to_owned(), |s| format!("'{s}'"));
+    for (n, owner, number, category) in seeded {
+        world.set(
+            "complaint",
+            &format!(
+                "INSERT INTO support.complaint (id, number, owner, party_id, source, category,
+                     description, state, received_at, due_at, unit, days, team, step_by,
+                     about_staff, cause_id)
+                 VALUES ('{}', '{number}', '{owner}', '{}', 'app', '{category}', '\\x00',
+                     'received', '{T}', '2026-12-15T17:00:00Z', 'business_days', 10, 'general',
+                     '{owner}', {about}, gen_random_uuid())",
+                complaint_uuid(n),
+                party(owner)
+            ),
+        );
+    }
+    if given == "the root cause is missing" {
+        world.stub.state().settings.root_causes.clear();
     }
 }
 
@@ -318,7 +438,7 @@ async fn the_built_operations_pass_the_suite() {
     let cases = json!(rows).to_string();
     let shown: Vec<&str> = [
         "WLT-2301", "WLT-2302", "WLT-2303", "WLT-2304", "WLT-2305", "WLT-2306", "WLT-2307",
-        "WLT-2330",
+        "WLT-2330", "WLT-2310", "WLT-2311", "WLT-2313",
     ]
     .to_vec();
     let elsewhere: Vec<Code> = <SupportError as kit_contract::ContractError>::documented()

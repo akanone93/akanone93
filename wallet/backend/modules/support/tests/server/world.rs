@@ -9,6 +9,7 @@ use core::time::Duration;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
+use kit_contract::shared::queue::QueueItem;
 use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Code, Declared, Language, Refusal, Token, UuidText, enter};
 use kit_db::Context;
@@ -18,14 +19,22 @@ use kit_ids::{
 };
 use kit_testdb::TestDb;
 use support::{
-    Alert, Article, AssistantAnswer, AssistantQuestion, CallbackWanted, Confidence, DeskMessage,
-    Finding, Keys, Ports, SecretWords, Settings, StaffView, SupportError, SupportModule,
-    SupportNotice, Team, Verdict,
+    About, Alert, AnswerDocument, Article, AssistantAnswer, AssistantQuestion, Calendar,
+    CallbackWanted, Confidence, Deadline, DeskMessage, Finding, Keys, Ports, SecretWords, Settings,
+    StaffView, SupportError, SupportModule, SupportNotice, Team, Verdict,
 };
 
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const OTHER: &str = "pty_01jv000000e00800000000000g";
 pub(crate) const T: &str = "2026-12-01T09:15:04.120Z";
+
+struct Reading;
+
+impl kit_class::Purpose for Reading {
+    fn name(&self) -> &'static str {
+        "support.SendMessage"
+    }
+}
 
 /// What the scanner finds: nothing in a clean file.
 #[derive(Clone, Copy)]
@@ -40,6 +49,10 @@ pub(crate) struct Said {
 }
 
 /// What the other parts answer in a test.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a switch of one stand-in"
+)]
 pub(crate) struct State {
     pub(crate) settings: Settings,
     pub(crate) conflicted: Option<bool>,
@@ -64,6 +77,15 @@ pub(crate) struct State {
     /// What the desk has taken: position, text, whether with a file.
     pub(crate) desk: Vec<(i32, String, bool)>,
     pub(crate) closed: Vec<String>,
+    /// Who a new complaint is about.
+    pub(crate) about: Option<About>,
+    /// Whether the queue and the release of documents take work.
+    pub(crate) cases_up: bool,
+    /// Queue items: ID, priority, reason.
+    pub(crate) queued: Vec<(String, &'static str, String)>,
+    pub(crate) withdrawn: Vec<String>,
+    /// Released answers: outcome, words, authority.
+    pub(crate) released: Vec<(String, String, String)>,
 }
 
 pub(crate) struct Stub(Mutex<State>);
@@ -113,6 +135,27 @@ fn settings() -> Settings {
         claim_idle: Duration::from_mins(30),
         offline_articles: 10,
         wait_sample: 50,
+        calendar: Some(Calendar {
+            utc_offset: 0,
+            weekend: vec![6, 7],
+            holidays: Vec::new(),
+            closes: 17 * 60,
+        }),
+        complaint_deadlines: ["fees", "service"]
+            .map(|c| Deadline {
+                category: code(c),
+                days: 10,
+                business_days: true,
+            })
+            .to_vec(),
+        root_causes: vec![code("tariff"), code("network")],
+        authority: Some("The ombudsman".to_owned()),
+        notice_before: hours(48),
+        customer_reply_time: hours(120),
+        reopen_window: hours(30 * 24),
+        reopen_days: None,
+        compensation_max: None,
+        case_rate: 5,
     }
 }
 
@@ -281,6 +324,57 @@ impl Ports for Stub {
         }
         ready(up.then_some(()))
     }
+    fn complained_about(
+        &self,
+        _: PartyId,
+        _: Option<MovementId>,
+        _: &Code,
+    ) -> impl Future<Output = Option<About>> + Send {
+        ready(self.state().about.clone())
+    }
+    fn customer_confirmed(
+        &self,
+        _: &UuidText,
+        party: PartyId,
+        _: PartyId,
+    ) -> impl Future<Output = Option<bool>> + Send {
+        ready(Some(party.to_string() == PERSON))
+    }
+    fn queue_case(&self, item: QueueItem) -> impl Future<Output = Option<()>> + Send {
+        let mut state = self.state();
+        let up = state.cases_up;
+        if up {
+            let entry = (
+                item.id.as_str().to_owned(),
+                item.priority.code(),
+                item.reason_code.as_str().to_owned(),
+            );
+            state.queued.push(entry);
+        }
+        ready(up.then_some(()))
+    }
+    fn withdraw_case(&self, item: Code) -> impl Future<Output = Option<()>> + Send {
+        let mut state = self.state();
+        let up = state.cases_up;
+        if up {
+            state.withdrawn.push(item.as_str().to_owned());
+        }
+        ready(up.then_some(()))
+    }
+    fn release_answer(
+        &self,
+        document: AnswerDocument,
+    ) -> impl Future<Output = Option<Token>> + Send {
+        let mut state = self.state();
+        let up = state.cases_up;
+        if up {
+            let words = document.text.text().reveal_for(&Reading).to_owned();
+            state
+                .released
+                .push((document.outcome, words, document.authority));
+        }
+        ready(up.then(|| Token::parse("doc-1").unwrap()))
+    }
     fn close_ticket(&self, ticket: &str) -> impl Future<Output = Option<()>> + Send {
         let mut state = self.state();
         let up = state.desk_up;
@@ -425,6 +519,11 @@ impl World {
             desk_up: true,
             desk: Vec::new(),
             closed: Vec::new(),
+            about: None,
+            cases_up: true,
+            queued: Vec::new(),
+            withdrawn: Vec::new(),
+            released: Vec::new(),
         })));
         let now = Instant::parse(T).unwrap();
         let module = SupportModule::new(

@@ -8,8 +8,12 @@
 
 mod assistant;
 mod calls;
+mod case_view;
+mod cases;
+mod complaint;
 mod content;
 mod convo;
+mod dates;
 mod desk;
 mod fault;
 mod help;
@@ -28,14 +32,15 @@ mod sweeps;
 mod tell;
 mod upload;
 mod view;
+mod watch;
 
 pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, Source};
 pub use desk::DeskUpdate;
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
 pub use ports::{
-    Alert, Article, CallbackWanted, DeskMessage, Finding, Ports, Settings, StaffView, Team,
-    Unjoined, Verdict,
+    About, Alert, AnswerDocument, Article, Calendar, CallbackWanted, Deadline, DeskMessage,
+    Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
 };
 pub use seal::Keys;
 pub use secrets::SecretWords;
@@ -45,6 +50,7 @@ kit_db::module!(
     pub Storage = "support"
 );
 
+use kit_contract::Token;
 use kit_db::Migration;
 use kit_errors::codes::support::Support as Codes;
 
@@ -69,6 +75,11 @@ pub const MIGRATIONS: &[Migration] = &[
         273,
         "0273_support_state",
         include_str!("../../../migrations/0273_support_state.sql"),
+    ),
+    Migration::new(
+        274,
+        "0274_support_complaint",
+        include_str!("../../../migrations/0274_support_complaint.sql"),
     ),
 ];
 
@@ -96,7 +107,7 @@ kit_contract::module_errors! {
         /// Call back asked outside opening hours.
         OutsideHours = OUTSIDE_HOURS, FailedPrecondition, No;
         /// Same movement and category.
-        ComplaintAlreadyOpen = COMPLAINT_ALREADY_OPEN, AlreadyExists, No;
+        ComplaintAlreadyOpen { number: Token } = COMPLAINT_ALREADY_OPEN, AlreadyExists, No;
         /// Reason or root cause missing.
         AnswerIncomplete = ANSWER_INCOMPLETE, InvalidArgument, No;
         /// After the window.

@@ -120,6 +120,7 @@ impl<P: Ports> SupportModule<P> {
         self.sweep_calls(ctx).await?;
         self.sweep_notices(ctx).await?;
         self.tell_rejected(ctx).await?;
+        self.sweep_complaints(ctx, &settings).await?;
         self.alert_late(ctx, &settings).await
     }
 

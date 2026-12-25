@@ -17,6 +17,7 @@
 
 mod assistant;
 mod calls;
+mod complaints;
 mod interface;
 mod notices;
 mod phone;

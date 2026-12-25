@@ -279,13 +279,13 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-040` | A complaint **MUST** be accepted from app, USSD, business portal, agent, branch, letter and staff; a letter or branch entry **MUST** use the date of receipt, not of entry, as `received_at`. | E | High | SPEC |
-| `SUP-041` | When a complaint is registered, the module **MUST** give the number and date of answer in the same response, publish `support.complaintReceived`, and put an item in the queue `complaints`. | I, E | High | SPEC |
-| `SUP-042` | The date of answer **MUST** be computed from `support.complaintDeadline` of the category, in business days or calendar days with the calendar of `configuration`, ending at the close of that day; the time **MUST NOT** stop while the module waits for the customer. | U, P | High | SPEC |
-| `SUP-043` | If an open complaint of the same party, movement and category exists, then `support.OpenComplaint` **MUST** refuse with `WLT-2310` and give its number. | U, I | Low | SPEC |
-| `SUP-044` | At 50% of the time without a claim the module **MUST** alert the team lead; at 80% without an answer it **MUST** raise the priority and alert the lead; at 100% it **MUST** set `escalated`, alert the head of complaints and publish `support.complaintEscalated`. | U, F | High | SPEC |
-| `SUP-045` | When `support.noticeBefore` remains and no answer is released, the module **MUST** send one intermediate notice with the reason and date, through `support.complaintDelayed`. | E, F | High | SPEC |
-| `SUP-046` | An answer **MUST** be written, state the finding, the reason and the way to the body named in the country pack, and be released as a document and inbox entry; a release without reason code and root cause **MUST** be refused with `WLT-2311`. | E | High | SPEC |
+| `SUP-040` | A complaint **MUST** be accepted from app, USSD, business portal, agent, branch, letter and staff; a letter or branch entry **MUST** use the date of receipt, not of entry, as `received_at`. | E | High | WIP |
+| `SUP-041` | When a complaint is registered, the module **MUST** give the number and date of answer in the same response, publish `support.complaintReceived`, and put an item in the queue `complaints`. | I, E | High | WIP |
+| `SUP-042` | The date of answer **MUST** be computed from `support.complaintDeadline` of the category, in business days or calendar days with the calendar of `configuration`, ending at the close of that day; the time **MUST NOT** stop while the module waits for the customer. | U, P | High | WIP |
+| `SUP-043` | If an open complaint of the same party, movement and category exists, then `support.OpenComplaint` **MUST** refuse with `WLT-2310` and give its number. | U, I | Low | WIP |
+| `SUP-044` | At 50% of the time without a claim the module **MUST** alert the team lead; at 80% without an answer it **MUST** raise the priority and alert the lead; at 100% it **MUST** set `escalated`, alert the head of complaints and publish `support.complaintEscalated`. | U, F | High | WIP |
+| `SUP-045` | When `support.noticeBefore` remains and no answer is released, the module **MUST** send one intermediate notice with the reason and date, through `support.complaintDelayed`. | E, F | High | WIP |
+| `SUP-046` | An answer **MUST** be written, state the finding, the reason and the way to the body named in the country pack, and be released as a document and inbox entry; a release without reason code and root cause **MUST** be refused with `WLT-2311`. | E | High | WIP |
 | `SUP-047` | A complaint **MUST** be reopenable within `support.reopenWindow`, with a new date of answer of `support.reopenTime`; later `support.ReopenComplaint` **MUST** refuse with `WLT-2312` and offer a new linked complaint. | U, E | Medium | SPEC |
 | `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | SPEC |
 | `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | SPEC |
@@ -506,6 +506,13 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | `CheckCallCode` acts instead of writes; wrong codes are counted for each member of staff over 24 hours | A refused code must be recorded, and no session of staff is told to a module | The interface of `CheckCallCode` |
 | A checked code opens the call for `support.outgoingCallLifetime`; only the member of staff who checked or registered it asks for a confirmation in that time; a new `StartCall` ends the earlier code | The stricter reading: a confirmation needs a call | A new row with the end of a call |
 | A call back needs both ends of its window within opening hours of the first team; registering a call to the person marks the request `done` | No operation ends a request | An operation for it |
+| The number of a complaint is a movement reference without its hyphens; `WLT-2310` carries it as `number`. The same category without a movement counts as the same matter | `SUP-043` asks for the number, and the samples refuse a second case without a movement | — |
+| A day ends at the closing minute that the calendar setting names; calendar days count every day; a year without entered holidays counts weekends only, which gives the earlier date; without a calendar, a deadline of the category or a body of the country pack the work is refused | The stricter reading of `SUP-042` and `SUP-046` | — |
+| A text of staff is taken only where the words for a PIN or code are known for every language of the institution and none of them refuses it | The stricter reading of `SUP-084`; a complaint names no language of staff | A language in the request |
+| Who a complaint is about comes from the program when it is registered; a refused try to handle it is handed to the program as an alert, because a refused change is rolled back | No operation names the person, `SUP-049` | An operation that records it |
+| No operation asks the customer a question or claims a complaint: `waiting_customer` is entered by none, and a claim comes from the program through `assigned` | §3.2 names both, the table of operations neither | An operation for each |
+| A withdrawn complaint without a root cause gets `withdrawn`; staff who answered a complaint do not answer it again after it is reopened (`WLT-2313`) | `SUP-050` asks for a root cause at closing; a second look needs another person | — |
+| Intermediate notice, escalation, end of waiting and end of the window come from the sweep by the clock of the database | One clock for what time brings | — |
 
 ## 15. Dispute kinds
 
