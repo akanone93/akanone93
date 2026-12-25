@@ -378,6 +378,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "crash"
+version = "0.0.0"
+dependencies = [
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "ledger",
+ "movement",
+ "pin",
+ "pin-fake",
+ "pricing-limits",
+ "tokio",
+ "tokio-postgres",
+ "wallets",
+]
+
+[[package]]
 name = "crypto-common"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

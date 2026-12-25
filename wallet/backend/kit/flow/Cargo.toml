@@ -12,6 +12,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# A test is told of each step boundary. For tests only.
+crash = []
+
 [dependencies]
 kit-db = { path = "../db" }
 kit-errors = { path = "../errors" }
