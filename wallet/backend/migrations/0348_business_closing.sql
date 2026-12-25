@@ -134,22 +134,6 @@ LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     LIMIT 1;
 $$;
 
--- What needs attention, for an administrator only; most important first, without a score.
-CREATE FUNCTION business.attention(p_account text, p_person text) RETURNS text
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    SELECT coalesce(jsonb_agg(jsonb_build_object('code', x.code,
-        'values', jsonb_build_array(x.n::text), 'action', x.action) ORDER BY x.rank), '[]')::text
-    FROM (SELECT 1 AS rank, 'review.due' AS code, count(*) AS n,
-            'business.ConfirmUsers' AS action
-        FROM business.member m WHERE m.account_id = p_account AND m.state = 'active'
-            AND m.review_asked_at IS NOT NULL
-        UNION ALL
-        SELECT 2, 'statement.not_delivered', count(*), 'business.ListDeliveries'
-        FROM business.delivery_run r WHERE r.account_id = p_account AND r.done_at IS NULL
-            AND r.failing_since IS NOT NULL) AS x
-    WHERE x.n > 0 AND business.is_admin(p_account, p_person);
-$$;
-
 -- Closing (BUS-120). A new obligation begins only while the company is not closing; the lock
 -- of the account makes it wait for a closing that runs, and the other way round.
 CREATE FUNCTION business.not_closing() RETURNS trigger
@@ -326,5 +310,5 @@ GRANT EXECUTE ON FUNCTION
     business.change_owners(text, text[], jsonb)
     TO business_write;
 -- What the reads of the module call.
-GRANT EXECUTE ON FUNCTION business.attention(text, text), business.closure_facts(text),
+GRANT EXECUTE ON FUNCTION business.closure_facts(text),
     business.utc(timestamptz) TO business_read;

@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The real module passes the suite of its interface; the operations of later parts answer
-//! `FeatureDisabled`.
+//! The real module passes the suite of its interface.
 
 use core::fmt::Write as _;
 use core::future::{Future, ready};
@@ -12,7 +11,7 @@ use business::{
     OutsideAccount, op,
 };
 use kit_contract::suite::Bench;
-use kit_contract::testing::{Ask, PERSON};
+use kit_contract::testing::PERSON;
 use kit_contract::{Body, Call, Door, Halted, Masked, Operation, Refusal, Wire as _, enter, leave};
 use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
@@ -180,7 +179,7 @@ impl World {
 struct Real;
 
 /// The situation that a sample names.
-async fn situation(given: &str) -> World {
+pub(crate) async fn situation(given: &str) -> World {
     let world = World::empty().await;
     let (k, h) = (id("pty", "k"), id("pty", "h"));
     let mut rows = team();
@@ -356,15 +355,16 @@ fn fixed_time(state: &str) -> &'static str {
     }
 }
 
-/// The operations of later parts, one list for each; a list only gets shorter.
-// Built and tested in `files`; the samples of the suite name uploads that nobody could make.
-const UNSAMPLED: [&str; 13] = [
+// Built and tested in `files` and `software`; the samples of the suite name uploads, users and
+// movements that nobody made.
+const UNSAMPLED: [&str; 14] = [
     // Built and tested in `software`; the samples name users and movements that nobody made.
     "CreateTechnicalUser",
     "RevokeTechnicalUser",
     "ListTechnicalUsers",
     "ApiCreatePayment",
     "ApiGetStatus",
+    "ApiUploadFile",
     "UploadFile",
     "CheckFile",
     "CorrectLine",
@@ -374,52 +374,19 @@ const UNSAMPLED: [&str; 13] = [
     "StopFile",
     "RepeatFailedLines",
 ];
-// Suppliers, invoices and collections.
-const SUPPLIERS_AND_INVOICES: [&str; 0] = [];
-// Exports, position, company software, security and closing.
-const THE_REST: [&str; 1] = ["ApiUploadFile"];
-
-fn later() -> Vec<&'static str> {
-    let mut all = SUPPLIERS_AND_INVOICES.to_vec();
-    all.extend(THE_REST);
-    all
-}
 
 // Verifies: DLV-004, DLV-006.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    let mut later = later();
-    later.extend(UNSAMPLED);
+    let later = UNSAMPLED;
     let skipped: Vec<String> = cases
         .iter()
         .filter(|case| later.contains(&case["operation"].as_str().unwrap()))
         .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
         .chain(later.iter().map(|name| format!("business.{name}: ")))
-        // The refusals that only a later part can give.
         .collect();
     let mut findings = Box::pin(business::suite::run(&Real)).await;
     findings.retain(|finding| !skipped.iter().any(|name| finding.starts_with(name)));
     assert!(findings.is_empty(), "{}", findings.join("\n"));
-}
-
-// Verifies: DLV-004.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_operations_of_later_parts_are_switched_off() {
-    let world = World::empty().await;
-    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    for name in later() {
-        let case = cases
-            .iter()
-            .find(|c| c["operation"] == name && c.get("answer").is_some())
-            .unwrap();
-        let operation = Operation::find(OPERATIONS, name).unwrap();
-        let access = operation.access.first().unwrap();
-        let mut ask = Ask::by(operation, access);
-        if access.needs.contains(&kit_contract::Approval::ApprovePlus) {
-            ask = ask.showing(&[kit_contract::Approval::ApprovePlus]);
-        }
-        let done = world.ask(&ask, name, 1, case["request"].clone()).await;
-        assert_eq!(done, Err("WLT-0013".to_owned()), "{name}");
-    }
 }

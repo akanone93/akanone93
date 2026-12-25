@@ -483,6 +483,16 @@ BEGIN
     RETURN true;
 END $$;
 
+-- Who holds both a right on suppliers and one to pay (BUS-025, BUS-116).
+CREATE FUNCTION business.pays_alone(p_rights jsonb) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT jsonb_path_exists(p_rights, '$[*] ? (@.service ==
+            "BUSINESS_RIGHT_SERVICE_SUPPLIERS" && (@.actions[*] == "BUSINESS_ACTION_CREATE"
+            || @.actions[*] == "BUSINESS_ACTION_APPROVE"))')
+        AND jsonb_path_exists(p_rights, '$[*] ? (@.service ==
+            "BUSINESS_RIGHT_SERVICE_PAYMENTS" && @.actions[*] == "BUSINESS_ACTION_CREATE")');
+$$;
+
 -- What proposed rules would have asked for, and who could release money under them
 -- (BUS-025). Proposed users stand in the place of those of the same person.
 CREATE FUNCTION business.try_rules(p_account text, p_rules jsonb, p_users jsonb,
@@ -537,12 +547,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
         -- Who holds both a right on suppliers and one to pay.
         'alonePayers', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
             FROM people p
-            WHERE jsonb_path_exists(p.rights, '$[*] ? (@.service ==
-                    "BUSINESS_RIGHT_SERVICE_SUPPLIERS" && (@.actions[*] ==
-                    "BUSINESS_ACTION_CREATE" || @.actions[*] == "BUSINESS_ACTION_APPROVE"))')
-                AND jsonb_path_exists(p.rights, '$[*] ? (@.service ==
-                    "BUSINESS_RIGHT_SERVICE_PAYMENTS"
-                    && @.actions[*] == "BUSINESS_ACTION_CREATE")')));
+            WHERE business.pays_alone(p.rights)));
 $$;
 
 CREATE FUNCTION business.pending(p_account text, p_change uuid) RETURNS jsonb

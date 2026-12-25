@@ -177,9 +177,9 @@ impl BusinessModule {
         if !member.may(names, true, touches) {
             return Err(BusinessError::RightMissing.into());
         }
-        // Software is no relation of `parties`: its rights are those the company gave it.
+        // Software reaches only its own operations (§10.2), which ask for it by themselves.
         if member.technical {
-            return Ok(member);
+            return Err(BusinessError::RightMissing.into());
         }
         let code = relation_code(names);
         self.others
@@ -190,6 +190,20 @@ impl BusinessModule {
 
     /// The same for an operation that only reads.
     pub(crate) async fn require(
+        &self,
+        ctx: &mut Context,
+        who: Acting,
+        names: &[&str],
+    ) -> Result<Member, Fault> {
+        let member = self.require_or_software(ctx, who, names).await?;
+        if member.technical {
+            return Err(BusinessError::RightMissing.into());
+        }
+        Ok(member)
+    }
+
+    /// For `ListDeliveries`, the one reading that §10.2 also gives to company software.
+    pub(crate) async fn require_or_software(
         &self,
         ctx: &mut Context,
         who: Acting,
@@ -207,6 +221,10 @@ impl BusinessModule {
             .await?;
         if !member.may(names, false, Touches::default()) {
             return Err(BusinessError::RightMissing.into());
+        }
+        // Software is no relation of `parties`: its rights are those the company gave it.
+        if member.technical {
+            return Ok(member);
         }
         let code = relation_code(names);
         self.others

@@ -126,6 +126,11 @@ BEGIN
         OLD.total_minor, OLD.currency, OLD.fee_minor, OLD.content_hash, OLD.items_hash) THEN
         RAISE EXCEPTION 'approved total is fixed' USING ERRCODE = 'WC003';
     END IF;
+    -- Who may send a file of company software for approval is not decided: nobody does.
+    IF NEW.state = 'submitted' AND OLD.state = 'checked' AND EXISTS (
+        SELECT 1 FROM business.technical_user t WHERE t.party_id = NEW.creator_id) THEN
+        RAISE EXCEPTION 'file of software' USING ERRCODE = 'WC003';
+    END IF;
     -- The total that is approved is the total of the lines that are sent.
     IF NEW.state = 'submitted' AND OLD.state = 'checked' AND (NEW.content_hash IS NULL
         OR NEW.number = 0 OR EXISTS (SELECT 1 FROM business.file_line l WHERE l.file_id = NEW.id

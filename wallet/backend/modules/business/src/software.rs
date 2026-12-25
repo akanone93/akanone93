@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Technical users of company software (BUS-101): who they are, and their end. A new one is
-//! a change of two persons; its rights are payments that persons then approve.
+//! a change of two persons; its rights create what persons then approve, or see the delivery
+//! of statements.
 
 use std::collections::BTreeSet;
 use std::net::IpAddr;
@@ -24,15 +25,19 @@ use crate::{
     ListTechnicalUsersResponse, RevokeTechnicalUserRequest, RevokeTechnicalUserResponse, op,
 };
 
-/// Software only creates payments, each with a ceiling (BUS-101).
+/// Software creates payments and files, each with a ceiling, and may see where statements
+/// go; nothing else (BUS-101, §10.2).
 fn check_software(member: &Member, rights: &[BusinessRight]) -> Result<(), Fault> {
     check_rights(member, rights, false, false)?;
-    let only_payments = rights.iter().all(|right| {
-        right.service.code() == "payments"
-            && right.actions.iter().all(|action| action.code() == "create")
-            && right.max_amount.is_some()
-    });
-    if rights.is_empty() || !only_payments {
+    let fits = |right: &BusinessRight| {
+        let only = |wanted| right.actions.iter().all(|action| action.code() == wanted);
+        match right.service.code() {
+            "payments" | "files" | "salary" => only("create") && right.max_amount.is_some(),
+            "statements" => only("view"),
+            _ => false,
+        }
+    };
+    if rights.is_empty() || !rights.iter().all(fits) {
         return Err(Fault::invalid("rights"));
     }
     Ok(())

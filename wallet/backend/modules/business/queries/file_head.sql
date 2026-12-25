@@ -8,10 +8,9 @@ WITH done AS MATERIALIZED (SELECT jsonb_build_object('account', f.account_id, 'o
     'format', f.format, 'copy_of', f.copy_of, 'copy_failed', f.copy_failed, 'kind', f.kind,
     'fault_rows', (SELECT coalesce(jsonb_agg(l.row_no ORDER BY l.row_no), '[]')
         FROM business.file_line l WHERE l.file_id = f.id AND f.state = 'rejected'),
-    'supplier_bad', EXISTS (SELECT 1 FROM business.file_line l JOIN business.supplier s
-        ON s.account_id = f.account_id AND s.external_ref = l.target_id
+    'supplier_bad', EXISTS (SELECT 1 FROM business.file_line l
         WHERE l.file_id = f.id AND NOT l.left_out
-        AND (s.state <> 'active' OR s.details_hash <> l.target_hash)),
+        AND business.details_differ(f.account_id, l.target_id, l.target_hash)),
     'file', CASE WHEN f.currency IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object('fileId', f.id,
         'kind', 'BUSINESS_FILE_KIND_' || upper(f.kind), 'format', 'BUSINESS_FILE_FORMAT_' || upper(f.format),
         'state', 'BUSINESS_FILE_STATE_' || upper(f.state), 'sourceWallet', f.source_wallet,

@@ -11,10 +11,11 @@ use kit_ids::{Instant, PartyId};
 use serde_json::json;
 
 use crate::access::{Acting, Member, Touches, member_in};
+use crate::file_head::head;
 use crate::module::{accept, acting};
 use crate::once::Once;
-use crate::orders::{NewOrder, order_state};
-use crate::queries::{SoftwareOrder, SupplierOf, TakeCall};
+use crate::orders::{NewOrder, order_state, parsed};
+use crate::queries::{FileShown, SoftwareOrder, SupplierOf, TakeCall};
 use crate::{
     ApiCreatePaymentRequest, ApiCreatePaymentResponse, ApiGetStatusRequest, ApiGetStatusResponse,
     BusinessError, BusinessModule, BusinessOrderKind, Facts, Fault, op,
@@ -256,6 +257,19 @@ impl BusinessModule {
         Ok(answer)
     }
 
+    async fn living_software(&self, ctx: &mut Context, who: Acting) -> Result<Member, Fault> {
+        const CREATES: [&str; 3] = [
+            "company.payments.create",
+            "company.files.create",
+            "company.salary.create",
+        ];
+        let member = self.require_or_software(ctx, who, &CREATES).await?;
+        if !member.technical {
+            return Err(BusinessError::TechnicalUserLimit.into());
+        }
+        Ok(member)
+    }
+
     pub(crate) async fn do_api_get_status(
         &self,
         ctx: &mut Context,
@@ -263,15 +277,25 @@ impl BusinessModule {
         request: ApiGetStatusRequest,
     ) -> Result<ApiGetStatusResponse, Fault> {
         let who = acting(admitted)?;
-        // Files of software are not built: none exists to be asked for.
-        let order = match (&request.order_id, &request.file_id) {
-            (Some(order), None) => order.to_string(),
-            _ => return Err(Fault::not_found()),
-        };
+        // A revoked key and the software of a closed company learn nothing.
+        let member = self.living_software(ctx, who).await?;
+        match (&request.order_id, &request.file_id) {
+            (Some(order), None) => self.order_status(ctx, who, &order.to_string()).await,
+            (None, Some(file)) => self.file_status(ctx, who, &member, &file.to_string()).await,
+            _ => Err(Fault::not_found()),
+        }
+    }
+
+    async fn order_status(
+        &self,
+        ctx: &mut Context,
+        who: Acting,
+        order: &str,
+    ) -> Result<ApiGetStatusResponse, Fault> {
         let person = who.person.to_string();
         let rows = ctx
             .read_boxed(|rx| {
-                let params = (&*order, &*person);
+                let params = (order, &*person);
                 Box::pin(async move { rx.all::<SoftwareOrder>(params).await })
             })
             .await?;
@@ -281,5 +305,52 @@ impl BusinessModule {
             file_state: None,
             sums: Vec::new(),
         })
+    }
+
+    /// The state of an own file. Of a salary file nothing but the state (BUS-101): a sum of
+    /// one line is one salary.
+    async fn file_status(
+        &self,
+        ctx: &mut Context,
+        who: Acting,
+        member: &Member,
+        file: &str,
+    ) -> Result<ApiGetStatusResponse, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "business.Read",
+            "file_status",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("business.Read"), |tx| {
+            Box::pin(async move {
+                let found = head(tx, file, Some(&member.account)).await?;
+                if found.word("creator") != who.person.to_string() {
+                    return Err(Fault::not_found());
+                }
+                let right = format!("company.{}.create", found.service());
+                let touches = Touches {
+                    wallet: Some(found.word("wallet")),
+                    amount: None,
+                };
+                if !member.may(&[&right], false, touches) {
+                    return Err(BusinessError::TechnicalUserLimit.into());
+                }
+                let state = found.word("state").to_ascii_uppercase();
+                let sums = if found.service() == "salary" {
+                    Vec::new()
+                } else {
+                    let row = tx.optional::<FileShown>((file,)).await?;
+                    let all = parsed(&row.ok_or(Fault::Damaged("answer"))?.0)?;
+                    let all = all.as_array().ok_or(Fault::Damaged("answer"))?.clone();
+                    all.into_iter().map(accept).collect::<Result<_, _>>()?
+                };
+                Ok(ApiGetStatusResponse {
+                    order_state: None,
+                    file_state: Some(accept(json!(format!("BUSINESS_FILE_STATE_{state}")))?),
+                    sums,
+                })
+            })
+        })
+        .await
     }
 }

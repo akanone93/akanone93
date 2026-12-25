@@ -12,6 +12,7 @@
 )]
 
 mod asking;
+mod attacks;
 mod billing;
 mod billing_world;
 mod closing;
@@ -29,6 +30,7 @@ mod later_orders;
 mod orders;
 mod others;
 mod payments;
+mod record;
 mod refusals;
 mod rules;
 mod software;

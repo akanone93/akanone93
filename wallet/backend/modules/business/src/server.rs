@@ -1,13 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The interface as a thin list. A built operation is carried out by the function of the same
-//! name with `do_` in front, in the file of its part; one of a later part answers
-//! `FeatureDisabled`.
+//! The interface as a thin list. Each operation is carried out by the function of the same
+//! name with `do_` in front, in the file of its part.
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 
 use crate::fault::refusal;
 use crate::{
@@ -81,51 +79,12 @@ macro_rules! built {
     };
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident, $op:ident, $req:ident, $res:ident) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $req,
-        ) -> Result<$res, Refusal<BusinessError>> {
-            Err(GeneralError::FeatureDisabled.into())
-        }
-    };
-    (writes $method:ident, $op:ident, $req:ident, $res:ident) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<op::$op>,
-            _: $req,
-        ) -> Result<$res, Refusal<BusinessError>> {
-            Err(GeneralError::FeatureDisabled.into())
-        }
-    };
-    (acts $method:ident, $op:ident, $req:ident, $res:ident) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<op::$op>,
-            _: $req,
-        ) -> Result<$res, Halt<BusinessError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
 macro_rules! api {
-    (built { $($e:ident $m:ident / $inner:ident($o:ident, $rq:ident) -> $rs:ident;)+ }
-     later { $($le:ident $lm:ident($lo:ident, $lrq:ident) -> $lrs:ident;)+ }) => {
-        #[expect(
-            clippy::unused_async_trait_impl,
-            reason = "the unbuilt operations await nothing"
-        )]
+    (built { $($e:ident $m:ident / $inner:ident($o:ident, $rq:ident) -> $rs:ident;)+ }) => {
         impl BusinessApi for BusinessModule {
             type Store = DbStore;
 
             $(built!($e $m, $inner, $o, $rq, $rs);)+
-            $(unbuilt!($le $lm, $lo, $lrq, $lrs);)+
         }
     };
 }
@@ -199,10 +158,6 @@ api! {
     reads list_sign_ins / do_list_sign_ins(ListSignIns, ListSignInsRequest) -> ListSignInsResponse;
     writes confirm_users / do_confirm_users(ConfirmUsers, ConfirmUsersRequest) -> ConfirmUsersResponse;
     acts request_closure / do_request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse;
-    }
-    later {
-    // Suppliers, invoices and collections are built.
-    // Exports, position, company software, security and closing.
-    acts api_upload_file(ApiUploadFile, ApiUploadFileRequest) -> ApiUploadFileResponse;
+    acts api_upload_file / do_api_upload_file(ApiUploadFile, ApiUploadFileRequest) -> ApiUploadFileResponse;
     }
 }

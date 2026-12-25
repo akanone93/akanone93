@@ -304,8 +304,11 @@ impl BusinessModule {
         admitted: &Admitted<op::ListDeliveries>,
         _: ListDeliveriesRequest,
     ) -> Result<ListDeliveriesResponse, Fault> {
-        let (member, wallets) = self.reader(ctx, admitted).await?;
-        if wallets.is_empty() {
+        // Company software reads this list too (BUS-101, §10.2), by its own right.
+        let names = names_of::<op::ListDeliveries>();
+        let who = acting(admitted)?;
+        let member = self.require_or_software(ctx, who, &names).await?;
+        if crate::billing::covered(&member, &names, false).is_empty() {
             return Err(BusinessError::RightMissing.into());
         }
         let rows = ctx
