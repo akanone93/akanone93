@@ -6,6 +6,7 @@
 //! Other modules see [`InsightApi`], its types and [`InsightError`]. The operations stand in
 //! `docs/modules/insights.md`.
 
+mod bounds;
 mod budget_data;
 mod budgets;
 mod calendar;

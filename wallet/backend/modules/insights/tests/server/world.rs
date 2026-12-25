@@ -37,8 +37,7 @@ impl World {
         let db = Arc::new(TestDb::new(insights::MIGRATIONS).await);
         let others = Arc::new(StandIn::new());
         let clock = Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()));
-        let mut settings = Settings::new(Currency::parse("XAF").unwrap());
-        settings.rules = rules();
+        let settings = Self::settings();
         let module = InsightModule::new(clock.clone(), settings, others.clone(), &[7; 32]).unwrap();
         let world = Self {
             db,
@@ -57,6 +56,23 @@ impl World {
             .await
             .unwrap();
         world
+    }
+
+    /// The same world, whose module has other settings.
+    pub(crate) fn changed(&self, change: impl FnOnce(&mut Settings)) -> Self {
+        let mut settings = Self::settings();
+        change(&mut settings);
+        let mut world = self.clone();
+        world.module =
+            InsightModule::new(self.clock.clone(), settings, self.others.clone(), &[7; 32])
+                .unwrap();
+        world
+    }
+
+    fn settings() -> Settings {
+        let mut settings = Settings::new(Currency::parse("XAF").unwrap());
+        settings.rules = rules();
+        settings
     }
 
     /// The person consents and the history is read to its end.

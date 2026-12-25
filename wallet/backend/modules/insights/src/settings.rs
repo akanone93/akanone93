@@ -7,6 +7,11 @@ use kit_money::Currency;
 
 use crate::CategoryRules;
 
+/// The most rows of sums that one answer is made from; more are never cut off but refused.
+pub(crate) const SUM_ROWS: u32 = 100_000;
+/// The most rows of one export; more are refused.
+pub(crate) const EXPORT_ROWS: u32 = 500_000;
+
 /// The settings, at their defaults from [`Settings::new`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
@@ -20,6 +25,10 @@ pub struct Settings {
     pub page_size: u32,
     /// The currency of the example figures shown without consent.
     pub currency: Currency,
+    /// Rows of sums that are read at most: 1 to 100,000.
+    pub sum_rows: u32,
+    /// Rows of an export at most: 1 to 500,000.
+    pub export_rows: u32,
     /// `insight.categoryRules`, which count once their test set has passed.
     pub rules: CategoryRules,
 }
@@ -34,6 +43,8 @@ impl Settings {
             utc_offset_minutes: 0,
             page_size: 100,
             currency,
+            sum_rows: SUM_ROWS,
+            export_rows: EXPORT_ROWS,
             rules: CategoryRules::default(),
         }
     }
@@ -54,6 +65,12 @@ impl Settings {
         }
         if !(1..=100).contains(&self.page_size) {
             return Err("page size");
+        }
+        if !(1..=SUM_ROWS).contains(&self.sum_rows) {
+            return Err("sum rows");
+        }
+        if !(1..=EXPORT_ROWS).contains(&self.export_rows) {
+            return Err("export rows");
         }
         // The empty default stands for no rules yet: nothing is calculated with it.
         if self.rules != CategoryRules::default() && !self.rules.valid() {

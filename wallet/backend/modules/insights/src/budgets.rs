@@ -7,6 +7,7 @@ use jiff::civil::Date;
 use kit_contract::Admitted;
 use kit_db::{Context, Tx};
 
+use crate::bounds::{one_more, whole};
 use crate::budget_data::{Row, figures, refresh, view, window};
 use crate::category::{exists, is_main};
 use crate::gate::require;
@@ -214,7 +215,11 @@ impl InsightModule {
         let row = row.ok_or(Fault::Damaged("budget"))?;
         let stored = tx.all::<Periods>((party,)).await?;
         let (from, to) = window(today)?;
-        let spent = tx.all::<Spent>((party, &from, &to)).await?;
+        let bound = self.settings.sum_rows;
+        let spent = tx
+            .all::<Spent>((party, &from, &to, one_more(bound)))
+            .await?;
+        let spent = whole(spent, bound)?;
         view(&row, &figures(&row, &stored, &spent, today)?, today)
     }
 
@@ -238,7 +243,8 @@ impl InsightModule {
             }
             None => self.create(tx, (&person, number), request).await?,
         };
-        refresh(tx, party, number, self.today()?).await?;
+        let bound = self.settings.sum_rows;
+        refresh(tx, party, number, self.today()?, bound).await?;
         self.boundaries.step_boundary(kit_flow::Boundary::new(
             "insight.SetBudget",
             "store",
@@ -293,17 +299,21 @@ impl InsightModule {
         require(&self.analysis(ctx, &person).await?, standing)?;
         let today = self.today()?;
         let (from, to) = window(today)?;
+        let bound = self.settings.sum_rows;
         let (rows, stored, spent) = ctx
             .read_boxed(|rx| {
                 let (person, from, to) = (person.clone(), from.clone(), to.clone());
                 Box::pin(async move {
                     let rows = rx.all::<Budgets>((&person,)).await?;
                     let stored = rx.all::<Periods>((&person,)).await?;
-                    let spent = rx.all::<Spent>((&person, &from, &to)).await?;
+                    let spent = rx
+                        .all::<Spent>((&person, &from, &to, one_more(bound)))
+                        .await?;
                     Ok::<_, Fault>((rows, stored, spent))
                 })
             })
             .await?;
+        let spent = whole(spent, bound)?;
         let budgets = rows
             .iter()
             .map(|row| view(row, &figures(row, &stored, &spent, today)?, today))

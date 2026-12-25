@@ -54,7 +54,7 @@ queries! {
     read Periods = "queries/periods.sql":
         (&'a str,) -> (String, String, i64, i64, bool, bool);
     read Spent = "queries/spent.sql":
-        (&'a str, &'a str, &'a str) -> (String, String, String, i64);
+        (&'a str, &'a str, &'a str, i64) -> (String, String, String, i64);
     write AddBudget = "queries/add_budget.sql":
         (&'a str, i64, &'a str, &'a str, i64, &'a str, i16, Option<&'a str>, Option<&'a str>,
          bool, &'a str, &'a str) -> (String,);
@@ -68,13 +68,13 @@ queries! {
          &'a [i64], &'a [bool], &'a [bool]) -> ();
     write EndBudgets = "queries/end_budgets.sql": (&'a str, &'a str) -> ();
     read MonthSums = "queries/month_sums.sql":
-        (&'a str, &'a str, &'a str) -> (String, String, String, String, Option<String>, i64);
+        (&'a str, &'a str, &'a str, i64) -> (String, String, String, String, Option<String>, i64);
     read HistoryStart = "queries/history_start.sql": (&'a str,) -> (String,);
     read MonthEntries = "queries/month_entries.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>,
          Option<&'a str>, i64) -> (String, String, String, String, i64, String, String, String,
          Option<String>, i64, i16);
     read ExportRows = "queries/export.sql":
-        (&'a str, &'a str) -> (String, String, String, String, String, i64, i16, String,
+        (&'a str, &'a str, i64) -> (String, String, String, String, String, i64, i16, String,
          Option<String>);
 }

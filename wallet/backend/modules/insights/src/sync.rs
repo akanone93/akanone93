@@ -189,6 +189,7 @@ impl InsightModule {
         let to = page.cursor.or_else(|| from.clone());
         let more = page.more;
         let today = self.today()?;
+        let bound = self.settings.sum_rows;
         self.boundaries
             .step_boundary(Boundary::new("insight.Sync", "write", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation("insight.Sync"), |tx| {
@@ -197,7 +198,7 @@ impl InsightModule {
                 let id = party.to_string();
                 hold(tx, &id, number).await?;
                 add(tx, party, number, version, &columns).await?;
-                refresh(tx, party, number, today).await?;
+                refresh(tx, party, number, today, bound).await?;
                 let moved = (&*id, number, from.as_deref(), to.as_deref(), !more);
                 tx.optional::<Advance>(moved).await?;
                 Ok::<_, Fault>(())

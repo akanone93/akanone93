@@ -8,6 +8,7 @@ use kit_contract::UuidText;
 use kit_db::Tx;
 use kit_ids::PartyId;
 
+use crate::bounds::{one_more, whole};
 use crate::calendar::{date, month_end};
 use crate::entries::{code, day, money};
 use crate::periods::{Period, Plan, Stored, month_start, periods};
@@ -191,6 +192,7 @@ pub(crate) async fn refresh(
     party: PartyId,
     number: i64,
     today: Date,
+    bound: u32,
 ) -> Result<(), Fault> {
     let id = party.to_string();
     let budgets = tx.all::<Budgets>((&id,)).await?;
@@ -199,7 +201,8 @@ pub(crate) async fn refresh(
     }
     let stored = tx.all::<Periods>((&id,)).await?;
     let (from, to) = window(today)?;
-    let spent = tx.all::<Spent>((&id, &from, &to)).await?;
+    let spent = tx.all::<Spent>((&id, &from, &to, one_more(bound))).await?;
+    let spent = whole(spent, bound)?;
     let mut columns = Columns::default();
     for row in &budgets {
         for period in figures(row, &stored, &spent, today)? {
