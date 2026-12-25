@@ -97,6 +97,8 @@ pub(crate) struct State {
     pub(crate) minute: u32,
     pub(crate) closed: Vec<String>,
     pub(crate) engine_runs: crate::engine::Runs,
+    /// Whether quotes are far from running out.
+    pub(crate) lasting: bool,
 }
 
 impl State {
@@ -156,6 +158,7 @@ impl State {
             minute: 540,
             closed: Vec::new(),
             engine_runs: crate::engine::Runs::default(),
+            lasting: false,
             bank_name: "Abeba Bekele".to_owned(),
         }
     }

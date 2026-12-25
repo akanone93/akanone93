@@ -147,8 +147,7 @@ impl<O: Outside> TransferModule<O> {
         if let Some(first) = self.begin(ctx, &once, NAME).await? {
             return self.replay(ctx, admitted, &once, &first).await;
         }
-        // Money that goes back comes with its own steps.
-        if request.return_of.is_some() {
+        if request.return_of.is_some() && request.request_id.is_some() {
             return Err(unbuilt());
         }
         if request.amount.minor_units() <= 0 {
@@ -158,6 +157,10 @@ impl<O: Outside> TransferModule<O> {
             Some(id) => Some(self.payable(ctx, &party, &id.to_string()).await?),
             None => None,
         };
+        let back = request.return_of.map(|movement| movement.to_string());
+        if let Some(back) = &back {
+            self.returnable(ctx, &party, back, "").await?;
+        }
         let source = self.source(&party, &request.source, request.amount).await?;
         let plan = self.plan(ctx, &party, &once, source, &request).await?;
         if let Some(asked) = &asked {
@@ -167,6 +170,9 @@ impl<O: Outside> TransferModule<O> {
         self.record(ctx, &party, &plan, &quoted.quote).await?;
         if let Some(asked) = &asked {
             self.hold(ctx, asked, &quoted.quote).await?;
+        }
+        if let Some(back) = &back {
+            self.hold_return(ctx, back, &quoted.quote).await?;
         }
         let mark = marker(&plan, &quoted.quote.quote_id.to_string());
         let kept = self.end(ctx, &once, NAME, mark.clone()).await?;

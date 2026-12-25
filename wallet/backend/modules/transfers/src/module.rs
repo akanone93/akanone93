@@ -363,14 +363,70 @@ impl<O: Outside> TransferApi for TransferModule<O> {
         Ok(Box::pin(self.close_split_of(tx, admitted, request)).await?)
     }
 
+    async fn block_sender(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::BlockSender>,
+        request: BlockSenderRequest,
+    ) -> Result<BlockSenderResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.block_sender_of(tx, admitted, request)).await?)
+    }
+
+    async fn unblock_sender(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::UnblockSender>,
+        request: UnblockSenderRequest,
+    ) -> Result<UnblockSenderResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.unblock_sender_of(tx, admitted, request)).await?)
+    }
+
+    async fn set_findable(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetFindable>,
+        request: SetFindableRequest,
+    ) -> Result<SetFindableResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.set_findable_of(tx, admitted, request)).await?)
+    }
+
+    async fn request_recall(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RequestRecall>,
+        request: RequestRecallRequest,
+    ) -> Result<RequestRecallResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.request_recall_of(ctx, admitted, request)).await?)
+    }
+
+    async fn answer_recall(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerRecall>,
+        request: AnswerRecallRequest,
+    ) -> Result<AnswerRecallResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.answer_recall_of(ctx, admitted, request)).await?)
+    }
+
+    async fn escalate_recall(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EscalateRecall>,
+        request: EscalateRecallRequest,
+    ) -> Result<EscalateRecallResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.escalate_recall_of(tx, admitted, request)).await?)
+    }
+
+    async fn list_recalls(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListRecalls>,
+        request: ListRecallsRequest,
+    ) -> Result<ListRecallsResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.list_recalls_of(ctx, admitted, request)).await?)
+    }
+
     unbuilt!(reads list_corridors(ListCorridors, ListCorridorsRequest) -> ListCorridorsResponse);
     unbuilt!(reads get_remittance(GetRemittance, GetRemittanceRequest) -> GetRemittanceResponse);
     unbuilt!(acts cancel_remittance(CancelRemittance, CancelRemittanceRequest) -> CancelRemittanceResponse);
-    unbuilt!(writes block_sender(BlockSender, BlockSenderRequest) -> BlockSenderResponse);
-    unbuilt!(writes unblock_sender(UnblockSender, UnblockSenderRequest) -> UnblockSenderResponse);
-    unbuilt!(writes set_findable(SetFindable, SetFindableRequest) -> SetFindableResponse);
-    unbuilt!(acts request_recall(RequestRecall, RequestRecallRequest) -> RequestRecallResponse);
-    unbuilt!(acts answer_recall(AnswerRecall, AnswerRecallRequest) -> AnswerRecallResponse);
-    unbuilt!(writes escalate_recall(EscalateRecall, EscalateRecallRequest) -> EscalateRecallResponse);
-    unbuilt!(reads list_recalls(ListRecalls, ListRecallsRequest) -> ListRecallsResponse);
 }

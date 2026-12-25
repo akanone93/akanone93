@@ -17,9 +17,11 @@ mod payee;
 mod ports;
 mod prepare;
 mod queries;
+mod recalls;
 mod receiver;
 mod records;
 mod requests;
+mod returns;
 mod row;
 mod run;
 mod run_ports;
@@ -58,6 +60,11 @@ pub const MIGRATIONS: &[Migration] = &[
         202,
         "0202_transfers_requests",
         include_str!("../../../migrations/0202_transfers_requests.sql"),
+    ),
+    Migration::new(
+        203,
+        "0203_transfers_recalls",
+        include_str!("../../../migrations/0203_transfers_recalls.sql"),
     ),
 ];
 

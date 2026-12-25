@@ -13,9 +13,8 @@ use crate::fault::{Fault, invalid, not_found};
 use crate::module::{TransferModule, customer};
 use crate::once::Once;
 use crate::ports::{Outside, QuoteAsk};
-use crate::prepare::{Plan, verify, wallet_end};
+use crate::prepare::{verify, wallet_end};
 use crate::queries::{Block, CloseRequest, HoldRequest, RequestMoved};
-use crate::receiver::Found;
 use crate::records::code;
 use crate::requests::{refused, request_id, view_row};
 use crate::row::Row;
@@ -235,37 +234,9 @@ impl<O: Outside> TransferModule<O> {
         let amount = Money::new(currency, asked.amount.ok_or(invalid("amount"))?);
         let source = request.source.as_ref().ok_or(invalid("source"))?;
         let source = self.source(party, source, amount).await?;
-        let wallet = self.outside.by_id(&asked.wallet).await?;
-        let wallet = wallet.filter(|w| w.wallet_id == asked.wallet && w.may_receive);
-        let wallet = wallet.ok_or(TransferError::PayeeNotUsable)?;
-        let person = self.outside.person(&wallet.owner).await?;
-        let name = person.map(|p| p.name);
-        let found = Found::Wallet {
-            wallet: wallet.clone(),
-            name,
-        };
-        let target = self.payee_of(ctx, party, once, found, false).await?;
-        if !target.payee.usable() {
-            return Err(TransferError::PayeeNotUsable.into());
-        }
-        let check = self.check_without_name(ctx, party, once, &target).await?;
-        let movement_type = if source.end.kind == "account" {
-            "account_transfer"
-        } else {
-            "p2p_transfer"
-        };
-        let plan = Plan {
-            ask: QuoteAsk {
-                movement_type: movement_type.to_owned(),
-                source: source.end,
-                destination: wallet_end(&asked.wallet),
-                amount,
-            },
-            received: wallet.currency,
-            payee: Some(target.payee.id.clone()),
-            check: Some(check),
-            next_batch: None,
-        };
+        let plan = self
+            .wallet_plan(ctx, once, party, source, &asked.wallet, amount)
+            .await?;
         let key = once.derive(&self.keys, "quote");
         let quoted = self.outside.quote_answer(admitted, key, &plan.ask).await?;
         verify(&quoted, &plan)?;

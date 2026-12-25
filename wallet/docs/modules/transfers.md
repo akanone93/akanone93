@@ -392,12 +392,12 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-070` | For a received transfer the customer **MUST** be offered one action that prepares a transfer of the received amount back to the sender; it **MUST** be approved like any payment, and the sum sent back **MUST NOT** exceed the amount received, else `WLT-1840`. | P, E | High | SPEC |
-| `TRF-071` | A blocked sender **MUST NOT** be able to send requests or find the customer, and the answers to the sender **MUST** be those of `TRF-007`. | S | Medium | SPEC |
-| `TRF-072` | A customer **MUST** be able to choose who may find them by phone number: everyone, only known parties, or nobody; the choice **MUST** apply within 5 s. | I, S | High | SPEC |
+| `TRF-071` | A blocked sender **MUST NOT** be able to send requests or find the customer, and the answers to the sender **MUST** be those of `TRF-007`. | S | Medium | WIP |
+| `TRF-072` | A customer **MUST** be able to choose who may find them by phone number: everyone, only known parties, or nobody; the choice **MUST** apply within 5 s. | I, S | High | WIP |
 | `TRF-073` | A recall of a completed transfer **MUST** be possible within `transfer.recallWindow`: inside as a request to the receiver, outside with `payment_network.RequestReturn`; a second open recall for one movement, or one outside the window, **MUST** be refused with `WLT-1841`. | I, C | High | SPEC |
-| `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval, a decision made outside this module, or the rule of the country under `TRF-083`. | S, E | High | SPEC |
-| `TRF-075` | When a recall is not answered within `transfer.recallAnswerTime`, the module **MUST** set `no_answer`, publish `transfer.recallChanged` and offer a case in support; a later acceptance **MUST** still complete the return. | F, E | Medium | SPEC |
-| `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | SPEC |
+| `TRF-074` | The module **MUST** state before a recall is sent that a return is not certain, and **MUST NOT** take or reserve money of a receiver without the receiver's approval, a decision made outside this module, or the rule of the country under `TRF-083`. | S, E | High | WIP |
+| `TRF-075` | When a recall is not answered within `transfer.recallAnswerTime`, the module **MUST** set `no_answer`, publish `transfer.recallChanged` and offer a case in support; a later acceptance **MUST** still complete the return. | F, E | Medium | WIP |
+| `TRF-076` | A note **MUST** have at most 140 characters, else `WLT-1842`, be stored only through `party.PutNote`, and **MUST NOT** be given to `risk` as text. | U, S | High | WIP |
 | `TRF-077` | When a note from a sender who is not known to the receiver holds a link or a phone number, the app **MUST** show it as plain text that cannot be activated, with a warning. | U, E | High | SPEC |
 | `TRF-083` | When a network reports a received payment as fraud and asks for the money, the module **MUST** have what is still there held for at most `recalls.holdDays`, tell the customer with the reason, and send back all or a part after the decision. When the hold ends without a decision, the money **MUST** be free again without an act of staff. | F, E | High | SPEC |
 
@@ -573,6 +573,9 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | Paying a request checks no typed name: a standing mismatch refuses, otherwise the check is `not_possible` | The payer typed no name; the warning of an unknown requester stands | Ask the payer for the name |
 | A declined, cancelled or expired request is told by no event, and a quote that ran out is held again only after `movement` told nothing about it | A late movement must not be paid twice | — |
 | A payment movement is split once | Its amount must not be asked for twice | Sum of splits up to the amount |
+| A payment is recalled once, ever; after a refusal or no answer it is only handed to staff (state `case`) | A second recall would press the receiver again for the same money | Allow a new recall after a refusal |
+| A recall is `accepted` only when the approved return has completed; it cannot be refused while that return can still arrive | The state must not say that money went back when it did not | — |
+| Returns and recalls exist only for a completed payment to a customer that this module prepared; others are not found, and `system` (`trust`) and staff are refused | Nothing else can be checked against what was received | Ports to `movement`, `trust` and permissions |
 | A run is paid on its run date only; a date that passed, also for an outage, is skipped and told as `missed` | Money must not leave days later than the customer expects, nor several payments at once | Allow a catch-up time as a setting |
 | A schedule needs a payee whose current name check is `match` or `not_possible`; later runs pause on every other result, `timeout` included | No confirmation field exists for a schedule | Add `accepted_check_id` to `CreateSchedule` |
 | A task holds a run for a lease of 30 s to 1 h before another may take it over | Two tasks must not work on one attempt | A setting of the module |

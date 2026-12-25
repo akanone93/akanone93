@@ -19,7 +19,7 @@ use transfers::*;
 use crate::world::*;
 
 /// A call of me, or of the other person.
-fn by<O: Declared>(other: bool, key: u32) -> Admitted<O> {
+pub(crate) fn by<O: Declared>(other: bool, key: u32) -> Admitted<O> {
     let ask = Ask::new(O::OPERATION, Caller::Customer).unwrap();
     let ask = if other { ask.another() } else { ask };
     let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012}")).unwrap();
@@ -55,26 +55,27 @@ macro_rules! in_tx {
         answer.into_inner().unwrap()
     }};
 }
+pub(crate) use in_tx;
 
 /// Payee 1 is Bob, payee 2 the other person.
-async fn world() -> World {
+pub(crate) async fn world() -> World {
     let world = World::new().await;
     world.payee(1, ME, 2, true);
     world.payee(2, ME, 6, true);
     world
 }
 
-fn asking(payee: u32, amount: i64) -> Value {
+pub(crate) fn asking(payee: u32, amount: i64) -> Value {
     json!({"walletId": wallet_id(1), "payer": {"payeeId": payee_id(payee)},
         "amount": birr(amount).write()})
 }
 
-async fn create(world: &World, key: u32, body: Value) -> Result<String, String> {
+pub(crate) async fn create(world: &World, key: u32, body: Value) -> Result<String, String> {
     let answer = in_tx!(world, create_request, CreateRequest, false, key, body);
     answer.map(|a| a["request"]["id"].as_str().unwrap().to_owned())
 }
 
-async fn answer(
+pub(crate) async fn answer(
     world: &World,
     key: u32,
     id: &str,
@@ -99,13 +100,13 @@ fn state(world: &World) -> String {
 }
 
 /// Changes a row as no code of the module can: to let time pass.
-fn later(world: &World, statement: &str) {
+pub(crate) fn later(world: &World, statement: &str) {
     world.owner(&format!(
         "SET LOCAL session_replication_role = replica; {statement}"
     ));
 }
 
-async fn moved(world: &World, quote: QuoteId, number: u32, what: &str) {
+pub(crate) async fn moved(world: &World, quote: QuoteId, number: u32, what: &str) {
     let movement = MovementId::parse(&format!("mov_01m8qedc00e00800000000{number:04}")).unwrap();
     let mut context = world.context();
     let module = &world.module;

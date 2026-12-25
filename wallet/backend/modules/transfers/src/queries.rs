@@ -87,4 +87,16 @@ queries! {
     read RequestsSent = "queries/requests_sent.sql": (&'a str, &'a str, i64) -> (String);
     read SplitView = "queries/split_view.sql": (&'a str, &'a str) -> (String);
     write Block = "queries/block.sql": (&'a str, &'a str) -> ();
+    write HoldReturn = "queries/hold_return.sql": (&'a str, &'a str, &'a str) -> (String);
+    write AddRecall = "queries/add_recall.sql": (&'a str, &'a str, &'a str, &'a str, i64, i64) -> (String);
+    write CloseRecall = "queries/close_recall.sql": (&'a str, &'a str, &'a str) -> (String);
+    write HoldRecall = "queries/hold_recall.sql": (&'a str, &'a str, &'a str, &'a str) -> (String);
+    write ReturnMoved = "queries/return_moved.sql": (&'a str, Option<&'a str>) -> (String);
+    write LapseRecalls = "queries/lapse_recalls.sql": (i32,) -> (String);
+    read Arrival = "queries/arrival.sql": (&'a str, &'a str, &'a str) -> (String);
+    read StaleReturns = "queries/stale_returns.sql": (&'a str,) -> (String);
+    read RecallView = "queries/recall_view.sql": (&'a str, &'a str) -> (String);
+    read RecallsOf = "queries/recalls_of.sql": (&'a str, &'a str, &'a str, i64) -> (String);
+    write Unblock = "queries/unblock.sql": (&'a str, &'a str) -> ();
+    write SetFindableOf = "queries/set_findable.sql": (&'a str, &'a str) -> ();
 }

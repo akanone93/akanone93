@@ -384,6 +384,7 @@ impl<O: Outside> TransferModule<O> {
         let (quote, movement) = (quote.to_string(), movement.to_string());
         if self.linked(ctx, &quote, &movement).await? {
             self.request_moved(ctx, &quote, None, false).await?;
+            self.return_moved(ctx, &quote, None).await?;
         }
         Ok(())
     }
@@ -414,7 +415,8 @@ impl<O: Outside> TransferModule<O> {
         })
         .await
         .map_err(Refusal::from)?;
-        self.request_moved(ctx, quote, Some(movement), true).await
+        self.request_moved(ctx, quote, Some(movement), true).await?;
+        Ok(self.return_moved(ctx, quote, Some(movement)).await?)
     }
 }
 

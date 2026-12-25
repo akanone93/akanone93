@@ -213,12 +213,15 @@ impl Around {
             Engine::OtherReceiver => destination.reference = wallet_id(6),
             _ => {}
         }
-        let quote = quote(
+        let mut quote = quote(
             ask,
             number,
             amount,
             Money::new(Currency::parse(currency).unwrap(), received),
         );
+        if state.lasting {
+            quote.expires_at = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();
+        }
         Ok(Quoted {
             source: ask.source.clone(),
             destination,
@@ -247,10 +250,8 @@ impl Payments for Around {
         key: [u8; 16],
         ask: &QuoteAsk,
     ) -> Result<Quoted, Halted> {
-        let mut quoted = self.quoted(key, ask)?;
-        // Requests are paid from a quote that has not run out.
-        quoted.quote.expires_at = Instant::parse("2099-01-01T00:00:00.000Z").unwrap();
-        Ok(quoted)
+        self.state().lasting = true;
+        self.quoted(key, ask)
     }
 
     async fn quote_return(
