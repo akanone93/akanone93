@@ -82,37 +82,46 @@ impl MarketModule {
             })
             .await?;
         for (mandate, partner) in rows {
-            let id = MandateId::parse(&mandate).map_err(|_| Fault::Damaged("mandate"))?;
-            // The engine first: a repeat after a stop finds the mandate still here.
-            self.boundaries.step_boundary(Boundary::new(
-                "market.Close",
-                "engine",
-                Moment::BeforeSending,
-            ));
-            self.outside.end_mandate(id).await?;
-            self.boundaries.step_boundary(Boundary::new(
-                "market.Close",
-                "end_mandate",
-                Moment::BeforeChange,
-            ));
-            ctx.transaction_boxed(Cause::operation("market.Close"), |tx| {
-                let (mandate, partner) = (&mandate, &partner);
-                Box::pin(async move {
-                    if tx.run::<EndMandateOf>((mandate,)).await? > 0 {
-                        let event = MarketEvent::MandateChanged(MarketMandateChanged {
-                            party_id: person,
-                            partner_id: PartnerId::parse(partner)
-                                .map_err(|_| Fault::Damaged("partner"))?,
-                            state: MarketMandateState::Ended,
-                        });
-                        kit_events::write(tx, mandate, &event).await?;
-                    }
-                    Ok::<_, Fault>(())
-                })
-            })
-            .await?;
+            self.end_one_mandate(ctx, "market.Close", person, &mandate, &partner)
+                .await?;
         }
         Ok(())
+    }
+
+    /// Ends a mandate at the engine and here, and tells the customer by the event.
+    pub(crate) async fn end_one_mandate(
+        &self,
+        ctx: &mut Context,
+        operation: &'static str,
+        person: PartyId,
+        mandate: &str,
+        partner: &str,
+    ) -> Result<(), Fault> {
+        let id = MandateId::parse(mandate).map_err(|_| Fault::Damaged("mandate"))?;
+        // The engine first: a repeat after a stop finds the mandate still here.
+        self.boundaries
+            .step_boundary(Boundary::new(operation, "engine", Moment::BeforeSending));
+        self.outside.end_mandate(id).await?;
+        self.boundaries.step_boundary(Boundary::new(
+            operation,
+            "end_mandate",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation(operation), |tx| {
+            Box::pin(async move {
+                if tx.run::<EndMandateOf>((mandate,)).await? > 0 {
+                    let event = MarketEvent::MandateChanged(MarketMandateChanged {
+                        party_id: person,
+                        partner_id: PartnerId::parse(partner)
+                            .map_err(|_| Fault::Damaged("partner"))?,
+                        state: MarketMandateState::Ended,
+                    });
+                    kit_events::write(tx, mandate, &event).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     async fn forfeit(&self, ctx: &mut Context, person: PartyId) -> Result<(), Fault> {

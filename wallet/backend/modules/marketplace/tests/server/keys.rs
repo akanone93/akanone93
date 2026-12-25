@@ -155,7 +155,7 @@ async fn a_closure_lists_what_is_left_and_ends_mandates_and_points() {
     assert_eq!(listed.await.unwrap().obligations, []);
 }
 
-fn mandate_row() -> String {
+pub(crate) fn mandate_row() -> String {
     format!(
         "INSERT INTO market.mandate (id, partner_id, party_id, mini_app_id, state, currency,
              max_per_charge, max_per_period, period, valid_to, approval_ref, cause_id)

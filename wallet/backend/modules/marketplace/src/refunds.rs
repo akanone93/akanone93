@@ -12,7 +12,8 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{MovementId, PartyId};
 
 use crate::module::read_answer;
-use crate::queries::{FinishRefund, ReserveRefund};
+use crate::queries::{FinishRefund, RefundingPartner, ReserveRefund};
+use crate::server::Calling;
 use crate::{
     Fault, MarketError, MarketModule, RefundAsk, RefundPaymentRequest, RefundPaymentResponse, Sent,
     op,
@@ -32,8 +33,8 @@ impl MarketModule {
         admitted: &Admitted<op::RefundPayment>,
         request: &RefundPaymentRequest,
     ) -> Result<RefundPaymentResponse, Fault> {
-        // A suspended partner may still give money back.
-        let calling = self.calling(ctx, admitted).await?;
+        // A suspended partner may still give money back, and an ended one for a time.
+        let calling = self.refunding(ctx, admitted, request).await?;
         let partner = calling.id()?;
         let (held, done) = self.reserve(ctx, admitted, request, &calling.id).await?;
         let answer = serde_json::json!({ "movementId": held.movement });
@@ -61,6 +62,32 @@ impl MarketModule {
                 Err(Fault::Passed(refused))
             }
         }
+    }
+
+    /// The partner of the caller whose request is to be refunded.
+    async fn refunding(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RefundPayment>,
+        request: &RefundPaymentRequest,
+    ) -> Result<Calling, Fault> {
+        let acting = admitted.principal().acting_for();
+        let whom = acting.ok_or(Fault::not_allowed())?.whom().to_string();
+        let id = request.request_id.to_string();
+        let row = ctx
+            .read_boxed(|rx| {
+                let (whom, id) = (&whom, &id);
+                Box::pin(async move { rx.optional::<RefundingPartner>((whom, id)).await })
+            })
+            .await?;
+        let (id, state, open) = row.ok_or(Fault::not_found())?;
+        if open != Some(true) {
+            return Err(MarketError::RefundNotPossible.into());
+        }
+        Ok(Calling {
+            id,
+            active: state == "active",
+        })
     }
 
     /// Holds the amount, and says whether this refund is already decided.

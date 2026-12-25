@@ -14,6 +14,7 @@ mod campaigns;
 mod closure;
 mod coupons;
 mod data;
+mod ending;
 mod fault;
 mod interface;
 mod keys;

@@ -13,9 +13,9 @@ use crate::module::{one_row, read_answer, two_staff};
 use crate::once::Once;
 use crate::ports::Organisation;
 use crate::queries::{
-    ActivatePartner, ApprovePartner, CheckPartner, EndPartner, InsertPartner, ListPartners,
-    LockPartner, PartnerApps, PartnerOwner, PartnerRecord, PutContacts, RetirePartner,
-    RetirePartnerRolling, ReviewPartner,
+    ActivatePartner, ApprovePartner, BeginEnd, CheckPartner, EndPartner, InsertPartner,
+    ListPartners, LockPartner, PartnerApps, PartnerOwner, PartnerRecord, PutContacts,
+    RetirePartner, RetirePartnerRolling, ReviewPartner,
 };
 use crate::standing::{removed, status_changed};
 use crate::{
@@ -327,6 +327,8 @@ impl MarketModule {
                 removed(tx, &mini_app, Some(number), reason).await?;
             }
         }
+        let days = i64::from(self.settings.end_refund_days);
+        tx.optional::<BeginEnd>((id, days)).await?;
         status_changed(tx, id, MarketPartnerState::Ended, reason).await?;
         Ok(MarketPartnerState::Ended)
     }

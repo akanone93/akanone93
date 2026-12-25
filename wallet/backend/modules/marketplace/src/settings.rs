@@ -73,6 +73,8 @@ pub struct Settings {
     pub referral_min_amount: Option<Money>,
     /// The address that partner servers call; without one no signed call is taken.
     pub partner_address: Option<String>,
+    /// `market.endRefundDays`.
+    pub end_refund_days: u32,
     /// The points currency of the institution.
     pub points_currency: Currency,
 }
@@ -111,6 +113,7 @@ impl Settings {
             referral_window_days: 30,
             referral_min_amount: None,
             partner_address: None,
+            end_refund_days: 60,
             points_currency,
         }
     }
@@ -177,6 +180,10 @@ impl Settings {
             (within(self.coupon_attempts, 3, 20), "market.couponAttempts"),
             (within(self.marketing_tries, 1, 10), "market.marketingTries"),
             (within(self.referral_max, 0, 100), "market.referralMax"),
+            (
+                within(self.end_refund_days, 14, 180),
+                "market.endRefundDays",
+            ),
             (
                 within(self.referral_window_days, 7, 180),
                 "market.referralWindow",

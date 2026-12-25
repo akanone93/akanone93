@@ -272,6 +272,22 @@ queries! {
         (&'a str,) -> (String, String);
     read SharingPartners = "queries/sharing_partners.sql":
         (&'a str,) -> (String,);
+    write BeginEnd = "queries/begin_end.sql":
+        (&'a str, i64) -> (i64,);
+    read EndsDue = "queries/ends_due.sql":
+        (i64,) -> (String,);
+    read PartnerMandates = "queries/partner_mandates.sql":
+        (&'a str,) -> (String, String);
+    read SharedPersons = "queries/shared_persons.sql":
+        (&'a str,) -> (String,);
+    write WindDown = "queries/wind_down.sql":
+        (&'a str,) -> (String,);
+    write EndKeysDue = "queries/end_keys_due.sql":
+        (i64,) -> (String,);
+    read AccountClosable = "queries/account_closable.sql":
+        (&'a str,) -> (bool,);
+    read RefundingPartner = "queries/refunding_partner.sql":
+        (&'a str, &'a str) -> (String, String, Option<bool>);
     write RedemptionAnswered = "queries/redemption_answered.sql":
         (&'a str,) -> (i64,);
     write StartMarketing = "queries/start_marketing.sql":

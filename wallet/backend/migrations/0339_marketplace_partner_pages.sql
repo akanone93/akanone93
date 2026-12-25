@@ -159,3 +159,113 @@ GRANT EXECUTE ON FUNCTION
     market.forfeit_points(text, text[])
     TO market_write;
 GRANT EXECUTE ON FUNCTION market.closure_obligations(text) TO market_read;
+
+-- The end of a partnership (MKT-123, MKT-124). The partner record is never removed.
+CREATE TABLE market.partner_end (
+    partner_id text PRIMARY KEY REFERENCES market.partner (id),
+    refund_until timestamptz NOT NULL,
+    wound_down boolean NOT NULL DEFAULT false,
+    alerted boolean NOT NULL DEFAULT false,
+    cause_id uuid NOT NULL
+);
+CREATE INDEX partner_end_open ON market.partner_end (wound_down, refund_until);
+SELECT kit.keep('market.partner_end', 'state');
+REVOKE INSERT, UPDATE ON market.partner_end FROM market_write;
+
+-- Starts the time in which an ended partner may still refund; it never moves.
+CREATE FUNCTION market.begin_end(p_partner text, p_days integer) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    INSERT INTO market.partner_end (partner_id, refund_until)
+    SELECT p.id, transaction_timestamp() + make_interval(days => least(greatest(p_days, 14), 180))
+    FROM market.partner AS p WHERE p.id = p_partner AND p.state = 'ended'
+    ON CONFLICT (partner_id) DO NOTHING;
+$$;
+
+CREATE FUNCTION market.guard_end_refund() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM market.payment_request AS r
+            JOIN market.partner AS p ON p.id = r.partner_id
+            LEFT JOIN market.partner_end AS e ON e.partner_id = p.id
+            WHERE r.id = NEW.request_id AND p.state = 'ended'
+                AND coalesce(e.refund_until <= transaction_timestamp(), true)) THEN
+        RAISE EXCEPTION 'the time for refunds has passed' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_end BEFORE INSERT ON market.refund
+    FOR EACH ROW EXECUTE FUNCTION market.guard_end_refund();
+ALTER TABLE market.refund ENABLE ALWAYS TRIGGER guard_end;
+
+-- Cancels what is not yet submitted and ends the offers, and marks the end as done once no
+-- mandate and no access is left.
+CREATE FUNCTION market.wind_down(p_partner text) RETURNS TABLE (request text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM market.partner_end AS e WHERE e.partner_id = p_partner) THEN
+        RETURN;
+    END IF;
+    UPDATE market.offer AS f SET state = 'ended'
+    WHERE f.partner_id = p_partner AND f.state <> 'ended';
+    UPDATE market.partner_end AS e SET wound_down = true
+    WHERE e.partner_id = p_partner
+        AND NOT EXISTS (SELECT 1 FROM market.mandate AS m
+            WHERE m.partner_id = p_partner AND m.state = 'active')
+        AND NOT EXISTS (SELECT 1 FROM market.access_scope AS s
+            WHERE s.partner_id = p_partner AND s.ended_at IS NULL);
+    RETURN QUERY UPDATE market.payment_request AS r SET state = 'cancelled'
+        WHERE r.partner_id = p_partner AND r.state IN ('open', 'reviewing') RETURNING r.id;
+END;
+$$;
+
+-- After the time for refunds: ends the keys, unless a payment or refund is still open, which
+-- is told once.
+CREATE FUNCTION market.end_keys_due(p_limit bigint) RETURNS TABLE (partner text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    e market.partner_end;
+BEGIN
+    FOR e IN SELECT x.* FROM market.partner_end AS x
+        WHERE x.refund_until <= transaction_timestamp()
+            AND EXISTS (SELECT 1 FROM market.partner_key AS k
+                WHERE k.partner_id = x.partner_id AND k.ended_at IS NULL)
+        ORDER BY x.alerted, x.refund_until LIMIT p_limit FOR UPDATE SKIP LOCKED
+    LOOP
+        IF EXISTS (SELECT 1 FROM market.payment_request AS r
+                WHERE r.partner_id = e.partner_id AND r.state = 'processing')
+            OR EXISTS (SELECT 1 FROM market.refund AS f
+                JOIN market.payment_request AS r ON r.id = f.request_id
+                WHERE r.partner_id = e.partner_id AND f.state = 'asked') THEN
+            IF NOT e.alerted THEN
+                UPDATE market.partner_end AS x SET alerted = true
+                WHERE x.partner_id = e.partner_id;
+                partner := e.partner_id;
+                RETURN NEXT;
+            END IF;
+        ELSE
+            UPDATE market.partner_key AS k SET ended_at = date_trunc('milliseconds',
+                transaction_timestamp()) WHERE k.partner_id = e.partner_id AND k.ended_at IS NULL;
+        END IF;
+    END LOOP;
+END;
+$$;
+
+-- Whether the merchant account of an ended partner may be closed (MKT-124).
+CREATE FUNCTION market.account_closable(p_partner text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM market.partner_end AS e
+            WHERE e.partner_id = p_partner AND e.refund_until <= transaction_timestamp())
+        AND NOT EXISTS (SELECT 1 FROM market.payment_request AS r
+            WHERE r.partner_id = p_partner AND r.state = 'processing')
+        AND NOT EXISTS (SELECT 1 FROM market.refund AS f
+            JOIN market.payment_request AS r ON r.id = f.request_id
+            WHERE r.partner_id = p_partner AND f.state = 'asked');
+$$;
+
+GRANT EXECUTE ON FUNCTION
+    market.begin_end(text, integer),
+    market.wind_down(text),
+    market.end_keys_due(bigint)
+    TO market_write;
+GRANT EXECUTE ON FUNCTION market.account_closable(text) TO market_read;

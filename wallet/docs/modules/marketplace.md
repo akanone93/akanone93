@@ -417,8 +417,8 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `MKT-120` | A user of a partner **MUST** see in the business portal only the own versions, tests, payments, data requests, statements and keys, by the rights `company.partner.view`, `company.partner.create` and `company.partner.approve` of [business](business.md) §10.2. A new key **MUST** be confirmed by two persons of the partner; ending a key needs one. | S, E | High | WIP |
 | `MKT-121` | Partner servers **MUST** sign every call with a partner key, with time and idempotency key; replay, wrong signature or wrong address **MUST** be refused with `WLT-2230`. | S, C | High | WIP |
 | `MKT-122` | As a `ClosureParticipant` for a person, the module **MUST** list open points, pending grants, open requests and active mandates as obligations; at closing it **MUST** offer to redeem points, forfeit the rest with notice, end mandates and withdraw access. | I, E | High | WIP |
-| `MKT-123` | When a partnership ends, the module **MUST** notify customers who have access, a mandate or an open payment, end mandates and offers, keep refunds possible until `market.endRefundDays`, require deletion of data (`MKT-036`) and end the partner keys after that. | E, I | High | SPEC |
-| `MKT-124` | If a payment or refund of an ending partner is still open at the end date, then the module **MUST NOT** remove the partner record or close the merchant account before it is final, and **MUST** alert staff. | F | High | SPEC |
+| `MKT-123` | When a partnership ends, the module **MUST** notify customers who have access, a mandate or an open payment, end mandates and offers, keep refunds possible until `market.endRefundDays`, require deletion of data (`MKT-036`) and end the partner keys after that. | E, I | High | WIP |
+| `MKT-124` | If a payment or refund of an ending partner is still open at the end date, then the module **MUST NOT** remove the partner record or close the merchant account before it is final, and **MUST** alert staff. | F | High | WIP |
 
 ## 6. Operations
 
@@ -642,6 +642,8 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A new partner key is the public part of a P-256 key, put forward by one person with `company.partner.approve` and `approve+` and confirmed by a second within three days; the staff only end keys | `MKT-120` asks for two persons of the partner; a private key cannot come in | Question to the lead |
 | A signed call holds within five minutes of the database clock, once, at the one partner address; the signature is checked through a trait whose real side refuses | `MKT-121`; no library of this module checks signatures | The trait `Outside` |
 | Closing lists open points, pending grants, open requests and active mandates; it ends mandates and access and forfeits the points with `market.pointsExpiring` of the day; pending money stays listed | `MKT-122` | — |
+| At the end of a partnership only `market.RefundPayment` stays, until `market.endRefundDays`, enforced by the database; the keys end after that once no payment or refund is open, else staff are told once; `market.windDown` carries it out | `MKT-123`, `MKT-124`; an ended partner does nothing else | — |
+| An ended partner cannot call `market.ConfirmDeletion`; the deletion stays overdue for staff | Stricter reading; `MKT-123` requires deletion, the order allows refunds only | Question to the lead |
 | A marketing message is tried three times, each after a new `consent.Check`; one that arrives without an answer may be sent again | §9 declares no setting | `marketing_tries` |
 | A refund after a cashback or free fee was paid takes nothing back; booked points are taken back | `MKT-074` ends with the hold; `MKT-084` is for points | — |
 | A discount of the institution is owed to the shop of the partner after `market.benefitHold`, less what was given back | A refund must not leave the discount with the partner | — |

@@ -16,6 +16,7 @@ mod apps;
 mod coupons;
 mod crash;
 mod database;
+mod ending;
 mod interface;
 mod keys;
 mod listing;

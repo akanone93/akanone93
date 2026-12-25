@@ -438,3 +438,61 @@ async fn marketing_survives_a_crash_at_every_step() {
         FROM market.marketing";
     job_survives(start, run, effects, "1 1").await;
 }
+
+// Verifies: MKT-122, MKT-123.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_closure_and_the_end_of_a_partner_survive_a_crash_at_every_step() {
+    use kit_contract::shared::closure::{self, ClosureParticipant};
+
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world.lot("0a", 500, "1 year");
+        world.seed("market.mandate", &crate::keys::mandate_row());
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            let ask = kit_contract::testing::admitted::<closure::op::Close>(Caller::System);
+            let request = closure::CloseRequest {
+                party_id: kit_ids::PartyId::parse(kit_contract::testing::PERSON).unwrap(),
+                closure_id: kit_ids::CaseId::parse(&id("cas", "0a")).unwrap(),
+            };
+            let module = &world.module;
+            module
+                .close(&mut context, &ask.unwrap(), request)
+                .await
+                .unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT sum(remaining) FROM market.points_lot) || ' '
+        || (SELECT state FROM market.mandate) || ' '
+        || (SELECT count(*) FROM market.points_take)";
+    job_survives(start, run, effects, "0 ended 1").await;
+
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world.seed("market.mandate", &crate::keys::mandate_row());
+        let partner = id("ptn", "0a");
+        world.seed(
+            "market.partner",
+            &format!("UPDATE market.partner SET state = 'ended' WHERE id = '{partner}'"),
+        );
+        world
+            .as_module(&format!("SELECT market.begin_end('{partner}', 60)"))
+            .unwrap();
+        world
+    };
+    let run = |world: World| -> core::pin::Pin<Box<dyn core::future::Future<Output = ()> + Send>> {
+        Box::pin(async move {
+            let mut context = world.context();
+            world.module.wind_down(&mut context).await.unwrap();
+        })
+    };
+    let effects = "SELECT (SELECT state FROM market.mandate) || ' '
+        || (SELECT count(*) FROM market.partner_end WHERE wound_down) || ' '
+        || (SELECT count(*) FROM market.payment_request WHERE state = 'open')";
+    job_survives(start, run, effects, "ended 1 0").await;
+}
