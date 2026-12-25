@@ -88,8 +88,13 @@ pub enum DirectoryReport {
 pub trait Outside: Send + Sync {
     /// The settings; nothing if they cannot be read.
     fn settings(&self) -> Option<Loaded>;
-    /// The signed `wallet-staff-session` statement of these claims.
-    fn token(&self, claims: &TokenClaims) -> impl Future<Output = Option<Token>> + Send;
+    /// The signed `wallet-staff-session` statement of these claims, under the key of this
+    /// name, which the module has chosen.
+    fn token(
+        &self,
+        claims: &TokenClaims,
+        signer: &str,
+    ) -> impl Future<Output = Option<Token>> + Send;
     /// What the certificate of the maker proves for this registration; nothing unless its
     /// signature over the data of the authenticator and this hash holds up to the maker's root.
     fn attested(&self, attestation: &[u8], client_data_hash: &[u8; 32]) -> Option<Attested>;

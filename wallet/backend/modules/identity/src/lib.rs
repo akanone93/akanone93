@@ -51,6 +51,7 @@ mod secrets;
 mod session;
 mod sets;
 mod sign_in;
+mod signed_lists;
 mod stops;
 mod switch;
 mod tell;
@@ -68,6 +69,7 @@ pub use module::{
 };
 pub use risk::{RiskFallback, RiskFallbacks, RiskMoment, RiskQuestion};
 pub use secrets::Secrets;
+pub use signed_lists::{Publish, add_token_key, end_token_key, publish_list};
 pub use stops::{ServiceLevel, StopState};
 
 use kit_db::Migration;
@@ -101,6 +103,8 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(89, "0089_identity_recovery"),
     migration!(380, "0380_identity_passkey_counter"),
     migration!(382, "0382_identity_code_view"),
+    migration!(385, "0385_identity_signed_lists"),
+    migration!(387, "0387_identity_staff_evidence"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

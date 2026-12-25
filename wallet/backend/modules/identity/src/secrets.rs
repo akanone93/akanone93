@@ -78,6 +78,18 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// The bytes of 64 hexadecimal digits; nothing for every other text.
+pub(crate) fn bytes_of(text: &str) -> Option<[u8; 32]> {
+    let mut out = [0_u8; 32];
+    if text.len() != 64 || !text.is_ascii() {
+        return None;
+    }
+    for (to, pair) in out.iter_mut().zip(text.as_bytes().chunks(2)) {
+        *to = u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok()?;
+    }
+    Some(out)
+}
+
 /// Whether two hashes are equal, in a time that does not depend on where they differ.
 pub(crate) fn same(left: &[u8], right: &[u8]) -> bool {
     let differences = left

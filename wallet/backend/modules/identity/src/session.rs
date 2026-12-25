@@ -14,7 +14,7 @@ use proofs::{Binding, Content, Word};
 
 use crate::complete::token_end;
 use crate::confirm::Sent;
-use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
+use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
 use crate::queries::AddSignal;
 use crate::queries::{
     EndSessions, LockAccess, LockDevice, LockDeviceAlone, LockScreen, LockSession, NoteToken,
@@ -305,7 +305,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             role: IdentityRole::of(&held.role).ok_or_else(Fault::damaged)?,
             acting_for: entity(held.acting_for)?,
         };
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         // The session may have ended while the token was made: then nobody gets it.
         let idle = self.idle();

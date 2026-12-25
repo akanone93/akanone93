@@ -15,7 +15,7 @@ use pin::{CheckPinRequest, PinApi, PinEnvelope, PinMaker, PinPhone, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Entry, Reference, SignedBytes, Word};
 
 use crate::confirm::{Sent, enrolled};
-use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
+use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
 use crate::queries::{ActivateSession, AddSignal, EndedKey, FindDevice, LockAccess};
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
 use crate::risk::SigningIn;
@@ -123,7 +123,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
             acting_for: None,
         };
         // The token is made before the session, so that nothing is left half done without it.
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let times = self.activate(ctx, session, &confirmed).await?;
         answer(

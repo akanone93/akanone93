@@ -363,6 +363,19 @@ pub(crate) fn as_called(staged: &Staged, operation: &str, call: &Call) -> Option
             let outlet = EntityRef::parse(OUTLET).unwrap();
             principal.clone().acting(ActingFor::proven(outlet, []))
         }
+        // Both members of staff have signed; the request layer hands the signatures on.
+        ("ConfirmPerson" | "DecideRecovery", Caller::Staff, _) => {
+            let one = |byte: u8| kit_contract::StaffSigned {
+                content: b"the content that both sign".to_vec(),
+                digest: [1; 32],
+                nonce: [2; 32],
+                credential: vec![byte],
+                authenticator_data: vec![3; 37],
+                client_data_json: b"{}".to_vec(),
+                signature: vec![byte; 64],
+            };
+            principal.clone().with_staff_signatures([one(1), one(2)])
+        }
         _ => return with_session(operation, call),
     };
     let mut again = Call::new(signed_in, call.deadline());

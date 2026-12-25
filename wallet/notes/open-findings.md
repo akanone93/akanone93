@@ -174,7 +174,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Frame of the programs after part 5 (found 2026-12-25)
 
 - `ARC-088`: no part has a file `purposes`, because no document names rates. Until then every call without a person to `party`, `consent`, `identity`, `onboarding` and `staff` is refused, except `party.CheckRight`.
-- `identity` and `staff` do not publish their signed lists yet, and `identity` does not read what the request hands on (phone key without a token, browser key, signatures of staff).
+- `identity` and `staff` make their signed lists, but no program delivers them: a program may write no file, and that stays so. They are to go over the stream `identity.WatchEnded` and its counterpart of `staff`.
+- `IDN-051` is not held while no key has been listed for `identity.keyOverlap`: then the oldest listed key signs at once. To be made strict, with a key in reserve that is always listed.
+- The form of the proof of the kinds `branch` and `review` for the PIN service stands in identity.md §14 only; it belongs into proofs.md.
 - The register of calls (`registers/calls`) was filled from the ports of the modules. A second person has to go through it: a line too many widens what a module that is taken over can do.
 - Closed on 2026-12-25: a pass counts for its own operation and the registered ones only; no part keeps keys of persons; `settlement.EndPayoutAccount` is built.
 

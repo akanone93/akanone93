@@ -197,7 +197,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             role: IdentityRole::Customer,
             acting_for: None,
         };
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         Ok(IdentityToken {
             token,
