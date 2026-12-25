@@ -24,6 +24,12 @@ kit_db::queries! {
     read CallJson = "queries/call_json.sql": (RowId, bool) -> (Option<String>);
     read FindFacts = "queries/facts.sql": (&'a str, &'a str) -> (String);
     write NextNumber = "queries/next_number.sql": (&'a str) -> (i64);
+    write TakeKey = "queries/take_key.sql":
+        (&'a str, &'a str, RowId, &'a str, Option<i64>) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql":
+        (&'a str, &'a str, RowId, &'a str, Option<&'a str>) -> (String);
+    write ReleaseKey = "queries/release_key.sql":
+        (&'a str, &'a str, RowId) -> (String);
     read FindByKey = "queries/find_by_key.sql":
         (&'a str, RowId) -> (RowId, String, String, String, String, String);
     write InsertCall = "queries/insert_call.sql": (&'a str) -> ();

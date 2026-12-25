@@ -13,7 +13,8 @@ use crate::fault::Fault;
 use crate::module::{CHECK_TIME, ConnectorModule};
 use crate::outside::{Alarm, HttpAnswer, Raw, Reading};
 use crate::queries::{
-    AddInbound, CallbackSpecOf, LockMessage, MessageRows, Refuse, Repeated, Route, SetAnswer,
+    AddInbound, CallbackSpecOf, FindRegistration, LockMessage, MessageRows, Refuse, Repeated,
+    Route, SetAnswer,
 };
 use crate::records::uuid;
 use crate::send::millis;
@@ -341,6 +342,13 @@ impl ConnectorModule {
         ctx: &mut Context,
         request: DeliverRequest,
     ) -> Result<DeliverResponse, Fault> {
+        let name = request.connector_id.as_str();
+        let found = ctx.read_boxed(|rx| {
+            Box::pin(async move { Ok::<_, Fault>(rx.optional::<FindRegistration>((name,)).await?) })
+        });
+        if found.await?.is_none() {
+            return Err(ConnectorError::ConnectorUnknown.into());
+        }
         let message = Message {
             connector: request.connector_id.as_str(),
             raw_hash: request.raw_hash.as_str(),

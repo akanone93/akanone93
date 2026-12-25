@@ -17,7 +17,7 @@ use crate::world::{START, World};
 
 pub(crate) fn staff<O: Declared>() -> Admitted<O> {
     let ask = Ask::new(O::OPERATION, Caller::Staff).unwrap();
-    Admitted::check(&ask.call().unwrap()).unwrap()
+    crate::world::fresh(&ask)
 }
 
 /// A passed report of one case about the registered build.

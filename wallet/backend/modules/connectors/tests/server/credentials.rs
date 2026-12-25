@@ -30,7 +30,7 @@ async fn rotate(world: &World) -> Result<(), String> {
     )
     .unwrap()
     .showing(&[Approval::FourEyes, Approval::Reason]);
-    let staff: Admitted<op::RotateCredential> = Admitted::check(&ask.call().unwrap()).unwrap();
+    let staff: Admitted<op::RotateCredential> = crate::world::fresh(&ask);
     let request = RotateCredentialRequest {
         connector_id: Code::parse("net-a").unwrap(),
         name: Code::parse("client").unwrap(),

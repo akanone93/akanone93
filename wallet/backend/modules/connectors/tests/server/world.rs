@@ -130,6 +130,8 @@ impl CallOwner for Book {
 pub(crate) struct Around {
     pub(crate) settings: Mutex<Settings>,
     pub(crate) sim: Arc<Sim>,
+    /// Connectors that have a program of their own beside the two below.
+    pub(crate) programs: Mutex<std::collections::BTreeMap<String, Arc<Sim>>>,
     /// A second connector with a program of its own.
     pub(crate) other: Arc<Sim>,
     pub(crate) book: Arc<Book>,
@@ -155,18 +157,27 @@ pub(crate) fn trust() -> Trust {
     }
 }
 
+impl Around {
+    pub(crate) fn sim_of(&self, connector: &str) -> Arc<Sim> {
+        if let Some(own) = self.programs.lock().unwrap().get(connector) {
+            return own.clone();
+        }
+        let sim = if connector == "sms-a" {
+            &self.other
+        } else {
+            &self.sim
+        };
+        sim.clone()
+    }
+}
+
 impl Ports for Around {
     fn settings(&self) -> Arc<Settings> {
         Arc::new(self.settings.lock().unwrap().clone())
     }
 
     fn program(&self, connector: &str) -> Option<Arc<dyn Program>> {
-        let sim = if connector == "sms-a" {
-            &self.other
-        } else {
-            &self.sim
-        };
-        Some(sim.clone())
+        Some(self.sim_of(connector))
     }
 
     fn owner(&self, _: &str) -> Option<Arc<dyn Owner>> {
@@ -345,6 +356,7 @@ impl World {
             sim: Arc::new(Sim::new(answer.clone())),
             other: Arc::new(Sim::new(answer)),
             book: Arc::default(),
+            programs: Mutex::default(),
             report: Mutex::new(None),
             env: Mutex::new(Env::Test),
             calendar: Mutex::new(Some(serde_json::json!(
@@ -386,7 +398,7 @@ impl World {
         let connector = registration.connector_id.as_str();
         self.release(registration, ConnectorUse::Prepared)
             .await
-            .unwrap();
+            .unwrap_or_else(|e| panic!("{connector}: {e:?}"));
         self.release(registration, ConnectorUse::Active)
             .await
             .unwrap();
@@ -428,7 +440,7 @@ impl World {
                 let mut client = crate::sim::credential("client", &"ab".repeat(8), current);
                 client.tested_at = Some(Instant::from_unix_millis(START).unwrap());
                 held.push(client);
-                lent.push(sim);
+                lent.push(sim.clone());
             }
         }
         let mut ctx = self.context();
@@ -439,12 +451,8 @@ impl World {
         done
     }
 
-    fn sim(&self, connector: &str) -> &Sim {
-        if connector == "sms-a" {
-            &self.around.other
-        } else {
-            &self.around.sim
-        }
+    fn sim(&self, connector: &str) -> Arc<Sim> {
+        self.around.sim_of(connector)
     }
 
     /// A statement of somebody with the rights of the module, to set up or to attack.
@@ -462,4 +470,18 @@ impl World {
              WHERE connector_id = '{connector}'"
         ))
     }
+}
+
+/// The caller with a key of its own, as every new intention has one.
+pub(crate) fn fresh<O: kit_contract::Declared>(
+    ask: &kit_contract::testing::Ask,
+) -> kit_contract::Admitted<O> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let n = NEXT.fetch_add(1, Ordering::SeqCst);
+    let key = format!("00000000-0000-4000-a000-{n:012}");
+    let call = ask
+        .call()
+        .unwrap()
+        .with_key(kit_contract::UuidText::parse(&key).unwrap());
+    kit_contract::Admitted::check(&call).unwrap()
 }

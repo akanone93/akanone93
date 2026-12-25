@@ -23,7 +23,7 @@ pub(crate) fn admitted<O: Declared>(module: Module) -> Admitted<O> {
     let ask = Ask::new(O::OPERATION, Caller::System)
         .unwrap()
         .from_module(module);
-    Admitted::check(&ask.call().unwrap()).unwrap()
+    crate::world::fresh(&ask)
 }
 
 pub(crate) fn key(n: u8) -> String {
@@ -429,7 +429,8 @@ async fn a_secret_is_nowhere_stored_and_an_unknown_direct_call_is_not_sent_again
     );
     assert!(dump.contains("SendNotice"));
     assert!(!dump.contains("482913"), "{dump}");
-    // Money is never sent directly.
+    // Money is never sent directly. Every new intention has a key of its own.
+    let caller = admitted::<op::CallDirect>(Module::Identity);
     let request = direct(&world, 2, "SendPayment", secret);
     let refused = world
         .module
@@ -442,6 +443,7 @@ async fn a_secret_is_nowhere_stored_and_an_unknown_direct_call_is_not_sent_again
     );
     // A reading is sent once more if it did not leave, and then has no answer.
     world.around.sim.set(Mode::NotSent);
+    let caller = admitted::<op::CallDirect>(Module::Identity);
     let request = direct(&world, 3, "LookUpBill", BODY);
     let refused = world
         .module
@@ -451,6 +453,7 @@ async fn a_secret_is_nowhere_stored_and_an_unknown_direct_call_is_not_sent_again
     assert!(format!("{refused:?}").contains("NO_ANSWER"), "{refused:?}");
     assert_eq!(world.around.sim.received.lock().unwrap().len(), 3);
     world.around.sim.set(Mode::Honest);
+    let caller = admitted::<op::CallDirect>(Module::Identity);
     let request = direct(&world, 4, "SendNotice", BODY);
     let done = world
         .module

@@ -50,7 +50,7 @@ fn statement(number: i64, sha256: &str, lines: i64) -> ReadFile {
 }
 
 /// Numbers that follow on balances.
-fn chained(number: i64, sha256: &str, lines: i64) -> ReadFile {
+pub(crate) fn chained(number: i64, sha256: &str, lines: i64) -> ReadFile {
     let mut read = statement(number, sha256, lines);
     let opening = 500 + (number - 1) * 300;
     read.opening = vec![(opening, "XAF".to_owned())];
@@ -111,7 +111,7 @@ async fn decide(world: &World, kind: &str, decision: Decision) -> bool {
     )
     .unwrap()
     .showing(&[Approval::FourEyes, Approval::Reason]);
-    let admitted: Admitted<op::DecideOpenItem> = Admitted::check(&ask.call().unwrap()).unwrap();
+    let admitted: Admitted<op::DecideOpenItem> = crate::world::fresh(&ask);
     let request = DecideOpenItemRequest {
         item_id: UuidText::parse(&id).unwrap(),
         decision,
@@ -284,9 +284,9 @@ async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
         Caller::Staff,
     )
     .unwrap();
-    let staff: Admitted<op::AddFile> = Admitted::check(&ask.call().unwrap()).unwrap();
     let mut ctx = world.context();
     let mut add = async |request: AddFileRequest| {
+        let staff: Admitted<op::AddFile> = crate::world::fresh(&ask);
         let done = world.module.add_file(&mut ctx, &staff, request).await;
         done.map(|a| a.file.file_number)
             .map_err(|halt| format!("{halt:?}"))

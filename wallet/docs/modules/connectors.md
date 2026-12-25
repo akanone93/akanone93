@@ -712,6 +712,10 @@ The external system is `wallet-sim` (contract §9).
 | Only keywords of a settings schema that the module checks are accepted (`type`, `properties`, `required`, `items`, `enum`, bounds and lengths); an object takes no property that the schema does not name. Of §9 only values that are one number can stand in `limits`. The behaviour hash is SHA-256 over the canonical JSON of the settings that are not `x-environment` | What cannot be checked is refused | Add the keyword to the check |
 | The checks of §15.2 run for `use` `prepared` and `active`; description and credentials are asked only for `active`. `draining` and `retired` need only the signatures | A connector that no longer passes, or does not answer, can still be taken out | — |
 | The age of a report counts when the connector becomes `active` or another build or setting does, not at a later release that changes neither; its signature is checked again every time. Its `connectorName` is the `name` of the manifest | `CNX-101` speaks of becoming `active`; a release of another connector must not stop this one | — |
+| Every changing operation keeps a keyed mark of its request under the caller's key. A repeat gets the first answer; the answer of `CallDirect` holds content and is not kept, so its repeat is answered by the call log and a reading is made again; an acknowledgement is kept only when it names nobody | One key, one effect; content of an answer is never stored (`CNX-021`) | Keep the content of answers |
+| A request key belongs to one intention on a connector: another caller with the same key is refused | `CNX-010` | One key space per caller |
+| The attempt of a stored call ends at the earlier of its time-out and `send_before`, the last moment the caller named | `CNX-030` | The time-out alone |
+| An item `code_unmapped` whose translation arrives is closed as dismissed with the reason `translated` and no person as decider | Nobody decided it | A decider that is no member of staff |
 
 ## 15. Document of the kind `connectors`
 

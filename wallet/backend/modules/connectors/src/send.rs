@@ -278,7 +278,10 @@ impl ConnectorModule {
             self.end(ctx, id, Some(fault), None).await?;
             return Ok(None);
         }
+        // A stored call is not waited for after the last moment at which it may leave.
+        let ends = call.instant("send_before").map(millis);
         let deadline = crate::send::later_by(self.0.clock.now(), timeout);
+        let deadline = ends.map_or(deadline, |ends| deadline.min(ends));
         let exchange = Exchange {
             connector_id: call.text("connector_id")?,
             operation: call.text("operation")?,
