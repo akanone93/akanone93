@@ -326,6 +326,12 @@ dependencies = [
 [[package]]
 name = "crash"
 version = "0.0.0"
+dependencies = [
+ "kit-flow",
+ "kit-testdb",
+ "tokio",
+ "tokio-postgres",
+]
 
 [[package]]
 name = "crypto-common"
