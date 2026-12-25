@@ -9,6 +9,7 @@
 //! from `docs/modules/connectors.md` and `proto/wallet/v1/connectors.proto`.
 
 mod answer;
+mod brought;
 mod calendar;
 mod callbacks;
 mod calls;
@@ -22,6 +23,7 @@ mod handed;
 mod handover;
 mod interface;
 mod items;
+mod lists;
 mod module;
 mod outcomes;
 mod outgoing;
@@ -33,6 +35,7 @@ mod queries;
 mod records;
 mod registry;
 mod release;
+mod reports;
 mod rules;
 mod seal;
 mod send;
@@ -46,10 +49,11 @@ pub use module::ConnectorModule;
 pub use outside::{
     Alarm, CredentialReport, Description, Exchange, FileRead, GateAnswer, HealthAnswer, HealthWord,
     HttpAnswer, Inquiry, Later, Lines, ListedFile, Masking, Message, NewTarget, Owner, Ports,
-    Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings,
+    Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings, Suite,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
+pub use reports::report_content;
 pub use rules::{CallbackSpec, FileSpec, Rules, Translation};
 pub use statements::{Order, Trust, Wanted};
 
@@ -124,6 +128,11 @@ pub const MIGRATIONS: &[Migration] = &[
         191,
         "0191_connector_targets",
         include_str!("../../../migrations/0191_connector_targets.sql"),
+    ),
+    Migration::new(
+        192,
+        "0192_connector_reports",
+        include_str!("../../../migrations/0192_connector_reports.sql"),
     ),
 ];
 

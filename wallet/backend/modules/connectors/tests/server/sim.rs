@@ -294,7 +294,7 @@ impl Program for Sim {
             .lock()
             .unwrap()
             .iter()
-            .find(|f| f.0.name == sealed[0])
+            .find(|f| f.0.name == sealed[0] || crate::calls::base64(&f.0.name) == sealed[0])
             .cloned();
         Box::pin(async move {
             match found {

@@ -357,7 +357,7 @@ impl ConnectorModule {
             Box::pin(async move { Ok::<_, Fault>(rx.optional::<FindStatus>((connector,)).await?) })
         });
         let text = text.await?.and_then(|row| row.0);
-        read_json(&text.ok_or(ConnectorError::ConnectorUnknown)?)
+        read_json(&text.ok_or(ConnectorError::ConnectorUnknown)?).map(|s| self.with_slots(s))
     }
 
     pub(crate) async fn routes(

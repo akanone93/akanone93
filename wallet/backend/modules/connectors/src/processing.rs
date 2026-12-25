@@ -27,6 +27,9 @@ use crate::{
     ConnectorHandleLinesRequest, ConnectorLine, ConnectorLineFault,
 };
 
+/// Line and code of each fault.
+pub(crate) type Faults = Vec<(i64, String)>;
+
 /// The most lines of one hand-over.
 const PART: usize = 500;
 /// The codes of a fault of a file.
@@ -167,15 +170,8 @@ fn chained(
 }
 
 impl ConnectorModule {
-    /// Places a received file by what its reading says (§3.6), in the transaction that
-    /// stored or found it.
-    pub(crate) async fn place(
-        &self,
-        tx: &mut Tx<'_>,
-        id: RowId,
-        file: &Arrived<'_>,
-        read: &FileRead,
-    ) -> Result<(), Fault> {
+    /// What a reading says about a file, as the database takes it, with its faults.
+    pub(crate) fn read_row(&self, file: &Arrived<'_>, read: &FileRead) -> (Faults, Value) {
         let most = self.ports().settings().file_lines;
         let (faults, mut row) = checked(file, read, most);
         let listed: Vec<Value> = faults
@@ -185,6 +181,19 @@ impl ConnectorModule {
         if let Some(row) = row.as_object_mut() {
             row.insert("faults".to_owned(), Value::Array(listed));
         }
+        (faults, row)
+    }
+
+    /// Places a received file by what its reading says (§3.6), in the transaction that
+    /// stored or found it.
+    pub(crate) async fn place(
+        &self,
+        tx: &mut Tx<'_>,
+        id: RowId,
+        file: &Arrived<'_>,
+        read: &FileRead,
+    ) -> Result<(), Fault> {
+        let (faults, row) = self.read_row(file, read);
         let word = tx.optional::<PlaceFile>((id, &row.to_string())).await?;
         let (item, refused) = match word.ok_or(Fault::Damaged)?.0.as_str() {
             "refused" => ("file_refused", true),

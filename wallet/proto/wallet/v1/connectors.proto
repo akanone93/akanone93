@@ -235,8 +235,11 @@ service ConnectorService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
-      steps: ["add_file"]
+      effect: EFFECT_ACTS
+      steps: [
+        "read_file",
+        "add_file"
+      ]
     };
   }
   // Decides an item; two people where the kind asks for it.

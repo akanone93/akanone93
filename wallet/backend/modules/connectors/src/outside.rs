@@ -386,6 +386,8 @@ pub struct Settings {
     pub credential_warning: Vec<u32>,
     /// Age at which an open call without a movement is reported.
     pub unknown_alert_age: Duration,
+    /// `connector.reportMaxAge`.
+    pub report_max_age: Duration,
 }
 
 impl Default for Settings {
@@ -407,6 +409,7 @@ impl Default for Settings {
             retry_longest: seconds(30),
             enquiry_schedule: [10, 30, 120, 600, 1800].into_iter().map(seconds).collect(),
             unknown_alert_age: seconds(1800),
+            report_max_age: seconds(180 * 86_400),
             callback_bytes: 1 << 20,
             refusal_limit: 20,
             match_wait: seconds(120),
@@ -417,6 +420,17 @@ impl Default for Settings {
             credential_warning: vec![60, 30, 14, 7, 1],
         }
     }
+}
+
+/// The conformance suite, a program of its own.
+pub trait Suite: Send + Sync {
+    /// Runs every case for a connector against its simulator or test system and returns the
+    /// signed report.
+    fn run(
+        &self,
+        connector_id: String,
+        against: String,
+    ) -> Later<'_, Option<crate::ConnectorReport>>;
 }
 
 /// The parts around the module.
@@ -440,4 +454,8 @@ pub trait Ports: Send + Sync + 'static {
     fn context(&self) -> Context;
     /// Alerts staff and watch.
     fn alarm(&self, connector_id: &str, what: Alarm);
+    /// The suite, where one runs in this cell.
+    fn suite(&self) -> Option<Arc<dyn Suite>>;
+    /// The Ed25519 public keys of the environment `test` that sign conformance reports.
+    fn report_keys(&self) -> Vec<[u8; 32]>;
 }

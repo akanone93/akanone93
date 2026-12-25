@@ -54,7 +54,7 @@ kit_contract::interface! {
         /// Shows the masked messages of one attempt after a reason.
         writes OpenMessage(operations::OPEN_MESSAGE) fn open_message(OpenMessageRequest) -> OpenMessageResponse;
         /// Takes a file brought by hand where no file server exists.
-        writes AddFile(operations::ADD_FILE) fn add_file(AddFileRequest) -> AddFileResponse;
+        acts AddFile(operations::ADD_FILE) fn add_file(AddFileRequest) -> AddFileResponse;
         /// Decides an item; two people where the kind asks for it.
         writes DecideOpenItem(operations::DECIDE_OPEN_ITEM) fn decide_open_item(DecideOpenItemRequest) -> DecideOpenItemResponse;
         /// Hands a result or callback over again after a fault of the owner.

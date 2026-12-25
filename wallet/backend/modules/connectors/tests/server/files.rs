@@ -4,15 +4,15 @@
 //! Files from outside, refused as a whole or handed over in order, and payment files.
 
 use connectors::{
-    AddFileRequest, ConnectorDecision as Decision, DecideOpenItemRequest, FileRead, ListedFile,
-    OperationKind, ReadFile, ReadLine, op,
+    AddFileRequest, ConnectorApi as _, ConnectorDecision as Decision, DecideOpenItemRequest,
+    FileRead, ListedFile, OperationKind, ReadFile, ReadLine, op,
 };
 use kit_contract::testing::Ask;
 use kit_contract::{
     Admitted, Approval, Base64, Caller, Code, Hash, Module, PersonalText, UuidText,
 };
 
-use crate::calls::{built, key, payment, state, store, stored};
+use crate::calls::{base64, built, key, payment, state, store, stored};
 use crate::sim::Mode;
 use crate::world::{World, good, operation, registration};
 
@@ -269,7 +269,7 @@ async fn an_expected_file_that_does_not_come_is_missing() {
 #[tokio::test]
 async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
     let world = ready().await;
-    offer(&world, "hand.xml", Some(chained(1, &sha(8), 2)));
+    offer(&world, "hand.xml", Some(chained(1, &sha(1), 2)));
     let request = AddFileRequest {
         connector_id: Code::parse("net-a").unwrap(),
         kind: Code::parse("account_statement").unwrap(),
@@ -285,9 +285,35 @@ async fn a_file_brought_by_hand_is_checked_like_a_fetched_one() {
     )
     .unwrap();
     let staff: Admitted<op::AddFile> = Admitted::check(&ask.call().unwrap()).unwrap();
-    let added = change!(world, op::AddFile, add_file, staff, request);
-    assert!(added.is_ok());
-    assert_eq!(states(&world), "hand.xml:received");
+    let mut ctx = world.context();
+    let mut add = async |request: AddFileRequest| {
+        let done = world.module.add_file(&mut ctx, &staff, request).await;
+        done.map(|a| a.file.file_number)
+            .map_err(|halt| format!("{halt:?}"))
+    };
+    // The reader finds another checksum: refused at once, and kept as a fetched one.
+    let mut wrong = request.clone();
+    wrong.sha256 = Hash::parse(&sha(2)).unwrap();
+    assert!(add(wrong.clone()).await.unwrap_err().contains("1630"));
+    assert!(add(wrong).await.unwrap_err().contains("1630"));
+    assert_eq!(states(&world), "hand.xml:refused");
+    assert_eq!(add(request.clone()).await, Ok(1));
+    assert_eq!(add(request.clone()).await, Ok(1));
+    assert_eq!(states(&world), "hand.xml:received hand.xml:refused");
+    let mut round = world.context();
+    world.module.process_files(&mut round).await.unwrap();
+    assert_eq!(states(&world), "hand.xml:processed hand.xml:refused");
+    // Number 3 before number 2, and number 1 again with other content.
+    for (name, number, content, code) in [("third.xml", 3, 3, "1632"), ("again.xml", 1, 4, "1631")]
+    {
+        offer(&world, name, Some(chained(number, &sha(content), 2)));
+        let mut other = request.clone();
+        other.name = PersonalText::new(name.to_owned());
+        other.sha256 = Hash::parse(&sha(content)).unwrap();
+        other.sealed_parts = vec![Base64::parse(&base64(name)).unwrap()];
+        let refused = add(other).await.unwrap_err();
+        assert!(refused.contains(code), "{refused}");
+    }
 }
 
 fn batch() -> connectors::Registration {

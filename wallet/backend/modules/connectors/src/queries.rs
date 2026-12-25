@@ -127,4 +127,15 @@ kit_db::queries! {
     write SkipFiles = "queries/skip_files.sql": (RowId) -> ();
     write FileState = "queries/file_state.sql": (RowId, &'a str, &'a str) -> ();
     read Due = "queries/due.sql": (At, i64) -> (RowId);
+    write ReadBrought = "queries/read_brought.sql": (RowId, &'a str) -> (String);
+    write AddReport = "queries/add_report.sql": (RowId, &'a str, At) -> ();
+    read FindReport = "queries/find_report.sql": (RowId) -> (Option<String>);
+    read SameReport = "queries/same_report.sql": (RowId, &'a str) -> (bool);
+    read ListReportsQuery = "queries/list_reports.sql":
+        (Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<String>);
+    read ListConnectorsQuery = "queries/list_connectors.sql":
+        (Option<&'a str>, Option<&'a str>, i64) -> (String, Option<String>);
+    read ListCallsQuery = "queries/list_calls.sql":
+        (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<At>,
+            Option<At>, Option<RowId>, Option<&'a str>, i64) -> (RowId, Option<String>);
 }

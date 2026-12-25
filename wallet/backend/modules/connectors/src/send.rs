@@ -521,6 +521,11 @@ fn movement(text: &str) -> Result<MovementId, Fault> {
 
 /// Standard base64, as the interface carries a statement.
 pub(crate) fn unbase64(text: &str) -> Option<String> {
+    String::from_utf8(unbase64_bytes(text)?).ok()
+}
+
+/// The bytes of a text in standard base64.
+pub(crate) fn unbase64_bytes(text: &str) -> Option<Vec<u8>> {
     let (mut held, mut bits, mut bytes) = (0_u32, 0_u32, Vec::new());
     for sign in text.bytes().take_while(|sign| *sign != b'=') {
         let value = match sign {
@@ -538,7 +543,7 @@ pub(crate) fn unbase64(text: &str) -> Option<String> {
             bytes.push(u8::try_from((held >> bits) & 0xff).ok()?);
         }
     }
-    String::from_utf8(bytes).ok()
+    Some(bytes)
 }
 
 pub(crate) fn unhex(text: &str) -> Option<Vec<u8>> {

@@ -1,13 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One that is not built yet answers `FeatureDisabled`: its
-//! line leaves the list when its function is written.
-
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
+//! The module and its operations.
 
 use core::fmt::Write as _;
 use core::time::Duration;
@@ -16,7 +10,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use aws_lc_rs::hmac;
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::{At, Context};
-use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 use tokio::task::JoinSet;
 
@@ -120,296 +113,321 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
     })
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<ConnectorError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<ConnectorError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<ConnectorError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
+impl ConnectorApi for ConnectorModule {
+    type Store = DbStore;
 
-macro_rules! operations {
-    (
-        built { $($built:item)* }
-        $($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+
-    ) => {
-        impl ConnectorApi for ConnectorModule {
-            type Store = DbStore;
-
-            $($built)*
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
-        }
-    };
-}
-
-operations! {
-    built {
-        async fn store_call(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            admitted: &Admitted<op::StoreCall>,
-            request: StoreCallRequest,
-        ) -> Result<StoreCallResponse, Refusal<ConnectorError>> {
-            let call = self.store(tx, admitted, request).await.map_err(refusal)?;
-            Ok(StoreCallResponse { call })
-        }
-
-        async fn call_direct(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::CallDirect>,
-            request: CallDirectRequest,
-        ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
-            self.direct(ctx, admitted, request).await
-        }
-
-        async fn get_call(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::GetCall>,
-            request: GetCallRequest,
-        ) -> Result<GetCallResponse, Refusal<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let call = self.call_of(ctx, module, &request.call_id).await;
-            Ok(GetCallResponse { call: call.map_err(refusal)? })
-        }
-
-        async fn enquire(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::Enquire>,
-            request: EnquireRequest,
-        ) -> Result<EnquireResponse, Halt<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let call = self.ask(ctx, module, request.call_id.as_str()).await;
-            Ok(EnquireResponse { call: call.map_err(halt)? })
-        }
-
-        async fn close_call(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            admitted: &Admitted<op::CloseCall>,
-            request: CloseCallRequest,
-        ) -> Result<CloseCallResponse, Refusal<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let call = self.close(tx, module, request).await.map_err(refusal)?;
-            Ok(CloseCallResponse { call })
-        }
-
-        async fn repeat_hand_over(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<op::RepeatHandOver>,
-            request: RepeatHandOverRequest,
-        ) -> Result<RepeatHandOverResponse, Refusal<ConnectorError>> {
-            self.repeated(tx, &request).await.map_err(refusal)?;
-            Ok(RepeatHandOverResponse { queued: true })
-        }
-
-        async fn receive_callback(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::ReceiveCallback>,
-            request: ReceiveCallbackRequest,
-        ) -> Result<ReceiveCallbackResponse, Halt<ConnectorError>> {
-            Ok(self.received(ctx, request).await)
-        }
-
-        async fn deliver(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::Deliver>,
-            request: DeliverRequest,
-        ) -> Result<DeliverResponse, Halt<ConnectorError>> {
-            self.delivered(ctx, request).await.map_err(halt)
-        }
-
-        async fn list_open_items(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::ListOpenItems>,
-            request: ListOpenItemsRequest,
-        ) -> Result<ListOpenItemsResponse, Refusal<ConnectorError>> {
-            self.items(ctx, request).await.map_err(refusal)
-        }
-
-        async fn decide_open_item(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            admitted: &Admitted<op::DecideOpenItem>,
-            request: DecideOpenItemRequest,
-        ) -> Result<DecideOpenItemResponse, Refusal<ConnectorError>> {
-            let item = self.decided(tx, admitted, &request).await;
-            Ok(DecideOpenItemResponse { item: item.map_err(refusal)? })
-        }
-
-        async fn add_file(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            admitted: &Admitted<op::AddFile>,
-            request: AddFileRequest,
-        ) -> Result<AddFileResponse, Refusal<ConnectorError>> {
-            let by = admitted.principal().name();
-            let file = self.added_file(tx, &by, &request).await.map_err(refusal)?;
-            Ok(AddFileResponse { file })
-        }
-
-        async fn get_file(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::GetFile>,
-            request: GetFileRequest,
-        ) -> Result<GetFileResponse, Refusal<ConnectorError>> {
-            let file = self.file(ctx, request.file_id.as_str()).await;
-            Ok(GetFileResponse { file: file.map_err(refusal)? })
-        }
-
-        async fn list_files(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::ListFiles>,
-            request: ListFilesRequest,
-        ) -> Result<ListFilesResponse, Refusal<ConnectorError>> {
-            self.files(ctx, &request).await.map_err(refusal)
-        }
-
-        async fn open_message(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<op::OpenMessage>,
-            request: OpenMessageRequest,
-        ) -> Result<OpenMessageResponse, Refusal<ConnectorError>> {
-            let messages = Self::messages(tx, &request).await.map_err(refusal)?;
-            Ok(OpenMessageResponse { messages })
-        }
-
-        async fn rotate_credential(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::RotateCredential>,
-            request: RotateCredentialRequest,
-        ) -> Result<RotateCredentialResponse, Halt<ConnectorError>> {
-            let credential = self.rotate(ctx, admitted, request).await?;
-            Ok(RotateCredentialResponse { credential })
-        }
-
-        async fn put_target(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::PutTarget>,
-            request: PutTargetRequest,
-        ) -> Result<PutTargetResponse, Halt<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let target = self.put_one(ctx, module, request).await?;
-            Ok(PutTargetResponse { target })
-        }
-
-        async fn test_target(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::TestTarget>,
-            request: TestTargetRequest,
-        ) -> Result<TestTargetResponse, Halt<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let reference = request.target_ref.as_str();
-            let target = self.change_target(ctx, module, reference, false).await?;
-            Ok(TestTargetResponse { target })
-        }
-
-        async fn remove_target(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::RemoveTarget>,
-            request: RemoveTargetRequest,
-        ) -> Result<RemoveTargetResponse, Halt<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let reference = request.target_ref.as_str();
-            let target = self.change_target(ctx, module, reference, true).await?;
-            Ok(RemoveTargetResponse { target })
-        }
-
-        async fn get_target(
-            &self,
-            ctx: &mut Context,
-            admitted: &Admitted<op::GetTarget>,
-            request: GetTargetRequest,
-        ) -> Result<GetTargetResponse, Refusal<ConnectorError>> {
-            let module = admitted.principal().calling_module();
-            let target = self.one_target(ctx, module, request.target_ref.as_str()).await;
-            Ok(GetTargetResponse { target: target.map_err(refusal)? })
-        }
-
-        async fn pause(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            admitted: &Admitted<op::Pause>,
-            request: PauseRequest,
-        ) -> Result<PauseResponse, Refusal<ConnectorError>> {
-            let by = admitted.principal().name();
-            let connector = self.paused(tx, &by, request).await.map_err(refusal)?;
-            Ok(PauseResponse { connector })
-        }
-
-        async fn resume(
-            &self,
-            tx: &mut <DbStore as Store>::Transaction<'_>,
-            admitted: &Admitted<op::Resume>,
-            request: ResumeRequest,
-        ) -> Result<ResumeResponse, Refusal<ConnectorError>> {
-            let by = admitted.principal().name();
-            let connector = self.resumed(tx, &by, &request).await.map_err(refusal)?;
-            Ok(ResumeResponse { connector })
-        }
-
-        async fn get_health(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::GetHealth>,
-            request: GetHealthRequest,
-        ) -> Result<GetHealthResponse, Refusal<ConnectorError>> {
-            let connector = self.status(ctx, request.connector_id.as_str()).await;
-            Ok(GetHealthResponse { connector: connector.map_err(refusal)? })
-        }
-
-        async fn list_routes(
-            &self,
-            ctx: &mut Context,
-            _: &Admitted<op::ListRoutes>,
-            request: ListRoutesRequest,
-        ) -> Result<ListRoutesResponse, Refusal<ConnectorError>> {
-            let routes = self.routes(ctx, request.r#type.as_str()).await;
-            Ok(ListRoutesResponse { routes: routes.map_err(refusal)? })
-        }
+    async fn store_call(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::StoreCall>,
+        request: StoreCallRequest,
+    ) -> Result<StoreCallResponse, Refusal<ConnectorError>> {
+        let call = self.store(tx, admitted, request).await.map_err(refusal)?;
+        Ok(StoreCallResponse { call })
     }
-    reads list_calls(op::ListCalls, ListCallsRequest) -> ListCallsResponse;
-    reads list_connectors(op::ListConnectors, ListConnectorsRequest) -> ListConnectorsResponse;
-    acts start_conformance(op::StartConformance, StartConformanceRequest) -> StartConformanceResponse;
-    reads get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
-    reads list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
-    writes import_report(op::ImportReport, ImportReportRequest) -> ImportReportResponse;
+
+    async fn call_direct(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CallDirect>,
+        request: CallDirectRequest,
+    ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
+        self.direct(ctx, admitted, request).await
+    }
+
+    async fn get_call(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetCall>,
+        request: GetCallRequest,
+    ) -> Result<GetCallResponse, Refusal<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let call = self.call_of(ctx, module, &request.call_id).await;
+        Ok(GetCallResponse {
+            call: call.map_err(refusal)?,
+        })
+    }
+
+    async fn enquire(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Enquire>,
+        request: EnquireRequest,
+    ) -> Result<EnquireResponse, Halt<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let call = self.ask(ctx, module, request.call_id.as_str()).await;
+        Ok(EnquireResponse {
+            call: call.map_err(halt)?,
+        })
+    }
+
+    async fn close_call(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CloseCall>,
+        request: CloseCallRequest,
+    ) -> Result<CloseCallResponse, Refusal<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let call = self.close(tx, module, request).await.map_err(refusal)?;
+        Ok(CloseCallResponse { call })
+    }
+
+    async fn repeat_hand_over(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        _: &Admitted<op::RepeatHandOver>,
+        request: RepeatHandOverRequest,
+    ) -> Result<RepeatHandOverResponse, Refusal<ConnectorError>> {
+        self.repeated(tx, &request).await.map_err(refusal)?;
+        Ok(RepeatHandOverResponse { queued: true })
+    }
+
+    async fn receive_callback(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ReceiveCallback>,
+        request: ReceiveCallbackRequest,
+    ) -> Result<ReceiveCallbackResponse, Halt<ConnectorError>> {
+        Ok(self.received(ctx, request).await)
+    }
+
+    async fn deliver(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::Deliver>,
+        request: DeliverRequest,
+    ) -> Result<DeliverResponse, Halt<ConnectorError>> {
+        self.delivered(ctx, request).await.map_err(halt)
+    }
+
+    async fn list_open_items(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListOpenItems>,
+        request: ListOpenItemsRequest,
+    ) -> Result<ListOpenItemsResponse, Refusal<ConnectorError>> {
+        self.items(ctx, request).await.map_err(refusal)
+    }
+
+    async fn decide_open_item(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::DecideOpenItem>,
+        request: DecideOpenItemRequest,
+    ) -> Result<DecideOpenItemResponse, Refusal<ConnectorError>> {
+        let item = self.decided(tx, admitted, &request).await;
+        Ok(DecideOpenItemResponse {
+            item: item.map_err(refusal)?,
+        })
+    }
+
+    async fn add_file(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AddFile>,
+        request: AddFileRequest,
+    ) -> Result<AddFileResponse, Halt<ConnectorError>> {
+        let by = admitted.principal().name();
+        let file = self.added_file(ctx, &by, &request).await.map_err(halt)?;
+        Ok(AddFileResponse { file })
+    }
+
+    async fn list_calls(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListCalls>,
+        request: ListCallsRequest,
+    ) -> Result<ListCallsResponse, Refusal<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        self.calls(ctx, module, &request).await.map_err(refusal)
+    }
+
+    async fn list_connectors(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListConnectors>,
+        request: ListConnectorsRequest,
+    ) -> Result<ListConnectorsResponse, Refusal<ConnectorError>> {
+        self.connectors(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn start_conformance(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::StartConformance>,
+        request: StartConformanceRequest,
+    ) -> Result<StartConformanceResponse, Halt<ConnectorError>> {
+        let report = self.conformance(ctx, request).await?;
+        Ok(StartConformanceResponse { report })
+    }
+
+    async fn get_report(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetReport>,
+        request: GetReportRequest,
+    ) -> Result<GetReportResponse, Refusal<ConnectorError>> {
+        let report = self.report(ctx, request.report_id.as_str()).await;
+        Ok(GetReportResponse {
+            report: report.map_err(refusal)?,
+        })
+    }
+
+    async fn list_reports(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListReports>,
+        request: ListReportsRequest,
+    ) -> Result<ListReportsResponse, Refusal<ConnectorError>> {
+        self.reports(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn import_report(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        _: &Admitted<op::ImportReport>,
+        request: ImportReportRequest,
+    ) -> Result<ImportReportResponse, Refusal<ConnectorError>> {
+        let report = self.imported(tx, request.report).await;
+        Ok(ImportReportResponse {
+            report: report.map_err(refusal)?,
+        })
+    }
+
+    async fn get_file(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetFile>,
+        request: GetFileRequest,
+    ) -> Result<GetFileResponse, Refusal<ConnectorError>> {
+        let file = self.file(ctx, request.file_id.as_str()).await;
+        Ok(GetFileResponse {
+            file: file.map_err(refusal)?,
+        })
+    }
+
+    async fn list_files(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListFiles>,
+        request: ListFilesRequest,
+    ) -> Result<ListFilesResponse, Refusal<ConnectorError>> {
+        self.files(ctx, &request).await.map_err(refusal)
+    }
+
+    async fn open_message(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        _: &Admitted<op::OpenMessage>,
+        request: OpenMessageRequest,
+    ) -> Result<OpenMessageResponse, Refusal<ConnectorError>> {
+        let messages = Self::messages(tx, &request).await.map_err(refusal)?;
+        Ok(OpenMessageResponse { messages })
+    }
+
+    async fn rotate_credential(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RotateCredential>,
+        request: RotateCredentialRequest,
+    ) -> Result<RotateCredentialResponse, Halt<ConnectorError>> {
+        let credential = self.rotate(ctx, admitted, request).await?;
+        Ok(RotateCredentialResponse { credential })
+    }
+
+    async fn put_target(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::PutTarget>,
+        request: PutTargetRequest,
+    ) -> Result<PutTargetResponse, Halt<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let target = self.put_one(ctx, module, request).await?;
+        Ok(PutTargetResponse { target })
+    }
+
+    async fn test_target(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::TestTarget>,
+        request: TestTargetRequest,
+    ) -> Result<TestTargetResponse, Halt<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let reference = request.target_ref.as_str();
+        let target = self.change_target(ctx, module, reference, false).await?;
+        Ok(TestTargetResponse { target })
+    }
+
+    async fn remove_target(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RemoveTarget>,
+        request: RemoveTargetRequest,
+    ) -> Result<RemoveTargetResponse, Halt<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let reference = request.target_ref.as_str();
+        let target = self.change_target(ctx, module, reference, true).await?;
+        Ok(RemoveTargetResponse { target })
+    }
+
+    async fn get_target(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetTarget>,
+        request: GetTargetRequest,
+    ) -> Result<GetTargetResponse, Refusal<ConnectorError>> {
+        let module = admitted.principal().calling_module();
+        let target = self
+            .one_target(ctx, module, request.target_ref.as_str())
+            .await;
+        Ok(GetTargetResponse {
+            target: target.map_err(refusal)?,
+        })
+    }
+
+    async fn pause(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Pause>,
+        request: PauseRequest,
+    ) -> Result<PauseResponse, Refusal<ConnectorError>> {
+        let by = admitted.principal().name();
+        let connector = self.paused(tx, &by, request).await.map_err(refusal)?;
+        Ok(PauseResponse { connector })
+    }
+
+    async fn resume(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Resume>,
+        request: ResumeRequest,
+    ) -> Result<ResumeResponse, Refusal<ConnectorError>> {
+        let by = admitted.principal().name();
+        let connector = self.resumed(tx, &by, &request).await.map_err(refusal)?;
+        Ok(ResumeResponse { connector })
+    }
+
+    async fn get_health(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetHealth>,
+        request: GetHealthRequest,
+    ) -> Result<GetHealthResponse, Refusal<ConnectorError>> {
+        let connector = self.status(ctx, request.connector_id.as_str()).await;
+        Ok(GetHealthResponse {
+            connector: connector.map_err(refusal)?,
+        })
+    }
+
+    async fn list_routes(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListRoutes>,
+        request: ListRoutesRequest,
+    ) -> Result<ListRoutesResponse, Refusal<ConnectorError>> {
+        let routes = self.routes(ctx, request.r#type.as_str()).await;
+        Ok(ListRoutesResponse {
+            routes: routes.map_err(refusal)?,
+        })
+    }
 }

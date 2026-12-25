@@ -9,7 +9,6 @@ use kit_errors::GeneralError;
 use kit_ids::Instant;
 use serde_json::json;
 
-use crate::classify::Passing;
 use crate::fault::{Fault, refusal};
 use crate::items::page;
 use crate::module::{CHECK_TIME, ConnectorModule};
@@ -23,7 +22,7 @@ use crate::registry::read_json;
 use crate::send::parsed;
 use crate::tell::tell;
 use crate::{
-    AddFileRequest, ConnectorDecision as Decision, ConnectorError, ConnectorEvent, ConnectorFile,
+    ConnectorDecision as Decision, ConnectorError, ConnectorEvent, ConnectorFile,
     ConnectorFileMissing, ConnectorFileState, ListFilesRequest, ListFilesResponse,
 };
 
@@ -290,61 +289,6 @@ impl ConnectorModule {
             })
         });
         done.await
-    }
-
-    /// Takes a file that staff bring where no file server exists. It is read and checked as a
-    /// fetched one; an unchanged repeat returns the first.
-    pub(crate) async fn added_file(
-        &self,
-        tx: &mut Tx<'_>,
-        by: &str,
-        request: &AddFileRequest,
-    ) -> Result<ConnectorFile, Fault> {
-        let connector = request.connector_id.as_str();
-        let kind = request.kind.as_str();
-        let name = request.name.reveal_for(&Passing).as_str();
-        if !safe_name(name) {
-            return Err(Fault::invalid("name"));
-        }
-        let size = u64::try_from(request.size).map_err(|_| Fault::invalid("size"))?;
-        if size > self.ports().settings().file_bytes {
-            return Err(Fault::invalid("size"));
-        }
-        let specs = tx.optional::<FileSpecs>((connector,)).await?;
-        let specs = specs
-            .and_then(|r| r.0)
-            .ok_or(ConnectorError::ConnectorUnknown)?;
-        let owner = owner_of(&specs, kind).ok_or(Fault::invalid("kind"))?;
-        let sha = request.sha256.as_str();
-        let known = tx
-            .optional::<KnownFile>((connector, kind, Some(sha), name))
-            .await?;
-        let id = if let Some((id,)) = known {
-            id
-        } else {
-            let sealed: Vec<String> = request
-                .sealed_parts
-                .iter()
-                .map(|p| p.as_str().to_owned())
-                .collect();
-            let id = self.new_row();
-            let row = (
-                id,
-                connector,
-                kind,
-                owner.as_str(),
-                name,
-                Some(sha),
-                &sealed[..],
-                self.now(),
-                request.size,
-                Some(by),
-            );
-            tx.run::<AddFile>(row).await?;
-            id
-        };
-        let text = tx.optional::<FileJson>((id,)).await?.and_then(|r| r.0);
-        read_json(&text.ok_or(Fault::Damaged)?)
     }
 
     pub(crate) async fn file(

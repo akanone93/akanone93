@@ -31,9 +31,13 @@ pub(crate) fn key(n: u8) -> String {
 }
 
 pub(crate) fn base64(text: &str) -> String {
+    bytes_base64(text.as_bytes())
+}
+
+pub(crate) fn bytes_base64(bytes: &[u8]) -> String {
     const SIGNS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
-    for chunk in text.as_bytes().chunks(3) {
+    for chunk in bytes.chunks(3) {
         let mut all = 0_u32;
         for place in 0..3 {
             all = all << 8 | u32::from(chunk.get(place).copied().unwrap_or(0));
