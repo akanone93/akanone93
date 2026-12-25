@@ -170,3 +170,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `movement` has no definition `loan_excess_return` (`LND-064`: what was paid too much goes back within one business day). The definition has to be added with the program that joins both.
 - The daily run is not built: interest to the ledger, penalties, `overdue`. `LND-067` (another person pays) and the connected mode (`LND-069`) are open; until then the acceptance has to refuse the connected mode.
 - Stops at the steps of `DecideApplication`, `SetAutoRepayment` and the return of an excess are not proven, nor `LND-018` at acceptance.
+
+## Frame of the programs after part 5 (found 2026-12-25)
+
+- `ARC-088`: no part has a file `purposes`, because no document names rates. Until then every call without a person to `party`, `consent`, `identity`, `onboarding` and `staff` is refused, except `party.CheckRight`.
+- `identity` and `staff` do not publish their signed lists yet, and `identity` does not read what the request hands on (phone key without a token, browser key, signatures of staff).
+- The register of calls (`registers/calls`) was filled from the ports of the modules. A second person has to go through it: a line too many widens what a module that is taken over can do.
+- Closed on 2026-12-25: a pass counts for its own operation and the registered ones only; no part keeps keys of persons; `settlement.EndPayoutAccount` is built.
