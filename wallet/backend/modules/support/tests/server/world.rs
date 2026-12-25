@@ -182,10 +182,17 @@ fn english() -> SecretWords {
     SecretWords {
         secret: list("pin password passcode otp cvv cvc code"),
         asking: list("send tell give share enter type confirm provide need what reply"),
+        digits: list("zero oh one two three four five six seven eight nine"),
     }
 }
 
-fn article(name: &str, title: &str, body: &str, rank: Option<u32>, public: bool) -> Article {
+pub(crate) fn article(
+    name: &str,
+    title: &str,
+    body: &str,
+    rank: Option<u32>,
+    public: bool,
+) -> Article {
     Article {
         code: code(name),
         version: 1,

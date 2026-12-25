@@ -21,6 +21,7 @@ mod calls;
 mod complaints;
 mod decisions;
 mod disputes;
+mod editors;
 mod interface;
 mod notices;
 mod phone;

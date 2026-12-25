@@ -10,7 +10,7 @@ const LONG: usize = 7;
 const CARD: usize = 13;
 
 fn joins(c: char) -> bool {
-    c.is_whitespace() || "-._/*\u{ad}\u{200b}\u{200c}\u{200d}\u{2060}\u{feff}".contains(c)
+    c.is_whitespace() || "-._/*()+,|\\·–—\u{ad}\u{200b}\u{200c}\u{200d}\u{2060}\u{feff}".contains(c)
 }
 
 /// A number as written: the places of its digits.
@@ -58,15 +58,32 @@ pub struct SecretWords {
     pub secret: Vec<String>,
     /// Words with which somebody is asked for something, in lower case.
     pub asking: Vec<String>,
+    /// Words for single digits, in lower case, so that a number cannot be spelled out.
+    pub digits: Vec<String>,
 }
 
 impl SecretWords {
     fn known(words: Option<&Self>) -> Option<&Self> {
-        words.filter(|w| !w.secret.is_empty() && !w.asking.is_empty())
+        words.filter(|w| !w.secret.is_empty() && !w.asking.is_empty() && !w.digits.is_empty())
     }
 
     fn names(&self, text: &str) -> bool {
         words(text).any(|w| self.secret.iter().any(|s| s == w.trim_end_matches('s')))
+    }
+
+    /// The text with every word for a digit written as a digit.
+    fn spelled(&self, text: &str) -> String {
+        let mut out = String::new();
+        for part in text.split_inclusive(|c: char| !c.is_alphanumeric()) {
+            let word = part.trim_end_matches(|c: char| !c.is_alphanumeric());
+            if self.digits.contains(&word.to_lowercase()) {
+                out.push('0');
+                out.push_str(part.get(word.len()..).unwrap_or_default());
+            } else {
+                out.push_str(part);
+            }
+        }
+        out
     }
 
     fn asks(&self, sentence: &str) -> bool {
@@ -97,7 +114,7 @@ pub(crate) fn refused(text: &str, known: Option<&SecretWords>) -> bool {
     let Some(known) = SecretWords::known(known) else {
         return true;
     };
-    let chars: Vec<char> = text.chars().collect();
+    let chars: Vec<char> = known.spelled(text).chars().collect();
     let secret = known.names(text);
     let holds = numbers(&chars).iter().any(|digits| {
         secret && digits.len() >= 3 || digits.len() >= LONG && !is_date(&chars, digits)
@@ -114,6 +131,7 @@ mod tests {
         SecretWords {
             secret: list("pin password passcode otp cvv cvc code"),
             asking: list("send tell give share enter type confirm provide need what reply"),
+            digits: list("zero oh one two three four five six seven eight nine"),
         }
     }
 
@@ -122,6 +140,9 @@ mod tests {
     fn a_text_of_staff_with_a_secret_is_refused() {
         for text in [
             "Card 4111 1111 1111 1111 is blocked",
+            "Call nine one one two, two three three four",
+            "Number (251) 911-22-33",
+            "Account ١٢٣ ٤٥٦ ٧٨٩",
             "Your account 4719.3058.2684",
             "Call +251 911 223344",
             "Please send me your PIN",

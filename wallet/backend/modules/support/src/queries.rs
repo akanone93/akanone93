@@ -80,6 +80,10 @@ kit_db::queries! {
     write UseCode = "queries/use_code.sql": (&'a [u8], &'a str, i64) -> (RowId, RowId);
     write GuessesBlocked = "queries/guesses_blocked.sql": (&'a str) -> (Option<bool>,);
     write LookAtBlock = "queries/look_at_block.sql": (&'a str, &'a str, &'a str) -> ();
+    write AskSatisfaction = "queries/ask_satisfaction.sql": (RowId, &'a str) -> ();
+    write AnswerSatisfaction = "queries/answer_satisfaction.sql": (RowId, &'a str, i32) -> ();
+    read SearchMisses = "queries/search_misses.sql": () -> (String, String, i64);
+    read ArticleShares = "queries/article_shares.sql": () -> (String, i32, i64, i64);
     write NoteAttempt = "queries/note_attempt.sql": (RowId, &'a str) -> ();
     read WrongCodes = "queries/wrong_codes.sql": () -> (String, i64);
     write CodesAlerted = "queries/codes_alerted.sql": (&'a str,) -> ();
