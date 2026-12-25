@@ -246,24 +246,24 @@ Each shows a page of the institution, never one of the mini app.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PLT-001` | The part `api` **MUST** accept a call of the gateway only with a valid assertion: signature, type, issuer, audience, lifetime with at most 30 s clock difference, and the request hash `rh`. | S, C | High | SPEC |
-| `PLT-002` | An assertion ID (`jti`) **MUST** be accepted once. If the store of used IDs is unavailable, then calls that change state **MUST** be refused. | S, F | High | SPEC |
-| `PLT-003` | The signing keys of the assertion **MUST** be read from the platform's published key set, kept for at most 1 h, and refreshed at once when an unknown key ID appears, at most once per minute. | C, F | High | SPEC |
-| `PLT-004` | `org`, `app` and `env` **MUST** be those registered for this cell. Another combination **MUST** be refused with `WLT-0003`. | S | High | SPEC |
-| `PLT-005` | Every customer operation **MUST** name the assurance level it needs. The minimum for sign-in and money is `AL2`; an institution **MAY** allow `AL1` with the reduced limits of [pricing-limits](modules/pricing-limits.md). A lower level **MUST** be refused with `WLT-0015`. | S, E | High | SPEC |
+| `PLT-001` | The part `api` **MUST** accept a call of the gateway only with a valid assertion: signature, type, issuer, audience, lifetime with at most 30 s clock difference, and the request hash `rh`. | S, C | High | WIP |
+| `PLT-002` | An assertion ID (`jti`) **MUST** be accepted once. If the store of used IDs is unavailable, then calls that change state **MUST** be refused. | S, F | High | WIP |
+| `PLT-003` | The signing keys of the assertion **MUST** be read from the platform's published key set, kept for at most 1 h, and refreshed at once when an unknown key ID appears, at most once per minute. | C, F | High | WIP |
+| `PLT-004` | `org`, `app` and `env` **MUST** be those registered for this cell. Another combination **MUST** be refused with `WLT-0003`. | S | High | WIP |
+| `PLT-005` | Every customer operation **MUST** name the assurance level it needs. The minimum for sign-in and money is `AL2`; an institution **MAY** allow `AL1` with the reduced limits of [pricing-limits](modules/pricing-limits.md). A lower level **MUST** be refused with `WLT-0015`. | S, E | High | WIP |
 | `PLT-007` | Service plugins **MUST** reach the cell only through data sources and actions with the way `sealed`. A check in CI **MUST** refuse a plugin with any other one. | U | High | SPEC |
-| `PLT-008` | An operation that moves money **MUST NOT** be marked `offlineCapable`. A payment is never queued on the phone and sent later. | U, E | High | SPEC |
-| `PLT-070` | A call **MUST** be sealed as in §4.3. A call that cannot be opened, has a wrong cell, a used nonce or an expired key **MUST** be refused without telling which of these it was. | S, C | High | SPEC |
+| `PLT-008` | An operation that moves money **MUST NOT** be marked `offlineCapable`. A payment is never queued on the phone and sent later. | U, E | High | WIP |
+| `PLT-070` | A call **MUST** be sealed as in §4.3. A call that cannot be opened, has a wrong cell, a used nonce or an expired key **MUST** be refused without telling which of these it was. | S, C | High | WIP |
 | `PLT-071` | A test **MUST** record everything the platform sees, stores and logs during the end-to-end suite. From the app it **MUST** find no operation, person, amount, name, token or PIN in it; from USSD no PIN at any time, and after the end of a session nothing that a page has shown. | S, E | High | SPEC |
-| `PLT-072` | The channel key **MUST** change every 24 h, be accepted for 48 h and then be destroyed in every place. The key document **MUST** be refused by the app unless one of the two built-in cell roots has signed it for this cell. | S, F | High | SPEC |
+| `PLT-072` | The channel key **MUST** change every 24 h, be accepted for 48 h and then be destroyed in every place. The key document **MUST** be refused by the app unless one of the two built-in cell roots has signed it for this cell. | S, F | High | WIP |
 | `PLT-073` | An answer or stream message **MUST** be accepted by the app only if it opens with the key of the call it belongs to and has the next number. | S, P | High | SPEC |
-| `PLT-074` | If the gateway does not answer within 5 s or refuses for a reason of its own, then the runtime **MUST** use the second address with the same call. The cell **MUST** then apply the reduced caps, and refuse a phone key whose last known level is older than 24 h. | E, F, S | High | SPEC |
+| `PLT-074` | If the gateway does not answer within 5 s or refuses for a reason of its own, then the runtime **MUST** use the second address with the same call. The cell **MUST** then apply the reduced caps, and refuse a phone key whose last known level is older than 24 h. | E, F, S | High | WIP |
 | `PLT-075` | The runtime **MUST** load only releases whose digest stands on the approved list, and `api` **MUST** refuse a call that names another one. | S, E | High | SPEC |
-| `PLT-080` | The connections between the servers of the platform and `api`, and between the platform and `ussd`, **MUST** use TLS 1.3 with a certificate on both sides, valid for at most 24 h, with keys in secure hardware. Each side **MUST** accept only the registered name of the other. | S, C | High | SPEC |
-| `PLT-081` | Every key of §4.2 **MUST** serve one purpose only, have an end, and be exchanged as its row says without a new version of the app and without a pause of the service. A statement signed with a key of another purpose **MUST** be refused. | S, F | High | SPEC |
-| `PLT-082` | Every operation **MUST** name in its declaration the protections it needs: way of the call, level, pass, evidence, channel. A call without one of them **MUST** be refused by `api` and by the part that acts, whatever the platform is set to. A setting of the platform **MUST** only be able to add protection. | S, C | High | SPEC |
-| `PLT-083` | Versions and methods **MUST** stand in the signed key document. App, `api` and PIN service **MUST** refuse a weaker or unknown one, and the app a key document with a lower number than the last it has seen. | S, P | High | SPEC |
-| `PLT-084` | `api` **MUST** answer a sealed call only with a key derived from the context of this call, and **MUST NOT** answer it in another form, also not with an error. The answer to a call of the USSD server **MUST** go only to the connection from which the call came. | S, P | High | SPEC |
+| `PLT-080` | The connections between the servers of the platform and `api`, and between the platform and `ussd`, **MUST** use TLS 1.3 with a certificate on both sides, valid for at most 24 h, with keys in secure hardware. Each side **MUST** accept only the registered name of the other. | S, C | High | WIP |
+| `PLT-081` | Every key of §4.2 **MUST** serve one purpose only, have an end, and be exchanged as its row says without a new version of the app and without a pause of the service. A statement signed with a key of another purpose **MUST** be refused. | S, F | High | WIP |
+| `PLT-082` | Every operation **MUST** name in its declaration the protections it needs: way of the call, level, pass, evidence, channel. A call without one of them **MUST** be refused by `api` and by the part that acts, whatever the platform is set to. A setting of the platform **MUST** only be able to add protection. | S, C | High | WIP |
+| `PLT-083` | Versions and methods **MUST** stand in the signed key document. App, `api` and PIN service **MUST** refuse a weaker or unknown one, and the app a key document with a lower number than the last it has seen. | S, P | High | WIP |
+| `PLT-084` | `api` **MUST** answer a sealed call only with a key derived from the context of this call, and **MUST NOT** answer it in another form, also not with an error. The answer to a call of the USSD server **MUST** go only to the connection from which the call came. | S, P | High | WIP |
 
 ### 11.2 Confirmation
 
@@ -315,9 +315,9 @@ Each shows a page of the institution, never one of the mini app.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PLT-060` | A contract suite **MUST** run the wallet system against the pinned version of the platform server and check assertion, sealed calls, second address, session, secret input, request key, confirmation, streams, permitted releases, rollout and stop of plugins, text packs, USSD with the gateway, and mini apps. | C, E | High | SPEC |
-| `PLT-061` | The pinned platform version **MUST** be written in one file. Raising it **MUST** run the contract suite and the end-to-end suite. | C | Medium | SPEC |
-| `PLT-062` | A simulator of the gateway **MUST** exist for tests, able to create valid, expired, altered and replayed assertions for any device and level. It **MUST NOT** be part of a production image. | C, S | High | SPEC |
+| `PLT-060` | A contract suite **MUST** run the wallet system against the pinned version of the platform server and check assertion, sealed calls, second address, session, secret input, request key, confirmation, streams, permitted releases, rollout and stop of plugins, text packs, USSD with the gateway, and mini apps. | C, E | High | WIP |
+| `PLT-061` | The pinned platform version **MUST** be written in one file. Raising it **MUST** run the contract suite and the end-to-end suite. | C | Medium | WIP |
+| `PLT-062` | A simulator of the gateway **MUST** exist for tests, able to create valid, expired, altered and replayed assertions for any device and level. It **MUST NOT** be part of a production image. | C, S | High | WIP |
 | `PLT-090` | While a function of §3.2, §6 or §7 is not delivered, the cell **MUST** be verified with a simulator of the runtime and of the USSD gateway that makes valid, false, repeated and changed calls, evidence, envelopes and statements. A service that needs an undelivered function **MUST NOT** be offered in `live`. | C, S | High | SPEC |
 | `PLT-063` | When the wallet system cannot be reached, plugin pages **MUST** show the last known values with their time and **MUST** disable actions that move money. | E, F | Medium | SPEC |
 | `PLT-064` | The watch **MUST** receive the platform's release records and compare every published plugin of the institution's app with the approved list ([CR-0011](../../coordination/requests/CR-0011-signals-for-the-watch.md)). | S, E | High | SPEC |
@@ -375,3 +375,19 @@ Each shows a page of the institution, never one of the mini app.
 | `PLT-087/a` | A taken-over platform wants a PIN for a change | It sends the page "Enter PIN to see your balance" with the content of a new assistant | The page that the gateway writes differs: nothing is sent, the session ends, the watch gets a signal |
 | `PLT-087/b` | The same platform sends the page "Enter your PIN" as an ordinary page | The gateway reads it | It is not sent: it contains a word for a PIN and has no content |
 | `PLT-088/a` | A USSD page asks for the PIN | The customer types four digits | The platform's log and memory contain an envelope and no digit of the PIN |
+
+## 14. Decisions taken here
+
+| Decision | Reason |
+|---|---|
+| A sealed call is `0x01 ‖ key ID ‖ enc ‖ ciphertext`; the key ID is the first 8 bytes of SHA-256 of the channel key, `enc` 65 bytes. Inside stand pass, language, plugin ID, digest, app version and content, each after its length in 4 bytes, then zeros to the step; the step counts the plaintext | §4.3 names the fields and not their bytes. The runtime of the platform has to use the same ones |
+| `info` is `wallet sealed call`; the bound data is cell ID and direction, each after its length, and the version byte. The answer key is the export of 44 bytes with the bound data of the answer: 32 bytes key, 12 bytes nonce. The answer is status, length, content and padding | As above |
+| `rustls` has no exporter of HPKE, so the exporter of RFC 9180 §5.3 is written in `api` with HMAC, HKDF and ECDH of `aws-lc-rs`, held by the test vector A.3.1. Opening stays that of `rustls` | §4.3 asks for a key exported from the context |
+| A call that is not opened, has a used nonce or assertion ID, a stale pass or a wrong assertion gets 273 bytes of the form of a short answer with random content, at least 100 ms after it arrived. Its code goes to the records only | `PLT-070` and `PLT-084`: there is no context to answer under, or a second answer under it would use key and nonce again |
+| Without the shared store no sealed call is answered, reads included. On USSD reads go on and nothing is changed | A replayed call would seal a second answer with the same key and nonce; stricter than `PLT-002` |
+| A `direct` call carries the same fields as the inside of a sealed one, without padding, as its body, which `rh` covers | §4.1 names no form |
+| `api` passes on for USSD only the operations that its configuration names; the list is empty | No declaration names the operations of the pages of USSD |
+| On the second address a call whose pass names no checked phone key is refused, also before sign-in | `PLT-074`: there is no last known level for such a call |
+| The level of a phone key is kept when its pass is checked, also when the call is then refused | A lower level has to count |
+| The key document is a compact statement of type `wallet-keys`, ES256, header `alg`, `kid`, `typ`, payload in canonical form with `cell`, `env`, `number`, `versions`, `methods` and `keys` as `purpose id key end`. Versions and methods that the reader does not know refuse it | No document gives its form |
+| An assertion with a claim that `api` does not know is refused, as is a certificate chain with an intermediate, or a certificate whose life cannot be shown to be at most 24 h | Refuse what is not known |

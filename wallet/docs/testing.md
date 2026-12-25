@@ -812,7 +812,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 |---|---|---|---|---|
 | `VER-110` | A connector **MUST** be opened in `live` only with a passed and signed report for exactly its version, contract and image. | C, S | High | SPEC |
 | `VER-111` | Native and connected mode **MUST** pass one and the same suite for `WalletProvider` at every change. | C | High | SPEC |
-| `VER-112` | The platform contract suite **MUST** give the same results against the pinned platform and against the simulator of the gateway. | C | High | SPEC |
+| `VER-112` | The platform contract suite **MUST** give the same results against the pinned platform and against the simulator of the gateway. | C | High | WIP |
 | `VER-113` | Every simulator **MUST** pass the conformance suite of its contract, before it may be used in another suite. | C | High | SPEC |
 
 ### 16.13 Review
