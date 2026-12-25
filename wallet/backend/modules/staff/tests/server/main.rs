@@ -13,6 +13,7 @@
 )]
 
 mod access;
+mod documents;
 mod flow;
 mod persons;
 mod rights;

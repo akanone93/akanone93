@@ -193,7 +193,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-024` | Every quarter the module **MUST** ask the head of each unit to confirm every right to money, protection or personal data. A right that is not confirmed within 14 days **MUST** end. | I, E | High | WIP |
 | `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. For the group `safety` in the watch and the guard, `SAF-065` holds instead. | F, S | High | SPEC |
 | `STF-026` | A right to administer access **MUST NOT** be joined with any right that moves money or reads customer data. | S, U | High | WIP |
-| `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | SPEC |
+| `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | WIP |
 
 ### 5.4 Changes
 
