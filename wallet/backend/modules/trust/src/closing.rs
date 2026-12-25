@@ -3,19 +3,24 @@
 
 //! What stands in the way of closing an account, and what ends with it (`TRS-085`).
 
-use kit_contract::shared::closure::{Obligation, ObligationKind};
-use kit_contract::{Code, EntityRef};
+use kit_contract::shared::closure::{
+    self, CloseRequest, CloseResponse, Obligation, ObligationKind,
+};
+use kit_contract::{Admitted, Code, EntityRef};
 use kit_db::{Cause, Context};
 use kit_ids::PartyId;
 
 use crate::TrustRelationState;
 use crate::fault::Fault;
 use crate::module::{TrustModule, row};
+use crate::once::Once;
 use crate::ports::Ports;
 use crate::push::told;
 use crate::queries::{CloseRelations, EndCode, KeptFrom, OwnObligations};
 use crate::report_view::report_id;
 use crate::stop::hold;
+
+const CLOSE: &str = "trust.Close";
 
 fn obligation(action: &str, reference: Option<EntityRef>) -> Result<Obligation, Fault> {
     Ok(Obligation {
@@ -55,18 +60,29 @@ impl<P: Ports> TrustModule<P> {
         Ok(found)
     }
 
-    /// Ends the relations on both sides and the stop code. A second time finds nothing.
-    pub(crate) async fn close_party(&self, ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
-        ctx.transaction_boxed(Cause::operation("trust.Close"), |tx| {
+    /// Ends the relations on both sides and the stop code. A repeat gets the first answer.
+    pub(crate) async fn close_party(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<closure::op::Close>,
+        request: CloseRequest,
+    ) -> Result<CloseResponse, Fault> {
+        let once = Once::of(&self.keys, admitted, &request, "")?;
+        if let Some(first) = self.claim(ctx, &once, CLOSE).await? {
+            return Ok(first);
+        }
+        let party = request.party_id;
+        let done = ctx.transaction_boxed(Cause::operation(CLOSE), |tx| {
             Box::pin(async move {
                 let id = row(party.to_bytes());
                 hold(tx, id).await?;
                 let ended = tx.all::<CloseRelations>((id,)).await?;
                 told(tx, &ended, TrustRelationState::Ended).await?;
                 tx.run::<EndCode>((id,)).await?;
-                Ok::<_, Fault>(())
+                Ok::<_, Fault>(CloseResponse {})
             })
-        })
-        .await
+        });
+        let done = done.await;
+        self.finish(ctx, &once, CLOSE, done).await
     }
 }

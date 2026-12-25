@@ -29,6 +29,7 @@ serde_json = { version = "1.0.157", default-features = false, features = ["std"]
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt", "time"] }
 
 [dev-dependencies]
+kit-jobs = { path = "../../kit/jobs" }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 kit-testdb = { path = "../../kit/testdb" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

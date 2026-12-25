@@ -28,5 +28,5 @@ fn the_samples_of_a_closure_fit_the_shared_interface() {
     assert_eq!(forms::<op::ListObligations>(samples), Vec::<String>::new());
     assert_eq!(forms::<op::Close>(samples), Vec::<String>::new());
     let other = samples.replace("closureId", "closure");
-    assert_eq!(forms::<op::Close>(&other).len(), 1);
+    assert_eq!(forms::<op::Close>(&other).len(), 2);
 }

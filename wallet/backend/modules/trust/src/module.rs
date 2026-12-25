@@ -398,14 +398,13 @@ impl<P: Ports> ClosureParticipant for TrustModule<P> {
     async fn close(
         &self,
         ctx: &mut Context,
-        _: &Admitted<closure::op::Close>,
+        admitted: &Admitted<closure::op::Close>,
         request: closure::CloseRequest,
     ) -> Result<closure::CloseResponse, Halt<NoError>> {
-        let closed = self.close_party(ctx, request.party_id).await;
+        let closed = self.close_party(ctx, admitted, request).await;
         closed.map_err(|fault| match fault.passed() {
             Refusal::Passed(refused) => Halt::Passed(refused),
             Refusal::Module(never) => match never {},
-        })?;
-        Ok(closure::CloseResponse {})
+        })
     }
 }

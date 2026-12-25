@@ -3,9 +3,9 @@
 
 //! Faults and the closing of an account.
 
-use kit_contract::Caller;
 use kit_contract::shared::closure::{self, ClosureParticipant};
-use kit_contract::testing::admitted;
+use kit_contract::testing::{Ask, admitted};
+use kit_contract::{Admitted, Caller, Declared, UuidText};
 use kit_ids::CaseId;
 use trust::{ServiceLevel, TrustFirstPayment, TrustRelationState, TrustReportKind};
 
@@ -25,8 +25,14 @@ impl World {
         done.unwrap().obligations
     }
 
-    async fn close(&self, who: &str) {
-        let ask = admitted::<closure::op::Close>(Caller::System).unwrap();
+    /// A closing with a key of its own.
+    async fn close(&self, who: &str, key_no: u32) {
+        let call = Ask::new(closure::op::Close::OPERATION, Caller::System).unwrap();
+        let call = call
+            .call()
+            .unwrap()
+            .with_key(UuidText::parse(&format!("00000000-0000-4000-8000-{key_no:012}")).unwrap());
+        let ask = Admitted::<closure::op::Close>::check(&call).unwrap();
         let asked = closure::CloseRequest {
             party_id: party(who),
             closure_id: CaseId::parse("cas_01m8qedc00e008000000000001").unwrap(),
@@ -111,8 +117,10 @@ async fn a_closing_lists_reports_and_ends_relations_and_the_stop_code() {
         "INSERT INTO trust.stop_code (party_id, code_mac, cause_id)
          SELECT party_id, sha256('c'), gen_random_uuid() FROM trust.protection LIMIT 1",
     );
-    world.close(PERSON).await;
-    world.close(PERSON).await;
+    world.close(PERSON, 1).await;
+    world.close(PERSON, 1).await;
+    // A new intention finds nothing left to end.
+    world.close(PERSON, 2).await;
     assert_eq!(
         world.ask("SELECT string_agg(ended_why, ' ' ORDER BY ended_why) FROM trust.trusted_person"),
         "declined resigned"

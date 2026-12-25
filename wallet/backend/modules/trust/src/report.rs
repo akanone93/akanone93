@@ -415,7 +415,8 @@ impl<P: Ports> TrustModule<P> {
         let staff = principal.staff_id().ok_or_else(Fault::not_found)?;
         let party = request.party_id;
         self.not_related(staff, party, &[]).await?;
-        let once = Once::of(&self.keys, admitted, &request, &party.to_string())?;
+        // The key is of the staff member: the same key for another caller is another content.
+        let once = Once::of(&self.keys, admitted, &request, &staff.to_string())?;
         if let Some(first) = self.claim(ctx, &once, REPORT_FOR).await? {
             return Ok(first);
         }

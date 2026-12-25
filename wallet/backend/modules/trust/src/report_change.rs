@@ -163,9 +163,6 @@ impl<P: Ports> TrustModule<P> {
                 let named = loaded.movements(id)?;
                 facts.payments = self.payments_of(ctx, party, &named).await?;
             }
-            if facts.sealed.is_none() && facts.payments.is_empty() {
-                return Err(Fault::invalid("note"));
-            }
             let keys = Arc::clone(&self.keys);
             ctx.transaction_boxed(Cause::operation(ADD), |tx| {
                 let (keys, facts) = (&keys, &facts);

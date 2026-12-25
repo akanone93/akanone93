@@ -534,6 +534,8 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | At its end a kept amount is marked free only when `risk` says that it holds nothing | Staff may have prolonged it | `TRS-056` |
 | A looser choice is a looser choice for first payments, a removal or a looser scope of a trusted person; making and ending a stop code are not | `TRS-084` names lifts and looser choices | `TRS-084` |
 | Closing ends relations on both sides and the stop code, and leaves reports and kept amounts as they are; a receiver's kept amount is an obligation without a reference | Work on a fraud goes on; the receiver never learns who reported | `TRS-085` |
+| An addition to an open report with nothing new answers with the report and changes nothing | The sample of the interface asks it; a phone that sends again after a lost answer gets no refusal | `trust.AddToReport` |
+| The key of `ReportFor` belongs to the staff member, so the same key for another caller is `WLT-0007` | One key is one intention of one caller of the operation | `trust.ReportFor` |
 
 ## 15. Hints of the phone
 
