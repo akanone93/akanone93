@@ -131,7 +131,7 @@ kit_db::queries! {
     /// Movements whose service has something to book or has lasted its lifetime.
     read Served = "queries/served.sql": (i64, i64, i64, RowId) -> (RowId, i64);
     /// Fixes what an exchange quote gives.
-    write PutExchange = "queries/put_exchange.sql": (RowId, &'a str, i64, i64, &'a str) -> ();
+    write PutExchange = "queries/put_exchange.sql": (RowId, &'a str, i64, i64, &'a str, i64) -> ();
     /// What the exchanges of movements give.
     read Exchanges = "queries/exchanges.sql": (&'a [RowId]) -> (RowId, String, i64, i64, String);
     /// Keeps the terms of the claim of a quote.
@@ -140,10 +140,14 @@ kit_db::queries! {
     write OpenClaim = "queries/open_claim.sql": (RowId, i64) -> (Option<i64>);
     /// Records who claims.
     write AcceptClaim = "queries/accept_claim.sql": (
-        RowId, &'a str, RowId, RowId, Digest, i64
+        RowId, &'a str, RowId, RowId, Digest, i64, RowId, &'a str, RowId
     ) -> (String);
     /// The claims of movements.
     read ClaimsOf = "queries/claims.sql": (&'a [RowId]) -> (RowId, i64, bool, Option<String>);
+    /// Marks the sender's limits of a claim as confirmed.
+    write SettledClaim = "queries/settled_claim.sql": (RowId) -> ();
+    /// Claims whose sender's limits are still only reserved.
+    read ClaimsUnsettled = "queries/claims_unsettled.sql": (RowId, i64) -> (RowId);
     /// Claims that nobody has taken in time.
     read ClaimsDue = "queries/claims_due.sql": (i64, i64, i64, RowId) -> (RowId, i64);
     /// Puts a movement into the staff queue.

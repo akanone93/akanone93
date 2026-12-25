@@ -194,8 +194,13 @@ impl Screening for Outside {
 }
 
 /// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
-#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
 pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
+    rules_with(fee, daily, None)
+}
+
+/// The same rules, with the most that a person may receive in a day.
+#[expect(clippy::too_many_lines, reason = "one set of rules, read as a whole")]
+pub(crate) fn rules_with(fee: i64, daily: i64, incoming: Option<i64>) -> [Rules; 2] {
     let tax = pricing::Tax {
         code: pcode("service"),
         place: pricing::PlaceMark::Home,
@@ -315,11 +320,20 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         frees_on_return: true,
         hours: None,
     };
+    let mut limits = vec![limit.clone()];
+    if let Some(most) = incoming {
+        limits.push(pricing::Limit {
+            code: pcode("incoming"),
+            side: pricing::Side::Receiver,
+            maximum: Some(most),
+            ..limit
+        });
+    }
     let set = pricing::LimitSet {
         code: pcode("limits"),
         version: 1,
         effective_from,
-        limits: vec![limit],
+        limits,
         own_groups: Vec::new(),
         own_currency: etb(),
     };

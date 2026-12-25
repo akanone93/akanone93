@@ -11,6 +11,7 @@ use pricing_limits::{Facts, PricingError, PricingRefusal};
 
 use crate::engine::{Fault, wallet_of};
 use crate::quote::New;
+use crate::stored::Stored;
 use crate::{Engine, MovementAmountMode, MovementError, QuoteRequest};
 
 /// The type of an exchange.
@@ -41,7 +42,7 @@ impl Engine {
         request: &QuoteRequest,
         facts: &Facts,
         new: &mut New,
-    ) -> Result<Option<(Exchanged, Rate)>, Fault> {
+    ) -> Result<Option<(Exchanged, Rate, i32)>, Fault> {
         if request.movement_type.as_str() != EXCHANGE {
             return Ok(None);
         }
@@ -49,9 +50,9 @@ impl Engine {
             return Err(MovementError::TypeNotAvailable.into());
         }
         let into = wallet_of(&request.destination, "destination")?;
-        let (given, rate, ends) = self.exchanged(tx, facts, request.amount, into).await?;
+        let (given, rate, ppm, ends) = self.exchanged(tx, facts, request.amount, into).await?;
         new.expires = new.expires.min(ends);
-        Ok(Some((given, rate)))
+        Ok(Some((given, rate, ppm)))
     }
 
     /// The exchange of this amount into the currency of the wallet `into`, the rate and the
@@ -62,7 +63,7 @@ impl Engine {
         facts: &Facts,
         amount: Money,
         into: WalletId,
-    ) -> Result<(Exchanged, Rate, Instant), Fault> {
+    ) -> Result<(Exchanged, Rate, i32, Instant), Fault> {
         let from = amount.currency();
         let to = self
             .parts
@@ -93,7 +94,29 @@ impl Engine {
             margin: Money::new(from, kept),
             text: Exchanged::text_of(from, to, &quote.rate.value_text()),
         };
-        Ok((exchanged, quote.rate, usable.ends_at))
+        Ok((exchanged, quote.rate, parts.parts(), usable.ends_at))
+    }
+}
+
+impl Engine {
+    /// A quoted exchange is carried out only while the pair still has a usable rate: a pair
+    /// that was stopped since books nothing, also not at the quoted rate (PRL-021).
+    pub(crate) async fn still_exchanged(
+        &self,
+        tx: &mut Tx<'_>,
+        stored: &Stored,
+    ) -> Result<(), Fault> {
+        let Some(given) = &stored.exchange else {
+            return Ok(());
+        };
+        let (from, to) = (stored.movement.amount.currency(), given.received.currency());
+        let terms = self.parts.configuration.exchange(from, to);
+        let terms = terms.ok_or(MovementError::TypeNotAvailable)?;
+        let pricing = &self.parts.pricing;
+        pricing
+            .usable_rate(tx, from, to, terms.rate_max_age_ms)
+            .await?;
+        Ok(())
     }
 }
 
