@@ -31,6 +31,28 @@ pub struct Rules {
     pub duplicate_window_ms: i64,
 }
 
+/// What an exchange is priced with.
+#[derive(Debug, Clone)]
+pub struct ExchangeRules {
+    /// The margins.
+    pub margins: Arc<pricing_limits::CheckedMargins>,
+    /// `pricing.rateMaxAge` in milliseconds.
+    pub rate_max_age_ms: i64,
+}
+
+/// What a module may charge for a service, from the register of the institution.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServiceRules {
+    /// The name of who is paid, as the person sees it.
+    pub name: String,
+    /// Their account or reference, as the person sees it.
+    pub account: String,
+    /// How long the service may take before the module is asked and staff are told.
+    pub lifetime_ms: i64,
+    /// In how many captures at most the amount may be booked.
+    pub most_captures: u32,
+}
+
 /// Gives the rules that count now. Nothing for a type that is switched off.
 pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
@@ -39,6 +61,24 @@ pub trait Configuration: Send + Sync {
     /// The share of an amount that the receiving side leaves to the institution, for a type
     /// whose definition books one; nothing by default, and then the type is off.
     fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {
+        None
+    }
+
+    /// How one currency is changed into another; nothing by default, and then there is no
+    /// exchange.
+    fn exchange(&self, _: Currency, _: Currency) -> Option<ExchangeRules> {
+        None
+    }
+
+    /// `transfer.claimLifetime` in milliseconds; nothing by default, and then no money is
+    /// sent to a phone number without a wallet.
+    fn claim_lifetime(&self, _: Currency) -> Option<i64> {
+        None
+    }
+
+    /// The payee of a service that this module may charge for; nothing by default, and then
+    /// there is no such payment.
+    fn service(&self, _: &str, _: &str, _: &str, _: Currency) -> Option<ServiceRules> {
         None
     }
 

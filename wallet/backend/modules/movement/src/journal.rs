@@ -32,7 +32,10 @@ pub(crate) fn lines(
             Amount::AmountLessDiscount => {
                 movement.amount.checked_sub(discount.ok_or_else(invalid)?)?
             }
-            Amount::Margin | Amount::AmountLessMargin => return Err(invalid()),
+            Amount::Margin => stored.margin().ok_or_else(invalid)?,
+            Amount::AmountLessMargin => movement
+                .amount
+                .checked_sub(stored.margin().ok_or_else(invalid)?)?,
         };
         if amount.minor_units() == 0 {
             continue;
@@ -40,12 +43,13 @@ pub(crate) fn lines(
         let place = match (posting.party, posting.account) {
             (Party::Source, _) => ProviderPlace::Wallet(stored.source),
             (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
-            (Party::Institution, account @ ("4000" | "2500" | "2400" | "2410" | "2420")) => {
-                ProviderPlace::Account(ProviderAccount {
-                    account_code: code(account)?,
-                    owner_ref: None,
-                })
-            }
+            (
+                Party::Institution,
+                account @ ("1400" | "4000" | "4100" | "2500" | "2050" | "2400" | "2410" | "2420"),
+            ) => ProviderPlace::Account(ProviderAccount {
+                account_code: code(account)?,
+                owner_ref: None,
+            }),
             (Party::Institution, _) => return Err(invalid()),
         };
         lines.push(ProviderLine {

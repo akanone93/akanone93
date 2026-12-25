@@ -10,12 +10,15 @@
 mod api;
 mod approval;
 mod booking;
+mod booking_calls;
 mod cancel;
+mod claims;
 mod content;
 pub mod definitions;
 mod ends;
 mod engine;
 mod events_out;
+mod exchange;
 mod holders;
 mod interface;
 mod journal;
@@ -30,12 +33,15 @@ mod queries;
 mod quote;
 mod reads;
 mod recovery;
+mod refusals;
 mod reports;
 mod sending;
+mod services;
 mod state;
 mod stored;
 mod submit;
 
+pub use claims::Claims;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
@@ -45,10 +51,11 @@ pub use outbound::{
     SendRules, Silence,
 };
 pub use ports::{
-    Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
-    WalletFacts,
+    Configuration, Directory, ExchangeRules, MandateGuard, PinCheck, Rules, Screened, Screening,
+    SealedPin, ServiceRules, WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
+pub use services::{Asked, Service, ServiceHandle};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
@@ -111,6 +118,21 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         79,
         "0079_movement_ends_and_services",
         include_str!("../../../migrations/0079_movement_ends_and_services.sql"),
+    ),
+    kit_db::Migration::new(
+        230,
+        "0230_movement_services",
+        include_str!("../../../migrations/0230_movement_services.sql"),
+    ),
+    kit_db::Migration::new(
+        231,
+        "0231_movement_claims",
+        include_str!("../../../migrations/0231_movement_claims.sql"),
+    ),
+    kit_db::Migration::new(
+        232,
+        "0232_movement_exchange",
+        include_str!("../../../migrations/0232_movement_exchange.sql"),
     ),
 ];
 

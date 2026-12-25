@@ -42,7 +42,8 @@ pub(crate) fn sums(
             _ => return Err(invalid_definition()),
         }
     }
-    let has = |amount| definition.postings.iter().any(|line| line.amount == amount);
+    let booked = definition.postings.iter().chain(definition.reserve);
+    let has = |amount| booked.clone().any(|line| line.amount == amount);
     if (fee.minor_units() != 0 && !has(Amount::Fee))
         || (tax.minor_units() != 0 && !has(Amount::Tax))
     {

@@ -114,6 +114,38 @@ kit_db::queries! {
     write NoteHold = "queries/note_hold.sql": (RowId, RowId, i64) -> (bool);
     /// Records the request before it leaves.
     write Send = "queries/send.sql": (&'a [RowId], &'a str, &'a str, &'a [i64]) -> (bool);
+    /// Whether money and counters are as the state says; raises the alarm if not.
+    write Whole = "queries/whole.sql": (RowId, i64) -> (bool);
+    /// Keeps the module that owns the service of a quote.
+    write PutService = "queries/put_service.sql": (RowId, &'a str, i64, i32) -> ();
+    /// Keeps what a module reports of its service.
+    write NoteReport = "queries/note_report.sql": (
+        RowId, &'a str, RowId, bool, i64, bool
+    ) -> (String);
+    /// Notes that a report is booked.
+    write BookReport = "queries/book_report.sql": (RowId, i32) -> (bool);
+    /// The service of movements and what of them is captured.
+    read Services = "queries/services.sql": (&'a [RowId]) -> (RowId, String, i64, i64);
+    /// The next report of a movement that is not booked, and what was reported before it.
+    read Unbooked = "queries/unbooked.sql": (RowId) -> (i32, bool, i64, bool, i64);
+    /// Movements whose service has something to book or has lasted its lifetime.
+    read Served = "queries/served.sql": (i64, i64, i64, RowId) -> (RowId, i64);
+    /// Fixes what an exchange quote gives.
+    write PutExchange = "queries/put_exchange.sql": (RowId, &'a str, i64, i64, &'a str) -> ();
+    /// What the exchanges of movements give.
+    read Exchanges = "queries/exchanges.sql": (&'a [RowId]) -> (RowId, String, i64, i64, String);
+    /// Keeps the terms of the claim of a quote.
+    write PutClaim = "queries/put_claim.sql": (RowId, i64, bool) -> ();
+    /// Opens the time of a claim; answers its end.
+    write OpenClaim = "queries/open_claim.sql": (RowId, i64) -> (Option<i64>);
+    /// Records who claims.
+    write AcceptClaim = "queries/accept_claim.sql": (
+        RowId, &'a str, RowId, RowId, Digest, i64
+    ) -> (String);
+    /// The claims of movements.
+    read ClaimsOf = "queries/claims.sql": (&'a [RowId]) -> (RowId, i64, bool, Option<String>);
+    /// Claims that nobody has taken in time.
+    read ClaimsDue = "queries/claims_due.sql": (i64, i64, i64, RowId) -> (RowId, i64);
     /// Puts a movement into the staff queue.
     write RaiseAlert = "queries/raise_alert.sql": (RowId, &'a str, i64) -> ();
     /// Judges an answer of the external system.

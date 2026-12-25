@@ -70,6 +70,32 @@ impl Configuration for Outside {
         self.rules.lock().unwrap().get(movement_type).cloned()
     }
 
+    fn service(
+        &self,
+        module: &str,
+        _: &str,
+        partner: &str,
+        _: Currency,
+    ) -> Option<movement::ServiceRules> {
+        (module == "savings" && partner == crate::services::PARTNER).then(|| {
+            movement::ServiceRules {
+                name: "Insurer One Cooperative Society".to_owned(),
+                account: "PN-0001".to_owned(),
+                // Past the real clock of the database, as the deadline of money sent out.
+                lifetime_ms: 400 * 24 * 3_600_000,
+                most_captures: 3,
+            }
+        })
+    }
+
+    fn exchange(&self, from: Currency, to: Currency) -> Option<movement::ExchangeRules> {
+        (from == etb() && to == crate::exchange::usd()).then(crate::exchange::terms)
+    }
+
+    fn claim_lifetime(&self, _: Currency) -> Option<i64> {
+        Some(7 * 24 * 3_600_000)
+    }
+
     fn sending(&self, _: &str, _: Currency) -> Option<movement::SendRules> {
         Some(self.sea.rules.lock().unwrap().clone())
     }
@@ -202,6 +228,8 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         "bill_payment",
         "prepaid_purchase",
         "airtime_purchase",
+        "partner_payment",
+        "claim_transfer",
     ]
     .into_iter()
     .map(|kind| pricing::Allowed {
@@ -213,6 +241,15 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         levels: texts(&["level2"]),
         amounts: (1, 1_000_000_000),
     })
+    .chain([pricing::Allowed {
+        movement_type: pcode("fx_conversion"),
+        currency: etb(),
+        received_currency: Some(crate::exchange::usd()),
+        channels: texts(&["app"]),
+        roles: texts(&["customer"]),
+        levels: texts(&["level2"]),
+        amounts: (1, 1_000_000_000),
+    }])
     .collect();
     let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
         code: pcode(name),
@@ -226,6 +263,8 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
                     pcode("instant_out"),
                     pcode("bill_payment"),
                     pcode("prepaid_purchase"),
+                    pcode("partner_payment"),
+                    pcode("claim_transfer"),
                 ]
             } else {
                 vec![pcode(kind)]
@@ -253,6 +292,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
             rule("p2p", "p2p_transfer", vec![charge]),
             rule("own", "own_transfer", Vec::new()),
             rule("airtime", "airtime_purchase", Vec::new()),
+            rule("fx", "fx_conversion", Vec::new()),
         ],
     };
     let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();

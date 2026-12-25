@@ -14,10 +14,11 @@ use kit_money::{Currency, Money};
 
 use crate::content::{Row, canonical_of, is_name, value};
 use crate::engine::{Asker, Fault, row, wallet_of};
+use crate::exchange::act;
 use crate::queries::{
     Activate, Bind, Bound, Confirmed, End, FindMandate, PutMandate, Told, Untold,
 };
-use crate::quote::{act, code};
+use crate::quote::code;
 use crate::submit::{Proof, key_of};
 use crate::{
     EndMandateRequest, EndMandateResponse, Engine, MovementError, MovementEvent, MovementMandate,
@@ -373,7 +374,7 @@ impl Engine {
                     principal: format!("module:{module}"),
                     key: None,
                 };
-                let answer = self.quote_in(tx, &asker, request).await?;
+                let answer = self.quote_in(tx, &asker, request, None).await?;
                 // Nobody is there to give the stronger approval.
                 if answer.quote.approval_level != crate::MovementApprovalLevel::Approve {
                     return Err(MovementError::MandateNotValid.into());

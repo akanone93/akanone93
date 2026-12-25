@@ -5,9 +5,12 @@
 
 use core::time::Duration;
 
-use kit_db::Context;
+use kit_db::{Cause, Context};
+use kit_ids::MovementId;
 use kit_jobs::{Step, Stopping, repeat_until};
 
+use crate::engine::row;
+use crate::queries::Open;
 use crate::{Engine, Fault};
 
 /// How old a movement must be before the job takes it: its own request had time to finish it.
@@ -38,5 +41,52 @@ impl Engine {
             }
         })
         .await;
+    }
+}
+
+impl Engine {
+    /// Carries out every movement that was stored at or before `before_ms` and is still
+    /// `received`, as after a crash (MOV-061), `page` at a time, the oldest first. A movement
+    /// that fails does not stop those behind it. Answers how many were carried out.
+    ///
+    /// # Errors
+    /// The first failure, after all were tried; a failed movement stays for the next run.
+    pub async fn resume(
+        &self,
+        ctx: &mut Context,
+        before_ms: i64,
+        page: u16,
+    ) -> Result<usize, Fault> {
+        let mut first = self.expire(ctx, page).await.err();
+        first = first.or(self.tell_guard(ctx, page).await.err());
+        let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
+        loop {
+            let asked = (before_ms, i64::from(page.max(1)), after, last);
+            let open = ctx.read_boxed(|rx| Box::pin(rx.all::<Open>(asked))).await?;
+            let Some(&(id, created)) = open.last() else {
+                break;
+            };
+            (after, last) = (created, id);
+            for (id, _) in open {
+                let id =
+                    MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"));
+                let carried = match id {
+                    Ok(id) => {
+                        let job = Cause::job("movement.Resume");
+                        self.carry_out(ctx, id, job, None).await
+                    }
+                    Err(fault) => Err(fault),
+                };
+                match carried {
+                    Ok(()) => done = done.saturating_add(1),
+                    Err(fault) => first = first.or(Some(fault)),
+                }
+            }
+        }
+        first = first.or(Box::pin(self.send_due(ctx, page)).await.err());
+        first = first.or(Box::pin(self.serve_due(ctx, page)).await.err());
+        first = first.or(Box::pin(self.end_claims(ctx, page)).await.err());
+        first = first.or(self.tell_exceptions(ctx, page).await.err());
+        first.map_or(Ok(done), Err)
     }
 }

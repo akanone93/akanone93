@@ -10,8 +10,7 @@ use core::fmt::Write as _;
 use std::sync::{Mutex, PoisonError};
 
 use kit_contract::{
-    Admitted, Approved, Call, CommitWith, DbStore, Declared, EntityRef, KeptApproval, Module,
-    Principal, Refused, Store, UuidText,
+    Approved, CommitWith, DbStore, EntityRef, KeptApproval, Refused, Store, UuidText,
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
@@ -19,21 +18,17 @@ use kit_ids::{Instant, MovementId};
 use wallets::WalletHoldReason;
 use wallets::provider::{
     CaptureHoldRequest, FirstPart, FirstStop, FirstThenBook, PlaceHoldRequest, PlaceHoldResponse,
-    PostRequest, ProviderHoldFor, ProviderPosting, ProviderRelease, ReleaseHoldRequest,
-    ReleaseHoldResponse,
+    ProviderHoldFor, ProviderPosting, ProviderRelease, ReleaseHoldRequest, ReleaseHoldResponse,
 };
 
-use crate::engine::{Fault, outbound, row};
-use crate::journal::{approvers, definition_of, invalid, lines};
+use crate::engine::{Fault, held_first};
+use crate::journal::{approvers, definition_of, lines};
 use crate::process::{reason, registered};
-use crate::queries::LockMovement;
-use crate::sending::JOB;
 use crate::stored::Stored;
-use crate::submit::bytes;
 use crate::{Engine, MovementError, MovementState};
 
 /// How long the call of the provider may still be worked on.
-const CALL_MS: i64 = 60_000;
+pub(crate) const CALL_MS: i64 = 60_000;
 /// The codes from this number on belong to a module and end a movement; the general ones
 /// below say that something did not work.
 const FIRST_OF_A_MODULE: u16 = 1000;
@@ -49,7 +44,7 @@ pub(crate) struct Authority<'a> {
 }
 
 /// Why the first or the last part has stopped the booking.
-enum Stopped {
+pub(crate) enum Stopped {
     /// The movement is no longer open.
     Closed,
     /// Refused with this reason.
@@ -68,15 +63,25 @@ pub(crate) enum Act {
     Fail(String),
     /// This person withdraws what has not left: `cancelled`, before the release.
     Cancel(EntityRef),
+    /// The claimant takes the money: `completed`.
+    Claim(crate::claims::Taking),
+    /// Nobody has taken it: `expired`, or `cancelled` by this person.
+    Unclaimed(Option<EntityRef>),
+    /// A report of the service is booked, and the movement takes its end if the report is the
+    /// last one.
+    Served {
+        seq: i32,
+        end: Option<MovementState>,
+    },
 }
 
 /// The first and the last part of one change of the movement through the provider.
-struct Booking<'e> {
+pub(crate) struct Booking<'e> {
     engine: &'e Engine,
     id: MovementId,
     act: Act,
     proof: (ProofClass, Digest),
-    stopped: Mutex<Option<Stopped>>,
+    pub(crate) stopped: Mutex<Option<Stopped>>,
 }
 
 impl Booking<'_> {
@@ -107,6 +112,9 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
             Act::Authorise => self.engine.authorise(tx, self.id).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
+            Act::Served { seq, end } => self.engine.served(tx, self.id, *seq, *end).await,
+            Act::Claim(taking) => self.engine.claimed(tx, self.id, taking).await,
+            Act::Unclaimed(by) => self.engine.unclaimed(tx, self.id, by.is_some()).await,
         };
         match done {
             Ok(true) => Ok(()),
@@ -144,8 +152,11 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &ProviderPosting,
     ) -> Result<(), Failure> {
-        let done = match self.act {
+        let done = match &self.act {
             Act::Authorise => self.engine.complete(tx, self.id).await,
+            Act::Unclaimed(by) => self.engine.gave_up(tx, self.id, by.clone()).await,
+            // A part that is not the last changes no state.
+            Act::Served { end: None, .. } => Ok(()),
             _ => self.engine.announce(tx, self.id).await,
         };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
@@ -171,6 +182,10 @@ impl CommitWith<DbStore, ReleaseHoldResponse> for Booking<'_> {
     ) -> Result<(), Failure> {
         let done = match &self.act {
             Act::Cancel(by) => self.engine.cancelled(tx, self.id, by.clone()).await,
+            Act::Served {
+                end: Some(MovementState::Cancelled),
+                ..
+            } => self.engine.released(tx, self.id).await,
             _ => self.engine.announce(tx, self.id).await,
         };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
@@ -203,12 +218,15 @@ fn outcome(
 
 /// The steps of a movement that have a key of their own towards the provider.
 pub(crate) const POST: u8 = 0x70;
-const HOLD: u8 = 0x80;
-const CAPTURE: u8 = 0x50;
-const RELEASE: u8 = 0x60;
+pub(crate) const HOLD: u8 = 0x80;
+pub(crate) const CAPTURE: u8 = 0x50;
+pub(crate) const RELEASE: u8 = 0x60;
 pub(crate) const REQUEST: u8 = 0x40;
 const CANCEL: u8 = 0x10;
-const PROLONG: u8 = 0x20;
+pub(crate) const PROLONG: u8 = 0x20;
+/// The second journal of a claim, the claim or its mirror: one key, so that the ledger can
+/// book only one of them.
+pub(crate) const CLAIMED: u8 = 0x30;
 
 /// The key of one step of a movement: its ID with the step in the place of the version of the
 /// ID, so that a step happens at most once and no key is the ID of another movement.
@@ -220,15 +238,28 @@ pub(crate) fn key_bytes(id: MovementId, step: u8) -> [u8; 16] {
     bytes
 }
 
-fn key_of_step(id: MovementId, step: u8) -> Result<UuidText, Fault> {
+pub(crate) fn key_of_step(id: MovementId, step: u8) -> Result<UuidText, Fault> {
+    key_text(key_bytes(id, step))
+}
+
+fn key_text(bytes: [u8; 16]) -> Result<UuidText, Fault> {
     let mut text = String::new();
-    for (place, byte) in key_bytes(id, step).iter().enumerate() {
+    for (place, byte) in bytes.iter().enumerate() {
         if matches!(place, 4 | 6 | 8 | 10) {
             text.push('-');
         }
         write!(text, "{byte:02x}").map_err(|_| Fault::Damaged("movement"))?;
     }
     UuidText::parse(&text).map_err(|_| Fault::Damaged("movement"))
+}
+
+/// The key of the capture of one part: that of a capture with the number of the part in it.
+pub(crate) fn part_key(id: MovementId, part: u16) -> Result<UuidText, Fault> {
+    let mut bytes = key_bytes(id, CAPTURE);
+    if let Some(tail) = bytes.last_chunk_mut::<2>() {
+        *tail = (u16::from_be_bytes(*tail) ^ part).to_be_bytes();
+    }
+    key_text(bytes)
 }
 
 impl Engine {
@@ -248,7 +279,7 @@ impl Engine {
         };
         let booking = self.booking(id, Act::Authorise, proof);
         let provider = &self.parts.provider;
-        let done = if outbound(stored.movement.movement_type.as_str()) {
+        let done = if held_first(&stored) {
             let request = self.hold_request(&stored, &kept)?;
             let admitted = self.call_of(&stored, authority.approved, kept, HOLD)?;
             let placed = provider.place_hold_after(ctx, &admitted, request, &booking, &booking);
@@ -266,7 +297,12 @@ impl Engine {
         outcome(stopped.unwrap_or_else(PoisonError::into_inner), halt.pass())
     }
 
-    fn booking(&self, id: MovementId, act: Act, proof: (ProofClass, Digest)) -> Booking<'_> {
+    pub(crate) fn booking(
+        &self,
+        id: MovementId,
+        act: Act,
+        proof: (ProofClass, Digest),
+    ) -> Booking<'_> {
         Booking {
             engine: self,
             id,
@@ -298,6 +334,9 @@ impl Engine {
 
     pub(crate) fn deadline(&self, stored: &Stored) -> Result<i64, Fault> {
         let movement = &stored.movement;
+        if let Some(served) = &stored.service {
+            return Ok(stored.created_ms.saturating_add(served.lifetime_ms));
+        }
         let rules = self
             .parts
             .configuration
@@ -382,104 +421,5 @@ impl Engine {
             (_, kit_contract::Halted::Refused(refused)) => Err(Fault::Booking(Box::new(refused))),
             (_, kit_contract::Halted::Unknown(_)) => Err(Fault::Unresolved),
         }
-    }
-
-    /// Moves the end of the hold of an open movement past now, in steps of `step` from its
-    /// deadline, so that the same moment is asked once (`MOV-029`).
-    pub(crate) async fn prolong(
-        &self,
-        ctx: &mut Context,
-        stored: &Stored,
-        deadline_ms: i64,
-        step: Option<i64>,
-    ) -> Result<(), Fault> {
-        let (Some(step), Some(hold)) = (step.filter(|step| *step > 0), stored.movement.hold_id)
-        else {
-            return Ok(());
-        };
-        let passed = self.now().saturating_sub(deadline_ms).max(0);
-        let steps = passed.checked_div(step).unwrap_or(0).saturating_add(1);
-        let until = deadline_ms.saturating_add(steps.saturating_mul(step));
-        let until = Instant::from_unix_millis(until).map_err(|_| Fault::Damaged("instant"))?;
-        let admitted = self.call_of(stored, None, Vec::new(), PROLONG)?;
-        let id = stored.movement.movement_id;
-        let (admitted, provider) = (&admitted, &self.parts.provider);
-        ctx.transaction_boxed(Cause::job(JOB), |tx| {
-            Box::pin(async move {
-                let states = tx.lock::<LockMovement>(&[row(id.to_bytes())]).await?;
-                let open = states.iter().any(|(state,)| {
-                    let state = state.as_deref().and_then(MovementState::of);
-                    matches!(
-                        state,
-                        Some(
-                            MovementState::Authorised
-                                | MovementState::Dispatched
-                                | MovementState::Pending
-                        )
-                    )
-                });
-                if open {
-                    provider.prolong_hold(tx, admitted, hold, until).await?;
-                }
-                Ok::<_, Fault>(())
-            })
-        })
-        .await
-    }
-
-    /// The same content at every call for a movement, as its key asks for.
-    fn post_request(&self, stored: &Stored, kept: &[KeptApproval]) -> Result<PostRequest, Fault> {
-        let movement = &stored.movement;
-        let definition = definition_of(stored)?;
-        // The provider books under the first version of the rule of a type.
-        if definition.version != 1 {
-            return Err(invalid());
-        }
-        let created =
-            Instant::from_unix_millis(stored.created_ms).map_err(|_| Fault::Damaged("instant"))?;
-        let value_date = self
-            .parts
-            .zone
-            .business_date(created, self.parts.closing)
-            .map_err(|_| Fault::Damaged("instant"))?;
-        Ok(PostRequest {
-            movement_id: movement.movement_id,
-            r#type: movement.movement_type.clone(),
-            lines: lines(definition, stored, None)?,
-            value_date,
-            approved_by: approvers(stored, kept)?,
-        })
-    }
-
-    /// The call of `wallet.Post` by this module. Where all holders had to confirm, it hands on
-    /// the confirmations that the movement keeps, also when the job carries it out; else the
-    /// payer's own approval, only if the call of the movement carries it for exactly the
-    /// approved content.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the engine hands on the confirmations that it keeps with this movement"
-    )]
-    fn call_of<O: Declared>(
-        &self,
-        stored: &Stored,
-        approved: Option<&Approved>,
-        kept: Vec<KeptApproval>,
-        step: u8,
-    ) -> Result<Admitted<O>, Fault> {
-        let principal = Principal::module(self.parts.cell, Module::Movement, "movement.Submit")
-            .ok_or(Fault::Damaged("purpose"))?;
-        let own =
-            approved.filter(|seen| bytes(seen.content().as_str()) == Some(stored.approval_hash));
-        let principal = match own {
-            _ if !kept.is_empty() => principal
-                .with_kept(kept)
-                .ok_or(Fault::Damaged("approval"))?,
-            Some(seen) => principal.handing_on(stored.party, seen.clone()),
-            None => principal,
-        };
-        let deadline = Instant::from_unix_millis(self.now().saturating_add(CALL_MS))
-            .map_err(|_| Fault::Damaged("instant"))?;
-        let key = key_of_step(stored.movement.movement_id, step)?;
-        Admitted::check(&Call::new(principal, deadline).with_key(key)).map_err(Fault::General)
     }
 }

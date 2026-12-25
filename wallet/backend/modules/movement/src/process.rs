@@ -14,14 +14,14 @@ use pricing_limits::{PricingError, PricingRefusal, Reserved};
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
 use crate::definitions::{Definition, definition};
-use crate::engine::{Fault, Receiver, outbound, row};
+use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row};
 use crate::events_out::{publish, publish_waiting};
+use crate::exchange::act;
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::limit_request;
 use crate::queries::{
-    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, NoteHold, Open, Step, Use,
+    Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, NoteHold, Step, Use,
 };
-use crate::quote::act;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
 
@@ -169,9 +169,13 @@ impl Engine {
             .configuration
             .rules(kind, stored.movement.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
-        let (_, from, to) = self
-            .ends(tx, kind, stored.party, stored.source, stored.destination)
-            .await?;
+        let (_, from, to) = match &stored.service {
+            Some(served) => self.served_ends(tx, stored, served).await?,
+            None => {
+                self.ends(tx, kind, stored.party, stored.source, stored.destination)
+                    .await?
+            }
+        };
         if to.owner != stored.destination_party {
             return Err(MovementError::DestinationNotUsable.into());
         }
@@ -261,10 +265,24 @@ impl Engine {
         if !matches!(counted, Some((true,))) {
             return Err(MovementError::MandateNotValid.into());
         }
+        if stored.movement.movement_type.as_str() == CLAIM {
+            // It waits for its claimant with the reservation that the same commit books.
+            self.opened(tx, id, now).await?;
+            step(
+                tx,
+                id,
+                (Checking, MovementState::AwaitingApproval),
+                None,
+                now,
+            )
+            .await?;
+            self.point()?;
+            return Ok(true);
+        }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
         // What can still fail stays reserved until its end (`settle`, `withdrawn`).
-        if !outbound(stored.movement.movement_type.as_str()) {
+        if !held_first(&stored) {
             self.parts.pricing.confirm_limits(tx, id).await?;
             self.point()?;
         }
@@ -275,6 +293,10 @@ impl Engine {
     pub(crate) async fn complete(&self, tx: &mut Tx<'_>, id: MovementId) -> Result<(), Fault> {
         use MovementState::{Authorised, Completed};
         self.point()?;
+        let stored = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
+        if stored.movement.state == MovementState::AwaitingApproval {
+            return self.announce_claim(tx, &stored).await;
+        }
         step(tx, id, (Authorised, Completed), None, self.now()).await?;
         self.point()?;
         let done = load(tx, id).await?.ok_or(Fault::Damaged("movement"))?;
@@ -296,6 +318,7 @@ impl Engine {
         let found = found.ok_or(Fault::Damaged("quote"))?;
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let content = canonical(&Payment {
+            exchange: stored.exchange_shown(),
             act: act(movement.movement_type.as_str()),
             quote: &quote.to_string(),
             until: &until.to_string(),
@@ -453,48 +476,5 @@ impl Engine {
             Some((true,)) => self.point(),
             _ => Err(MovementError::IllegalTransition.into()),
         }
-    }
-
-    /// Carries out every movement that was stored at or before `before_ms` and is still
-    /// `received`, as after a crash (MOV-061), `page` at a time, the oldest first. A movement
-    /// that fails does not stop those behind it. Answers how many were carried out.
-    ///
-    /// # Errors
-    /// The first failure, after all were tried; a failed movement stays for the next run.
-    pub async fn resume(
-        &self,
-        ctx: &mut Context,
-        before_ms: i64,
-        page: u16,
-    ) -> Result<usize, Fault> {
-        let mut first = self.expire(ctx, page).await.err();
-        first = first.or(self.tell_guard(ctx, page).await.err());
-        let (mut after, mut last, mut done) = (i64::MIN, row([0; 16]), 0_usize);
-        loop {
-            let asked = (before_ms, i64::from(page.max(1)), after, last);
-            let open = ctx.read_boxed(|rx| Box::pin(rx.all::<Open>(asked))).await?;
-            let Some(&(id, created)) = open.last() else {
-                break;
-            };
-            (after, last) = (created, id);
-            for (id, _) in open {
-                let id =
-                    MovementId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("movement"));
-                let carried = match id {
-                    Ok(id) => {
-                        let job = Cause::job("movement.Resume");
-                        self.carry_out(ctx, id, job, None).await
-                    }
-                    Err(fault) => Err(fault),
-                };
-                match carried {
-                    Ok(()) => done = done.saturating_add(1),
-                    Err(fault) => first = first.or(Some(fault)),
-                }
-            }
-        }
-        first = first.or(Box::pin(self.send_due(ctx, page)).await.err());
-        first = first.or(self.tell_exceptions(ctx, page).await.err());
-        first.map_or(Ok(done), Err)
     }
 }

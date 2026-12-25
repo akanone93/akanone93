@@ -115,6 +115,10 @@ pub struct Engine {
     pub(crate) parts: Parts,
     pub(crate) outbound: Option<crate::Outbound>,
     pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
+    /// Who the claimant of a phone number is, as `transfers` says.
+    pub(crate) claims: Option<Arc<dyn crate::Claims>>,
+    /// The port of each module that owns a service, given once.
+    pub(crate) services: Arc<[std::sync::OnceLock<Arc<dyn crate::Service>>; 4]>,
     #[cfg(feature = "crash")]
     pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
 }
@@ -127,6 +131,8 @@ impl Engine {
             parts,
             outbound: None,
             exceptions: None,
+            claims: None,
+            services: Arc::default(),
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),
         }
@@ -298,7 +304,7 @@ impl Engine {
         let available = self.held(tx, party, source, true).await?;
         let from = self.parts.directory.wallet(tx, source).await?;
         let from = from.ok_or(MovementError::SourceNotUsable)?;
-        let to = if outbound(movement_type) {
+        let to = if outbound(movement_type) || movement_type == CLAIM {
             self.outside_receiver(tx, movement_type, party, destination)
                 .await?
         } else {
@@ -309,7 +315,7 @@ impl Engine {
             }
             let to = self.parts.directory.wallet(tx, wallet).await?;
             let to = to.ok_or(MovementError::DestinationNotUsable)?;
-            if movement_type == "own_transfer" {
+            if movement_type == "own_transfer" || movement_type == crate::exchange::EXCHANGE {
                 self.held(tx, party, wallet, false).await?;
             } else if to.owner == party {
                 return Err(MovementError::DestinationNotUsable.into());
@@ -362,6 +368,14 @@ pub(crate) struct Receiver {
     pub(crate) counterparty: String,
     /// The limits of a receiving wallet.
     pub(crate) limits: Option<pricing_limits::LimitSide>,
+}
+
+/// The type of money for a phone number without a wallet.
+pub(crate) const CLAIM: &str = "claim_transfer";
+
+/// Whether the money is reserved first and booked later: it leaves, or a service is given.
+pub(crate) fn held_first(stored: &crate::stored::Stored) -> bool {
+    stored.service.is_some() || outbound(stored.movement.movement_type.as_str())
 }
 
 /// Whether the money of this type leaves the institution.

@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Exchange between two wallets of one person: the quoted rate is what is booked, each
+//! currency for itself, and changing forth and back never wins money.
+
+use std::sync::Arc;
+
+use kit_contract::EntityRef;
+use kit_db::Cause;
+use kit_ids::Clock;
+use kit_ids::{Instant, WalletId};
+use kit_money::{Currency, Money, Ppm};
+use movement::{
+    ExchangeRules, Fault, MovementAmountMode, MovementEndpoint, MovementEndpointKind,
+    MovementQuote, MovementState, QuoteRequest, op,
+};
+use pricing_limits as pricing;
+
+use crate::sea::uuid;
+use crate::world::{Person, World, code, etb, key, money};
+
+pub(crate) fn usd() -> Currency {
+    Currency::parse("USD").unwrap()
+}
+
+fn pcode(text: &str) -> pricing::Code {
+    pricing::Code::parse(text).unwrap()
+}
+
+/// A margin of one per cent from the home currency.
+pub(crate) fn terms() -> ExchangeRules {
+    let set = pricing::MarginSet {
+        code: pcode("margins"),
+        version: 1,
+        effective_from: Instant::from_unix_millis(0).unwrap(),
+        rules: vec![pricing::MarginRule {
+            code: pcode("home"),
+            from: etb(),
+            to: usd(),
+            when: pricing::Condition::always(),
+            margin: Ppm::new(10_000).unwrap(),
+        }],
+    };
+    let allowed = [pricing::Allowed {
+        movement_type: pcode("fx_conversion"),
+        currency: etb(),
+        received_currency: Some(usd()),
+        channels: std::collections::BTreeSet::default(),
+        roles: std::collections::BTreeSet::default(),
+        levels: std::collections::BTreeSet::default(),
+        amounts: (1, 1_000_000_000),
+    }];
+    ExchangeRules {
+        margins: Arc::new(pricing::CheckedMargins::check(set, &allowed).unwrap()),
+        rate_max_age_ms: 3_600_000,
+    }
+}
+
+async fn rate(world: &World, value: &str) {
+    let store = pricing::PricingLimits::new(world.clock.clone());
+    let now = world.clock.now();
+    let ends_at = Instant::from_unix_millis(now.unix_millis() + 86_400_000).unwrap();
+    let new = pricing::NewRate {
+        mid: pricing::MidRate::parse(usd(), etb(), value).unwrap(),
+        source: "desk",
+        read_at: now,
+        ends_at,
+        max_jump: Ppm::new(500_000).unwrap(),
+        entered_by: None,
+    };
+    world
+        .context()
+        .transaction(Cause::operation("pricing.EnterRate"), async |tx| {
+            store.add_rate(tx, &new).await
+        })
+        .await
+        .unwrap();
+}
+
+async fn quote(
+    world: &World,
+    who: &Person,
+    into: WalletId,
+    units: i64,
+) -> Result<MovementQuote, Fault> {
+    let endpoint = |wallet: WalletId| MovementEndpoint {
+        kind: MovementEndpointKind::Wallet,
+        reference: Some(EntityRef::parse(&wallet.to_string()).unwrap()),
+        account_id: None,
+        account_code: None,
+    };
+    let request = QuoteRequest {
+        movement_type: code("fx_conversion"),
+        source: endpoint(who.wallet),
+        destination: endpoint(into),
+        amount_mode: MovementAmountMode::Send,
+        amount: money(units),
+        parts: Vec::new(),
+        structured_reference: None,
+        second_person: None,
+        service_step: false,
+        parent_id: None,
+        relation: None,
+        mandate: None,
+    };
+    let of_key = key(world.next());
+    let admitted = world.admitted::<op::Quote>(who, None, of_key).unwrap();
+    let mut context = world.context();
+    let quoted = world.engine.quote(&mut context, &admitted, request).await?;
+    Ok(quoted.quote)
+}
+
+// Verifies: MOV-100, TRF-022. The quoted amounts and rate are booked, each currency balanced
+// for itself; a later rate changes nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_exchange_books_the_quoted_amounts_in_both_currencies() {
+    let world = World::new().await;
+    let alice = world.person(1_000_000).await;
+    let main = wallets::WalletPurpose::Main;
+    let dollars = world.wallet_in(alice.party, main, usd()).await;
+    assert!(quote(&world, &alice, dollars, 57_250).await.is_err());
+    rate(&world, "57.25").await;
+    let quoted = quote(&world, &alice, dollars, 57_250).await.unwrap();
+    assert_eq!(quoted.received, Money::new(usd(), 989));
+    // The rate is rounded down first, then the amount: 989, never 990.
+    assert_eq!(quoted.total, money(57_250));
+    let shown = quoted.content.as_ref().unwrap();
+    assert_eq!(shown.act.as_str(), "payment_own");
+    assert_eq!(shown.rows.len(), 8);
+    rate(&world, "70").await;
+    let of_key = key(world.next());
+    let done = world.submit(&alice, &quoted, of_key, true).await.unwrap();
+    assert_eq!(done.state, MovementState::Completed);
+    assert_eq!(done.received, Money::new(usd(), 989));
+    assert_eq!(world.available(alice.wallet).await, 1_000_000 - 57_250);
+    assert_eq!(world.available(dollars).await, 989);
+    let id = uuid(done.movement_id);
+    let lines = world.number(&format!(
+        "SELECT count(*) FROM ledger.line AS l JOIN ledger.journal AS j ON j.id = l.journal_id \
+         WHERE j.movement_id = '{id}' AND (l.currency, l.side, l.amount) IN \
+         (('ETB', 'debit', 57250), ('ETB', 'credit', 56678), ('ETB', 'credit', 572), \
+          ('USD', 'debit', 989), ('USD', 'credit', 989))"
+    ));
+    assert_eq!(lines, 5);
+}
+
+// Verifies: TRF-022. Refused: the same currency, the wallet of another, an amount that gives
+// nothing, a rate that is too old.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_cannot_be_exchanged_is_refused() {
+    let world = World::new().await;
+    let alice = world.person(1_000_000).await;
+    let bob = world.person(0).await;
+    let main = wallets::WalletPurpose::Main;
+    let dollars = world.wallet_in(alice.party, main, usd()).await;
+    let foreign = world.wallet_in(bob.party, main, usd()).await;
+    let same = world
+        .wallet(alice.party, wallets::WalletPurpose::Main)
+        .await;
+    rate(&world, "57.25").await;
+    for (into, units) in [(same, 1_000), (foreign, 1_000), (dollars, 1), (dollars, 57)] {
+        assert!(quote(&world, &alice, into, units).await.is_err(), "{units}");
+    }
+    assert!(quote(&world, &alice, dollars, 1_000).await.is_ok());
+    world.at("2026-03-10T11:00:00.000Z");
+    assert!(quote(&world, &alice, dollars, 1_000).await.is_err());
+    assert_eq!(world.available(alice.wallet).await, 1_000_000);
+}
+
+// Verifies: PRL-020. Thousands of the smallest amounts changed forth and back never win.
+#[test]
+fn small_amounts_changed_forth_and_back_never_win() {
+    let mid = pricing::MidRate::parse(usd(), etb(), "57.25").unwrap();
+    let until = Instant::from_unix_millis(1).unwrap();
+    let change = |amount: Money| {
+        let amount = amount.require_positive().ok()?;
+        let none = Ppm::new(0).unwrap();
+        pricing::exchange(mid, none, amount, until).ok()
+    };
+    for units in 1..=5_000 {
+        for start in [money(units), Money::new(usd(), units)] {
+            let back = change(start).and_then(|there| change(there.received));
+            if let Some(back) = back {
+                assert!(back.received.minor_units() <= units, "{start:?}");
+            }
+        }
+    }
+}
+
+// Verifies: MOV-016. The role can neither change what a quote gives nor complete an exchange
+// whose journal is not it.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_sql_of_the_role_changes_what_an_exchange_gives() {
+    let world = World::new().await;
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
+        decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
+    let by_hand = |change: &str| {
+        let all = ["BEGIN", cause, "SET ROLE movement_write", change, "COMMIT"];
+        world.db.psql("engine", &all).unwrap_err()
+    };
+    let refused = by_hand("UPDATE movement.exchange_quote SET received = 1");
+    assert!(refused.contains("permission"), "{refused}");
+    let put = "SELECT movement.put_exchange(gen_random_uuid(), 'USD', 1, 0, 'x')";
+    let refused = by_hand(put);
+    assert!(refused.contains("no exchange"), "{refused}");
+    // A stored exchange that nobody has booked is not completed by hand.
+    let alice = world.person(10_000).await;
+    let main = wallets::WalletPurpose::Main;
+    let dollars = world.wallet_in(alice.party, main, usd()).await;
+    rate(&world, "57.25").await;
+    let quoted = quote(&world, &alice, dollars, 5_725).await.unwrap();
+    world.engine.stop_at(1);
+    let of_key = key(world.next());
+    assert!(world.submit(&alice, &quoted, of_key, true).await.is_err());
+    let step = |from: &str, to: &str| {
+        format!(
+            "SELECT movement.step(m.id, '{from}', '{to}', NULL, 1) FROM movement.movement AS m \
+             WHERE m.movement_type = 'fx_conversion'"
+        )
+    };
+    let (checking, authorised) = (step("received", "checking"), step("checking", "authorised"));
+    let completed = step("authorised", "completed");
+    let all = [
+        "BEGIN",
+        cause,
+        "SET ROLE movement_write",
+        &checking,
+        &authorised,
+    ];
+    let mut all = all.to_vec();
+    all.extend([completed.as_str(), "COMMIT"]);
+    let refused = world.db.psql("engine", &all).unwrap_err();
+    assert!(refused.contains("not the exchange"), "{refused}");
+}

@@ -9,10 +9,10 @@ use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_ids::MovementId;
 
 use crate::booking::{REQUEST, key_bytes};
-use crate::engine::{Fault, outbound, row};
+use crate::engine::{Fault, held_first, row};
 use crate::outbound::{Answer, Class, Departure, Request, SendRules};
 use crate::process::{registered, step};
-use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel};
+use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel, Whole};
 use crate::quote::code;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState, Screened};
@@ -105,8 +105,12 @@ impl Engine {
             state,
             MovementState::Authorised | MovementState::Dispatched | MovementState::Pending
         );
-        if !open || !outbound(stored.movement.movement_type.as_str()) {
+        if !open || !held_first(&stored) {
             return Ok(());
+        }
+        self.whole(ctx, id).await?;
+        if stored.service.is_some() {
+            return Box::pin(self.serve(ctx, &stored, way.deadline_ms)).await;
         }
         let verdict = way.sent.as_ref().and_then(|sent| sent.verdict);
         let mut prolonged = Ok(());
@@ -122,6 +126,21 @@ impl Engine {
             (_, Some(sent)) => self.follow(ctx, &stored, sent).await,
         };
         went.and(prolonged)
+    }
+
+    /// Stops the step of an open movement whose reserved money or counters were ended behind
+    /// the engine, and tells staff, so that nothing is paid or given back twice.
+    pub(crate) async fn whole(&self, ctx: &mut Context, id: MovementId) -> Result<(), Fault> {
+        let asked = (row(id.to_bytes()), self.now());
+        let found = ctx
+            .transaction_boxed(Cause::job(JOB), |tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<Whole>(asked).await?) })
+            })
+            .await?;
+        match found {
+            Some((true,)) => Ok(()),
+            _ => Err(Fault::Damaged("reservation of a movement")),
+        }
     }
 
     pub(crate) async fn where_is(
@@ -141,7 +160,12 @@ impl Engine {
         .await
     }
 
-    async fn warn(&self, ctx: &mut Context, id: MovementId, kind: &str) -> Result<(), Fault> {
+    pub(crate) async fn warn(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+        kind: &str,
+    ) -> Result<(), Fault> {
         let now = self.now();
         ctx.transaction_boxed(Cause::job(JOB), |tx| Box::pin(alert(tx, id, kind, now)))
             .await

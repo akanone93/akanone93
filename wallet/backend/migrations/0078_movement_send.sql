@@ -68,7 +68,7 @@ SELECT kit.keep('movement.verdict', 'history');
 CREATE TABLE movement.alert (
     movement_id uuid NOT NULL REFERENCES movement.movement (id),
     kind text NOT NULL CHECK (kind IN ('unknown', 'deadline', 'contradiction', 'mismatch',
-        'ended')),
+        'ended', 'behind')),
     at_ms bigint NOT NULL,
     cause_id uuid NOT NULL,
     PRIMARY KEY (movement_id, kind)

@@ -11,8 +11,8 @@ use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, MovementId, MovementReference, PrivateTextId};
 
 use crate::engine::{Asker, Customer, Fault, row};
+use crate::exchange::act;
 use crate::queries::{FindQuote, Receive};
-use crate::quote::act;
 use crate::stored::load;
 use crate::{Engine, Movement, MovementError, SubmitRequest, SubmitResponse, op};
 

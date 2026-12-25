@@ -8,6 +8,7 @@ use kit_db::{Context, RowId, Tx};
 use kit_ids::{OutsideAccountId, PartyId};
 use kit_money::{Money, Ppm};
 
+use crate::MovementEndpoint;
 use crate::engine::{Fault, row};
 use crate::queries::{Discount, PutDiscount};
 use crate::stored::Stored;
@@ -17,6 +18,7 @@ use crate::{Engine, MovementEndpointKind, MovementError, Payee};
 pub(crate) fn outside_kind(movement_type: &str) -> Option<MovementEndpointKind> {
     match movement_type {
         "bank_transfer_out" | "instant_out" => Some(MovementEndpointKind::ExternalAccount),
+        "claim_transfer" => Some(MovementEndpointKind::Alias),
         "bill_payment" | "airtime_purchase" | "prepaid_purchase" => {
             Some(MovementEndpointKind::Biller)
         }
@@ -41,6 +43,20 @@ pub(crate) fn account_type(act: &str) -> &'static str {
     }
 }
 
+/// The account outside that an endpoint names.
+pub(crate) fn outside_of(movement_type: &str, endpoint: &MovementEndpoint) -> Result<RowId, Fault> {
+    let other = endpoint.account_id.is_some() || endpoint.account_code.is_some();
+    if outside_kind(movement_type) != Some(endpoint.kind) || other {
+        return Err(Fault::invalid("destination"));
+    }
+    let reference = endpoint.reference.as_ref();
+    let reference = reference.ok_or(Fault::invalid("destination"))?.to_string();
+    let account = OutsideAccountId::parse(&reference);
+    Ok(row(account
+        .map_err(|_| Fault::invalid("destination"))?
+        .to_bytes()))
+}
+
 impl Engine {
     /// The saved account of this person for this type, only in the form of the type: airtime
     /// goes to a telephone number, a bill to the number of a customer at a biller.
@@ -61,7 +77,7 @@ impl Engine {
             None => None,
         };
         Ok(found.filter(|payee| match movement_type {
-            "airtime_purchase" => is_phone(&payee.account),
+            "airtime_purchase" | "claim_transfer" => is_phone(&payee.account),
             "bill_payment" | "prepaid_purchase" => {
                 payee.account.contains(' ') && !is_phone(&payee.account)
             }
