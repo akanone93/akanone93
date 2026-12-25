@@ -149,3 +149,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `ARC-009`: second interfaces of a module, such as the queue of `operations`, are not served.
 - A read by a person is recorded without the person.
 - Each failed handshake writes a record: a part of the cell without a valid certificate can fill them. Count them and write one record for each time span.
+
+## Marketplace after part 2, lending after part 1 (found 2026-12-25)
+
+- No program builds `marketplace` or `lending` yet; their traits have test stand-ins only, and nothing calls their jobs and event entry points.
+- `MKT-125` is not built. `MKT-061` lacks the contact and complaint way, `MKT-065` the alert at a missed service level, `MKT-060` categories and paid places; `MKT-123` (end of a partnership) is open, so an ended partner cannot refund yet.
+- A server call of a partner names no mini app, so a partner sees the union of what a customer granted to its live mini apps. Say so on the consent page, or let the call name the mini app.
+- `configuration` does not call `lending::product::check` for `loan_products`.
