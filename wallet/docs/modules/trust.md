@@ -247,28 +247,28 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-001` | `trust.GetSecurityOverview` **MUST** return the points of §18 that need attention, most important first, each as a code with its values, one action and the page where it is done; the page shows one sentence for each. If nothing needs attention, then it **MUST** say so. It **MUST NOT** return a score. | U, E | Medium | SPEC |
-| `TRS-002` | If a module that gives a point does not answer within 500 ms, then the overview **MUST** come without this point and say that it is incomplete. | F, L | Low | SPEC |
-| `TRS-003` | A person **MUST** be able to put off a point for 90 days; points marked "always" in §18 **MUST** stay. | U, E | Low | SPEC |
+| `TRS-001` | `trust.GetSecurityOverview` **MUST** return the points of §18 that need attention, most important first, each as a code with its values, one action and the page where it is done; the page shows one sentence for each. If nothing needs attention, then it **MUST** say so. It **MUST NOT** return a score. | U, E | Medium | WIP |
+| `TRS-002` | If a module that gives a point does not answer within 500 ms, then the overview **MUST** come without this point and say that it is incomplete. | F, L | Low | WIP |
+| `TRS-003` | A person **MUST** be able to put off a point for 90 days; points marked "always" in §18 **MUST** stay. | U, E | Low | WIP |
 | `TRS-004` | Emergency stop and report of a fraud **MUST** be the first two actions of the page and **MUST** work while every other part of the page fails. | F, E, A | High | SPEC |
 
 ### 5.2 Emergency stop
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-010` | When a stop is requested in a way of §4.2, the module **MUST** start `payments` and `exits` at the same moment. From 5 s afterwards no new outgoing movement and no permit of this person **MUST** be possible on any channel. | E, F, L | High | SPEC |
-| `TRS-011` | Each step of §4.1 **MUST** be recorded with its result. A step that fails **MUST** be repeated until it is done, also after a restart, and **MUST NOT** keep another step waiting. | F, I | High | SPEC |
-| `TRS-012` | A second request while a stop is active **MUST** succeed, change nothing and answer with the present state; while it is being lifted, it **MUST** set the stop back to `active`. | P, I | High | SPEC |
+| `TRS-010` | When a stop is requested in a way of §4.2, the module **MUST** start `payments` and `exits` at the same moment. From 5 s afterwards no new outgoing movement and no permit of this person **MUST** be possible on any channel. | E, F, L | High | WIP |
+| `TRS-011` | Each step of §4.1 **MUST** be recorded with its result. A step that fails **MUST** be repeated until it is done, also after a restart, and **MUST NOT** keep another step waiting. | F, I | High | WIP |
+| `TRS-012` | A second request while a stop is active **MUST** succeed, change nothing and answer with the present state; while it is being lifted, it **MUST** set the stop back to `active`. | P, I | High | WIP |
 | `TRS-013` | The app **MUST** show a stop as confirmed only after it has checked the order of the watch for this person ([proofs](../contracts/proofs.md) §10). Without the order after 10 s it **MUST** call `identity.BlockAccess`, repeat the stop, and show the number of the help line. | E, F, S | High | SPEC |
-| `TRS-014` | A stop **MUST NOT** need a PIN, finger, face or code on a phone of the person or on USSD from the person's number, and **MUST** be possible on the start page of the app without sign-in and without loading anything: the plugin `access` is part of the installed app. | E, A | High | SPEC |
-| `TRS-015` | A request of a helper **MUST** be answered with the same text in the same time whether the number, code and data are right or not. After `trust.stopCodeTries` wrong attempts for one number in 24 h, only the other ways of §4.2 **MUST** work. | S, U | High | SPEC |
-| `TRS-016` | The stop code **MUST** be able to do one thing: set a stop. It **MUST** be shown once, stored as a keyed hash, and end when the person makes a new one or ends it. | S, U | Medium | SPEC |
-| `TRS-017` | A lift **MUST** act only with the evidence of §4.3. The module **MUST** hand this evidence to `risk` and `watch`, which check it themselves; without it they **MUST** refuse. | S, E | High | SPEC |
-| `TRS-018` | When a lift is confirmed, every known address and every phone **MUST** be told at once with the time at which it acts and the choice "keep the stop", which **MUST** work without sign-in and end the lift. | E, F | High | SPEC |
-| `TRS-019` | A phone that was registered after the stop, or is in its cooling-off or in the quiet period of the guard, **MUST NOT** be able to lift the stop, take it back or remove another protection (`WLT-2404`). | S, E | High | SPEC |
+| `TRS-014` | A stop **MUST NOT** need a PIN, finger, face or code on a phone of the person or on USSD from the person's number, and **MUST** be possible on the start page of the app without sign-in and without loading anything: the plugin `access` is part of the installed app. | E, A | High | WIP |
+| `TRS-015` | A request of a helper **MUST** be answered with the same text in the same time whether the number, code and data are right or not. After `trust.stopCodeTries` wrong attempts for one number in 24 h, only the other ways of §4.2 **MUST** work. | S, U | High | WIP |
+| `TRS-016` | The stop code **MUST** be able to do one thing: set a stop. It **MUST** be shown once, stored as a keyed hash, and end when the person makes a new one or ends it. | S, U | Medium | WIP |
+| `TRS-017` | A lift **MUST** act only with the evidence of §4.3. The module **MUST** hand this evidence to `risk` and `watch`, which check it themselves; without it they **MUST** refuse. | S, E | High | WIP |
+| `TRS-018` | When a lift is confirmed, every known address and every phone **MUST** be told at once with the time at which it acts and the choice "keep the stop", which **MUST** work without sign-in and end the lift. | E, F | High | WIP |
+| `TRS-019` | A phone that was registered after the stop, or is in its cooling-off or in the quiet period of the guard, **MUST NOT** be able to lift the stop, take it back or remove another protection (`WLT-2404`). | S, E | High | WIP |
 | `TRS-020` | A stop **MUST NOT** cancel a movement that has left, destroy a schedule or delete data. After the lift, schedules continue with their next run; skipped runs **MUST NOT** be made up for without a new confirmation. | I, E | High | SPEC |
 | `TRS-021` | When a stop starts, the person **MUST** see within one page: that it works and since when, what still works, the payments of the last 24 h with "this was not me", and how to end it. | E, A | High | SPEC |
-| `TRS-022` | When staff or a helper have set the stop, the person **MUST** be told who, without a name: "staff", "a person with the stop code". | E | Medium | SPEC |
+| `TRS-022` | When staff or a helper have set the stop, the person **MUST** be told who, without a name: "staff", "a person with the stop code". | E | Medium | WIP |
 
 ### 5.3 Own protections
 
@@ -329,7 +329,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRS-080` | A person **MUST** see and change only the own protection and reports, those of a ward, and those of a company with the right `manage`; everything else **MUST** be answered with `WLT-0004`. | S | High | SPEC |
-| `TRS-081` | More than `trust.stopsPerNetwork` stops without a signed request from one network address, outlet or member of staff in an hour **MUST** be refused with the text of §4.2 and reported to `risk`. | S, U | High | SPEC |
+| `TRS-081` | More than `trust.stopsPerNetwork` stops without a signed request from one network address, outlet or member of staff in an hour **MUST** be refused with the text of §4.2 and reported to `risk`. | S, U | High | WIP |
 | `TRS-082` | If this module does not work, then `watch`, `identity.BlockAccess`, `card.Freeze` and USSD **MUST** still be able to stop access and money, and an active stop **MUST** stay in force. | F, E | High | SPEC |
 | `TRS-083` | If a warning cannot be loaded, then the payment **MUST NOT** go on without it; the page **MUST** offer to try again and to call the institution. | F, E | High | SPEC |
 | `TRS-084` | At the service levels `safe` and `read_only`, stop, "keep the stop" and reports **MUST** work, and a lift or looser choice **MUST** be refused with `WLT-0017`. | F, E | High | SPEC |
@@ -501,6 +501,16 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Warnings are rare, large and slow | Short hints beside the button are not read | `trust.warningPause`, `trust.warningShare` |
 | Keeping an amount at the receiver is off until a country switches it on | It touches the money of a person who has not been heard | `trust.keepAtReceiver` |
 | Hints only make things stricter | A phone under foreign control can lie | `TRS-076` |
+| Every lift passes through `lifting`, the immediate ones too, and ends only with the yes of `risk` and of `watch`; a refusal returns to `active` and sends `payments` and `exits` again | One way to `none`, checked by the database | `TRS-017` |
+| While a call of a lift may still arrive (twice the step limit), no `payments` or `exits` counts as done | A late lift must not undo a new stop | `TRS-012` |
+| The phone that set a stop can take it back also when it set it without sign-in; the undo asks for `approve` | `TRS-014` lets it stop without sign-in | `TRS-019` |
+| `keep` never ends a stop; only `undo` does | Keeping must work without sign-in | `TRS-018` |
+| A guardian does not lift with an own phone | The document does not say so: refused | `trust.LiftEmergencyStop` |
+| Without settings a stop uses the defaults and a lift is refused; at an unknown service level a lift is refused | Unknown is never a yes | `TRS-084` |
+| Wrong tries of a helper are counted per number over both ways; a source that is not known is refused | Else guessing is not limited | `TRS-015`, `TRS-081` |
+| A repeat of `CreateStopCode` answers without the code | The code is shown once | `TRS-016` |
+| A phone that may not lift may neither make nor end a stop code | Both remove a protection | `TRS-019` |
+| Steps are not sent any more after the stop has ended | A late step would stop a person who was let go | `TRS-011` |
 
 ## 15. Hints of the phone
 

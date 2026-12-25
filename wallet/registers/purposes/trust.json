@@ -1,0 +1,43 @@
+{
+  "callers": [
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "trust",
+  "operations": [],
+  "purposes": [
+    "trust.GetSecurityOverview",
+    "trust.PutOffPoint",
+    "trust.SetEmergencyStop",
+    "trust.GetEmergencyStop",
+    "trust.KeepStop",
+    "trust.LiftEmergencyStop",
+    "trust.CreateStopCode",
+    "trust.EndStopCode",
+    "trust.GetProtection",
+    "trust.SetProtection",
+    "trust.InviteTrustedPerson",
+    "trust.RemoveTrustedPerson",
+    "trust.AnswerInvitation",
+    "trust.Resign",
+    "trust.GetWarning",
+    "trust.AnswerWarning",
+    "trust.ReportFraud",
+    "trust.AddToReport",
+    "trust.WithdrawReport",
+    "trust.GetReport",
+    "trust.ListReports",
+    "trust.ReportFor",
+    "trust.PublishFraudNotice",
+    "trust.EndFraudNotice",
+    "trust.GetWarningReport",
+    "trust.ListObligations",
+    "trust.CloseAll"
+  ]
+}

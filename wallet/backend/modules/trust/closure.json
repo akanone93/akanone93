@@ -1,0 +1,14 @@
+{
+  "objects": {
+    "reporter": {"partyId": "pty_01jv000000e00800000000000a"},
+    "leaver": {"partyId": "pty_01m8qedc00e008000000000002"}
+  },
+  "cases": [
+    {"name": "what is in the way", "operation": "ListObligations", "request": {"$": "reporter"},
+      "answer": {"obligations": [
+        {"kind": "OBLIGATION_KIND_OTHER", "reference": "frp_01m8qedc00e008000000000001", "action": "trust.GetReport"}]}},
+    {"name": "nothing is in the way", "operation": "ListObligations", "request": {"$": "leaver"}, "answer": {}},
+    {"name": "relations and the stop code end", "operation": "Close",
+      "request": {"$": "leaver", "closureId": "cas_01m8qedc00e008000000000001"}, "answer": {}}
+  ]
+}
