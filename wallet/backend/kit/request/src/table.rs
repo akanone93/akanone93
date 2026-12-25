@@ -5,7 +5,7 @@
 //! modules, their parts and whom each may call are generated into `kit-contract`; here stand the
 //! rows of the module map that name programs of the edge. A test compares both with the document.
 
-use kit_contract::{Module, Operation};
+use kit_contract::{Access, Approval, Caller, Module, Operation};
 
 /// A program of the edge. It holds no module.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -252,9 +252,22 @@ fn reaches(from: Module, to: Module) -> bool {
     false
 }
 
+/// Whether a module that calls it has to bring an approval or evidence of a person besides the
+/// pass. Each call of the PIN service carries its own proof in the request.
+fn asks_its_own(operation: &Operation) -> bool {
+    let strong = [Approval::Approve, Approval::ApprovePlus, Approval::FourEyes];
+    let demanded =
+        |a: &Access| a.caller == Caller::System && a.needs.iter().any(|word| strong.contains(word));
+    !operation.confirmation.is_empty()
+        || operation.full_name.starts_with("pin.")
+        || operation.access.iter().any(demanded)
+}
+
 /// Whether carrying out `operation` in this program belongs to the operation that a pass names
 /// (`ARC-087`): it is that operation, or one of a module that the module of the pass reaches by
-/// the table. A pass of an operation that changes nothing, or of one of which that is not known,
+/// the table. An operation whose document names passes takes those only. Another one that
+/// changes something is carried out below a pass only if it demands an approval or evidence of
+/// its own. A pass of an operation that changes nothing, or of one of which that is not known,
 /// never leads to a change.
 #[must_use]
 pub fn belongs(pass: &str, operation: &Operation, here: Part) -> bool {
@@ -273,7 +286,20 @@ pub fn belongs(pass: &str, operation: &Operation, here: Part) -> bool {
     if !asked.purposes().contains(&pass) {
         return false;
     }
+    if operation.named_passes().next().is_some() {
+        // A person who calls it directly signs for it; a module brings a named pass only.
+        let programs = [Caller::System, Caller::Connector];
+        let by_a_person = operation
+            .access
+            .iter()
+            .any(|a| !programs.contains(&a.caller));
+        let own = pass == operation.full_name && by_a_person;
+        return own || operation.named_passes().any(|name| name == pass);
+    }
     let right_to_act = operation.full_name == "party.CheckRight";
+    if pass != operation.full_name && operation.changes() && !asks_its_own(operation) {
+        return false;
+    }
     let below = reaches(asked, owner) && (!operation.changes() || asked.changing().contains(&pass));
     pass == operation.full_name || right_to_act || below
 }

@@ -97,6 +97,19 @@ pub(crate) async fn admit<A: Audit>(
             if passed.party().is_none() || passed.acting_for().is_some() {
                 return Err(refused.into());
             }
+            // A named pass is brought by the module of its operation and by nobody else.
+            let named = operation.named_passes().next().is_some();
+            if let Some((module, _)) = &caller
+                && named
+            {
+                let package = passed
+                    .operation()
+                    .split_once('.')
+                    .map(|(package, _)| package);
+                if package != Some(module.package()) {
+                    return Err(refused.into());
+                }
+            }
             let principal = match caller {
                 Some((_, module)) => passed.on_behalf(module, [], now)?,
                 None => passed.person([], now)?,

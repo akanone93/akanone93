@@ -253,6 +253,7 @@ impl Passed {
         let session = self.signed_in(now)?.ok_or(PassFault::Session)?;
         module
             .for_person(session, self.token.role, self.whom(rights))
+            .and_then(|principal| principal.under(&self.op))
             .ok_or(PassFault::Token)
     }
 

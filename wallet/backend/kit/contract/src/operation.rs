@@ -105,6 +105,9 @@ pub struct Access {
     /// Permissions or rights that open nothing and only widen the answer; see
     /// [`Admitted::widened`](crate::Admitted::widened).
     pub widening: &'static [&'static str],
+    /// The operations whose pass this caller may bring; empty for no such words in the
+    /// document. With them, a pass of any other operation is refused (`ARC-087`).
+    pub passes: &'static [&'static str],
 }
 
 impl Access {
@@ -118,6 +121,7 @@ impl Access {
             needs,
             heavier: &[],
             widening: &[],
+            passes: &[],
         }
     }
 
@@ -140,6 +144,12 @@ impl Access {
     #[must_use]
     pub const fn widening(self, widening: &'static [&'static str]) -> Self {
         Self { widening, ..self }
+    }
+
+    /// The same with the only operations whose pass is taken.
+    #[must_use]
+    pub const fn passes(self, passes: &'static [&'static str]) -> Self {
+        Self { passes, ..self }
     }
 
     /// The same for these connectors only.
@@ -184,6 +194,11 @@ impl Operation {
     #[must_use]
     pub const fn changes(&self) -> bool {
         !matches!(self.effect, Effect::Reads)
+    }
+
+    /// The operations whose pass it takes, if its document names any.
+    pub fn named_passes(&self) -> impl Iterator<Item = &'static str> {
+        self.access.iter().flat_map(|a| a.passes.iter().copied())
     }
 
     /// The permissions of staff that open it. Their names begin with `wallet.`; those of rights

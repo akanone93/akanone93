@@ -47,6 +47,8 @@ enum Who {
         /// The role and, if not for oneself, the party of the person whose pass came along.
         person: Option<(Caller, Option<ActingFor>)>,
         kept: Vec<KeptApproval>,
+        /// The operation of the pass that came along.
+        under: Option<&'static str>,
     },
     Connector(String),
     Public,
@@ -114,6 +116,7 @@ impl Principal {
                 evidence: Evidence::Nothing,
                 person: None,
                 kept: Vec::new(),
+                under: None,
             },
         })
     }
@@ -155,6 +158,28 @@ impl Principal {
         };
         *person = Some((role, whom));
         role.is_person().then_some(self)
+    }
+
+    /// The same module with the operation that the checked pass of its request names. Nothing
+    /// for another caller and for a name that no module has.
+    #[must_use]
+    pub fn under(mut self, operation: &str) -> Option<Self> {
+        let all = crate::Module::ALL.iter().flat_map(|m| m.purposes());
+        let known = all.copied().find(|name| *name == operation)?;
+        let Who::Module { under, .. } = &mut self.who else {
+            return None;
+        };
+        *under = Some(known);
+        Some(self)
+    }
+
+    /// The operation of the pass on whose strength a module asks.
+    #[must_use]
+    pub const fn pass_operation(&self) -> Option<&'static str> {
+        match &self.who {
+            Who::Module { under, .. } => *under,
+            Who::Person { .. } | Who::Staff(_) | Who::Connector(_) | Who::Public => None,
+        }
     }
 
     /// The role of the person on whose behalf a module asks.

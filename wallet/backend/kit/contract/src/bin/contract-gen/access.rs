@@ -28,6 +28,8 @@ pub(crate) struct Access {
     pub(crate) needs: Vec<Approval>,
     /// What the module demands, with the words that say when.
     pub(crate) heavier: Vec<(Vec<Approval>, String)>,
+    /// The operations named behind `session` of: only their passes are taken.
+    pub(crate) passes: Vec<String>,
 }
 
 /// One approval of a row.
@@ -39,6 +41,8 @@ struct Item {
     words: String,
     /// The only caller to whom it belongs.
     only_for: Option<Caller>,
+    /// The operations behind `of`.
+    passes: Vec<String>,
 }
 
 fn is_staff(set: &[Approval]) -> bool {
@@ -116,16 +120,86 @@ fn items(part: &str) -> Result<Vec<Item>, String> {
             }
         }
     }
+    let (passes, rest) = passes_of(&found, rest)?;
     let named = rest.strip_prefix("for `").and_then(|r| r.strip_suffix('`'));
     let only_for = named.and_then(Caller::named);
+    if !passes.is_empty() && !rest.is_empty() && only_for != Some(Caller::System) {
+        return Err(format!("`of` belongs to the caller system, not {rest}"));
+    }
+    let only_for = only_for.or_else(|| (!passes.is_empty()).then_some(Caller::System));
     let words = if only_for.is_some() { "" } else { rest };
     let item = |(set, text)| Item {
         set,
         text,
         words: without_links(words),
         only_for,
+        passes: passes.clone(),
     };
     Ok(found.into_iter().map(item).collect())
+}
+
+/// Reads `of` and the operations behind `session`; what stands after them is returned.
+fn passes_of<'a>(
+    found: &[(Vec<Approval>, String)],
+    rest: &'a str,
+) -> Result<(Vec<String>, &'a str), String> {
+    let Some(mut behind) = rest.strip_prefix("of ") else {
+        return Ok((Vec::new(), rest));
+    };
+    if !matches!(found, [(set, _)] if is_session(set)) {
+        return Err("only `session` names operations with `of`".to_owned());
+    }
+    let mut names = Vec::new();
+    while let Some((name, after)) = behind.strip_prefix('`').and_then(|r| r.split_once('`'))
+        && name.contains('.')
+    {
+        names.push(name.to_owned());
+        behind = after.trim_start_matches([',', ' ']);
+    }
+    if names.is_empty() {
+        return Err("`of` without an operation".to_owned());
+    }
+    Ok((names, behind))
+}
+
+/// The parts of the column, with the names behind `of` kept together.
+fn columns(approvals: &str) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for part in parts(approvals) {
+        let name = part.strip_prefix('`').and_then(|r| r.split_once('`'));
+        let goes_on = name.is_some_and(|(name, _)| name.contains('.'));
+        match found.last_mut() {
+            Some(last) if goes_on && last.contains(" of `") => {
+                last.push_str(", ");
+                last.push_str(&part);
+            }
+            _ => found.push(part),
+        }
+    }
+    found
+}
+
+/// Refuses a pass of an operation that does not exist, or whose module may not call.
+pub(crate) fn check_passes(
+    operation: &str,
+    access: &[Access],
+    map: &Map,
+    purposes: &[Vec<String>],
+) -> Result<(), String> {
+    for one in access {
+        for name in &one.passes {
+            let fault = |why: &str| Err(format!("{operation}: the pass of {name} {why}"));
+            if !purposes.iter().flatten().any(|known| known == name) {
+                return fault("names no operation");
+            }
+            let package = name.split_once('.').map_or("", |(package, _)| package);
+            let owner = map.modules().iter().find(|m| m.package == package);
+            if !owner.is_some_and(|owner| one.modules.contains(&owner.name)) {
+                return fault("is of a module that may not call");
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The approvals of a row that belong to one kind of caller.
@@ -235,6 +309,7 @@ fn programs(module: &str, caller: Caller, note: &str, map: &Map) -> Result<Acces
         condition: None,
         needs: Vec::new(),
         heavier: Vec::new(),
+        passes: Vec::new(),
     };
     match caller {
         Caller::System if note.is_empty() => {
@@ -277,7 +352,7 @@ pub(crate) fn read(
     signed_in: bool,
     map: &Map,
 ) -> Result<Vec<Access>, String> {
-    let all: Vec<Vec<Item>> = parts(approvals)
+    let all: Vec<Vec<Item>> = columns(approvals)
         .iter()
         .map(|part| items(part))
         .collect::<Result<_, _>>()?;
@@ -303,6 +378,8 @@ pub(crate) fn read(
     for access in &mut found {
         let own = own(access.caller, signed_in, programs_only, &all);
         used.extend(own.iter().map(|item| item.text.as_str()));
+        let named = own.iter().flat_map(|item| item.passes.clone());
+        access.passes = named.collect();
         (access.needs, access.heavier) = needs(access.caller, own)?;
         if access.caller == Caller::Staff {
             of_staff(access, signed_in)?;
