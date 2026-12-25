@@ -27,6 +27,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Date | Decision | Consequence |
 |---|---|---|
+| 2026-12-25 | Four open accesses are decided by the leading session after an analysis | [W-0021](docs/adr/w-0021-four-open-accesses.md) |
 | 2026-12-23 | The list of libraries is approved, but only safe ones may be used | Safety check of each library before its first use, [ADR W-0013](docs/adr/w-0013-dependencies.md) §7 |
 | 2026-12-23 | Steps are merged into `plux3_cld` after checks and a separate review; the maintainer approves at the merge into `main` | `SCR-104`, [build plan](docs/build-plan.md) §3.4, §3.7 |
 | 2026-12-23 | The wallet sessions make the small entries in platform files themselves | CR-0001; CR-0002 without its part about CI |

@@ -26,6 +26,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0018](w-0018-causes-witnesses-replay.md) | Every change has a cause; evidence leaves at once; recovery plays the genuine payments again | Accepted |
 | [W-0019](w-0019-functions-of-the-platform.md) | Security functions belong to the platform; the cell sends codes and values | Accepted |
 | [W-0020](w-0020-every-country.md) | Usable in every country: places, collections and rights set by law | Accepted |
+| [W-0021](w-0021-four-open-accesses.md) | End of a payout account, sign-in of the console, first entry of a PIN, content of events | Accepted |
 
 ## Form
 
