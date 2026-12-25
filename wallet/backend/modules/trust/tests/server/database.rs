@@ -24,7 +24,7 @@ fn assert_refused(world: &World, statement: &str, code: &str, text: &str) {
     );
 }
 
-// Verifies: TRS-012, TRS-017, TRS-019, TRS-020.
+// Verifies: TRS-012, TRS-017, TRS-019.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_ends_only_through_a_lift_after_its_time_with_both_answers() {
     let world = World::new().await;
