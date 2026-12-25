@@ -477,6 +477,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | Refusing is chosen over delaying when a cap of an exit is reached | A queue would send the attacker's payments later | Decision record |
 | The same administrators care for guard and PIN service | Both are small, and neither can move money alone | Decision record |
 | Evidence is checked in the order of the library of `proofs`: content first, then release and signature | One order for every receiving part | §4.1 |
+| In the events `guard.keyRegistered` and `keyEnded` the thumbprint is the 32 bytes of the SHA-256 of RFC 7638 as 64 lower-case hexadecimal characters | An event holds a hash in this one form only | §7 |
 | What staff sign as `digest` of a register entry is the hash of the members of the interface as canonical object | The documents name no form | A form in `contracts/proofs.md` |
 | Rolling 24 h are counted in whole hours, up to one hour more, never less | Few counters | — |
 | What no register knows is refused: labels, holders of cards, people of an outlet, the name of a company, the will about debits | What is not known is not assumed | An operation that brings it |

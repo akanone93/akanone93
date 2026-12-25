@@ -4,7 +4,7 @@
 //! The risk rating of a party (`RSK-070` to `RSK-073`, §18).
 
 use kit_db::{RowId, Tx};
-use kit_ids::{CalendarDate, CaseId, PartyId};
+use kit_ids::{BusinessDate, CaseId, PartyId};
 
 use crate::cases::{self, Derived, New};
 use crate::fault::Fault;
@@ -238,7 +238,7 @@ pub(crate) async fn announce(
         party_id: PartyId::parse(party).map_err(|_| Fault::Damaged)?,
         rating: RiskRating::of(rating).ok_or(Fault::Damaged)?,
         state: RiskRatingState::of(state).ok_or(Fault::Damaged)?,
-        review_date: CalendarDate::parse(review).map_err(|_| Fault::Damaged)?,
+        review_date: BusinessDate::parse(review).map_err(|_| Fault::Damaged)?,
     });
     kit_events::write(tx, party, &event).await?;
     Ok(())

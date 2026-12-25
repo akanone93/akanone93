@@ -345,7 +345,7 @@ The last three are final.
 | `consent.withdrawn` | Withdrawn | Record ID, party ID, purpose, receiver code, reason code |
 | `consent.expired` | Expired | Record ID, party ID, purpose |
 | `consent.privacyRequestReceived` | A request was stored | Request ID, party ID, type, deadline |
-| `consent.privacyRequestFinished` | Finished or refused | Request ID, party ID, type, state, file reference |
+| `consent.privacyRequestFinished` | Finished or refused | Request ID, party ID, type, state |
 | `consent.partRequested` | A module must deliver or delete its part | Request ID, party ID, type |
 | `consent.erasureStarted` | A deletion was approved | Request ID, party ID |
 | `consent.dataErased` | Erasure completed | Party ID, certificate ID |

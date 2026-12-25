@@ -71,8 +71,6 @@ message ConsentPrivacyRequestFinished {
   ConsentRequestType type = 3;
   // Finished or refused.
   ConsentRequestState state = 4;
-  // The result file. Type: token.
-  optional string file_ref = 5;
 }
 
 // consent.partRequested: a module must deliver or delete its part.

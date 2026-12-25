@@ -398,7 +398,7 @@ Staff operations carry the permission of §10.
 
 | Event | When | Content |
 |---|---|---|
-| `card.issued` | A card was issued | Card ID, kind, form, masked card |
+| `card.issued` | A card was issued | Card ID, kind, form |
 | `card.activated` | Activated | Card ID |
 | `card.frozen`, `card.unfrozen` | Freeze set or lifted | Card ID, reason |
 | `card.blocked` | Blocked or unblocked | Card ID, reason, state |

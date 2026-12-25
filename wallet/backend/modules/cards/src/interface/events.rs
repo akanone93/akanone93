@@ -14,8 +14,6 @@ kit_contract::message! {
         kind: super::CardKind,
         /// Form.
         form: super::CardForm,
-        /// The card with all but the last four digits hidden.
-        masked_card: kit_contract::Masked,
     }
     /// card.activated: a card was activated.
     pub struct CardActivated {
@@ -75,7 +73,7 @@ kit_contract::message! {
         /// The card.
         card_id: kit_ids::CardId,
         /// Last date to activate.
-        last_date: kit_ids::CalendarDate,
+        last_date: kit_ids::BusinessDate,
     }
     /// card.expiring: the renewal of a card has started.
     pub struct CardExpiring {

@@ -12,7 +12,6 @@
     "requestId": "01900000-0000-7000-8000-000000000001",
     "partyId": "pty_01jv000000e00800000000000a",
     "type": "CONSENT_REQUEST_TYPE_COPY",
-    "state": "CONSENT_REQUEST_STATE_FINISHED",
-    "fileRef": "file-1"
+    "state": "CONSENT_REQUEST_STATE_FINISHED"
   }
 }

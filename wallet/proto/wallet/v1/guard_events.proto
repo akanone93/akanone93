@@ -51,7 +51,7 @@ message GuardCapReached {
 message GuardKeyRegistered {
   // The person. Type: pty_.
   string party_id = 1;
-  // Thumbprint. Type: token.
+  // Thumbprint. Type: hash.
   string thumbprint = 2;
   // End of the quiet period. Type: instant.
   string quiet_until = 3;
@@ -61,7 +61,7 @@ message GuardKeyRegistered {
 message GuardKeyEnded {
   // The person. Type: pty_.
   string party_id = 1;
-  // Thumbprint. Type: token.
+  // Thumbprint. Type: hash.
   string thumbprint = 2;
   // End of the quiet period; absent if none runs. Type: instant.
   optional string quiet_until = 3;
