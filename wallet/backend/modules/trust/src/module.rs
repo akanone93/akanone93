@@ -107,7 +107,7 @@ impl<P: Ports> TrustModule<P> {
                     .map(|company| (company, TrustStopBy::Company))
                     .ok_or(Fault::not_found())
             }
-            Caller::Customer | Caller::Agent => {
+            Caller::Customer | Caller::Agent | Caller::Merchant => {
                 let own = match principal.party() {
                     Some(party) => Some(party),
                     None => self.ask(self.ports.signed_by(principal)).await,
@@ -134,40 +134,6 @@ pub(crate) fn party_of(id: RowId) -> Result<PartyId, Fault> {
     PartyId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("party"))
 }
 
-macro_rules! unbuilt {
-    ($($method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        $(
-            async fn $method(
-                &self,
-                _: &mut Context,
-                _: &Admitted<$op>,
-                _: $request,
-            ) -> Result<$answer, Halt<TrustError>> {
-                Err(Refusal::from(GeneralError::FeatureDisabled).into())
-            }
-        )+
-    };
-}
-
-macro_rules! unbuilt_reads {
-    ($($method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        $(
-            async fn $method(
-                &self,
-                _: &mut Context,
-                _: &Admitted<$op>,
-                _: $request,
-            ) -> Result<$answer, Refusal<TrustError>> {
-                Err(Refusal::from(GeneralError::FeatureDisabled))
-            }
-        )+
-    };
-}
-
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl<P: Ports> TrustApi for TrustModule<P> {
     type Store = DbStore;
 
@@ -327,16 +293,58 @@ impl<P: Ports> TrustApi for TrustModule<P> {
         Ok(self.warning_report(ctx, admitted, request).await?)
     }
 
-    unbuilt_reads! {
-        get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
-        list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
+    async fn get_report(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetReport>,
+        request: GetReportRequest,
+    ) -> Result<GetReportResponse, Refusal<TrustError>> {
+        Ok(self.one_report(ctx, admitted, request).await?)
     }
 
-    unbuilt! {
-        report_fraud(op::ReportFraud, ReportFraudRequest) -> ReportFraudResponse;
-        add_to_report(op::AddToReport, AddToReportRequest) -> AddToReportResponse;
-        withdraw_report(op::WithdrawReport, WithdrawReportRequest) -> WithdrawReportResponse;
-        report_for(op::ReportFor, ReportForRequest) -> ReportForResponse;
+    async fn list_reports(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListReports>,
+        request: ListReportsRequest,
+    ) -> Result<ListReportsResponse, Refusal<TrustError>> {
+        Ok(self.reports_of(ctx, admitted, request).await?)
+    }
+
+    async fn report_fraud(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReportFraud>,
+        request: ReportFraudRequest,
+    ) -> Result<ReportFraudResponse, Halt<TrustError>> {
+        Ok(self.report_own(ctx, admitted, request).await?)
+    }
+
+    async fn add_to_report(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AddToReport>,
+        request: AddToReportRequest,
+    ) -> Result<AddToReportResponse, Halt<TrustError>> {
+        Ok(self.add_facts(ctx, admitted, request).await?)
+    }
+
+    async fn withdraw_report(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::WithdrawReport>,
+        request: WithdrawReportRequest,
+    ) -> Result<WithdrawReportResponse, Halt<TrustError>> {
+        Ok(self.withdraw(ctx, admitted, request).await?)
+    }
+
+    async fn report_for(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReportFor>,
+        request: ReportForRequest,
+    ) -> Result<ReportForResponse, Halt<TrustError>> {
+        Ok(self.report_for_caller(ctx, admitted, request).await?)
     }
 
     async fn publish_fraud_notice(

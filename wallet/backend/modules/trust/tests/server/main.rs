@@ -19,6 +19,7 @@ mod notice;
 mod overview;
 mod people;
 mod protect;
+mod report;
 mod stop;
 mod stub;
 mod trusted;

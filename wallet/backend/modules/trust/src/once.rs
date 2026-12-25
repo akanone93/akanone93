@@ -40,6 +40,12 @@ impl Once {
         })
     }
 
+    /// The request in one word, under which what it made is found again after a stop.
+    pub(crate) fn name(&self) -> String {
+        let key = u128::from_be_bytes(*self.key.as_bytes());
+        format!("{}|{}|{key:032x}", self.caller, self.operation)
+    }
+
     /// The first answer of this key, or nothing where the change is still to be made.
     pub(crate) async fn first<A: Wire>(&self, tx: &mut Tx<'_>) -> Result<Option<A>, Fault> {
         let params = (&*self.caller, self.operation, self.key, &*self.content);

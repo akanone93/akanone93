@@ -70,6 +70,7 @@ impl<P: Ports> TrustModule<P> {
     /// [`SweepFailed`] if a part of the work failed; the next run repeats it.
     pub async fn resume(&self, ctx: &mut Context) -> Result<usize, SweepFailed> {
         let steps = self.run_steps(ctx, Which::Due, self.timing.step).await;
+        let reports = self.run_report_steps(ctx, None, self.timing.step).await;
         let due = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
@@ -79,7 +80,7 @@ impl<P: Ports> TrustModule<P> {
             })
             .await
             .map_err(|_| SweepFailed)?;
-        let mut failed = steps.is_err();
+        let mut failed = steps.is_err() || reports.is_err();
         for (party,) in &due {
             failed |= self.run_lift(ctx, *party).await.is_err();
         }
@@ -89,6 +90,7 @@ impl<P: Ports> TrustModule<P> {
         let taken = steps
             .unwrap_or(0)
             .saturating_add(due.len())
+            .saturating_add(reports.unwrap_or(0))
             .saturating_add(protections.unwrap_or(0));
         (!failed).then_some(taken).ok_or(SweepFailed)
     }

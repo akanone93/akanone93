@@ -300,17 +300,17 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-050` | A report **MUST** be possible from every movement, card, payee, message and call page, from the overview, through the help line and at a branch, and **MUST** be accepted while the emergency stop is active. | E | High | SPEC |
-| `TRS-051` | The steps "at once" of §17 **MUST** start within 2 s after the kind and the payments were chosen, before any other question. Each result **MUST** be shown; a step that fails **MUST** be repeated and shown as not yet done. | E, F, L | High | SPEC |
-| `TRS-052` | For each reported payment to another institution, the recall with the reason `fraud` **MUST** leave within 60 s, and the notice to the receiving institution within `complaints.fraudNotifyMinutes`. | E, C, L | High | SPEC |
-| `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | SPEC |
+| `TRS-050` | A report **MUST** be possible from every movement, card, payee, message and call page, from the overview, through the help line and at a branch, and **MUST** be accepted while the emergency stop is active. | E | High | WIP |
+| `TRS-051` | The steps "at once" of §17 **MUST** start within 2 s after the kind and the payments were chosen, before any other question. Each result **MUST** be shown; a step that fails **MUST** be repeated and shown as not yet done. | E, F, L | High | WIP |
+| `TRS-052` | For each reported payment to another institution, the recall with the reason `fraud` **MUST** leave within 60 s, and the notice to the receiving institution within `complaints.fraudNotifyMinutes`. | E, C, L | High | WIP |
+| `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | WIP |
 | `TRS-054` | The person **MUST** receive a number, the time of the next answer and what is being done, at once in the app and as a message. Every step and the result **MUST** be told. | E | High | SPEC |
 | `TRS-055` | The page **MUST** state that the return of the money is not certain and **MUST NOT** ask for a PIN, code or payment in connection with a report. | E, R | High | SPEC |
 | `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | SPEC |
 | `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | SPEC |
 | `TRS-058` | When a case ends as `false_report`, a kept amount **MUST** be free within 1 min and the receiver told. After two such results in 12 months, reports of this person **MUST NOT** keep amounts any more; they **MUST** still be worked on. | I, E | High | SPEC |
-| `TRS-059` | If two or more persons report the same receiver within 7 days, then the module **MUST** join the cases, raise their priority and tell the fraud desk at once. | I | High | SPEC |
-| `TRS-060` | A member of staff who enters a report for a caller **MUST** first prove the caller with `support`; without proof only the emergency stop and a report without payments **MUST** be possible. | S, E | High | SPEC |
+| `TRS-059` | If two or more persons report the same receiver within 7 days, then the module **MUST** join the cases, raise their priority and tell the fraud desk at once. | I | High | WIP |
+| `TRS-060` | A member of staff who enters a report for a caller **MUST** first prove the caller with `support`; without proof only the emergency stop and a report without payments **MUST** be possible. | S, E | High | WIP |
 | `TRS-061` | When the result is `confirmed`, the module **MUST** block the payee for this person, offer new secrets where the kind was `secret_told`, and publish `trust.fraudReportDecided`, so that `risk` counts it. | I, E | Medium | SPEC |
 
 ### 5.6 Notices and hints
@@ -521,6 +521,13 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Where `trust.warningPause` is not known it is 60 s; an answer in a language that is not active is refused | Unknown never makes the way shorter; a text that does not exist was not read | `TRS-041`, `TRS-046` |
 | An answer is final; the same answer is handed to `risk` again until it has taken it, and counts only then | `TRS-042`, `TRS-043` | `trust.AnswerWarning` |
 | A notice counts against `trust.noticeMax` from its publishing until its end, also before it begins; its texts cannot be added to later | The second person signed what stands there | `trust.PublishFraudNotice` |
+| A payment of somebody else is answered with `WLT-0004`; one of the future, too old or already returned, and a change to a withdrawn or closed report, with `WLT-2430` | `TRS-080` is a `MUST`; the text of `WLT-2430` fits the rest | §8 |
+| A payment stays named by a decided or closed report (`WLT-2431`); only a withdrawal frees it | One case and one dispute for each lost payment | `TRS-053` |
+| Every report opens one case, also `suspicious_contact`, which names no payment | `TRS-053` | §17 |
+| Without the answer of `movement` a report with payments is refused (`WLT-0010`) | Who paid is not known | `TRS-053` |
+| A withdrawal ends neither the emergency stop nor what was already sent; steps not yet done are dropped | The document names no way to take them back | §3.3 |
+| For a caller who is not proved, staff get the stop and the case; no other step acts | `TRS-060` | `TRS-060` |
+| Staff read and enter no report whose reporter or receiver is themselves or a relative | The receiver never learns who reported | `TRS-057` |
 
 ## 15. Hints of the phone
 

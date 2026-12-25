@@ -120,7 +120,7 @@ pub(crate) fn channel(principal: &Principal) -> &'static str {
     }
 }
 
-fn confirmed(stop: &TrustStop) -> bool {
+pub(crate) fn confirmed(stop: &TrustStop) -> bool {
     [TrustStep::Payments, TrustStep::Exits]
         .iter()
         .all(|wanted| {
@@ -157,7 +157,7 @@ impl<P: Ports> TrustModule<P> {
         self.finish(ctx, &once, SET, done).await
     }
 
-    fn new_stop(
+    pub(crate) fn new_stop(
         principal: &Principal,
         by: TrustStopBy,
         reason: Option<TrustStopReason>,

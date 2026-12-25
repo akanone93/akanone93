@@ -11,6 +11,7 @@ use kit_contract::{Approval, Base64, EntityRef, Language, Principal, Strength, T
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, QuoteId, SessionId, StaffId, StopOrderId};
 use kit_money::{Currency, Money};
 
+use crate::report_ports::ReportPorts;
 use crate::{
     TrustAlso, TrustFirstPayment, TrustLiftWay, TrustPointCode, TrustStep, TrustStopBy,
     TrustStopReason, TrustWarningAnswer, TrustWarningCode,
@@ -293,7 +294,7 @@ pub struct WarningRecord {
 }
 
 /// Every question and order to another part. An absent answer is never a yes.
-pub trait Ports: Send + Sync + 'static {
+pub trait Ports: ReportPorts {
     /// The released settings.
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
         ready(None)
@@ -425,4 +426,5 @@ pub trait Ports: Send + Sync + 'static {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Unjoined;
 
+impl ReportPorts for Unjoined {}
 impl Ports for Unjoined {}

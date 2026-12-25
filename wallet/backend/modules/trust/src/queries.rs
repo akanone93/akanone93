@@ -145,3 +145,52 @@ kit_db::queries! {
     write EndNotice = "queries/end_notice.sql": (RowId, RowId) -> ();
     read NoticesFor = "queries/notices_for.sql": (&'a [String]) -> (RowId, String, String, String);
 }
+
+/// The columns of `queries/report_rows.sql`.
+pub(crate) type ReportRow = (
+    RowId,
+    i64,
+    RowId,
+    String,
+    String,
+    Option<String>,
+    i32,
+    Option<RowId>,
+    At,
+    At,
+    bool,
+);
+
+kit_db::queries! {
+    module = "trust", list = REPORTS;
+    read ReportByRequest = "queries/report_by_request.sql": (&'a str) -> (RowId);
+    write InsertReport = "queries/insert_report.sql":
+        (&'a str, RowId, RowId, &'a str, bool, &'a str, i64) -> (RowId);
+    write InsertPayments = "queries/insert_payments.sql": (RowId, RowId, &'a str) -> ();
+    write LockReceiver = "queries/lock_receiver.sql": (&'a str) -> (i64);
+    write InsertFact = "queries/insert_fact.sql": (RowId, &'a str, &'a [u8]) -> (RowId);
+    write InsertReportSteps = "queries/insert_report_steps.sql": (RowId, &'a str) -> ();
+    write JoinReports = "queries/join_reports.sql": (RowId) -> ();
+    read JoinedReports = "queries/joined_reports.sql": (&'a [RowId]) -> (RowId, RowId);
+    lock(20) LockReports = "queries/lock_reports.sql": (&'a [RowId]) -> (RowId);
+    write ClaimReportSteps = "queries/claim_report_steps.sql": (RowId) -> (RowId, i32, String, RowId);
+    take ClaimReportDue = "queries/claim_report_due.sql": (i64) -> (RowId, i32, String, RowId);
+    write StepResult = "queries/step_result.sql":
+        (RowId, i32, &'a str, RowId, &'a str, Option<&'a str>, Option<&'a str>) -> ();
+    write KeepCase = "queries/keep_case.sql": (RowId, i32, RowId) -> ();
+    read ReportRows = "queries/report_rows.sql": (&'a [RowId]) ->
+        (RowId, i64, RowId, String, String, Option<String>, i32, Option<RowId>, At, At, bool);
+    read ReportPayments = "queries/report_payments.sql": (&'a [RowId]) ->
+        (RowId, RowId, Option<RowId>);
+    read ReportSteps = "queries/report_steps.sql": (&'a [RowId]) ->
+        (RowId, i32, String, RowId, String, Option<String>, Option<String>, At);
+    read ReportFacts = "queries/report_facts.sql": (&'a [RowId]) -> (RowId, RowId, String, Vec<u8>);
+    read ReportCases = "queries/report_cases.sql": (&'a [RowId]) -> (RowId, RowId);
+    read PartyReports = "queries/party_reports.sql": (RowId, i64) -> (RowId);
+    write ReopenReport = "queries/reopen_report.sql": (RowId, i64) -> ();
+    read OthersReport = "queries/others_report.sql": (RowId) -> (bool);
+    write Withdraw = "queries/withdraw_report.sql": (RowId, &'a str) -> ();
+    read WithdrawnBy = "queries/withdrawn_by.sql": (RowId) -> (Option<String>);
+    write FreePayments = "queries/free_payments.sql": (RowId) -> ();
+    write EndPending = "queries/end_pending.sql": (RowId) -> ();
+}
