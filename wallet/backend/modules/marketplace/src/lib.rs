@@ -11,10 +11,12 @@ mod address;
 mod api;
 mod apps;
 mod campaigns;
+mod closure;
 mod coupons;
 mod data;
 mod fault;
 mod interface;
+mod keys;
 mod listing;
 mod mandates;
 mod module;
@@ -46,6 +48,7 @@ pub use campaigns::{
 };
 pub use fault::Fault;
 pub use interface::*;
+pub use keys::PartnerCall;
 pub use module::MarketModule;
 pub use movements::Submission;
 pub use others::{
@@ -111,6 +114,11 @@ pub const MIGRATIONS: &[Migration] = &[
         338,
         "0338_marketplace_referrals",
         include_str!("../../../migrations/0338_marketplace_referrals.sql"),
+    ),
+    Migration::new(
+        339,
+        "0339_marketplace_partner_pages",
+        include_str!("../../../migrations/0339_marketplace_partner_pages.sql"),
     ),
 ];
 

@@ -48,6 +48,14 @@ pub trait People: Send + Sync {
     fn newcomer(&self, person: PartyId) -> Work<'_, Option<bool>, Unavailable>;
     /// Everything that the two share (`MKT-114`); nothing if it cannot be told.
     fn ties(&self, referrer: PartyId, referee: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable>;
+    /// Whether this signature over the text holds under the public key; nothing if it cannot
+    /// be told.
+    fn verifies<'a>(
+        &'a self,
+        public_key: &'a str,
+        text: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, Option<bool>, Unavailable>;
     /// The registered name of an organisation, if it is known.
     fn registered_name(&self, organisation: PartyId)
     -> Work<'_, Option<PersonalText>, Unavailable>;

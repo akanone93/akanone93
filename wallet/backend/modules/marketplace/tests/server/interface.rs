@@ -131,6 +131,18 @@ impl Door for World {
 
 struct Real;
 
+/// A test key of the first partner that a sample ends.
+fn seed_key(world: &World) {
+    world.seed(
+        "market.partner_key",
+        &format!(
+            "INSERT INTO market.partner_key (fingerprint, partner_id, environment, cause_id)
+             VALUES (repeat('d', 64), '{}', 'test', gen_random_uuid())",
+            crate::world::id("ptn", "0a")
+        ),
+    );
+}
+
 /// A person whose own referral was refused for a tie.
 fn refused_as_referee(world: &World) {
     world.seed(
@@ -179,6 +191,7 @@ async fn situation(given: &str) -> World {
             world.granted_to_another();
         }
         "WLT-2224" => refused_as_referee(&world),
+        "a key" => seed_key(&world),
         "limits" => world.with_limits(100_000),
         "a payment" => world.payments("paid"),
         "an open payment" | "WLT-2231" => world.payments("open"),
@@ -284,7 +297,7 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 1] = ["RotateKey"];
+const LATER: [&str; 0] = [];
 
 // Verifies: DLV-004, DLV-006.
 #[tokio::test(flavor = "multi_thread")]
@@ -301,25 +314,4 @@ async fn the_module_passes_the_suite() {
     // A request without fields has no second content under the same key.
     findings.retain(|f| f != "market.CreateReferral: needs a second sample with another request");
     assert!(findings.is_empty(), "{}", findings.join("\n"));
-}
-
-// Verifies: DLV-004.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_operations_of_later_steps_are_switched_off() {
-    let world = World::empty().await;
-    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    for name in LATER {
-        let case = cases
-            .iter()
-            .find(|c| c["operation"] == name && c.get("answer").is_some())
-            .unwrap();
-        let operation = Operation::find(OPERATIONS, name).unwrap();
-        let access = operation.access.first().unwrap();
-        let mut ask = kit_contract::testing::Ask::by(operation, access);
-        if name == "RotateKey" {
-            ask = ask.showing(&[kit_contract::Approval::ApprovePlus]);
-        }
-        let done = world.ask(&ask, name, 1, case["request"].clone()).await;
-        assert_eq!(done, Err("WLT-0013".to_owned()), "{name}");
-    }
 }

@@ -71,6 +71,8 @@ pub struct Settings {
     /// `market.referralMinAmount`, the value of the country; without one no referral
     /// qualifies.
     pub referral_min_amount: Option<Money>,
+    /// The address that partner servers call; without one no signed call is taken.
+    pub partner_address: Option<String>,
     /// The points currency of the institution.
     pub points_currency: Currency,
 }
@@ -108,6 +110,7 @@ impl Settings {
             referral_max: 10,
             referral_window_days: 30,
             referral_min_amount: None,
+            partner_address: None,
             points_currency,
         }
     }

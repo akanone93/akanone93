@@ -69,6 +69,8 @@ pub(crate) struct Said {
     /// What `parties` says of new persons and of what two share.
     pub(crate) newcomer: Option<bool>,
     pub(crate) ties: Option<Vec<Tie>>,
+    /// The signature that holds.
+    pub(crate) signature: Option<Vec<u8>>,
     /// The marketing channel does not answer.
     pub(crate) market_down: bool,
 }
@@ -110,6 +112,7 @@ impl Others {
             rewards: Vec::new(),
             fees: BTreeMap::new(),
             market_down: false,
+            signature: Some(b"good".to_vec()),
             newcomer: Some(true),
             ties: Some(Vec::new()),
         }))
@@ -223,6 +226,15 @@ impl People for Others {
 
     fn ties(&self, _: PartyId, _: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable> {
         done(self.said().ties.clone())
+    }
+
+    fn verifies<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, Option<bool>, Unavailable> {
+        done(self.said().signature.as_ref().map(|good| good == signature))
     }
 
     fn registered_name(&self, _: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {

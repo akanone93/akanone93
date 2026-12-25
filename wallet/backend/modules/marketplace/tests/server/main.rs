@@ -17,6 +17,7 @@ mod coupons;
 mod crash;
 mod database;
 mod interface;
+mod keys;
 mod listing;
 mod mandates;
 mod offers;

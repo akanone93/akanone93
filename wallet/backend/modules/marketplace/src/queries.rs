@@ -254,6 +254,24 @@ queries! {
         (&'a str, &'a str, &'a str, i64) -> (String,);
     write CloseReferrals = "queries/close_referrals.sql":
         (i64,) -> (String, String, String, String);
+    write AddKey = "queries/add_key.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    write EndKey = "queries/end_key.sql":
+        (&'a str, &'a str, &'a str) -> ();
+    read KeysOf = "queries/keys_of.sql":
+        (&'a str, &'a str) -> (String,);
+    read PublicKey = "queries/public_key.sql":
+        (&'a str,) -> (Option<String>,);
+    write TakeCall = "queries/take_call.sql":
+        (&'a str, &'a str, &'a str, i64) -> (Option<String>,);
+    read ClosureObligations = "queries/closure_obligations.sql":
+        (&'a str,) -> (Option<String>, String);
+    write ForfeitPoints = "queries/forfeit_points.sql":
+        (&'a str, &'a [&'a str]) -> (i64,);
+    read ActiveMandates = "queries/active_mandates.sql":
+        (&'a str,) -> (String, String);
+    read SharingPartners = "queries/sharing_partners.sql":
+        (&'a str,) -> (String,);
     write RedemptionAnswered = "queries/redemption_answered.sql":
         (&'a str,) -> (i64,);
     write StartMarketing = "queries/start_marketing.sql":
