@@ -24,3 +24,46 @@ webpki = { package = "rustls-webpki", version = "~0.103", default-features = fal
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+gateway-sim = { path = "../../tools/gateway-sim" }
+cards = { path = "../../modules/cards" }
+cards-fake = { path = "../../fakes/cards-fake" }
+configuration = { path = "../../modules/configuration" }
+configuration-fake = { path = "../../fakes/configuration-fake" }
+connectors = { path = "../../modules/connectors" }
+connectors-fake = { path = "../../fakes/connectors-fake" }
+consent = { path = "../../modules/consent" }
+consent-fake = { path = "../../fakes/consent-fake" }
+guard = { path = "../../modules/guard" }
+guard-fake = { path = "../../fakes/guard-fake" }
+identity = { path = "../../modules/identity" }
+identity-fake = { path = "../../fakes/identity-fake" }
+ledger = { path = "../../modules/ledger" }
+ledger-fake = { path = "../../fakes/ledger-fake" }
+messages = { path = "../../modules/messages" }
+messages-fake = { path = "../../fakes/messages-fake" }
+migration = { path = "../../modules/migration" }
+migration-fake = { path = "../../fakes/migration-fake" }
+movement = { path = "../../modules/movement" }
+movement-fake = { path = "../../fakes/movement-fake" }
+operations = { path = "../../modules/operations" }
+operations-fake = { path = "../../fakes/operations-fake" }
+parties = { path = "../../modules/parties" }
+parties-fake = { path = "../../fakes/parties-fake" }
+pin = { path = "../../modules/pin" }
+pin-fake = { path = "../../fakes/pin-fake" }
+reach = { path = "../../modules/reach" }
+reach-fake = { path = "../../fakes/reach-fake" }
+reporting = { path = "../../modules/reporting" }
+reporting-fake = { path = "../../fakes/reporting-fake" }
+risk = { path = "../../modules/risk" }
+risk-fake = { path = "../../fakes/risk-fake" }
+staff = { path = "../../modules/staff" }
+staff-fake = { path = "../../fakes/staff-fake" }
+wallets = { path = "../../modules/wallets" }
+wallets-fake = { path = "../../fakes/wallets-fake" }
+kit-contract = { path = "../../kit/contract", features = ["fake"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "test-util", "net"] }
