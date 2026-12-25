@@ -11,7 +11,25 @@ DECLARE
     seen text;
     v_position integer := (p ->> 'position')::int;
     v_length bigint := (p ->> 'length')::bigint;
+    made business.file;
 BEGIN
+    IF NOT coalesce(v_length > 0 AND v_position >= 0, false) THEN
+        RAISE EXCEPTION 'a part has a place and a size' USING ERRCODE = 'WC003';
+    END IF;
+    -- A finished upload that was cleared away is answered from its file.
+    SELECT f.* INTO made FROM business.file f
+    WHERE f.upload_caller = p ->> 'caller' AND f.upload_key = p ->> 'key';
+    IF made.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM business.upload u
+        WHERE u.caller = p ->> 'caller' AND u.key = p ->> 'key') THEN
+        IF v_position = 0 AND (p -> 'meta' ->> 'sha256', p -> 'meta' ->> 'wallet',
+            p -> 'meta' ->> 'kind', p -> 'meta' ->> 'format')
+            IS DISTINCT FROM (made.file_hash, made.source_wallet, made.kind, made.format) THEN
+            RETURN jsonb_build_object('outcome', 'KEY_REUSED');
+        END IF;
+        RETURN jsonb_build_object('outcome', 'OK', 'complete', true, 'file', made.id,
+            'meta', jsonb_build_object('account', made.account_id, 'creator', made.creator_id,
+            'kind', made.kind, 'wallet', made.source_wallet));
+    END IF;
     IF v_position = 0 THEN
         INSERT INTO business.upload (caller, key, meta, size_bytes, received, parts)
         VALUES (p ->> 'caller', p ->> 'key', p -> 'meta', (p -> 'meta' ->> 'size')::bigint, 0, 0)
@@ -38,7 +56,8 @@ BEGIN
     ELSE
         INSERT INTO business.upload_part (caller, key, position, sealed, digest)
         VALUES (up.caller, up.key, v_position, p_sealed, p ->> 'digest');
-        UPDATE business.upload SET received = received + v_length, parts = parts + 1
+        UPDATE business.upload SET received = received + v_length, parts = parts + 1,
+            touched_at = transaction_timestamp()
         WHERE caller = up.caller AND key = up.key RETURNING * INTO up;
     END IF;
     RETURN jsonb_build_object('outcome', 'OK', 'complete', up.received = up.size_bytes,
@@ -56,11 +75,12 @@ BEGIN
     IF up.file_id IS NOT NULL OR up.received IS DISTINCT FROM up.size_bytes THEN
         RETURN up.file_id;
     END IF;
+    PERFORM business.own_wallet(up.meta ->> 'account', up.meta ->> 'wallet');
     INSERT INTO business.file (id, account_id, creator_id, kind, format, state, source_wallet,
-        execute_on, file_hash)
+        execute_on, file_hash, upload_caller, upload_key)
     VALUES (p_file, up.meta ->> 'account', up.meta ->> 'creator', up.meta ->> 'kind',
         up.meta ->> 'format', 'uploaded', up.meta ->> 'wallet', (up.meta ->> 'execute_on')::date,
-        up.meta ->> 'sha256');
+        up.meta ->> 'sha256', p_caller, p_key);
     UPDATE business.upload SET file_id = p_file WHERE caller = p_caller AND key = p_key;
     PERFORM business.note(up.meta ->> 'account', up.meta ->> 'creator', 'file.uploaded',
         p_file, up.meta ->> 'sha256');
@@ -313,6 +333,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     day date;
 BEGIN
+    -- A day that has not come discards nothing.
+    p_today := least(p_today, (transaction_timestamp() AT TIME ZONE 'UTC')::date);
     PERFORM 1 FROM business.account a JOIN business.file f ON f.account_id = a.id
     WHERE f.id = p_file FOR UPDATE OF a;
     UPDATE business.file SET state = 'scheduled', execution_day =

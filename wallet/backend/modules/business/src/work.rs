@@ -13,8 +13,8 @@ use std::collections::BTreeSet;
 use crate::changes::tell_applied;
 use crate::module::{accept, said};
 use crate::queries::{
-    AddWallet, ApplyDue, CreateAccount, DueChanges, ExpireInvitations, OpenTasks, PartyChanged,
-    RelationEnded, SetRelations, TaskDone, Unrelated, Unwalleted,
+    AddWallet, ApplyDue, ClearOld, CreateAccount, DueChanges, ExpireInvitations, OpenTasks,
+    PartyChanged, RelationEnded, SetRelations, TaskDone, Unrelated, Unwalleted,
 };
 use crate::rights::PAIRS;
 use crate::users::{codes_for, tell_removed, word};
@@ -253,7 +253,8 @@ impl BusinessModule {
     }
 
     /// One round of the worker: invitations that have ended, changes of a single owner whose
-    /// wait is over, and the relations and sessions that still have to end.
+    /// wait is over, what can no longer be repeated, and the relations and sessions that still
+    /// have to end.
     ///
     /// # Errors
     /// The database did not do the work. A module that gives no answer leaves its task for the
@@ -271,10 +272,29 @@ impl BusinessModule {
             })
         })
         .await?;
+        self.clear_old(ctx).await?;
         self.apply_due(ctx).await?;
         self.run_reviews(ctx).await?;
         self.run_withdrawn(ctx).await?;
         self.end_outside(ctx).await
+    }
+
+    /// Calls of software past every skew and uploads that are done with; an upload that
+    /// nobody finished waits as long as something waits for a person.
+    async fn clear_old(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let keep = crate::account::seconds(self.settings.approval_lifetime)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "business.work",
+            "clear_old",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("business.work"), |tx| {
+            Box::pin(async move {
+                tx.optional::<ClearOld>((keep,)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     async fn apply_due(&self, ctx: &mut Context) -> Result<(), Fault> {

@@ -71,6 +71,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     made business.invoice;
 BEGIN
+    PERFORM business.own_wallet(p_account, p_wallet);
     INSERT INTO business.invoice (id, account_id, wallet_id, series, customer_ref, lines,
         currency, net, tax, gross, due_date, state, reminder_plan, created_by)
     VALUES (p_id, p_account, p_wallet, p ->> 'series', p ->> 'customer', p -> 'lines',
@@ -235,6 +236,11 @@ DECLARE
     bill business.invoice;
     row_line business.line;
 BEGIN
+    -- One after another for a movement: its return may be heard first.
+    PERFORM pg_advisory_xact_lock(7392, hashtext(p_movement));
+    IF EXISTS (SELECT 1 FROM business.returned r WHERE r.movement_id = p_movement) THEN
+        RETURN jsonb_build_object('outcome', 'RETURNED');
+    END IF;
     SELECT a.id INTO company FROM business.account a
     WHERE a.wallet_ids @> ARRAY[p_wallet] AND a.state <> 'closed' FOR UPDATE;
     IF company IS NULL THEN
@@ -315,6 +321,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     money business.payment;
 BEGIN
+    PERFORM pg_advisory_xact_lock(7392, hashtext(p_movement));
+    INSERT INTO business.returned (movement_id) VALUES (p_movement) ON CONFLICT DO NOTHING;
     PERFORM 1 FROM business.account a JOIN business.payment p ON p.account_id = a.id
     WHERE p.movement_id = p_movement FOR UPDATE OF a;
     UPDATE business.payment SET returned_at = transaction_timestamp(),
@@ -338,6 +346,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     made business.collection;
 BEGIN
+    PERFORM business.own_wallet(p_account, p_wallet);
     INSERT INTO business.collection (id, account_id, wallet_id, title_ref, currency, due_date,
         state, created_by)
     VALUES (p_id, p_account, p_wallet, p ->> 'title', p ->> 'currency', (p ->> 'due')::date,

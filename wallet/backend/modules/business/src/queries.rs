@@ -31,6 +31,7 @@ queries! {
     write Withdraw = "queries/withdraw_change.sql": (&'a str, &'a str, &'a str) -> (String,);
     write Accept = "queries/accept_invitation.sql": (&'a str, &'a str, &'a str) -> (String,);
     write ExpireInvitations = "queries/expire_invitations.sql": () -> (i32,);
+    write ClearOld = "queries/clear_old.sql": (i64,) -> (i32,);
     write ResetAdmin = "queries/reset_administrator.sql":
         (&'a str, &'a str, &'a str, &'a str, bool, i64) -> (String,);
     write SetStatus = "queries/set_status.sql":

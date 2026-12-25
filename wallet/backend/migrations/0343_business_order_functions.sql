@@ -17,6 +17,11 @@ BEGIN
     IF target.state IS DISTINCT FROM 'draft' THEN
         RETURN jsonb_build_object('outcome', 'NOT_OPEN');
     END IF;
+    -- Nothing new begins for a company that is suspended or closing.
+    IF NOT EXISTS (SELECT 1 FROM business.account a
+        WHERE a.id = target.account_id AND a.state = 'active') THEN
+        RETURN jsonb_build_object('outcome', 'FORBIDDEN');
+    END IF;
     need := business.requirement(target.account_id, target.movement_type, target.wallet_id,
         target.amount_minor, target.currency, target.new_supplier, target.kind = 'file');
     SELECT e.* INTO have FROM business.eligible(target) AS e;
@@ -55,6 +60,11 @@ BEGIN
         OR EXISTS (SELECT 1 FROM business.technical_user t
         WHERE t.account_id = p_account AND t.party_id = p_creator AND t.state = 'active'))
         OR NOT p_wallet = ANY (company.wallet_ids) THEN
+        RETURN jsonb_build_object('outcome', 'FORBIDDEN');
+    END IF;
+    -- Who uploaded a file is who sends it: nobody counts as second person of the own lines.
+    IF p ->> 'kind' = 'file' AND NOT EXISTS (SELECT 1 FROM business.file f
+        WHERE f.id = p_content_id AND f.account_id = p_account AND f.creator_id = p_creator) THEN
         RETURN jsonb_build_object('outcome', 'FORBIDDEN');
     END IF;
     SELECT o.* INTO found_order FROM business.orders o WHERE o.content_id = p_content_id;
@@ -163,6 +173,9 @@ DECLARE
     target business.orders;
     mine record;
 BEGIN
+    IF p_approve IS NULL THEN
+        RAISE EXCEPTION 'a decision' USING ERRCODE = 'WC003';
+    END IF;
     SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
     SELECT o.* INTO target FROM business.orders o
     WHERE o.id = p_order AND o.account_id = p_account FOR UPDATE;
@@ -244,7 +257,8 @@ RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, 
 BEGIN
     PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
     IF NOT EXISTS (SELECT 1 FROM business.orders o WHERE o.id = p_order
-        AND o.account_id = p_account) THEN
+        AND o.account_id = p_account) OR NOT EXISTS (SELECT 1 FROM business.member m
+        WHERE m.account_id = p_account AND m.party_id = p_party AND m.state = 'active') THEN
         RETURN NULL;
     END IF;
     IF (SELECT count(*) FROM business.comment c WHERE c.order_id = p_order) >= 100 THEN
@@ -269,12 +283,14 @@ CREATE FUNCTION business.start_release(p_order uuid, p_today date) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     target business.orders;
+    -- The day of the database: a caller can only make it earlier for an execution date.
+    today date := (transaction_timestamp() AT TIME ZONE 'UTC')::date;
 BEGIN
     PERFORM 1 FROM business.account a JOIN business.orders o ON o.account_id = a.id
     WHERE o.id = p_order FOR UPDATE OF a;
     SELECT o.* INTO target FROM business.orders o WHERE o.id = p_order FOR UPDATE;
     IF target.state IS DISTINCT FROM 'approved' OR (NOT target.release_started
-        AND (coalesce(target.execute_on > p_today, false) OR NOT EXISTS (
+        AND (coalesce(target.execute_on > least(p_today, today), false) OR NOT EXISTS (
             SELECT 1 FROM business.account a WHERE a.id = target.account_id
             AND a.state = 'active'))) THEN
         RETURN NULL;
@@ -285,6 +301,19 @@ BEGIN
         AND NOT l.left_out
         AND business.details_differ(target.account_id, l.target_id, l.target_hash)) THEN
         RETURN NULL;
+    END IF;
+    -- A substitute counts only within the dates, also when the order is carried out (BUS-014).
+    IF NOT target.release_started THEN
+        UPDATE business.vote v SET discarded = true
+        WHERE v.order_id = p_order AND NOT v.discarded AND v.seat <> v.party_id
+            AND NOT EXISTS (SELECT 1 FROM business.substitution s
+                WHERE s.account_id = target.account_id AND s.from_party = v.seat
+                AND s.to_party = v.party_id AND today BETWEEN s.from_date AND s.to_date);
+        IF FOUND AND NOT business.met(p_order, target.requirement) THEN
+            UPDATE business.orders SET state = 'waiting', remind_at = transaction_timestamp()
+            WHERE id = p_order;
+            RETURN NULL;
+        END IF;
     END IF;
     UPDATE business.orders SET release_started = true
     WHERE id = p_order AND NOT release_started;
@@ -298,6 +327,9 @@ END $$;
 CREATE FUNCTION business.released(p_order uuid, p_accepted boolean) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
+    IF p_accepted IS NULL THEN
+        RAISE EXCEPTION 'an answer' USING ERRCODE = 'WC003';
+    END IF;
     UPDATE business.orders SET handed = true,
         state = CASE WHEN p_accepted THEN 'executing' ELSE 'declined' END,
         result = CASE WHEN p_accepted THEN NULL ELSE 'refused' END
@@ -516,6 +548,15 @@ BEGIN
     END LOOP;
 END $$;
 
+-- Whether the person is a user of this company with this right on suppliers (§10.2).
+CREATE FUNCTION business.holds_on_suppliers(p_account text, p_person text, p_action text)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM business.member m, jsonb_array_elements(m.rights) AS r
+        WHERE m.account_id = p_account AND m.party_id = p_person AND m.state = 'active'
+        AND NOT m.external AND r ->> 'service' = 'BUSINESS_RIGHT_SERVICE_SUPPLIERS'
+        AND r -> 'actions' ? p_action);
+$$;
+
 -- Adds a supplier, or changes the bank details of the one with p_id.
 CREATE FUNCTION business.put_supplier(p_new boolean, p_id uuid, p_account text,
     p_person text, p_external text, p_masked text, p_hash text, p_check text) RETURNS jsonb
@@ -525,7 +566,8 @@ DECLARE
     found_row business.supplier;
 BEGIN
     SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
-    IF company.state IS DISTINCT FROM 'active' THEN
+    IF company.state IS DISTINCT FROM 'active'
+        OR NOT business.holds_on_suppliers(p_account, p_person, 'BUSINESS_ACTION_CREATE') THEN
         RETURN jsonb_build_object('outcome', 'FORBIDDEN');
     END IF;
     IF NOT p_new THEN
@@ -573,7 +615,8 @@ BEGIN
     IF found_row.id IS NULL OR found_row.state = 'removed' THEN
         RETURN jsonb_build_object('outcome', 'NOT_FOUND');
     END IF;
-    IF company.state <> 'active' THEN
+    IF company.state <> 'active'
+        OR NOT business.holds_on_suppliers(p_account, p_person, 'BUSINESS_ACTION_APPROVE') THEN
         RETURN jsonb_build_object('outcome', 'FORBIDDEN');
     END IF;
     IF found_row.state <> 'proposed' THEN

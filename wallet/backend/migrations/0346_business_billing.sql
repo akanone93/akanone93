@@ -10,6 +10,24 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
     SELECT (transaction_timestamp() AT TIME ZONE 'UTC')::date;
 $$;
 
+-- Money comes into a wallet of the company, and a statement is of one.
+CREATE FUNCTION business.own_wallet(p_account text, p_wallet text) RETURNS void
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM business.account a
+        WHERE a.id = p_account AND p_wallet = ANY (a.wallet_ids)) THEN
+        RAISE EXCEPTION 'wallet of another company' USING ERRCODE = 'WC003';
+    END IF;
+END $$;
+
+-- A payment taken back, also before it was booked: it is never booked after that.
+CREATE TABLE business.returned (
+    movement_id text PRIMARY KEY CHECK (movement_id ~ '^mov_[0-9a-hjkmnp-tv-z]{26}$'),
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('business.returned', 'history');
+REVOKE INSERT ON business.returned FROM business_write;
+
 CREATE TABLE business.invoice (
     id text PRIMARY KEY CHECK (id ~ '^inv_[0-9a-hjkmnp-tv-z]{26}$'),
     account_id text NOT NULL REFERENCES business.account (id),
@@ -160,7 +178,6 @@ CREATE INDEX payment_unmatched ON business.payment (account_id, movement_id)
     WHERE invoice_id IS NULL AND collection_id IS NULL AND returned_at IS NULL;
 CREATE INDEX payment_invoice ON business.payment (invoice_id);
 CREATE INDEX payment_line ON business.payment (collection_id, line);
-CREATE INDEX account_wallets ON business.account USING gin (wallet_ids);
 SELECT kit.keep('business.payment', 'state');
 CREATE FUNCTION business.guard_payment() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
@@ -424,6 +441,7 @@ CREATE TRIGGER change_delivery AFTER UPDATE ON business.change FOR EACH ROW
 CREATE FUNCTION business.ask_export(p_id uuid, p_account text, p_wallet text, p_from date,
     p_to date, p_format text, p_actor text) RETURNS text
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT business.own_wallet(p_account, p_wallet);
     WITH made AS (INSERT INTO business.export (id, account_id, wallet_id, from_date, to_date,
             format, created_by)
         SELECT p_id, p_account, p_wallet, p_from, p_to, p_format, p_actor

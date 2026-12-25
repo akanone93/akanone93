@@ -22,10 +22,13 @@ CREATE TABLE business.account (
     changed_by text NOT NULL CHECK (changed_by ~ '^(stf_|pty_|system$)'),
     changed_second text CHECK (changed_second ~ '^stf_'),
     cause_id uuid NOT NULL,
+    -- What `parties` last told, whatever else holds the account suspended (§3.1).
+    party_restricted boolean NOT NULL DEFAULT false,
     CONSTRAINT account_suspension CHECK ((state = 'suspended') = (suspended_by IS NOT NULL))
 );
 -- One company account for each organisation that is not closed.
 CREATE UNIQUE INDEX account_party ON business.account (party_id) WHERE state <> 'closed';
+CREATE INDEX account_wallets ON business.account USING gin (wallet_ids);
 CREATE INDEX account_state ON business.account (state, id);
 CREATE INDEX account_mode ON business.account (mode, id);
 CREATE INDEX account_region ON business.account (region_code, id);
@@ -33,7 +36,19 @@ SELECT kit.keep('business.account', 'state');
 
 CREATE FUNCTION business.guard_account() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    wallet text;
 BEGIN
+    -- A wallet belongs to one company: what comes into it is booked for that one.
+    IF TG_OP = 'INSERT' OR NEW.wallet_ids <> OLD.wallet_ids THEN
+        FOR wallet IN SELECT w FROM unnest(NEW.wallet_ids) AS w ORDER BY w LOOP
+            PERFORM pg_advisory_xact_lock(7391, hashtext(wallet));
+        END LOOP;
+        IF EXISTS (SELECT 1 FROM business.account a WHERE a.wallet_ids && NEW.wallet_ids
+            AND a.id <> NEW.id AND a.state <> 'closed') THEN
+            RAISE EXCEPTION 'wallet of another company' USING ERRCODE = 'WC003';
+        END IF;
+    END IF;
     IF TG_OP = 'INSERT' THEN
         IF NEW.state <> 'active' THEN
             RAISE EXCEPTION 'account begins active' USING ERRCODE = 'WC003';
@@ -45,6 +60,11 @@ BEGIN
         OR (NEW.owner_ids <> OLD.owner_ids AND NEW.changed_by <> 'system')
         OR NOT NEW.wallet_ids @> OLD.wallet_ids THEN
         RAISE EXCEPTION 'account identity is fixed' USING ERRCODE = 'WC003';
+    END IF;
+    -- A restriction of the party outlives every other way back.
+    IF NEW.state = 'active' AND OLD.state <> 'active' AND NEW.party_restricted THEN
+        NEW.state := 'suspended';
+        NEW.suspended_by := 'party';
     END IF;
     IF NEW.state <> OLD.state AND (OLD.state, NEW.state) NOT IN (('active', 'suspended'),
         ('suspended', 'active'), ('active', 'closing'), ('suspended', 'closing'),

@@ -66,8 +66,34 @@ CREATE TABLE business.software_call (
     cause_id uuid NOT NULL,
     PRIMARY KEY (fingerprint, signed_at, request_key)
 );
-SELECT kit.keep('business.software_call', 'history');
-REVOKE INSERT ON business.software_call FROM business_write;
+CREATE INDEX software_call_age ON business.software_call (signed_at);
+SELECT kit.keep('business.software_call', 'passing');
+REVOKE INSERT, UPDATE, DELETE ON business.software_call FROM business_write;
+
+-- Removes what can no longer be repeated, at most p_limit of each. A call is accepted within
+-- 900 s of its time at most (take_call); it goes after twice that. A finished upload is
+-- answered from its file, so it goes as early; one that nobody finished stays for
+-- p_upload_seconds after its last part.
+CREATE FUNCTION business.clear_old(p_upload_seconds bigint, p_limit integer) RETURNS integer
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH calls AS (
+        DELETE FROM business.software_call c WHERE (c.fingerprint, c.signed_at, c.request_key)
+            IN (SELECT o.fingerprint, o.signed_at, o.request_key FROM business.software_call o
+                WHERE o.signed_at < transaction_timestamp() - interval '1800 seconds'
+                ORDER BY o.signed_at LIMIT greatest(p_limit, 0) FOR UPDATE SKIP LOCKED)
+        RETURNING 1
+    ), uploads AS (
+        DELETE FROM business.upload u WHERE (u.caller, u.key)
+            IN (SELECT o.caller, o.key FROM business.upload o
+                WHERE o.touched_at < transaction_timestamp() - interval '1800 seconds'
+                AND (o.file_id IS NOT NULL OR o.touched_at < transaction_timestamp()
+                    - make_interval(secs => greatest(coalesce(p_upload_seconds, 86400), 3600)))
+                ORDER BY o.touched_at LIMIT greatest(p_limit, 0) FOR UPDATE SKIP LOCKED)
+        RETURNING 1
+    )
+    SELECT ((SELECT count(*) FROM calls) + (SELECT count(*) FROM uploads))::integer;
+$$;
+GRANT EXECUTE ON FUNCTION business.clear_old(bigint, integer) TO business_write;
 
 -- Takes a call whose signature holds: a living key, an allowed address, in time by the clock
 -- of the database, and never twice. Answers the principal, or nothing.

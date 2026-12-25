@@ -57,6 +57,9 @@ DECLARE
     suspended jsonb;
     asked jsonb;
 BEGIN
+    -- Never below the lowest bounds of `business.userReviewPeriod` and `userReviewGrace` (§9).
+    p_period := greatest(coalesce(p_period, 31536000), 7776000);
+    p_grace := greatest(coalesce(p_grace, 2592000), 604800);
     SELECT coalesce(array_agg(l.id), '{}') INTO locked FROM (SELECT a.id FROM business.account a
         WHERE a.state = 'active' AND a.id IN (SELECT m.account_id FROM business.member m
             WHERE m.state = 'active' AND (
@@ -156,6 +159,10 @@ CREATE TRIGGER invoice_open BEFORE INSERT ON business.invoice
     FOR EACH ROW EXECUTE FUNCTION business.not_closing();
 CREATE TRIGGER collection_open BEFORE INSERT ON business.collection
     FOR EACH ROW EXECUTE FUNCTION business.not_closing();
+-- A draft is no open item, so it must not be sent once the company closes.
+CREATE TRIGGER invoice_sending BEFORE UPDATE ON business.invoice
+    FOR EACH ROW WHEN (OLD.state = 'draft' AND NEW.state = 'sent')
+    EXECUTE FUNCTION business.not_closing();
 
 -- What this module holds open. Each part has its index on the account.
 CREATE FUNCTION business.open_items(p_account text) RETURNS jsonb
