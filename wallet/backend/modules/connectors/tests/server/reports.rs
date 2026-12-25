@@ -20,17 +20,24 @@ pub(crate) fn staff<O: Declared>() -> Admitted<O> {
     crate::world::fresh(&ask)
 }
 
-/// A passed report of one case about the registered build.
+/// A passed report with every case about the registered build.
 pub(crate) fn report(n: u8, finished: i64) -> ConnectorReport {
     let finished = kit_ids::Instant::from_unix_millis(finished).unwrap();
+    let cases = connectors::REQUIRED_CASES
+        .into_iter()
+        .chain(connectors::type_cases(&["payment_network"]));
+    let cases: Vec<_> = cases
+        .map(|code| {
+            json!({"code": code, "result": "CONNECTOR_REPORT_RESULT_PASSED", "duration": "40 ms"})
+        })
+        .collect();
     let mut report = ConnectorReport::accept(json!({
         "id": format!("00000000-0000-4000-9000-0000000000{n:02}"),
         "connectorName": "iso20022-online", "types": ["payment_network"], "version": "1.4.0",
         "buildId": "09".repeat(32), "behaviourHash": "bb".repeat(32), "suiteVersion": "1.0",
         "contractVersion": "1.0", "against": "simulator",
         "result": "CONNECTOR_REPORT_RESULT_PASSED",
-        "cases": [{"code": "C-01", "result": "CONNECTOR_REPORT_RESULT_PASSED",
-            "duration": "40 ms"}],
+        "cases": cases,
         "finishedAt": finished.to_string(), "signature": "c2lnbg==",
     }))
     .unwrap();
@@ -38,7 +45,7 @@ pub(crate) fn report(n: u8, finished: i64) -> ConnectorReport {
     report
 }
 
-async fn import(world: &World, report: ConnectorReport) -> bool {
+pub(crate) async fn import(world: &World, report: ConnectorReport) -> bool {
     let admitted = staff::<op::ImportReport>();
     let request = ImportReportRequest { report };
     let done = change!(world, op::ImportReport, import_report, admitted, request);
@@ -73,6 +80,15 @@ async fn a_report_is_taken_only_if_the_build_signed_it_and_it_says_what_its_case
     empty.cases.clear();
     sign_report(&mut empty, 6);
     assert!(!import(&world, empty).await);
+    // A case left out, or given twice in the place of another.
+    let mut short = report(1, START);
+    short.cases.pop();
+    sign_report(&mut short, 6);
+    assert!(!import(&world, short).await);
+    let mut doubled = report(1, START);
+    doubled.cases[1] = doubled.cases[0].clone();
+    sign_report(&mut doubled, 6);
+    assert!(!import(&world, doubled).await);
     // Too old, or ended in the future.
     assert!(!import(&world, report(1, START - 181 * day)).await);
     assert!(!import(&world, report(1, START + day)).await);

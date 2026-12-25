@@ -29,6 +29,41 @@ const RUN_TIME: Duration = Duration::from_mins(30);
 /// How far ahead of this clock the end of a run may be.
 const AHEAD_MS: i64 = 300_000;
 
+/// The cases of §12.2, which every report must hold.
+pub const REQUIRED_CASES: [&str; 49] = [
+    "A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "C1", "C2",
+    "C3", "C4", "C5", "C6", "C7", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "E1", "E2", "E3",
+    "F1", "F2", "F3", "F4", "F5", "G1", "G2", "G3", "G4", "H1", "H2", "H3", "I1", "I2", "I3", "I4",
+    "I5",
+];
+
+/// The further cases of §12.3 of these types, in the order of the catalogue of the suite.
+pub fn type_cases(types: &[&str]) -> impl Iterator<Item = &'static str> {
+    const OF_TYPES: [(&str, &[&str]); 3] = [
+        ("payment_network", &["PN1", "PN2", "PN3", "PN4", "PN5"]),
+        ("core_banking", &["CB1", "CB2", "CB3"]),
+        ("message_delivery", &["MD1", "MD2", "MD3"]),
+    ];
+    let offered = OF_TYPES.iter().filter(|t| types.contains(&t.0));
+    offered.flat_map(|t| t.1.iter().copied())
+}
+
+/// Whether a report holds every case its types demand, each once (`CNX-100`).
+fn whole(report: &ConnectorReport) -> bool {
+    let types: Vec<&str> = report
+        .types
+        .iter()
+        .map(kit_contract::Code::as_str)
+        .collect();
+    REQUIRED_CASES
+        .into_iter()
+        .chain(type_cases(&types))
+        .all(|wanted| {
+            let found = report.cases.iter().filter(|c| c.code.as_str() == wanted);
+            found.count() == 1
+        })
+}
+
 /// Whether a text names what a suite runs against.
 fn known_target(against: &str) -> bool {
     matches!(against, "simulator" | "test-system")
@@ -97,8 +132,8 @@ impl ConnectorModule {
             let key = UnparsedPublicKey::new(&ED25519, key);
             key.verify(&content, &signature).is_ok()
         });
-        let all =
-            !report.cases.is_empty() && report.cases.iter().all(|c| c.result == Outcome::Passed);
+        // A case that was left out has not passed.
+        let all = whole(report) && report.cases.iter().all(|c| c.result == Outcome::Passed);
         let consistent = report.result == Outcome::Failed || all;
         signed && consistent && known_target(report.against.as_str())
     }

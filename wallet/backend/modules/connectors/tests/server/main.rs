@@ -47,6 +47,7 @@ mod several;
 mod signed;
 mod signer;
 mod sim;
+mod suite;
 mod targets;
 mod world;
 
