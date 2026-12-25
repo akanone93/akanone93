@@ -163,13 +163,12 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let number =
             crate::webauthn::client_data(&client, "webauthn.create", &web.origin).ok_or(REFUSED)?;
         let attestation = base64(request.attestation.as_str()).ok_or(REFUSED)?;
-        let attested = self.outside.passkey_of(&attestation).await.ok_or(REFUSED)?;
-        let said = crate::webauthn::authenticator(&attested.authenticator_data, &web.site)
-            .ok_or(REFUSED)?;
+        let (data, public_key) = crate::webauthn::attestation(&attestation).ok_or(REFUSED)?;
+        let said = crate::webauthn::authenticator(data, &web.site).ok_or(REFUSED)?;
         if said.credential.as_deref() != Some(id) {
             return Err(REFUSED);
         }
-        let key = PersonKey::new(&attested.public_key).map_err(|_| REFUSED)?;
+        let key = PersonKey::new(&public_key).map_err(|_| REFUSED)?;
         let thumbprint = Word::write(&key.thumbprint());
         let sealed = self.secrets.seal(*approval.as_bytes(), name.as_bytes());
         let sealed = sealed.ok_or_else(Fault::damaged)?;
@@ -181,7 +180,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
-            let (public, thumbprint) = (&attested.public_key, thumbprint.as_str());
+            let (public, thumbprint) = (&public_key, thumbprint.as_str());
             let (sealed, count) = (&sealed, i64::from(said.counter));
             Box::pin(async move {
                 let access = tx.lock::<LockAccess>(&[person]).await?;

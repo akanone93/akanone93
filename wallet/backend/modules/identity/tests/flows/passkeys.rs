@@ -44,6 +44,8 @@ pub(crate) struct Authenticator {
     pub(crate) site: &'static str,
     /// Person present and checked.
     pub(crate) flags: u8,
+    /// The counter that the passkey says when it is made.
+    pub(crate) first: u32,
 }
 
 impl Authenticator {
@@ -53,6 +55,7 @@ impl Authenticator {
             id: vec![n; 16],
             site: SITE,
             flags: 0x05,
+            first: 1,
         }
     }
 
@@ -69,13 +72,25 @@ impl Authenticator {
         data
     }
 
+    /// The attestation object in its fixed form, with the attestation `none`.
+    pub(crate) fn object(&self, counter: u32) -> Vec<u8> {
+        let mut data = self.data(self.flags | 0x40, counter);
+        data.extend([0; 16]);
+        data.extend(u16::try_from(self.id.len()).unwrap().to_be_bytes());
+        data.extend(&self.id);
+        let (x, y) = self.pair.public_key().as_ref()[1..].split_at(32);
+        data.extend([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]);
+        data.extend(x);
+        data.extend([0x22, 0x58, 0x20]);
+        data.extend(y);
+        let mut bytes = b"\xa3\x63fmt\x64none\x67attStmt\xa0\x68authData\x58".to_vec();
+        bytes.push(u8::try_from(data.len()).unwrap());
+        bytes.extend(data);
+        bytes
+    }
+
     fn attestation(&self) -> Base64 {
-        let mut bytes = self.pair.public_key().as_ref().to_vec();
-        bytes.extend(self.data(self.flags | 0x40, 1));
-        bytes.extend([0; 16]);
-        bytes.extend(u16::try_from(self.id.len()).unwrap().to_be_bytes());
-        bytes.extend(&self.id);
-        base64(&bytes)
+        base64(&self.object(self.first))
     }
 
     /// The answer to a one-time number with this counter.
@@ -208,12 +223,28 @@ async fn a_passkey_of_another_site_origin_or_number_is_refused() {
         let refused = add(&world, own, 1, request).await.unwrap_err();
         assert!(refused.contains("PASSKEY_INVALID"), "{refused}");
     }
-    // Without a reader of the attestation nothing is accepted.
-    *world.answers.no_reader.lock().unwrap() = true;
-    let refused = add(&world, own, 1, addition(&passkey, &fresh, ORIGIN)).await;
-    assert!(refused.unwrap_err().contains("PASSKEY_INVALID"));
+    // One byte more, one less, one changed, and a key of another algorithm: nothing is read.
+    let good = passkey.object(1);
+    let key = good.len() - 77;
+    let mut objects = vec![[good.clone(), vec![0]].concat()];
+    objects.push(good[..good.len() - 1].to_vec());
+    for at in (0..30).chain(key..key + 10).chain(key + 42..key + 45) {
+        let mut changed = good.clone();
+        changed[at] ^= 0x01;
+        objects.push(changed);
+    }
+    let mut another = good.clone();
+    another[key + 4] = 0x27;
+    objects.push(another);
+    for object in objects {
+        let request = AddPasskeyRequest {
+            attestation: base64(&object),
+            ..addition(&passkey, &fresh, ORIGIN)
+        };
+        let refused = add(&world, own, 1, request).await.unwrap_err();
+        assert!(refused.contains("PASSKEY_INVALID"), "{refused}");
+    }
     assert_eq!(count(&world, "passkey"), "0");
-    *world.answers.no_reader.lock().unwrap() = false;
 
     add(&world, own, 1, addition(&passkey, &fresh, ORIGIN))
         .await

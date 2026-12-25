@@ -660,7 +660,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-073` | An approval **MUST** be used only once and end `identity.approvalLifetime` after it was opened, also when two requests arrive in the same millisecond: the second receives `WLT-1391`, a late one `WLT-1392`, a repeat with the same idempotency key the first answer. | P, I, F | High | WIP |
 | `IDN-074` | `identity.PrepareApproval` **MUST** make the content only from the declaration of the operation with the function `content`, never from a text or value of the app that the operation does not check. An operation without a declaration **MUST** fail the build. | U, C, S | High | WIP |
 | `IDN-075` | While the cooling-off runs, a change of phone number and a higher own limit **MUST** be refused with `WLT-1395`, and the new phone **MUST NOT** count as `old_phone` or as the other phone of §4.7. | S, E | High | WIP |
-| `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | SPEC |
+| `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | WIP |
 | `IDN-077` | The transaction that uses an approval **MUST** store its evidence twice, encrypted for the person and sealed to the proof key of the watch, and the answer **MUST** name its hash for the cause of the movement. If one copy cannot be made, then the approval **MUST NOT** be used. | I, F, S | High | WIP |
 | `IDN-078` | `identity.GetEvidence` **MUST** answer only `engine` with the purpose `permit`, for the movement that used this approval and has not left yet. Each reading **MUST** be recorded; everything else is refused with `WLT-0005`. | S, I | High | WIP |
 | `IDN-079` | An approval asked for in a browser **MUST** be answered only on a trusted phone of the same person, which **MUST** show the whole content with browser, city and time. The browser **MUST** learn only the state (`identity.GetApproval`), never evidence, method or phone. Several open questions of one browser session **MUST NOT** be answered with one confirmation. | S, E | High | SPEC |
@@ -724,7 +724,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `identity.StartSignIn`, `AddProof`, `CompleteSignIn` | `public` | Begin a sign-in, hand in a proof of §4.6, finish. When all proofs are right and `WLT-1371` stands in the way, the answer names the phones to choose from | `none` |
-| `identity.SendCode` | `public` | Code by SMS | `none` |
+| `identity.SendCode` | `public`, `customer` | Code by SMS; the person signed in asks for one to the new number (`IDN-076`) | `none`, `session` |
 | `identity.GetChallenge` | `public` | One-time number and public key for an envelope, in the app and on USSD, or for a passkey | `none` |
 | `identity.RenewToken`, `UnlockSession`, `SignOut` | `customer` | Next token; end of an app lock; end of the session | `session` |
 | `identity.WatchEnded` | `system` | Stream of ended sessions, persons and keys | `none` |
@@ -740,7 +740,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.PrepareApproval` | `customer` | Content, approval ID, level and methods for a change without money; from a browser for every action, with the question to the own phones (§4.7) | `session` |
 | `identity.ListOpenApprovals`, `RequestSecondProof` | `customer` | Questions that wait, and those answered in the last 10 min with their state (`IDN-094`); ask another phone or person | `session` |
 | `identity.GetApproval` | `customer` | State of a question that this session has asked | `session` |
-| `identity.AnswerApproval` | `customer` | Allow, deny or "This was not me" | `approve` to allow, `none` otherwise |
+| `identity.AnswerApproval` | `customer` | Allow, deny or "This was not me" | `approve` to allow, `session` otherwise |
 | `identity.VerifyApproval` | `system` | Check evidence or envelope for one operation, and use the approval | `none` |
 | `identity.GetEvidence` | `system` (`engine`) | The evidence again, for the permit after a crash | `none` |
 | `identity.CreatePayerCode` | `customer` | Make a payer code | `approve` |
@@ -753,7 +753,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.ConfirmPerson` | `staff`, `agent` | Sign that the person is present | `four-eyes+reason`, `approve` |
 | `identity.DecideRecovery` | `staff` | Allow or refuse an item of `recovery_review` | `four-eyes+reason` |
 | `identity.CompleteRecovery` | `public` | Set the new PIN and finish | `none` |
-| `identity.BlockAccess` | `customer`, `agent`, `staff`, `system` (`trust`, `onboarding`) | Stop all access, where needed with a date for reading. Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre | `none`, `permission+reason` |
+| `identity.BlockAccess` | `customer`, `agent`, `staff`, `system` (`trust`, `onboarding`) | Stop all access, where needed with a date for reading. It takes a session, or a pass signed by an active phone key of the person without a session (`TRS-013`, `TRS-014`). Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre | `none`, `permission+reason` |
 | `identity.UnblockAccess` | `staff` | Lift a block | `four-eyes+reason` |
 | `identity.ExpectPerson` | `system` (`migration`, `onboarding`) | Person who has money before the first PIN | `none` |
 | `identity.SetConfirmer` | `staff` | Enter or end an agent who may confirm persons | `four-eyes+reason` |
@@ -987,6 +987,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | The pass of another person, key or phone on a session ends it with the reason `risk` | `IDN-040`; no closer reason is in the list | §3.4 |
 | `identity.SignOut`, `EndSession` and the other operations whose counts stay after a refusal are declared as acting operations and commit their own transactions | `IDN-040` needs the end to stay although the request is refused | Declare them as writing operations and give up what a refusal keeps |
 | `identity.CreatePayerCode` binds a code only to an outlet or merchant that the part which owns it knows; no answer is refused | `IDN-080`; an identifier of the right form proves nothing | Bind any identifier of the right form |
+| A passkey is read only as the one fixed form of an attestation object with the attestation `none` and an ES256 key (W-0022, P1 no. 1) | A general reader is more that can be attacked | A library for the format |
+| A counter that does not rise ends the passkey only when the answer names the number of this sign-in | An old answer read on the way would otherwise end it | End it at once |
 | `identity.SignOut` of a session that ended otherwise than by its own sign-out answers `WLT-1380` with the reason; `EndSession` of a session that is not the own one answers `WLT-0004` | Nothing is reported as done that was not done | Answer success |
 | `identity.SetConfirmer` enters only a person who has access; it enters agents also while `identity.confirmers` is `staff`, and they are not accepted until then | `IDN-106` speaks of acceptance | Refuse the entry too |
 | `ListSessions` and `EndSession` refuse `business` and everything with `acting_for` | Sessions for companies, outlets and shops are not built (`identity.SwitchRole`) | Build `SwitchRole` |

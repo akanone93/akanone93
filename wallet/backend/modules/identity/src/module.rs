@@ -148,15 +148,6 @@ pub struct Web {
     pub site: String,
 }
 
-/// What the attestation object of a new passkey holds.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Attestation {
-    /// The data of the authenticator, as it is signed.
-    pub authenticator_data: Vec<u8>,
-    /// The public key as an uncompressed point of 65 bytes.
-    pub public_key: Vec<u8>,
-}
-
 /// The key under which the USSD gateway signs what it has seen.
 #[derive(Clone)]
 pub struct Gateway {
@@ -267,11 +258,6 @@ pub trait Outside: Send + Sync {
         thumbprint: &str,
     ) -> impl Future<Output = Option<bool>> + Send {
         let _ = (session, thumbprint);
-        async { None }
-    }
-    /// Reads the attestation object of a new passkey. Without a reader nothing is accepted.
-    fn passkey_of(&self, attestation: &[u8]) -> impl Future<Output = Option<Attestation>> + Send {
-        let _ = attestation;
         async { None }
     }
     /// The person who uses this number, as `party` knows it.

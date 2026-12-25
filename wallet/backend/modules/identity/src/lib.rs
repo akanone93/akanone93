@@ -61,8 +61,7 @@ mod webauthn;
 pub use errors::IdentityError;
 pub use interface::*;
 pub use module::{
-    Attestation, Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust,
-    Web,
+    Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
 };
 pub use risk::{RiskFallback, RiskFallbacks, RiskMoment, RiskQuestion};
 pub use secrets::Secrets;
@@ -97,6 +96,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(87, "0087_identity_roles"),
     migration!(88, "0088_identity_codes"),
     migration!(89, "0089_identity_recovery"),
+    migration!(380, "0380_identity_passkey_counter"),
 ];
 
 /// Every query of the module, for the check against the migrated database.
