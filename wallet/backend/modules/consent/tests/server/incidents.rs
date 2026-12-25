@@ -76,7 +76,7 @@ async fn the_register_names_every_personal_field_and_where_data_may_go() {
         }
     }
     // Verifies: CNS-070. Verifies: CNS-071.
-    assert_eq!(seen.len(), 255);
+    assert_eq!(seen.len(), 256);
     let entry = seen
         .iter()
         .find(|e| e.source.as_str() == "consent.consent_service_place_hold_request.reason")
