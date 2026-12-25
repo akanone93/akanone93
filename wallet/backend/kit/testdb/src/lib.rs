@@ -103,6 +103,15 @@ impl TestDb {
     }
 }
 
+/// A database ends with its test, not with the program: one that checks a whole interface makes
+/// hundreds, which would fill the disk. A server that a test has stopped needs no answer.
+impl Drop for TestDb {
+    fn drop(&mut self) {
+        let end = format!("DROP DATABASE IF EXISTS {} WITH (FORCE)", self.name);
+        drop(self.server.psql("postgres", "postgres", &[&end]));
+    }
+}
+
 /// A context for a principal on kept connections, with enough time for every test.
 #[must_use]
 pub fn context(database: &Database, principal: &str) -> Context {
