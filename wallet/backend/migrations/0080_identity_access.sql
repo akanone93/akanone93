@@ -184,3 +184,121 @@ $$;
 CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.device_key
     FOR EACH ROW EXECUTE FUNCTION identity.guard_key();
 ALTER TABLE identity.device_key ENABLE ALWAYS TRIGGER guard;
+
+-- One answer for each key of a caller and an operation (contracts/types.md §6). The caller and
+-- the content are keyed hashes, and the answer is sealed by the program.
+CREATE TABLE identity.request (
+    caller bytea NOT NULL CHECK (octet_length(caller) = 32),
+    operation text NOT NULL CHECK (operation ~ '^identity[.][A-Z][A-Za-z]{0,59}$'),
+    key uuid NOT NULL,
+    content bytea NOT NULL CHECK (octet_length(content) = 32),
+    state text NOT NULL DEFAULT 'running' CHECK (state IN ('running', 'free', 'done')),
+    -- The function decides what a repeat gets after the end.
+    again boolean NOT NULL,
+    turn integer NOT NULL DEFAULT 1,
+    claimed_at timestamptz NOT NULL,
+    first_at timestamptz NOT NULL,
+    answer bytea CHECK (octet_length(answer) <= 65536),
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (caller, operation, key),
+    CHECK (answer IS NULL OR (state = 'done' AND NOT again)),
+    -- These answers hold a token, a code or a content to sign, which are never stored.
+    CHECK (answer IS NULL OR operation NOT IN ('identity.StartSignIn', 'identity.AddProof',
+        'identity.CompleteSignIn', 'identity.GetChallenge', 'identity.SwitchRole',
+        'identity.RegisterDevice', 'identity.PrepareApproval', 'identity.ScanWebCode',
+        'identity.StartUssdSession', 'identity.VerifyUssdPin', 'identity.StartRecovery',
+        'identity.StopRecovery', 'identity.CompleteRecovery', 'identity.RenewToken',
+        'identity.CreatePayerCode', 'identity.RedeemPayerCode', 'identity.GetEvidence'))
+);
+COMMENT ON TABLE identity.request IS 'Keys of changes, each with its first answer.';
+CREATE INDEX request_past ON identity.request (first_at);
+SELECT kit.keep('identity.request', 'passing');
+
+-- Whether a run that did not end may run again later. What gives access or the right to confirm
+-- may not: it could undo a block or a removal of the time in between. Staff decide anew.
+CREATE FUNCTION identity.may_run_late(p_operation text) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT p_operation NOT IN ('identity.UnblockAccess', 'identity.SetConfirmer');
+$$;
+GRANT EXECUTE ON FUNCTION identity.may_run_late(text) TO identity_write;
+
+CREATE FUNCTION identity.guard_request() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'running' OR NEW.turn <> 1 THEN
+            RAISE EXCEPTION 'a key begins with its request' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.first_at := transaction_timestamp();
+        NEW.claimed_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.first_at > transaction_timestamp() - interval '7 days' THEN
+            RAISE EXCEPTION 'key is still kept' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN OLD;
+    END IF;
+    IF (NEW.caller, NEW.operation, NEW.key, NEW.content, NEW.again, NEW.first_at)
+        IS DISTINCT FROM
+        (OLD.caller, OLD.operation, OLD.key, OLD.content, OLD.again, OLD.first_at) THEN
+        RAISE EXCEPTION 'key is bound' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'running' THEN
+        -- Taken anew: after a refusal, where the function decides, or 30 s after a stop.
+        IF NEW.turn <> OLD.turn + 1 OR NEW.answer IS NOT NULL OR NOT (OLD.state = 'free'
+            OR (OLD.state = 'done' AND OLD.again) OR (OLD.state = 'running'
+                AND identity.may_run_late(OLD.operation)
+                AND OLD.claimed_at <= transaction_timestamp() - interval '30 seconds')) THEN
+            RAISE EXCEPTION 'key is taken' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.claimed_at := transaction_timestamp();
+    ELSIF OLD.state <> 'running' OR NEW.turn <> OLD.turn
+        OR NEW.claimed_at IS DISTINCT FROM OLD.claimed_at THEN
+        RAISE EXCEPTION 'request has ended' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE OR DELETE ON identity.request
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_request();
+ALTER TABLE identity.request ENABLE ALWAYS TRIGGER guard;
+
+-- Takes the key for one run, or says what stands under it: `run`, `done`, `busy` or `reused`.
+-- A second request at the same moment waits here for the first to commit its claim.
+CREATE FUNCTION identity.claim_request(p_caller bytea, p_operation text, p_key uuid,
+    p_content bytea, p_again boolean)
+RETURNS TABLE (word text, turn integer, answer bytea)
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    held identity.request%ROWTYPE;
+BEGIN
+    INSERT INTO identity.request (caller, operation, key, content, again, claimed_at, first_at)
+        VALUES (p_caller, p_operation, p_key, p_content, p_again, transaction_timestamp(),
+            transaction_timestamp())
+        ON CONFLICT DO NOTHING;
+    IF FOUND THEN
+        RETURN QUERY SELECT 'run'::text, 1, NULL::bytea;
+        RETURN;
+    END IF;
+    SELECT * INTO held FROM identity.request AS r
+        WHERE r.caller = p_caller AND r.operation = p_operation AND r.key = p_key FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN QUERY SELECT 'busy'::text, 0, NULL::bytea;
+    ELSIF held.content <> p_content THEN
+        RETURN QUERY SELECT 'reused'::text, 0, NULL::bytea;
+    ELSIF held.state = 'free' OR (held.state = 'done' AND held.again) OR (held.state = 'running'
+        AND identity.may_run_late(held.operation)
+        AND held.claimed_at <= transaction_timestamp() - interval '30 seconds') THEN
+        UPDATE identity.request AS r SET state = 'running', turn = held.turn + 1
+            WHERE r.caller = p_caller AND r.operation = p_operation AND r.key = p_key;
+        RETURN QUERY SELECT 'run'::text, held.turn + 1, NULL::bytea;
+    ELSIF held.state = 'done' THEN
+        RETURN QUERY SELECT 'done'::text, held.turn, held.answer;
+    ELSE
+        RETURN QUERY SELECT 'busy'::text, held.turn, NULL::bytea;
+    END IF;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION identity.claim_request(bytea, text, uuid, bytea, boolean)
+    TO identity_write;

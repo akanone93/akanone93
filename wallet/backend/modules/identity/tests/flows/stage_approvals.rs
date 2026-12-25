@@ -13,8 +13,9 @@ use kit_money::{Currency, Money};
 use crate::passkeys::base64 as standard;
 use crate::phone::{row_id, unbase64};
 use crate::stage::{
-    APPROVAL, OLD_PHONE, SESSION, Staged, add_phone, admitted_module, behind, binary, caller,
-    encoded, object, real_evidence, real_sealed, sample_evidence, sample_id, sample_sealed, text,
+    APPROVAL, OLD_PHONE, PHONE, SESSION, Staged, add_phone, admitted_module, behind, binary,
+    caller, encoded, object, real_evidence, real_sealed, sample_evidence, sample_id, sample_sealed,
+    text,
 };
 use crate::stage_signin::name;
 use crate::world::{PARTY, PhoneKey};
@@ -24,9 +25,11 @@ const MOVEMENT: &str = "mov_01m8qedc00e008000000000001";
 /// The situations of an approval.
 pub(crate) async fn approvals(mut staged: Staged, given: &str, operation: &str) -> Staged {
     match given {
-        "a new phone asks this one" | "a new phone asks this one and only the session is given" => {
+        "a new phone asks this one" => {
             asked(&staged);
+            signed(&staged);
         }
+        "a new phone asks this one and only the session is given" => asked(&staged),
         "a browser asks this phone" => browser_asks(&mut staged).await,
         "the phone has allowed the question of the browser" => {
             question(&staged, &["open", "granted"]);
@@ -49,7 +52,7 @@ pub(crate) async fn approvals(mut staged: Staged, given: &str, operation: &str) 
         | "the movement is completed" => prepared(&mut staged, given).await,
         "the person has an active payer code" => payer_code(&mut staged).await,
         "the risk check holds the change" => {
-            *staged.world.answers.question.lock().unwrap() = Some(RiskMoment::NewPayee);
+            *staged.world.answers.question.lock().unwrap() = Some(RiskMoment::LimitChange);
             *staged.world.answers.risk.lock().unwrap() = Some("hold");
         }
         _ => {}
@@ -97,6 +100,15 @@ fn asked(staged: &Staged) {
              now() + interval '2 minutes');
          INSERT INTO identity.approval_state (approval_id, state) VALUES ('{row}', 'open');
          INSERT INTO identity.question (approval_id, channel) VALUES ('{row}', 'app')"
+    ));
+}
+
+/// This phone has signed the question, as `VerifyApproval` keeps it.
+fn signed(staged: &Staged) {
+    let (row, phone) = (row_id(&sample_id("apr", 2)), row_id(PHONE));
+    staged.world.write(&format!(
+        "INSERT INTO identity.approval_proof (approval_id, device_id, sealed)
+         VALUES ('{row}', '{phone}', decode(repeat('01', 64), 'hex'))"
     ));
 }
 
