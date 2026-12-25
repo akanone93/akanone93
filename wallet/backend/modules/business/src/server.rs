@@ -145,6 +145,9 @@ api! {
     reads list_changes / do_list_changes(ListChanges, ListChangesRequest) -> ListChangesResponse;
     writes set_account_status / do_set_account_status(SetAccountStatus, SetAccountStatusRequest) -> SetAccountStatusResponse;
     acts reset_administrator / do_reset_administrator(ResetAdministrator, ResetAdministratorRequest) -> ResetAdministratorResponse;
+    acts decide_approval / do_decide_approval(DecideApproval, DecideApprovalRequest) -> DecideApprovalResponse;
+    acts withdraw_order / do_withdraw_order(WithdrawOrder, WithdrawOrderRequest) -> WithdrawOrderResponse;
+    writes add_comment / do_add_comment(AddComment, AddCommentRequest) -> AddCommentResponse;
     }
     later {
     // Approval rules and orders.
@@ -156,9 +159,6 @@ api! {
     reads list_waiting(ListWaiting, ListWaitingRequest) -> ListWaitingResponse;
     reads list_orders(ListOrders, ListOrdersRequest) -> ListOrdersResponse;
     reads get_order(GetOrder, GetOrderRequest) -> GetOrderResponse;
-    acts decide_approval(DecideApproval, DecideApprovalRequest) -> DecideApprovalResponse;
-    acts withdraw_order(WithdrawOrder, WithdrawOrderRequest) -> WithdrawOrderResponse;
-    writes add_comment(AddComment, AddCommentRequest) -> AddCommentResponse;
     // Payment files and salaries.
     acts upload_file(UploadFile, UploadFileRequest) -> UploadFileResponse;
     acts check_file(CheckFile, CheckFileRequest) -> CheckFileResponse;

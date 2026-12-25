@@ -33,7 +33,7 @@ pub struct Application {
 }
 
 /// The other modules. Every change here gives the same result when it is asked again.
-pub trait Others: Send + Sync {
+pub trait Others: crate::Engine {
     /// The approved application with this ID.
     fn application<'a>(&'a self, application: &'a str) -> Work<'a, Application, Unavailable>;
     /// Opens the first wallet of the company with `wallet.Open`, once for each application.
@@ -80,6 +80,8 @@ pub trait Others: Send + Sync {
 /// The others before they are joined: every question stays without an answer.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Unjoined;
+
+impl crate::Engine for Unjoined {}
 
 fn silent<'a, T: Send + 'a, E: Send + 'a>(error: E) -> Work<'a, T, E> {
     Box::pin(core::future::ready(Err(error)))

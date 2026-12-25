@@ -53,7 +53,12 @@ impl World {
     /// Writes rows past the rules, as the administrator: only a test starts in the middle. One
     /// call for all of them, as each call starts a program.
     pub(crate) fn seed(&self, statements: &str) {
-        let tables = ["business.account", "business.member", "business.change"];
+        let tables = [
+            "business.account",
+            "business.member",
+            "business.change",
+            "business.orders",
+        ];
         let off = tables.map(|t| format!("ALTER TABLE {t} DISABLE TRIGGER USER;"));
         let on = tables.map(|t| format!("ALTER TABLE {t} ENABLE TRIGGER USER;"));
         let _ = self
@@ -193,3 +198,19 @@ pub(crate) fn caller(name: &str) -> Ask {
 pub(crate) fn of_kind(name: &str, kind: Caller) -> Ask {
     Ask::new(operation(name), kind).unwrap()
 }
+
+/// An order of company `a` over 1,000 units that waits, with the hash that the samples name.
+pub(crate) fn order(number: u8, creator: &str, state: &str, requirement: &str) -> String {
+    let (order, account, wallet) = (uuid(number), id("biz", "a"), id("wal", "a"));
+    let (hash, content) = ("ab".repeat(32), id("mov", &number.to_string()));
+    format!(
+        "INSERT INTO business.orders (id, account_id, creator_id, kind, service, content_id,
+            wallet_id, amount_minor, currency, new_supplier, content_hash, requirement, state,
+            urgent, expires_at, cause_id)
+         VALUES ('{order}', '{account}', '{creator}', 'payment', 'payments', '{content}',
+            '{wallet}', 1000, 'XAF', false, '{hash}', '{requirement}', '{state}', false,
+            transaction_timestamp() + interval '1 day', gen_random_uuid());"
+    )
+}
+
+pub(crate) const TWO: &str = r#"{"total":2,"groupA":0,"groupB":0,"fixedOrder":false}"#;

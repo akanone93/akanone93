@@ -4,6 +4,7 @@
 //! The real module passes the suite of its interface; the operations of later parts answer
 //! `FeatureDisabled`.
 
+use core::fmt::Write as _;
 use core::future::{Future, ready};
 
 use business::{BusinessApi, BusinessError, CASES, OPERATIONS, op};
@@ -14,7 +15,7 @@ use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
 use serde_json::Value;
 
-use crate::world::{World, company, id, member, team, waiting};
+use crate::world::{TWO, World, company, id, member, order, team, uuid, waiting};
 
 macro_rules! reads {
     ($world:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {{
@@ -193,7 +194,38 @@ async fn situation(given: &str) -> World {
     ] {
         rows.push_str(&waiting(number, proposer, &id("pty", item)));
     }
+    let k = id("pty", "k");
+    let creator = if given == "the creator decides" {
+        PERSON
+    } else {
+        &k
+    };
+    let state = match given {
+        "the order is executing" => "executing",
+        _ => "waiting",
+    };
+    let fixed = r#"{"total":2,"groupA":1,"groupB":0,"fixedOrder":true}"#;
+    let requirement = match given {
+        "group A has not yet approved" => fixed,
+        _ => TWO,
+    };
+    rows.push_str(&order(1, creator, state, requirement));
+    rows.push_str(&order(2, &k, "waiting", TWO));
+    rows.push_str(&order(3, &k, "waiting", TWO));
+    // The kit's sample confirmations name the hash of zeros.
+    write!(
+        rows,
+        "UPDATE business.orders SET movement_type = 'payment_send', content_hash =
+         CASE WHEN id = '{}' THEN '{}' ELSE '{}' END;",
+        uuid(3),
+        "0".repeat(64),
+        "ab".repeat(32)
+    )
+    .unwrap();
     match given {
+        "the content has changed" => {
+            rows.push_str("UPDATE business.orders SET content_version = 2;");
+        }
         "a change already waits" => rows.push_str(&waiting(6, &h, &k)),
         "the last administrator" => {
             rows += &("UPDATE business.member SET state = 'suspended' WHERE party_id IN "
@@ -246,7 +278,7 @@ impl Bench for Real {
 
 /// The operations of later parts, one list for each; a list only gets shorter.
 // Approval rules and orders.
-const RULES_AND_ORDERS: [&str; 11] = [
+const RULES_AND_ORDERS: [&str; 8] = [
     "TryRules",
     "SetRules",
     "SetSubstitute",
@@ -255,9 +287,6 @@ const RULES_AND_ORDERS: [&str; 11] = [
     "ListWaiting",
     "ListOrders",
     "GetOrder",
-    "DecideApproval",
-    "WithdrawOrder",
-    "AddComment",
 ];
 // Payment files and salaries.
 const FILES_AND_SALARIES: [&str; 8] = [

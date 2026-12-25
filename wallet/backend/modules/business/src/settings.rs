@@ -15,6 +15,14 @@ pub struct Settings {
     pub invite_lifetime: Duration,
     /// `business.ownerChangeDelay`.
     pub owner_change_delay: Duration,
+    /// `business.approvalLifetime`.
+    pub approval_lifetime: Duration,
+    /// `business.supplierWait`.
+    pub supplier_wait: Duration,
+    /// `business.reminderAfter`.
+    pub reminder_after: Duration,
+    /// `business.urgentReminderAfter`.
+    pub urgent_reminder_after: Duration,
 }
 
 impl Default for Settings {
@@ -22,6 +30,10 @@ impl Default for Settings {
         Self {
             invite_lifetime: Duration::from_secs(7 * DAY),
             owner_change_delay: Duration::from_secs(DAY),
+            approval_lifetime: Duration::from_secs(DAY),
+            supplier_wait: Duration::from_secs(DAY),
+            reminder_after: Duration::from_secs(4 * HOUR),
+            urgent_reminder_after: Duration::from_secs(HOUR),
         }
     }
 }
@@ -38,6 +50,18 @@ impl Settings {
         }
         if !within(self.owner_change_delay, DAY, 7 * DAY) {
             return Err("business.ownerChangeDelay");
+        }
+        if !within(self.approval_lifetime, HOUR, 30 * DAY) {
+            return Err("business.approvalLifetime");
+        }
+        if !within(self.supplier_wait, 0, 7 * DAY) {
+            return Err("business.supplierWait");
+        }
+        if !within(self.reminder_after, HOUR / 2, 72 * HOUR) {
+            return Err("business.reminderAfter");
+        }
+        if !within(self.urgent_reminder_after, HOUR / 4, DAY) {
+            return Err("business.urgentReminderAfter");
         }
         Ok(())
     }
