@@ -9,7 +9,7 @@ use kit_contract::shared::queue::{QueueItem, QueueKind, QueuePriority};
 use kit_db::{Cause, Context, RowId};
 use kit_flow::{Boundary, Moment};
 
-use crate::case_view::{complaint_id, entity, number_of, party_of};
+use crate::case_view::{complaint_id, entity, party_of, reference_of};
 use crate::convo::{note, seconds, uuid};
 use crate::fault::Fault;
 use crate::queries::{
@@ -71,7 +71,7 @@ impl<P: Ports> SupportModule<P> {
                     let event = SupportEvent::ComplaintDelayed(SupportComplaintDelayed {
                         complaint_id: id,
                         party_id: party_of(party)?,
-                        number: number_of(&number)?,
+                        number: reference_of(&number)?,
                         due_at: due.0,
                         reason_code: code(reason)?,
                     });

@@ -441,7 +441,7 @@ fn row_of_dispute(n: u8) -> String {
 /// A dispute that is collecting evidence, with the dates of the samples.
 fn seed(world: &World, n: u8, movement: u8, owner: &str, other: Option<&str>) {
     let number = if n == 1 {
-        "K7F3Q9M2XAC".to_owned()
+        "K7F3Q9M2XC1".to_owned()
     } else {
         format!("K7F3Q9M2XA{n}")
     };

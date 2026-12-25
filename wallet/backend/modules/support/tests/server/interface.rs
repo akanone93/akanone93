@@ -370,11 +370,11 @@ fn complaint_uuid(n: char) -> String {
 /// request, another of the customer.
 fn complaints(world: &World, given: &str) {
     let mut seeded = vec![
-        ('1', PERSON, "K7F3Q9M2XAB", "fees"),
-        ('2', OTHER, "K7F3Q9M2XAD", "fees"),
+        ('1', PERSON, "K7F3Q9M2XAD", "fees"),
+        ('2', OTHER, "K7F3Q9M2XBF", "fees"),
     ];
     if given == "a second request" {
-        seeded.push(('3', PERSON, "K7F3Q9M2XAC", "cards"));
+        seeded.push(('3', PERSON, "K7F3Q9M2XC1", "cards"));
     }
     let staff = admit::<op::Escalate>(CLERK, 1);
     let staff = staff.principal().staff_id().unwrap().to_string();

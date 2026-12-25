@@ -5,7 +5,7 @@
 
 use kit_contract::{Code, EntityRef, Token};
 use kit_db::{At, RowId};
-use kit_ids::{ComplaintId, MovementId, PartyId};
+use kit_ids::{ComplaintId, MovementId, MovementReference, PartyId};
 
 use crate::fault::Fault;
 use crate::queries::ComplaintRow;
@@ -48,6 +48,11 @@ pub(crate) fn party_of(row: RowId) -> Result<PartyId, Fault> {
 
 pub(crate) fn number_of(text: &str) -> Result<Token, Fault> {
     Token::parse(text).map_err(|_| Fault::Damaged("number"))
+}
+
+/// A stored number as events hold it.
+pub(crate) fn reference_of(text: &str) -> Result<MovementReference, Fault> {
+    MovementReference::parse(text).map_err(|_| Fault::Damaged("number"))
 }
 
 /// An entity ID as a reference of the queue and of lists.

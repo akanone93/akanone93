@@ -10,7 +10,7 @@ package wallet.v1;
 import "wallet/v1/trust.proto";
 import "wallet/v1/types.proto";
 
-// trust.emergencyStopSet.
+// trust.emergencyStopSet: A stop started.
 message TrustEmergencyStopSet {
   // The party. Type: pty_.
   string party_id = 1;
@@ -24,7 +24,7 @@ message TrustEmergencyStopSet {
   optional string order_id = 5;
 }
 
-// trust.stopLiftRequested.
+// trust.stopLiftRequested: A lift was confirmed.
 message TrustStopLiftRequested {
   // The party. Type: pty_.
   string party_id = 1;
@@ -34,7 +34,7 @@ message TrustStopLiftRequested {
   string acts_at = 3;
 }
 
-// trust.emergencyStopLifted.
+// trust.emergencyStopLifted: A stop ended.
 message TrustEmergencyStopLifted {
   // The party. Type: pty_.
   string party_id = 1;
@@ -42,7 +42,7 @@ message TrustEmergencyStopLifted {
   TrustLiftWay way = 2;
 }
 
-// trust.protectionChanged.
+// trust.protectionChanged: A choice acts or waits.
 message TrustProtectionChanged {
   // The party. Type: pty_.
   string party_id = 1;
@@ -54,7 +54,7 @@ message TrustProtectionChanged {
   string start = 4;
 }
 
-// trust.trustedPersonChanged.
+// trust.trustedPersonChanged: A state of §3.2 changed.
 message TrustTrustedPersonChanged {
   // The relation. Type: rel_.
   string relation_id = 1;
@@ -66,7 +66,7 @@ message TrustTrustedPersonChanged {
   TrustRelationState state = 4;
 }
 
-// trust.warningShown.
+// trust.warningShown: A warning was answered or left.
 message TrustWarningShown {
   // The quote. Type: qte_.
   string quote_id = 1;
@@ -78,7 +78,7 @@ message TrustWarningShown {
   optional TrustWarningAnswer answer = 4;
 }
 
-// trust.fraudReported.
+// trust.fraudReported: A report was opened.
 message TrustFraudReported {
   // The report. Type: frp_.
   string report_id = 1;
@@ -92,7 +92,7 @@ message TrustFraudReported {
   optional string payee_party_id = 5;
 }
 
-// trust.fraudReportDecided.
+// trust.fraudReportDecided: The case was decided.
 message TrustFraudReportDecided {
   // The report. Type: frp_.
   string report_id = 1;
@@ -102,7 +102,7 @@ message TrustFraudReportDecided {
   TrustReportResult result = 3;
 }
 
-// trust.amountKept.
+// trust.amountKept: An amount at a receiver was kept, or is free.
 message TrustAmountKept {
   // The report. Type: frp_.
   string report_id = 1;
@@ -114,7 +114,7 @@ message TrustAmountKept {
   string ends_at = 4;
 }
 
-// trust.amountReleased.
+// trust.amountReleased: An amount at a receiver was kept, or is free.
 message TrustAmountReleased {
   // The report. Type: frp_.
   string report_id = 1;

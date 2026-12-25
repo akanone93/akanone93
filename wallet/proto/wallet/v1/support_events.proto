@@ -10,13 +10,13 @@ package wallet.v1;
 import "wallet/v1/support.proto";
 import "wallet/v1/types.proto";
 
-// support.complaintReceived.
+// support.complaintReceived: Registered.
 message SupportComplaintReceived {
   // The complaint. Type: cmp_.
   string complaint_id = 1;
   // The party. Type: pty_.
   string party_id = 2;
-  // Its number. Type: token.
+  // Its number. Type: movement reference.
   string number = 3;
   // Category. Type: code.
   string category = 4;
@@ -24,13 +24,13 @@ message SupportComplaintReceived {
   string due_at = 5;
 }
 
-// support.complaintDelayed.
+// support.complaintDelayed: Intermediate notice due.
 message SupportComplaintDelayed {
   // The complaint. Type: cmp_.
   string complaint_id = 1;
   // The party. Type: pty_.
   string party_id = 2;
-  // Its number. Type: token.
+  // Its number. Type: movement reference.
   string number = 3;
   // Date of answer. Type: instant.
   string due_at = 4;
@@ -38,19 +38,19 @@ message SupportComplaintDelayed {
   string reason_code = 5;
 }
 
-// support.complaintAnswered.
+// support.complaintAnswered: Answer released.
 message SupportComplaintAnswered {
   // The complaint. Type: cmp_.
   string complaint_id = 1;
   // The party. Type: pty_.
   string party_id = 2;
-  // Its number. Type: token.
+  // Its number. Type: movement reference.
   string number = 3;
   // Outcome.
   SupportOutcome outcome = 4;
 }
 
-// support.complaintEscalated.
+// support.complaintEscalated: Time passed or raised.
 message SupportComplaintEscalated {
   // The complaint. Type: cmp_.
   string complaint_id = 1;
@@ -60,7 +60,7 @@ message SupportComplaintEscalated {
   string reason_code = 3;
 }
 
-// support.disputeOpened.
+// support.disputeOpened: Dispute created.
 message SupportDisputeOpened {
   // The dispute. Type: dsp_.
   string dispute_id = 1;
@@ -74,7 +74,7 @@ message SupportDisputeOpened {
   Money amount = 5;
 }
 
-// support.disputeDecided.
+// support.disputeDecided: Result approved.
 message SupportDisputeDecided {
   // The dispute. Type: dsp_.
   string dispute_id = 1;
@@ -88,7 +88,7 @@ message SupportDisputeDecided {
   string reason_code = 5;
 }
 
-// support.conversationReplied.
+// support.conversationReplied: Staff or assistant answered.
 message SupportConversationReplied {
   // The conversation. Type: cnv_.
   string conversation_id = 1;
@@ -96,7 +96,7 @@ message SupportConversationReplied {
   string party_id = 2;
 }
 
-// support.callbackMissed.
+// support.callbackMissed: A call back was not made.
 message SupportCallbackMissed {
   // The party. Type: pty_.
   string party_id = 1;
@@ -104,7 +104,7 @@ message SupportCallbackMissed {
   string request_id = 2;
 }
 
-// support.noticePublished.
+// support.noticePublished: State page changed.
 message SupportNoticePublished {
   // The notice. Type: ntc_.
   string notice_id = 1;
@@ -112,7 +112,7 @@ message SupportNoticePublished {
   repeated string services = 2;
 }
 
-// support.noticeOver.
+// support.noticeOver: State page changed.
 message SupportNoticeOver {
   // The notice. Type: ntc_.
   string notice_id = 1;

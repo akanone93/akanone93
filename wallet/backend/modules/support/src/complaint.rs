@@ -9,7 +9,7 @@ use kit_db::{At, Context, RowId, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{ComplaintId, Instant, MovementId, MovementReference, PartyId, StaffId};
 
-use crate::case_view::{CaseRow, case_of_row, case_row, number_of, view};
+use crate::case_view::{CaseRow, case_of_row, case_row, number_of, reference_of, view};
 use crate::convo::{note, owner};
 use crate::fault::Fault;
 use crate::once::Once;
@@ -190,7 +190,7 @@ impl<P: Ports> SupportModule<P> {
         let event = SupportEvent::ComplaintReceived(SupportComplaintReceived {
             complaint_id: id,
             party_id: entry.party,
-            number: number_of(&number)?,
+            number: reference_of(&number)?,
             category: entry.category.clone(),
             due_at: due,
         });

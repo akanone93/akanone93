@@ -9,7 +9,7 @@ use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{DisputeId, StaffId};
 
-use crate::case_view::{CaseRow, complaint_id, entity, number_of, party_of};
+use crate::case_view::{CaseRow, complaint_id, entity, number_of, party_of, reference_of};
 use crate::complaint::changed;
 use crate::convo::{row_of_token, seconds};
 use crate::dispute_row::subject;
@@ -187,7 +187,7 @@ impl<P: Ports> SupportModule<P> {
         let event = SupportEvent::ComplaintAnswered(SupportComplaintAnswered {
             complaint_id: id,
             party_id: party_of(row.party)?,
-            number: number_of(&row.number)?,
+            number: reference_of(&row.number)?,
             outcome: request.outcome,
         });
         tell::complaint(tx, id, event).await?;
