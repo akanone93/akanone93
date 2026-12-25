@@ -8,9 +8,11 @@ use core::future::Future;
 use core::pin::Pin;
 use std::sync::Arc;
 
-use kit_ids::{ApplicationId, DeviceId, PartyId};
+use jiff::civil::Date;
+use kit_ids::{ApplicationId, DeviceId, Instant, LoanId, MovementId, PartyId, StaffId};
 use kit_money::Money;
 
+use crate::decision::Assessment;
 use crate::product::Terms;
 
 /// An answer to come.
@@ -133,4 +135,137 @@ pub trait Notices: Send + Sync {
         number: i32,
         documents: &'a [String],
     ) -> Later<'a, bool>;
+}
+
+/// What the decision is made of: income and spending, the bureau report, rating and score.
+pub trait Assess: Send + Sync {
+    /// Gathers them. The application and its version are the key of the one `RequestDecision`
+    /// to `scoring` (LND-024); nothing where the parts did not answer.
+    fn assess(
+        &self,
+        application: ApplicationId,
+        version: i32,
+        borrower: PartyId,
+    ) -> Later<'_, Option<Assessment>>;
+}
+
+/// The staff, as `staff` and `parties` know them.
+pub trait Staff: Send + Sync {
+    /// Whether the person of the staff is the party or related to it.
+    fn related(&self, staff: StaffId, party: PartyId) -> Later<'_, Option<bool>>;
+    /// `lending.staffLimits` of the role: zero where the role has none.
+    fn limit(&self, staff: StaffId) -> Later<'_, Option<i64>>;
+}
+
+/// The documents of an offer.
+pub struct Written {
+    /// The fact sheet (LND-030).
+    pub fact_sheet_ref: String,
+    /// The contract.
+    pub contract_ref: String,
+}
+
+/// `message`: the fact sheet and the contract.
+pub trait Documents: Send + Sync {
+    /// Renders both from the content of an offer, in the language of the application.
+    fn make<'a>(
+        &'a self,
+        application: ApplicationId,
+        language: &'a str,
+        content: &'a str,
+    ) -> Later<'a, Option<Written>>;
+    /// Puts the contract into the inbox (LND-036). The reference is the key: a repeat adds
+    /// nothing. Whether it was taken.
+    fn deliver<'a>(&'a self, borrower: PartyId, contract_ref: &'a str) -> Later<'a, bool>;
+}
+
+/// The business days of the institution.
+pub trait Calendar: Send + Sync {
+    /// The business date of a moment; none where it is not known.
+    fn date_of(&self, at: Instant) -> Option<Date>;
+    /// Whether the date is a business day.
+    fn business(&self, date: Date) -> bool;
+}
+
+/// How a movement stands.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Moved {
+    /// Booked on this business date.
+    Completed {
+        /// The movement.
+        movement: MovementId,
+        /// The business date of completion.
+        on: Date,
+    },
+    /// `failed`, `refused`, `cancelled` or `expired`, by that word: nothing moved.
+    Ended(&'static str),
+    /// Not finished.
+    Pending,
+}
+
+/// What `movement` knows under a key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Known {
+    /// Nothing was ever received under the key.
+    Absent,
+    /// The movement of the key.
+    Is(Moved),
+}
+
+/// A movement that this module asks for.
+#[derive(Clone, Debug)]
+pub struct Payment {
+    /// The key: `movement` makes one movement of it, whatever is sent again.
+    pub key: String,
+    /// The movement type.
+    pub kind: &'static str,
+    /// The loan.
+    pub loan: LoanId,
+    /// The borrower.
+    pub borrower: PartyId,
+    /// The wallet, account or shop paid to, or the wallet debited.
+    pub account: String,
+    /// What reaches the account or is taken from it.
+    pub amount: Money,
+    /// The fee taken at payout.
+    pub fee: Money,
+    /// What a debit must leave in the wallet.
+    pub floor: Money,
+    /// The permission of an automatic debit.
+    pub mandate: Option<String>,
+}
+
+/// `movement`: the only part that moves money.
+pub trait Movements: Send + Sync {
+    /// `movement.Submit`; nothing where no answer comes, which says nothing of the money.
+    fn submit(&self, payment: Payment) -> Later<'_, Option<Moved>>;
+    /// `movement.GetByReference` by the key; nothing where no answer comes.
+    fn enquire<'a>(&'a self, key: &'a str) -> Later<'a, Option<Known>>;
+    /// A `loan_repayment` by its ID: inner nothing where it is not completed.
+    fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
+    /// What a wallet has available.
+    fn available<'a>(&'a self, wallet: &'a str) -> Later<'a, Option<i64>>;
+    /// `movement.PutMandate` under a key; the mandate, or nothing where no answer comes.
+    fn put_mandate<'a>(
+        &'a self,
+        key: &'a str,
+        loan: LoanId,
+        wallet: &'a str,
+        partial: bool,
+    ) -> Later<'a, Option<String>>;
+    /// `movement.EndMandate`; nothing where no answer comes.
+    fn end_mandate<'a>(&'a self, mandate: &'a str) -> Later<'a, Option<()>>;
+}
+
+/// A completed `loan_repayment`, as `movement` holds it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Received {
+    /// The loan that it names.
+    pub loan: LoanId,
+    /// What was paid.
+    pub amount: Money,
+    /// The business date on which it was authorised (LND-066).
+    pub authorised_on: Date,
+    /// Where it came from.
+    pub source: String,
 }

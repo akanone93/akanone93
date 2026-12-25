@@ -375,13 +375,32 @@ fn check(plan: &Plan) -> Result<i64, ScheduleError> {
 /// # Errors
 /// [`ScheduleError`] for a plan that has no schedule.
 pub fn schedule(plan: &Plan, business: impl Fn(Date) -> bool) -> Result<Schedule, ScheduleError> {
+    schedule_moved(plan, 0, business)
+}
+
+fn shifted(date: Date, days: i64) -> Result<Date, ScheduleError> {
+    date.checked_add(Span::new().days(days))
+        .map_err(|_| ScheduleError::Dates)
+}
+
+/// The schedule of a plan whose payout came `moved` days later than planned: the payout and
+/// every due date move by the same days and interest is worked out anew (LND-043).
+///
+/// # Errors
+/// [`ScheduleError`] for a plan that has no schedule.
+pub fn schedule_moved(
+    plan: &Plan,
+    moved: i64,
+    business: impl Fn(Date) -> bool,
+) -> Result<Schedule, ScheduleError> {
     let paid_out = check(plan)?;
     let parts = parts(plan)?;
     let mut rows = Vec::with_capacity(usize::from(plan.instalments));
-    let (mut owed, mut spread, mut from) = (plan.principal, parts.spread, plan.payout);
+    let start = shifted(plan.payout, moved)?;
+    let (mut owed, mut spread, mut from) = (plan.principal, parts.spread, start);
     let (mut total, mut interest_total) = (0_i64, 0_i64);
     for number in 1..=plan.instalments {
-        let due = due_date(plan, number)?;
+        let due = shifted(due_date(plan, number)?, moved)?;
         let last = number == plan.instalments;
         let interest = match plan.method {
             Method::Declining(rate) => {

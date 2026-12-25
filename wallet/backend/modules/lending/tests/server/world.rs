@@ -14,7 +14,7 @@ use kit_testdb::TestDb;
 use lending::{LendingModule, OPERATIONS, Parts};
 use serde_json::{Value, json};
 
-use crate::fakes::{Fakes, OTHER, PERSON, WALLET};
+use crate::fakes::{Fakes, OTHER, PERSON, WALLET, assessment, policy};
 use crate::suite::dispatch;
 
 /// 2026-12-01T09:00:00.000Z.
@@ -68,6 +68,11 @@ impl World {
             bureau: Arc::new(outside.clone()),
             history: Arc::new(outside.clone()),
             notices: Arc::new(outside.clone()),
+            assess: Arc::new(outside.clone()),
+            staff: Arc::new(outside.clone()),
+            documents: Arc::new(outside.clone()),
+            movements: Arc::new(outside.clone()),
+            calendar: Arc::new(outside.clone()),
             random: Arc::new(SeededRandom::new(7)),
             clock,
         });
@@ -96,14 +101,144 @@ impl World {
                 "INSERT INTO lending.exposure VALUES ('lon_01m8qedc00e008000000000009', \
                  '{PERSON}', 'personal', 'XAF', 5000000, 'loan', gen_random_uuid())"
             )),
+            "in review" => world.in_state(1, "review"),
+            "refused" => {
+                world.in_state(1, "refused");
+                world.seed(9, PERSON);
+                world.in_state(9, "refused");
+            }
+            "an own case" => {
+                world.outside.get().related = Some(true);
+                world.in_state(1, "review");
+            }
+            "above the role" => {
+                world.outside.get().limit = Some(50_000);
+                world.in_state(1, "review");
+            }
+            "offered" => {
+                world.offered(1, "true");
+                world.seed_of(9, "second");
+                world.offered(9, "true");
+            }
+            "too late to accept" => {
+                world.offered(1, "true");
+                world.by_the_owner(
+                    "UPDATE lending.offer SET valid_until = now() - interval '1 second'",
+                );
+            }
+            "accepted before opening" => world.offered(1, "false"),
+            "another contract" => {
+                world.offered(1, "true");
+                world.by_the_owner("UPDATE lending.offer SET contract_hash = repeat('1', 64)");
+            }
+            "a loan" => world.loan(),
+            "a closed loan" => {
+                world.loan();
+                world.by_the_owner(
+                    "UPDATE lending.loan SET state = 'repaid', outstanding = 0 \
+                     WHERE id = 'lon_01m8qedc00e008000000000001'",
+                );
+            }
+            "more than settles" => {
+                world.loan();
+                world.by_the_owner("UPDATE lending.loan SET outstanding = 4");
+            }
+            "no part payment" => {
+                world.loan();
+                world.by_the_owner("UPDATE lending.loan SET penalty_due = 100");
+                world
+                    .outside
+                    .change_terms(|terms| terms.products[0].partial_repayment = false);
+            }
+            "conditions changed" => {
+                world.offered(1, "true");
+                world
+                    .outside
+                    .change_terms(|terms| terms.products[0].version = 2);
+            }
             _ => {}
         }
         world
     }
 
+    /// An active loan of 100000 from application 1, in two instalments.
+    pub(crate) fn loan(&self) {
+        self.offered(1, "true");
+        self.by_the_owner(&format!(
+            "UPDATE lending.application SET state = 'accepted' WHERE id = '{}'",
+            app(1)
+        ));
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.loan SELECT 'lon_01m8qedc00e008000000000001', a.id, 1, \
+             a.borrower, a.party_id, a.product_code, 1, 'XAF', 100000, 100000, 2000, 51000, \
+             a.payout_target, 30, o.schedule, 'active', 100000, 0, 0, 0, '2026-12-01', 0, 0, \
+             '2026-12-01', 'mov_01m8qedc00e008000000000009', NULL, true, 'off', NULL, false, \
+             NULL, 1, gen_random_uuid() FROM lending.application AS a \
+             JOIN lending.offer AS o ON o.application_id = a.id WHERE a.id = '{}'",
+            app(1)
+        ));
+    }
+
+    /// The offer of a seeded application, as the decision would have left it, with a contract
+    /// hash of zeros as the samples name it.
+    pub(crate) fn offered(&self, number: u8, opened: &str) {
+        self.in_state(number, "offered");
+        let inputs = serde_json::to_string(&lending::decision::Inputs {
+            policy: policy(),
+            assessment: Some(assessment()),
+            age: Some(30),
+            level: 2,
+            own_instalments: 0,
+            free: 5_000_000,
+            asked: 100_000,
+            term: 6,
+            payout: "2026-12-01".to_owned(),
+            first_due_days: 30,
+        })
+        .unwrap();
+        let id = app(number);
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.decision VALUES ('{id}', 1, 1, '{inputs}', 3, 1, NULL, \
+             'approve', 100000, 6, '[]', 'system', NULL, NULL, now(), gen_random_uuid())"
+        ));
+        let line = |n: u8, due: &str, left: i64| {
+            format!(
+                "{{\"n\":{n},\"due\":\"{due}\",\"pay\":\"{due}\",\"principal\":50000,\
+                 \"interest\":1000,\"fees\":0,\"outstanding\":{left}}}"
+            )
+        };
+        let schedule = format!(
+            "[{},{}]",
+            line(1, "2026-12-31", 50_000),
+            line(2, "2027-01-31", 0)
+        );
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.offer VALUES ('{id}', 1, 1, 'XAF', 100000, 100000, 6, 2000, \
+             268242, 'effective', 'penalty_by_day', 14, '{schedule}', '2026-12-01', 30, 'x', \
+             repeat('0', 64), 'sheet-1', 'contract-1', 7, now() + interval '7 days', \
+             CASE WHEN {opened} THEN now() END, NULL, false, gen_random_uuid())"
+        ));
+    }
+
+    /// Puts a seeded application where earlier work would have left it.
+    pub(crate) fn in_state(&self, number: u8, state: &str) {
+        self.by_the_owner(&format!(
+            "UPDATE lending.application SET state = '{state}', data_confirmed = true, \
+             refused_at = CASE WHEN '{state}' = 'refused' THEN now() END WHERE id = '{}'",
+            app(number)
+        ));
+    }
+
     /// Writes rows as they would stand after earlier work, past the guards.
     pub(crate) fn by_the_owner(&self, statement: &str) {
-        let tables = ["application", "exposure", "notice"];
+        let tables = [
+            "application",
+            "exposure",
+            "notice",
+            "decision",
+            "offer",
+            "loan",
+        ];
         let each = |to: &str| {
             tables
                 .map(|t| format!("ALTER TABLE lending.{t} {to} TRIGGER ALL;"))
@@ -112,6 +247,11 @@ impl World {
         let _ = self.db.ask(&format!(
             "{} {statement}; {} \
              ALTER TABLE lending.application ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER follow;
+             ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER apply;
+             ALTER TABLE lending.allocation ENABLE ALWAYS TRIGGER apply;
              ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",
             each("DISABLE"),
             each("ENABLE")
@@ -120,11 +260,19 @@ impl World {
 
     /// An application with every step saved, not yet submitted.
     pub(crate) fn seed(&self, number: u8, party: &str) {
+        self.seed_for(number, party, "classic");
+    }
+
+    pub(crate) fn seed_of(&self, number: u8, product: &str) {
+        self.seed_for(number, PERSON, product);
+    }
+
+    fn seed_for(&self, number: u8, party: &str, product: &str) {
         self.by_the_owner(&format!(
             "INSERT INTO lending.application (id, borrower, party_id, product_code, \
              product_version, currency, amount_minor, term, purpose_code, payout_target, \
              answers, document_refs, channel, language, saved_steps, state, lifetime_days, \
-             expires_at, cause_id) VALUES ('{}', '{party}', '{party}', 'classic', 1, 'XAF', \
+             expires_at, cause_id) VALUES ('{}', '{party}', '{party}', '{product}', 1, 'XAF', \
              100000, 6, 'stock', '{WALLET}', '[[\"household\",\"two\"]]', '[\"doc-1\"]', \
              'app', 'en', 7, 'started', 30, now() + interval '30 days', gen_random_uuid())",
             app(number)
@@ -189,7 +337,13 @@ impl World {
 
     /// One call under the key of this number: the same number is the same intention.
     pub(crate) async fn keyed(&self, key: u32, name: &str, request: Value) -> Answer {
-        let call = keyed(customer(name).call().unwrap(), key);
+        let ask = customer(name);
+        let ask = if name == "AcceptOffer" || name == "SetAutoRepayment" {
+            ask.showing(&[kit_contract::Approval::Approve])
+        } else {
+            ask
+        };
+        let call = keyed(ask.call().unwrap(), key);
         self.run(call, name, request).await
     }
 

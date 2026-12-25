@@ -10,9 +10,13 @@
     reason = "a test reads samples that it knows"
 )]
 
+mod acceptance;
 mod applications;
+mod decisions;
 mod fakes;
+mod payout;
 mod products;
+mod repayment;
 mod stops;
 mod suite;
 mod world;

@@ -605,6 +605,8 @@ kit_contract::message! {
         costs: kit_money::Money,
         /// When read.
         as_of: kit_ids::Instant,
+        /// The amount due now.
+        due_now: Option<kit_money::Money>,
     }
     /// Request of `lending.SetAutoRepayment`.
     pub struct SetAutoRepaymentRequest {

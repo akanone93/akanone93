@@ -45,10 +45,17 @@ impl LendingModule {
         } else {
             self.mine(ctx, principal, id, Wish::Read).await?.1
         };
+        let offer = self.offer_of(ctx, &row.id).await?;
+        // The inputs of a decision are for staff only.
+        let inputs = if principal.caller() == Caller::Staff {
+            self.inputs_of(ctx, &row.id).await?
+        } else {
+            Vec::new()
+        };
         Ok(GetApplicationResponse {
             application: row.shown()?,
-            offer: None,
-            inputs: Vec::new(),
+            offer,
+            inputs,
             as_of: now,
         })
     }

@@ -6,22 +6,32 @@
 //! Other modules see [`LendingApi`], its types and [`LendingError`]. The operations stand in
 //! `docs/modules/lending.md`.
 
+mod accepting;
 mod access;
+pub mod accrual;
 mod application;
+mod auto;
 pub mod cost;
+mod deciding;
+pub mod decision;
 mod exposure;
 mod fault;
 mod interface;
+mod loan;
 pub mod modes;
 mod module;
+mod offer;
 mod once;
+mod payout;
 pub mod ports;
 pub mod product;
 mod products;
 mod queries;
 mod reading;
+mod repayment;
 mod row;
 pub mod schedule;
+mod staffing;
 mod submit;
 mod upkeep;
 mod wide;
@@ -59,6 +69,21 @@ pub const MIGRATIONS: &[Migration] = &[
         252,
         "0252_lending_application",
         include_str!("../../../migrations/0252_lending_application.sql"),
+    ),
+    Migration::new(
+        253,
+        "0253_lending_offer",
+        include_str!("../../../migrations/0253_lending_offer.sql"),
+    ),
+    Migration::new(
+        254,
+        "0254_lending_loan",
+        include_str!("../../../migrations/0254_lending_loan.sql"),
+    ),
+    Migration::new(
+        255,
+        "0255_lending_repayment",
+        include_str!("../../../migrations/0255_lending_repayment.sql"),
     ),
 ];
 

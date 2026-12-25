@@ -294,35 +294,35 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-020` | The decision **MUST** apply structured rules on age, level, time as customer, income in and out, existing loans, bureau result and party rating, each rule with a reason code; the result **MUST** be `approve`, `refer` or `refuse`. | U, P | High | SPEC |
-| `LND-021` | A rule **MUST NOT** use religion, ethnic group, sex, political opinion, health, disability, marital status or a field derived from one of them; a rule set naming such a field **MUST** be refused with `WLT-1969`. | U, S | High | SPEC |
-| `LND-022` | The module **MUST** approve no more than an amount and term whose instalment, with all other known instalments, is at most `lending.maxInstalmentShare` of the average monthly income; if no amount of at least the product minimum fits, it **MUST** refuse with reason `affordability`. | U, P | High | SPEC |
-| `LND-023` | The module **MUST** store every decision with all inputs, their sources and times, rule and product versions and score reference, append only, so that running the rules again on the stored inputs gives the same result. | P, I | High | SPEC |
-| `LND-024` | Where the connector `scoring` is configured, the module **MUST** send `RequestDecision` once per application version and **MUST** treat its score only as an input of the rules. | C | High | SPEC |
-| `LND-025` | If `scoring` or `credit_bureau` does not answer within the connector's time-out, then the module **MUST** send the application to `review` and **MUST NOT** approve or refuse automatically. | F | High | SPEC |
-| `LND-026` | When an application is refused, the module **MUST** give the main reasons, at most `lending.reasonCount`, in plain words and the language of the application, name the bureau where its data weighed, and offer a review by a person. | E | High | SPEC |
-| `LND-027` | When the customer asks for a person to look at a refusal within `lending.reviewRequestTime`, the module **MUST** create a `review` item; the person **MUST** be able to change the result and **MUST** record a reason. | E, I | High | SPEC |
+| `LND-020` | The decision **MUST** apply structured rules on age, level, time as customer, income in and out, existing loans, bureau result and party rating, each rule with a reason code; the result **MUST** be `approve`, `refer` or `refuse`. | U, P | High | WIP |
+| `LND-021` | A rule **MUST NOT** use religion, ethnic group, sex, political opinion, health, disability, marital status or a field derived from one of them; a rule set naming such a field **MUST** be refused with `WLT-1969`. | U, S | High | WIP |
+| `LND-022` | The module **MUST** approve no more than an amount and term whose instalment, with all other known instalments, is at most `lending.maxInstalmentShare` of the average monthly income; if no amount of at least the product minimum fits, it **MUST** refuse with reason `affordability`. | U, P | High | WIP |
+| `LND-023` | The module **MUST** store every decision with all inputs, their sources and times, rule and product versions and score reference, append only, so that running the rules again on the stored inputs gives the same result. | P, I | High | WIP |
+| `LND-024` | Where the connector `scoring` is configured, the module **MUST** send `RequestDecision` once per application version and **MUST** treat its score only as an input of the rules. | C | High | WIP |
+| `LND-025` | If `scoring` or `credit_bureau` does not answer within the connector's time-out, then the module **MUST** send the application to `review` and **MUST NOT** approve or refuse automatically. | F | High | WIP |
+| `LND-026` | When an application is refused, the module **MUST** give the main reasons, at most `lending.reasonCount`, in plain words and the language of the application, name the bureau where its data weighed, and offer a review by a person. | E | High | WIP |
+| `LND-027` | When the customer asks for a person to look at a refusal within `lending.reviewRequestTime`, the module **MUST** create a `review` item; the person **MUST** be able to change the result and **MUST** record a reason. | E, I | High | WIP |
 
 ### 5.4 Offer and acceptance
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-030` | An offer **MUST** come with a fact sheet of one page showing amount, amount paid out, every instalment with its date, total cost, yearly cost by §4.2, penalties, what happens when payment is late, the cancellation right and the way to complain. | U, E | High | SPEC |
-| `LND-031` | The yearly cost **MUST** equal the value of §4.2 for every schedule. | P | High | SPEC |
-| `LND-032` | The offer **MUST** be valid for `lending.offerValidity`; later acceptance **MUST** be refused with `WLT-1956`. | U, F | High | SPEC |
-| `LND-033` | If the fact sheet of this offer version was not opened, then `lending.AcceptOffer` **MUST** refuse with `WLT-1957`. | S, E | High | SPEC |
-| `LND-034` | Acceptance **MUST** need an approval of the hash of the contract; if the hash differs from the stored offer, the module **MUST** refuse with `WLT-1958`. | S | High | SPEC |
-| `LND-035` | When the same acceptance is repeated, or two acceptances arrive at once, the module **MUST** create one loan and return it to both; if party state, exposure or product changed before the first acceptance, it **MUST** refuse with `WLT-1974` and decide again. | P, I, F | High | SPEC |
-| `LND-036` | When an offer is accepted, the module **MUST** put the contract as PDF into the inbox in the chosen language, made in the part `worker`, and send it by email where the customer asks. | E | High | SPEC |
+| `LND-030` | An offer **MUST** come with a fact sheet of one page showing amount, amount paid out, every instalment with its date, total cost, yearly cost by §4.2, penalties, what happens when payment is late, the cancellation right and the way to complain. | U, E | High | WIP |
+| `LND-031` | The yearly cost **MUST** equal the value of §4.2 for every schedule. | P | High | WIP |
+| `LND-032` | The offer **MUST** be valid for `lending.offerValidity`; later acceptance **MUST** be refused with `WLT-1956`. | U, F | High | WIP |
+| `LND-033` | If the fact sheet of this offer version was not opened, then `lending.AcceptOffer` **MUST** refuse with `WLT-1957`. | S, E | High | WIP |
+| `LND-034` | Acceptance **MUST** need an approval of the hash of the contract; if the hash differs from the stored offer, the module **MUST** refuse with `WLT-1958`. | S | High | WIP |
+| `LND-035` | When the same acceptance is repeated, or two acceptances arrive at once, the module **MUST** create one loan and return it to both; if party state, exposure or product changed before the first acceptance, it **MUST** refuse with `WLT-1974` and decide again. | P, I, F | High | WIP |
+| `LND-036` | When an offer is accepted, the module **MUST** put the contract as PDF into the inbox in the chosen language, made in the part `worker`, and send it by email where the customer asks. | E | High | WIP |
 
 ### 5.5 Payout
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-040` | The payout **MUST** go only to a wallet or linked account of the borrower, or for `purchase` to the shop named in the contract, as a movement of type `loan_disbursement` of the principal less fees taken at payout. | S, I | High | SPEC |
-| `LND-041` | If the payout movement ends as `failed`, `refused`, `cancelled` or `expired`, then the loan **MUST** become `cancelled`, no interest, fee or bureau record **MUST** exist, and the customer **MUST** be told. | I, F | High | SPEC |
-| `LND-042` | While the outcome of the payout is unknown, the loan **MUST** stay `disbursing`, no second payout **MUST** be made, and interest **MUST** start only on the business date of completion. | F | High | SPEC |
-| `LND-043` | Where the payout completes on a later business date than the offer assumed, the module **MUST** move every due date by the same days, recompute interest, and **MUST NOT** exceed the total cost shown in the offer. | U, P | High | SPEC |
+| `LND-040` | The payout **MUST** go only to a wallet or linked account of the borrower, or for `purchase` to the shop named in the contract, as a movement of type `loan_disbursement` of the principal less fees taken at payout. | S, I | High | WIP |
+| `LND-041` | If the payout movement ends as `failed`, `refused`, `cancelled` or `expired`, then the loan **MUST** become `cancelled`, no interest, fee or bureau record **MUST** exist, and the customer **MUST** be told. | I, F | High | WIP |
+| `LND-042` | While the outcome of the payout is unknown, the loan **MUST** stay `disbursing`, no second payout **MUST** be made, and interest **MUST** start only on the business date of completion. | F | High | WIP |
+| `LND-043` | Where the payout completes on a later business date than the offer assumed, the module **MUST** move every due date by the same days, recompute interest, and **MUST NOT** exceed the total cost shown in the offer. | U, P | High | WIP |
 
 ### 5.6 Schedule and interest
 
@@ -336,13 +336,13 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-060` | Automatic repayment **MUST** run only with a permission given with the acceptance approval or by a later approval, naming the source wallet and the rule of partial amounts; the customer **MUST** be able to end it at any time. The permission **MUST** be a mandate (`movement.PutMandate`, `movement.EndMandate`). | S, E | High | SPEC |
-| `LND-061` | On the pay date, the module **MUST** submit `loan_repayment` at each hour of `lending.debitHours` for the unpaid amount due, referring to the permission, and on later days once a day while the amount is overdue. | I, F | High | SPEC |
-| `LND-062` | An automatic debit **MUST NOT** leave the wallet below `lending.protectedAmount`; a smaller part **MUST** be taken only where the permission allows partial amounts. | P, I | High | SPEC |
-| `LND-063` | `lending.PrepareRepayment` **MUST** return the amount due now, the amount that settles the loan today (principal outstanding, interest to today, penalties, costs and early repayment fee) and accept any amount up to the second; for a loan `repaid` or `cancelled` it **MUST** refuse with `WLT-1961`. | U, P | High | SPEC |
-| `LND-064` | If an amount above the settlement amount is asked, then the module **MUST** refuse with `WLT-1962`; if two repayments complete together and more than is owed arrives, the excess **MUST** be returned to the source within one business day. | P, I, F | High | SPEC |
-| `LND-065` | A repayment **MUST** be allocated in the order of `lending.allocationOrder`, by default costs, penalty, interest, principal, oldest instalment first, within the order the country pack requires. | U, P | High | SPEC |
-| `LND-066` | A repayment **MUST** count on the business date on which the movement was authorised, not the booking date; where the day-end had already marked it late, the module **MUST** remove the late state, penalty and bureau mark of that day. | F, I | High | SPEC |
+| `LND-060` | Automatic repayment **MUST** run only with a permission given with the acceptance approval or by a later approval, naming the source wallet and the rule of partial amounts; the customer **MUST** be able to end it at any time. The permission **MUST** be a mandate (`movement.PutMandate`, `movement.EndMandate`). | S, E | High | WIP |
+| `LND-061` | On the pay date, the module **MUST** submit `loan_repayment` at each hour of `lending.debitHours` for the unpaid amount due, referring to the permission, and on later days once a day while the amount is overdue. | I, F | High | WIP |
+| `LND-062` | An automatic debit **MUST NOT** leave the wallet below `lending.protectedAmount`; a smaller part **MUST** be taken only where the permission allows partial amounts. | P, I | High | WIP |
+| `LND-063` | `lending.PrepareRepayment` **MUST** return the amount due now, the amount that settles the loan today (principal outstanding, interest to today, penalties, costs and early repayment fee) and accept any amount up to the second; for a loan `repaid` or `cancelled` it **MUST** refuse with `WLT-1961`. | U, P | High | WIP |
+| `LND-064` | If an amount above the settlement amount is asked, then the module **MUST** refuse with `WLT-1962`; if two repayments complete together and more than is owed arrives, the excess **MUST** be returned to the source within one business day. | P, I, F | High | WIP |
+| `LND-065` | A repayment **MUST** be allocated in the order of `lending.allocationOrder`, by default costs, penalty, interest, principal, oldest instalment first, within the order the country pack requires. | U, P | High | WIP |
+| `LND-066` | A repayment **MUST** count on the business date on which the movement was authorised, not the booking date; where the day-end had already marked it late, the module **MUST** remove the late state, penalty and bureau mark of that day. | F, I | High | WIP |
 | `LND-067` | Another person or an agent **MUST** be able to repay with the loan reference; the payer **MUST** see only a masked borrower name and the amount due. | S, E | High | SPEC |
 | `LND-069` | In `connected` mode the module **MUST** have a repayment reserved with `service_step`, send `loan_provider` `Repay` once with the movement ID as its key, enquire until the answer is clear, and have the money booked when the provider has accepted it. If the provider refuses, then the reservation **MUST** end and staff **MUST** be alerted. | C, F | High | SPEC |
 
@@ -390,7 +390,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-110` | A staff member **MUST** decide only up to the limit of the role in `lending.staffLimits` and never an application or loan of the own person or a related one (`WLT-1966`, `WLT-1967`); of two decisions on one item the second **MUST** receive `WLT-0006`, and the item **MUST** show all inputs, documents, reasons, exposure and history on one page. | S | High | SPEC |
+| `LND-110` | A staff member **MUST** decide only up to the limit of the role in `lending.staffLimits` and never an application or loan of the own person or a related one (`WLT-1966`, `WLT-1967`); of two decisions on one item the second **MUST** receive `WLT-0006`, and the item **MUST** show all inputs, documents, reasons, exposure and history on one page. | S | High | WIP |
 | `LND-120` | When `ledger.dayClosed` arrives, the module **MUST** run accrual, due, overdue, penalty and allowance once per business date; a repeated or interrupted run **MUST** continue and **MUST NOT** book anything twice. | P, F | High | SPEC |
 | `LND-121` | The day-end run of 1,000,000 loans **MUST** finish within 30 min on the reference installation. | L | High | SPEC |
 | `LND-130` | Once a month the module **MUST** send `credit_bureau` `SubmitRecords` for every loan of a party, once per loan and period, only where `consent` or the law permits. | C, I | High | SPEC |
@@ -612,3 +612,14 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | An application goes to `review` with `risk_review`, `bureau_unanswered`, `history_unanswered` or `no_history_consent`; a bureau report is asked only where risk did not refuse | No answer is never a yes, and nothing is bought for a refusal | — |
 | Without bureau consent the application stays `submitted` and does not expire; a later submission goes on, or the customer withdraws it | The state the text names; it is the open application of its product | — |
 | A step is saved only in `started`, documents also in `waiting_documents`; the database holds this and the states of §3.1 | Nothing changes after the submission | — |
+| A rule names one of nine fields; any other word is refused, so no protected characteristic or derived field can be named | `LND-021` | `decision::Field` |
+| A missing answer of assessment, bureau or scoring refers, also where the rules would refuse; a value that is not known never refuses by itself | No answer is never a yes or a no | - |
+| A single payment counts whole against a month, weekly and biweekly instalments by 52/12 and 26/12 | The stricter load | - |
+| Above the product field `single_decision_max` two signatures; a role without a limit decides nothing; both signers are checked | `LND-110` | Product, `lending.staffLimits` |
+| A refusal is reviewed once, as a new application | No endless circle | - |
+| Exposure is reserved at acceptance, so a limit answers `WLT-1953`; other changed conditions void the offer (`WLT-1974`), and a void offer that is not approved again expires | `LND-007/a`; the states of 3.1 have no way back from `offered` | - |
+| Without a new answer an unfinished debit or payout is only asked about; it is sent again under the same key only where `movement` says it never had it | One movement for a key | - |
+| The excess is returned as a movement named `loan_excess_return` | `movement` names no type for it yet | Movement definitions |
+| A part payment pays late interest only; more than what is due pays the interest to the day before principal | `LND-065/a`, `LND-070` | - |
+| A payment dated before the last counted day takes back interest of the running period only, as far as still owed | Posted periods stay | - |
+| `lending.PrepareRepayment` gives an agent only the amount due, and another customer nothing | No name field yet (`LND-067`) | Interface |

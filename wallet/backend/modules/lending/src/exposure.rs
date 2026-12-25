@@ -10,7 +10,7 @@ use kit_money::Money;
 
 use crate::fault::{Fault, refusal};
 use crate::product::{Product, Terms};
-use crate::queries::{Release, Reserve, Used};
+use crate::queries::{OwnLoad, Release, Reserve, Used};
 use crate::{LendingError, LendingModule};
 
 /// A reservation that is asked for. Amounts are in the currency of the product.
@@ -74,6 +74,37 @@ pub(crate) async fn release(tx: &mut Tx<'_>, application: &str) -> Result<(), Fa
     Ok(())
 }
 
+/// Reserves within both limits in a transaction.
+pub(crate) async fn hold(
+    tx: &mut Tx<'_>,
+    terms: &Terms,
+    ask: Reservation<'_>,
+) -> Result<Money, Fault> {
+    let product = ask.product;
+    let reference = ask.application.to_string();
+    let borrower = ask.borrower.to_string();
+    let group = Code::parse(&product.exposure_group);
+    group.map_err(|_| Fault::Damaged)?;
+    let params = (
+        &*reference,
+        &*borrower,
+        &*product.exposure_group,
+        product.currency.code(),
+        ask.wanted,
+        ask.minimum,
+        product.exposure_max,
+        terms.exposure_limit(product.currency),
+    );
+    let answer = tx.optional::<Reserve>(params).await?;
+    let (granted, possible) = answer.ok_or(Fault::Damaged)?;
+    match granted {
+        Some(granted) => Ok(Money::new(product.currency, granted)),
+        None => Err(Fault::Own(LendingError::ExposureLimit {
+            possible: Money::new(product.currency, possible),
+        })),
+    }
+}
+
 impl LendingModule {
     /// Reserves exposure under a lock of the borrower and answers with the amount, which can be
     /// below the wanted one. The transaction of the offer or acceptance holds it.
@@ -86,31 +117,38 @@ impl LendingModule {
         terms: &Terms,
         ask: Reservation<'_>,
     ) -> Result<Money, Refusal<LendingError>> {
-        let made = async {
-            let product = ask.product;
-            let reference = ask.application.to_string();
-            let borrower = ask.borrower.to_string();
-            let group = Code::parse(&product.exposure_group);
-            group.map_err(|_| Fault::Damaged)?;
-            let params = (
-                &*reference,
-                &*borrower,
-                &*product.exposure_group,
-                product.currency.code(),
-                ask.wanted,
-                ask.minimum,
-                product.exposure_max,
-                terms.exposure_limit(product.currency),
-            );
-            let answer = tx.optional::<Reserve>(params).await?;
-            let (granted, possible) = answer.ok_or(Fault::Damaged)?;
-            match granted {
-                Some(granted) => Ok(Money::new(product.currency, granted)),
-                None => Err(Fault::Own(LendingError::ExposureLimit {
-                    possible: Money::new(product.currency, possible),
-                })),
-            }
-        };
-        made.await.map_err(refusal)
+        hold(tx, terms, ask).await.map_err(refusal)
+    }
+}
+
+impl LendingModule {
+    /// What the borrower already pays each month to this module, and what the limits count.
+    pub(crate) async fn owed(
+        &self,
+        ctx: &mut kit_db::Context,
+        row: &crate::row::Row,
+        product: &Product,
+    ) -> Result<(i64, Option<(i64, i64)>), Fault> {
+        let borrower = row.borrower.clone();
+        let (currency, group) = (product.currency.code(), product.exposure_group.clone());
+        let used = ctx
+            .read_boxed(|rx| {
+                let (borrower, group) = (borrower.clone(), group.clone());
+                Box::pin(async move {
+                    let params = (&*borrower, currency, &*group);
+                    Ok::<_, Fault>(rx.optional::<Used>(params).await?)
+                })
+            })
+            .await?;
+        let own = ctx
+            .read_boxed(|rx| {
+                let borrower = borrower.clone();
+                Box::pin(async move {
+                    let found = rx.optional::<OwnLoad>((&borrower, currency)).await?;
+                    Ok::<_, Fault>(found.map_or(0, |(load,)| load))
+                })
+            })
+            .await?;
+        Ok((own, used))
     }
 }

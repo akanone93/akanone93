@@ -111,6 +111,10 @@ pub struct Product {
     pub exposure_max: i64,
     /// Whether interest runs on penalties.
     pub interest_on_penalty: bool,
+    /// Above this amount a staff decision needs two persons.
+    pub single_decision_max: i64,
+    /// Whether a part of what is due may be paid.
+    pub partial_repayment: bool,
 }
 
 /// What the country pack allows.
@@ -162,6 +166,16 @@ pub struct Terms {
     pub first_due_max: u16,
     /// `lending.exposureLimit` of each currency; a currency without one lends nothing.
     pub exposure_limits: Vec<(Currency, i64)>,
+    /// The rules of the decision.
+    pub policy: crate::decision::Policy,
+    /// `lending.offerValidity` in days.
+    pub offer_days: u16,
+    /// `lending.reviewRequestTime` in days.
+    pub review_days: u16,
+    /// `lending.allocationOrder`.
+    pub allocation_order: [crate::accrual::Part; 4],
+    /// `lending.protectedAmount` of each currency.
+    pub protected: Vec<(Currency, i64)>,
 }
 
 impl Terms {
