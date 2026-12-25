@@ -27,13 +27,14 @@ mod sweep;
 mod tell;
 mod trusted;
 mod view;
+mod warning;
 
 pub use interface::*;
 pub use module::{Timing, TrustModule};
 pub use ports::{
     Attention, ChangeContent, ChangeProof, Enforcer, LiftContent, LiftProof, PartyStanding,
-    PhoneStanding, Ports, ProtectionOrder, Protective, ServiceLevel, Settings, SignedOrder,
-    StepDone, StepOrder, Unjoined,
+    PhoneStanding, Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel, Settings,
+    SignedOrder, StepDone, StepOrder, Unjoined, WarningRecord,
 };
 pub use secrets::Keys;
 pub use sweep::SweepFailed;
@@ -61,10 +62,15 @@ pub const MIGRATIONS: &[Migration] = &[
         "0291_trust_protections",
         include_str!("../../../migrations/0291_trust_protections.sql"),
     ),
+    Migration::new(
+        292,
+        "0292_trust_warnings",
+        include_str!("../../../migrations/0292_trust_warnings.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::PROTECTIONS];
+pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::PROTECTIONS, queries::WARNINGS];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

@@ -21,6 +21,7 @@ mod protect;
 mod stop;
 mod stub;
 mod trusted;
+mod warning;
 mod world;
 
 use kit_db::{check_queries, unused_files};

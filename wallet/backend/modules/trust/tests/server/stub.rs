@@ -8,14 +8,14 @@ use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use kit_contract::Principal;
-use kit_ids::{DeviceId, PartyId};
+use kit_contract::{Language, Principal, Token};
+use kit_ids::{DeviceId, PartyId, QuoteId};
 use kit_money::Currency;
 use tokio::sync::{Barrier, Notify};
 use trust::{
     Attention, ChangeContent, Enforcer, LiftContent, LiftProof, PartyStanding, PhoneStanding,
-    Ports, ProtectionOrder, Protective, ServiceLevel, Settings, StepDone, StepOrder,
-    TrustPointCode, TrustStep,
+    Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel, Settings, StepDone, StepOrder,
+    TrustPointCode, TrustStep, TrustWarningCode, WarningRecord,
 };
 
 use crate::world::{NUMBER, PERSON, at, order, party};
@@ -53,6 +53,14 @@ pub(crate) struct State {
     pub(crate) changes: Vec<ChangeContent>,
     pub(crate) protected: Option<bool>,
     pub(crate) protections: Vec<ProtectionOrder>,
+    pub(crate) quotes: Option<BTreeMap<QuoteId, QuoteFacts>>,
+    pub(crate) pass: Option<Token>,
+    pub(crate) recorded: Option<bool>,
+    pub(crate) records: Vec<WarningRecord>,
+    pub(crate) warning_pause: Option<Duration>,
+    pub(crate) languages: Option<Vec<Language>>,
+    pub(crate) payments: Option<u64>,
+    pub(crate) told: Vec<(u64, u64)>,
 }
 
 pub(crate) const ADULT: PartyStanding = PartyStanding {
@@ -107,6 +115,17 @@ impl Stub {
             changes: Vec::new(),
             protected: Some(true),
             protections: Vec::new(),
+            quotes: Some(BTreeMap::new()),
+            pass: Some(Token::parse("pass-of-the-phone").unwrap()),
+            recorded: Some(true),
+            records: Vec::new(),
+            warning_pause: Some(Duration::from_secs(10)),
+            languages: Some(vec![
+                Language::parse("am").unwrap(),
+                Language::parse("en").unwrap(),
+            ]),
+            payments: None,
+            told: Vec::new(),
         };
         Self {
             state: Mutex::new(state),
@@ -137,6 +156,40 @@ impl Stub {
 }
 
 impl Ports for Stub {
+    fn quote(&self, quote: QuoteId) -> impl Future<Output = Option<Option<QuoteFacts>>> + Send {
+        let quotes = self.state().quotes.clone();
+        ready(quotes.map(|all| all.get(&quote).cloned()))
+    }
+    fn pass_of(&self, _: &Principal) -> impl Future<Output = Option<Token>> + Send {
+        ready(self.state().pass.clone())
+    }
+    fn record_answer(&self, record: &WarningRecord) -> impl Future<Output = Option<bool>> + Send {
+        ready({
+            let mut state = self.state();
+            state.records.push(record.clone());
+            state.recorded
+        })
+    }
+    fn warning_pause(&self, _: TrustWarningCode) -> impl Future<Output = Option<Duration>> + Send {
+        ready(self.state().warning_pause)
+    }
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        ready(self.state().languages.clone())
+    }
+    fn warning_share(&self) -> impl Future<Output = Option<u32>> + Send {
+        ready(Some(200))
+    }
+    fn payments_today(&self) -> impl Future<Output = Option<u64>> + Send {
+        ready(self.state().payments)
+    }
+    fn warnings_too_common(
+        &self,
+        warned: u64,
+        payments: u64,
+    ) -> impl Future<Output = Option<bool>> + Send {
+        self.state().told.push((warned, payments));
+        ready(Some(true))
+    }
     fn protective(&self) -> impl Future<Output = Option<Protective>> + Send {
         ready(self.state().protective)
     }

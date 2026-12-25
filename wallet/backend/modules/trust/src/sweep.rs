@@ -85,6 +85,7 @@ impl<P: Ports> TrustModule<P> {
         }
         let protections = self.run_protections(ctx).await;
         failed |= protections.is_err();
+        failed |= self.watch_warnings(ctx).await.is_err();
         let taken = steps
             .unwrap_or(0)
             .saturating_add(due.len())

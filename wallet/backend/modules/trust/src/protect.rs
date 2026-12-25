@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 
-use kit_contract::{Admitted, Approval, Code};
+use kit_contract::{Admitted, Approval, Caller, Code};
 use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::PartyId;
@@ -332,6 +332,11 @@ impl<P: Ports> TrustModule<P> {
                 wait: floor,
             };
         }
+        let answers = if principal.caller() == Caller::Staff {
+            self.answers_of(ctx, party).await?
+        } else {
+            Vec::new()
+        };
         Ok(GetProtectionResponse {
             stop,
             trusted_persons: relations
@@ -342,7 +347,7 @@ impl<P: Ports> TrustModule<P> {
             first_payment_wait: now.duration()?,
             pending_first_payment: chosen.pending.map(|(choice, _)| choice.first),
             pending_from: chosen.pending.map(|(_, from)| from.0),
-            answers: Vec::new(),
+            answers,
         })
     }
 }

@@ -115,3 +115,21 @@ kit_db::queries! {
     write ExpireOwn = "queries/expire_own.sql": (RowId) -> (RowId, RowId, RowId);
     read Now = "queries/now.sql": () -> (At);
 }
+
+kit_db::queries! {
+    module = "trust", list = WARNINGS;
+    write ShowWarnings = "queries/show_warnings.sql":
+        (RowId, RowId, At, &'a [String], &'a [i64]) -> ();
+    read WarningRow = "queries/warning_row.sql": (RowId, &'a str) ->
+        (RowId, Option<String>, bool, bool, bool, bool);
+    write LeaveWarning = "queries/leave_warning.sql": (RowId, &'a str) -> ();
+    write AnswerRow = "queries/answer_warning.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, &'a str, &'a [u8]) -> ();
+    write ResendAnswer = "queries/resend_answer.sql": (RowId, &'a str, &'a [u8]) -> ();
+    write RecordedAnswer = "queries/record_answer.sql": (RowId, &'a str) -> ();
+    read AnswersOf = "queries/answers_of.sql": (RowId) -> (RowId, String, Option<String>, At);
+    read WarningEffects = "queries/warning_effects.sql": (Option<&'a str>, Option<&'a str>) ->
+        (String, i64, i64, i64, i64);
+    read WarnedToday = "queries/warned_today.sql": () -> (i64, bool);
+    write NoteTold = "queries/note_told.sql": () -> ();
+}

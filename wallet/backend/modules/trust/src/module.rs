@@ -297,16 +297,42 @@ impl<P: Ports> TrustApi for TrustModule<P> {
         Ok(self.resign_trusted(ctx, admitted, request).await?)
     }
 
+    async fn get_warning(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetWarning>,
+        request: GetWarningRequest,
+    ) -> Result<GetWarningResponse, Refusal<TrustError>> {
+        Ok(self.warnings_of(ctx, admitted, request).await?)
+    }
+
+    async fn answer_warning(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerWarning>,
+        request: AnswerWarningRequest,
+    ) -> Result<AnswerWarningResponse, Halt<TrustError>> {
+        match self.answer_to(ctx, admitted, request).await? {
+            (answer, None) => Ok(answer),
+            (_, Some(quote)) => Err(unknown(&quote.to_string())?),
+        }
+    }
+
+    async fn get_warning_report(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetWarningReport>,
+        request: GetWarningReportRequest,
+    ) -> Result<GetWarningReportResponse, Refusal<TrustError>> {
+        Ok(self.warning_report(ctx, admitted, request).await?)
+    }
+
     unbuilt_reads! {
-        get_warning(op::GetWarning, GetWarningRequest) -> GetWarningResponse;
         get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
         list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
-        get_warning_report(op::GetWarningReport, GetWarningReportRequest)
-            -> GetWarningReportResponse;
     }
 
     unbuilt! {
-        answer_warning(op::AnswerWarning, AnswerWarningRequest) -> AnswerWarningResponse;
         report_fraud(op::ReportFraud, ReportFraudRequest) -> ReportFraudResponse;
         add_to_report(op::AddToReport, AddToReportRequest) -> AddToReportResponse;
         withdraw_report(op::WithdrawReport, WithdrawReportRequest) -> WithdrawReportResponse;
@@ -332,14 +358,19 @@ impl<P: Ports> TrustApi for TrustModule<P> {
     }
 }
 
+/// Nobody knows whether `risk` has it; the record to look at.
+fn unknown(record: &str) -> Result<Halt<TrustError>, Fault> {
+    let read = RecordId::parse(record).ok_or(Fault::Damaged("record"))?;
+    let unknown = Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, ToRead::from(read));
+    Ok(Halt::Unknown(unknown))
+}
+
 /// A change that `risk` has not taken yet is unknown: it is kept and repeated.
 fn unsettled<A>((answer, party): (A, Option<PartyId>)) -> Result<A, Halt<TrustError>> {
-    let Some(party) = party else {
-        return Ok(answer);
-    };
-    let read = RecordId::parse(&party.to_string()).ok_or(Fault::Damaged("record"))?;
-    let unknown = Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, ToRead::from(read));
-    Err(Halt::Unknown(unknown))
+    match party {
+        None => Ok(answer),
+        Some(party) => Err(unknown(&party.to_string())?),
+    }
 }
 
 /// `TRS-085` needs the reports of a later order, so both are refused: a closure never goes on

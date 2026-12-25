@@ -7,13 +7,13 @@
 use core::future::{Future, ready};
 use core::time::Duration;
 
-use kit_contract::{Approval, Base64, EntityRef, Principal, Strength};
-use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, SessionId, StaffId, StopOrderId};
+use kit_contract::{Approval, Base64, EntityRef, Language, Principal, Strength, Token};
+use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, QuoteId, SessionId, StaffId, StopOrderId};
 use kit_money::{Currency, Money};
 
 use crate::{
     TrustAlso, TrustFirstPayment, TrustLiftWay, TrustPointCode, TrustStep, TrustStopBy,
-    TrustStopReason,
+    TrustStopReason, TrustWarningAnswer, TrustWarningCode,
 };
 
 /// The released settings of the module (trust.md §9) that the emergency stop reads.
@@ -255,6 +255,34 @@ pub struct ProtectionOrder {
     pub proofs: Vec<ChangeProof>,
 }
 
+/// What `movement` knows of a quote.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QuoteFacts {
+    /// Who pays.
+    pub party: PartyId,
+    /// The codes of the warnings that the decision of `risk` named.
+    pub warnings: Vec<String>,
+    /// When the quote ends.
+    pub until: Instant,
+}
+
+/// An answer to a warning as `risk` is to take it. The proof is handed on unchanged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WarningRecord {
+    /// Who answered.
+    pub party: PartyId,
+    /// The quote.
+    pub quote: QuoteId,
+    /// The warning.
+    pub warning: TrustWarningCode,
+    /// The answer.
+    pub answer: TrustWarningAnswer,
+    /// The pass of the request of the phone.
+    pub pass: Option<Token>,
+    /// The USSD session of the person, instead of a pass.
+    pub session: Option<SessionId>,
+}
+
 /// Every question and order to another part. An absent answer is never a yes.
 pub trait Ports: Send + Sync + 'static {
     /// The released settings.
@@ -335,6 +363,38 @@ pub trait Ports: Send + Sync + 'static {
     }
     /// Hands the protection of a person to `risk`: true when it holds it.
     fn protect(&self, _: &ProtectionOrder) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// The quote; `Some(None)` where there is none.
+    fn quote(&self, _: QuoteId) -> impl Future<Output = Option<Option<QuoteFacts>>> + Send {
+        ready(None)
+    }
+    /// The pass of this request of the phone.
+    fn pass_of(&self, _: &Principal) -> impl Future<Output = Option<Token>> + Send {
+        ready(None)
+    }
+    /// Hands an answer to `risk`: true when it took it, false when it refuses the proof.
+    fn record_answer(&self, _: &WarningRecord) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// `trust.warningPause` of a warning.
+    fn warning_pause(&self, _: TrustWarningCode) -> impl Future<Output = Option<Duration>> + Send {
+        ready(None)
+    }
+    /// The active languages of the institution, the first one first.
+    fn languages(&self) -> impl Future<Output = Option<Vec<Language>>> + Send {
+        ready(None)
+    }
+    /// `trust.warningShare` in hundredths of a percent.
+    fn warning_share(&self) -> impl Future<Output = Option<u32>> + Send {
+        ready(None)
+    }
+    /// How many payments the institution has had today.
+    fn payments_today(&self) -> impl Future<Output = Option<u64>> + Send {
+        ready(None)
+    }
+    /// Tells staff that so many of the payments of a day carry a warning: true when told.
+    fn warnings_too_common(&self, _: u64, _: u64) -> impl Future<Output = Option<bool>> + Send {
         ready(None)
     }
     /// What the owner of a point of the overview says.
