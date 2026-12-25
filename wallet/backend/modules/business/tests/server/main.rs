@@ -26,6 +26,7 @@ mod files_formats;
 mod files_more;
 mod files_salaries;
 mod files_vault;
+mod flows;
 mod hostile;
 mod interface;
 mod later_orders;

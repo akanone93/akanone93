@@ -838,3 +838,5 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A substitute's vote counts only if the dates still hold when the order is carried out; otherwise the order waits again | The stricter reading of "only within those dates" | `BUS-014`; question to the lead |
 | A restriction of the organisation is kept while the account is suspended for another reason | Ending that reason must not lift it | §3.1 |
 | A return that is heard before the payment is booked is kept; the payment is never booked | Reports may arrive out of order | `BUS-074` |
+| `TryRules` names the least that any type of payment would ask, also a type that no rule names; a single owner is one person | The trial showed more persons than an order then asked | `BUS-025` |
+| An own value that is lowered holds for orders made after it; a waiting order keeps its expiry | The document names no effect on what waits | `BUS-016`; question to the lead |
