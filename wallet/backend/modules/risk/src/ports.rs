@@ -20,6 +20,12 @@ pub trait Ports: Send + Sync {
     /// The present settings.
     fn settings(&self) -> Arc<Settings>;
 
+    /// The members of staff whom this one leads, directly or through others; `None` if not
+    /// known, and then no case of the kind `insider` is worked on or opened.
+    fn led_by<'a>(&'a self, _staff: &'a str) -> Later<'a, Option<Vec<String>>> {
+        Box::pin(core::future::ready(None))
+    }
+
     /// Whether the evidence is `approve+` of this person, or two staff signatures, over exactly
     /// this content (`RSK-009`).
     fn protection_evidence<'a>(

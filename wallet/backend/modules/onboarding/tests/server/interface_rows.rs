@@ -28,7 +28,7 @@ pub(crate) struct Staged {
     pub(crate) before: usize,
 }
 
-const TABLES: [&str; 15] = [
+const TABLES: [&str; 16] = [
     "journey",
     "application",
     "step",
@@ -42,6 +42,7 @@ const TABLES: [&str; 15] = [
     "decision",
     "closure",
     "closure_step",
+    "review_approval",
     "data_review",
     "kit_outbox",
 ];
@@ -72,6 +73,7 @@ pub(crate) fn counted(world: &World) -> usize {
             + (SELECT count(*) FROM onboarding.document)
             + (SELECT count(*) FROM onboarding.image_view)
             + (SELECT count(*) FROM onboarding.decision)
+            + (SELECT count(*) FROM onboarding.review_approval)
             + (SELECT count(*) FROM onboarding.journey)
             + (SELECT count(*) FROM onboarding.kit_outbox)",
     );
@@ -320,6 +322,11 @@ fn situation(world: &World, rows: &mut Rows, given: &str, operation: &str, call:
         ("PutJourney", _) => {}
         ("OpenImage" | "DecideApplication" | "ListApplications", _) => reviewed(world, rows, given),
         ("LinkCustomer", _) => bank(world, rows, given),
+        ("ApproveDataReview", "a review of the data is due") => rows.add(&format!(
+            "INSERT INTO onboarding.data_review (cause_id, id, party_id, since, due_on, state)
+             VALUES (gen_random_uuid(), gen_random_uuid(), '{PERSON}', '2025-01-01',
+                 '2026-01-01', 'scheduled');"
+        )),
         ("StartUpgrade", _) => upgrade(world, rows, given),
         ("RequestClosure" | "GetClosure" | "CancelClosure" | "ListClosures", _) => {
             closing(world, rows, given);

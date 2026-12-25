@@ -11,7 +11,7 @@ use std::sync::Arc;
 use kit_contract::{Base64, EntityRef, Halt, Halted, PersonalText, Refusal};
 use kit_db::{DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
-use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
+use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId, StaffId};
 
 use crate::risk::{RiskFallbacks, RiskMoment, RiskQuestion};
 use crate::secrets::Secrets;
@@ -327,6 +327,17 @@ pub trait Outside: Send + Sync {
         number: &PersonalText,
         key: &str,
     ) -> impl Future<Output = Option<Instant>> + Send;
+    /// Whether the person of the staff is this person or a declared relative; `None` if not
+    /// known.
+    fn related_to(
+        &self,
+        staff: StaffId,
+        party: PartyId,
+    ) -> impl Future<Output = Option<bool>> + Send;
+
+    /// The name of this person as `parties` masks it; `None` if not known.
+    fn masked_name(&self, party: PartyId) -> impl Future<Output = Option<PersonalText>> + Send;
+
     /// The evidence that was stored with this approval of the person.
     fn approval_evidence(&self, id: ApprovalId) -> impl Future<Output = Option<Vec<u8>>> + Send;
 }

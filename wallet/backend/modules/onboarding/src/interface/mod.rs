@@ -35,6 +35,8 @@ kit_contract::interface! {
         acts StartAssisted(operations::START_ASSISTED) fn start_assisted(StartAssistedRequest) -> StartAssistedResponse;
         /// Decides a case in review.
         writes DecideApplication(operations::DECIDE_APPLICATION) fn decide_application(DecideApplicationRequest) -> DecideApplicationResponse;
+        /// Approves the review of the data of a customer.
+        acts ApproveDataReview(operations::APPROVE_DATA_REVIEW) fn approve_data_review(ApproveDataReviewRequest) -> ApproveDataReviewResponse;
         /// One part of one image of an application, for one viewing.
         writes OpenImage(operations::OPEN_IMAGE) fn open_image(OpenImageRequest) -> OpenImageResponse;
         /// Applications by state, kind, channel and deadline, masked, in pages.

@@ -8,6 +8,7 @@ identity.SignOut: needs a second sample with another request
 # repeat after the end gets WLT-0008 (src/once.rs; tests/flows/once.rs).
 identity.AddProof: a repeat does not get the first answer
 identity.CompleteSignIn: a repeat does not get the first answer
+identity.GetCodeOwner: a repeat does not get the first answer
 identity.PrepareApproval: a repeat does not get the first answer
 identity.RegisterDevice: a repeat does not get the first answer
 identity.ScanWebCode: a repeat does not get the first answer

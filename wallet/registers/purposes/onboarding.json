@@ -31,6 +31,7 @@
     "onboarding.StartAssisted",
     "onboarding.DecideApplication",
     "onboarding.OpenImage",
+    "onboarding.ApproveDataReview",
     "onboarding.ListApplications",
     "onboarding.ListClosures",
     "onboarding.RequestClosure",

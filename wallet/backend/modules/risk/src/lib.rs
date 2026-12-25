@@ -109,6 +109,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0147_risk_requests_kept",
         include_str!("../../../migrations/0147_risk_requests_kept.sql"),
     ),
+    Migration::new(
+        384,
+        "0384_risk_case_opening",
+        include_str!("../../../migrations/0384_risk_case_opening.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

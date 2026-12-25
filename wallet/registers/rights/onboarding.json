@@ -42,12 +42,21 @@
       "text": "`onboarding.DecideApplication`"
     },
     {
+      "allows": "Approve the review of the data of a customer",
+      "name": "wallet.onboarding.approve_review",
+      "operations": [
+        "onboarding.ApproveDataReview"
+      ],
+      "text": "`onboarding.ApproveDataReview`"
+    },
+    {
       "allows": "Sign a decision as the second person",
       "name": "wallet.onboarding.approve",
       "operations": [
-        "onboarding.DecideApplication"
+        "onboarding.DecideApplication",
+        "onboarding.ApproveDataReview"
       ],
-      "text": "Signs `onboarding.DecideApplication`"
+      "text": "Signs `onboarding.DecideApplication`, `ApproveDataReview`"
     },
     {
       "allows": "Prepare or sign the closing of a customer; stop a closing",

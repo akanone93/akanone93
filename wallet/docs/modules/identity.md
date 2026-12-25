@@ -750,6 +750,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`identity`) | §4.10 | `none` |
 | `identity.ChangePhone` | `customer` | Prove a new number and hand it to `parties` | `approve+` |
 | `identity.StartRecovery`, `StopRecovery`, `GetRecovery` | `public`, `staff` | Begin, stop, state with missing proofs | `none`, `permission+reason` |
+| `identity.GetCodeOwner` | `staff` | The masked name of the person to whom a shown code belongs, with a reason code; a record of each answer (W-0022, P1 9) | `permission+reason` |
 | `identity.ConfirmPerson` | `staff`, `agent` | Sign that the person is present | `four-eyes+reason`, `approve` |
 | `identity.DecideRecovery` | `staff` | Allow or refuse an item of `recovery_review` | `four-eyes+reason` |
 | `identity.CompleteRecovery` | `public` | Set the new PIN and finish | `none` |
@@ -877,6 +878,7 @@ The life of a token (5 min) and of a pass (60 s) are fixed by [proofs](../contra
 | `wallet.identity.block` | Block access | `identity.BlockAccess` |
 | `wallet.identity.unblock` | Lift a block, as one of two | `identity.UnblockAccess` |
 | `wallet.identity.recover` | Start or stop a recovery | `identity.StartRecovery`, `StopRecovery` |
+| `wallet.identity.code_owner` | See the masked name behind a code that a person shows | `identity.GetCodeOwner` |
 | `wallet.identity.confirm_person` | Confirm a person who is present in a branch | `identity.ConfirmPerson` |
 | `wallet.identity.review` | Decide items of `recovery_review` | `identity.DecideRecovery` |
 | `wallet.identity.confirmers` | Enter or end agents who confirm persons | `identity.SetConfirmer`, `ListConfirmers` |

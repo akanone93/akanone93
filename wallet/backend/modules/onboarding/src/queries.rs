@@ -147,6 +147,10 @@ kit_db::queries! {
         (RowId) -> ();
     read OpenReview = "queries/open_review.sql":
         (&'a str) -> (RowId, String, Option<String>, Option<String>, bool);
+    /// Records who has approved a review.
+    write AddReviewApproval = "queries/add_review_approval.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+
     write FinishReview = "queries/finish_review.sql":
         (RowId, &'a str) -> ();
     write EndReviews = "queries/end_reviews.sql":

@@ -11,6 +11,7 @@ mod access;
 mod advance;
 mod api;
 mod approval;
+mod code_owner;
 mod codes;
 mod complete;
 mod completion;
@@ -97,6 +98,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(88, "0088_identity_codes"),
     migration!(89, "0089_identity_recovery"),
     migration!(380, "0380_identity_passkey_counter"),
+    migration!(382, "0382_identity_code_view"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

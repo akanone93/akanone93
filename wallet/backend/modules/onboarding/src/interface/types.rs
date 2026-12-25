@@ -736,6 +736,18 @@ kit_contract::message! {
         /// Time to which the figures are complete.
         as_of: kit_ids::Instant,
     }
+    /// Request of `ApproveDataReview`.
+    pub struct ApproveDataReviewRequest {
+        /// The customer.
+        party_id: kit_ids::PartyId,
+        /// Reason.
+        reason_code: kit_contract::Code,
+    }
+    /// Answer of `ApproveDataReview`.
+    pub struct ApproveDataReviewResponse {
+        /// The customer.
+        party_id: kit_ids::PartyId,
+    }
 }
 
 kit_contract::choice! {

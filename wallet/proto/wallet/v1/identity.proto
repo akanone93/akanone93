@@ -479,6 +479,17 @@ service IdentityService {
       effect: EFFECT_READS
     };
   }
+  // The masked name of the person to whom a shown code belongs.
+  rpc GetCodeOwner(IdentityServiceGetCodeOwnerRequest) returns (IdentityServiceGetCodeOwnerResponse) {
+    option (declaration) = {
+      permission: ["wallet.identity.code_owner"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_code_view"]
+    };
+  }
   // Signs that a person is present with an identity document.
   rpc ConfirmPerson(IdentityServiceConfirmPersonRequest) returns (IdentityServiceConfirmPersonResponse) {
     option (declaration) = {
@@ -2374,6 +2385,20 @@ message IdentityServiceGetRecoveryRequest {
 message IdentityServiceGetRecoveryResponse {
   // The recovery.
   IdentityRecovery recovery = 1;
+}
+
+// Request of GetCodeOwner.
+message IdentityServiceGetCodeOwnerRequest {
+  // The code on the person's own phone, scanned or typed. Type: token.
+  string code = 1;
+  // Why the name is asked for. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of GetCodeOwner.
+message IdentityServiceGetCodeOwnerResponse {
+  // The name as the server masks it. Type: personal.
+  string masked_name = 1;
 }
 
 // Request of ConfirmPerson.

@@ -308,6 +308,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `onboarding.StartAssisted` | `agent`, `staff` | Capture for another person | `session`, `permission` |
 | `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` where the country pack asks for two people |
 | `onboarding.OpenImage` | `staff` | One image of an application, with watermark, for one viewing | `permission+reason` |
+| `onboarding.ApproveDataReview` | `staff` | Approve the review of the data of a customer, with a reason code; a record that does not change (W-0022, P2 16) | `four-eyes+reason` |
 | `onboarding.ListApplications`, `ListClosures` | `staff` | By state, kind, channel and deadline, masked | `permission` |
 | `onboarding.RequestClosure` | `customer`, `staff` | Ask to close | `approve`, `four-eyes+reason` |
 | `onboarding.GetClosure`, `CancelClosure` | `customer`, `staff` | State and undo | `session`, `permission+reason` |
@@ -385,7 +386,8 @@ Before sign-in, a token bound to the application and device, issued after the ph
 | `wallet.onboarding.view_documents` | See images, with a recorded reason | `onboarding.OpenImage` |
 | `wallet.onboarding.assist` | Capture applications in a branch | `onboarding.StartAssisted`, `SubmitStep`, `Resume`, `LinkCustomer` |
 | `wallet.onboarding.decide` | Decide review cases | `onboarding.DecideApplication` |
-| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication` |
+| `wallet.onboarding.approve_review` | Approve the review of the data of a customer | `onboarding.ApproveDataReview` |
+| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication`, `ApproveDataReview` |
 | `wallet.onboarding.close` | Prepare or sign the closing of a customer; stop a closing | `onboarding.RequestClosure`, `CancelClosure` |
 | `wallet.onboarding.journeys` | Edit journeys | `onboarding.PutJourney` |
 

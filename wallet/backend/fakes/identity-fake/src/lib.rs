@@ -47,6 +47,7 @@ kit_contract::fake! {
         acts StartRecovery fn start_recovery(StartRecoveryRequest) -> StartRecoveryResponse;
         acts StopRecovery fn stop_recovery(StopRecoveryRequest) -> StopRecoveryResponse;
         reads GetRecovery fn get_recovery(GetRecoveryRequest) -> GetRecoveryResponse;
+        acts GetCodeOwner fn get_code_owner(GetCodeOwnerRequest) -> GetCodeOwnerResponse;
         acts ConfirmPerson fn confirm_person(ConfirmPersonRequest) -> ConfirmPersonResponse;
         acts DecideRecovery fn decide_recovery(DecideRecoveryRequest) -> DecideRecoveryResponse;
         acts CompleteRecovery fn complete_recovery(CompleteRecoveryRequest) -> CompleteRecoveryResponse;

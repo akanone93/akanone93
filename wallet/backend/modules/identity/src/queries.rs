@@ -272,6 +272,8 @@ kit_db::queries! {
     write AddPersonCode = "queries/add_person_code.sql": (RowId, &'a [u8], &'a [u8], i32) -> (At);
     /// The recovery of a shown code.
     read PersonCodeOf = "queries/person_code_of.sql": (&'a [u8], &'a [u8]) -> (RowId, bool);
+    /// Records that a member of staff has seen the name behind a code.
+    write AddCodeView = "queries/add_code_view.sql": (RowId, RowId, RowId, &'a str) -> ();
     /// Uses a shown code, once.
     write UsePersonCode = "queries/use_person_code.sql": (RowId) -> (RowId,);
     /// Notes who saw the person.

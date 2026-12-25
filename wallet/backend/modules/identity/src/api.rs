@@ -23,23 +23,23 @@ use crate::{
     CreatePayerCodeRequest, CreatePayerCodeResponse, DecideRecoveryRequest, DecideRecoveryResponse,
     EndSessionRequest, EndSessionResponse, ExpectPersonRequest, ExpectPersonResponse,
     GetApprovalRequest, GetApprovalResponse, GetChallengeRequest, GetChallengeResponse,
-    GetEvidenceRequest, GetEvidenceResponse, GetMonitorRequest, GetMonitorResponse,
-    GetRecoveryRequest, GetRecoveryResponse, GetSecurityStateRequest, GetSecurityStateResponse,
-    ListConfirmersRequest, ListConfirmersResponse, ListDevicesRequest, ListDevicesResponse,
-    ListOpenApprovalsRequest, ListOpenApprovalsResponse, ListSecurityEventsRequest,
-    ListSecurityEventsResponse, ListSessionsRequest, ListSessionsResponse, PrepareApprovalRequest,
-    PrepareApprovalResponse, RedeemPayerCodeRequest, RedeemPayerCodeResponse,
-    RegisterDeviceRequest, RegisterDeviceResponse, RemoveDeviceRequest, RemoveDeviceResponse,
-    RemovePasskeyRequest, RemovePasskeyResponse, RenewTokenRequest, RenewTokenResponse,
-    ReplaceKeyRequest, ReplaceKeyResponse, RequestSecondProofRequest, RequestSecondProofResponse,
-    ScanWebCodeRequest, ScanWebCodeResponse, SendCodeRequest, SendCodeResponse,
-    SetConfirmerRequest, SetConfirmerResponse, SetPinRequest, SetPinResponse, SignOutRequest,
-    SignOutResponse, StartRecoveryRequest, StartRecoveryResponse, StartSignInRequest,
-    StartSignInResponse, StartUssdSessionRequest, StartUssdSessionResponse, StopRecoveryRequest,
-    StopRecoveryResponse, SwitchRoleRequest, SwitchRoleResponse, UnblockAccessRequest,
-    UnblockAccessResponse, UnlockSessionRequest, UnlockSessionResponse, VerifyApprovalRequest,
-    VerifyApprovalResponse, VerifyUssdPinRequest, VerifyUssdPinResponse, WatchEndedRequest,
-    WatchEndedResponse,
+    GetCodeOwnerRequest, GetCodeOwnerResponse, GetEvidenceRequest, GetEvidenceResponse,
+    GetMonitorRequest, GetMonitorResponse, GetRecoveryRequest, GetRecoveryResponse,
+    GetSecurityStateRequest, GetSecurityStateResponse, ListConfirmersRequest,
+    ListConfirmersResponse, ListDevicesRequest, ListDevicesResponse, ListOpenApprovalsRequest,
+    ListOpenApprovalsResponse, ListSecurityEventsRequest, ListSecurityEventsResponse,
+    ListSessionsRequest, ListSessionsResponse, PrepareApprovalRequest, PrepareApprovalResponse,
+    RedeemPayerCodeRequest, RedeemPayerCodeResponse, RegisterDeviceRequest, RegisterDeviceResponse,
+    RemoveDeviceRequest, RemoveDeviceResponse, RemovePasskeyRequest, RemovePasskeyResponse,
+    RenewTokenRequest, RenewTokenResponse, ReplaceKeyRequest, ReplaceKeyResponse,
+    RequestSecondProofRequest, RequestSecondProofResponse, ScanWebCodeRequest, ScanWebCodeResponse,
+    SendCodeRequest, SendCodeResponse, SetConfirmerRequest, SetConfirmerResponse, SetPinRequest,
+    SetPinResponse, SignOutRequest, SignOutResponse, StartRecoveryRequest, StartRecoveryResponse,
+    StartSignInRequest, StartSignInResponse, StartUssdSessionRequest, StartUssdSessionResponse,
+    StopRecoveryRequest, StopRecoveryResponse, SwitchRoleRequest, SwitchRoleResponse,
+    UnblockAccessRequest, UnblockAccessResponse, UnlockSessionRequest, UnlockSessionResponse,
+    VerifyApprovalRequest, VerifyApprovalResponse, VerifyUssdPinRequest, VerifyUssdPinResponse,
+    WatchEndedRequest, WatchEndedResponse,
 };
 use crate::{IdentityApi, IdentityError, op};
 
@@ -175,6 +175,7 @@ interface_of! {
         change_phone(ChangePhone, ChangePhoneRequest) -> ChangePhoneResponse;
         start_recovery(StartRecovery, StartRecoveryRequest) -> StartRecoveryResponse;
         stop_recovery(StopRecovery, StopRecoveryRequest) -> StopRecoveryResponse;
+        get_code_owner(GetCodeOwner, GetCodeOwnerRequest) -> GetCodeOwnerResponse;
         confirm_person(ConfirmPerson, ConfirmPersonRequest) -> ConfirmPersonResponse;
         decide_recovery(DecideRecovery, DecideRecoveryRequest) -> DecideRecoveryResponse;
         complete_recovery(CompleteRecovery, CompleteRecoveryRequest) -> CompleteRecoveryResponse;

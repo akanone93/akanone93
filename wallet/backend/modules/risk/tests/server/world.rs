@@ -57,6 +57,8 @@ pub(crate) struct Around {
     pub(crate) no_files: Mutex<bool>,
     /// Whether every proof of a person is taken, for the samples.
     pub(crate) lenient: Mutex<bool>,
+    /// Who leads whom; `None` where nobody knows.
+    pub(crate) teams: Mutex<Option<Vec<(String, String)>>>,
 }
 
 impl Around {
@@ -68,6 +70,15 @@ impl Around {
 impl Ports for Around {
     fn settings(&self) -> Arc<Settings> {
         Arc::new(self.settings.lock().unwrap().clone())
+    }
+
+    fn led_by<'a>(&'a self, staff: &'a str) -> Later<'a, Option<Vec<String>>> {
+        let teams = self.teams.lock().unwrap();
+        let led = teams.as_ref().map(|all| {
+            let own = all.iter().filter(|(leader, _)| leader == staff);
+            own.map(|(_, member)| member.clone()).collect()
+        });
+        Box::pin(core::future::ready(led))
     }
 
     fn protection_evidence<'a>(
@@ -326,6 +337,7 @@ impl World {
             mute: AtomicBool::new(false),
             no_files: Mutex::new(false),
             lenient: Mutex::new(false),
+            teams: Mutex::new(Some(Vec::new())),
         });
         let module = RiskModule::new(
             clock,

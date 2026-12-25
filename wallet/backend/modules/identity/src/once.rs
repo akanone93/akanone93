@@ -31,6 +31,7 @@ enum After {
 /// The operations whose answers are never stored, also not sealed, each with the reason. The
 /// database refuses a stored answer for each of them.
 const UNKEPT: &[(&str, After, &str)] = &[
+    ("identity.GetCodeOwner", After::Nothing, "name of a person"),
     (
         "identity.StartSignIn",
         After::Nothing,

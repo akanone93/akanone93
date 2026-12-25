@@ -690,6 +690,8 @@ A threshold belongs to the rule set. Changing it makes a new version that goes t
 | `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.AssignCase`, `Screen`, `DecideCase` |
 | `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.AssignCase`, `DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
 | `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.AssignCase`, `DecideCase`, `PutStaffLink`, `ListStaffLinks` |
+| `wallet.risk.open_aml` | Open a case of the kind `aml` by hand, with a reason code (W-0022, P1 15) | `risk.OpenCase` |
+| `wallet.risk.open_insider` | Open a case of the kind `insider` by hand, with a reason code; it is not shown to the person it concerns nor to those who lead that person | `risk.OpenCase` |
 | `wallet.risk.rating` | Accept, raise or lower a rating | `risk.SetRating` |
 | `wallet.risk.lists` | Prepare or confirm list entries | `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` |
 | `wallet.risk.rules` | Prepare drafts of the kind `risk_rules`, trials and silent runs | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun`; drafts of `risk_rules` |

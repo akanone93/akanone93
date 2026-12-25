@@ -147,6 +147,11 @@ kit_db::queries! {
     write GiveBack = "queries/give_back.sql": (i32) -> ();
     write RaiseOverdue = "queries/raise_overdue.sql": () -> ();
     write PutLink = "queries/put_link.sql": (&'a str, &'a str, &'a [String], &'a str, &'a str) -> ();
+    /// Records who has opened a case by hand.
+    write AddCaseOpening = "queries/add_case_opening.sql": (RowId, &'a str, &'a str) -> ();
+    /// The own parties of these persons of the staff.
+    read OwnParties = "queries/own_parties.sql": (&'a [String]) -> (String,);
+
     read StaffLinks = "queries/staff_links.sql": (Option<&'a str>, Option<&'a str>, i64) -> (String, String, Vec<String>);
     read LeftToWait = "queries/left_to_wait.sql": (RowId, i32) -> (i64);
     write WaitCase = "queries/wait_case.sql": (RowId, At, i32) -> ();

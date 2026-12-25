@@ -119,6 +119,23 @@ service OnboardingService {
       steps: ["decide_application"]
     };
   }
+  // Approves the review of the data of a customer.
+  rpc ApproveDataReview(OnboardingServiceApproveDataReviewRequest) returns (OnboardingServiceApproveDataReviewResponse) {
+    option (declaration) = {
+      permission: [
+        "wallet.onboarding.approve",
+        "wallet.onboarding.approve_review"
+      ]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "restore_level",
+        "approve_review"
+      ]
+    };
+  }
   // One part of one image of an application, for one viewing.
   rpc OpenImage(OnboardingServiceOpenImageRequest) returns (OnboardingServiceOpenImageResponse) {
     option (declaration) = {
@@ -1067,4 +1084,18 @@ message OnboardingServiceGetMeasuresResponse {
   repeated OnboardingJourneyMeasure measures = 1;
   // Time to which the figures are complete. Type: instant.
   string as_of = 2;
+}
+
+// Request of ApproveDataReview.
+message OnboardingServiceApproveDataReviewRequest {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of ApproveDataReview.
+message OnboardingServiceApproveDataReviewResponse {
+  // The customer. Type: pty_.
+  string party_id = 1;
 }

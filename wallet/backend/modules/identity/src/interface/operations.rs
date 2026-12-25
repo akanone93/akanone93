@@ -744,6 +744,25 @@ pub(super) const GET_RECOVERY: Operation = Operation {
     takes_id: true,
 };
 
+/// `identity.GetCodeOwner`.
+#[rustfmt::skip]
+pub(super) const GET_CODE_OWNER: Operation = Operation {
+    name: "GetCodeOwner",
+    full_name: "identity.GetCodeOwner",
+    effect: Effect::Acts,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::Permission, Approval::Reason]),
+    ],
+    permissions: &["wallet.identity.code_owner"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["record_code_view"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: false,
+};
+
 /// `identity.ConfirmPerson`.
 #[rustfmt::skip]
 pub(super) const CONFIRM_PERSON: Operation = Operation {

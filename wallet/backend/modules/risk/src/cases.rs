@@ -10,7 +10,8 @@ use kit_errors::GeneralError;
 use kit_ids::{CaseId, StaffId};
 
 use crate::fault::Fault;
-use crate::queries::{CaseMore, CaseOf, Conflict, LockCase, OpenCaseRow, SetCase};
+use crate::ports::Ports;
+use crate::queries::{CaseMore, CaseOf, Conflict, LockCase, OpenCaseRow, OwnParties, SetCase};
 use crate::{
     RiskCaseClosed, RiskCaseKind, RiskCaseOpened, RiskCaseResult, RiskCaseState, RiskCaseSummary,
     RiskError, RiskEvent, RiskQueue, Settings,
@@ -257,10 +258,33 @@ pub(crate) async fn lock_row(tx: &mut Tx<'_>, id: RowId) -> Result<Option<Case>,
     }))
 }
 
+/// Whether a case of the kind `insider` is about one of these persons of the staff or about
+/// somebody whom they lead (W-0022, P1 15). Where nobody knows whom they lead, it is.
+async fn hidden(
+    tx: &mut Tx<'_>,
+    ports: &dyn Ports,
+    persons: &[String],
+    case: &Case,
+) -> Result<bool, Fault> {
+    let mut concerned = persons.to_vec();
+    for person in persons {
+        let Some(led) = ports.led_by(person).await else {
+            return Ok(true);
+        };
+        concerned.extend(led);
+    }
+    if concerned.contains(&case.subject) {
+        return Ok(true);
+    }
+    let own = tx.all::<OwnParties>((&concerned[..],)).await?;
+    Ok(own.iter().any(|(party,)| case.parties.contains(party)))
+}
+
 /// The case, for a person who may work on it. One without the right of its kind, and the
 /// person it is about, get "not found"; a relation or the preparer get `WLT-1705`.
 pub(crate) async fn lock<O: Declared>(
     tx: &mut Tx<'_>,
+    ports: &dyn Ports,
     admitted: &Admitted<O>,
     id: CaseId,
     lead: bool,
@@ -275,7 +299,7 @@ pub(crate) async fn lock<O: Declared>(
     let (person, second) = staff(admitted)?;
     let persons: Vec<String> = [Some(person), second].into_iter().flatten().collect();
     let (own, related) = conflict(tx, &persons, &case.parties).await?;
-    if own {
+    if own || case.kind == "insider" && hidden(tx, ports, &persons, &case).await? {
         return Err(Fault::General(GeneralError::NotFound));
     }
     let prepared = case
