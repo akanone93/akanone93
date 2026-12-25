@@ -1036,6 +1036,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-telemetry"
+version = "0.0.0"
+dependencies = [
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-request",
+ "proofs",
+ "serde_json",
+]
+
+[[package]]
 name = "kit-testdb"
 version = "0.0.0"
 dependencies = [
