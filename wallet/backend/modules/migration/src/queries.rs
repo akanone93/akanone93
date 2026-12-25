@@ -118,6 +118,29 @@ kit_db::queries! {
     write PurgeParts = "queries/purge_parts.sql": (i32) -> ();
     write PurgeLines = "queries/purge_lines.sql": (i32) -> ();
     write PurgeFiles = "queries/purge_files.sql": (i32) -> ();
+    lock(30) LockRollout = "queries/lock_rollout.sql": (&'a [RowId]) -> (bool);
+    read WaveRow = "queries/wave_row.sql": (i16) -> (String, i32);
+    read ListWaveRows = "queries/list_waves.sql": (i16, i64) -> (i16, String, i32);
+    write PlanWaveRow = "queries/plan_wave.sql": (i16, &'a str, i32, i32, i32, i32, i32, i32) -> ();
+    read WaveReady = "queries/wave_ready.sql": (i16) -> (bool);
+    write DecideWave = "queries/decide_wave.sql": (i16, &'a str, &'a str, Option<&'a str>, &'a str) -> ();
+    write SetWave = "queries/set_wave.sql": (i16, &'a str) -> ();
+    write SetHalted = "queries/set_halted.sql": (bool, Option<i16>, Option<&'a str>) -> ();
+    read RunningWave = "queries/running_wave.sql": () -> (i16, String, String);
+    read PointRole = "queries/point_role.sql": (&'a str) -> (String);
+    write SignPoint = "queries/sign_point.sql": (&'a str, &'a str, &'a str, &'a str, &'a str) -> ();
+    read LaunchList = "queries/launch_list.sql": (i16, &'a str, i64) -> (i16, String, bool);
+    write AddReading = "queries/add_reading.sql": (Option<i64>, Option<i64>, Option<i32>, Option<i32>, Option<i32>, Option<i32>) -> ();
+    read PendingAlert = "queries/pending_alert.sql": () -> (i16, String);
+    write ClearAlert = "queries/clear_alert.sql": (i16, &'a str) -> ();
+    read Unplaced = "queries/unplaced.sql": (i64) -> (String);
+    write PlaceMembers = "queries/place_members.sql": (&'a str) -> ();
+    read Uninvited = "queries/uninvited.sql": (i64) -> (String, i16);
+    write MarkInvited = "queries/mark_invited.sql": (&'a str, i16) -> ();
+    read Invited = "queries/invited.sql": (&'a str) -> (bool);
+    write AddReport = "queries/add_report.sql": (i32) -> ();
+    read UnsentReports = "queries/unsent_reports.sql": () -> (String, Option<i32>, Option<i32>, Option<i64>, Option<i32>);
+    write MarkReported = "queries/mark_reported.sql": (&'a str) -> ();
 }
 
 pub(crate) type Row = RunRow;

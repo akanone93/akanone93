@@ -19,7 +19,7 @@ use std::sync::Arc;
 use crate::fault::{halt, refusal};
 use crate::ports::{Environments, Ports, Settings};
 use crate::secrets::Keys;
-use crate::{decisions, runs};
+use crate::{decisions, runs, waves};
 
 use crate::{
     AcceptRunRequest, AcceptRunResponse, AdvanceWaveRequest, AdvanceWaveResponse,
@@ -77,26 +77,6 @@ impl MigrationModule {
 }
 
 macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<MigrationError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<MigrationError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
     (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
@@ -233,20 +213,59 @@ macro_rules! operations {
                 self.back(ctx, admitted, request).await.map_err(|f| halt(f, &party))
             }
 
+            async fn list_waves(&self, ctx: &mut Context, _: &Admitted<op::ListWaves>,
+                request: ListWavesRequest)
+                -> Result<ListWavesResponse, Refusal<MigrationError>> {
+                waves::list(ctx, request).await.map_err(refusal)
+            }
+
+            async fn get_wave(&self, ctx: &mut Context, _: &Admitted<op::GetWave>,
+                request: GetWaveRequest) -> Result<GetWaveResponse, Refusal<MigrationError>> {
+                waves::get(ctx, request).await.map_err(refusal)
+            }
+
+            async fn get_launch_list(&self, ctx: &mut Context,
+                admitted: &Admitted<op::GetLaunchList>, request: GetLaunchListRequest)
+                -> Result<GetLaunchListResponse, Refusal<MigrationError>> {
+                self.launch_list(ctx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn sign_launch_point(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::SignLaunchPoint>, request: SignLaunchPointRequest)
+                -> Result<SignLaunchPointResponse, Refusal<MigrationError>> {
+                self.sign_point(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn plan_wave(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PlanWave>, request: PlanWaveRequest)
+                -> Result<PlanWaveResponse, Refusal<MigrationError>> {
+                self.plan(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn advance_wave(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::AdvanceWave>, request: AdvanceWaveRequest)
+                -> Result<AdvanceWaveResponse, Refusal<MigrationError>> {
+                self.advance(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn resume_rollout(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ResumeRollout>, request: ResumeRolloutRequest)
+                -> Result<ResumeRolloutResponse, Refusal<MigrationError>> {
+                self.resume_waves(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn stop_rollout(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::StopRollout>, request: StopRolloutRequest)
+                -> Result<StopRolloutResponse, Refusal<MigrationError>> {
+                self.stop_waves(tx, admitted, request).await.map_err(refusal)
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    reads list_waves(op::ListWaves, ListWavesRequest) -> ListWavesResponse;
-    reads get_wave(op::GetWave, GetWaveRequest) -> GetWaveResponse;
-    reads get_launch_list(op::GetLaunchList, GetLaunchListRequest) -> GetLaunchListResponse;
-    writes sign_launch_point(op::SignLaunchPoint, SignLaunchPointRequest) -> SignLaunchPointResponse;
-    writes plan_wave(op::PlanWave, PlanWaveRequest) -> PlanWaveResponse;
-    writes advance_wave(op::AdvanceWave, AdvanceWaveRequest) -> AdvanceWaveResponse;
-    writes resume_rollout(op::ResumeRollout, ResumeRolloutRequest) -> ResumeRolloutResponse;
-    writes stop_rollout(op::StopRollout, StopRolloutRequest) -> StopRolloutResponse;
     acts start_full_export(op::StartFullExport, StartFullExportRequest) -> StartFullExportResponse;
     acts confirm_deletion(op::ConfirmDeletion, ConfirmDeletionRequest) -> ConfirmDeletionResponse;
 }

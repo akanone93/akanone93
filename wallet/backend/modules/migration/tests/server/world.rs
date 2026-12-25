@@ -35,7 +35,28 @@ pub(crate) struct Defaults {
     pub(crate) end: std::sync::Mutex<Option<Instant>>,
     pub(crate) busy: std::sync::atomic::AtomicBool,
     pub(crate) switching: std::sync::atomic::AtomicBool,
+    pub(crate) institution: std::sync::Mutex<Option<CellId>>,
+    /// The roles of every member of staff; all of the checklist unless a test says other.
+    pub(crate) roles: std::sync::Mutex<Vec<String>>,
 }
+
+pub(crate) const HOME: &str = "cel_01jv000000e00800000000000c";
+const ROLES: [&str; 14] = [
+    "compliance_officer",
+    "finance_controller",
+    "finance_operator",
+    "product_manager",
+    "aml_officer",
+    "fraud_analyst",
+    "institution_admin",
+    "auditor",
+    "engineer",
+    "support_lead",
+    "merchant_manager",
+    "card_operator",
+    "agent_manager",
+    "marketing",
+];
 
 impl Settings for Defaults {
     fn old_code_lifetime_days(&self) -> u32 {
@@ -74,6 +95,12 @@ impl Settings for Defaults {
     fn history_months(&self) -> u32 {
         13
     }
+    fn institution(&self) -> Option<CellId> {
+        *self.institution.lock().unwrap()
+    }
+    fn roles(&self, _: &str) -> Vec<String> {
+        self.roles.lock().unwrap().clone()
+    }
 }
 
 pub(crate) struct World {
@@ -83,6 +110,9 @@ pub(crate) struct World {
     pub(crate) copy: Arc<Fake>,
     pub(crate) live: Arc<Fake>,
     pub(crate) settings: Arc<Defaults>,
+    pub(crate) clock: Arc<FixedClock>,
+    /// Whether staff come without a second person.
+    pub(crate) alone: std::sync::atomic::AtomicBool,
     pub(crate) desk: Arc<Desks>,
     pub(crate) systems: Arc<Systems>,
     /// Control sums of savings and points of the next runs.
@@ -102,11 +132,13 @@ impl World {
             end: std::sync::Mutex::default(),
             busy: std::sync::atomic::AtomicBool::new(false),
             switching: std::sync::atomic::AtomicBool::new(true),
+            institution: std::sync::Mutex::new(CellId::parse(HOME).ok()),
+            roles: std::sync::Mutex::new(ROLES.map(str::to_owned).to_vec()),
         });
         let desk = Arc::<Desks>::default();
         let systems = Arc::<Systems>::default();
         let module = MigrationModule::new(
-            clock,
+            clock.clone(),
             Arc::new(SeededRandom::new(7)),
             Keys::new(&HASH, &[4; 32]).unwrap(),
             settings.clone(),
@@ -119,6 +151,7 @@ impl World {
                 desk: desk.clone(),
                 old: systems.clone(),
                 new: systems.clone(),
+                launch: systems.clone(),
             },
         );
         Self {
@@ -128,6 +161,8 @@ impl World {
             copy,
             live,
             settings,
+            clock,
+            alone: std::sync::atomic::AtomicBool::new(false),
             desk,
             systems,
             controls: std::sync::Mutex::new(json!({})),
@@ -153,11 +188,18 @@ impl World {
             .map(|n| Code::parse(n).unwrap())
             .collect();
         let second = if by == APPROVER { FINANCE } else { APPROVER };
-        let signed = Signed::proven(StaffId::parse(by).unwrap(), granted)
-            .proven_twice(StaffId::parse(second).unwrap())
-            .unwrap()
-            .with_reason(PersonalText::new("a reason".to_owned()));
-        let home = CellId::parse("cel_01jv000000e00800000000000c").unwrap();
+        let mut signed = Signed::proven(StaffId::parse(by).unwrap(), granted);
+        if self.alone.load(Ordering::SeqCst) {
+            // One person who signs twice is one signature: the evidence takes no second.
+            let again = signed.clone().proven_twice(StaffId::parse(by).unwrap());
+            assert!(again.is_none());
+        } else {
+            signed = signed
+                .proven_twice(StaffId::parse(second).unwrap())
+                .unwrap();
+        }
+        let signed = signed.with_reason(PersonalText::new("a reason".to_owned()));
+        let home = CellId::parse(HOME).unwrap();
         let number = self.keys.fetch_add(1, Ordering::SeqCst);
         let key = format!("00000000-0000-4000-8000-{number:012}");
         let call = Call::new(
@@ -267,6 +309,17 @@ impl World {
              '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL); \
              {statements}; COMMIT"
         ));
+    }
+
+    /// A statement written as the role of the module, with a cause of its own.
+    pub(crate) fn as_module(&self, statement: &str) -> Result<String, String> {
+        let change = format!(
+            "BEGIN; SELECT kit.open_cause('by-role', sha256('a'), 'migration.Execute', \
+             '\\x00000000000000000000000000000002', sha256('b'), 'stf_1', NULL, NULL); \
+             {statement}; COMMIT"
+        );
+        self.db
+            .psql("postgres", &["SET ROLE migration_write", &change])
     }
 
     /// The ID of a run as the database holds it.

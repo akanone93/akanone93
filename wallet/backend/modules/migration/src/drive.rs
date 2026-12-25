@@ -71,6 +71,7 @@ impl MigrationModule {
                 driven.rests.push((id, rest));
             }
         }
+        failures.note(self.roll(ctx).await.map_err(refusal));
         failures.note(self.switches(ctx).await.map_err(refusal));
         failures.note(self.purge(ctx).await);
         failures.note(self.deliver_items(ctx).await.map_err(refusal));

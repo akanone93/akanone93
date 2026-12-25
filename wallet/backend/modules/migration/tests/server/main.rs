@@ -21,6 +21,7 @@ mod refusals;
 mod rollback;
 mod switching;
 mod systems;
+mod waves;
 mod world;
 
 use kit_db::{check_queries, unused_files};

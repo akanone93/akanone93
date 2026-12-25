@@ -22,12 +22,14 @@ mod once;
 mod ports;
 mod queries;
 mod rollback;
+mod rollout;
 mod runs;
 mod secrets;
 mod sheet;
 mod switch;
 mod templates;
 mod upload;
+mod waves;
 
 pub use drive::Driven;
 pub use execute::Progress;
@@ -35,8 +37,9 @@ pub use interface::*;
 pub use kit_contract::Refusal;
 pub use module::MigrationModule;
 pub use ports::{
-    Candidate, Desk, Environments, Movement, NewSystem, Object, OldSystem, Opening, Owners, Person,
-    PortError, Ports, Settings, Standing, Work,
+    Candidate, Cohort, Desk, Environments, Figures, Launch, Limits, Member, Movement, NewSystem,
+    Notice, Object, OldSystem, Opening, Owners, Person, PortError, Ports, Report, Settings,
+    Standing, Work,
 };
 pub use secrets::Keys;
 pub use switch::Leading;
@@ -81,6 +84,11 @@ pub const MIGRATIONS: &[Migration] = &[
         355,
         "0355_migration_switch",
         include_str!("../../../migrations/0355_migration_switch.sql"),
+    ),
+    Migration::new(
+        356,
+        "0356_migration_waves",
+        include_str!("../../../migrations/0356_migration_waves.sql"),
     ),
 ];
 
