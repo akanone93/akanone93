@@ -50,7 +50,6 @@ impl kit_class::Purpose for Reading {
 
 /// The party of a customer who acts for himself. Who may act for a company, a child or
 /// another part is not stated yet: such a caller is refused.
-#[expect(dead_code, reason = "used by the next part")]
 pub(crate) fn customer<O: Declared>(admitted: &Admitted<O>) -> Result<String, Fault> {
     let principal = admitted.principal();
     if principal.caller() != Caller::Customer || principal.acting_for().is_some() {
@@ -84,7 +83,6 @@ impl<O: Outside> PaymentModule<O> {
     }
 
     /// Takes the key in a transaction of its own, for an operation with several steps.
-    #[expect(dead_code, reason = "used by the next part")]
     pub(crate) async fn begin(
         &self,
         ctx: &mut Context,
@@ -156,6 +154,24 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.products(ctx, request).await?)
     }
 
+    async fn get_bill(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetBill>,
+        request: GetBillRequest,
+    ) -> Result<GetBillResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.check_bill(ctx, admitted, request)).await?)
+    }
+
+    async fn report_bill_mismatch(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReportBillMismatch>,
+        request: ReportBillMismatchRequest,
+    ) -> Result<ReportBillMismatchResponse, Refusal<PaymentError>> {
+        Ok(self.report_mismatch(tx, admitted, request).await?)
+    }
+
     async fn set_biller_state(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -165,8 +181,6 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(self.set_state(tx, admitted, request).await?)
     }
 
-    unbuilt!(acts get_bill(GetBill, GetBillRequest) -> GetBillResponse);
-    unbuilt!(writes report_bill_mismatch(ReportBillMismatch, ReportBillMismatchRequest) -> ReportBillMismatchResponse);
     unbuilt!(acts prepare_bill(PrepareBill, PrepareBillRequest) -> PrepareBillResponse);
     unbuilt!(acts prepare_airtime(PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse);
     unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);

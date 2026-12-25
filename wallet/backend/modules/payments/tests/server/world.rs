@@ -60,7 +60,6 @@ impl World {
     }
 
     /// The same, of another person.
-    #[expect(dead_code, reason = "used by the next part")]
     pub(crate) fn other<O: Declared>(&self) -> Admitted<O> {
         Self::keyed(Caller::Customer, self.key(), true)
     }

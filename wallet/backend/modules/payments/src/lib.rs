@@ -8,12 +8,15 @@
 
 mod biller;
 mod catalogue;
+mod check;
 mod fault;
+mod fields;
 mod interface;
 mod module;
 mod once;
 mod ports;
 mod queries;
+mod records;
 mod text;
 
 pub use catalogue::check_biller;
@@ -33,11 +36,18 @@ kit_db::module!(
 kit_events::published!(PaymentEvent: source = "payments", module = Storage, subscribers = []);
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    210,
-    "0210_payments",
-    include_str!("../../../migrations/0210_payments.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        210,
+        "0210_payments",
+        include_str!("../../../migrations/0210_payments.sql"),
+    ),
+    Migration::new(
+        211,
+        "0211_payment_checks",
+        include_str!("../../../migrations/0211_payment_checks.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

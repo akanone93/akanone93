@@ -35,7 +35,6 @@ impl Keys {
     }
 
     /// 16 bytes for an ID or a key of another part.
-    #[expect(dead_code, reason = "used by the next part")]
     pub(crate) fn short(&self, label: &str, parts: &[&[u8]]) -> [u8; 16] {
         let mut short = [0_u8; 16];
         for (place, byte) in short.iter_mut().zip(self.hash(label, parts)) {
@@ -73,7 +72,6 @@ impl Once {
     }
 
     /// A key for another part, the same for every repeat of this request.
-    #[expect(dead_code, reason = "used by the next part")]
     pub(crate) fn derive(&self, keys: &Keys, label: &str) -> [u8; 16] {
         let parts: [&[u8]; 3] = [
             self.caller.as_bytes(),

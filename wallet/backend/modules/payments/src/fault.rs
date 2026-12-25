@@ -34,7 +34,6 @@ const fn down() -> GeneralError {
     }
 }
 
-#[expect(dead_code, reason = "used by the next part")]
 pub(crate) const fn not_found() -> Fault {
     Fault::General(GeneralError::NotFound)
 }

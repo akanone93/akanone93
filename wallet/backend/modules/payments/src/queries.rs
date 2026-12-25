@@ -23,4 +23,8 @@ queries! {
     read BillerRows = "queries/biller_rows.sql": (Option<&'a str>, Option<&'a str>, Option<&'a str>, bool) -> (String, String, String, String);
     read ProductRows = "queries/product_rows.sql": (&'a str) -> (String, String, i64, String, String);
     write SetState = "queries/set_state.sql": (&'a str, &'a str, &'a str, &'a str) -> (String);
+    write CountCheck = "queries/count_check.sql": (&'a str, RowId, i32) -> (bool);
+    write InsertLookup = "queries/insert_lookup.sql": (RowId, &'a str, &'a str, i32, &'a str, Digest, &'a str, Option<&'a str>, Option<&'a str>, Option<i64>, &'a str, Option<&'a str>, i64) -> (String, String);
+    read LookupOf = "queries/lookup_of.sql": (RowId, &'a str) -> (String, String, Digest, String, Option<String>, Option<String>, Option<i64>, String, Option<String>, bool);
+    write InsertMismatch = "queries/insert_mismatch.sql": (RowId, &'a str) -> ();
 }
