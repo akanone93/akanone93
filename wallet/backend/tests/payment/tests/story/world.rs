@@ -315,7 +315,8 @@ impl World {
             Arc::new(wallets::Settings::new(vec![etb()])),
             Arc::new(Silent),
             Arc::new(Silent),
-        );
+        )
+        .with_levels(Arc::new(wallets::CellLevel::Normal));
         let parties = parties(clock, random);
         crate::release::activate(&db);
         let tariffs = Tariffs {

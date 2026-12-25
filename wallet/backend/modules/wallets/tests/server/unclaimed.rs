@@ -23,7 +23,7 @@ struct Kept {
     item: UuidText,
 }
 
-fn settings() -> Settings {
+pub(crate) fn settings() -> Settings {
     let mut settings = Settings::new(vec![money(0).currency()]);
     settings.unclaimed_after_years = 1;
     settings.hand_over = Some(HandOver {
@@ -70,7 +70,7 @@ async fn sweep(world: &World) -> usize {
 }
 
 /// A dormant wallet with this much and the item that is due for it.
-async fn due(world: &World, nth: u32, units: i64) -> (PartyId, WalletId, UuidText) {
+pub(crate) async fn due(world: &World, nth: u32, units: i64) -> (PartyId, WalletId, UuidText) {
     let party = world.party();
     let wallet = world.open(&world.main(nth, party)).await.unwrap().wallet_id;
     let bank = Place::Account(world.bank().await);
@@ -105,7 +105,11 @@ async fn kept(units: i64) -> Kept {
     }
 }
 
-async fn book(world: &World, item: &UuidText, movement: MovementId) -> Result<Booked, Fault> {
+pub(crate) async fn book(
+    world: &World,
+    item: &UuidText,
+    movement: MovementId,
+) -> Result<Booked, Fault> {
     world
         .run(async |w: &Wallets, tx| w.book_unclaimed(tx, item, movement).await)
         .await
@@ -123,7 +127,7 @@ async fn claim(
         .await
 }
 
-async fn release(world: &World, items: &[UuidText]) -> Result<(), Fault> {
+pub(crate) async fn release(world: &World, items: &[UuidText]) -> Result<(), Fault> {
     let (first, second) = (staff(world), staff(world));
     let authority = code("list-1");
     world
@@ -360,7 +364,7 @@ async fn reverse(world: &World, journal: JournalId, movement: MovementId) -> Jou
 // Verifies: WAL-067.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_item_is_handed_over_only_when_the_payment_is_completed() {
-    use WalletUnclaimedState::{HandedOver, Kept as Held};
+    use WalletUnclaimedState::{Claimed, HandedOver, Kept as Held, Paid};
     let Kept {
         world,
         party,
@@ -411,4 +415,58 @@ async fn an_item_is_handed_over_only_when_the_payment_is_completed() {
         .run(async |w, tx| w.unclaimed_returned(tx, &item, back, reversal).await)
         .await;
     taken!(old);
+    // The authority pays back; the claim that waited is then paid, once.
+    let paid_back = world.movement();
+    let journal = pay_back(&world, paid_back).await;
+    world
+        .run(async |w, tx| w.unclaimed_returned(tx, &item, paid_back, journal).await)
+        .await
+        .unwrap();
+    assert_eq!((state(&world, &item).await, gap(&world)), (Claimed, 0));
+    let movement = world.movement();
+    let booked = book(&world, &item, movement).await.unwrap();
+    assert!(matches!(booked, Booked::Now(_)), "{booked:?}");
+    let again = book(&world, &item, movement).await.unwrap();
+    assert!(matches!(again, Booked::Before), "{again:?}");
+    assert_eq!(state(&world, &item).await, Paid);
+    assert_eq!((world.available(wallet).await, gap(&world)), (50, 0));
+    assert_eq!(owed(&world, "2600"), 0);
+}
+
+/// The authority pays 50 back into unclaimed money.
+async fn pay_back(world: &World, movement: MovementId) -> JournalId {
+    let account = |code: &str| {
+        let text = world.db.ask(&format!(
+            "SELECT id FROM ledger.account WHERE code = '{code}' AND owner_ref IS NULL"
+        ));
+        let row = kit_db::IdempotencyKey::parse(text.trim()).unwrap().row();
+        kit_ids::LedgerAccountId::from_bytes(*row.as_bytes()).unwrap()
+    };
+    let line = |account_id, side| ledger::LedgerPostingLine {
+        account_id,
+        side,
+        amount: money(50),
+    };
+    let posting = ledger::LedgerPosting {
+        source_key: code("paid-back-1"),
+        movement_id: movement,
+        kind: code("dormancy_transfer"),
+        lines: vec![
+            line(account("2420"), ledger::LedgerSide::Debit),
+            line(account("2600"), ledger::LedgerSide::Credit),
+        ],
+        ..world.posting()
+    };
+    world
+        .context()
+        .transaction(kit_db::Cause::operation("ledger.Post"), async |tx| {
+            let posting = posting.clone();
+            world
+                .ledger
+                .post(tx, &ledger::PostRequest { posting })
+                .await
+        })
+        .await
+        .unwrap()
+        .id
 }

@@ -110,6 +110,7 @@ impl Wallets {
         wallet: WalletId,
         party: PartyId,
     ) -> Result<(), Fault> {
+        self.not_reduced(tx).await?;
         self.wallet_not_stopped(tx, wallet).await?;
         let id = RowId::new(wallet.to_bytes());
         if self.identities.verified(tx, party).await? != Some(true) {

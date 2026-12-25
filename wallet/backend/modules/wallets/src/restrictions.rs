@@ -133,6 +133,7 @@ impl Wallets {
         by: &str,
         two: Option<TwoStaff>,
     ) -> Result<(), Fault> {
+        self.not_reduced(tx).await?;
         let id = kit_db::IdempotencyKey::parse(restriction.as_str()).map_err(Fault::General)?;
         let first = two.map_or_else(|| by.to_owned(), |two| two.first.to_string());
         let second = two.map(|two| two.second.to_string());

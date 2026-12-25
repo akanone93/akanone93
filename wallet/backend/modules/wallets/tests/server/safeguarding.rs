@@ -24,8 +24,8 @@ use wallets::{
 use crate::interface::door;
 use crate::world::{World, code, money};
 
-const DAY: &str = "2026-03-10";
-const NEXT: &str = "2026-03-11";
+pub(crate) const DAY: &str = "2026-03-10";
+pub(crate) const NEXT: &str = "2026-03-11";
 
 static KEYS: AtomicU32 = AtomicU32::new(1);
 
@@ -33,16 +33,16 @@ fn date(text: &str) -> BusinessDate {
     BusinessDate::parse(text).unwrap()
 }
 
-struct Banked {
-    world: World,
-    a: LedgerAccountId,
+pub(crate) struct Banked {
+    pub(crate) world: World,
+    pub(crate) a: LedgerAccountId,
     b: LedgerAccountId,
-    wallet: WalletId,
-    settings: Settings,
+    pub(crate) wallet: WalletId,
+    pub(crate) settings: Settings,
 }
 
 /// Two safeguarded bank accounts and a wallet with 1000 that came in through the first.
-async fn banked() -> Banked {
+pub(crate) async fn banked() -> Banked {
     let mut world = World::new().await;
     let a = world
         .account("1000", Some("xac_01m8qedc00e0080000000000a1"))
@@ -69,7 +69,7 @@ async fn banked() -> Banked {
     }
 }
 
-async fn book(
+pub(crate) async fn book(
     world: &World,
     key: &str,
     debit: LedgerAccountId,
@@ -96,7 +96,7 @@ async fn book(
         .unwrap();
 }
 
-async fn proven(world: &World, day: &str) -> Result<WalletSafeguardProof, Fault> {
+pub(crate) async fn proven(world: &World, day: &str) -> Result<WalletSafeguardProof, Fault> {
     let currency = money(0).currency();
     world
         .run(async |w, tx| w.prove_day(tx, currency, date(day)).await)
@@ -113,7 +113,7 @@ async fn free(world: &World) -> i64 {
 }
 
 /// Hands a statement over as `settlement` does.
-async fn statement(
+pub(crate) async fn statement(
     door: &crate::interface::Real,
     account: LedgerAccountId,
     day: &str,
@@ -137,7 +137,7 @@ async fn statement(
     answer.map(|_| ()).map_err(|refused| format!("{refused:?}"))
 }
 
-fn item(side: &str, units: i64, what: &str, named: bool) -> serde_json::Value {
+pub(crate) fn item(side: &str, units: i64, what: &str, named: bool) -> serde_json::Value {
     let mut item = serde_json::json!({
         "side": format!("WALLET_PROOF_SIDE_{side}"),
         "amount": {"currencyCode": "ETB", "minorUnits": units.to_string()},
@@ -318,7 +318,7 @@ fn only_the_database_writes_a_proof(world: &World, a: LedgerAccountId) {
 
 /// Banks whose balances a test sets; the second may answer for another account.
 #[derive(Default)]
-struct Told(Mutex<Vec<(LedgerAccountId, LedgerAccountId, i64)>>);
+pub(crate) struct Told(pub(crate) Mutex<Vec<(LedgerAccountId, LedgerAccountId, i64)>>);
 
 impl Banks for Told {
     fn balance<'a>(
@@ -350,7 +350,7 @@ impl Alarm for Rung {
     }
 }
 
-async fn now(world: &World, deadline: bool) -> Result<WalletSafeguardProof, Fault> {
+pub(crate) async fn now(world: &World, deadline: bool) -> Result<WalletSafeguardProof, Fault> {
     let currency = money(0).currency();
     let balances = world.wallets.read_banks(currency).await;
     world
@@ -429,6 +429,29 @@ async fn present_balances_are_covered_only_when_every_bank_answers_for_itself() 
     statement(&door, b, DAY, 1, 0, 0, none).await.unwrap();
     world.close_before(NEXT).await;
     let proof = proven(world, DAY).await.unwrap();
+    assert_eq!(proof.interest_owed.minor_units(), 5);
+    assert_eq!(proof.required.minor_units(), 1055);
+    // The same item again, in a corrected statement and in that of the next day, counts once.
+    let shown = serde_json::json!([item("STATEMENT", 5, "interest", true)]);
+    statement(&door, a, DAY, 2, 0, 1035, shown.clone())
+        .await
+        .unwrap();
+    assert_eq!(
+        proven(world, DAY)
+            .await
+            .unwrap()
+            .interest_owed
+            .minor_units(),
+        5
+    );
+    statement(&door, a, NEXT, 1, 1035, 1035, shown)
+        .await
+        .unwrap();
+    statement(&door, b, NEXT, 1, 0, 0, serde_json::json!([]))
+        .await
+        .unwrap();
+    world.close_before("2026-03-12").await;
+    let proof = proven(world, NEXT).await.unwrap();
     assert_eq!(proof.interest_owed.minor_units(), 5);
     assert_eq!(proof.required.minor_units(), 1055);
 }

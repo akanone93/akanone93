@@ -174,10 +174,57 @@ kit_db::queries! {
         Option<RowId>, Option<&'a str>, Option<RowId>, Option<&'a str>, Option<RowId>, i64
     ) -> (
         RowId, RowId, String, String, i64, Option<String>, Option<RowId>, Option<RowId>,
-        Option<RowId>, Option<i64>, Option<String>, Option<String>
+        Option<RowId>, Option<i64>, Option<String>, Option<String>, String
     );
     /// What the items of a list add up to.
     read ListAmounts = "queries/list_amounts.sql": (RowId) -> (String, Option<i64>);
     /// The wallets of an item.
     read WalletsOfItem = "queries/unclaimed_of.sql": (RowId) -> (RowId, Option<RowId>);
+    /// Releases an estate with two signatures.
+    write ReleaseEstate = "queries/release_estate.sql": (
+        RowId, &'a str, &'a [RowId], &'a [i64], &'a [String], &'a str, &'a str, RowId, i32
+    ) -> (Option<String>, Option<RowId>, Option<String>, Option<i64>);
+    /// What must be booked for a part of an estate.
+    write PrepareEstate = "queries/prepare_estate.sql": (RowId, i32) -> (
+        Option<String>, Option<String>, Option<i64>, Option<String>, Option<RowId>,
+        Option<Vec<RowId>>, Option<Vec<RowId>>, Option<Vec<i64>>
+    );
+    /// Moves a part of an estate on after its booking.
+    write BookedEstate = "queries/booked_estate.sql":
+        (RowId, i32, RowId, RowId) -> (Option<String>);
+    /// Keeps the money of a share that was not paid.
+    write FailedEstate = "queries/failed_estate.sql": (RowId, i32) -> (Option<String>);
+    /// An estate with its latest signed release.
+    read Estate = "queries/estate.sql":
+        (RowId) -> (String, String, String, Vec<String>, String, String, RowId);
+    /// The shares of an estate in their order.
+    read EstateShares = "queries/estate_shares.sql":
+        (RowId) -> (RowId, i32, i64, String, Option<RowId>);
+    /// What a person who leaves has still to settle.
+    read Obligations = "queries/obligations.sql": (&'a str) -> (Option<String>, Option<RowId>);
+    /// The open wallets of an owner.
+    read Owned = "queries/owned.sql": (&'a str) -> (RowId);
+    /// Locks the open wallets of a person who leaves.
+    write LockOf = "queries/lock_of.sql": (&'a str) -> (Option<RowId>, Option<RowId>);
+    /// Closes a wallet of a person who leaves.
+    write CloseLeaving = "queries/close_leaving.sql": (RowId,) -> (Option<String>);
+    /// Money that came back for a closed wallet.
+    write ReturnedToClosed = "queries/returned_to_closed.sql":
+        (RowId, RowId, RowId) -> (Option<String>, Option<RowId>);
+    /// Fixes the terms of a replacement.
+    write FixReplacement = "queries/fix_replacement.sql":
+        (&'a str, &'a str, i64, i64, &'a str, &'a str) -> (Option<String>);
+    /// Finds or makes the successor of a wallet.
+    write Succeed = "queries/succeed.sql": (RowId, RowId, &'a str) -> (
+        Option<String>, Option<RowId>, Option<String>, Option<String>, Option<String>,
+        Option<i64>, Option<i64>, Option<RowId>
+    );
+    /// Records a carried wallet and closes it.
+    write Carried = "queries/carried.sql": (RowId, RowId, Option<RowId>) -> (Option<bool>);
+    /// The next open wallets of a currency.
+    read ToCarry = "queries/to_carry.sql": (&'a str, RowId, i64) -> (RowId,);
+    /// The sums of a replacement.
+    read ReplacementProof = "queries/replacement_proof.sql": (&'a str) -> (
+        Option<i64>, Option<String>, Option<String>, Option<String>, Option<i64>
+    );
 }

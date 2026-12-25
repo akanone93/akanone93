@@ -35,6 +35,9 @@ Waiting for the maintainer since task M1, because no document answers it:
 - May another holder of a joint wallet with `signing` `all` read the payment that waits for them
   (`movement.Get`, `List`)? `MOV-052` says that the second person sees the same content, the
   operations answer the payer only. Refused until then, so the app cannot show it yet.
+- `wallet.SetHolders` has no form for "no other holder", so a joint wallet that had one is never
+  closed by a person. How is the outside account of an heir (`xac_`) checked before an estate is
+  paid to it (`WAL-072`)? Refused until then.
 - May `account_bank_link` stand in the list of changes that a person can confirm
   (`wallet/proofs`, `content/declared.rs`)? The list is empty; without it no account is linked.
 

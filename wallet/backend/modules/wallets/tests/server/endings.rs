@@ -4,17 +4,19 @@
 //! Death of a person and closing of a wallet.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
-use kit_contract::EntityRef;
+use kit_contract::testing::Ask;
+use kit_contract::{Body, Caller, Door, EntityRef, Halted, Operation};
 use kit_db::{DbError, Tx, Work};
 use kit_errors::GeneralError;
 use kit_ids::{PartyId, RelationId, WalletId};
 use wallets::{
-    About, Fault, Identities, Opening, Place, Proposed, Settings, WalletError, WalletHolderRight,
-    WalletKind, WalletPurpose, WalletSigning, Wallets,
+    About, Fault, Identities, OPERATIONS, Opening, Place, Proposed, Settings, WalletError,
+    WalletHolderRight, WalletKind, WalletPurpose, WalletSigning, Wallets,
 };
 
-use crate::interface::Cards;
+use crate::interface::{Cards, Real, door};
 use crate::world::{World, code, money};
 
 fn settings(survivor: bool) -> Settings {
@@ -22,6 +24,8 @@ fn settings(survivor: bool) -> Settings {
     settings.joint_survivor = survivor;
     settings
 }
+
+static NEXT: AtomicU32 = AtomicU32::new(500);
 
 async fn fund(world: &World, name: &str, wallet: WalletId, units: i64) -> Result<(), Fault> {
     let bank = Place::Account(world.bank().await);
@@ -383,4 +387,52 @@ async fn the_confirmation_of_somebody_else_keeps_no_wallet_awake() {
     spend(&world, "e", wallet, 1, &[owner]).await.unwrap();
     assert_eq!(idle(&world, wallet), 0);
     assert_eq!(idle(&world, merchant), 100);
+}
+
+// Verifies: WAL-042.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_holder_does_not_close_a_joint_wallet_of_several() {
+    let world = World::with(settings(true)).await;
+    // The person of the calls of a customer.
+    let owner = PartyId::parse(crate::stage::PERSON).unwrap();
+    let other = world.party();
+    let proposed = Proposed {
+        party_id: other,
+        right: WalletHolderRight::JointHolder,
+        relation_id: None,
+    };
+    let opening = world.joint(1, owner, proposed, WalletSigning::AnyOne);
+    let wallet = world.open(&opening).await.unwrap().wallet_id;
+    world
+        .run(async |w, tx| w.answer_invitation(tx, wallet, other, true).await)
+        .await
+        .unwrap();
+    let cards = world.wallets.clone().with_uses(Arc::new(Cards(false)));
+    let door = door(World {
+        wallets: cards,
+        ..world
+    });
+    let close = || {
+        let etag = door.world.db.ask("SELECT etag FROM wallet.wallet");
+        ask_close(&door, wallet, etag.trim().to_owned())
+    };
+    assert_eq!(close().await.unwrap_err(), "WLT-1058");
+    // The other holder is gone: nobody else has a right that closing would end.
+    assert_eq!(died(&door.world, other).await.unwrap(), 0);
+    close().await.unwrap();
+}
+
+async fn ask_close(door: &Real, wallet: WalletId, etag: String) -> Result<(), String> {
+    let operation = Operation::find(OPERATIONS, "Close").unwrap();
+    let ask = Ask::new(operation, Caller::Customer).unwrap();
+    let call = ask.call().unwrap();
+    let call = call.with_key(crate::world::key(NEXT.fetch_add(1, Ordering::Relaxed)));
+    let request = Body::new(serde_json::json!({
+        "walletId": wallet.to_string(), "etag": etag, "reasonCode": "wish",
+    }));
+    match door.call(&call, "Close", request).await {
+        Ok(_) => Ok(()),
+        Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
+        Err(other) => Err(format!("{other:?}")),
+    }
 }

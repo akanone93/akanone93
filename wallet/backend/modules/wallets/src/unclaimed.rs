@@ -292,7 +292,7 @@ impl Wallets {
         Ok(Booked::Now(journal))
     }
 
-    async fn institution(
+    pub(crate) async fn institution(
         &self,
         tx: &mut Tx<'_>,
         code: &str,

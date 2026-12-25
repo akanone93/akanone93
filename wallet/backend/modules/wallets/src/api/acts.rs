@@ -10,17 +10,17 @@ use kit_errors::GeneralError;
 use kit_ids::{CauseId, PartyId, StaffChangeId, WalletId};
 
 use crate::moved::uuid_text;
-use crate::queries::{Find, IsHolder};
+use crate::queries::{Find, Holders, IsHolder};
 use crate::unclaimed::not_proven;
 use crate::{
     AnswerInvitationRequest, AnswerInvitationResponse, ClaimRequest, ClaimResponse, CloseRequest,
     CloseResponse, DecideClaimRequest, DecideClaimResponse, Evidence, Fault,
     LiftRestrictionRequest, LiftRestrictionResponse, OpenRequest, OpenResponse, Opening,
-    OtherClaim, Proposed, ReactivateRequest, ReactivateResponse, ReleaseHandOverRequest,
-    ReleaseHandOverResponse, Restriction, SetHoldersRequest, SetHoldersResponse,
-    SetRestrictionRequest, SetRestrictionResponse, TwoStaff, WalletClaimDecision, WalletError,
-    WalletInvitationAnswer, WalletKind, WalletPurpose, WalletRestrictionSide,
-    WalletRestrictionSource, Wallets,
+    OtherClaim, Proposed, ReactivateRequest, ReactivateResponse, ReleaseEstateRequest,
+    ReleaseEstateResponse, ReleaseHandOverRequest, ReleaseHandOverResponse, Restriction,
+    SetHoldersRequest, SetHoldersResponse, SetRestrictionRequest, SetRestrictionResponse, TwoStaff,
+    WalletClaimDecision, WalletError, WalletInvitationAnswer, WalletKind, WalletPurpose,
+    WalletRestrictionSide, WalletRestrictionSource, Wallets,
 };
 
 fn refused(reason: &str) -> Fault {
@@ -124,8 +124,8 @@ impl Wallets {
     }
 
     /// Who may close beside the request layer: a person only a wallet of their own that is no
-    /// wallet of a child, a joint wallet only where one holder is enough; staff with a second
-    /// signature.
+    /// wallet of a child, a joint wallet only while no other holder is active, whatever its
+    /// `signing` (`WAL-042`); staff with a second signature.
     async fn may_close<O: Declared>(
         &self,
         tx: &mut Tx<'_>,
@@ -143,15 +143,23 @@ impl Wallets {
         let found = tx
             .optional::<Find>((&[RowId::new(wallet.to_bytes())],))
             .await?;
-        let (_, _, purpose, owner, _, _, _, signing, _) = found.ok_or_else(Fault::not_found)?;
-        if owner != party.to_string() {
+        let (id, _, purpose, owner, _, _, _, _, _) = found.ok_or_else(Fault::not_found)?;
+        let name = party.to_string();
+        if owner != name {
             return Err(Fault::not_found());
         }
         if purpose == "child" || admitted.evidence().approval().is_none() {
             return Err(not_allowed());
         }
-        if signing == "all" {
-            return Err(WalletError::HolderApprovalMissing.into());
+        // Closing ends the right of every holder, and one person cannot end another's.
+        if purpose == "joint" {
+            let holders = tx.all::<Holders>((id,)).await?;
+            let another = holders
+                .iter()
+                .any(|(holder, _, _, state, _, _)| *holder != name && state == "active");
+            if another {
+                return Err(WalletError::HolderApprovalMissing.into());
+            }
         }
         Ok(())
     }
@@ -349,6 +357,30 @@ impl Wallets {
         }
         Ok(DecideClaimResponse {
             item: self.unclaimed_item(tx, &request.item_id).await?,
+        })
+    }
+
+    /// The shares of an estate with two signatures (`WAL-071`).
+    pub(super) async fn releasing_estate_for<O: Declared>(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<O>,
+        request: &ReleaseEstateRequest,
+    ) -> Result<ReleaseEstateResponse, Fault> {
+        let signed = admitted.evidence().signed().ok_or_else(not_allowed)?;
+        let second = signed.second().ok_or_else(not_allowed)?;
+        let id = self
+            .release_estate(
+                tx,
+                request.party_id,
+                &request.shares,
+                &request.documents,
+                signed.staff(),
+                second,
+            )
+            .await?;
+        Ok(ReleaseEstateResponse {
+            estate: self.estate(tx, &id).await?,
         })
     }
 

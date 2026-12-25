@@ -11,15 +11,20 @@
 mod api;
 mod dormancy;
 mod endings;
+mod estates;
 mod interface;
+mod leaving;
+mod levels;
 mod module;
 mod money;
 mod moved;
 mod native;
+mod news;
 mod number;
 mod opening;
 pub mod provider;
 mod queries;
+mod replacement;
 mod restrictions;
 mod safeguarding;
 mod statements;
@@ -31,11 +36,14 @@ pub use api::NativeWallets;
 pub use dormancy::Identities;
 pub use endings::Uses;
 pub use interface::*;
+pub use levels::{CellLevel, Levels};
 pub use module::{Counting, Fault, HandOver, Outbox, Settings, Wallets};
 pub use money::{Balance, Line, Place};
 pub use native::NativeProvider;
+pub use news::Parties;
 pub use number::is_wallet_number;
 pub use opening::{Evidence, Opened, Opening, Proposed};
+pub use replacement::{CarryOver, Replacement, ReplacementProof, Rounding};
 pub use restrictions::{Restriction, TwoStaff};
 pub use safeguarding::{Alarm, BankBalance, BankBalances, Banks};
 pub use stops::{About, Stops};
@@ -64,6 +72,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(66, "0066_wallet_statements"),
     migration!(67, "0067_wallet_safeguarding"),
     migration!(68, "0068_wallet_unclaimed"),
+    migration!(69, "0069_wallet_estates"),
 ];
 
 /// Every query, for the check against the migrated database.

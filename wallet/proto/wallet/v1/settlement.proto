@@ -56,7 +56,10 @@ service SettlementService {
   // Closes the open batch and pays it at once, only as it was prepared.
   rpc PayOutNow(SettlementServicePayOutNowRequest) returns (SettlementServicePayOutNowResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      permission: [
+        "wallet.settlement.approve",
+        "wallet.settlement.prepare"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -94,7 +97,10 @@ service SettlementService {
   // Releases held batches, or carries them to the next one.
   rpc ApproveBatch(SettlementServiceApproveBatchRequest) returns (SettlementServiceApproveBatchResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      permission: [
+        "wallet.settlement.approve",
+        "wallet.settlement.prepare"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -136,7 +142,10 @@ service SettlementService {
   // Pays or books what staff have signed, only to a registered account.
   rpc PayCounterparty(SettlementServicePayCounterpartyRequest) returns (SettlementServicePayCounterpartyResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      permission: [
+        "wallet.settlement.approve",
+        "wallet.settlement.prepare"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -147,7 +156,10 @@ service SettlementService {
   // Fetches a statement, or accepts one brought by hand.
   rpc ImportStatement(SettlementServiceImportStatementRequest) returns (SettlementServiceImportStatementResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.approve", "wallet.settlement.import"]
+      permission: [
+        "wallet.settlement.approve",
+        "wallet.settlement.import"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -219,7 +231,10 @@ service SettlementService {
   // Matches, corrects or writes off a difference, with evidence.
   rpc ResolveException(SettlementServiceResolveExceptionRequest) returns (SettlementServiceResolveExceptionResponse) {
     option (declaration) = {
-      permission: ["wallet.settlement.approve", "wallet.settlement.prepare"]
+      permission: [
+        "wallet.settlement.approve",
+        "wallet.settlement.prepare"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
