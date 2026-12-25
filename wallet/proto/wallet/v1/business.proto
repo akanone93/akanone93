@@ -99,10 +99,7 @@ service BusinessService {
   // Removes a user, or gives up the own access.
   rpc RemoveUser(BusinessServiceRemoveUserRequest) returns (BusinessServiceRemoveUserResponse) {
     option (declaration) = {
-      permission: [
-        "company.user",
-        "company.manage"
-      ]
+      permission: ["company.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
