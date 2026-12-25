@@ -19,6 +19,7 @@
 )]
 
 mod assertion;
+mod connect;
 mod contract;
 mod keys;
 mod protections;
