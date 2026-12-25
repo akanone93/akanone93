@@ -241,4 +241,31 @@ pub trait Movements: Send + Sync {
     fn submit(&self, payment: Payment) -> Later<'_, Option<Moved>>;
     /// `movement.GetByReference` by the key; nothing where no answer comes.
     fn enquire<'a>(&'a self, key: &'a str) -> Later<'a, Option<Known>>;
+    /// A `loan_repayment` by its ID: inner nothing where it is not completed.
+    fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
+    /// What a wallet has available.
+    fn available<'a>(&'a self, wallet: &'a str) -> Later<'a, Option<i64>>;
+    /// `movement.PutMandate` under a key; the mandate, or nothing where no answer comes.
+    fn put_mandate<'a>(
+        &'a self,
+        key: &'a str,
+        loan: LoanId,
+        wallet: &'a str,
+        partial: bool,
+    ) -> Later<'a, Option<String>>;
+    /// `movement.EndMandate`; nothing where no answer comes.
+    fn end_mandate<'a>(&'a self, mandate: &'a str) -> Later<'a, Option<()>>;
+}
+
+/// A completed `loan_repayment`, as `movement` holds it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Received {
+    /// The loan that it names.
+    pub loan: LoanId,
+    /// What was paid.
+    pub amount: Money,
+    /// The business date on which it was authorised (LND-066).
+    pub authorised_on: Date,
+    /// Where it came from.
+    pub source: String,
 }

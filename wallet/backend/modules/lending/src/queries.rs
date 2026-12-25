@@ -44,4 +44,18 @@ queries! {
     write StartPayout = "queries/start_payout.sql": (&'a str,) -> ();
     write Activate = "queries/activate.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
     write PayoutFailed = "queries/payout_failed.sql": (&'a str, &'a str) -> ();
+    write InsertAccrual = "queries/insert_accrual.sql": (&'a str, &'a str, bool, &'a str, i64, i64, bool) -> ();
+    read Allocated = "queries/allocated.sql": (&'a str,) -> (bool,);
+    write InsertAllocation = "queries/insert_allocation.sql": (&'a str,) -> ();
+    read ExcessWaiting = "queries/excess_waiting.sql": (i64,) -> (String, String, i64, String);
+    write ExcessReturned = "queries/excess_returned.sql": (&'a str,) -> ();
+    write SetState = "queries/set_state.sql": (&'a str, &'a str) -> ();
+    write AutoOn = "queries/auto_on.sql": (&'a str, &'a str, bool, &'a str) -> ();
+    write AutoEnding = "queries/auto_ending.sql": (&'a str,) -> ();
+    write AutoOff = "queries/auto_off.sql": (&'a str,) -> ();
+    read AutoLoans = "queries/auto_loans.sql": (i64,) -> (String,);
+    read OpenDebit = "queries/open_debit.sql": (&'a str,) -> (String, i32, i64, i64);
+    read DebitsOfDay = "queries/debits_of_day.sql": (&'a str, &'a str) -> (i64,);
+    write InsertDebit = "queries/insert_debit.sql": (&'a str, &'a str, i32, i64, i64) -> ();
+    write EndDebit = "queries/end_debit.sql": (&'a str, &'a str, i32, &'a str) -> ();
 }

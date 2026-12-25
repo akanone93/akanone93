@@ -13,7 +13,7 @@ use crate::applications::{request, start, submit, withdraw};
 use crate::world::{World, app};
 
 /// Ends the program at the given step boundary, counted from 1, and once only.
-struct StopAt(AtomicU32);
+pub(crate) struct StopAt(pub(crate) AtomicU32);
 
 impl Watch for StopAt {
     fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {

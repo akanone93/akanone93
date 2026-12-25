@@ -16,6 +16,7 @@ mod decisions;
 mod fakes;
 mod payout;
 mod products;
+mod repayment;
 mod stops;
 mod suite;
 mod world;

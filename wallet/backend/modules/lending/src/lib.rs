@@ -8,7 +8,9 @@
 
 mod accepting;
 mod access;
+pub mod accrual;
 mod application;
+mod auto;
 pub mod cost;
 mod deciding;
 pub mod decision;
@@ -26,6 +28,7 @@ pub mod product;
 mod products;
 mod queries;
 mod reading;
+mod repayment;
 mod row;
 pub mod schedule;
 mod submit;
@@ -75,6 +78,11 @@ pub const MIGRATIONS: &[Migration] = &[
         254,
         "0254_lending_loan",
         include_str!("../../../migrations/0254_lending_loan.sql"),
+    ),
+    Migration::new(
+        255,
+        "0255_lending_repayment",
+        include_str!("../../../migrations/0255_lending_repayment.sql"),
     ),
 ];
 

@@ -131,6 +131,25 @@ impl World {
                 world.offered(1, "true");
                 world.by_the_owner("UPDATE lending.offer SET contract_hash = repeat('1', 64)");
             }
+            "a loan" => world.loan(),
+            "a closed loan" => {
+                world.loan();
+                world.by_the_owner(
+                    "UPDATE lending.loan SET state = 'repaid', outstanding = 0 \
+                     WHERE id = 'lon_01m8qedc00e008000000000001'",
+                );
+            }
+            "more than settles" => {
+                world.loan();
+                world.by_the_owner("UPDATE lending.loan SET outstanding = 4");
+            }
+            "no part payment" => {
+                world.loan();
+                world.by_the_owner("UPDATE lending.loan SET penalty_due = 100");
+                world
+                    .outside
+                    .change_terms(|terms| terms.products[0].partial_repayment = false);
+            }
             "conditions changed" => {
                 world.offered(1, "true");
                 world
@@ -140,6 +159,24 @@ impl World {
             _ => {}
         }
         world
+    }
+
+    /// An active loan of 100000 from application 1, in two instalments.
+    pub(crate) fn loan(&self) {
+        self.offered(1, "true");
+        self.by_the_owner(&format!(
+            "UPDATE lending.application SET state = 'accepted' WHERE id = '{}'",
+            app(1)
+        ));
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.loan SELECT 'lon_01m8qedc00e008000000000001', a.id, 1, \
+             a.borrower, a.party_id, a.product_code, 1, 'XAF', 100000, 100000, 2000, 51000, \
+             a.payout_target, 30, o.schedule, 'active', 100000, 0, 0, 0, '2026-12-01', 0, 0, \
+             '2026-12-01', 'mov_01m8qedc00e008000000000009', NULL, true, 'off', NULL, false, \
+             NULL, 1, gen_random_uuid() FROM lending.application AS a \
+             JOIN lending.offer AS o ON o.application_id = a.id WHERE a.id = '{}'",
+            app(1)
+        ));
     }
 
     /// The offer of a seeded application, as the decision would have left it, with a contract
@@ -213,6 +250,8 @@ impl World {
              ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER follow;
+             ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER apply;
+             ALTER TABLE lending.allocation ENABLE ALWAYS TRIGGER apply;
              ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",
             each("DISABLE"),
             each("ENABLE")

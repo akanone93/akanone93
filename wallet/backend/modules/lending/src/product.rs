@@ -172,6 +172,10 @@ pub struct Terms {
     pub offer_days: u16,
     /// `lending.reviewRequestTime` in days.
     pub review_days: u16,
+    /// `lending.allocationOrder`.
+    pub allocation_order: [crate::accrual::Part; 4],
+    /// `lending.protectedAmount` of each currency.
+    pub protected: Vec<(Currency, i64)>,
 }
 
 impl Terms {

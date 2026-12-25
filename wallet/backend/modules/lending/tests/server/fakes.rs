@@ -9,10 +9,12 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use jiff::civil::{Date, Weekday, date};
 use kit_ids::{ApplicationId, DeviceId, PartyId};
-use kit_ids::{Instant, MovementId, StaffId};
+use kit_ids::{Instant, LoanId, MovementId, StaffId};
 use kit_money::{Currency, Ppm};
+use lending::accrual::Part;
 use lending::cost::CostMethod;
 use lending::decision::{Assessment, Policy, Rule, Score};
+use lending::ports::Received;
 use lending::ports::{
     Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known, Later, Moved,
     Movements, Notices, Parties, Payment, Right, Risk, RiskAnswer, RiskAsk, Staff, Stores, Written,
@@ -136,6 +138,8 @@ pub(crate) fn terms() -> Terms {
         policy: policy(),
         offer_days: 7,
         review_days: 30,
+        allocation_order: [Part::Costs, Part::Penalty, Part::Interest, Part::Principal],
+        protected: vec![(xaf(), 500)],
     }
 }
 
@@ -181,6 +185,11 @@ pub(crate) struct State {
     /// Whether `movement` answers, and how a new movement ends.
     pub(crate) answers: bool,
     pub(crate) next: Moved,
+    /// The completed repayments.
+    pub(crate) repayments: BTreeMap<MovementId, Received>,
+    pub(crate) available: Option<i64>,
+    pub(crate) mandates: Vec<String>,
+    pub(crate) ended: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -217,6 +226,10 @@ impl Default for Fakes {
             movements: BTreeMap::new(),
             answers: true,
             next: completed(date(2026, 12, 1)),
+            repayments: BTreeMap::new(),
+            available: Some(1_000_000),
+            mandates: Vec::new(),
+            ended: Vec::new(),
         })))
     }
 }
@@ -407,5 +420,33 @@ impl Movements for Fakes {
             .get(key)
             .map_or(Known::Absent, |moved| Known::Is(moved.clone()));
         Box::pin(ready(state.answers.then_some(known)))
+    }
+
+    fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>> {
+        let state = self.get();
+        let found = state.repayments.get(&movement).cloned();
+        Box::pin(ready(state.answers.then_some(found)))
+    }
+
+    fn available<'a>(&'a self, _: &'a str) -> Later<'a, Option<i64>> {
+        Box::pin(ready(self.get().available))
+    }
+
+    fn put_mandate<'a>(
+        &'a self,
+        key: &'a str,
+        _: LoanId,
+        _: &'a str,
+        _: bool,
+    ) -> Later<'a, Option<String>> {
+        let mut state = self.get();
+        state.mandates.push(key.to_owned());
+        Box::pin(ready(state.answers.then(|| "mandate-1".to_owned())))
+    }
+
+    fn end_mandate<'a>(&'a self, mandate: &'a str) -> Later<'a, Option<()>> {
+        let mut state = self.get();
+        state.ended.push(mandate.to_owned());
+        Box::pin(ready(state.answers.then_some(())))
     }
 }

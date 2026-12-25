@@ -1015,6 +1015,8 @@ message LendingServicePrepareRepaymentResponse {
   Money costs = 5;
   // When read. Type: instant.
   string as_of = 6;
+  // The amount due now.
+  optional Money due_now = 7;
 }
 
 // Request of lending.SetAutoRepayment.

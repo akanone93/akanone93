@@ -9,7 +9,7 @@ SELECT json_build_object('id', l.id, 'application_id', l.application_id, 'borrow
     'schedule', l.schedule, 'state', l.state, 'outstanding', l.outstanding,
     'interest_due', l.interest_due, 'penalty_due', l.penalty_due, 'costs_due', l.costs_due,
     'accrued_to', l.accrued_to, 'period_fraction', l.period_fraction::text,
-    'period_posted', l.period_posted, 'auto_state', l.auto_state,
+    'period_posted', l.period_posted, 'disbursed_on', l.disbursed_on, 'auto_state', l.auto_state,
     'auto_source', l.auto_source, 'auto_partial', l.auto_partial,
     'mandate_ref', l.mandate_ref, 'version', l.version)::text
 FROM lending.loan AS l

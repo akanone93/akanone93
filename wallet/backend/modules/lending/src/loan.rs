@@ -29,6 +29,18 @@ pub(crate) struct Loan {
     pub(crate) first_due_days: u16,
     pub(crate) schedule: Vec<Line>,
     pub(crate) state: String,
+    pub(crate) outstanding: i64,
+    pub(crate) interest_due: i64,
+    pub(crate) penalty_due: i64,
+    pub(crate) costs_due: i64,
+    pub(crate) accrued_to: Option<String>,
+    pub(crate) period_fraction: String,
+    pub(crate) period_posted: i64,
+    pub(crate) disbursed_on: Option<String>,
+    pub(crate) auto_state: String,
+    pub(crate) auto_source: Option<String>,
+    pub(crate) auto_partial: bool,
+    pub(crate) mandate_ref: Option<String>,
 }
 
 impl Loan {

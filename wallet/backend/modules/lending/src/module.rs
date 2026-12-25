@@ -277,6 +277,31 @@ operations! {
             Ok(answer)
         }
 
+        async fn prepare_repayment(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::PrepareRepayment>,
+            request: PrepareRepaymentRequest,
+        ) -> Result<PrepareRepaymentResponse, Refusal<LendingError>> {
+            let quote = self.quote(ctx, admitted.principal(), &request).await;
+            quote.map_err(refusal)
+        }
+
+        async fn set_auto_repayment(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::SetAutoRepayment>,
+            request: SetAutoRepaymentRequest,
+        ) -> Result<SetAutoRepaymentResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.set_auto(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
         async fn request_review(
             &self,
             tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -312,8 +337,6 @@ operations! {
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
     reads list_loans(op::ListLoans, ListLoansRequest) -> ListLoansResponse;
     reads get_loan(op::GetLoan, GetLoanRequest) -> GetLoanResponse;
-    reads prepare_repayment(op::PrepareRepayment, PrepareRepaymentRequest) -> PrepareRepaymentResponse;
-    acts set_auto_repayment(op::SetAutoRepayment, SetAutoRepaymentRequest) -> SetAutoRepaymentResponse;
     acts cancel_loan(op::CancelLoan, CancelLoanRequest) -> CancelLoanResponse;
     writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
     acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
