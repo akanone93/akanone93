@@ -51,6 +51,8 @@ impl<P: Peers> OpsModule<P> {
         self.ask_pending(context).await.map_err(refusal)?;
         self.tell_unanswered(context).await.map_err(refusal)?;
         self.expire_adjustments(context).await.map_err(refusal)?;
+        self.tell_unsigned(context).await.map_err(refusal)?;
+        self.send_probe(context).await.map_err(refusal)?;
         self.deliver(context).await.map_err(refusal)
     }
 

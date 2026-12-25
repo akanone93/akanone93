@@ -133,7 +133,18 @@ fn situation(world: &World, operation: &str, given: &str) {
     {
         adjustment(&mut rows, operation, given);
     }
+    if operation.contains("ShiftNote") || operation == "GetDay" {
+        *others.unit.lock().unwrap() = Some("sample");
+    }
+    if operation == "AcknowledgeShiftNote" {
+        rows.push(format!(
+            "INSERT INTO operations.shift_note (id, team, shift, note, author) VALUES ('{FIRST}',
+                'sample', 'sample', 'nte_01m8qedc00e008000000000001',
+                'stf_01m8qedc00e008000000000009')"
+        ));
+    }
     match given {
+        "note_has_customer_data" => *others.personal.lock().unwrap() = true,
         "adjustment_invalid" => *others.no_case.lock().unwrap() = true,
         "adjustment_funds" => *others.balance.lock().unwrap() = Some(100),
         "use_other_correction" => *others.refundable.lock().unwrap() = true,
@@ -435,12 +446,6 @@ const UNBUILT: &[&str] = &[
     "GetBulk",
     "PrepareBulk",
     "ApproveBulk",
-    "SignChecklist",
-    "WriteShiftNote",
-    "AcknowledgeShiftNote",
-    "PublishAnnouncement",
-    "DeclareStaffLink",
-    "GetDay",
     "ListFilters",
     "PutFilter",
     "EndFilter",

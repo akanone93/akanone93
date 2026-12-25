@@ -337,6 +337,15 @@ kit_contract::message! {
         /// Result.
         result: kit_contract::Code,
     }
+    /// Announcement.
+    pub struct OpsAnnouncement {
+        /// Announcement id.
+        announcement_id: kit_contract::UuidText,
+        /// Text.
+        text: kit_contract::PersonalNote,
+        /// Must acknowledge.
+        must_acknowledge: bool,
+    }
     /// `DayPoint`.
     pub struct OpsDayPoint {
         /// Code.
@@ -1064,6 +1073,8 @@ kit_contract::message! {
         points: Vec<super::OpsDayPoint>,
         /// Notes.
         notes: Vec<super::OpsShiftNote>,
+        /// Announcements.
+        announcements: Vec<super::OpsAnnouncement>,
     }
     /// Request of `ListFilters`.
     pub struct ListFiltersRequest {

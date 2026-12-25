@@ -14,6 +14,7 @@
 mod action;
 mod adjust;
 mod audit;
+mod daily;
 mod decide;
 mod interface;
 mod queue;

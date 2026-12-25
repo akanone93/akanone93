@@ -13,6 +13,7 @@ mod adjust_view;
 mod approve;
 mod audit;
 mod books;
+mod daily;
 mod decide;
 mod entry;
 mod fault;
@@ -35,6 +36,7 @@ mod work;
 
 pub use adjust_view::{AdjustmentLine, ReportRow};
 pub use books::{Account, Books, journal};
+pub use daily::Daily;
 pub use foreign::{ForeignEntry, Restriction};
 pub use interface::*;
 pub use module::OpsModule;

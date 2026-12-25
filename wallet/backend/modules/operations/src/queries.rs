@@ -113,4 +113,23 @@ kit_db::queries! {
     write KeepValue = "queries/keep_value.sql":
         (&'a str, &'a [String], &'a [String], &'a [String]) -> (i64,);
     read KnownValues = "queries/known_values.sql": (&'a str,) -> (String, i64);
+    write AddChecklist = "queries/add_checklist.sql":
+        (&'a str, &'a str, &'a str, &'a [String], &'a [String]) -> (i64,);
+    read ReadChecklist = "queries/read_checklist.sql":
+        (&'a str, &'a str) -> (Vec<String>, Vec<String>);
+    write TakeChecklistAlert = "queries/take_checklist_alert.sql": (&'a str, &'a str) -> ();
+    write AddNote = "queries/add_note.sql": (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    read ReadNote = "queries/read_note.sql":
+        (RowId,) -> (String, String, String, String, Option<String>);
+    write AckNote = "queries/ack_note.sql": (RowId, &'a str) -> ();
+    read DayNotes = "queries/day_notes.sql":
+        (&'a str,) -> (RowId, String, String, String, String, Option<String>);
+    write AddAnnouncement = "queries/add_announcement.sql":
+        (RowId, &'a [String], &'a [u8], i64, i64, bool, &'a str) -> ();
+    read ShownAnnouncements = "queries/shown_announcements.sql":
+        (&'a str,) -> (RowId, Vec<u8>, bool);
+    write AddLinkOfStaff = "queries/add_link_of_staff.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, i64, Option<i64>, &'a str) -> ();
+    read LinkConfirmed = "queries/link_confirmed.sql": (&'a str, &'a str, &'a str) -> (bool,);
+    write TakeProbe = "queries/take_probe.sql": () -> (i64,);
 }

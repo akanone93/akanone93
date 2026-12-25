@@ -21,13 +21,14 @@ use kit_contract::{
 use kit_db::Context;
 use kit_errors::GeneralError;
 use kit_ids::MovementId;
+use kit_ids::{BusinessDate, PrivateTextId};
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
 use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
-    Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, DecisionCall, Down,
-    OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, System, SystemValue,
-    Visibility, Watch,
+    Account, ActFault, ActionCall, AdjustmentLine, Alarms, Books, Criterion, Daily, DecisionCall,
+    Down, OpsEntry, OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, System,
+    SystemValue, Visibility, Watch,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -54,6 +55,10 @@ pub(crate) struct Others {
     pub(crate) roles: Mutex<Vec<(&'static str, &'static str)>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
     pub(crate) watched: Mutex<Vec<Record>>,
+    pub(crate) due: Mutex<Vec<&'static str>>,
+    pub(crate) personal: Mutex<bool>,
+    pub(crate) live: Mutex<bool>,
+    pub(crate) probes: Mutex<Vec<String>>,
     pub(crate) test_cell: Mutex<bool>,
     pub(crate) balance: Mutex<Option<i64>>,
     pub(crate) refundable: Mutex<bool>,
@@ -200,6 +205,51 @@ impl Others {
             *lost -= 1;
             return Err(ActFault::Lost);
         }
+        Ok(())
+    }
+}
+
+impl Daily for Others {
+    fn checklist(&self, _: &Code) -> Vec<Code> {
+        vec![Code::parse("sample").unwrap()]
+    }
+
+    fn due_checklists(&self) -> Vec<(Code, BusinessDate)> {
+        self.due
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|role| (Code::parse(role).unwrap(), self.today()))
+            .collect()
+    }
+
+    fn today(&self) -> BusinessDate {
+        BusinessDate::parse("2026-12-01").unwrap()
+    }
+
+    async fn note_has_customer_data(&self, _: &Principal, _: PrivateTextId) -> Result<bool, Down> {
+        Ok(*self.personal.lock().unwrap())
+    }
+
+    // A stand-in that binds the text to its row; the program encrypts.
+    fn seal(&self, row: &[u8], plain: &[u8]) -> Vec<u8> {
+        row.iter()
+            .copied()
+            .chain(plain.iter().map(|b| b ^ 0x5a))
+            .collect()
+    }
+
+    fn open(&self, row: &[u8], sealed: &[u8]) -> Option<Vec<u8>> {
+        let text = sealed.strip_prefix(row)?;
+        Some(text.iter().map(|b| b ^ 0x5a).collect())
+    }
+
+    fn is_live(&self) -> bool {
+        *self.live.lock().unwrap()
+    }
+
+    async fn probe(&self, key: &str) -> Result<(), Down> {
+        self.probes.lock().unwrap().push(key.to_owned());
         Ok(())
     }
 }

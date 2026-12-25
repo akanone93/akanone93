@@ -1055,6 +1055,16 @@ message OpsBulkRow {
   string result = 2;
 }
 
+// Announcement.
+message OpsAnnouncement {
+  // Announcement id. Type: uuid.
+  string announcement_id = 1;
+  // Text. Type: personal text.
+  string text = 2;
+  // Must acknowledge.
+  bool must_acknowledge = 3;
+}
+
 // DayPoint.
 message OpsDayPoint {
   // Code. Type: code.
@@ -1883,6 +1893,8 @@ message OpsServiceGetDayResponse {
   repeated OpsDayPoint points = 1;
   // Notes.
   repeated OpsShiftNote notes = 2;
+  // Announcements.
+  repeated OpsAnnouncement announcements = 3;
 }
 
 // Request of ListFilters.
