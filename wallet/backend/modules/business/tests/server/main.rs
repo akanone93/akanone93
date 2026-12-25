@@ -19,6 +19,7 @@ mod crash;
 mod database;
 mod engine;
 mod files;
+mod files_formats;
 mod interface;
 mod orders;
 mod others;

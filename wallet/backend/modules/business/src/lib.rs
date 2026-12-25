@@ -15,6 +15,7 @@ mod collections;
 mod decide;
 mod engine;
 mod fault;
+mod file_correct;
 mod file_csv;
 mod file_head;
 mod file_ops;
@@ -22,6 +23,7 @@ mod file_ports;
 mod file_reading;
 mod file_run;
 mod file_upload;
+mod file_xml;
 mod formats;
 mod incoming;
 mod interface;
@@ -53,7 +55,9 @@ pub use billing_ports::{
     Authority, Billing, Entry, Incoming, Notice, Parcel, Statement, TaxRule, UnjoinedBilling,
 };
 pub use fault::Fault;
-pub use file_ports::{Container, FileWork, Item, Payee, Price, RawLine, Scanned, UnjoinedFiles};
+pub use file_ports::{
+    Container, FileWork, Item, KnownLine, Payee, Price, RawLine, Scanned, UnjoinedFiles,
+};
 pub use interface::*;
 pub use module::BusinessModule;
 pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
@@ -151,7 +155,7 @@ kit_contract::module_errors! {
         /// Virus check failed.
         FileUnsafe = FILE_UNSAFE, FailedPrecondition, No;
         /// Format not recognised or invalid.
-        FileUnreadable = FILE_UNREADABLE, FailedPrecondition, No;
+        FileUnreadable { rows: Vec<u32> } = FILE_UNREADABLE, FailedPrecondition, No;
         /// Same items hash and source wallet.
         FileAlreadySent = FILE_ALREADY_SENT, AlreadyExists, No;
         /// Faulty lines not corrected or left out.

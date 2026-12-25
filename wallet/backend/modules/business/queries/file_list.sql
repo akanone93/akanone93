@@ -9,7 +9,7 @@ WITH page AS (SELECT f.id, f.account_id, f.kind, f.format, f.state, f.source_wal
 shown AS (SELECT id, kind, format, state, source_wallet, execute_on, number, currency,
     total_minor, fee_minor, file_hash, items_hash FROM page ORDER BY id LIMIT 100)
 SELECT jsonb_strip_nulls(jsonb_build_object('files', coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('fileId', s.id,
-        'kind', 'BUSINESS_FILE_KIND_' || upper(s.kind), 'format', 'BUSINESS_FILE_FORMAT_TEMPLATE_CSV',
+        'kind', 'BUSINESS_FILE_KIND_' || upper(s.kind), 'format', 'BUSINESS_FILE_FORMAT_' || upper(s.format),
         'state', 'BUSINESS_FILE_STATE_' || upper(s.state), 'sourceWallet', s.source_wallet,
         'executeOn', s.execute_on, 'number', s.number,
         'total', jsonb_build_object('currencyCode', s.currency, 'minorUnits', s.total_minor::text),

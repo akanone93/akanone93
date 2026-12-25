@@ -168,6 +168,9 @@ queries! {
     write PutLines = "queries/file_put_lines.sql":
         (&'a str, &'a str, &'a str, i32) -> (String,);
     write PriceFile = "queries/file_price.sql": (&'a str, i64, &'a str, i64) -> (bool,);
+    write FileLine = "queries/file_line.sql": (&'a str, i32) -> (String,);
+    write CorrectTheLine = "queries/file_correct.sql":
+        (&'a str, &'a str, i32, &'a str, i32) -> (String,);
     write LeaveOut = "queries/file_leave_out.sql": (&'a str, &'a str, i32, &'a str) -> (String,);
     write SubmitTheFile = "queries/file_submit.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>) -> (String,);

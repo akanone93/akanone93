@@ -15,6 +15,7 @@ use serde_json::json;
 
 use crate::access::{Acting, Touches, member_in};
 use crate::file_csv::rows;
+use crate::file_xml::transfers;
 use crate::module::{acting, said};
 use crate::orders::parsed;
 use crate::queries::{DropUpload, MakeFile, TakePart, UploadParts};
@@ -96,9 +97,11 @@ impl BusinessModule {
         if request.kind == BusinessFileKind::Salaries || request.from_file_id.is_some() {
             return Err(Fault::General(GeneralError::FeatureDisabled));
         }
-        if request.format != BusinessFileFormat::TemplateCsv {
-            return Err(BusinessError::FileUnreadable.into());
-        }
+        let (format, media): (_, &[&str]) = match request.format {
+            BusinessFileFormat::TemplateCsv => ("template_csv", &["text/csv"]),
+            BusinessFileFormat::SpreadsheetCsv => ("spreadsheet_csv", &["text/csv"]),
+            BusinessFileFormat::Pain001 => ("pain001", &["application/xml", "text/xml"]),
+        };
         let who = acting(admitted)?;
         let scope = admitted.scope().ok_or(Fault::invalid("idempotency_key"))?;
         let part = request.part.ok_or(Fault::invalid("part"))?;
@@ -107,13 +110,13 @@ impl BusinessModule {
         let bytes = bytes.ok_or(Fault::invalid("part.content"))?;
         let mut meta = serde_json::Value::Null;
         if let Some(head) = &part.head {
-            if head.media_type.as_str() != "text/csv" {
+            if !media.contains(&head.media_type.as_str()) {
                 return Err(Fault::invalid("part.head.mediaType"));
             }
             if head.size_bytes > self.settings.files.max_size {
                 return Err(BusinessError::FileTooLarge.into());
             }
-            meta = json!({ "kind": request.kind.code(), "wallet": request.source_wallet.to_string(),
+            meta = json!({ "kind": request.kind.code(), "format": format, "wallet": request.source_wallet.to_string(),
                 "execute_on": request.execute_on.map(|d| d.to_string()),
                 "size": head.size_bytes.to_string(), "sha256": head.sha256.as_str() });
         }
@@ -208,7 +211,13 @@ impl BusinessModule {
             tx.optional::<DropUpload>((caller, key)).await?;
             return Ok(Err(Fault::invalid("part.head.sha256")));
         }
-        if rows(&whole) > self.settings.files.max_lines {
+        let format = told.get("meta").map(|m| said(m, "format"));
+        let count = if format == Some("pain001") {
+            transfers(&whole)
+        } else {
+            rows(&whole)
+        };
+        if count > self.settings.files.max_lines {
             tx.optional::<DropUpload>((caller, key)).await?;
             return Ok(Err(BusinessError::FileTooLarge.into()));
         }

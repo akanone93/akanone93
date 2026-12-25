@@ -35,6 +35,19 @@ pub struct RawLine {
     pub amount: Option<Money>,
 }
 
+/// A line whose receiver the module already knows: a corrected or a copied line.
+#[derive(Clone, Debug)]
+pub struct KnownLine {
+    /// Row of the line.
+    pub row: u32,
+    /// `xac_` or `pty_` ID.
+    pub target: String,
+    /// Amount.
+    pub amount: Option<Money>,
+    /// The reference in the vault.
+    pub reference_ref: Option<String>,
+}
+
 /// What the vault and the checks say of one line.
 #[derive(Clone, Debug)]
 pub struct Payee {
@@ -107,6 +120,15 @@ pub trait FileWork: Send + Sync {
         _organisation: PartyId,
         _wallet: WalletId,
         _lines: &'a [RawLine],
+    ) -> Work<'a, Vec<Payee>, Unavailable> {
+        silent()
+    }
+    /// The checks of lines again, for receivers that are named by ID.
+    fn check_known<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _wallet: WalletId,
+        _lines: &'a [KnownLine],
     ) -> Work<'a, Vec<Payee>, Unavailable> {
         silent()
     }

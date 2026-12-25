@@ -5,12 +5,15 @@ WITH done AS MATERIALIZED (SELECT jsonb_build_object('account', f.account_id, 'o
     'total', f.total_minor, 'currency', f.currency, 'content_hash', f.content_hash,
     'fee', f.fee_minor, 'reason', f.reason, 'execute_on', f.execute_on,
     'good', n.good, 'warnings', n.warnings, 'faulty', n.faulty, 'largest', n.largest,
+    'format', f.format,
+    'fault_rows', (SELECT coalesce(jsonb_agg(l.row_no ORDER BY l.row_no), '[]')
+        FROM business.file_line l WHERE l.file_id = f.id AND f.state = 'rejected'),
     'supplier_bad', EXISTS (SELECT 1 FROM business.file_line l JOIN business.supplier s
         ON s.account_id = f.account_id AND s.external_ref = l.target_id
         WHERE l.file_id = f.id AND NOT l.left_out
         AND (s.state <> 'active' OR s.details_hash <> l.target_hash)),
     'file', CASE WHEN f.currency IS NOT NULL THEN jsonb_strip_nulls(jsonb_build_object('fileId', f.id,
-        'kind', 'BUSINESS_FILE_KIND_' || upper(f.kind), 'format', 'BUSINESS_FILE_FORMAT_TEMPLATE_CSV',
+        'kind', 'BUSINESS_FILE_KIND_' || upper(f.kind), 'format', 'BUSINESS_FILE_FORMAT_' || upper(f.format),
         'state', 'BUSINESS_FILE_STATE_' || upper(f.state), 'sourceWallet', f.source_wallet,
         'executeOn', f.execute_on, 'number', f.number,
         'total', jsonb_build_object('currencyCode', f.currency, 'minorUnits', f.total_minor::text),

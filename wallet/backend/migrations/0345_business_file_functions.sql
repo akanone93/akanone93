@@ -59,7 +59,7 @@ BEGIN
     INSERT INTO business.file (id, account_id, creator_id, kind, format, state, source_wallet,
         execute_on, file_hash)
     VALUES (p_file, up.meta ->> 'account', up.meta ->> 'creator', up.meta ->> 'kind',
-        'template_csv', 'uploaded', up.meta ->> 'wallet', (up.meta ->> 'execute_on')::date,
+        up.meta ->> 'format', 'uploaded', up.meta ->> 'wallet', (up.meta ->> 'execute_on')::date,
         up.meta ->> 'sha256');
     UPDATE business.upload SET file_id = p_file WHERE caller = p_caller AND key = p_key;
     RETURN p_file;
@@ -91,6 +91,25 @@ BEGIN
     PERFORM business.clear_upload(p_file);
 END $$;
 
+-- Whether the company has paid or is paying the same outside this file (BUS-035).
+CREATE FUNCTION business.paid_recently(p_account text, p_file text, p_hash text,
+    p_amount bigint, p_days int) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM business.file_line l JOIN business.file f ON f.id = l.file_id
+        WHERE l.target_hash = p_hash AND l.amount_minor = p_amount
+        AND f.account_id = p_account AND f.id <> p_file
+        AND f.state IN ('submitted', 'approved', 'executing', 'finished')
+        AND l.state NOT IN ('failed', 'refused') AND NOT l.left_out
+        AND f.created_at > transaction_timestamp() - make_interval(days => p_days));
+$$;
+
+-- Whether the line does not say what the supplier list says, or the supplier cannot be paid.
+CREATE FUNCTION business.details_differ(p_account text, p_target text, p_hash text)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT EXISTS (SELECT 1 FROM business.supplier s WHERE s.account_id = p_account
+        AND s.external_ref = p_target AND (s.state <> 'active' OR s.details_hash <> p_hash));
+$$;
+
 -- The lines of a check, written once: marks, number and total are made here (BUS-033, 035).
 CREATE FUNCTION business.put_lines(p_file text, p_lines jsonb, p_currency text,
     p_days int) RETURNS text
@@ -113,18 +132,10 @@ BEGIN
             || CASE WHEN g.target_hash IS NOT NULL AND row_number() OVER (
                 PARTITION BY g.target_hash, g.amount_minor ORDER BY g.row_no) > 1
                 THEN ARRAY['duplicate_in_file'] ELSE '{}'::text[] END
-            || CASE WHEN EXISTS (SELECT 1 FROM business.file_line l
-                JOIN business.file f ON f.id = l.file_id
-                WHERE l.target_hash = g.target_hash AND l.amount_minor = g.amount_minor
-                AND f.account_id = target.account_id AND f.id <> p_file
-                AND f.state IN ('submitted', 'approved', 'executing', 'finished')
-                AND l.state NOT IN ('failed', 'refused') AND NOT l.left_out
-                AND f.created_at > transaction_timestamp() - make_interval(days => p_days))
-                THEN ARRAY['paid_recently'] ELSE '{}'::text[] END
-            || CASE WHEN EXISTS (SELECT 1 FROM business.supplier s
-                WHERE s.account_id = target.account_id AND s.external_ref = g.target_id
-                AND (s.state <> 'active' OR s.details_hash <> g.target_hash))
-                THEN ARRAY['details_differ'] ELSE '{}'::text[] END AS marks
+            || CASE WHEN business.paid_recently(target.account_id, p_file, g.target_hash,
+                g.amount_minor, p_days) THEN ARRAY['paid_recently'] ELSE '{}'::text[] END
+            || CASE WHEN business.details_differ(target.account_id, g.target_id,
+                g.target_hash) THEN ARRAY['details_differ'] ELSE '{}'::text[] END AS marks
         FROM given g)
     INSERT INTO business.file_line (file_id, row_no, target_id, masked, target_hash,
         amount_minor, reference_ref, codes, verdict)
@@ -182,6 +193,54 @@ BEGIN
     IF NOT FOUND THEN
         RETURN 'NOT_FOUND';
     END IF;
+    PERFORM business.recount_file(p_file);
+    RETURN 'OK';
+END $$;
+
+-- A corrected line runs the checks of a line again (BUS-037).
+CREATE FUNCTION business.correct_line(p_account text, p_file text, p_row int, p jsonb,
+    p_days int) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    target business.file;
+    v_target text := p ->> 'target_id';
+    v_hash text := p ->> 'target_hash';
+    v_amount bigint := (p ->> 'amount_minor')::bigint;
+    marks text[] := ARRAY(SELECT jsonb_array_elements_text(p -> 'codes'));
+BEGIN
+    PERFORM 1 FROM business.account a WHERE a.id = p_account FOR UPDATE;
+    SELECT f.* INTO target FROM business.file f
+    WHERE f.id = p_file AND f.account_id = p_account FOR UPDATE;
+    IF target.id IS NULL OR NOT EXISTS (SELECT 1 FROM business.file_line l
+        WHERE l.file_id = p_file AND l.row_no = p_row) THEN
+        RETURN 'NOT_FOUND';
+    END IF;
+    IF target.state <> 'checked' THEN
+        RETURN 'NOT_OPEN';
+    END IF;
+    IF (SELECT coalesce(sum(l.amount_minor), 0) FROM business.file_line l
+        WHERE l.file_id = p_file AND l.row_no <> p_row AND NOT l.left_out)
+        + coalesce(v_amount, 0) > 9223372036854775807 THEN
+        RETURN 'TOTAL';
+    END IF;
+    IF EXISTS (SELECT 1 FROM business.file_line l WHERE l.file_id = p_file
+        AND l.row_no <> p_row AND NOT l.left_out
+        AND l.target_hash = v_hash AND l.amount_minor = v_amount) THEN
+        marks := marks || '{duplicate_in_file}';
+    END IF;
+    IF business.paid_recently(p_account, p_file, v_hash, v_amount, p_days) THEN
+        marks := marks || '{paid_recently}';
+    END IF;
+    IF business.details_differ(p_account, v_target, v_hash) THEN
+        marks := marks || '{details_differ}';
+    END IF;
+    UPDATE business.file_line SET target_id = v_target, masked = p ->> 'masked',
+        target_hash = v_hash, amount_minor = v_amount, reference_ref = p ->> 'reference_ref',
+        left_out = false, codes = ARRAY(SELECT DISTINCT c FROM unnest(marks) AS c ORDER BY c),
+        verdict = CASE WHEN (p ->> 'faulty')::boolean OR v_target IS NULL OR v_hash IS NULL
+            OR v_amount IS NULL OR 'details_differ' = ANY (marks) THEN 'faulty'
+            WHEN cardinality(marks) > 0 THEN 'warning' ELSE 'good' END
+    WHERE file_id = p_file AND row_no = p_row;
     PERFORM business.recount_file(p_file);
     RETURN 'OK';
 END $$;
@@ -341,6 +400,7 @@ GRANT EXECUTE ON FUNCTION
     business.put_lines(text, jsonb, text, int),
     business.price_file(text, bigint, text, bigint),
     business.leave_out(text, text, int, text),
+    business.correct_line(text, text, int, jsonb, int),
     business.submit_file(text, text, text, text), business.return_file(text),
     business.uncovered_file(text, date), business.begin_send(text),
     business.line_result(text, int, text, text), business.refuse_file(text)

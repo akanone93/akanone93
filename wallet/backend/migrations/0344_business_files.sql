@@ -10,7 +10,7 @@ CREATE TABLE business.file (
     account_id text NOT NULL REFERENCES business.account (id),
     creator_id text NOT NULL CHECK (creator_id ~ '^pty_'),
     kind text NOT NULL CHECK (kind IN ('suppliers', 'refunds', 'collections')),
-    format text NOT NULL CHECK (format = 'template_csv'),
+    format text NOT NULL CHECK (format IN ('template_csv', 'spreadsheet_csv', 'pain001')),
     state text NOT NULL CHECK (state IN ('uploaded', 'rejected', 'checked', 'submitted',
         'approved', 'executing', 'finished', 'discarded')),
     source_wallet text NOT NULL CHECK (source_wallet ~ '^wal_'),
@@ -146,9 +146,11 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
-    IF (NEW.file_id, NEW.row_no, NEW.target_id, NEW.target_hash, NEW.amount_minor,
-        NEW.reference_ref) IS DISTINCT FROM (OLD.file_id, OLD.row_no, OLD.target_id,
-        OLD.target_hash, OLD.amount_minor, OLD.reference_ref) THEN
+    -- A line is corrected only before the file is sent for approval (BUS-037).
+    IF (NEW.file_id, NEW.row_no) IS DISTINCT FROM (OLD.file_id, OLD.row_no)
+        OR ((NEW.target_id, NEW.target_hash, NEW.amount_minor, NEW.reference_ref)
+            IS DISTINCT FROM (OLD.target_id, OLD.target_hash, OLD.amount_minor,
+            OLD.reference_ref) AND NOT (parent = 'checked' AND OLD.state = 'not_sent')) THEN
         RAISE EXCEPTION 'line is fixed' USING ERRCODE = 'WC003';
     END IF;
     IF (NEW.left_out, NEW.verdict, NEW.codes) IS DISTINCT FROM
