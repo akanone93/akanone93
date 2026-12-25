@@ -79,6 +79,16 @@ fn result(case: &Case, run: &Run, taken_ms: u128) -> Value {
     entry
 }
 
+fn unwritten(types: &[&str]) -> impl Iterator<Item = (usize, Value, bool)> {
+    let missing = types.iter().filter(|t| !connectors::provable(t));
+    missing.map(|kind| {
+        let entry = json!({"code": format!("TYPE:{kind}"),
+            "result": "CONNECTOR_REPORT_RESULT_FAILED", "duration": "0 ms",
+            "remark": "not_written"});
+        (usize::MAX, entry, false)
+    })
+}
+
 /// Runs every case against the bench and signs what came out. Nothing is returned where the
 /// program cannot be started or described in the form of a report.
 #[must_use]
@@ -103,6 +113,8 @@ pub fn run(
         })
         .collect();
     results.sort_by_key(|r| r.0);
+    // The cases of a type that nobody has written yet have not run.
+    results.extend(unwritten(manifest.types));
     let passed = !results.is_empty() && results.iter().all(|r| r.2);
     let taken = u64::try_from(watch.micros() / 1_000).unwrap_or(u64::MAX);
     let finished = i64::try_from(options.now_ms.saturating_add(taken)).ok()?;

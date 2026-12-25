@@ -82,6 +82,21 @@ fn differs(seen: &Seen, request: &impl Intended, reference: &str) -> bool {
     money || other(&seen.reference, reference)
 }
 
+/// A success is one only with a reference and about exactly this request.
+fn certain<A>(answer: A, external_ref: String, other: bool) -> Outcome<A> {
+    let unknown = |detail| Outcome::of(Class::Unknown, Some(detail), true);
+    if external_ref.is_empty() || external_ref.len() > 64 {
+        return unknown(Detail::AnswerUnreadable);
+    }
+    if other {
+        return unknown(Detail::AnswerDiffers);
+    }
+    let mut done = Outcome::of(Class::Done, None, true);
+    done.content = Some(answer);
+    done.external_ref = Some(external_ref);
+    done
+}
+
 /// The answer classes that the status of the protocol decides alone (§4.1).
 fn by_status<A>(manifest: &Manifest, status: u16, value: bool) -> Option<Outcome<A>> {
     let out = |class, detail| Some(Outcome::of(class, Some(detail), true));
@@ -228,13 +243,16 @@ impl Program {
             self.issued.insert(envelope.request_key.clone(), both);
         }
         let mut outcome = self.judged::<O>(declared, &sent, request, &cx.reference, now_ms);
-        // "Duplicate" is never a refusal: the program asks for the first result.
+        // "Duplicate" is never a refusal: the program asks for the first result, and the
+        // statement then names the message that holds it.
+        let mut said = None;
         if let Some(Reading::Duplicate) = read::<O>(&sent, request, &cx.reference) {
             let asked = Self::ask::<O>(envelope, request, declared, now_ms, gate);
             outcome = self.judged::<O>(declared, &asked, request, &cx.reference, now_ms);
             outcome.written = true;
+            said = Some(asked);
         }
-        let answer = match &sent {
+        let answer = match said.as_ref().unwrap_or(&sent) {
             Sent::Answered { body, .. } if body.len() <= ANSWER_BYTES => Some(body.as_slice()),
             _ => None,
         };
@@ -328,16 +346,8 @@ impl Program {
                 external_ref,
                 seen,
             } => {
-                if external_ref.is_empty() || external_ref.len() > 64 {
-                    return unknown(Detail::AnswerUnreadable);
-                }
-                if differs(&seen, request, reference) {
-                    return unknown(Detail::AnswerDiffers);
-                }
-                let mut done = Outcome::of(Class::Done, None, true);
-                done.content = Some(answer);
-                done.external_ref = Some(external_ref);
-                done
+                let other = differs(&seen, request, reference);
+                certain(answer, external_ref, other)
             }
             Reading::Refused { code } => self.coded(code),
             Reading::Accepted { external_ref } => {
@@ -350,11 +360,13 @@ impl Program {
                 busy.retry_after_ms = Some(retry_after_ms.max(now_ms));
                 busy
             }
-            Reading::Reversed if declared.enquiry == Enquiry::Reversal => {
-                Outcome::of(Class::Refused, None, true)
+            Reading::Reversed { code } if declared.enquiry == Enquiry::Reversal => {
+                let mut refused = Outcome::of(Class::Refused, None, true);
+                refused.external_code = Some(code);
+                refused
             }
             // Only an enquiry may be told that the request is not known.
-            Reading::Absent | Reading::Duplicate | Reading::Reversed | Reading::Unknown => {
+            Reading::Absent | Reading::Duplicate | Reading::Reversed { .. } | Reading::Unknown => {
                 unknown(Detail::AnswerUnreadable)
             }
         }

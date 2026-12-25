@@ -61,7 +61,7 @@ pub use outside::{
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
-pub use reports::{REQUIRED_CASES, report_content, type_cases};
+pub use reports::{REQUIRED_CASES, provable, report_content, type_cases};
 pub use rules::{CallbackSpec, FileSpec, Rules, Translation};
 pub use statements::{Order, Trust, Wanted};
 

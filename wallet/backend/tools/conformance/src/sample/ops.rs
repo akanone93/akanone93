@@ -162,7 +162,9 @@ fn read(operation: &str, asked: &Asked, answer: &RawAnswer, cx: &ReadContext) ->
         },
         Some("DUP") => Reading::Duplicate,
         Some("ABSENT") => Reading::Absent,
-        Some("REVERSED") => Reading::Reversed,
+        Some("REVERSED") => Reading::Reversed {
+            code: "REVERSED".to_owned(),
+        },
         _ => Reading::Unknown,
     }
 }

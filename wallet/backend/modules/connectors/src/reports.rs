@@ -48,20 +48,34 @@ pub fn type_cases(types: &[&str]) -> impl Iterator<Item = &'static str> {
     offered.flat_map(|t| t.1.iter().copied())
 }
 
-/// Whether a report holds every case its types demand, each once (`CNX-100`).
+/// The types whose further cases the suite runs, and the one for which §12.3 names none.
+const PROVABLE: [&str; 4] = [
+    "payment_network",
+    "core_banking",
+    "message_delivery",
+    "tax_documents",
+];
+
+/// Whether the suite can run every case of a type.
+#[must_use]
+pub fn provable(kind: &str) -> bool {
+    PROVABLE.contains(&kind)
+}
+
+/// Whether a report holds every case its types demand, each once (`CNX-100`). A type whose
+/// cases are not written cannot have passed them.
 fn whole(report: &ConnectorReport) -> bool {
     let types: Vec<&str> = report
         .types
         .iter()
         .map(kit_contract::Code::as_str)
         .collect();
-    REQUIRED_CASES
-        .into_iter()
-        .chain(type_cases(&types))
-        .all(|wanted| {
-            let found = report.cases.iter().filter(|c| c.code.as_str() == wanted);
-            found.count() == 1
-        })
+    let once = |wanted: &str| {
+        let found = report.cases.iter().filter(|c| c.code.as_str() == wanted);
+        found.count() == 1
+    };
+    let mut cases = REQUIRED_CASES.into_iter().chain(type_cases(&types));
+    types.iter().all(|t| provable(t)) && cases.all(once)
 }
 
 /// Whether a text names what a suite runs against.

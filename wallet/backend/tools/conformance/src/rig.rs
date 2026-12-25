@@ -138,7 +138,14 @@ impl<'a> Rig<'a> {
     /// A request that the external system of the case accepts. The last digits of the
     /// account never choose a scenario.
     pub(crate) fn request(&mut self, operation: &'static str) -> Request {
-        let number = self.draw() % 100_000_000;
+        // Nothing about a value shows that it comes from a test; the last four digits stay
+        // below 9000, so that they choose no scenario.
+        let (number, tail) = (self.draw() % 1_000_000, self.draw() % 9_000);
+        let holder = ["Abel Tesfaye", "Marta Alemu", "Jonas Bekele", "Sara Haile"];
+        let holder = usize::try_from(self.draw() % 4)
+            .ok()
+            .and_then(|i| holder.get(i))
+            .unwrap_or(&"Abel Tesfaye");
         let value = self.manifest.operation(operation).is_some_and(|d| d.value);
         let money = value.then(|| {
             (
@@ -149,8 +156,8 @@ impl<'a> Rig<'a> {
         Request {
             operation,
             money,
-            account: format!("phone:+2510{number:08}001"),
-            name: "Test Holder".to_owned(),
+            account: format!("phone:+2510{number:06}{tail:04}"),
+            name: (*holder).to_owned(),
             fields: Map::new(),
         }
     }

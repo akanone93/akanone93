@@ -248,7 +248,9 @@ pub(crate) fn d8(rig: &mut Rig<'_>) -> Run {
             "decided_without_proof",
         )?;
     }
-    ensure(ask(rig, &lost).class == Class::Refused, "not_reversed")?;
+    let confirmed = ask(rig, &lost);
+    let named = confirmed.external_code.is_some();
+    ensure(confirmed.class == Class::Refused && named, "not_reversed")?;
     ensure(rig.executed() == 0, "something_stands")?;
     PASS
 }

@@ -196,7 +196,10 @@ pub enum Reading<A> {
     /// The external system has the reference already; the program asks for the first result.
     Duplicate,
     /// A reversal is confirmed: nothing of the request stands.
-    Reversed,
+    Reversed {
+        /// The word with which it is confirmed.
+        code: String,
+    },
     /// Everything that is not certain.
     Unknown,
 }

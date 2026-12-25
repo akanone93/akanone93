@@ -10,7 +10,10 @@
 )]
 
 use conformance::sample::{Fault, SampleBench, document};
-use conformance::{CASES, Options, run, sign_with};
+use conformance::{
+    Bench, CASES, Deployment, GateSetup, GateUnderTest, Options, Setup, Shared, Subject, run,
+    sign_with,
+};
 use connectors::{ConnectorReport, ConnectorReportResult};
 
 const NOW: u64 = 1_796_000_000_000;
@@ -111,4 +114,41 @@ fn a_case_that_did_not_run_has_failed() {
     assert_eq!(report.cases.len(), CASES.len());
     assert_eq!(failed(&report).len(), CASES.len() - 1);
     assert!(failed(&report).iter().all(|f| f.ends_with(" not_run")));
+}
+
+/// The good sample that also offers a type whose cases are not written.
+struct Wider(SampleBench);
+
+impl Bench for Wider {
+    fn program(&self, setup: Setup) -> Box<dyn Subject> {
+        self.0.program(setup)
+    }
+    fn system(&self, seed: u64, start_ms: u64) -> Shared {
+        self.0.system(seed, start_ms)
+    }
+    fn gate(&self, setup: GateSetup) -> Box<dyn GateUnderTest> {
+        self.0.gate(setup)
+    }
+    fn deployment(&self) -> &dyn Deployment {
+        self
+    }
+}
+
+impl Deployment for Wider {
+    fn connects(&self, _: &str) -> Option<bool> {
+        None
+    }
+    fn program_dumps(&self) -> Option<Vec<Vec<u8>>> {
+        None
+    }
+}
+
+// Verifies: CNX-100.
+#[test]
+fn what_cannot_be_tried_or_read_has_failed() {
+    let sign = |bytes: &[u8]| sign_with([6; 32], bytes);
+    let report = run(&Wider(SampleBench::new(None)), &options(5), &sign).unwrap();
+    assert_eq!(report.result, ConnectorReportResult::Failed);
+    assert_eq!(failed(&report), ["A5 cannot_be_tried", "A6 cannot_be_read"]);
+    assert!(!connectors::provable("card_processor"));
 }

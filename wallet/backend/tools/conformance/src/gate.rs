@@ -374,8 +374,8 @@ impl GateUnderTest for ReferenceGate {
                 return Sent::NotWritten(Detail::PermitInvalid);
             }
         }
-        // The same file again is one file; a permit of another file stays used.
-        let file = hashed(bytes);
+        // The same file again is one file; under another name it would be a second one.
+        let file = hashed(&[name.as_bytes(), b"/", bytes].concat());
         let again = memory.used.contains(&file);
         if !again && permits.iter().any(|p| memory.used.contains(p)) {
             return Sent::NotWritten(Detail::PermitInvalid);
