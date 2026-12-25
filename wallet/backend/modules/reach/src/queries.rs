@@ -71,3 +71,17 @@ kit_db::queries! {
     read ListProfit = "queries/list_profit.sql": (&'a str, &'a str, &'a str)
         -> (String, String, String, String, i64, Option<i64>);
 }
+kit_db::queries! {
+    module = "reach", list = MEASURE_QUERIES;
+    /// Adds one to a count of today.
+    write CountAccess = "queries/count_access.sql":
+        (&'a str, &'a str, &'a str, bool, &'a str, i64, i64, i64) -> ();
+    /// Counts of a period by group and task, without days below the floor.
+    read ListAccess = "queries/list_access.sql": (&'a str, &'a str, i64)
+        -> (String, String, String, bool, String, i64, i64, i64);
+    /// Tries and successes of the last 30 days, and today.
+    read RecentAccess = "queries/recent_access.sql": ()
+        -> (String, String, String, String, bool, i64, i64, String);
+    /// Removes everything that is kept of a person.
+    write ForgetCustomer = "queries/forget_customer.sql": (RowId, &'a [String]) -> (RowId);
+}

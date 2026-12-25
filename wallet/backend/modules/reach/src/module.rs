@@ -1,20 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
-
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
+//! The operations.
 
 use core::fmt;
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 
 use crate::access::check;
 use crate::settings::Configuration;
@@ -52,19 +45,6 @@ impl fmt::Debug for ReachModule {
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<ReachError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
 impl ReachApi for ReachModule {
     type Store = DbStore;
 
@@ -77,6 +57,7 @@ impl ReachApi for ReachModule {
         check(&self.configuration, ctx, admitted, request).await
     }
 
+    #[expect(clippy::unused_async_trait_impl, reason = "it reads no database")]
     async fn get_languages(
         &self,
         _: &mut Context,
@@ -113,6 +94,7 @@ impl ReachApi for ReachModule {
         self.merchant_category(ctx, request).await
     }
 
+    #[expect(clippy::unused_async_trait_impl, reason = "it reads no database")]
     async fn get_window_offer(
         &self,
         _: &mut Context,
@@ -149,6 +131,12 @@ impl ReachApi for ReachModule {
         self.board_report(ctx, request).await
     }
 
-    unbuilt!(reads get_access_measures(op::GetAccessMeasures, GetAccessMeasuresRequest)
-        -> GetAccessMeasuresResponse);
+    async fn get_access_measures(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::GetAccessMeasures>,
+        request: GetAccessMeasuresRequest,
+    ) -> Result<GetAccessMeasuresResponse, Refusal<ReachError>> {
+        self.access_measures(ctx, request).await
+    }
 }

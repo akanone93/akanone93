@@ -91,6 +91,15 @@ pub struct WindowSettings {
     pub today: CalendarDate,
 }
 
+/// `reach.gapThreshold` and `reach.gapSample`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GapSettings {
+    /// Points of success rate, 2 to 20.
+    pub threshold_points: u8,
+    /// Tries of a group, 50 to 10,000.
+    pub sample: u32,
+}
+
 /// Where the module reads its settings.
 pub trait Configuration: Send + Sync {
     /// The present settings of USSD; `None` if they cannot be told.
@@ -99,4 +108,6 @@ pub trait Configuration: Send + Sync {
     fn languages(&self) -> Option<Vec<LanguageEntry>>;
     /// `reach.islamicWindow` and `islamic.products`; `None` if they cannot be told.
     fn window(&self) -> Option<WindowSettings>;
+    /// The settings of the daily check of access; `None` if they cannot be told.
+    fn gap(&self) -> Option<GapSettings>;
 }

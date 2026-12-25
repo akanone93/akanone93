@@ -13,7 +13,7 @@ use reach::{CASES, OPERATIONS, ReachApi, ReachContractType, ReachError, ReachMod
 
 use crate::world::{PERSON, Products, Settings, World, module_with, product};
 
-const BUILT: [&str; 9] = [
+const BUILT: [&str; 10] = [
     "GetLanguages",
     "GetPreferences",
     "SetPreferences",
@@ -23,6 +23,7 @@ const BUILT: [&str; 9] = [
     "SwitchWindow",
     "LeaveWindow",
     "GetBoardReport",
+    "GetAccessMeasures",
 ];
 /// Cases whose state no built operation can reach.
 const ELSEWHERE: [&str; 4] = ["WLT-2450", "WLT-2451", "WLT-2470", "WLT-2475"];
@@ -104,6 +105,11 @@ impl Door for Real {
             "CheckUssdAccess" => {
                 let (admitted, request) = enter::<op::CheckUssdAccess>(call, request)?;
                 let answer = self.1.check_ussd_access(ctx, &admitted, request).await;
+                Ok(leave(&answer?))
+            }
+            "GetAccessMeasures" => {
+                let (admitted, request) = enter::<op::GetAccessMeasures>(call, request)?;
+                let answer = self.1.get_access_measures(ctx, &admitted, request).await;
                 Ok(leave(&answer?))
             }
             _ => Err(unknown_operation()),

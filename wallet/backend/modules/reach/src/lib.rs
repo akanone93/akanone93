@@ -8,11 +8,13 @@
 
 mod access;
 pub mod calendar;
+mod closure;
 mod fault;
 pub mod format;
 pub mod forms;
 mod interface;
 pub mod languages;
+pub mod measures;
 mod module;
 pub mod names;
 mod once;
@@ -28,8 +30,8 @@ pub mod window;
 pub use interface::*;
 pub use module::ReachModule;
 pub use settings::{
-    BoardApproval, Configuration, LanguageEntry, Offering, UssdSettings, WindowProduct,
-    WindowSettings,
+    BoardApproval, Configuration, GapSettings, LanguageEntry, Offering, UssdSettings,
+    WindowProduct, WindowSettings,
 };
 
 use kit_db::Migration;
@@ -72,6 +74,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0325_reach_window",
         include_str!("../../../migrations/0325_reach_window.sql"),
     ),
+    Migration::new(
+        326,
+        "0326_reach_measures",
+        include_str!("../../../migrations/0326_reach_measures.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -80,6 +87,7 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::TEXT_QUERIES,
     queries::CONTRACT_QUERIES,
     queries::WINDOW_QUERIES,
+    queries::MEASURE_QUERIES,
 ];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.

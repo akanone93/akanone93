@@ -11,7 +11,7 @@
   {"name": "the window is left", "operation": "LeaveWindow", "approval": "approve", "request": {"windowCode": "islamic"}, "answer": {"state": "REACH_WINDOW_STATE_NONE"}},
   {"name": "another window is left", "operation": "LeaveWindow", "approval": "approve", "request": {"windowCode": "second"}, "answer": {"state": "REACH_WINDOW_STATE_NONE"}},
   {"name": "the report of the board", "operation": "GetBoardReport", "request": {"windowCode": "islamic", "from": "2026-12-01", "to": "2026-12-31"}, "answer": {"products": 1}},
-  {"name": "the measures of access", "operation": "GetAccessMeasures", "request": {"from": "2026-12-01", "to": "2026-12-02"}, "answer": {"measures": [{"language": "en", "modeCode": "simple", "channelCode": "ussd", "taskCode": "send", "started": 3, "succeeded": 2, "abandoned": 1}]}},
+  {"name": "the measures of access", "operation": "GetAccessMeasures", "request": {"from": "2026-12-01", "to": "2026-12-02"}, "answer": {}},
   {"name": "an unknown language", "operation": "GetLanguages", "given": "an unknown language", "request": {}, "refusal": {"code": "WLT-2450"}},
   {"name": "a text is missing", "operation": "GetWindowOffer", "given": "a text is missing", "request": {}, "refusal": {"code": "WLT-2451"}},
   {"name": "no approval document", "operation": "GetWindowOffer", "given": "no approval document", "request": {}, "refusal": {"code": "WLT-2460"}},

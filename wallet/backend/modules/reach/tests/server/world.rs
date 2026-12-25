@@ -18,8 +18,8 @@ use kit_testdb::TestDb;
 use reach::format::Formats;
 use reach::window::{Asked, Portfolio};
 use reach::{
-    BoardApproval, Configuration, LanguageEntry, Offering, ReachCalendar, ReachContractType,
-    ReachDirection, ReachModule, UssdSettings, WindowProduct, WindowSettings,
+    BoardApproval, Configuration, GapSettings, LanguageEntry, Offering, ReachCalendar,
+    ReachContractType, ReachDirection, ReachModule, UssdSettings, WindowProduct, WindowSettings,
 };
 
 pub(crate) const PERSON: &str = kit_contract::testing::PERSON;
@@ -30,6 +30,7 @@ pub(crate) struct Settings {
     pub(crate) ussd: Option<UssdSettings>,
     pub(crate) languages: Vec<LanguageEntry>,
     pub(crate) window: WindowSettings,
+    pub(crate) gap: Option<GapSettings>,
 }
 
 pub(crate) fn product(code: &str, contract: ReachContractType) -> WindowProduct {
@@ -75,6 +76,10 @@ impl Settings {
                 categories: vec!["food".to_owned(), "alcohol".to_owned()],
                 today: CalendarDate::parse("2026-12-25").unwrap(),
             },
+            gap: Some(GapSettings {
+                threshold_points: 5,
+                sample: 200,
+            }),
         }
     }
 }
@@ -90,6 +95,10 @@ impl Configuration for Settings {
 
     fn window(&self) -> Option<WindowSettings> {
         Some(self.window.clone())
+    }
+
+    fn gap(&self) -> Option<GapSettings> {
+        self.gap
     }
 }
 

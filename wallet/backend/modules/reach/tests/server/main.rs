@@ -20,6 +20,7 @@ mod contracts;
 mod gateway;
 mod languages;
 mod line;
+mod measures;
 mod pages;
 mod platform;
 mod preferences;
