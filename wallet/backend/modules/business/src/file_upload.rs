@@ -6,14 +6,14 @@
 
 use aws_lc_rs::digest::{SHA256, digest};
 use core::fmt::Write as _;
-use kit_contract::{Admitted, Halt};
+use kit_contract::{Admitted, Declared, Halt};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::BulkFileId;
 use serde_json::json;
 
-use crate::access::{Acting, Touches, member_in};
+use crate::access::{Acting, Member, Touches, member_in};
 use crate::file_csv::rows;
 use crate::file_xml::transfers;
 use crate::module::{acting, said};
@@ -21,8 +21,8 @@ use crate::once::Once;
 use crate::orders::parsed;
 use crate::queries::{DropUpload, MakeFile, TakePart, UploadParts};
 use crate::{
-    BusinessError, BusinessFileFormat, BusinessFileKind, BusinessModule, Fault, Secrets,
-    UploadFileRequest, UploadFileResponse, op,
+    ApiUploadFileRequest, ApiUploadFileResponse, BusinessError, BusinessFileFormat,
+    BusinessFileKind, BusinessModule, Fault, Secrets, UploadFileRequest, UploadFileResponse, op,
 };
 
 const SIGNS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -74,6 +74,18 @@ struct Part {
     position: u32,
     bytes: Vec<u8>,
     kind: &'static str,
+    /// Sent over the interface for company software.
+    software: bool,
+}
+
+/// What either upload brings.
+struct Upload {
+    part: kit_contract::FilePart,
+    kind: BusinessFileKind,
+    format: BusinessFileFormat,
+    wallet: kit_ids::WalletId,
+    execute_on: Option<String>,
+    software: bool,
 }
 
 impl BusinessModule {
@@ -98,15 +110,58 @@ impl BusinessModule {
         if request.from_file_id.is_some() {
             return self.next_salaries(ctx, admitted, &request).await;
         }
-        let (format, media): (_, &[&str]) = match request.format {
+        let upload = Upload {
+            part: request.part.ok_or(Fault::invalid("part"))?,
+            kind: request.kind,
+            format: request.format,
+            wallet: request.source_wallet,
+            execute_on: request.execute_on.map(|day| day.to_string()),
+            software: false,
+        };
+        self.take_upload(ctx, admitted, upload).await
+    }
+
+    pub(crate) async fn do_api_upload_file(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ApiUploadFile>,
+        request: ApiUploadFileRequest,
+    ) -> Result<ApiUploadFileResponse, Halt<BusinessError>> {
+        let record = request.source_wallet.to_string();
+        let upload = Upload {
+            part: request.part,
+            kind: request.kind,
+            format: request.format,
+            wallet: request.source_wallet,
+            execute_on: None,
+            software: true,
+        };
+        let done = self.take_upload(ctx, admitted, upload).await;
+        // Nothing of the file is in the answer, whatever its kind (BUS-101).
+        done.map(|done| ApiUploadFileResponse {
+            complete: done.complete,
+            file_id: done.file_id,
+        })
+        .map_err(|fault| crate::fault::halt(fault, &record))
+    }
+
+    async fn take_upload<O: Declared>(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<O>,
+        upload: Upload,
+    ) -> Result<UploadFileResponse, Fault> {
+        let (format, media): (_, &[&str]) = match upload.format {
             BusinessFileFormat::TemplateCsv => ("template_csv", &["text/csv"]),
             BusinessFileFormat::SpreadsheetCsv => ("spreadsheet_csv", &["text/csv"]),
             BusinessFileFormat::Pain001 => ("pain001", &["application/xml", "text/xml"]),
         };
         let who = acting(admitted)?;
         let scope = admitted.scope().ok_or(Fault::invalid("idempotency_key"))?;
-        let part = request.part.ok_or(Fault::invalid("part"))?;
-        let part = part.checked().map_err(|_| Fault::invalid("part.head"))?;
+        let part = upload
+            .part
+            .checked()
+            .map_err(|_| Fault::invalid("part.head"))?;
         let bytes = decode(part.content.as_str()).filter(|b| !b.is_empty());
         let bytes = bytes.ok_or(Fault::invalid("part.content"))?;
         let mut meta = serde_json::Value::Null;
@@ -117,8 +172,8 @@ impl BusinessModule {
             if head.size_bytes > self.settings.files.max_size {
                 return Err(BusinessError::FileTooLarge.into());
             }
-            meta = json!({ "kind": request.kind.code(), "format": format, "wallet": request.source_wallet.to_string(),
-                "execute_on": request.execute_on.map(|d| d.to_string()),
+            meta = json!({ "kind": upload.kind.code(), "format": format,
+                "wallet": upload.wallet.to_string(), "execute_on": upload.execute_on,
                 "size": head.size_bytes.to_string(), "sha256": head.sha256.as_str() });
         }
         let sent = Part {
@@ -127,9 +182,10 @@ impl BusinessModule {
             meta,
             position: part.position,
             bytes,
-            kind: request.kind.code(),
+            kind: upload.kind.code(),
+            software: upload.software,
         };
-        let wallet = request.source_wallet.to_string();
+        let wallet = upload.wallet.to_string();
         let file = BulkFileId::new(&*self.clock, &*self.random).to_string();
         self.boundaries.step_boundary(Boundary::new(
             "business.UploadFile",
@@ -173,7 +229,8 @@ impl BusinessModule {
         } else {
             "company.files.create"
         };
-        self.require_in(tx, who, &[right], touches).await?;
+        self.may_upload(tx, who, &member, right, touches, sent.software)
+            .await?;
         let (caller, key) = (&*sent.caller, &*sent.key);
         let bound = format!("{caller}|{key}|{}", sent.position);
         let sealed = keys
@@ -233,6 +290,25 @@ impl BusinessModule {
         let row = tx.optional::<MakeFile>((caller, key, file)).await?;
         let made = row.and_then(|row| row.0).ok_or(Fault::Damaged("file"))?;
         Ok(Ok(completed(&made)?))
+    }
+
+    /// A person by the rights of the company and `parties`; software, on its own interface
+    /// only, by the rights that the company gave it.
+    async fn may_upload(
+        &self,
+        tx: &mut Tx<'_>,
+        who: Acting,
+        member: &Member,
+        right: &str,
+        touches: Touches<'_>,
+        software: bool,
+    ) -> Result<(), Fault> {
+        if !software {
+            self.require_in(tx, who, &[right], touches).await?;
+        } else if !(member.technical && member.may(&[right], true, touches)) {
+            return Err(BusinessError::TechnicalUserLimit.into());
+        }
+        Ok(())
     }
 
     /// The next salary file, from the last finished one (BUS-052). Its lines are checked

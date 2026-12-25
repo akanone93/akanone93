@@ -41,9 +41,13 @@ CREATE TABLE business.technical_user (
     key_fingerprint text NOT NULL UNIQUE CHECK (key_fingerprint ~ '^[0-9a-f]{64}$'),
     payment_key_fingerprint text CHECK (payment_key_fingerprint ~ '^[0-9a-f]{64}$'
         AND payment_key_fingerprint <> key_fingerprint),
-    -- Software never approves or administers (BUS-101).
+    -- Software only creates, and sees deliveries of statements: never approves or
+    -- administers (BUS-101).
     rights jsonb NOT NULL CHECK (jsonb_typeof(rights) = 'array' AND NOT jsonb_path_exists(
-        rights, '$[*].actions[*] ? (@ == "BUSINESS_ACTION_APPROVE")')),
+        rights, '$[*] ? (@.service == "BUSINESS_RIGHT_SERVICE_STATEMENTS"
+            && @.actions[*] != "BUSINESS_ACTION_VIEW"
+            || @.service != "BUSINESS_RIGHT_SERVICE_STATEMENTS"
+            && @.actions[*] != "BUSINESS_ACTION_CREATE")')),
     allowed_addresses text[] NOT NULL CHECK (cardinality(allowed_addresses) BETWEEN 1 AND 20),
     state text NOT NULL CHECK (state IN ('active', 'revoked')),
     last_used_at timestamptz,
