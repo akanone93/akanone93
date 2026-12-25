@@ -260,7 +260,12 @@ impl BusinessModule {
             .check_known(organisation, found.wallet()?, lines)
             .await?;
         let reference = known.reference_ref.as_deref();
-        let line = mark(known.row, known.amount, &payees, reference);
+        let line = mark(
+            known.row,
+            known.amount,
+            payees.iter().find(|p| p.row == known.row),
+            reference,
+        );
         Ok(Checked::Line(line))
     }
 

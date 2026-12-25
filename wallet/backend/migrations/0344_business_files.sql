@@ -73,6 +73,8 @@ CREATE TABLE business.file_line (
 );
 CREATE UNIQUE INDEX file_line_movement ON business.file_line (movement_id)
     WHERE movement_id IS NOT NULL;
+-- What is still on its way: each result of a line asks whether it was the last.
+CREATE INDEX file_line_open ON business.file_line (file_id) WHERE state IN ('sending', 'pending');
 CREATE INDEX file_line_target ON business.file_line (target_hash, amount_minor);
 SELECT kit.keep('business.file_line', 'state');
 

@@ -3,12 +3,15 @@
 
 //! What the database says of a file, and how checked lines go into it.
 
+use std::collections::BTreeMap;
+
 use kit_db::Tx;
 use kit_ids::{PartyId, WalletId};
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
 use crate::file_csv::Sheet;
+use crate::file_ports::RawLine;
 use crate::file_upload::hex;
 use crate::module::said;
 use crate::orders::parsed;
@@ -115,18 +118,20 @@ pub(crate) fn closed(head: &Head) -> Fault {
 
 /// Lines as the database takes them. No answer of the name check is never `good`.
 pub(crate) fn marked(sheet: &Sheet, payees: &[Payee]) -> Vec<Value> {
+    // Looked up by row: a file has many lines. Of two answers for one row the first counts.
+    let found: BTreeMap<u32, &Payee> = payees.iter().rev().map(|p| (p.row, p)).collect();
     let lines = sheet.lines.iter();
-    lines.map(|l| mark(l.row, l.amount, payees, None)).collect()
+    let line = |l: &RawLine| mark(l.row, l.amount, found.get(&l.row).copied(), None);
+    lines.map(line).collect()
 }
 
 /// One line with what the checks found. A reference that is given stays.
 pub(crate) fn mark(
     row: u32,
     amount: Option<Money>,
-    payees: &[Payee],
+    found: Option<&Payee>,
     reference: Option<&str>,
 ) -> Value {
-    let found = payees.iter().find(|p| p.row == row);
     let mut codes = Vec::new();
     let name = found.map_or(BusinessNameCheck::NotAvailable, |p| p.name_check);
     match name {

@@ -3,6 +3,8 @@
 
 //! Stopping a file (BUS-045), and new files from lines of an earlier one (BUS-044).
 
+use std::collections::BTreeMap;
+
 use kit_contract::{Admitted, Halt};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
@@ -226,9 +228,15 @@ impl BusinessModule {
             .file_work
             .check_known(organisation, found.wallet()?, &known)
             .await?;
+        let payees: BTreeMap<u32, _> = payees.iter().rev().map(|p| (p.row, p)).collect();
         let marked = lines.iter().map(|(line, before)| {
             let reference = line.reference_ref.as_deref();
-            let mut marked = mark(line.row, line.amount, &payees, reference);
+            let mut marked = mark(
+                line.row,
+                line.amount,
+                payees.get(&line.row).copied(),
+                reference,
+            );
             if marked.get("target_hash").and_then(Value::as_str) != Some(before.as_str())
                 && let Some(codes) = marked.get_mut("codes").and_then(Value::as_array_mut)
             {
