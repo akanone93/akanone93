@@ -23,6 +23,7 @@ mod platform;
 mod preferences;
 mod privacy;
 mod road;
+mod scripts;
 mod state;
 mod suite;
 mod texts;
