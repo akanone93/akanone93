@@ -101,7 +101,7 @@ async fn a_record_stands_and_falls_with_what_it_records() {
     let got = watch.of(&chain);
     let kinds: Vec<_> = got.iter().map(|e| member(e, "kind").unwrap()).collect();
     assert_eq!(kinds, ["start", "call", "call"]);
-    for name in ["part", "instance", "build", "op", "peer", "at"] {
+    for name in ["part", "instance", "build", "op", "peer", "at", "trace"] {
         assert!(got.iter().all(|e| member(e, name).is_some()), "{name}");
     }
     assert_eq!(got[1].prev, got[0].hash().unwrap());
@@ -305,4 +305,37 @@ async fn a_full_chain_refuses_work_and_still_takes_signals() {
     let courier = Courier::new(Watch::default(), PATIENCE);
     assert_eq!(courier.deliver(&mut ctx, Small).await, Ok(6));
     write(&mut ctx, Small, journal, &[call(4)]).await.unwrap();
+}
+
+// Verifies: PRF-012, SCR-054.
+#[tokio::test(flavor = "multi_thread")]
+async fn writers_at_the_same_moment_make_one_chain_without_a_gap() {
+    let db = TestDb::new(MIGRATIONS).await;
+    let journal = journal(6);
+    let one = |number: u64| {
+        let mut ctx = context(&db);
+        async move {
+            for round in 0..5 {
+                write(&mut ctx, Tickets, journal, &[call(number * 10 + round)])
+                    .await
+                    .unwrap();
+            }
+        }
+    };
+    tokio::join!(one(1), one(2), one(3), one(4));
+    let (watch, mut first, mut second) = (Watch::default(), context(&db), context(&db));
+    let courier = Courier::new(watch.clone(), PATIENCE);
+    // Two couriers at once: one may be refused as a repeat; nothing is lost or taken twice.
+    let (a, b) = tokio::join!(
+        courier.deliver(&mut first, Tickets),
+        courier.deliver(&mut second, Tickets)
+    );
+    for result in [a, b] {
+        assert!(
+            matches!(result, Ok(_) | Err(DeliveryFault::Link)),
+            "{result:?}"
+        );
+    }
+    courier.deliver(&mut first, Tickets).await.unwrap();
+    assert_eq!(watch.of(&journal.chain::<Tickets>()).len(), 21);
 }

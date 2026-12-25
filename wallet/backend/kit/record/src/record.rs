@@ -338,6 +338,11 @@ impl Record {
         self
     }
 
+    /// Whether a trace ID is given.
+    pub(crate) const fn traced(&self) -> bool {
+        self.trace.is_some()
+    }
+
     /// Whether the name of what was done can be told.
     pub(crate) fn sound(&self) -> bool {
         self.op.name().is_some()

@@ -133,6 +133,10 @@ impl Journal {
         if record.kind() == Kind::Change {
             members.push(("cause", hex(tx.cause().as_bytes())));
         }
+        // The trace of the request, unless the record names its own.
+        if !record.traced() {
+            members.push(("trace", hex(tx.request().trace.as_bytes())));
+        }
         for (name, value) in members {
             body.put(name, Value::Text(value)).map_err(|_| refused())?;
         }

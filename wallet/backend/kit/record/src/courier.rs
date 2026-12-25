@@ -128,8 +128,8 @@ impl<L: WatchLink> Courier<L> {
     ) -> Result<usize, DeliveryFault> {
         let chains = waiting::<M>(context).await?;
         let (mut taken, mut first_fault) = (0_usize, None);
-        for (chain, part, seq) in chains {
-            match self.chain::<M>(context, &part, &chain, seq).await {
+        for (chain, part, _) in chains {
+            match self.chain::<M>(context, &part, &chain).await {
                 Ok(count) => taken = taken.saturating_add(count),
                 Err(fault) => first_fault = first_fault.or(Some(fault)),
             }
@@ -143,10 +143,11 @@ impl<L: WatchLink> Courier<L> {
         context: &mut Context,
         part: &str,
         chain: &str,
-        last: i64,
     ) -> Result<usize, DeliveryFault> {
         let (seq, hash) = self.ask(self.link.head(part, chain)).await?;
         let mut at = i64::try_from(seq).map_err(|_| DeliveryFault::Ahead)?;
+        // Read after the answer of the watch: another courier may have delivered meanwhile.
+        let last = head::<M>(context, chain).await?.map_or(0, |found| found.0);
         if at > last {
             return Err(DeliveryFault::Ahead);
         }
@@ -156,7 +157,8 @@ impl<L: WatchLink> Courier<L> {
             return Err(DeliveryFault::Differs);
         }
         let mut taken = 0_usize;
-        loop {
+        // What is written from now on waits for the next call, so that no chain holds the rest.
+        while at < last {
             let rows = after::<M>(context, chain, at).await?;
             let Some(&(newest, _)) = rows.last() else {
                 break;

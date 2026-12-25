@@ -64,7 +64,9 @@ async fn a_used_and_a_refused_pass_are_told() {
     );
     let named = db.ask(
         "SELECT count(*) FROM tickets.kit_records
-         WHERE (entry::jsonb ->> 'body')::jsonb ->> 'principal' LIKE 'ses\\_%'",
+         WHERE (entry::jsonb ->> 'body')::jsonb ->> 'principal' LIKE 'pty\\_%'
+           AND (entry::jsonb ->> 'body')::jsonb ->> 'subjects' LIKE '%ses\\_%'
+           AND (entry::jsonb ->> 'body')::jsonb ->> 'trace' IS NOT NULL",
     );
     assert_eq!(named, "3");
 }

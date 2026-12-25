@@ -3,7 +3,7 @@
 
 //! The records of a used and of a refused pass and purpose: one line for a module.
 
-use kit_contract::{Module, Operation, Principal};
+use kit_contract::{EntityRef, Module, Operation, Principal};
 use kit_db::{Cause, Context, DbError, IdempotencyKey, Owner, Tx};
 use kit_errors::{Code, Failure, GeneralError};
 use kit_record::{Journal, Kind, Op, Peer, Purpose, Record, Signal};
@@ -29,10 +29,17 @@ fn code(error: GeneralError) -> Code {
 }
 
 fn of_pass(passed: &Passed, record: Record) -> Record {
-    let id = passed.session().to_string();
-    // The ID of a session is an entity ID; one that were not would be left out.
-    match kit_contract::EntityRef::parse(&id) {
+    let session = passed.session().to_string();
+    let person = passed
+        .party()
+        .map_or_else(|| session.clone(), |party| party.to_string());
+    // Both are entity IDs; a text that were none would be left out.
+    let record = match EntityRef::parse(&person) {
         Ok(id) => record.principal(id),
+        Err(_) => record,
+    };
+    match EntityRef::parse(&session) {
+        Ok(id) => record.subject(id),
         Err(_) => record,
     }
 }
