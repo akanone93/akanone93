@@ -373,7 +373,7 @@ impl Engine {
                     principal: format!("module:{module}"),
                     key: None,
                 };
-                let answer = self.quote_in(tx, &asker, request).await?;
+                let answer = self.quote_in(tx, &asker, request, None).await?;
                 // Nobody is there to give the stronger approval.
                 if answer.quote.approval_level != crate::MovementApprovalLevel::Approve {
                     return Err(MovementError::MandateNotValid.into());

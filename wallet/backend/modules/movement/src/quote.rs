@@ -17,7 +17,7 @@ use crate::holders::{RULE, others};
 use crate::payee::outside_kind;
 use crate::ports::{Rules, WalletFacts};
 use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
-use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, Recent};
+use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, PutService, Recent};
 use crate::stored::charges;
 use crate::{
     Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementEndpoint,
@@ -30,6 +30,7 @@ pub(crate) fn act(movement_type: &str) -> &'static str {
         "own_transfer" => "payment_own",
         "bill_payment" | "prepaid_purchase" => "payment_bill",
         "airtime_purchase" => "payment_airtime",
+        "partner_payment" => "payment_partner",
         _ => "payment_send",
     }
 }
@@ -122,7 +123,7 @@ impl Engine {
         let asker = customer.asker();
         let (asker, request) = (&asker, &request);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
-            Box::pin(self.quote_in(tx, asker, request))
+            Box::pin(self.quote_in(tx, asker, request, None))
         })
         .await
     }
@@ -132,23 +133,37 @@ impl Engine {
         tx: &mut Tx<'_>,
         customer: &Asker,
         request: &QuoteRequest,
+        service: Option<&'static str>,
     ) -> Result<QuoteResponse, Fault> {
         let name = request.movement_type.as_str();
         // Only these can be started and carried out by this build.
         let definition = crate::definitions::definition(name)
             .filter(|d| {
+                if service.is_some() {
+                    return d.name == "partner_payment" && customer.key.is_some();
+                }
                 matches!(d.name, "own_transfer" | "p2p_transfer")
                     || (outbound(d.name) && self.outbound.is_some() && customer.key.is_some())
             })
             .ok_or(MovementError::TypeNotAvailable)?;
-        plain(request)?;
+        plain(request, service.is_some())?;
         let rules = self
             .parts
             .configuration
             .rules(name, request.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
         let source = wallet_of(&request.source, "source")?;
-        let destination = if outbound(name) {
+        let mut owned = None;
+        let destination = if let Some(module) = service {
+            let found = self.service_rules(
+                module,
+                name,
+                &request.destination,
+                request.amount.currency(),
+            )?;
+            owned = Some((module, found.1));
+            found.0
+        } else if outbound(name) {
             self.parts
                 .configuration
                 .sending(name, request.amount.currency())
@@ -157,9 +172,13 @@ impl Engine {
         } else {
             row(wallet_of(&request.destination, "destination")?.to_bytes())
         };
-        let (available, from, to) = self
-            .ends(tx, name, customer.party, source, destination)
-            .await?;
+        let (available, from, to) = match &owned {
+            Some((_, payee)) => self.service_ends(tx, customer.party, source, payee).await?,
+            None => {
+                self.ends(tx, name, customer.party, source, destination)
+                    .await?
+            }
+        };
         let priced = self
             .price(tx, &rules, request, definition, (&from, &to))
             .await?;
@@ -172,10 +191,12 @@ impl Engine {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
         // Money sent out waits for nobody else yet.
-        if outbound(name) && !others.is_empty() {
+        if (outbound(name) || owned.is_some()) && !others.is_empty() {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
-        if (outbound(name) || !others.is_empty()) && request.second_person.is_some() {
+        if (outbound(name) || owned.is_some() || !others.is_empty())
+            && request.second_person.is_some()
+        {
             return Err(MovementError::TypeNotAvailable.into());
         }
         let discount = self.discount_for(name, request.amount)?;
@@ -189,6 +210,7 @@ impl Engine {
             version: definition.version,
             new,
             others,
+            service: owned.map(|(module, payee)| (module, payee.lifetime_ms, payee.most_captures)),
         };
         self.store(tx, customer, &rules, &drawn).await
     }
@@ -216,6 +238,12 @@ impl Engine {
         drawn.insert(tx, customer, &canonical(&payment)).await?;
         if let Some(discount) = drawn.discount {
             Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
+        }
+        if let Some((module, lifetime, most)) = drawn.service {
+            let quote = row(drawn.new.id.to_bytes());
+            let most = i32::try_from(most).map_err(|_| Fault::Damaged("captures"))?;
+            tx.optional::<PutService>((quote, module, lifetime, most))
+                .await?;
         }
         if let Some(key) = &customer.key {
             tx.optional::<NoteKey>((row(drawn.new.id.to_bytes()), key.as_str()))
@@ -273,6 +301,8 @@ struct Drawn<'r> {
     others: Vec<PartyId>,
     /// What the receiving side leaves to the institution.
     discount: Option<Money>,
+    /// The module that owns the service, its lifetime and the most captures.
+    service: Option<(&'static str, i64, u32)>,
 }
 
 impl Drawn<'_> {
@@ -379,7 +409,7 @@ impl Drawn<'_> {
             content: Some(content),
             commission: None,
             second_person: self.second_person()?,
-            service_step: false,
+            service_step: self.service.is_some(),
             structured_reference: None,
             warnings,
             versions: vec![MovementVersion {
@@ -407,14 +437,14 @@ fn outside_of(movement_type: &str, endpoint: &MovementEndpoint) -> Result<RowId,
 }
 
 /// What is not built is refused and never ignored.
-fn plain(request: &QuoteRequest) -> Result<(), Fault> {
+fn plain(request: &QuoteRequest, service: bool) -> Result<(), Fault> {
     let extra = !request.parts.is_empty()
         || request.structured_reference.is_some()
         || request.second_person.as_ref().is_some_and(|second| {
             // A company rule is decided by business, and more than one person is not built.
             second.approvers != 1 || second.set_by.as_str() == "business"
         })
-        || request.service_step
+        || request.service_step != service
         || request.parent_id.is_some()
         || request.relation.is_some();
     if extra {

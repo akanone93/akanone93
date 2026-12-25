@@ -70,6 +70,24 @@ impl Configuration for Outside {
         self.rules.lock().unwrap().get(movement_type).cloned()
     }
 
+    fn service(
+        &self,
+        module: &str,
+        _: &str,
+        partner: &str,
+        _: Currency,
+    ) -> Option<movement::ServiceRules> {
+        (module == "savings" && partner == crate::services::PARTNER).then(|| {
+            movement::ServiceRules {
+                name: "Insurer One Cooperative Society".to_owned(),
+                account: "PN-0001".to_owned(),
+                // Past the real clock of the database, as the deadline of money sent out.
+                lifetime_ms: 400 * 24 * 3_600_000,
+                most_captures: 3,
+            }
+        })
+    }
+
     fn sending(&self, _: &str, _: Currency) -> Option<movement::SendRules> {
         Some(self.sea.rules.lock().unwrap().clone())
     }
@@ -202,6 +220,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         "bill_payment",
         "prepaid_purchase",
         "airtime_purchase",
+        "partner_payment",
     ]
     .into_iter()
     .map(|kind| pricing::Allowed {
@@ -226,6 +245,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
                     pcode("instant_out"),
                     pcode("bill_payment"),
                     pcode("prepaid_purchase"),
+                    pcode("partner_payment"),
                 ]
             } else {
                 vec![pcode(kind)]

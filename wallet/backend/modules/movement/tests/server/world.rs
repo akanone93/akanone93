@@ -171,6 +171,7 @@ impl World {
             ("prepaid_purchase", p2p.clone()),
             ("airtime_purchase", p2p.clone()),
             ("instant_out", p2p.clone()),
+            ("partner_payment", p2p.clone()),
             ("p2p_transfer", p2p),
             ("own_transfer", own),
         ]);

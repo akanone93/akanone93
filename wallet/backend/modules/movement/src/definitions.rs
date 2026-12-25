@@ -210,6 +210,16 @@ pub const DEFINITIONS: &[Definition] = &[
         ],
     ),
     internal(
+        "partner_payment",
+        &[Person, Mandate],
+        &[
+            line("2000", Source, Debit, A::Total),
+            line("2420", Institution, Credit, A::Amount),
+            FEE,
+            TAX,
+        ],
+    ),
+    internal(
         "fee",
         &[Rule],
         &[line("2000", Source, Debit, A::Total), FEE, TAX],

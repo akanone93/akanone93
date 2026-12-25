@@ -50,6 +50,14 @@ impl Engine {
             .transaction_boxed(cause, |tx| Box::pin(self.withdraw(tx, &customer, id)))
             .await?;
         if let Some(stored) = held {
+            if let Some(served) = &stored.service {
+                // Only the module knows whether the service was given (MOV-107).
+                self.ask_module(id, served, crate::Asked::Cancellation)
+                    .await?;
+                return Ok(CancelResponse {
+                    movement: stored.movement,
+                });
+            }
             self.point()?;
             self.whole(ctx, id).await?;
             let given = self.give_back(ctx, &stored).await;

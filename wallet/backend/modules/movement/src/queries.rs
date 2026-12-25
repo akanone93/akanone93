@@ -116,6 +116,20 @@ kit_db::queries! {
     write Send = "queries/send.sql": (&'a [RowId], &'a str, &'a str, &'a [i64]) -> (bool);
     /// Whether money and counters are as the state says; raises the alarm if not.
     write Whole = "queries/whole.sql": (RowId, i64) -> (bool);
+    /// Keeps the module that owns the service of a quote.
+    write PutService = "queries/put_service.sql": (RowId, &'a str, i64, i32) -> ();
+    /// Keeps what a module reports of its service.
+    write NoteReport = "queries/note_report.sql": (
+        RowId, &'a str, RowId, bool, i64, bool
+    ) -> (String);
+    /// Notes that a report is booked.
+    write BookReport = "queries/book_report.sql": (RowId, i32) -> (bool);
+    /// The service of movements and what of them is captured.
+    read Services = "queries/services.sql": (&'a [RowId]) -> (RowId, String, i64, i64);
+    /// The next report of a movement that is not booked, and what was reported before it.
+    read Unbooked = "queries/unbooked.sql": (RowId) -> (i32, bool, i64, bool, i64);
+    /// Movements whose service has something to book or has lasted its lifetime.
+    read Served = "queries/served.sql": (i64, i64, i64, RowId) -> (RowId, i64);
     /// Puts a movement into the staff queue.
     write RaiseAlert = "queries/raise_alert.sql": (RowId, &'a str, i64) -> ();
     /// Judges an answer of the external system.

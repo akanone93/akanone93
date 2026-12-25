@@ -115,6 +115,8 @@ pub struct Engine {
     pub(crate) parts: Parts,
     pub(crate) outbound: Option<crate::Outbound>,
     pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
+    /// The port of each module that owns a service, given once.
+    pub(crate) services: Arc<[std::sync::OnceLock<Arc<dyn crate::Service>>; 4]>,
     #[cfg(feature = "crash")]
     pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
 }
@@ -127,6 +129,7 @@ impl Engine {
             parts,
             outbound: None,
             exceptions: None,
+            services: Arc::default(),
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),
         }
@@ -362,6 +365,11 @@ pub(crate) struct Receiver {
     pub(crate) counterparty: String,
     /// The limits of a receiving wallet.
     pub(crate) limits: Option<pricing_limits::LimitSide>,
+}
+
+/// Whether the money is reserved first and booked later: it leaves, or a service is given.
+pub(crate) fn held_first(stored: &crate::stored::Stored) -> bool {
+    stored.service.is_some() || outbound(stored.movement.movement_type.as_str())
 }
 
 /// Whether the money of this type leaves the institution.

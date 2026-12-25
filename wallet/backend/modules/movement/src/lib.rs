@@ -10,6 +10,7 @@
 mod api;
 mod approval;
 mod booking;
+mod booking_calls;
 mod cancel;
 mod content;
 pub mod definitions;
@@ -32,6 +33,7 @@ mod reads;
 mod recovery;
 mod reports;
 mod sending;
+mod services;
 mod state;
 mod stored;
 mod submit;
@@ -46,9 +48,10 @@ pub use outbound::{
 };
 pub use ports::{
     Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
-    WalletFacts,
+    ServiceRules, WalletFacts,
 };
 pub use recovery::{RESUME_AFTER, RESUME_PAUSE};
+pub use services::{Asked, Service, ServiceHandle};
 
 use kit_contract::Code;
 use kit_errors::codes::movement::Movement as Codes;
@@ -111,6 +114,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         79,
         "0079_movement_ends_and_services",
         include_str!("../../../migrations/0079_movement_ends_and_services.sql"),
+    ),
+    kit_db::Migration::new(
+        230,
+        "0230_movement_services",
+        include_str!("../../../migrations/0230_movement_services.sql"),
     ),
 ];
 

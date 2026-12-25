@@ -9,7 +9,7 @@ use kit_db::{Cause, Context, Digest, RowId, Tx};
 use kit_ids::MovementId;
 
 use crate::booking::{REQUEST, key_bytes};
-use crate::engine::{Fault, outbound, row};
+use crate::engine::{Fault, held_first, row};
 use crate::outbound::{Answer, Class, Departure, Request, SendRules};
 use crate::process::{registered, step};
 use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel, Whole};
@@ -105,10 +105,13 @@ impl Engine {
             state,
             MovementState::Authorised | MovementState::Dispatched | MovementState::Pending
         );
-        if !open || !outbound(stored.movement.movement_type.as_str()) {
+        if !open || !held_first(&stored) {
             return Ok(());
         }
         self.whole(ctx, id).await?;
+        if stored.service.is_some() {
+            return Box::pin(self.serve(ctx, &stored, way.deadline_ms)).await;
+        }
         let verdict = way.sent.as_ref().and_then(|sent| sent.verdict);
         let mut prolonged = Ok(());
         if now >= way.deadline_ms && verdict.is_none() {
@@ -157,7 +160,12 @@ impl Engine {
         .await
     }
 
-    async fn warn(&self, ctx: &mut Context, id: MovementId, kind: &str) -> Result<(), Fault> {
+    pub(crate) async fn warn(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+        kind: &str,
+    ) -> Result<(), Fault> {
         let now = self.now();
         ctx.transaction_boxed(Cause::job(JOB), |tx| Box::pin(alert(tx, id, kind, now)))
             .await
