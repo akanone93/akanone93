@@ -68,6 +68,9 @@ async fn replay<S: Archive>(
         engine,
         outside,
         keys,
+        exits: &[],
+        loss_accounts: &[],
+        tracked: &[],
     };
     rebuild.replay(state).await
 }
@@ -320,7 +323,10 @@ async fn a_run_stopped_at_every_step_ends_the_same() {
             break;
         }
     }
-    assert_eq!(stops, 6, "open and two batches, before and after");
+    assert_eq!(
+        stops, 8,
+        "open, two batches and the values, before and after"
+    );
 }
 
 // Verifies: RCV-005.

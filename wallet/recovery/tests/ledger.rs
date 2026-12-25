@@ -34,6 +34,7 @@ use support::{CELL, connect, database, uuid};
 use tokio::sync::Mutex;
 use tokio_postgres::Client;
 use wallet_recovery::books::Account;
+use wallet_recovery::changes::Profile;
 use wallet_recovery::ports::{Engine, Restored};
 use wallet_recovery::replay::{Rebuild, Summary};
 use wallet_recovery::{Fault, MIGRATIONS};
@@ -121,6 +122,10 @@ impl Ledger {
 }
 
 impl Engine for Ledger {
+    async fn restore(&self, _: &[Profile]) -> Result<(), Fault> {
+        Ok(())
+    }
+
     async fn open(&self, accounts: &[Account]) -> Result<(), Fault> {
         let mut client = self.0.lock().await;
         let tx = client.transaction().await.map_err(db)?;
@@ -254,6 +259,9 @@ async fn replay(
         engine,
         outside: world,
         keys: &keys,
+        exits: &[],
+        loss_accounts: &[],
+        tracked: &[],
     };
     rebuild.replay(&mut state).await.unwrap()
 }
@@ -327,6 +335,10 @@ async fn measure_the_replay_rate() {
 struct Sink;
 
 impl Engine for Sink {
+    async fn restore(&self, _: &[Profile]) -> Result<(), Fault> {
+        Ok(())
+    }
+
     async fn open(&self, _: &[Account]) -> Result<(), Fault> {
         Ok(())
     }

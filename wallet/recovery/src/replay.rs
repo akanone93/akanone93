@@ -12,11 +12,12 @@ use wallet_verify::Archive;
 use wallet_verify::roots::Public;
 
 use crate::books::Account;
+use crate::changes::{Profile, Tracked, resolve};
 use crate::judge::{Verdict, judge, restored};
 use crate::model::Model;
 use crate::ports::{Engine, Keyring, Outside, Restored, Trust};
 use crate::witnessed::{self, Witnessed};
-use crate::{Fault, db};
+use crate::{Fault, db, losses};
 
 /// The lock that one run holds, in its own database.
 pub const LOCK: i64 = 4_007;
@@ -41,6 +42,12 @@ pub struct Rebuild<'a, A, E, O, T> {
     pub outside: &'a O,
     /// Keys.
     pub keys: &'a Keyring<T>,
+    /// The exits whose statements show what has left.
+    pub exits: &'a [String],
+    /// The loss account `5400` of each currency, as `(currency, account)`.
+    pub loss_accounts: &'a [(String, String)],
+    /// The tables that hold values of persons.
+    pub tracked: &'a [Tracked],
 }
 
 /// What a run has done so far.
@@ -50,6 +57,10 @@ pub struct Summary {
     pub applied: u64,
     /// Every movement that it does not hold, with the reason.
     pub open: Vec<(String, String)>,
+    /// Losses of the institution that the engine holds.
+    pub losses: u64,
+    /// Persons to be asked at their next sign-in, with what was undone.
+    pub ask: Vec<(String, String)>,
 }
 
 /// One decision, as it is stored.
@@ -195,7 +206,10 @@ impl<A: Archive, E: Engine, O: Outside, T: Trust> Rebuild<'_, A, E, O, T> {
     async fn ours(&self, state: &Client) -> Result<(), Fault> {
         let sql = "SELECT 'movement/' || id::text FROM recovery.movement WHERE decision = 'apply'";
         let rows = state.query(sql, &[]).await.map_err(db)?;
-        let decided: BTreeSet<String> = rows.iter().map(|r| r.get(0)).collect();
+        let mut decided: BTreeSet<String> = rows.iter().map(|r| r.get(0)).collect();
+        let sql = "SELECT reference FROM recovery.loss";
+        let rows = state.query(sql, &[]).await.map_err(db)?;
+        decided.extend(rows.iter().map(|r| losses::key(r.get(0))));
         let held = self.engine.held().await?;
         if held.iter().all(|key| decided.contains(key)) {
             Ok(())
@@ -208,21 +222,58 @@ impl<A: Archive, E: Engine, O: Outside, T: Trust> Rebuild<'_, A, E, O, T> {
         let witnessed = self.begin(state).await?;
         self.ours(state).await?;
         let model = Model::of(&witnessed.changes);
-        let accounts: Vec<Account> = model
-            .accounts
-            .iter()
-            .map(|(id, (owner, currency))| Account {
-                id: id.clone(),
-                owner: owner.clone(),
-                currency: currency.clone(),
-                balance: 0,
-            })
-            .collect();
-        self.engine.open(&accounts).await?;
+        self.open_accounts(state, &model).await?;
         for chunk in model.booked.chunks(BATCH) {
             self.batch(state, &model, chunk).await?;
         }
+        let (exits, accounts) = (self.exits, self.loss_accounts);
+        losses::book(state, self.engine, self.outside, exits, accounts).await?;
+        self.persons(state, &witnessed).await?;
         summary(state).await
+    }
+
+    /// Opens the accounts of the old cell and the loss accounts, which are new and nobody's.
+    async fn open_accounts(&self, state: &Client, model: &Model) -> Result<(), Fault> {
+        let old = model
+            .accounts
+            .iter()
+            .map(|(id, (owner, currency))| (id.clone(), owner.clone(), currency.clone(), false));
+        let loss = self.loss_accounts.iter();
+        let loss = loss.map(|(currency, id)| (id.clone(), None, currency.clone(), true));
+        let all: Vec<(String, Option<String>, String, bool)> = old.chain(loss).collect();
+        let ids: Vec<&str> = all.iter().map(|a| a.0.as_str()).collect();
+        let owners: Vec<Option<&str>> = all.iter().map(|a| a.1.as_deref()).collect();
+        let currencies: Vec<&str> = all.iter().map(|a| a.2.as_str()).collect();
+        let marks: Vec<bool> = all.iter().map(|a| a.3).collect();
+        let sql = "INSERT INTO recovery.account SELECT i::uuid, o, c, l \
+                   FROM unnest($1::text[], $2::text[], $3::text[], $4::bool[]) AS t (i, o, c, l) \
+                   ON CONFLICT DO NOTHING";
+        state
+            .execute(sql, &[&ids, &owners, &currencies, &marks])
+            .await
+            .map_err(db)?;
+        let accounts: Vec<Account> = all
+            .into_iter()
+            .map(|(id, owner, currency, _)| Account {
+                id,
+                owner,
+                currency,
+                balance: 0,
+            })
+            .collect();
+        self.engine.open(&accounts).await
+    }
+
+    /// Sets the values of persons to what is proven and notes whom to ask.
+    async fn persons(&self, state: &Client, witnessed: &Witnessed) -> Result<(), Fault> {
+        let values = resolve(&witnessed.changes, self.tracked, self.keys)?;
+        let asked: Vec<&Profile> = values.iter().filter(|v| v.ask).collect();
+        let parties: Vec<&str> = asked.iter().map(|v| v.party.as_str()).collect();
+        let what: Vec<&str> = asked.iter().map(|v| v.attribute.word()).collect();
+        let sql = "INSERT INTO recovery.question SELECT p, a \
+                   FROM unnest($1::text[], $2::text[]) AS t (p, a) ON CONFLICT DO NOTHING";
+        state.execute(sql, &[&parties, &what]).await.map_err(db)?;
+        self.engine.restore(&values).await
     }
 
     /// Judges what of this chunk is not decided, then hands over what is not applied.
@@ -277,8 +328,14 @@ async fn summary(state: &Client) -> Result<Summary, Fault> {
     let open = "SELECT id::text, CASE decision WHEN 'apply' THEN 'engine_refused' ELSE reason END \
                 FROM recovery.movement WHERE decision <> 'apply' OR NOT applied ORDER BY id";
     let rows = state.query(open, &[]).await.map_err(db)?;
+    let count = "SELECT count(*) FROM recovery.loss WHERE applied";
+    let losses: i64 = state.query_one(count, &[]).await.map_err(db)?.get(0);
+    let asked = "SELECT party, attribute FROM recovery.question ORDER BY party, attribute";
+    let asked = state.query(asked, &[]).await.map_err(db)?;
     Ok(Summary {
         applied: u64::try_from(applied).map_err(|_| Fault::Form)?,
         open: rows.iter().map(|r| (r.get(0), r.get(1))).collect(),
+        losses: u64::try_from(losses).map_err(|_| Fault::Form)?,
+        ask: asked.iter().map(|r| (r.get(0), r.get(1))).collect(),
     })
 }

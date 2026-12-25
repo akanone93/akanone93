@@ -22,7 +22,8 @@ pub struct ExitComparison {
     pub to_sign: Vec<u8>,
     /// One line for each thing that the outside system states, with what explains it.
     pub lines: Vec<String>,
-    /// The references that nothing explains. While there is one, the exit cannot open.
+    /// The references that neither a proof nor a booked loss explains. While there is one, the
+    /// exit cannot open.
     pub unexplained: Vec<String>,
 }
 
@@ -39,25 +40,56 @@ async fn proven(state: &Client) -> Result<BTreeMap<String, (String, u64, String)
         .collect()
 }
 
-/// Which departures a proven movement explains: the same receiver, amount and currency, and each
-/// movement only one. The rest left without a proof.
+/// The proven movement that a departure names, if receiver and currency are its own.
+fn fits<'a>(
+    proven: &BTreeMap<String, (String, u64, String)>,
+    left: &'a Departure,
+) -> Option<(&'a str, u64)> {
+    let id = left.movement.as_ref()?;
+    let (to, amount, currency) = proven.get(id)?;
+    (*to == left.to && *currency == left.currency).then_some((id.as_str(), *amount))
+}
+
+/// What of the departures no proven movement explains, with the amount. A proven movement
+/// explains one departure, with the same receiver and currency, up to its amount; the claim is
+/// stored, so that it holds across exits and runs.
 pub(crate) async fn unproven<'a>(
     state: &Client,
-    departures: &'a [Departure],
-) -> Result<Vec<&'a Departure>, Fault> {
-    let mut proven = proven(state).await?;
-    let mut rest = Vec::new();
-    for left in departures {
-        let held = left.movement.as_ref().and_then(|id| proven.get(id));
-        let fits = held.is_some_and(|(to, amount, currency)| {
-            (to, *amount, currency) == (&left.to, left.amount, &left.currency)
-        });
-        match (&left.movement, fits) {
-            (Some(id), true) => drop(proven.remove(id)),
-            _ => rest.push(left),
+    all: &'a [(&'a str, Departure)],
+) -> Result<Vec<(&'a str, &'a Departure, u64)>, Fault> {
+    let proven = proven(state).await?;
+    let (mut movements, mut references) = (Vec::new(), Vec::new());
+    for (exit, left) in all {
+        if let Some((id, _)) = fits(&proven, left) {
+            movements.push(id);
+            references.push(format!("{exit}/{}", left.reference));
         }
     }
-    Ok(rest)
+    let claim = "INSERT INTO recovery.claim SELECT m::uuid, r \
+                 FROM unnest($1::text[], $2::text[]) AS t (m, r) ON CONFLICT DO NOTHING";
+    state
+        .execute(claim, &[&movements, &references])
+        .await
+        .map_err(db)?;
+    let query = "SELECT reference FROM recovery.claim WHERE reference = ANY ($1)";
+    let claimed = state.query(query, &[&references]).await.map_err(db)?;
+    let claimed: BTreeSet<String> = claimed.iter().map(|r| r.get(0)).collect();
+    let rest = all.iter().filter_map(|(exit, left)| {
+        let held = claimed.contains(&format!("{exit}/{}", left.reference));
+        let explained = fits(&proven, left)
+            .filter(|_| held)
+            .map_or(0, |(_, amount)| amount);
+        let open = left.amount.saturating_sub(explained);
+        (open > 0).then_some((*exit, left, open))
+    });
+    Ok(rest.collect())
+}
+
+/// The losses that the engine holds, by `exit/reference`, with their amounts.
+async fn booked(state: &Client) -> Result<BTreeMap<String, i64>, Fault> {
+    let sql = "SELECT reference, amount FROM recovery.loss WHERE applied";
+    let rows = state.query(sql, &[]).await.map_err(db)?;
+    Ok(rows.iter().map(|r| (r.get(0), r.get(1))).collect())
 }
 
 /// What the outside system states, in one order, so that every run sees the same.
@@ -87,16 +119,27 @@ pub async fn compare_exit(
     outside: &impl Outside,
     exit: &str,
 ) -> Result<ExitComparison, Fault> {
-    let all = departures(outside, exit).await?;
-    let rest = unproven(state, &all).await?;
-    let unexplained: BTreeSet<&str> = rest.iter().map(|d| d.reference.as_str()).collect();
+    let stated = departures(outside, exit).await?;
+    let all: Vec<(&str, Departure)> = stated.into_iter().map(|d| (exit, d)).collect();
+    let rest: BTreeMap<&str, u64> = unproven(state, &all)
+        .await?
+        .into_iter()
+        .map(|(_, d, open)| (d.reference.as_str(), open))
+        .collect();
+    let losses = booked(state).await?;
+    let mut unexplained = BTreeSet::new();
     let lines: Vec<String> = all
         .iter()
-        .map(|d| {
-            let how = if unexplained.contains(d.reference.as_str()) {
-                "unexplained"
-            } else {
-                "proven"
+        .map(|(_, d)| {
+            let lost = losses.get(&format!("{exit}/{}", d.reference));
+            let lost = lost.and_then(|amount| u64::try_from(*amount).ok());
+            let how = match rest.get(d.reference.as_str()) {
+                None if lost.is_none() => "proven",
+                Some(open) if lost == Some(*open) => "loss",
+                _ => {
+                    unexplained.insert(d.reference.as_str());
+                    "unexplained"
+                }
             };
             let (reference, amount, currency, to) = (&d.reference, d.amount, &d.currency, &d.to);
             format!("{reference:?} {amount} {currency:?} {to:?} {how}")

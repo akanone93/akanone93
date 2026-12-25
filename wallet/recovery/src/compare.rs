@@ -72,14 +72,46 @@ fn differences(
         .collect()
 }
 
+/// The loss accounts, which the watch does not know, and the losses that the run has booked.
+async fn add_losses(state: &Client, accounts: &mut Vec<Account>) -> Result<(), Fault> {
+    let sql = "SELECT id::text, currency FROM recovery.account WHERE loss";
+    for row in state.query(sql, &[]).await.map_err(db)? {
+        let id: String = row.get(0);
+        if !accounts.iter().any(|a| a.id == id) {
+            accounts.push(Account {
+                id,
+                owner: None,
+                currency: row.get(1),
+                balance: 0,
+            });
+        }
+    }
+    let sql = "SELECT loss_account::text, clearing::text, amount FROM recovery.loss";
+    for row in state.query(sql, &[]).await.map_err(db)? {
+        let amount: i64 = row.get(2);
+        for (id, change) in [
+            (row.get(0), amount.checked_neg()),
+            (row.get(1), Some(amount)),
+        ] {
+            let id: &str = id;
+            let account = accounts.iter_mut().find(|a| a.id == id);
+            let account = account.ok_or(Fault::Differs)?;
+            let change = change.ok_or(Fault::Form)?;
+            account.balance = account.balance.checked_add(change).ok_or(Fault::Form)?;
+        }
+    }
+    Ok(())
+}
+
 /// What the watch's books say the new cell must hold.
-async fn expected(books: &mut Client) -> Result<BTreeMap<String, String>, Fault> {
+async fn expected(books: &mut Client, state: &Client) -> Result<BTreeMap<String, String>, Fault> {
     let tx = books::snapshot(books).await?;
-    let accounts = books::accounts(&tx).await?;
+    let mut accounts = books::accounts(&tx).await?;
     let sql = "SELECT m.id::text FROM watch.movement m WHERE m.verdict = 'proven' \
                AND EXISTS (SELECT 1 FROM watch.journal j WHERE j.movement = m.id)";
     let movements = tx.query(sql, &[]).await.map_err(db)?;
     tx.commit().await.map_err(db)?;
+    add_losses(state, &mut accounts).await?;
     let mut all = by_subject(&accounts)?;
     for row in movements {
         all.insert(format!("movement:{}", row.get::<_, &str>(0)), "held".into());
@@ -108,7 +140,7 @@ pub async fn compare(
     state: &mut Client,
     engine: &impl Engine,
 ) -> Result<Vec<Difference>, Fault> {
-    let all = differences(&expected(books).await?, &found(engine).await?);
+    let all = differences(&expected(books, state).await?, &found(engine).await?);
     let subjects: Vec<&str> = all.iter().map(|d| d.subject.as_str()).collect();
     let wanted: Vec<&str> = all.iter().map(|d| d.expected.as_str()).collect();
     let held: Vec<&str> = all.iter().map(|d| d.found.as_str()).collect();

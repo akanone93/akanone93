@@ -5,11 +5,13 @@
 //! from the archive, the books of the watch and outside systems, each with its own check.
 
 pub mod books;
+pub mod changes;
 pub mod compare;
 pub mod continuity;
 mod evidence;
 pub mod exits;
 mod judge;
+mod losses;
 mod model;
 pub mod ports;
 pub mod replay;
@@ -19,6 +21,7 @@ pub mod witnessed;
 pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_state.sql"),
     include_str!("../migrations/0002_opening.sql"),
+    include_str!("../migrations/0003_losses.sql"),
 ];
 
 /// Why something is not done. No variant holds content, so it can stand in a log.

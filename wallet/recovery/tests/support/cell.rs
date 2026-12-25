@@ -17,6 +17,7 @@ use proofs::{
 };
 use wallet_recovery::Fault;
 use wallet_recovery::books::Account;
+use wallet_recovery::changes::Profile;
 use wallet_recovery::ports::{Departure, Engine, Keyring, Outside, Received, Restored, Trust};
 use wallet_tap::pgoutput::{Change, Kind};
 use wallet_verify::roots::{Heads, Public, Stamp, seal};
@@ -435,6 +436,7 @@ impl Outside for World {
 /// a call, before or after it has done the work.
 #[derive(Default)]
 pub(crate) struct Cell {
+    pub(crate) values: Mutex<Vec<Profile>>,
     pub(crate) accounts: Mutex<BTreeMap<String, Account>>,
     pub(crate) held: Mutex<BTreeMap<String, Restored>>,
     calls: AtomicU32,
@@ -469,6 +471,12 @@ impl Cell {
 }
 
 impl Engine for Cell {
+    async fn restore(&self, values: &[Profile]) -> Result<(), Fault> {
+        let after = self.call()?;
+        values.clone_into(&mut self.values.lock().unwrap());
+        if after { Err(Fault::Port) } else { Ok(()) }
+    }
+
     async fn open(&self, accounts: &[Account]) -> Result<(), Fault> {
         let after = self.call()?;
         let mut all = self.accounts.lock().unwrap();

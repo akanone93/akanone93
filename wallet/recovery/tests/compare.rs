@@ -81,6 +81,9 @@ async fn rebuilt(damaged: bool) -> Rebuilt {
         engine: &engine,
         outside: &world,
         keys: &keys,
+        exits: &[],
+        loss_accounts: &[],
+        tracked: &[],
     };
     rebuild.replay(&mut state).await.unwrap();
     Rebuilt {

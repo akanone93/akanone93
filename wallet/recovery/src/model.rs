@@ -77,7 +77,8 @@ pub(crate) fn uuid(text: &str) -> Option<String> {
     fits.then(|| text.to_owned())
 }
 
-fn bytes(text: &str) -> Option<Vec<u8>> {
+/// The bytes of a `bytea` column as the change stream writes it.
+pub(crate) fn sealed_bytes(text: &str) -> Option<Vec<u8>> {
     let hex = text.strip_prefix("\\x")?.as_bytes();
     let digit = |b: u8| {
         char::from(b)
@@ -178,7 +179,7 @@ impl Model {
             }
             "kit.sealed_proofs" if change.insert => {
                 let id = uuid(row.get("movement_id")?)?;
-                let sealed = bytes(row.get("sealed")?)?;
+                let sealed = sealed_bytes(row.get("sealed")?)?;
                 self.proofs.entry(id).or_insert(sealed);
                 Some(())
             }

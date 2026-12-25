@@ -9,6 +9,7 @@ use wallet_verify::roots::Stamp;
 
 use crate::Fault;
 use crate::books::Account;
+use crate::changes::Profile;
 
 /// One line of a journal.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -55,6 +56,10 @@ pub trait Engine {
     /// each whether the engine holds it now: the same content again is held, a refusal by a rule
     /// of the engine is not. Other content under a held key is [`Fault::Differs`].
     fn apply(&self, batch: &[Restored]) -> impl Future<Output = Result<Vec<bool>, Fault>>;
+
+    /// Sets the values of persons to what is proven, and puts those with `ask` on the list to be
+    /// asked at the next sign-in. The same values again change nothing.
+    fn restore(&self, values: &[Profile]) -> impl Future<Output = Result<(), Fault>>;
 
     /// The keys of everything that it holds.
     fn held(&self) -> impl Future<Output = Result<Vec<String>, Fault>>;
