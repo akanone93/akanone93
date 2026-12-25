@@ -840,3 +840,4 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A return that is heard before the payment is booked is kept; the payment is never booked | Reports may arrive out of order | `BUS-074` |
 | `TryRules` names the least that any type of payment would ask, also a type that no rule names; a single owner is one person | The trial showed more persons than an order then asked | `BUS-025` |
 | An own value that is lowered holds for orders made after it; a waiting order keeps its expiry | The document names no effect on what waits | `BUS-016`; question to the lead |
+| The worker removes, 100 at a time, calls of software older than 1800 s (twice the greatest skew the database accepts) and finished uploads as old, whose file then answers a repeat; an unfinished upload goes `business.approvalLifetime` after its last part | What can be repeated keeps one effect | `business.clear_old` |

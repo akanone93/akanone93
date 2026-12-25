@@ -16,6 +16,7 @@ mod attacks;
 mod billing;
 mod billing_world;
 mod catalog;
+mod cleaning;
 mod closing;
 mod company;
 mod crash;
