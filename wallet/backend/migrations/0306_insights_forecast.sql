@@ -59,7 +59,9 @@ ALTER TABLE insight.warning ENABLE ALWAYS TRIGGER b_guard;
 -- Forecasts older than their last comparison. The role cannot delete itself.
 CREATE FUNCTION insight.drop_forecasts(p_party text, p_today date) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-DELETE FROM insight.forecast WHERE party_id = p_party AND made_on < p_today - 45
+-- The day of the database bounds the day of the caller: no invented day deletes young rows.
+DELETE FROM insight.forecast WHERE party_id = p_party
+    AND made_on < least(p_today, (transaction_timestamp() AT TIME ZONE 'UTC')::date + 1) - 45
 $$;
 
 CREATE OR REPLACE FUNCTION insight.erase(p_party text) RETURNS boolean
