@@ -45,6 +45,7 @@ mod sets;
 mod sign_in;
 mod switch;
 mod tell;
+mod ussd;
 mod verify;
 mod web;
 mod web_session;
@@ -52,7 +53,9 @@ mod webauthn;
 
 pub use errors::IdentityError;
 pub use interface::*;
-pub use module::{Attestation, Browser, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web};
+pub use module::{
+    Attestation, Browser, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
+};
 pub use secrets::Secrets;
 
 use kit_db::Migration;

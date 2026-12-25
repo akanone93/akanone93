@@ -695,3 +695,29 @@ CREATE TRIGGER guard_web_begin BEFORE INSERT ON identity.session
     FOR EACH ROW WHEN (NEW.path = 'web' AND NEW.state <> 'starting')
     EXECUTE FUNCTION identity.refuse_web_session();
 ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_web_begin;
+
+-- Sessions on USSD (identity.md §4.10, IDN-110): begun by a number alone, one at a time for a
+-- person, one for each session of the operator, and at most three minutes long.
+ALTER TABLE identity.session ADD CONSTRAINT session_ussd CHECK (channel <> 'ussd'
+    OR (path = 'ussd' AND device_id IS NULL AND way IN ('none', 'pin')
+        AND expires_at <= created_at + interval '3 minutes'));
+CREATE UNIQUE INDEX session_ussd_one ON identity.session (party_id)
+    WHERE channel = 'ussd' AND state <> 'ended';
+CREATE UNIQUE INDEX session_ussd_once ON identity.session (key) WHERE channel = 'ussd';
+
+CREATE FUNCTION identity.guard_ussd_begin() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state <> 'active' OR NEW.way IS DISTINCT FROM 'none'
+        OR NEW.sign_in_evidence IS NOT NULL THEN
+        RAISE EXCEPTION 'a session on USSD begins without PIN' USING ERRCODE = 'WC003';
+    END IF;
+    IF EXISTS (SELECT FROM identity.guardian AS g WHERE g.party_id = NEW.party_id) THEN
+        RAISE EXCEPTION 'a guardian must confirm' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_ussd_begin BEFORE INSERT ON identity.session
+    FOR EACH ROW WHEN (NEW.channel = 'ussd') EXECUTE FUNCTION identity.guard_ussd_begin();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_ussd_begin;

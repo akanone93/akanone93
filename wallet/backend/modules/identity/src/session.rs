@@ -5,7 +5,7 @@
 //! app lock and the sign-out. Each one is checked against the session as it stands now.
 
 use kit_class::Personal;
-use kit_contract::{Admitted, EntityRef, Halt, Principal};
+use kit_contract::{Admitted, Channel, EntityRef, Halt, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{DeviceId, PartyId, SessionId};
@@ -322,6 +322,13 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<SignOutResponse, Halt<IdentityError>> {
         let asking = Asking::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
         let (idle, id) = (self.idle(), row(asking.session.to_bytes()));
+        if admitted.principal().channel() == Channel::Ussd {
+            let done = self.leave_ussd(ctx, &asking).await;
+            done.map_err(|fault| fault.halt(asking.session))?;
+            return Ok(SignOutResponse {
+                session_id: asking.session,
+            });
+        }
         if self
             .of_browser(ctx, asking.session)
             .await

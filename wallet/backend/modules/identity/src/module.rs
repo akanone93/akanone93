@@ -73,6 +73,8 @@ pub struct Settings {
     pub web_session_seconds: u32,
     /// `business.sessionIdle`.
     pub web_idle_seconds: u32,
+    /// `reach.ussdSessionLimit`.
+    pub ussd_session_seconds: u32,
 }
 
 impl Default for Settings {
@@ -105,6 +107,7 @@ impl Default for Settings {
             web_sign_in_seconds: 60,
             web_session_seconds: 12 * 3600,
             web_idle_seconds: 15 * 60,
+            ussd_session_seconds: 120,
         }
     }
 }
@@ -139,6 +142,15 @@ pub struct Attestation {
     pub public_key: Vec<u8>,
 }
 
+/// The key under which the USSD gateway signs what it has seen.
+#[derive(Clone)]
+pub struct Gateway {
+    /// The issuer of its statements.
+    pub issuer: String,
+    /// Its keys.
+    pub keys: proofs::Keys,
+}
+
 /// A browser as a person is shown it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Browser {
@@ -167,6 +179,8 @@ pub struct Trust {
     /// The web origin of the business portal; without it there is no passkey and no sign-in
     /// in a browser.
     pub web: Option<Web>,
+    /// The USSD gateway of the cell; without it there is no session on USSD.
+    pub gateway: Option<Gateway>,
 }
 
 /// What the SIM check of the operator said.
@@ -203,6 +217,11 @@ pub struct TokenClaims {
 
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
 pub trait Outside: Send + Sync {
+    /// `reach.CheckUssdAccess`: whether country, institution and customer allow USSD.
+    fn ussd_access(&self, party: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        let _ = party;
+        async { None }
+    }
     /// The browser of a sign-in and where it is, as the request layer saw them.
     fn browser_of(&self, session: SessionId) -> impl Future<Output = Option<Browser>> + Send {
         let _ = session;

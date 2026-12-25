@@ -337,6 +337,12 @@ kit_db::queries! {
     /// Makes the sign-in of a browser the session, once.
     write ActivateWeb = "queries/activate_web.sql":
         (RowId, RowId, &'a str, &'a str, &'a [u8], i32) -> (At, At, At);
+    /// Opens a session on USSD; nothing for a session of the operator that was used.
+    write AddUssdSession = "queries/add_ussd_session.sql": (RowId, RowId, &'a str, i32) -> (At);
+    /// The sessions on USSD of a person that run.
+    read UssdSessions = "queries/ussd_sessions.sql": (RowId) -> (RowId,);
+    /// Opens the private pages of a session on USSD, once.
+    write OpenUssdPages = "queries/open_ussd_pages.sql": (RowId, &'a [u8]) -> (bool,);
 }
 
 /// A recovery as it is stored.

@@ -59,6 +59,10 @@ pub(crate) struct Answers {
     pub(crate) pin_silent: Mutex<bool>,
     /// The evidence that is stored with an approval.
     pub(crate) evidence: Mutex<Option<Vec<u8>>>,
+    /// What `reach` says to USSD.
+    pub(crate) ussd: Mutex<Option<bool>>,
+    /// The key of the USSD gateway.
+    pub(crate) gateway: std::sync::OnceLock<PhoneKey>,
     /// While set, no browser can be named.
     pub(crate) no_browser: Mutex<bool>,
     /// While set, the attestation of a passkey cannot be read.
@@ -77,6 +81,10 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    async fn ussd_access(&self, _: PartyId) -> Option<bool> {
+        *self.0.ussd.lock().unwrap()
+    }
+
     async fn browser_of(&self, _: SessionId) -> Option<identity::Browser> {
         (!*self.0.no_browser.lock().unwrap()).then(|| identity::Browser {
             name: PersonalText::new("A browser".to_owned()),
@@ -233,6 +241,16 @@ fn build<P>(
         digest: Word::read("sha256:release-7").unwrap(),
         languages: vec![Word::read("en").unwrap()],
     };
+    let gateway = answers.gateway.get_or_init(PhoneKey::new);
+    let gateway = proofs::Key::new::<proofs::UssdInput>(
+        Word::read("gw-1").unwrap(),
+        proofs::Algorithm::Es256,
+        Word::read("ussd").unwrap(),
+        cell(),
+        proofs::Env::Test,
+        &gateway.public(),
+    )
+    .unwrap();
     let trust = Trust {
         cell: kit_ids::CellId::parse(CELL).unwrap(),
         env: proofs::Env::Test,
@@ -241,6 +259,10 @@ fn build<P>(
         pin_keys,
         releases: vec![release],
         watch_key: watch_public(),
+        gateway: Some(identity::Gateway {
+            issuer: "ussd".to_owned(),
+            keys: proofs::Keys::new(vec![gateway]).unwrap(),
+        }),
         web: Some(identity::Web {
             origin: ORIGIN.to_owned(),
             site: SITE.to_owned(),
@@ -294,6 +316,7 @@ impl<P> World<P> {
         let answers = Arc::new(Answers::default());
         *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
         *answers.risk.lock().unwrap() = Some(true);
+        *answers.ussd.lock().unwrap() = Some(true);
         PARTY.clone_into(&mut answers.person.lock().unwrap());
         *answers.face.lock().unwrap() = true;
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());

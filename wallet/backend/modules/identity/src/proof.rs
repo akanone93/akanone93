@@ -138,7 +138,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         Err(Stop::Wrong("signature"))
     }
 
-    fn release(&self, shown: &str) -> Result<(), Stop> {
+    pub(crate) fn release(&self, shown: &str) -> Result<(), Stop> {
         let shown = Shown::read(shown.as_bytes()).map_err(|_| Stop::Wrong("release"))?;
         let approved = self.trust.releases.iter().any(|release| {
             release.digest == shown.release && release.languages.contains(&shown.language)

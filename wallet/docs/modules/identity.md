@@ -673,7 +673,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-081` | `identity.RedeemPayerCode` **MUST** turn an active code into one approval for one action of its purpose up to the ceiling, also when two outlets use it at the same moment, and return party ID, approval ID and evidence of the class `code`, never a name, a number or a balance. | I, P, S | High | WIP |
 | `IDN-082` | If purpose, outlet or merchant differ, if the total is above the ceiling, or if the action needs `approve+`, then the module **MUST** refuse with `WLT-1401` and count one try. | U, S, E | High | WIP |
 | `IDN-083` | A typed code **MUST** count only with the phone number of the payer; a scanned one **MUST** carry 128 random bits. An unknown, wrong, used or old code **MUST** receive the same answer `WLT-1400`, and every try **MUST** count for the code, for the outlet or merchant and for its phone. | S, P | High | WIP |
-| `IDN-084` | A PIN **MUST** be accepted only from a phone registered for that person or from a USSD session of the own number. No page **MUST** exist in which a customer types a PIN on the device of an agent, a merchant or a member of staff, or in a browser. | S, E, R | High | SPEC |
+| `IDN-084` | A PIN **MUST** be accepted only from a phone registered for that person or from a USSD session of the own number. No page **MUST** exist in which a customer types a PIN on the device of an agent, a merchant or a member of staff, or in a browser. | S, E, R | High | WIP |
 
 ### 5.7 Business portal and USSD
 
@@ -684,9 +684,9 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-092` | The session of a browser **MUST** be bound to a key that the browser cannot give away, and end after `business.sessionIdle` without action and at the latest after `identity.webSessionLifetime`. | S, E | High | WIP |
 | `IDN-093` | For a release of money in the portal, only evidence from the app of the approver or the PIN on USSD (`BUS-122`) **MUST** count, for this content alone (`BUS-111`). A passkey or the session of the browser **MUST NOT** count. | S, C | High | SPEC |
 | `IDN-094` | After a yes to a question of a browser, the phone **MUST** show whether the browser has finished the request: "Done" with the state `used`, or "The computer did not finish it. Nothing was sent" with the state `expired` or `cancelled`. It **MUST NOT** say "sent" or "paid" before `used`. | E, F | High | SPEC |
-| `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from a statement `wallet-ussd-input` of the kind `start` of the USSD gateway (`PRF-022`) and ask `reach.CheckUssdAccess`. Its token **MUST** end with the operator's session, at the latest after `reach.ussdSessionLimit`, and a second session of the number **MUST** end the first. | S, C, F | High | SPEC |
-| `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | SPEC |
-| `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | SPEC |
+| `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from a statement `wallet-ussd-input` of the kind `start` of the USSD gateway (`PRF-022`) and ask `reach.CheckUssdAccess`. Its token **MUST** end with the operator's session, at the latest after `reach.ussdSessionLimit`, and a second session of the number **MUST** end the first. | S, C, F | High | WIP |
+| `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | WIP |
+| `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | WIP |
 | `IDN-113` | On USSD the PIN proof for `approve` **MUST** name the hash of the signed bytes with the content and the text that the USSD gateway has written and sent, and the acting part **MUST** compute the same content itself. If the content belongs to another action, then the answer is `WLT-0012`. | S, P | High | SPEC |
 | `IDN-114` | The PIN service **MUST** open an envelope that names a USSD session only with the statement `wallet-ussd-input` of the USSD gateway over this envelope and session. Without it the answer is `WLT-1356`, no PIN is compared and no attempt is counted. | S, P | High | WIP |
 | `IDN-115` | On every channel the PIN service **MUST** change a PIN only if both entries of the new PIN are equal, and the contents of the second entry and of the present PIN name the hash of the envelope with the first entry ([proofs](../contracts/proofs.md) §3). If the entries differ, then it **MUST** refuse with `WLT-1366`; if another hash is named, with `WLT-1356`. In both cases the present PIN stays and no attempt is counted. | S, P | High | WIP |
@@ -1020,6 +1020,13 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A child with a guardian is refused a recovery | The evidence of the guardian of `IDN-130` cannot be given yet | Build the guardian's evidence |
 | `risk` answers yes or no: a no ends the recovery as `refused` | The interface carries no `hold` | Let `Outside` carry `hold` and lead to `review` |
 | Where no phone waits, `content` of a recovery names the recovery | The field is required; no signature check accepts it | Make the field optional |
+| A passkey whose counter does not go up is refused, also one that always answers 0 | A counter that stands still cannot be told from a copy | Allow 0 after 0 for authenticators without a counter |
+| A session of a browser has `way` `key` after a passkey and `code` after the scanned code | The token names how the person signed in | Say it in §4.8 |
+| A child gets no passkey, no session in the portal and none on USSD | No rule gives a child these channels without the guardian | Say in §4.8 and §4.10 what a child may do |
+| `CompleteSignIn` of a browser checks no signature of the browser key; the session and its tokens are bound to the key of the start | A public operation carries no proof to the module | The request layer hands the proof of the key to the operation |
+| A code is not scanned while `Outside` cannot name browser and place | A person is never asked about a browser that cannot be shown (`IDN-091`) | None |
+| The removal of a passkey ends every session that a passkey opened | A step to more protection | Keep the passkey with its session and end only those |
+| A sign-out on USSD ends the session of the same person without a key to compare | A session on USSD has the ID of the operator's session and no key | Name in `proofs` what such a request carries |
 
 ## 15. Signals to risk and the watch
 
