@@ -29,6 +29,8 @@ wallet-verify = { path = "../watch/verify" }
 
 [dev-dependencies]
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt", "rt-multi-thread", "time", "sync"] }
+# Only for tests: the bodies of the archive are made by the program that really writes them.
+wallet-tap = { path = "../watch/tap" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -6,6 +6,15 @@
 
 pub mod books;
 pub mod continuity;
+mod evidence;
+mod judge;
+mod model;
+pub mod ports;
+pub mod replay;
+pub mod witnessed;
+
+/// The migrations of the state database of one rebuild.
+pub const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_state.sql")];
 
 /// Why something is not done. No variant holds content, so it can stand in a log.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

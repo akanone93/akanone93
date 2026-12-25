@@ -139,6 +139,7 @@ pub(crate) async fn database(scripts: &[&str]) -> String {
 }
 
 /// The migrations of the watch, so that the books are read as they are really built.
+#[allow(dead_code, reason = "not every test reads the books")]
 pub(crate) const BOOKS: [&str; 4] = [
     include_str!("../../../watch/watch/migrations/0001_books.sql"),
     include_str!("../../../watch/watch/migrations/0002_stops.sql"),

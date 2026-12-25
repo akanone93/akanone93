@@ -867,6 +867,17 @@ dependencies = [
  "proofs",
  "tokio",
  "tokio-postgres",
+ "wallet-tap",
+ "wallet-verify",
+]
+
+[[package]]
+name = "wallet-tap"
+version = "0.0.0"
+dependencies = [
+ "proofs",
+ "tokio",
+ "tokio-postgres",
  "wallet-verify",
 ]
 
