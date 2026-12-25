@@ -229,7 +229,7 @@ A copy counts only after a restore from it has been tested. The keys of the copi
 | `RCV-013` | The procedures of §6 **MUST** be programs that run without typing on a machine, check their own result, and can be repeated after an interruption. | F, E | High | SPEC |
 | `RCV-014` | The archive **MUST** receive every committed transaction within 5 s, at a place where neither the cell's administrators nor its programs can change or delete. | F, S | High | SPEC |
 | `RCV-015` | The distant copy **MUST** be complete every day, open only with the parts of two of three custodians, and be read back in part every week as a test. | F, R | High | SPEC |
-| `RCV-016` | The continuity file **MUST** be readable with its written description alone. A test **MUST** read it with a program that shares no code with the wallet system and pay out from it. | C, F | High | SPEC |
+| `RCV-016` | The continuity file **MUST** be readable with its written description alone. A test **MUST** read it with a program that shares no code with the wallet system and pay out from it. | C, F | High | WIP |
 | `RCV-017` | All drills of §9 **MUST** run at their times. A drill that was left out or failed **MUST** be shown to the institution's management until it has passed. | R, E | High | SPEC |
 | `RCV-018` | While a cell is rebuilt, other cells of the installation **MUST** continue without a change of their latency. | F, L | High | SPEC |
 | `RCV-019` | Every gate **MUST** have a prepared second credential, tested once a month, where the external system allows two. | C, R | High | SPEC |
@@ -265,3 +265,5 @@ A copy counts only after a restore from it has been tested. The keys of the copi
 | Balances in an emergency come from the watch | They are computed from proofs and lie outside the cell | — |
 | The nightly empty cell is built and thrown away | A plan that is not carried out does not work | `recovery.nightlyCell` |
 | No payment of ransom is planned for | Nothing that could be bought back is missing | Decision of the institution |
+| The written description of the continuity file is [recovery/reader/CONTINUITY.md](../recovery/reader/CONTINUITY.md): sealed with AES-256-GCM to a file key of the custodians, signed with Ed25519 | `RCV-016` asks that the description alone is enough; both are in the standard library of common languages | A new version number in the first line |
+| A continuity file holds proven movements only, and a cell is paid out from it once, also from a newer file | A payment twice cannot be taken back | — |
