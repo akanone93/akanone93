@@ -237,6 +237,11 @@ async fn an_unused_right_ends_after_a_notice_of_fourteen_days() {
     let mut context = s.world.context();
     s.world.module.follow_time(&mut context).await.unwrap();
     assert!(held(&s.world, s.engineers.0.id, REQUEST));
+    // The holder is told, once.
+    s.world.module.follow_time(&mut context).await.unwrap();
+    let told = "SELECT count(DISTINCT id) > 0 FROM staff.kit_outbox \
+                WHERE kind = 'staff.rightEndsSoon.v1'";
+    assert_eq!(s.world.db.ask(told), "t");
     s.world.arrange(&format!(
         "UPDATE staff.assignment_right SET noticed_at = now() - interval '15 days' \
          WHERE person_id = '{who}'"

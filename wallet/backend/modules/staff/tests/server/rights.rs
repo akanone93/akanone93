@@ -311,7 +311,11 @@ async fn an_assignment_always_has_an_end() {
     refused_with(as_owner(&world, &endless), "23514", "assignment");
 }
 
-fn prepared(by: StaffId, content: &[u8], class: StaffChangeClass) -> PrepareChangeRequest {
+pub(crate) fn prepared(
+    by: StaffId,
+    content: &[u8],
+    class: StaffChangeClass,
+) -> PrepareChangeRequest {
     let digest = hex(proofs::Hash::of(content).as_bytes());
     PrepareChangeRequest {
         kind: StaffChangeKind::Batch,
@@ -329,14 +333,14 @@ fn prepared(by: StaffId, content: &[u8], class: StaffChangeClass) -> PrepareChan
 }
 
 /// A preparer and an approver of settlement batches, who are no administrators.
-fn settlers(world: &World) -> (Person, Person) {
+pub(crate) fn settlers(world: &World) -> (Person, Person) {
     let (maker, checker) = (world.member("maker"), world.member("checker"));
     world.grant(maker.id, "maker", &[PREPARE]);
     world.grant(checker.id, "checker", &[APPROVE]);
     (maker, checker)
 }
 
-async fn prepare(world: &World, request: PrepareChangeRequest) -> Result<(), String> {
+pub(crate) async fn prepare(world: &World, request: PrepareChangeRequest) -> Result<(), String> {
     let admitted = world.by_system::<op::PrepareChange>();
     let done = change!(world, prepare_change, admitted, request);
     done.map(drop).map_err(|failed| format!("{failed:?}"))
@@ -413,7 +417,7 @@ async fn a_changed_content_loses_its_signatures() {
     );
 }
 
-async fn object(
+pub(crate) async fn object(
     world: &World,
     id: kit_ids::StaffChangeId,
     who: StaffId,
@@ -498,7 +502,7 @@ async fn a_change_expires_and_is_signed_no_more() {
 }
 
 /// Makes the person also a customer with this party.
-fn customer(world: &World, person: StaffId, party: kit_ids::PartyId) {
+pub(crate) fn customer(world: &World, person: StaffId, party: kit_ids::PartyId) {
     world.arrange(&format!(
         "UPDATE staff.person SET party_id = '{}' WHERE id = '{}'",
         crate::world::uuid(u128::from_be_bytes(party.to_bytes())),
@@ -506,7 +510,7 @@ fn customer(world: &World, person: StaffId, party: kit_ids::PartyId) {
     ));
 }
 
-async fn seen(world: &World, who: StaffId) -> usize {
+pub(crate) async fn seen(world: &World, who: StaffId) -> usize {
     use staff::StaffApi as _;
     let request = staff::ListChangesRequest {
         state: None,

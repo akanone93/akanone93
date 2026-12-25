@@ -290,3 +290,69 @@ async fn a_phone_is_removed_while_the_other_parts_are_silent() {
     answer.unwrap();
     assert_eq!(count(&world, "device WHERE state = 'removed'"), "1");
 }
+
+// Verifies: IDN-120.
+#[tokio::test]
+async fn ten_thousand_tries_from_one_phone_or_on_one_number_never_shut_out_a_trusted_phone() {
+    let world = World::new().await.settle(Settings {
+        cell_usual_attempts: 30,
+        cell_attempt_factor: 2,
+        ..Settings::default()
+    });
+    trusted(&world);
+    let unknown = kit_ids::DeviceId::parse("dev_01m8qedc00e00800000000000f").unwrap();
+    let known = kit_ids::DeviceId::parse(DEVICE).unwrap();
+    // One phone that nobody knows, over and over: its own limit of 20 ends it.
+    let mut passed = 0_u32;
+    for _ in 0..3_333 {
+        passed += u32::from(begins(&world, IdentitySignInStart::DeviceId(unknown)).await);
+    }
+    assert_eq!(passed, 20);
+    // One number, from whoever it may be: its limit of 10.
+    let mut passed = 0_u32;
+    for _ in 0..3_333 {
+        passed += u32::from(begins(&world, number(1)).await);
+    }
+    assert_eq!(passed, 10);
+    // Many numbers: what is left of the 60 of the cell, and nothing more.
+    let mut passed = 0_u32;
+    for nth in 0..3_334_u32 {
+        let start = IdentitySignInStart::Phone(PersonalText::new(format!("+99970{nth:07}")));
+        passed += u32::from(begins(&world, start).await);
+    }
+    assert_eq!(passed, 30);
+    assert!(begins(&world, IdentitySignInStart::DeviceId(known)).await);
+}
+
+/// The operations that set, try or give a PIN, a code, a key or a token of a customer.
+const SECRETS: [&str; 12] = [
+    "StartSignIn",
+    "AddProof",
+    "CompleteSignIn",
+    "SendCode",
+    "RenewToken",
+    "UnlockSession",
+    "RegisterDevice",
+    "SetPin",
+    "ChangePin",
+    "AddPasskey",
+    "CreatePayerCode",
+    "VerifyUssdPin",
+];
+
+// Verifies: IDN-104.
+#[test]
+fn neither_staff_nor_an_agent_reaches_a_secret_of_a_customer() {
+    for name in SECRETS {
+        let found = identity::OPERATIONS.iter().find(|o| o.name == name);
+        let access = found
+            .unwrap_or_else(|| panic!("no operation {name}"))
+            .access;
+        assert!(
+            access
+                .iter()
+                .all(|a| !matches!(a.caller, Caller::Staff | Caller::Agent)),
+            "{name}"
+        );
+    }
+}

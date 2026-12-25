@@ -237,6 +237,13 @@ impl Real {
                     .unwrap()
                     .read_at = old;
             }
+            "the person has declared the relative" => self.world.arrange(&format!(
+                "INSERT INTO staff.relative (person_id, party_id) VALUES ('{subject}', \
+                 '{}')",
+                row(kit_ids::PartyId::parse("pty_01m8qedc00e008000000000002")
+                    .unwrap()
+                    .to_bytes())
+            )),
             "the session has ended" => self
                 .world
                 .arrange("UPDATE staff.session SET ended_at = now()"),
@@ -368,6 +375,8 @@ impl Real {
             "EndPerson" => writes!(self, call, request, EndPerson, end_person),
             "AddKey" => writes!(self, call, request, AddKey, add_key),
             "EndKey" => writes!(self, call, request, EndKey, end_key),
+            "DeclareRelative" => writes!(self, call, request, DeclareRelative, declare_relative),
+            "ConfirmRelative" => writes!(self, call, request, ConfirmRelative, confirm_relative),
             other => Box::pin(self.rights(call, other, request)).await,
         }
     }

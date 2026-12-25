@@ -955,4 +955,26 @@ kit_contract::message! {
         /// Time to which the list is complete.
         as_of: kit_ids::Instant,
     }
+    /// Request of `DeclareRelative`.
+    pub struct DeclareRelativeRequest {
+        /// Party record of the relative.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `DeclareRelative`.
+    pub struct DeclareRelativeResponse {
+        /// Whether an access administrator has confirmed it.
+        confirmed: bool,
+    }
+    /// Request of `ConfirmRelative`.
+    pub struct ConfirmRelativeRequest {
+        /// The person who declared.
+        person_id: kit_ids::StaffId,
+        /// Party record of the relative.
+        party_id: kit_ids::PartyId,
+    }
+    /// Answer of `ConfirmRelative`.
+    pub struct ConfirmRelativeResponse {
+        /// Confirmed.
+        confirmed: bool,
+    }
 }

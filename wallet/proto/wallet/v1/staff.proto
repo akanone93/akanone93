@@ -58,6 +58,28 @@ service StaffService {
       steps: ["end_session"]
     };
   }
+  // Declares the party record of a relative of the person.
+  rpc DeclareRelative(StaffServiceDeclareRelativeRequest) returns (StaffServiceDeclareRelativeResponse) {
+    option (declaration) = {
+      permission: []
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["declare_relative"]
+    };
+  }
+  // Confirms a declared relative of another person.
+  rpc ConfirmRelative(StaffServiceConfirmRelativeRequest) returns (StaffServiceConfirmRelativeResponse) {
+    option (declaration) = {
+      permission: ["wallet.staff.administer"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_relative"]
+    };
+  }
   // The own sessions with place and time.
   rpc ListSessions(StaffServiceListSessionsRequest) returns (StaffServiceListSessionsResponse) {
     option (declaration) = {
@@ -1456,4 +1478,30 @@ message StaffServiceListEmergenciesResponse {
   optional string next_page_token = 2;
   // Time to which the list is complete. Type: instant.
   string as_of = 3;
+}
+
+// Request of DeclareRelative.
+message StaffServiceDeclareRelativeRequest {
+  // Party record of the relative. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of DeclareRelative.
+message StaffServiceDeclareRelativeResponse {
+  // Whether an access administrator has confirmed it.
+  bool confirmed = 1;
+}
+
+// Request of ConfirmRelative.
+message StaffServiceConfirmRelativeRequest {
+  // The person who declared. Type: stf_.
+  string person_id = 1;
+  // Party record of the relative. Type: pty_.
+  string party_id = 2;
+}
+
+// Answer of ConfirmRelative.
+message StaffServiceConfirmRelativeResponse {
+  // Confirmed.
+  bool confirmed = 1;
 }

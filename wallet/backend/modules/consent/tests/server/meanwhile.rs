@@ -145,3 +145,119 @@ async fn a_hold_placed_while_a_deletion_runs_stops_it_at_its_next_step() {
     done.unwrap();
     assert_eq!((at_answer, holders.ended.load(Ordering::SeqCst)), (1, 1));
 }
+
+/// A module whose call never answers for what is called `a`; it tells when that call runs.
+struct Silent<'h> {
+    store: &'h Store,
+    begun: Notify,
+}
+
+impl Holders for Silent<'_> {
+    fn modules(&self, category: &str) -> Vec<String> {
+        self.store.modules(category)
+    }
+    fn due<'a>(
+        &'a self,
+        module: &'a str,
+        category: &'a str,
+        before: Instant,
+        after: Option<&'a str>,
+        limit: u32,
+    ) -> Answer<'a, Option<Vec<Item>>> {
+        self.store.due(module, category, before, after, limit)
+    }
+    fn delete_party<'a>(&'a self, _: &'a str, _: PartyId, _: &'a [String]) -> Answer<'a, bool> {
+        Box::pin(async {
+            self.begun.notify_one();
+            core::future::pending().await
+        })
+    }
+    fn erase_party(&self, party: PartyId) -> Answer<'_, bool> {
+        self.store.erase_party(party)
+    }
+    fn delete_media(&self, party: PartyId) -> Answer<'_, bool> {
+        self.store.delete_media(party)
+    }
+    fn act<'a>(
+        &'a self,
+        module: &'a str,
+        category: &'a str,
+        action: Action,
+        item: &'a str,
+    ) -> Answer<'a, bool> {
+        Box::pin(async move {
+            if item == "a" {
+                self.begun.notify_one();
+                core::future::pending::<()>().await;
+            }
+            self.store.act(module, category, action, item).await
+        })
+    }
+}
+
+impl Silent<'_> {
+    /// Places a hold while the silent call runs, and waits for its answer no longer than 8 s.
+    async fn hold_meanwhile(&self, world: &World) {
+        self.begun.notified().await;
+        let placed = tokio::time::timeout(Duration::from_secs(8), place(world, PERSON, &[]));
+        assert!(placed.await.is_ok(), "the hold waited longer");
+    }
+}
+
+// Verifies: CNS-063.
+#[tokio::test]
+async fn a_claim_gives_up_a_call_that_never_answers_and_the_hold_is_placed() {
+    let world = World::new().await;
+    assert!(publish(&world, rules()).await);
+    let store = Store::new(&world);
+    for id in ["a", "b"] {
+        store.put("messages", id, &[PERSON], 31);
+    }
+    let holders = Silent {
+        store: &store,
+        begun: Notify::new(),
+    };
+    let mut context = world.context();
+    let (done, ()) = tokio::join!(
+        world.module.retain(&mut context, &holders),
+        holders.hold_meanwhile(&world),
+    );
+    done.unwrap();
+    assert_eq!(store.acted(), ["b"]);
+    assert_eq!(
+        world.db.ask(
+            "SELECT string_agg(item_id || outcome, ',' ORDER BY item_id) FROM consent.run_item"
+        ),
+        "afailed,bdone"
+    );
+}
+
+// Verifies: CNS-063.
+#[tokio::test]
+async fn a_deletion_step_that_never_answers_is_not_done_and_the_hold_is_placed() {
+    let (world, store) = prepared().await;
+    asked(&world).await;
+    closed(&world).await;
+    let holders = Silent {
+        store: &store,
+        begun: Notify::new(),
+    };
+    let _ = world.db.ask(
+        "ALTER TABLE consent.deletion DISABLE TRIGGER ALL;
+            UPDATE consent.deletion SET tried_at = NULL;
+            ALTER TABLE consent.deletion ENABLE TRIGGER ALL",
+    );
+    let mut context = world.context();
+    let (done, ()) = tokio::join!(
+        world.module.erase(&mut context, &holders),
+        holders.hold_meanwhile(&world),
+    );
+    done.unwrap();
+    assert_eq!(
+        world.db.ask(
+            "SELECT string_agg(DISTINCT state, ',') FROM consent.erase_step
+             WHERE step IN ('rest', 'unneeded')"
+        ),
+        "failed"
+    );
+}

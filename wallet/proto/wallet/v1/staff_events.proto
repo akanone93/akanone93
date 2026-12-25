@@ -154,3 +154,13 @@ message StaffReviewDue {
   // Number of rights.
   uint32 count = 2;
 }
+
+// staff.rightEndsSoon: a right ends unless it is used.
+message StaffRightEndsSoon {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Right. Type: code.
+  string right = 2;
+  // End without use. Type: instant.
+  string ends_at = 3;
+}
