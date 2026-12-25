@@ -30,6 +30,17 @@ pub trait Payees: Send + Sync {
         owner: PartyId,
         account: OutsideAccountId,
     ) -> Work<'t, Option<Payee>, DbError>;
+
+    /// The number of this person at a biller, a supplier or a mobile operator, saved under
+    /// this ID, as `to_account` writes it (proofs.md §2.1); nothing while no vault gives it.
+    fn biller_account<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: OutsideAccountId,
+    ) -> Work<'t, Option<Payee>, DbError> {
+        Box::pin(async { Ok(None) })
+    }
 }
 
 /// What the guard is asked to let out. It holds personal data and has no `Debug`.

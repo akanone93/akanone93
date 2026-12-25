@@ -11,6 +11,8 @@
     reason = "tests may stop"
 )]
 
+mod bills;
+mod cancel;
 mod canonical;
 mod checks;
 mod crash;
@@ -20,6 +22,7 @@ mod joint;
 mod kill;
 mod mandates;
 mod model;
+mod open_outcomes;
 mod outside;
 mod pins;
 mod reads;

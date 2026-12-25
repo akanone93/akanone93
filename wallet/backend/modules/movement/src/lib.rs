@@ -10,6 +10,7 @@
 mod api;
 mod approval;
 mod booking;
+mod cancel;
 mod content;
 pub mod definitions;
 mod ends;
@@ -17,8 +18,11 @@ mod engine;
 mod events_out;
 mod holders;
 mod interface;
+mod journal;
 mod mandate;
+mod open_outcomes;
 mod outbound;
+mod payee;
 mod ports;
 mod price;
 mod process;
@@ -35,6 +39,7 @@ mod submit;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
+pub use open_outcomes::{Contradiction, Exceptions, Unknown};
 pub use outbound::{
     Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
     SendRules, Silence,
@@ -101,6 +106,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         78,
         "0078_movement_send",
         include_str!("../../../migrations/0078_movement_send.sql"),
+    ),
+    kit_db::Migration::new(
+        79,
+        "0079_movement_ends_and_services",
+        include_str!("../../../migrations/0079_movement_ends_and_services.sql"),
     ),
 ];
 

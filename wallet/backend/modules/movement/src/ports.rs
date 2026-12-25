@@ -36,7 +36,13 @@ pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
 
-    /// The settings of money sent out; nothing, and so nothing is sent, unless this says so.
+    /// The share of an amount that the receiving side leaves to the institution, for a type
+    /// whose definition books one; nothing by default, and then the type is off.
+    fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {
+        None
+    }
+
+    /// The settings of money sent out for this type and currency; nothing by default.
     fn sending(&self, _: &str, _: Currency) -> Option<crate::SendRules> {
         None
     }

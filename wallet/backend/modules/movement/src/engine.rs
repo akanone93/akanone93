@@ -114,6 +114,7 @@ pub struct Parts {
 pub struct Engine {
     pub(crate) parts: Parts,
     pub(crate) outbound: Option<crate::Outbound>,
+    pub(crate) exceptions: Option<Arc<dyn crate::Exceptions>>,
     #[cfg(feature = "crash")]
     pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
 }
@@ -125,6 +126,7 @@ impl Engine {
         Self {
             parts,
             outbound: None,
+            exceptions: None,
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),
         }
@@ -134,6 +136,13 @@ impl Engine {
     #[must_use]
     pub fn with_outbound(mut self, outbound: crate::Outbound) -> Self {
         self.outbound = Some(outbound);
+        self
+    }
+
+    /// The same engine that opens reconciliation exceptions (`MOV-026`).
+    #[must_use]
+    pub fn with_exceptions(mut self, exceptions: Arc<dyn crate::Exceptions>) -> Self {
+        self.exceptions = Some(exceptions);
         self
     }
 
@@ -290,7 +299,8 @@ impl Engine {
         let from = self.parts.directory.wallet(tx, source).await?;
         let from = from.ok_or(MovementError::SourceNotUsable)?;
         let to = if outbound(movement_type) {
-            self.outside_receiver(tx, party, destination).await?
+            self.outside_receiver(tx, movement_type, party, destination)
+                .await?
         } else {
             let wallet = WalletId::from_bytes(*destination.as_bytes());
             let wallet = wallet.map_err(|_| Fault::Damaged("wallet"))?;
@@ -322,14 +332,13 @@ impl Engine {
     async fn outside_receiver(
         &self,
         tx: &mut kit_db::Tx<'_>,
+        movement_type: &str,
         party: PartyId,
         destination: RowId,
     ) -> Result<Receiver, Fault> {
-        let outbound = self.outbound.as_ref();
-        let outbound = outbound.ok_or(MovementError::TypeNotAvailable)?;
         let account = OutsideAccountId::from_bytes(*destination.as_bytes());
         let account = account.map_err(|_| Fault::Damaged("account"))?;
-        let payee = outbound.payees.payee(tx, party, account).await?;
+        let payee = self.payee_of(tx, movement_type, party, account).await?;
         let payee = payee.ok_or(MovementError::DestinationNotUsable)?;
         Ok(Receiver {
             owner: party,

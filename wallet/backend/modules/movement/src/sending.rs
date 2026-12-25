@@ -10,7 +10,7 @@ use kit_ids::MovementId;
 
 use crate::booking::{REQUEST, key_bytes};
 use crate::engine::{Fault, outbound, row};
-use crate::outbound::{Answer, Class, Departure, Outbound, Request, SendRules};
+use crate::outbound::{Answer, Class, Departure, Request, SendRules};
 use crate::process::{registered, step};
 use crate::queries::{Enquired, Judge, Leaving, RaiseAlert, Send, Travel};
 use crate::quote::code;
@@ -109,14 +109,19 @@ impl Engine {
             return Ok(());
         }
         let verdict = way.sent.as_ref().and_then(|sent| sent.verdict);
+        let mut prolonged = Ok(());
         if now >= way.deadline_ms && verdict.is_none() {
             self.warn(ctx, id, "deadline").await?;
+            // The hold never ends by time, so a failure here stops no other step.
+            let step = self.send_rules(&stored).map(|rules| rules.deadline_ms);
+            prolonged = self.prolong(ctx, &stored, way.deadline_ms, step).await;
         }
-        match (state, &way.sent) {
+        let went = match (state, &way.sent) {
             (MovementState::Authorised, _) => self.depart(ctx, &stored).await,
             (_, None) => Err(Fault::Damaged("request")),
             (_, Some(sent)) => self.follow(ctx, &stored, sent).await,
-        }
+        };
+        went.and(prolonged)
     }
 
     pub(crate) async fn where_is(
@@ -147,7 +152,6 @@ impl Engine {
     async fn ready(
         &self,
         tx: &mut Tx<'_>,
-        outbound: &Outbound,
         stored: &Stored,
     ) -> Result<Option<(Departure, SendRules)>, Fault> {
         let id = stored.movement.movement_id;
@@ -167,7 +171,8 @@ impl Engine {
         };
         let account = kit_ids::OutsideAccountId::from_bytes(*stored.destination.as_bytes());
         let account = account.map_err(|_| Fault::Damaged("account"))?;
-        let payee = outbound.payees.payee(tx, stored.party, account).await?;
+        let kind = stored.movement.movement_type.as_str();
+        let payee = self.payee_of(tx, kind, stored.party, account).await?;
         let Some(payee) = payee else {
             return Ok(None);
         };
@@ -205,9 +210,7 @@ impl Engine {
             return Ok(());
         }
         let ready = ctx
-            .transaction_boxed(Cause::job(JOB), |tx| {
-                Box::pin(self.ready(tx, outbound, stored))
-            })
+            .transaction_boxed(Cause::job(JOB), |tx| Box::pin(self.ready(tx, stored)))
             .await?;
         let Some((departure, rules)) = ready else {
             return Ok(());

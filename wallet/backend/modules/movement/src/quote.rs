@@ -14,21 +14,23 @@ use wallets::WalletError;
 use crate::content::{Payment, canonical, object};
 use crate::engine::{Asker, Customer, Fault, Receiver, outbound, row, wallet_of};
 use crate::holders::{RULE, others};
+use crate::payee::outside_kind;
 use crate::ports::{Rules, WalletFacts};
 use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
 use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, Recent};
 use crate::stored::charges;
 use crate::{
     Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementEndpoint,
-    MovementEndpointKind, MovementError, MovementQuote, MovementSecondPerson, MovementVersion,
-    QuoteRequest, QuoteResponse, op,
+    MovementError, MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest,
+    QuoteResponse, op,
 };
 
 pub(crate) fn act(movement_type: &str) -> &'static str {
-    if movement_type == "own_transfer" {
-        "payment_own"
-    } else {
-        "payment_send"
+    match movement_type {
+        "own_transfer" => "payment_own",
+        "bill_payment" | "prepaid_purchase" => "payment_bill",
+        "airtime_purchase" => "payment_airtime",
+        _ => "payment_send",
     }
 }
 
@@ -151,7 +153,7 @@ impl Engine {
                 .configuration
                 .sending(name, request.amount.currency())
                 .ok_or(MovementError::NetworkUnavailable)?;
-            outside_of(&request.destination)?
+            outside_of(name, &request.destination)?
         } else {
             row(wallet_of(&request.destination, "destination")?.to_bytes())
         };
@@ -176,8 +178,10 @@ impl Engine {
         if (outbound(name) || !others.is_empty()) && request.second_person.is_some() {
             return Err(MovementError::TypeNotAvailable.into());
         }
+        let discount = self.discount_for(name, request.amount)?;
         let new = self.new_quote(&rules)?;
         let drawn = Drawn {
+            discount,
             request,
             to,
             priced,
@@ -210,6 +214,9 @@ impl Engine {
         let (id_text, until) = (drawn.new.id.to_string(), drawn.new.expires.to_string());
         let payment = drawn.payment(&id_text, &until)?;
         drawn.insert(tx, customer, &canonical(&payment)).await?;
+        if let Some(discount) = drawn.discount {
+            Self::keep_discount(tx, row(drawn.new.id.to_bytes()), discount).await?;
+        }
         if let Some(key) = &customer.key {
             tx.optional::<NoteKey>((row(drawn.new.id.to_bytes()), key.as_str()))
                 .await?;
@@ -264,6 +271,8 @@ struct Drawn<'r> {
     new: New,
     /// The other holders who have to confirm.
     others: Vec<PartyId>,
+    /// What the receiving side leaves to the institution.
+    discount: Option<Money>,
 }
 
 impl Drawn<'_> {
@@ -384,9 +393,9 @@ impl Drawn<'_> {
 }
 
 /// The account outside that an endpoint names.
-fn outside_of(endpoint: &MovementEndpoint) -> Result<RowId, Fault> {
+fn outside_of(movement_type: &str, endpoint: &MovementEndpoint) -> Result<RowId, Fault> {
     let other = endpoint.account_id.is_some() || endpoint.account_code.is_some();
-    if endpoint.kind != MovementEndpointKind::ExternalAccount || other {
+    if outside_kind(movement_type) != Some(endpoint.kind) || other {
         return Err(Fault::invalid("destination"));
     }
     let reference = endpoint.reference.as_ref();

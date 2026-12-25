@@ -43,6 +43,8 @@ impl wallets::Outbox for Silent {
 /// The parts that the engine does not own, changeable by a test.
 #[derive(Default)]
 pub(crate) struct Outside {
+    /// The discount of the operator in parts per million; 0 for none agreed.
+    pub(crate) discount_ppm: AtomicU32,
     /// Payees, gate and connector of money sent out.
     pub(crate) sea: Arc<crate::sea::Sea>,
     pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
@@ -70,6 +72,11 @@ impl Configuration for Outside {
 
     fn sending(&self, _: &str, _: Currency) -> Option<movement::SendRules> {
         Some(self.sea.rules.lock().unwrap().clone())
+    }
+
+    fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {
+        let parts = self.discount_ppm.load(Ordering::SeqCst);
+        (parts > 0).then(|| kit_money::Ppm::new(i32::try_from(parts).unwrap()).unwrap())
     }
 }
 
@@ -192,6 +199,9 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         "own_transfer",
         "bank_transfer_out",
         "instant_out",
+        "bill_payment",
+        "prepaid_purchase",
+        "airtime_purchase",
     ]
     .into_iter()
     .map(|kind| pricing::Allowed {
@@ -214,6 +224,8 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
                     pcode(kind),
                     pcode("bank_transfer_out"),
                     pcode("instant_out"),
+                    pcode("bill_payment"),
+                    pcode("prepaid_purchase"),
                 ]
             } else {
                 vec![pcode(kind)]
@@ -240,6 +252,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         rules: vec![
             rule("p2p", "p2p_transfer", vec![charge]),
             rule("own", "own_transfer", Vec::new()),
+            rule("airtime", "airtime_purchase", Vec::new()),
         ],
     };
     let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();
@@ -322,5 +335,11 @@ impl wallets::Stops for Silent {
         _: &'t wallets::About,
     ) -> kit_db::Work<'t, Option<bool>, kit_db::DbError> {
         Box::pin(async { Ok(Some(false)) })
+    }
+}
+
+impl Outside {
+    pub(crate) fn discount(&self, parts: u32) {
+        self.discount_ppm.store(parts, Ordering::SeqCst);
     }
 }

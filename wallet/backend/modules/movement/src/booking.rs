@@ -10,8 +10,8 @@ use core::fmt::Write as _;
 use std::sync::{Mutex, PoisonError};
 
 use kit_contract::{
-    Admitted, Approved, Call, CommitWith, DbStore, Declared, KeptApproval, Module, Principal,
-    Refused, Store, UuidText,
+    Admitted, Approved, Call, CommitWith, DbStore, Declared, EntityRef, KeptApproval, Module,
+    Principal, Refused, Store, UuidText,
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
@@ -19,17 +19,18 @@ use kit_ids::{Instant, MovementId};
 use wallets::WalletHoldReason;
 use wallets::provider::{
     CaptureHoldRequest, FirstPart, FirstStop, FirstThenBook, PlaceHoldRequest, PlaceHoldResponse,
-    PostRequest, ProviderAccount, ProviderApprover, ProviderHoldFor, ProviderLine, ProviderPlace,
-    ProviderPosting, ProviderRelease, ReleaseHoldRequest, ReleaseHoldResponse,
+    PostRequest, ProviderHoldFor, ProviderPosting, ProviderRelease, ReleaseHoldRequest,
+    ReleaseHoldResponse,
 };
 
-use crate::definitions::{Amount, Definition, Party, definition};
-use crate::engine::{Fault, outbound};
+use crate::engine::{Fault, outbound, row};
+use crate::journal::{approvers, definition_of, invalid, lines};
 use crate::process::{reason, registered};
-use crate::quote::code;
-use crate::stored::{Stored, hash_of, wallet as wallet_id};
+use crate::queries::LockMovement;
+use crate::sending::JOB;
+use crate::stored::Stored;
 use crate::submit::bytes;
-use crate::{Engine, MovementError};
+use crate::{Engine, MovementError, MovementState};
 
 /// How long the call of the provider may still be worked on.
 const CALL_MS: i64 = 60_000;
@@ -65,6 +66,8 @@ pub(crate) enum Act {
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
     Fail(String),
+    /// This person withdraws what has not left: `cancelled`, before the release.
+    Cancel(EntityRef),
 }
 
 /// The first and the last part of one change of the movement through the provider.
@@ -100,6 +103,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
         _: &R,
     ) -> Result<(), FirstStop> {
         let done = match &self.act {
+            Act::Cancel(_) => self.engine.withdrawn(tx, self.id).await,
             Act::Authorise => self.engine.authorise(tx, self.id).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
@@ -110,9 +114,13 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
                 self.keep(Stopped::Closed);
                 Err(FirstStop::Refused(Vec::new()))
             }
+            // Only what speaks against an authorisation is kept under its key for ever: a
+            // later step must be free to try again.
             Err(fault) => Err(match reason(&fault) {
-                Some(reason) => FirstStop::Refused(reason.into_bytes()),
-                None => FirstStop::Database(self.failed(fault)),
+                Some(reason) if matches!(self.act, Act::Authorise) => {
+                    FirstStop::Refused(reason.into_bytes())
+                }
+                _ => FirstStop::Database(self.failed(fault)),
             }),
         }
     }
@@ -161,7 +169,10 @@ impl CommitWith<DbStore, ReleaseHoldResponse> for Booking<'_> {
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &ReleaseHoldResponse,
     ) -> Result<(), Failure> {
-        let done = self.engine.announce(tx, self.id).await;
+        let done = match &self.act {
+            Act::Cancel(by) => self.engine.cancelled(tx, self.id, by.clone()).await,
+            _ => self.engine.announce(tx, self.id).await,
+        };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
     }
 }
@@ -190,80 +201,14 @@ fn outcome(
     }
 }
 
-/// The lines of the journal of a definition with the amounts of this movement.
-fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, Fault> {
-    let movement = &stored.movement;
-    let total = movement.total.ok_or(Fault::Damaged("total"))?;
-    let mut lines = Vec::new();
-    for posting in definition.postings {
-        let amount = match posting.amount {
-            Amount::Amount => movement.amount,
-            Amount::Received => movement.received,
-            Amount::Total => total,
-            Amount::Fee => stored.fee,
-            Amount::Tax => stored.tax,
-            Amount::Margin | Amount::AmountLessMargin => return Err(invalid()),
-        };
-        if amount.minor_units() == 0 {
-            continue;
-        }
-        let place = match (posting.party, posting.account) {
-            (Party::Source, _) => ProviderPlace::Wallet(stored.source),
-            (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
-            (Party::Institution, account @ ("4000" | "2500" | "2400")) => {
-                ProviderPlace::Account(ProviderAccount {
-                    account_code: code(account)?,
-                    owner_ref: None,
-                })
-            }
-            (Party::Institution, _) => return Err(invalid()),
-        };
-        lines.push(ProviderLine {
-            place,
-            side: posting.side,
-            amount,
-        });
-    }
-    Ok(lines)
-}
-
-fn definition_of(stored: &Stored) -> Result<&'static Definition, Fault> {
-    definition(stored.movement.movement_type.as_str())
-        .filter(|known| known.version == stored.movement.definition_version)
-        .ok_or_else(|| MovementError::TypeNotAvailable.into())
-}
-
-/// The payer, or everybody whose confirmation the movement keeps (wallets.md §4.1).
-fn approvers(stored: &Stored, kept: &[KeptApproval]) -> Result<Vec<ProviderApprover>, Fault> {
-    let payer = [(stored.party, stored.approval_hash)];
-    let all: Vec<_> = if kept.is_empty() {
-        payer.to_vec()
-    } else {
-        kept.iter().map(|one| (one.party, one.content)).collect()
-    };
-    all.into_iter()
-        .map(|(party_id, hash)| {
-            Ok(ProviderApprover {
-                party_id,
-                evidence_hash: hash_of(hash)?,
-            })
-        })
-        .collect()
-}
-
-fn invalid() -> Fault {
-    MovementError::DefinitionInvalid {
-        amounts: Vec::new(),
-    }
-    .into()
-}
-
 /// The steps of a movement that have a key of their own towards the provider.
 pub(crate) const POST: u8 = 0x70;
 const HOLD: u8 = 0x80;
 const CAPTURE: u8 = 0x50;
 const RELEASE: u8 = 0x60;
 pub(crate) const REQUEST: u8 = 0x40;
+const CANCEL: u8 = 0x10;
+const PROLONG: u8 = 0x20;
 
 /// The key of one step of a movement: its ID with the step in the place of the version of the
 /// ID, so that a step happens at most once and no key is the ID of another movement.
@@ -377,12 +322,13 @@ impl Engine {
         let act = failed.map_or(Act::Finish, Act::Fail);
         let booking = self.booking(id, act, proof);
         let provider = &self.parts.provider;
+        let discount = self.discount_of(ctx, stored).await?;
         let done = if finish {
             let request = CaptureHoldRequest {
                 hold_id,
                 movement_id: id,
                 r#type: stored.movement.movement_type.clone(),
-                lines: lines(definition_of(stored)?, stored)?,
+                lines: lines(definition_of(stored)?, stored, discount)?,
                 release_rest: true,
             };
             let admitted = self.call_of(stored, None, Vec::new(), CAPTURE)?;
@@ -409,6 +355,78 @@ impl Engine {
         }
     }
 
+    /// Releases the hold of a movement that has not left and ends it, or changes nothing:
+    /// the row of the movement decides between this and the sending (`MOV-041`).
+    pub(crate) async fn give_back(&self, ctx: &mut Context, stored: &Stored) -> Result<(), Fault> {
+        let id = stored.movement.movement_id;
+        let by =
+            EntityRef::parse(&stored.party.to_string()).map_err(|_| Fault::Damaged("party"))?;
+        let request = ReleaseHoldRequest {
+            hold_id: stored.movement.hold_id.ok_or(Fault::Damaged("hold"))?,
+            part: ProviderRelease::All(true),
+        };
+        let proof = (ProofClass::Person, Digest::new(stored.approval_hash));
+        let booking = self.booking(id, Act::Cancel(by), proof);
+        let admitted = self.call_of(stored, None, Vec::new(), CANCEL)?;
+        let provider = &self.parts.provider;
+        let done = provider
+            .release_hold_after(ctx, &admitted, request, &booking, &booking)
+            .await;
+        let Err(halt) = done else {
+            return Ok(());
+        };
+        let stopped = booking.stopped.into_inner();
+        match (stopped.unwrap_or_else(PoisonError::into_inner), halt.pass()) {
+            (Some(Stopped::Closed), _) => Ok(()),
+            (Some(Stopped::Failed(fault)), _) => Err(*fault),
+            (_, kit_contract::Halted::Refused(refused)) => Err(Fault::Booking(Box::new(refused))),
+            (_, kit_contract::Halted::Unknown(_)) => Err(Fault::Unresolved),
+        }
+    }
+
+    /// Moves the end of the hold of an open movement past now, in steps of `step` from its
+    /// deadline, so that the same moment is asked once (`MOV-029`).
+    pub(crate) async fn prolong(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+        deadline_ms: i64,
+        step: Option<i64>,
+    ) -> Result<(), Fault> {
+        let (Some(step), Some(hold)) = (step.filter(|step| *step > 0), stored.movement.hold_id)
+        else {
+            return Ok(());
+        };
+        let passed = self.now().saturating_sub(deadline_ms).max(0);
+        let steps = passed.checked_div(step).unwrap_or(0).saturating_add(1);
+        let until = deadline_ms.saturating_add(steps.saturating_mul(step));
+        let until = Instant::from_unix_millis(until).map_err(|_| Fault::Damaged("instant"))?;
+        let admitted = self.call_of(stored, None, Vec::new(), PROLONG)?;
+        let id = stored.movement.movement_id;
+        let (admitted, provider) = (&admitted, &self.parts.provider);
+        ctx.transaction_boxed(Cause::job(JOB), |tx| {
+            Box::pin(async move {
+                let states = tx.lock::<LockMovement>(&[row(id.to_bytes())]).await?;
+                let open = states.iter().any(|(state,)| {
+                    let state = state.as_deref().and_then(MovementState::of);
+                    matches!(
+                        state,
+                        Some(
+                            MovementState::Authorised
+                                | MovementState::Dispatched
+                                | MovementState::Pending
+                        )
+                    )
+                });
+                if open {
+                    provider.prolong_hold(tx, admitted, hold, until).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
     /// The same content at every call for a movement, as its key asks for.
     fn post_request(&self, stored: &Stored, kept: &[KeptApproval]) -> Result<PostRequest, Fault> {
         let movement = &stored.movement;
@@ -427,7 +445,7 @@ impl Engine {
         Ok(PostRequest {
             movement_id: movement.movement_id,
             r#type: movement.movement_type.clone(),
-            lines: lines(definition, stored)?,
+            lines: lines(definition, stored, None)?,
             value_date,
             approved_by: approvers(stored, kept)?,
         })

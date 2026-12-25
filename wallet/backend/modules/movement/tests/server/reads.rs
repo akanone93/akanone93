@@ -238,10 +238,9 @@ macro_rules! later {
 async fn what_a_later_step_builds_is_off() {
     let world = World::new().await;
     let off = number(GeneralError::FeatureDisabled);
-    later!(world, off, Caller::Customer,
-        cancel Cancel "a payment that was not sent yet"
-    );
+    // Of `movement.Cancel` only the initiator is built.
     later!(world, off, Caller::Staff,
+        cancel Cancel "staff cancel with a reason",
         reverse Reverse "a payment is undone"
     );
 }

@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Carrying out a stored movement between wallets: checks in the order of MOV-013 and the
-//! limits before the booking, state and event after it, all in one transaction (MOV-015). The
-//! money needs no hold: the ledger takes it from what is available when it posts. A refusal
-//! rolls all of it back and is then recorded on its own, so that a refused movement leaves
-//! nothing behind.
+//! Carrying out a stored movement: checks in the order of MOV-013 and the limits before the
+//! booking, state and event after it, all in one transaction (MOV-015). Between wallets no
+//! hold is needed: the ledger takes the money from what is available when it posts. A refusal
+//! rolls all of it back and is then recorded on its own, so that nothing is left behind.
 
 use kit_contract::{Approved as Approval, KeptApproval};
 use kit_db::{Cause, Context, ProofClass, Tx};
@@ -264,8 +263,11 @@ impl Engine {
         }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
-        self.parts.pricing.confirm_limits(tx, id).await?;
-        self.point()?;
+        // What can still fail stays reserved until its end (`settle`, `withdrawn`).
+        if !outbound(stored.movement.movement_type.as_str()) {
+            self.parts.pricing.confirm_limits(tx, id).await?;
+            self.point()?;
+        }
         Ok(true)
     }
 
@@ -417,6 +419,13 @@ impl Engine {
         let to = if failed.is_some() { Failed } else { Completed };
         step(tx, id, (from, to), failed, self.now()).await?;
         self.point()?;
+        // The counters follow the end once, in its transaction.
+        if failed.is_some() {
+            self.parts.pricing.release_limits(tx, id).await?;
+        } else {
+            self.parts.pricing.confirm_limits(tx, id).await?;
+        }
+        self.point()?;
         Ok(true)
     }
 
@@ -485,6 +494,7 @@ impl Engine {
             }
         }
         first = first.or(Box::pin(self.send_due(ctx, page)).await.err());
+        first = first.or(self.tell_exceptions(ctx, page).await.err());
         first.map_or(Ok(done), Err)
     }
 }
