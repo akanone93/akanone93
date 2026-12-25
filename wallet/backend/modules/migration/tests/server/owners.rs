@@ -4,12 +4,16 @@
 //! The owner modules of the tests: one effect for each key, and every write counted.
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+
+use tokio::sync::Notify;
 
 use kit_contract::shared::queue::QueueItem;
 use kit_ids::{MigrationRunId, PartyId};
 use kit_money::Money;
 use migration::{Candidate, Desk, Object, Opening, Owners, Person, PortError, Work};
+
+pub(crate) type Gate = Arc<(Notify, Notify)>;
 
 #[derive(Default)]
 pub(crate) struct State {
@@ -25,6 +29,11 @@ pub(crate) struct State {
     pub(crate) safeguarded: Vec<Money>,
     pub(crate) uncleared: Vec<Money>,
     pub(crate) writes: usize,
+    pub(crate) moved: bool,
+    pub(crate) reversed: BTreeMap<String, (String, Money)>,
+    pub(crate) removed: Vec<String>,
+    /// A posting waits here: it says that it has arrived and waits to be let go.
+    pub(crate) gate: Option<Gate>,
     pub(crate) updates: Vec<BTreeMap<&'static str, String>>,
     /// Object types, or `level`, that the owner refuses.
     pub(crate) refuses: Vec<&'static str>,
@@ -115,7 +124,44 @@ impl Owners for Fake {
             state.lost -= 1;
             return now(Err(PortError::Unknown));
         }
+        let gate = state.gate.take();
+        drop(state);
+        Box::pin(async move {
+            if let Some(gate) = gate {
+                gate.0.notify_one();
+                gate.1.notified().await;
+            }
+            Ok(batch.iter().map(|_| Ok(())).collect())
+        })
+    }
+
+    fn moved<'a>(&'a self, _: &'a [String]) -> Work<'a, bool> {
+        now(Ok(self.state.lock().unwrap().moved))
+    }
+
+    fn close_for_rollback<'a>(&'a self, _: &'a [String]) -> Work<'a, ()> {
+        let moved = self.state.lock().unwrap().moved;
+        now((!moved).then_some(()).ok_or(PortError::Refused("moved")))
+    }
+
+    fn reverse_openings<'a>(
+        &'a self,
+        batch: &'a [Opening],
+    ) -> Work<'a, Vec<Result<(), &'static str>>> {
+        let mut state = self.state.lock().unwrap();
+        for one in batch {
+            let journal = (one.wallet.clone(), one.balance);
+            state.reversed.entry(one.key.clone()).or_insert(journal);
+        }
         now(Ok(batch.iter().map(|_| Ok(())).collect()))
+    }
+
+    fn remove<'a>(&'a self, _: &'a str, target: &'a str, _: &'a str) -> Work<'a, ()> {
+        let mut state = self.state.lock().unwrap();
+        if !state.removed.iter().any(|r| r == target) {
+            state.removed.push(target.into());
+        }
+        now(Ok(()))
     }
 
     fn safeguarded(&self, _: MigrationRunId) -> Work<'_, Vec<Money>> {

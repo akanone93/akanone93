@@ -13,7 +13,7 @@ use crate::common::{locked, run_id};
 use crate::exceptions::{Item, raise};
 use crate::fault::{Fault, refusal};
 use crate::module::MigrationModule;
-use crate::queries::{Accepted, Resumable, WithdrawItem};
+use crate::queries::{Accepted, Resumable, Rolling, WithdrawItem};
 use crate::{MigrationError, Refusal};
 
 /// What a pass found that is not done.
@@ -57,11 +57,15 @@ impl MigrationModule {
     pub async fn drive(&self, ctx: &mut Context) -> Result<Driven, Refusal<MigrationError>> {
         let mut failures = Failures::default();
         let mut driven = Driven::default();
-        for id in failures.note(listed(ctx, false).await.map_err(refusal)) {
-            let done = self.execute(ctx, id).await.map(drop);
+        let batches = usize::try_from(self.settings.batches_per_pass().max(1)).unwrap_or(1);
+        for id in failures.note(listed(ctx, List::Waiting).await.map_err(refusal)) {
+            let done = self.execute_batches(ctx, id, batches).await.map(drop);
             failures.note(done);
         }
-        for id in failures.note(listed(ctx, true).await.map_err(refusal)) {
+        for id in failures.note(listed(ctx, List::Rolling).await.map_err(refusal)) {
+            failures.note(self.undo(ctx, id).await.map_err(refusal));
+        }
+        for id in failures.note(listed(ctx, List::Accepted).await.map_err(refusal)) {
             let rest = failures.note(self.settle(ctx, id).await.map_err(refusal));
             if !rest.is_empty() {
                 driven.rests.push((id, rest));
@@ -98,14 +102,21 @@ impl MigrationModule {
     }
 }
 
-async fn listed(ctx: &mut Context, accepted: bool) -> Result<Vec<MigrationRunId>, Fault> {
+#[derive(Clone, Copy)]
+enum List {
+    Waiting,
+    Rolling,
+    Accepted,
+}
+
+async fn listed(ctx: &mut Context, list: List) -> Result<Vec<MigrationRunId>, Fault> {
     let rows = ctx
         .read_boxed(|rx| {
             Box::pin(async move {
-                Ok::<_, Fault>(if accepted {
-                    rx.all::<Accepted>(()).await?
-                } else {
-                    rx.all::<Resumable>(()).await?
+                Ok::<_, Fault>(match list {
+                    List::Waiting => rx.all::<Resumable>(()).await?,
+                    List::Rolling => rx.all::<Rolling>(()).await?,
+                    List::Accepted => rx.all::<Accepted>(()).await?,
                 })
             })
         })

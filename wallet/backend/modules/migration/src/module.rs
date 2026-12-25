@@ -149,6 +149,24 @@ macro_rules! operations {
                 runs::list(ctx, request).await.map_err(refusal)
             }
 
+            async fn pause_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PauseRun>, request: PauseRunRequest)
+                -> Result<PauseRunResponse, Refusal<MigrationError>> {
+                self.pause(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn resume_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ResumeRun>, request: ResumeRunRequest)
+                -> Result<ResumeRunResponse, Refusal<MigrationError>> {
+                self.go_on(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn rollback_run(&self, ctx: &mut Context, admitted: &Admitted<op::RollbackRun>,
+                request: RollbackRunRequest) -> Result<RollbackRunResponse, Halt<MigrationError>> {
+                let run = request.run_id.to_string();
+                self.rollback(ctx, admitted, request).await.map_err(|f| halt(f, &run))
+            }
+
             async fn get_run(&self, ctx: &mut Context, _: &Admitted<op::GetRun>,
                 request: GetRunRequest) -> Result<GetRunResponse, Refusal<MigrationError>> {
                 let run = runs::get(ctx, request.run_id).await.map_err(refusal)?;
@@ -213,9 +231,6 @@ operations! {
     reads get_wave(op::GetWave, GetWaveRequest) -> GetWaveResponse;
     reads get_launch_list(op::GetLaunchList, GetLaunchListRequest) -> GetLaunchListResponse;
     writes sign_launch_point(op::SignLaunchPoint, SignLaunchPointRequest) -> SignLaunchPointResponse;
-    writes pause_run(op::PauseRun, PauseRunRequest) -> PauseRunResponse;
-    writes resume_run(op::ResumeRun, ResumeRunRequest) -> ResumeRunResponse;
-    acts rollback_run(op::RollbackRun, RollbackRunRequest) -> RollbackRunResponse;
     acts start_switch(op::StartSwitch, StartSwitchRequest) -> StartSwitchResponse;
     acts go_back(op::GoBack, GoBackRequest) -> GoBackResponse;
     writes plan_wave(op::PlanWave, PlanWaveRequest) -> PlanWaveResponse;

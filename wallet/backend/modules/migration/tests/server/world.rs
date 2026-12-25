@@ -31,6 +31,7 @@ const HASH: [u8; 32] = [3; 32];
 
 pub(crate) struct Defaults {
     pub(crate) retention: AtomicU32,
+    pub(crate) busy: std::sync::atomic::AtomicBool,
 }
 
 impl Settings for Defaults {
@@ -45,6 +46,15 @@ impl Settings for Defaults {
     }
     fn batch(&self) -> u32 {
         2
+    }
+    fn batch_attempts(&self) -> u32 {
+        3
+    }
+    fn batches_per_pass(&self) -> u32 {
+        1_000
+    }
+    fn room(&self) -> bool {
+        !self.busy.load(Ordering::SeqCst)
     }
     fn history_months(&self) -> u32 {
         13
@@ -73,6 +83,7 @@ impl World {
         let clock = Arc::new(FixedClock::new(SystemClock.now()));
         let settings = Arc::new(Defaults {
             retention: AtomicU32::new(90),
+            busy: std::sync::atomic::AtomicBool::new(false),
         });
         let desk = Arc::<Desks>::default();
         let module = MigrationModule::new(

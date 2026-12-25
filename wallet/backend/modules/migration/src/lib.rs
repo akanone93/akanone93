@@ -21,6 +21,7 @@ mod module;
 mod once;
 mod ports;
 mod queries;
+mod rollback;
 mod runs;
 mod secrets;
 mod sheet;
@@ -68,6 +69,11 @@ pub const MIGRATIONS: &[Migration] = &[
         353,
         "0353_migration_sums_queue",
         include_str!("../../../migrations/0353_migration_sums_queue.sql"),
+    ),
+    Migration::new(
+        354,
+        "0354_migration_pause_rollback",
+        include_str!("../../../migrations/0354_migration_pause_rollback.sql"),
     ),
 ];
 

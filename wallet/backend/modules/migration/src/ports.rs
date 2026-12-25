@@ -134,6 +134,19 @@ pub trait Owners: Send + Sync {
     /// Posts opening balances; one result for each, in order.
     fn post_openings<'a>(&'a self, batch: &'a [Opening])
     -> Work<'a, Vec<Result<(), &'static str>>>;
+    /// Whether a customer of one of these objects has moved money (MIG-053).
+    fn moved<'a>(&'a self, targets: &'a [String]) -> Work<'a, bool>;
+    /// Closes these objects to movements, all or none; refused when a customer has moved
+    /// money. A repeat is the same.
+    fn close_for_rollback<'a>(&'a self, targets: &'a [String]) -> Work<'a, ()>;
+    /// Reverses opening balances by journals and releases their holds; one effect for each
+    /// key, one result for each, in order.
+    fn reverse_openings<'a>(
+        &'a self,
+        batch: &'a [Opening],
+    ) -> Work<'a, Vec<Result<(), &'static str>>>;
+    /// Closes or erases a created object under the retention rules; one effect for a key.
+    fn remove<'a>(&'a self, object_type: &'a str, target: &'a str, key: &'a str) -> Work<'a, ()>;
     /// The safeguarded money confirmed for a run, for each currency.
     fn safeguarded(&self, run: MigrationRunId) -> Work<'_, Vec<Money>>;
     /// What of account 1200 is not yet cleared by the transfer of the safeguarded money.
@@ -150,6 +163,12 @@ pub trait Settings: Send + Sync {
     fn max_file_bytes(&self) -> u64;
     /// Lines of one committed batch.
     fn batch(&self) -> u32;
+    /// `migration.batchAttempts`.
+    fn batch_attempts(&self) -> u32;
+    /// Batches of one run in one pass of the driver (MIG-052).
+    fn batches_per_pass(&self) -> u32;
+    /// Whether the payments of live customers leave room for another batch (MIG-052).
+    fn room(&self) -> bool;
     /// `migration.historyMonths`.
     fn history_months(&self) -> u32;
 }

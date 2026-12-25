@@ -16,12 +16,14 @@ type RunRow = (
     String,
     String,
     String,
+    bool,
+    i64,
 );
 type Sealed = Option<Vec<u8>>;
 
 kit_db::queries! {
     module = "migration", list = ALL;
-    lock(10) LockRun = "queries/lock_run.sql": (&'a [RowId]) -> (String, String, String, bool, i32, bool, i32, String, String, String);
+    lock(10) LockRun = "queries/lock_run.sql": (&'a [RowId]) -> (String, String, String, bool, i32, bool, i32, String, String, String, bool, i64);
     write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<String>);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a [u8], &'a str) -> (String);
     write InsertRun = "queries/insert_run.sql": (RowId, &'a str, &'a str, &'a str, &'a str, &'a str, bool, &'a str, Option<RowId>) -> ();
@@ -53,7 +55,7 @@ kit_db::queries! {
     write AddFigures = "queries/add_figures.sql": (RowId, &'a str, &'a str) -> ();
     read PostedSums = "queries/posted_sums.sql": (RowId) -> (String, i64, i64);
     read Imported = "queries/imported.sql": (&'a str, &'a str) -> (String, String, String, String);
-    read Pending = "queries/pending.sql": (RowId, i32, i64) -> (i16, String, i32, String, String, Sealed, String, String, String);
+    read Pending = "queries/pending.sql": (RowId, i32, i64, bool) -> (i16, String, i32, String, String, Sealed, String, String, String);
     write AddControls = "queries/add_controls.sql": (RowId, &'a str) -> ();
     read SumsMatch = "queries/sums_match.sql": (RowId, bool) -> (bool);
     write RaiseItems = "queries/raise_items.sql": (RowId, i32, &'a str) -> ();
@@ -63,12 +65,23 @@ kit_db::queries! {
     read UnsentItems = "queries/unsent_items.sql": () -> (String, RowId, String, bool);
     write MarkSent = "queries/mark_sent.sql": (&'a str, bool) -> ();
     read Accepted = "queries/accepted.sql": () -> (RowId);
+    write MarkTaken = "queries/mark_taken.sql": (RowId, i32, i16, i32) -> ();
+    write BatchFailures = "queries/batch_failures.sql": (RowId, i32) -> ();
+    write SetPaused = "queries/set_paused.sql": (RowId, bool) -> ();
+    write SetRolling = "queries/set_rolling.sql": (RowId, bool) -> ();
+    read BuiltUpon = "queries/built_upon.sql": (RowId) -> (bool);
+    read Rolling = "queries/rolling.sql": () -> (RowId);
+    read Created = "queries/created.sql": (RowId) -> (i16, String, String, String);
+    read ToReverse = "queries/to_reverse.sql": (RowId, i64) -> (String, String, i64, i64);
+    write MarkReversed = "queries/mark_reversed.sql": (RowId, &'a str) -> ();
+    write MarkRemoved = "queries/mark_removed.sql": (RowId, &'a str) -> ();
+    write RemoveRest = "queries/remove_rest.sql": (RowId) -> ();
     read TargetsTaken = "queries/targets_taken.sql": (&'a str, &'a str) -> (String);
     write RecordLines = "queries/record_lines.sql": (RowId, i32, &'a str) -> ();
     write AddImported = "queries/add_imported.sql": (&'a str, RowId, &'a str) -> ();
     write UpdateImported = "queries/update_imported.sql": (&'a str, RowId, &'a str) -> ();
     write ReserveOpenings = "queries/reserve_openings.sql": (&'a str, RowId, &'a str) -> ();
-    read Openings = "queries/openings.sql": (&'a str, &'a str) -> (String, RowId, String, i64, i64, bool);
+    read Openings = "queries/openings.sql": (&'a str, &'a str) -> (String, RowId, String, i64, i64, bool, bool);
     write MarkPosted = "queries/mark_posted.sql": (&'a str, &'a str) -> ();
     write AddHistory = "queries/add_history.sql": (&'a str, RowId, &'a str) -> ();
     write AddOldCodes = "queries/add_old_codes.sql": (&'a str, RowId, &'a str, i32) -> ();

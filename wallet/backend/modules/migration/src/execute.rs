@@ -17,14 +17,11 @@ use crate::common::{Run, locked, row_of, tell, view};
 use crate::fault::{DAMAGED, Fault, refusal};
 use crate::module::MigrationModule;
 use crate::queries::{
-    AddFigures, AddHistory, AddImported, AddOldCodes, AddRejections, Attempt, Balanced, Checkpoint,
-    OldCodes, Pending, PostedSums, RecordLines, Resumable, SetSafeguarded, SetState, Startable,
-    SumsMatch, TargetsTaken, UpdateImported, ZeroFigures,
+    AddFigures, AddHistory, AddImported, AddOldCodes, AddRejections, Attempt, Balanced,
+    BatchFailures, Checkpoint, MarkTaken, OldCodes, Pending, PostedSums, RecordLines, Resumable,
+    SetSafeguarded, SetState, Startable, SumsMatch, TargetsTaken, UpdateImported, ZeroFigures,
 };
 use crate::{MigrationError, MigrationEvent, MigrationRunFailed, Refusal};
-
-/// How often a batch is tried before the run fails.
-const ATTEMPTS: i32 = 3;
 
 /// Where the work of a run stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,8 +32,10 @@ pub enum Progress {
     Failed,
     /// Staff have paused the run.
     Paused,
-    /// Another module did not answer; the job tries again.
+    /// Another module did not answer, or there is no room; the job tries again.
     Waiting,
+    /// The run is being rolled back; no new line is handed out.
+    RollingBack,
 }
 
 fn cause() -> Cause {
@@ -105,9 +104,12 @@ impl MigrationModule {
                 return Ok(Progress::Paused);
             }
             if todos.is_empty() {
+                if run.rolling_back {
+                    return Ok(Progress::RollingBack);
+                }
                 break;
             }
-            if done >= batches {
+            if done >= batches || !self.settings.room() {
                 return Ok(Progress::Waiting);
             }
             let batch = self.apply(ctx, id, &run, todos).await?;
@@ -156,11 +158,18 @@ impl MigrationModule {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
                 run.require(&["running"])?;
-                let rows = tx.all::<Pending>((id, run.generation, size)).await?;
-                let step = rows.first().map(|row| row.0);
+                // A paused run hands nothing out; a rolled back one only what it had handed out.
+                let handed = tx
+                    .all::<Pending>((id, run.generation, size, run.rolling_back))
+                    .await?;
+                let step = handed.first().map(|row| row.0);
+                let rows: Vec<_> = handed.into_iter().filter(|r| Some(r.0) == step).collect();
+                if let (false, Some(step), Some(last)) = (run.paused, step, rows.last()) {
+                    tx.run::<MarkTaken>((id, run.generation, step, last.2))
+                        .await?;
+                }
                 let todos = rows
                     .into_iter()
-                    .filter(|row| Some(row.0) == step)
                     .map(|row| self.todo(id, run.generation, row))
                     .collect::<Result<_, _>>()?;
                 Ok((run, todos))
@@ -240,14 +249,18 @@ impl MigrationModule {
 
     /// Counts a batch that got no answer; after its attempts the run is failed.
     async fn missed(&self, ctx: &mut Context, id: RowId) -> Result<Progress, Fault> {
+        let most =
+            i32::try_from(self.settings.batch_attempts().clamp(1, 10)).map_err(|_| DAMAGED)?;
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
                 run.require(&["running"])?;
-                if run.attempts.saturating_add(1) < ATTEMPTS {
+                if run.attempts.saturating_add(1) < most {
                     tx.run::<Attempt>((id,)).await?;
                     return Ok(Progress::Waiting);
                 }
+                // MIG-054: the failing lines are named; what was committed stays.
+                tx.run::<BatchFailures>((id, run.generation)).await?;
                 failed(tx, id, &run, "batch_failed").await?;
                 Ok(Progress::Failed)
             })
@@ -269,6 +282,9 @@ impl MigrationModule {
             Box::pin(async move {
                 let run = locked(tx, id).await?;
                 run.require(&["running"])?;
+                if run.paused || run.rolling_back {
+                    return Ok(Progress::Paused);
+                }
                 let confirmed = amounts(safeguarded);
                 tx.run::<SetSafeguarded>((id, &confirmed)).await?;
                 let sums = tx.all::<PostedSums>((id,)).await?;

@@ -205,6 +205,7 @@ impl MigrationModule {
                 todo.object_type.as_bytes(),
                 todo.key.as_bytes(),
                 version.as_bytes(),
+                &run.epoch.to_be_bytes(),
             ],
         ));
         // MIG-033: a schedule waits for the switch of its customer.
@@ -373,7 +374,7 @@ impl MigrationModule {
         let (mut post, mut waiting) = (Vec::new(), Vec::new());
         for (todo, wallet, currency, balance, held) in wanted {
             let row = kept.iter().find(|k| k.0 == wallet).ok_or(DAMAGED)?;
-            if row.2 != currency.code() || row.3 != balance || row.4 != held {
+            if row.2 != currency.code() || row.3 != balance || row.4 != held || row.6 {
                 batch.done.push(todo.rejected("source_changed"));
             } else if row.5 {
                 let result = if row.1 == id { "created" } else { "skipped" };

@@ -18,6 +18,7 @@ mod flow;
 mod interface;
 mod owners;
 mod refusals;
+mod rollback;
 mod world;
 
 use kit_db::{check_queries, unused_files};

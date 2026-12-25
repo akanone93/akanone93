@@ -23,10 +23,7 @@ const EMPTY_HASH: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca49599
 const PEOPLE: &str = "source_key,given_name,family_name,telephone,identity_type,identity_number,\
     birth_date,address,level\np1,Ada,Stone,+1000001,card,A1,1990-01-02,Road 1,0\n";
 /// A live person run needs trials; this one is put in place without them.
-const LATER: [&str; 15] = [
-    "PauseRun",
-    "ResumeRun",
-    "RollbackRun",
+const LATER: [&str; 12] = [
     "ListWaves",
     "GetWave",
     "GetLaunchList",
@@ -86,12 +83,42 @@ async fn step(world: &World, name: &str, run: &str) {
     world.ok(PREPARER, name, json!({"runId": run})).await;
 }
 
+/// A run that is put into a state which only a long way leads to.
+fn moved_to(world: &World, id: &str, state: &str, paused: bool) {
+    put(world, id, "test");
+    let run = World::row(id);
+    by_hand(
+        world,
+        &format!(
+            "ALTER TABLE migration.run DISABLE TRIGGER USER;
+             UPDATE migration.run SET state = '{state}', paused = {paused},
+                 approved_by = '{APPROVER}', approved_digest = sha256('x'),
+                 accepted_by = CASE WHEN '{state}' = 'accepted' THEN '{FINANCE}' END
+             WHERE id = '{run}';
+             ALTER TABLE migration.run ENABLE TRIGGER USER"
+        ),
+    );
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "one list of the situations of the samples"
 )]
 async fn stage(given: &str) -> World {
     let world = World::new().await;
+    let one = [
+        ("running run one", RUNS[0], "running", false),
+        ("running run two", RUNS[1], "running", false),
+        ("paused run one", RUNS[0], "running", true),
+        ("paused run two", RUNS[1], "running", true),
+        ("compared run one", RUNS[0], "compared", false),
+        ("compared run two", RUNS[1], "compared", false),
+        ("an accepted run", RUNS[0], "accepted", false),
+    ];
+    if let Some((_, run, state, paused)) = one.iter().find(|o| o.0 == given) {
+        moved_to(&world, run, state, *paused);
+        return world;
+    }
     let environment = if given == "checked live runs" {
         "live"
     } else {
