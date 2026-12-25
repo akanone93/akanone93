@@ -129,6 +129,10 @@ async fn an_attempt_is_recorded_and_shown_only_masked() {
 async fn personal_data_never_reaches_a_model() {
     let mut model = translating();
     model.types = vec!["assistant".to_owned()];
+    for name in ["Answer", "Summarise"] {
+        let offered = crate::world::operation(name, connectors::OperationKind::Reading);
+        model.operations.push(offered);
+    }
     let world = ready(model).await;
     let held = [
         "{\"text\":\"write to jane.doe@example.org\"}",

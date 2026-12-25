@@ -13,8 +13,12 @@ mod brought;
 mod calendar;
 mod callbacks;
 mod calls;
+mod checks;
 mod classify;
+mod contract;
 mod credentials;
+mod decode;
+mod evidence;
 mod fault;
 mod files;
 mod foreign;
@@ -23,6 +27,7 @@ mod handed;
 mod handover;
 mod interface;
 mod items;
+mod lane;
 mod lists;
 mod module;
 mod outcomes;
@@ -39,17 +44,19 @@ mod reports;
 mod rules;
 mod seal;
 mod send;
+mod settings;
 mod slots;
 mod statements;
 mod targets;
 mod tell;
 
+pub use evidence::{Signed, behaviour_hash};
 pub use interface::*;
 pub use module::ConnectorModule;
 pub use outside::{
     Alarm, CredentialReport, Description, Exchange, FileRead, GateAnswer, HealthAnswer, HealthWord,
     HttpAnswer, Inquiry, Later, Lines, ListedFile, Masking, Message, NewTarget, Owner, Ports,
-    Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings, Suite,
+    Processing, Program, Raw, ReadFile, ReadLine, Reading, Receiver, Reply, Settings, Suite,
 };
 pub use owners::{CallOwner, CallbackHandler, FileHandler};
 pub use registry::{OperationKind, OperationSpec, Registration};
@@ -133,6 +140,11 @@ pub const MIGRATIONS: &[Migration] = &[
         192,
         "0192_connector_reports",
         include_str!("../../../migrations/0192_connector_reports.sql"),
+    ),
+    Migration::new(
+        193,
+        "0193_connector_live",
+        include_str!("../../../migrations/0193_connector_live.sql"),
     ),
 ];
 

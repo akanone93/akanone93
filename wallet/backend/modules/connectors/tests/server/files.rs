@@ -320,15 +320,15 @@ fn batch() -> connectors::Registration {
     let mut registration = registration("net-a");
     registration
         .operations
-        .push(operation("PayBatch", OperationKind::Value));
-    registration.rules.outgoing = vec!["PayBatch".to_owned()];
+        .push(operation("CollectDebit", OperationKind::Value));
+    registration.rules.outgoing = vec!["CollectDebit".to_owned()];
     registration
 }
 
 async fn pay_in_file(world: &World, n: u8) -> String {
     let key = key(n);
     let payment = payment(n, &key);
-    let (instruction, permit) = payment.statements_as("PayBatch");
+    let (instruction, permit) = payment.statements_as("CollectDebit");
     let content = built(Some((&instruction, &permit)));
     world
         .around
@@ -338,7 +338,7 @@ async fn pay_in_file(world: &World, n: u8) -> String {
         .unwrap()
         .push((key.clone(), content));
     let mut request = stored(world, &payment, crate::calls::BODY);
-    request.operation = Code::parse("PayBatch").unwrap();
+    request.operation = Code::parse("CollectDebit").unwrap();
     store(world, Module::Movement, request).await.unwrap()
 }
 

@@ -97,12 +97,8 @@ async fn the_database_refuses_changes_that_are_not_drawn() {
         assert!(refused.is_err(), "{statement}");
     }
     // A change that skips a step is refused by the module as well.
-    let mut ctx = world.context();
     let registered = registration("net-a");
-    let back = world
-        .module
-        .register(&mut ctx, &registered, ConnectorUse::Retired)
-        .await;
+    let back = world.release(&registered, ConnectorUse::Retired).await;
     assert!(back.is_err());
 }
 

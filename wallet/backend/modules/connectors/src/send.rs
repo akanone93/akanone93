@@ -7,18 +7,19 @@
 use core::time::Duration;
 use std::sync::Arc;
 
-use kit_contract::{Value, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
-use kit_ids::{Instant, MovementId};
+use kit_ids::Instant;
 use serde_json::json;
 use tokio::task::JoinSet;
 
 use crate::answer::{Outcome, Sent};
+use crate::decode::{movement, parsed, unbase64};
 use crate::fault::{Fault, refusal};
 use crate::gate::{Permission, Work};
+use crate::lane::{Target, lane, target_of};
 use crate::module::{ConnectorModule, hex};
 use crate::outside::{Alarm, Exchange, Program};
-use crate::queries::{AddAttempt, Bind, Due, ScopeStopped, Settle, Stale, TargetState, Used};
+use crate::queries::{AddAttempt, Bind, Due, ScopeStopped, Settle, Stale, Used};
 use crate::records::{Call, Facts, Json, facts, locked, uuid};
 use crate::registry::OperationKind;
 use crate::statements::{Order, Wanted};
@@ -36,42 +37,6 @@ const LATER: Duration = Duration::from_secs(1);
 
 /// The call, its facts and since when its slots recover.
 type Waiting = (Json, Facts, Option<i64>);
-
-/// What the target of a delivery permits.
-#[derive(PartialEq, Eq)]
-enum Target {
-    /// Since when its breaker passes again, if it has blocked.
-    Open(Option<i64>),
-    /// Waits for its test or its breaker.
-    Held,
-    /// Removed or changed since the call was stored: the call is never sent.
-    Gone,
-}
-
-async fn target_of(tx: &mut Tx<'_>, reference: &str, call: &Json) -> Result<Target, Fault> {
-    let Some((.., state, version, blocked, recovered)) =
-        tx.optional::<TargetState>((reference,)).await?
-    else {
-        return Ok(Target::Gone);
-    };
-    Ok(
-        if state == "removed" || version != call.number("target_version")? {
-            Target::Gone
-        } else if state != "active" || blocked {
-            Target::Held
-        } else {
-            Target::Open(recovered)
-        },
-    )
-}
-
-/// The slots and queue of a request: those of its connector, or of its target alone.
-fn lane(exchange: &Exchange) -> String {
-    match &exchange.target_ref {
-        Some(target) => format!("{}/{target}", exchange.connector_id),
-        None => exchange.connector_id.clone(),
-    }
-}
 
 /// A stored call that is about to be sent.
 pub(crate) struct Ready {
@@ -504,51 +469,11 @@ pub(crate) async fn permit_refused(tx: &mut Tx<'_>, call: &Call) -> Result<(), F
     let event = ConnectorEvent::PermitRefused(ConnectorPermitRefused {
         connector_id: parsed(&call.json.text("connector_id")?)?,
         call_id: parsed(&uuid(call.id))?,
-        movement_id: movement.as_deref().map(self::movement).transpose()?,
+        movement_id: movement
+            .as_deref()
+            .map(crate::decode::movement)
+            .transpose()?,
         piece: ConnectorPiece::Program,
     });
     tell(tx, &uuid(call.id), &event).await
-}
-
-/// A text of the contract from a column of the database.
-pub(crate) fn parsed<T: Wire>(text: &str) -> Result<T, Fault> {
-    T::accept(Value::String(text.to_owned())).map_err(|_| Fault::Damaged)
-}
-
-fn movement(text: &str) -> Result<MovementId, Fault> {
-    parsed(text)
-}
-
-/// Standard base64, as the interface carries a statement.
-pub(crate) fn unbase64(text: &str) -> Option<String> {
-    String::from_utf8(unbase64_bytes(text)?).ok()
-}
-
-/// The bytes of a text in standard base64.
-pub(crate) fn unbase64_bytes(text: &str) -> Option<Vec<u8>> {
-    let (mut held, mut bits, mut bytes) = (0_u32, 0_u32, Vec::new());
-    for sign in text.bytes().take_while(|sign| *sign != b'=') {
-        let value = match sign {
-            b'A'..=b'Z' => sign.wrapping_sub(b'A'),
-            b'a'..=b'z' => sign.wrapping_sub(b'a').wrapping_add(26),
-            b'0'..=b'9' => sign.wrapping_sub(b'0').wrapping_add(52),
-            b'+' => 62,
-            b'/' => 63,
-            _ => return None,
-        };
-        held = (held << 6 | u32::from(value)) & 0x3fff;
-        bits = bits.saturating_add(6);
-        if bits >= 8 {
-            bits = bits.saturating_sub(8);
-            bytes.push(u8::try_from((held >> bits) & 0xff).ok()?);
-        }
-    }
-    Some(bytes)
-}
-
-pub(crate) fn unhex(text: &str) -> Option<Vec<u8>> {
-    let pairs = text.as_bytes().chunks(2);
-    pairs
-        .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).ok()?, 16).ok())
-        .collect()
 }

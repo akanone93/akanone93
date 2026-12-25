@@ -8,11 +8,12 @@ use std::sync::{Arc, Mutex};
 
 use connectors::{
     Alarm, CallOwner, CallbackHandler, ConnectorBuildContentRequest, ConnectorBuildContentResponse,
-    ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse, ConnectorHandleLinesRequest,
-    ConnectorHandleResultRequest, ConnectorInboundAnswer, ConnectorModule, ConnectorUse,
-    Description, FileHandler, HealthAnswer, HealthWord, Lines, OperationKind, OperationSpec, Owner,
-    Ports, Program, Receiver, Registration, Settings, Trust,
+    ConnectorError, ConnectorHandleCallbackRequest, ConnectorHandleCallbackResponse,
+    ConnectorHandleLinesRequest, ConnectorHandleResultRequest, ConnectorInboundAnswer,
+    ConnectorModule, ConnectorUse, Description, FileHandler, HealthAnswer, HealthWord, Lines,
+    OperationKind, OperationSpec, Owner, Ports, Program, Receiver, Registration, Settings, Trust,
 };
+use kit_contract::Refusal;
 use kit_db::Context;
 use kit_ids::{Clock, Instant, SeededRandom};
 use kit_testdb::TestDb;
@@ -132,6 +133,8 @@ pub(crate) struct Around {
     /// A second connector with a program of its own.
     pub(crate) other: Arc<Sim>,
     pub(crate) book: Arc<Book>,
+    /// The environment of the cell.
+    pub(crate) env: Mutex<Env>,
     /// What a run of the suite gives.
     pub(crate) report: Mutex<Option<connectors::ConnectorReport>>,
     /// The calendar document in force.
@@ -179,7 +182,26 @@ impl Ports for Around {
     }
 
     fn trust(&self) -> Arc<Trust> {
-        Arc::new(trust())
+        Arc::new(Trust {
+            env: *self.env.lock().unwrap(),
+            ..trust()
+        })
+    }
+
+    fn signers(&self) -> Arc<dyn configuration::sign::Trust> {
+        Arc::new(crate::signed::signers())
+    }
+
+    fn text_complete(&self, key: &str) -> bool {
+        !key.is_empty()
+    }
+
+    fn simulated(&self, _: &str, hosts: &[&str]) -> bool {
+        hosts.iter().any(|h| h.starts_with("sim."))
+    }
+
+    fn processing(&self, _: &str, _: &str, _: &str) -> connectors::Processing {
+        connectors::Processing::Permitted
     }
 
     fn suite(&self) -> Option<Arc<dyn connectors::Suite>> {
@@ -280,13 +302,23 @@ pub(crate) fn registration(connector: &str) -> Registration {
             operation("SendNotice", OperationKind::Effect),
             operation("DeliverFile", OperationKind::Effect),
             operation("LookUpBill", OperationKind::Reading),
+            operation("GetPayment", OperationKind::Reading),
         ],
         rules: rules(),
     }
 }
 
-/// What the program and gate of this registration say when all is well.
+/// What the program and gate of this registration say when all is well after it has been
+/// released as `active`.
 pub(crate) fn good(registration: &Registration) -> HealthAnswer {
+    let document = crate::signed::document(registration, ConnectorUse::Active);
+    let release = crate::signed::release(&[(&registration.connector_id, &document)]);
+    let mut registered = registration.clone();
+    registered.digest = crate::signed::digest_in(&release, &registration.connector_id);
+    described(&registered)
+}
+
+fn described(registration: &Registration) -> HealthAnswer {
     HealthAnswer {
         state: HealthWord::Ok,
         said: Description {
@@ -314,6 +346,7 @@ impl World {
             other: Arc::new(Sim::new(answer)),
             book: Arc::default(),
             report: Mutex::new(None),
+            env: Mutex::new(Env::Test),
             calendar: Mutex::new(Some(serde_json::json!(
                 {"weekend": [6, 7], "holidays": [{"date": "2026-01-01"}]}
             ))),
@@ -351,14 +384,66 @@ impl World {
     pub(crate) async fn open_with(&self, registration: &Registration) {
         let mut ctx = self.context();
         let connector = registration.connector_id.as_str();
-        for r#use in [ConnectorUse::Prepared, ConnectorUse::Active] {
-            self.module
-                .register(&mut ctx, registration, r#use)
-                .await
-                .unwrap();
-        }
+        self.release(registration, ConnectorUse::Prepared)
+            .await
+            .unwrap();
+        self.release(registration, ConnectorUse::Active)
+            .await
+            .unwrap();
         for _ in 0..3 {
             self.module.check(&mut ctx, connector).await.unwrap();
+        }
+    }
+
+    /// Releases a registration with the signed document that covers it.
+    pub(crate) async fn release(
+        &self,
+        registration: &Registration,
+        r#use: ConnectorUse,
+    ) -> Result<(), Refusal<ConnectorError>> {
+        self.release_all(&[(registration.clone(), r#use)]).await
+    }
+
+    /// One release of several connectors. Program and gate describe each and hold its
+    /// credential while it runs.
+    pub(crate) async fn release_all(
+        &self,
+        connectors: &[(Registration, ConnectorUse)],
+    ) -> Result<(), Refusal<ConnectorError>> {
+        let documents: Vec<_> = connectors
+            .iter()
+            .map(|(r, r#use)| (r.connector_id.clone(), crate::signed::document(r, *r#use)))
+            .collect();
+        let named: Vec<_> = documents.iter().map(|(n, d)| (n.as_str(), d)).collect();
+        let release = crate::signed::release(&named);
+        let mut connectors = connectors.to_vec();
+        let mut lent = Vec::new();
+        for (r, _) in &mut connectors {
+            r.digest = crate::signed::digest_in(&release, &r.connector_id);
+            let sim = self.sim(&r.connector_id);
+            *sim.health.lock().unwrap() = Some(described(r));
+            let mut held = sim.credentials.lock().unwrap();
+            if held.is_empty() {
+                let current = connectors::ConnectorCredentialState::Current;
+                let mut client = crate::sim::credential("client", &"ab".repeat(8), current);
+                client.tested_at = Some(Instant::from_unix_millis(START).unwrap());
+                held.push(client);
+                lent.push(sim);
+            }
+        }
+        let mut ctx = self.context();
+        let done = self.module.release(&mut ctx, &connectors, &release).await;
+        for sim in lent {
+            sim.credentials.lock().unwrap().clear();
+        }
+        done
+    }
+
+    fn sim(&self, connector: &str) -> &Sim {
+        if connector == "sms-a" {
+            &self.around.other
+        } else {
+            &self.around.sim
         }
     }
 

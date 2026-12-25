@@ -15,6 +15,7 @@ use serde_json::json;
 
 use crate::answer::Sent;
 use crate::classify::Passing;
+use crate::decode::parsed;
 use crate::fault::{Fault, halt};
 use crate::gate::{Permission, Work};
 use crate::module::ConnectorModule;
@@ -22,11 +23,17 @@ use crate::outside::Exchange;
 use crate::queries::{AddAttempt, CallJson, FindByKey, InsertCall, NextNumber, TargetState};
 use crate::records::{Facts, facts, read_facts, row, uuid};
 use crate::registry::{OperationKind, read_json};
-use crate::send::{attempt_row, later_by, millis, parsed};
+use crate::send::{attempt_row, later_by, millis};
 use crate::{
     CallDirectRequest, CallDirectResponse, ConnectorAnswerClass as Class, ConnectorCall,
     ConnectorCallState as State, ConnectorError, StoreCallRequest, op,
 };
+
+/// Whether an operation is a delivery to a target; the day export of the general ledger goes
+/// to the address of that system.
+fn names_target(operation: &str) -> bool {
+    operation.starts_with("Deliver") && operation != "DeliverDayExport"
+}
 
 /// What a caller asks for, in either way of calling.
 struct Asking {
@@ -82,7 +89,7 @@ fn covered(found: &Facts, asked: &Asking) -> Result<(), Fault> {
     // Money is never sent directly, and only `engine` orders it.
     // A delivery is stored with its target, never sent directly.
     let way = if asked.direct {
-        !value && !asked.operation.starts_with("Deliver")
+        !value && !names_target(&asked.operation)
     } else {
         found.kind != OperationKind::Reading
     };
@@ -193,7 +200,7 @@ impl ConnectorModule {
     /// The version of the target of a delivery: an active one of the caller on this connector
     /// (`CNX-076`). The call is sent only while the target stays as it is now.
     async fn delivers(tx: &mut Tx<'_>, asked: &Asking) -> Result<Option<i64>, Fault> {
-        if !asked.operation.starts_with("Deliver") {
+        if !names_target(&asked.operation) {
             let none = asked.target.is_none();
             return none.then_some(None).ok_or(Fault::invalid("target_ref"));
         }

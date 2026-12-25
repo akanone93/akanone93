@@ -12,13 +12,13 @@ use kit_db::{At, Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::Instant;
 
+use crate::decode::{parsed, unbase64_bytes};
 use crate::fault::{Fault, halt};
 use crate::items::page;
 use crate::module::ConnectorModule;
 use crate::queries::{AddReport, FindRegistration, FindReport, ListReportsQuery, SameReport};
 use crate::records::{row, uuid};
 use crate::registry::read_json;
-use crate::send::{parsed, unbase64_bytes};
 use crate::{
     ConnectorError, ConnectorReport, ConnectorReportResult as Outcome, ListReportsRequest,
     ListReportsResponse, StartConformanceRequest,
@@ -78,6 +78,19 @@ impl ConnectorModule {
     /// Whether a report is signed by a key of the environment `test`, says `passed` only when
     /// every case did, and is neither older than `connector.reportMaxAge` nor from the future.
     pub(crate) fn proven_report(&self, report: &ConnectorReport) -> bool {
+        let now = self.0.clock.now();
+        let age = now
+            .unix_millis()
+            .saturating_sub(report.finished_at.unix_millis());
+        let longest = self.ports().settings().report_max_age.as_millis();
+        let fresh = i128::from(age) <= i128::try_from(longest).unwrap_or(0)
+            && report.finished_at.unix_millis() <= now.unix_millis().saturating_add(AHEAD_MS);
+        fresh && self.authentic_report(report)
+    }
+
+    /// [`ConnectorModule::proven_report`] without the age, which counts only when a connector
+    /// becomes `active`.
+    pub(crate) fn authentic_report(&self, report: &ConnectorReport) -> bool {
         let signature = unbase64_bytes(report.signature.as_str()).unwrap_or_default();
         let content = report_content(report);
         let signed = self.ports().report_keys().iter().any(|key| {
@@ -87,14 +100,7 @@ impl ConnectorModule {
         let all =
             !report.cases.is_empty() && report.cases.iter().all(|c| c.result == Outcome::Passed);
         let consistent = report.result == Outcome::Failed || all;
-        let now = self.0.clock.now();
-        let age = now
-            .unix_millis()
-            .saturating_sub(report.finished_at.unix_millis());
-        let longest = self.ports().settings().report_max_age.as_millis();
-        let fresh = i128::from(age) <= i128::try_from(longest).unwrap_or(0)
-            && report.finished_at.unix_millis() <= now.unix_millis().saturating_add(AHEAD_MS);
-        signed && consistent && fresh && known_target(report.against.as_str())
+        signed && consistent && known_target(report.against.as_str())
     }
 
     /// Stores a proven report once; the same ID with other content is refused.

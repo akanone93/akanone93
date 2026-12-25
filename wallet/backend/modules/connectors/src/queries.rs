@@ -8,7 +8,7 @@ use kit_db::{At, RowId};
 kit_db::queries! {
     module = "connector", list = ALL;
     write PutRegistration = "queries/put_registration.sql":
-        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str) -> ();
+        (&'a str, &'a [String], &'a str, &'a [u8], &'a str, &'a str, &'a str, &'a [u8], &'a str, &'a str, &'a str) -> ();
     write DropOperations = "queries/drop_operations.sql": (&'a str) -> ();
     write PutOperations = "queries/put_operations.sql": (&'a str, &'a str) -> ();
     write AddHealth = "queries/add_health.sql": (&'a str, At) -> ();
@@ -138,4 +138,8 @@ kit_db::queries! {
     read ListCallsQuery = "queries/list_calls.sql":
         (Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<At>,
             Option<At>, Option<RowId>, Option<&'a str>, i64) -> (RowId, Option<String>);
+    read ProvingReport = "queries/proving_report.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a [String]) -> (RowId, Option<String>);
+    write InForce = "queries/in_force.sql": (&'a str) -> (String, String);
+    read ActiveTypes = "queries/active_types.sql": () -> (String);
 }

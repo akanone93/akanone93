@@ -64,27 +64,19 @@ async fn a_slow_system_is_degraded_and_outside_its_hours_closed() {
     world.by_hand(slow).unwrap();
     check(&world).await;
     assert_eq!(world.health("net-a"), "degraded slow");
-    let mut ctx = world.context();
     let mut narrow = registration("net-a");
     // The clock of the test stands at minute 53 of its day.
     narrow.rules = Rules {
         hours: vec![(600, 700)],
+        files: narrow.rules.files.clone(),
         ..Rules::default()
     };
     let active = ConnectorUse::Active;
-    world
-        .module
-        .register(&mut ctx, &narrow, active)
-        .await
-        .unwrap();
+    world.release(&narrow, active).await.unwrap();
     check(&world).await;
     assert_eq!(world.health("net-a"), "closed hours");
     narrow.rules.hours = vec![(0, 1440)];
-    world
-        .module
-        .register(&mut ctx, &narrow, active)
-        .await
-        .unwrap();
+    world.release(&narrow, active).await.unwrap();
     check(&world).await;
     assert_eq!(world.health("net-a"), "degraded slow");
 }
@@ -168,11 +160,7 @@ async fn a_system_that_only_sends_statements_is_never_asked() {
     registration.operations[0].enquiry = "statement_only";
     let mut ctx = world.context();
     for r#use in [ConnectorUse::Prepared, ConnectorUse::Active] {
-        world
-            .module
-            .register(&mut ctx, &registration, r#use)
-            .await
-            .unwrap();
+        world.release(&registration, r#use).await.unwrap();
     }
     for _ in 0..3 {
         check(&world).await;

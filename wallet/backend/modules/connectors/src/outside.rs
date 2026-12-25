@@ -422,6 +422,17 @@ impl Default for Settings {
     }
 }
 
+/// What the register of processing says about one entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Processing {
+    /// No such entry for this receiver.
+    Unknown,
+    /// The receiver is in a place that is not permitted.
+    PlaceNotPermitted,
+    /// Registered, in a permitted place.
+    Permitted,
+}
+
 /// The conformance suite, a program of its own.
 pub trait Suite: Send + Sync {
     /// Runs every case for a connector against its simulator or test system and returns the
@@ -435,6 +446,15 @@ pub trait Suite: Send + Sync {
 
 /// The parts around the module.
 pub trait Ports: Send + Sync + 'static {
+    /// The part's own copy of what proves a signature of a release.
+    fn signers(&self) -> Arc<dyn configuration::sign::Trust>;
+    /// Whether a text key has its text in all languages.
+    fn text_complete(&self, text_key: &str) -> bool;
+    /// Whether a program or one of its hosts is known to belong to a simulator.
+    fn simulated(&self, program: &str, hosts: &[&str]) -> bool;
+    /// What the register of processing says about an entry, its receiver and its place
+    /// (`CNS-070`).
+    fn processing(&self, entry: &str, receiver: &str, location: &str) -> Processing;
     /// The settings in force.
     fn settings(&self) -> Arc<Settings>;
     /// The program of a connector.

@@ -176,11 +176,7 @@ async fn requests_are_counted_and_an_old_open_call_is_asked_about_and_reported()
     let mut registered = registration("net-a");
     registered.operations[1].per_minute = 1;
     let active = ConnectorUse::Active;
-    world
-        .module
-        .register(&mut ctx, &registered, active)
-        .await
-        .unwrap();
+    world.release(&registered, active).await.unwrap();
     world.around.sim.set(Mode::Lost);
     let caller = admitted::<op::CallDirect>(Module::Identity);
     let first = direct(&world, 1, "SendNotice", BODY);

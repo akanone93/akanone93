@@ -1,0 +1,280 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Registration: two signatures over the digest, every check of §15.2, and in `live` a report
+//! for exactly this build and these settings.
+
+use connectors::{ConnectorUse, OperationKind, Registration, Signed};
+use proofs::Env;
+use serde_json::{Value, json};
+
+use crate::reports::report;
+use crate::signed::{digest_in, document, release, release_at};
+use crate::signer::{STRANGER, sign_report};
+use crate::world::{START, World, good, operation, registration};
+
+type Change = fn(&mut Value);
+
+/// Releases one signed document with the registration that carries its digest.
+async fn take(
+    world: &World,
+    mut registration: Registration,
+    change: impl Fn(&mut Value),
+    tamper: impl Fn(&mut Signed),
+    r#use: ConnectorUse,
+) -> String {
+    let mut written = document(&registration, r#use);
+    change(&mut written);
+    let mut signed = release(&[("net-a", &written)]);
+    registration.digest = digest_in(&signed, "net-a");
+    tamper(&mut signed);
+    let mut answer = good(&registration);
+    answer.said.digest = registration.digest;
+    *world.around.sim.health.lock().unwrap() = Some(answer);
+    let mut held = crate::sim::credential(
+        "client",
+        &"ab".repeat(8),
+        connectors::ConnectorCredentialState::Current,
+    );
+    held.tested_at = Some(kit_ids::Instant::from_unix_millis(START).unwrap());
+    *world.around.sim.credentials.lock().unwrap() = vec![held];
+    let mut ctx = world.context();
+    let done = world
+        .module
+        .register(&mut ctx, &registration, r#use, &signed)
+        .await;
+    match done {
+        Ok(()) => "taken".to_owned(),
+        Err(refused) => format!("{refused:?}"),
+    }
+}
+
+async fn plain(world: &World, registration: Registration, r#use: ConnectorUse) -> String {
+    take(world, registration, |_| (), |_| (), r#use).await
+}
+
+fn in_use(world: &World) -> String {
+    world.db.ask(
+        "SELECT coalesce(string_agg(connector_id || ':' || use || ':' || version, ' '), '-') \
+         FROM connector.registration",
+    )
+}
+
+// Verifies: CNX-104.
+#[tokio::test]
+async fn without_two_signatures_over_exactly_these_documents_nothing_changes() {
+    let world = World::new().await;
+    let tamperings: [fn(&mut Signed); 4] = [
+        |s| s.signatures.truncate(1),
+        |s| s.signatures[1] = s.signatures[0].clone(),
+        |s| s.signatures[1].bytes[0] ^= 1,
+        |s| s.members[0].content.push(b' '),
+    ];
+    for tamper in tamperings {
+        let prepared = ConnectorUse::Prepared;
+        let refused = take(&world, registration("net-a"), |_| (), tamper, prepared).await;
+        assert!(refused.contains("1608"), "{refused}");
+    }
+    // A registration with another digest than the one signed.
+    let other = registration("net-a");
+    let written = document(&other, ConnectorUse::Prepared);
+    let signed = release(&[("net-a", &written)]);
+    let mut ctx = world.context();
+    let refused = world
+        .module
+        .register(&mut ctx, &other, ConnectorUse::Prepared, &signed)
+        .await;
+    assert!(format!("{refused:?}").contains("1608"));
+    assert_eq!(in_use(&world), "-");
+}
+
+// Verifies: CNX-101, CNX-006.
+#[tokio::test]
+async fn each_failed_check_of_the_document_refuses_the_release() {
+    let world = World::new().await;
+    let prepared = ConnectorUse::Prepared;
+    assert_eq!(
+        plain(&world, registration("net-a"), prepared).await,
+        "taken"
+    );
+    let changes: [(&str, Change); 10] = [
+        ("1611", |d| {
+            d["manifest"]["types"][0]["operations"][0]["not_found_after"] = json!("3 min");
+        }),
+        ("1611", |d| {
+            d["version"] = json!("1.4.1");
+        }),
+        ("1611", |d| {
+            d["manifest"]["types"][0]["operations"][0]["value"] = json!(false);
+        }),
+        ("1611", |d| {
+            d["manifest"]["types"][0]["operations"][0]["messages"][0] = json!({});
+        }),
+        ("1611", |d| {
+            d["settings"]["unknown"] = json!(1);
+        }),
+        ("1611", |d| {
+            d["limits"] = json!({"connector.timeout": 1});
+        }),
+        ("1611", |d| {
+            d["callback_sender"]["signed_parts"] = json!(["body"]);
+        }),
+        ("1617", |d| {
+            d["manifest"]["addresses"][0]["host"] = json!("*.example.org");
+        }),
+        ("1617", |d| {
+            d["manifest"]["addresses"][0]["host"] = json!("10.0.0.1");
+        }),
+        ("1617", |d| {
+            d["manifest"]["addresses"] = json!([]);
+        }),
+    ];
+    for (code, change) in changes {
+        let active = ConnectorUse::Active;
+        let refused = take(&world, registration("net-a"), change, |_| (), active).await;
+        assert!(refused.contains(code), "{code}: {refused}");
+    }
+    // A taken program offers to send money through an operation without money.
+    let mut sly = registration("net-a");
+    sly.operations[0] = operation("SendPayment", OperationKind::Effect);
+    let refused = plain(&world, sly, ConnectorUse::Active).await;
+    assert!(refused.contains("1611"), "{refused}");
+    // What contract §10 demands is not offered.
+    let mut poor = registration("net-a");
+    poor.operations.remove(0);
+    let refused = plain(&world, poor, ConnectorUse::Active).await;
+    assert!(refused.contains("1611"), "{refused}");
+    assert_eq!(in_use(&world), "net-a:prepared:1.4.0");
+    let active = ConnectorUse::Active;
+    assert_eq!(plain(&world, registration("net-a"), active).await, "taken");
+    let told = "SELECT count(*) FROM connector.kit_outbox WHERE kind LIKE 'connector.activated.v%'";
+    assert_eq!(world.db.ask(told), "1", "published once");
+}
+
+fn simulated(world: &World) {
+    *world.around.env.lock().unwrap() = Env::Live;
+}
+
+// Verifies: CNX-092.
+#[tokio::test]
+async fn a_simulator_is_never_registered_in_live() {
+    let world = World::new().await;
+    simulated(&world);
+    let prepared = ConnectorUse::Prepared;
+    // It says so, or it calls itself a program and is known by its address.
+    let says: [fn(&mut Value); 3] = [
+        |d| d["manifest"]["simulator"] = json!(true),
+        |d| {
+            d["manifest"]
+                .as_object_mut()
+                .into_iter()
+                .for_each(|m| drop(m.remove("simulator")));
+        },
+        |d| d["manifest"]["addresses"][0]["host"] = json!("sim.example.org"),
+    ];
+    for change in says {
+        let refused = take(&world, registration("net-a"), change, |_| (), prepared).await;
+        assert!(refused.contains("1614"), "{refused}");
+    }
+    assert_eq!(in_use(&world), "-");
+}
+
+// Verifies: CNX-101, VER-110.
+// Example: CNX-101/a.
+// Example: VER-110/a.
+#[tokio::test]
+async fn live_needs_a_passed_report_for_exactly_this_build_and_these_settings() {
+    let world = World::new().await;
+    simulated(&world);
+    let active = ConnectorUse::Active;
+    let prepared = ConnectorUse::Prepared;
+    assert_eq!(
+        plain(&world, registration("net-a"), prepared).await,
+        "taken"
+    );
+    let written = document(&registration("net-a"), active);
+    let schema = &written["manifest"]["settings_schema"];
+    let behaviour = connectors::behaviour_hash(schema, &written["settings"]);
+    let keep = |n: u8, age: i64, build: &str, hash: &str| {
+        let mut r = report(n, START - age);
+        r.build_id = kit_contract::Hash::parse(&build.repeat(32)).unwrap();
+        r.behaviour_hash = kit_contract::Hash::parse(hash).unwrap();
+        sign_report(&mut r, 6);
+        r
+    };
+    let day = 86_400_000;
+    // Another build, another setting, and one that was too old when it was stored by hand.
+    let mut stranger = keep(3, 0, "09", &behaviour);
+    sign_report(&mut stranger, STRANGER);
+    for wrong in [
+        keep(1, 0, "01", &behaviour),
+        keep(2, 0, "09", &"cc".repeat(32)),
+        stranger,
+        keep(4, 181 * day, "09", &behaviour),
+    ] {
+        store(&world, &wrong);
+        let refused = plain(&world, registration("net-a"), active).await;
+        assert!(refused.contains("1610"), "{refused}");
+        assert_eq!(in_use(&world), "net-a:prepared:1.4.0");
+    }
+    let pushed = world.by_hand("UPDATE connector.registration SET use = 'active', env = 'live'");
+    assert!(pushed.is_err());
+    store(&world, &keep(5, 0, "09", &behaviour));
+    assert_eq!(plain(&world, registration("net-a"), active).await, "taken");
+    // A setting that differs between test and live changes nothing that was proven.
+    let participant = |d: &mut Value| d["settings"]["participant"] = json!("live");
+    let kept = take(&world, registration("net-a"), participant, |_| (), active).await;
+    assert_eq!(kept, "taken");
+    // A changed mapping is a changed connector; the present one stays in use.
+    let mapping = |d: &mut Value| d["settings"]["mapping"] = json!("2");
+    let refused = take(&world, registration("net-a"), mapping, |_| (), active).await;
+    assert!(refused.contains("1610"), "{refused}");
+    let mut newer = registration("net-a");
+    newer.version = "1.4.1".to_owned();
+    let refused = plain(&world, newer, active).await;
+    assert!(refused.contains("1610"), "{refused}");
+    assert_eq!(in_use(&world), "net-a:active:1.4.0");
+    // The age counts only when the connector becomes active.
+    world.advance(181 * day);
+    assert_eq!(plain(&world, registration("net-a"), active).await, "taken");
+}
+
+/// Writes a report as somebody with the rights of the module could.
+fn store(world: &World, report: &connectors::ConnectorReport) {
+    use kit_contract::Wire as _;
+    let text = report.write().to_string();
+    let statement = format!(
+        "INSERT INTO connector.conformance_report (id, connector_name, version, build_id, \
+         behaviour_hash, against, passed, finished_at, report) SELECT '{}', \
+         r ->> 'connectorName', r ->> 'version', r ->> 'buildId', r ->> 'behaviourHash', \
+         r ->> 'against', true, (r ->> 'finishedAt')::timestamptz, r \
+         FROM (SELECT '{text}'::jsonb AS r) AS n",
+        report.id.as_str()
+    );
+    world.by_hand(&statement).unwrap();
+}
+
+// Verifies: CNX-104.
+#[tokio::test]
+async fn an_older_release_and_another_one_than_signed_replace_nothing() {
+    let world = World::new().await;
+    let prepared = ConnectorUse::Prepared;
+    let mut ctx = world.context();
+    let mut registered = registration("net-a");
+    let written = document(&registered, prepared);
+    let older = release_at(&[("net-a", &written)], START - 2000);
+    registered.digest = digest_in(&older, "net-a");
+    let module = &world.module;
+    let mut misnamed = registered.clone();
+    misnamed.document_id = "cfg_01m8qedc00e008000000000002".to_owned();
+    let refused = module.register(&mut ctx, &misnamed, prepared, &older).await;
+    assert!(format!("{refused:?}").contains("1608"), "{refused:?}");
+    assert_eq!(
+        plain(&world, registration("net-a"), prepared).await,
+        "taken"
+    );
+    let replayed = module
+        .register(&mut ctx, &registered, prepared, &older)
+        .await;
+    assert!(format!("{replayed:?}").contains("1613"), "{replayed:?}");
+}
