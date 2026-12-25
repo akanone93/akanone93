@@ -114,3 +114,26 @@ impl LendingModule {
         made.await.map_err(refusal)
     }
 }
+
+impl LendingModule {
+    /// What the borrower already pays each month to this module, and what the limits count.
+    pub(crate) async fn owed(
+        &self,
+        ctx: &mut kit_db::Context,
+        row: &crate::row::Row,
+        product: &Product,
+    ) -> Result<(i64, Option<(i64, i64)>), Fault> {
+        let borrower = row.borrower.clone();
+        let (currency, group) = (product.currency.code(), product.exposure_group.clone());
+        let used = ctx
+            .read_boxed(|rx| {
+                let (borrower, group) = (borrower.clone(), group.clone());
+                Box::pin(async move {
+                    let params = (&*borrower, currency, &*group);
+                    Ok::<_, Fault>(rx.optional::<Used>(params).await?)
+                })
+            })
+            .await?;
+        Ok((0, used))
+    }
+}

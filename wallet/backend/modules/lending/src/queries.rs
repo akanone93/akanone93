@@ -23,4 +23,11 @@ queries! {
     write InsertNotice = "queries/insert_notice.sql": (&'a str, i32, &'a str) -> ();
     read OpenNotices = "queries/open_notices.sql": (&'a str, i64) -> (String, i32, String, String);
     write NoticeSent = "queries/notice_sent.sql": (&'a str, i32) -> ();
+    write InsertDecision = "queries/insert_decision.sql": (&'a str,) -> ();
+    read ReadDecision = "queries/read_decision.sql": (&'a str,) -> (String, String);
+    write InsertOffer = "queries/insert_offer.sql": (&'a str,) -> ();
+    read ReadOffer = "queries/read_offer.sql": (&'a str,) -> (String, bool);
+    read ToDecide = "queries/to_decide.sql": (i64,) -> (String,);
+    read ReviewOf = "queries/review_of.sql": (&'a str, i32) -> (bool, bool);
+    write InsertReview = "queries/insert_review.sql": (&'a str, &'a str) -> ();
 }

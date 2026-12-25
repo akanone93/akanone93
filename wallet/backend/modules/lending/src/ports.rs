@@ -8,9 +8,11 @@ use core::future::Future;
 use core::pin::Pin;
 use std::sync::Arc;
 
-use kit_ids::{ApplicationId, DeviceId, PartyId};
+use jiff::civil::Date;
+use kit_ids::{ApplicationId, DeviceId, Instant, PartyId, StaffId};
 use kit_money::Money;
 
+use crate::decision::Assessment;
 use crate::product::Terms;
 
 /// An answer to come.
@@ -133,4 +135,54 @@ pub trait Notices: Send + Sync {
         number: i32,
         documents: &'a [String],
     ) -> Later<'a, bool>;
+}
+
+/// What the decision is made of: income and spending, the bureau report, rating and score.
+pub trait Assess: Send + Sync {
+    /// Gathers them. The application and its version are the key of the one `RequestDecision`
+    /// to `scoring` (LND-024); nothing where the parts did not answer.
+    fn assess(
+        &self,
+        application: ApplicationId,
+        version: i32,
+        borrower: PartyId,
+    ) -> Later<'_, Option<Assessment>>;
+}
+
+/// The staff, as `staff` and `parties` know them.
+pub trait Staff: Send + Sync {
+    /// Whether the person of the staff is the party or related to it.
+    fn related(&self, staff: StaffId, party: PartyId) -> Later<'_, Option<bool>>;
+    /// `lending.staffLimits` of the role: zero where the role has none.
+    fn limit(&self, staff: StaffId) -> Later<'_, Option<i64>>;
+}
+
+/// The documents of an offer.
+pub struct Written {
+    /// The fact sheet (LND-030).
+    pub fact_sheet_ref: String,
+    /// The contract.
+    pub contract_ref: String,
+}
+
+/// `message`: the fact sheet and the contract.
+pub trait Documents: Send + Sync {
+    /// Renders both from the content of an offer, in the language of the application.
+    fn make<'a>(
+        &'a self,
+        application: ApplicationId,
+        language: &'a str,
+        content: &'a str,
+    ) -> Later<'a, Option<Written>>;
+    /// Puts the contract into the inbox (LND-036). The reference is the key: a repeat adds
+    /// nothing. Whether it was taken.
+    fn deliver<'a>(&'a self, borrower: PartyId, contract_ref: &'a str) -> Later<'a, bool>;
+}
+
+/// The business days of the institution.
+pub trait Calendar: Send + Sync {
+    /// The business date of a moment; none where it is not known.
+    fn date_of(&self, at: Instant) -> Option<Date>;
+    /// Whether the date is a business day.
+    fn business(&self, date: Date) -> bool;
 }

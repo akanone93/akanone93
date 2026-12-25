@@ -68,6 +68,10 @@ impl World {
             bureau: Arc::new(outside.clone()),
             history: Arc::new(outside.clone()),
             notices: Arc::new(outside.clone()),
+            assess: Arc::new(outside.clone()),
+            staff: Arc::new(outside.clone()),
+            documents: Arc::new(outside.clone()),
+            calendar: Arc::new(outside.clone()),
             random: Arc::new(SeededRandom::new(7)),
             clock,
         });
@@ -96,14 +100,37 @@ impl World {
                 "INSERT INTO lending.exposure VALUES ('lon_01m8qedc00e008000000000009', \
                  '{PERSON}', 'personal', 'XAF', 5000000, 'loan', gen_random_uuid())"
             )),
+            "in review" => world.in_state(1, "review"),
+            "refused" => {
+                world.in_state(1, "refused");
+                world.seed(9, PERSON);
+                world.in_state(9, "refused");
+            }
+            "an own case" => {
+                world.outside.get().related = Some(true);
+                world.in_state(1, "review");
+            }
+            "above the role" => {
+                world.outside.get().limit = Some(50_000);
+                world.in_state(1, "review");
+            }
             _ => {}
         }
         world
     }
 
+    /// Puts a seeded application where earlier work would have left it.
+    pub(crate) fn in_state(&self, number: u8, state: &str) {
+        self.by_the_owner(&format!(
+            "UPDATE lending.application SET state = '{state}', data_confirmed = true, \
+             refused_at = CASE WHEN '{state}' = 'refused' THEN now() END WHERE id = '{}'",
+            app(number)
+        ));
+    }
+
     /// Writes rows as they would stand after earlier work, past the guards.
     pub(crate) fn by_the_owner(&self, statement: &str) {
-        let tables = ["application", "exposure", "notice"];
+        let tables = ["application", "exposure", "notice", "decision", "offer"];
         let each = |to: &str| {
             tables
                 .map(|t| format!("ALTER TABLE lending.{t} {to} TRIGGER ALL;"))
@@ -112,6 +139,7 @@ impl World {
         let _ = self.db.ask(&format!(
             "{} {statement}; {} \
              ALTER TABLE lending.application ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",
             each("DISABLE"),
             each("ENABLE")

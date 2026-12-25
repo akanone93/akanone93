@@ -11,6 +11,7 @@
 )]
 
 mod applications;
+mod decisions;
 mod fakes;
 mod products;
 mod stops;

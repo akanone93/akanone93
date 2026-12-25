@@ -9,11 +9,14 @@
 mod access;
 mod application;
 pub mod cost;
+mod deciding;
+pub mod decision;
 mod exposure;
 mod fault;
 mod interface;
 pub mod modes;
 mod module;
+mod offer;
 mod once;
 pub mod ports;
 pub mod product;
@@ -59,6 +62,11 @@ pub const MIGRATIONS: &[Migration] = &[
         252,
         "0252_lending_application",
         include_str!("../../../migrations/0252_lending_application.sql"),
+    ),
+    Migration::new(
+        253,
+        "0253_lending_offer",
+        include_str!("../../../migrations/0253_lending_offer.sql"),
     ),
 ];
 

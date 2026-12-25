@@ -7,12 +7,15 @@ use core::future::ready;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use jiff::civil::{Date, Weekday, date};
 use kit_ids::{ApplicationId, DeviceId, PartyId};
+use kit_ids::{Instant, StaffId};
 use kit_money::{Currency, Ppm};
 use lending::cost::CostMethod;
+use lending::decision::{Assessment, Policy, Rule, Score};
 use lending::ports::{
-    Bureau, Catalogue, Consent, Facts, History, Later, Notices, Parties, Right, Risk, RiskAnswer,
-    RiskAsk, Stores,
+    Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Later, Notices,
+    Parties, Right, Risk, RiskAnswer, RiskAsk, Staff, Stores, Written,
 };
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
@@ -63,6 +66,44 @@ pub(crate) fn product(code: &str) -> Product {
         exposure_group: "personal".to_owned(),
         exposure_max: 5_000_000,
         interest_on_penalty: false,
+        single_decision_max: 500_000,
+        partial_repayment: true,
+    }
+}
+
+fn rule(field: &str, least: Option<i64>, most: Option<i64>, refuses: bool) -> Rule {
+    Rule {
+        field: field.to_owned(),
+        least,
+        most,
+        reason: field.to_owned(),
+        refuses,
+    }
+}
+
+pub(crate) fn policy() -> Policy {
+    Policy {
+        version: 3,
+        rules: vec![
+            rule("age", Some(18), None, true),
+            rule("bureau_defaults", None, Some(0), true),
+            rule("net_income", Some(0), None, true),
+            rule("months_as_customer", Some(3), None, false),
+        ],
+        max_share: 400_000,
+        reason_count: 1,
+    }
+}
+
+pub(crate) fn assessment() -> Assessment {
+    Assessment {
+        months_as_customer: 24,
+        income: 1_000_000,
+        spending: 300_000,
+        elsewhere: 0,
+        bureau_defaults: Some(0),
+        rating: 3,
+        score: Score::NotConfigured,
     }
 }
 
@@ -92,6 +133,9 @@ pub(crate) fn terms() -> Terms {
         first_due_min: 15,
         first_due_max: 45,
         exposure_limits: vec![(xaf(), 5_000_000)],
+        policy: policy(),
+        offer_days: 7,
+        review_days: 30,
     }
 }
 
@@ -122,6 +166,14 @@ pub(crate) struct State {
     pub(crate) reports: Vec<ApplicationId>,
     pub(crate) reads: usize,
     pub(crate) messages: Vec<(ApplicationId, i32, Vec<String>)>,
+    pub(crate) assessment: Option<Assessment>,
+    /// Each request to `scoring`, by application and version.
+    pub(crate) assessed: Vec<(ApplicationId, i32)>,
+    pub(crate) related: Option<bool>,
+    pub(crate) limit: Option<i64>,
+    pub(crate) documents: bool,
+    pub(crate) delivered: Vec<String>,
+    pub(crate) today: Date,
 }
 
 #[derive(Clone)]
@@ -147,6 +199,13 @@ impl Default for Fakes {
             reports: Vec::new(),
             reads: 0,
             messages: Vec::new(),
+            assessment: Some(assessment()),
+            assessed: Vec::new(),
+            related: Some(false),
+            limit: Some(1_000_000),
+            documents: true,
+            delivered: Vec::new(),
+            today: date(2026, 12, 1),
         })))
     }
 }
@@ -254,5 +313,59 @@ impl Stores for Fakes {
     fn store(&self, _: DeviceId) -> Later<'_, Option<String>> {
         let store = self.get().store.clone();
         Box::pin(ready(store))
+    }
+}
+
+impl Assess for Fakes {
+    fn assess(
+        &self,
+        application: ApplicationId,
+        version: i32,
+        _: PartyId,
+    ) -> Later<'_, Option<Assessment>> {
+        let mut state = self.get();
+        state.assessed.push((application, version));
+        Box::pin(ready(state.assessment.clone()))
+    }
+}
+
+impl Staff for Fakes {
+    fn related(&self, _: StaffId, _: PartyId) -> Later<'_, Option<bool>> {
+        Box::pin(ready(self.get().related))
+    }
+
+    fn limit(&self, _: StaffId) -> Later<'_, Option<i64>> {
+        Box::pin(ready(self.get().limit))
+    }
+}
+
+impl Documents for Fakes {
+    fn make<'a>(
+        &'a self,
+        application: ApplicationId,
+        _: &'a str,
+        _: &'a str,
+    ) -> Later<'a, Option<Written>> {
+        let written = self.get().documents.then(|| Written {
+            fact_sheet_ref: format!("sheet-{application}"),
+            contract_ref: format!("contract-{application}"),
+        });
+        Box::pin(ready(written))
+    }
+
+    fn deliver<'a>(&'a self, _: PartyId, contract_ref: &'a str) -> Later<'a, bool> {
+        let mut state = self.get();
+        state.delivered.push(contract_ref.to_owned());
+        Box::pin(ready(state.documents))
+    }
+}
+
+impl Calendar for Fakes {
+    fn date_of(&self, _: Instant) -> Option<Date> {
+        Some(self.get().today)
+    }
+
+    fn business(&self, date: Date) -> bool {
+        !matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday)
     }
 }

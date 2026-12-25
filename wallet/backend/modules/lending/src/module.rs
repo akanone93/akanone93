@@ -18,7 +18,10 @@ use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
 use crate::fault::{halt, refusal};
-use crate::ports::{Bureau, Catalogue, Consent, History, Notices, Parties, Risk, Stores};
+use crate::ports::{
+    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Notices, Parties, Risk,
+    Staff, Stores,
+};
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
     AcceptOfferResponse, AnswerGuaranteeRequest, AnswerGuaranteeResponse, CancelLoanRequest,
@@ -57,6 +60,14 @@ pub struct Parts {
     pub history: Arc<dyn History>,
     /// Messages.
     pub notices: Arc<dyn Notices>,
+    /// What a decision is made of.
+    pub assess: Arc<dyn Assess>,
+    /// The staff.
+    pub staff: Arc<dyn Staff>,
+    /// Fact sheets and contracts.
+    pub documents: Arc<dyn Documents>,
+    /// Business days.
+    pub calendar: Arc<dyn Calendar>,
     /// Random values for IDs.
     pub random: Arc<dyn Random>,
     /// The time.
@@ -220,6 +231,30 @@ operations! {
             done.map_err(|fault| halt(fault, Some(request.application_id)))
         }
 
+        async fn decide_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::DecideApplication>,
+            request: DecideApplicationRequest,
+        ) -> Result<DecideApplicationResponse, Halt<LendingError>> {
+            let asked = &request;
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.decide_by_staff(ctx, admitted, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, Some(request.application_id)))
+        }
+
+        async fn request_review(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::RequestReview>,
+            request: RequestReviewRequest,
+        ) -> Result<RequestReviewResponse, Refusal<LendingError>> {
+            self.review(tx, admitted, &request).await.map_err(refusal)
+        }
+
         async fn get_application(
             &self,
             ctx: &mut Context,
@@ -244,7 +279,6 @@ operations! {
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes open_offer(op::OpenOffer, OpenOfferRequest) -> OpenOfferResponse;
     acts accept_offer(op::AcceptOffer, AcceptOfferRequest) -> AcceptOfferResponse;
-    writes request_review(op::RequestReview, RequestReviewRequest) -> RequestReviewResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
     reads list_loans(op::ListLoans, ListLoansRequest) -> ListLoansResponse;
@@ -255,7 +289,6 @@ operations! {
     writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
     acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;
-    acts decide_application(op::DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse;
     acts decide_hardship(op::DecideHardship, DecideHardshipRequest) -> DecideHardshipResponse;
     writes stop_penalty(op::StopPenalty, StopPenaltyRequest) -> StopPenaltyResponse;
     writes record_contact(op::RecordContact, RecordContactRequest) -> RecordContactResponse;

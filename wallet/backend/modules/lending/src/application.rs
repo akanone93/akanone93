@@ -47,13 +47,13 @@ pub(crate) fn unchanged(row: &Row, etag: Option<&Code>) -> Result<(), Fault> {
     Err(changed())
 }
 
-async fn read(tx: &mut Tx<'_>, id: &str) -> Result<Row, Fault> {
+pub(crate) async fn read(tx: &mut Tx<'_>, id: &str) -> Result<Row, Fault> {
     let found = tx.optional::<ReadApplication>((id,)).await?;
     let (text, lapsed) = found.ok_or_else(Fault::not_found)?;
     Row::read(&text, lapsed)
 }
 
-fn owns(who: Borrower, row: &Row) -> bool {
+pub(crate) fn owns(who: Borrower, row: &Row) -> bool {
     let acting = who.acting_for.map(|p| p.to_string());
     row.borrower == who.id().to_string()
         && row.acting_for == acting
