@@ -373,7 +373,13 @@ impl MigrationModule {
                 let done = tx
                     .optional::<ConfirmExport>((id, letter, by, second, ends))
                     .await?;
-                done.map(drop).ok_or(NOT_ALLOWED)
+                if done.is_some() {
+                    return Ok(());
+                }
+                // Another call for the same export may just have confirmed it.
+                let row = tx.optional::<ExportRow>((id,)).await?;
+                let confirmed = row.is_some_and(|row| row.0 == "confirmed" || row.0 == "deleted");
+                confirmed.then_some(()).ok_or(NOT_ALLOWED)
             })
         })
         .await

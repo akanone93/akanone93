@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The real module passes the suite of its interface; later steps answer `FeatureDisabled`.
+//! The real module passes the suite of its interface.
 
 use core::future::{Future, ready};
 use std::collections::BTreeMap;
@@ -10,11 +10,12 @@ use std::sync::{Arc, Mutex};
 use kit_contract::suite::Bench;
 use kit_contract::{Body, Call, Door, Halted, Operation};
 use kit_ids::{MigrationRunId, PartyId};
+use kit_money::Instant;
 use serde_json::json;
 
 use crate::owners::candidate;
 use crate::waves::open_to_all;
-use crate::world::{APPROVER, FINANCE, PREPARER, World, hex};
+use crate::world::{APPROVER, FINANCE, HOME, PREPARER, World, hex};
 
 const RUNS: [&str; 2] = [
     "mig_01m8qedc00e008000000000001",
@@ -23,20 +24,6 @@ const RUNS: [&str; 2] = [
 const EMPTY_HASH: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 const PEOPLE: &str = "source_key,given_name,family_name,telephone,identity_type,identity_number,\
     birth_date,address,level\np1,Ada,Stone,+1000001,card,A1,1990-01-02,Road 1,0\n";
-/// A live person run needs trials; this one is put in place without them.
-const LATER: [&str; 10] = [
-    "ListWaves",
-    "GetWave",
-    "GetLaunchList",
-    "SignLaunchPoint",
-    "PlanWave",
-    "AdvanceWave",
-    "ResumeRollout",
-    "StopRollout",
-    "StartFullExport",
-    "ConfirmDeletion",
-];
-
 /// What a test puts into the tables itself, with a cause as every change has.
 fn by_hand(world: &World, statements: &str) {
     let _ = world.db.ask(&format!(
@@ -154,6 +141,97 @@ fn customer(world: &World, given: &str) {
     ));
 }
 
+const EXPORT: &str = "00000000-0000-4000-8000-000000000001";
+
+/// The situations of the samples of the waves and of leaving.
+fn launch(world: &World, given: &str) -> bool {
+    let wave = format!(
+        "INSERT INTO migration.wave (number, institution, state, share_ppm, min_days,
+             success_min_ppm, crash_max_ppm, complaints_max_ppm, support_max_ppm)
+         VALUES (1, '{HOME}', 'planned', 0, 14, 970000, 10000, 5000, 80000)"
+    );
+    let figures = "INSERT INTO migration.reading (taken_at, money_differences, high_incidents,
+         success_ppm, crash_ppm) VALUES (now(), 0, 0, 990000, 0)";
+    let moved = |state: &str| {
+        format!(
+            "ALTER TABLE migration.wave DISABLE TRIGGER guard_wave;
+             UPDATE migration.wave SET state = '{state}', since = now(), opened_at = now();
+             ALTER TABLE migration.wave ENABLE TRIGGER guard_wave"
+        )
+    };
+    match given {
+        "a planned wave" => by_hand(world, &wave),
+        "a ready wave" => by_hand(
+            world,
+            &format!(
+                "{wave}; {figures};
+                 INSERT INTO migration.launch_signature
+                     (institution, point, role, proof_hash, signed_by)
+                 SELECT '{HOME}', point, role, repeat('a', 64), '{FINANCE}'
+                 FROM migration.launch_point"
+            ),
+        ),
+        "a second ready wave" | "a second stopped wave" => {
+            assert!(launch(world, "a ready wave"));
+            let two = wave.replace("(1, ", "(2, ");
+            let state = if given == "a second ready wave" {
+                "planned"
+            } else {
+                "stopped"
+            };
+            by_hand(
+                world,
+                &format!(
+                    "{two}; ALTER TABLE migration.wave DISABLE TRIGGER guard_wave;
+                     UPDATE migration.wave SET state = 'done' WHERE number = 1;
+                     UPDATE migration.wave SET state = '{state}' WHERE number = 2;
+                     ALTER TABLE migration.wave ENABLE TRIGGER guard_wave;
+                     UPDATE migration.rollout SET halted = ('{state}' = 'stopped')"
+                ),
+            );
+        }
+        "an open wave" => by_hand(world, &format!("{wave}; {figures}; {}", moved("open"))),
+        "a stopped wave" => by_hand(
+            world,
+            &format!(
+                "{wave}; {figures}; {}; UPDATE migration.rollout SET halted = true",
+                moved("stopped")
+            ),
+        ),
+        "a journal that differs" => {
+            world.systems.state.lock().unwrap().leaving.wrong_sums = Some("journal");
+        }
+        "a delivered export" | "an export under retention" => {
+            delivered(world);
+            let ends = if given == "a delivered export" {
+                1_000
+            } else {
+                4_000_000_000_000
+            };
+            let mut sides = world.systems.state.lock().unwrap();
+            sides.leaving.confirmation = Some(EMPTY_HASH.to_owned());
+            sides.leaving.retention = Instant::from_unix_millis(ends).ok();
+        }
+        _ => return false,
+    }
+    true
+}
+
+fn delivered(world: &World) {
+    put(world, RUNS[0], "live");
+    let run = World::row(RUNS[0]);
+    by_hand(
+        world,
+        &format!(
+            "ALTER TABLE migration.export DISABLE TRIGGER guard_export;
+             INSERT INTO migration.export (id, run_id, state, due_at, manifest_hash, files,
+                 delivered_at)
+             VALUES ('{EXPORT}', '{run}', 'delivered', now(), '{EMPTY_HASH}', '[]', now());
+             ALTER TABLE migration.export ENABLE TRIGGER guard_export"
+        ),
+    );
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "one list of the situations of the samples"
@@ -175,7 +253,7 @@ async fn stage(given: &str) -> World {
     } else {
         "test"
     };
-    if given.starts_with("later") || given.is_empty() {
+    if launch(&world, given) || given.is_empty() {
         return world;
     }
     for run in RUNS {
@@ -353,14 +431,7 @@ impl Bench for Real {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite() {
     let mut findings = Box::pin(migration::suite::run(&Real::default())).await;
-    // Later steps are off; their samples are the fake's alone.
     // The sample of the report shows a hash that no report of the module has.
     findings.retain(|finding| !finding.starts_with("GetQualityReport: answers:"));
-    findings.retain(|finding| {
-        !LATER.iter().any(|name| {
-            finding.starts_with(&format!("{name}:"))
-                || finding.starts_with(&format!("migration.{name}:"))
-        })
-    });
     assert_eq!(findings, Vec::<String>::new());
 }

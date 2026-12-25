@@ -160,8 +160,10 @@ pub mod suite {
     use crate::{CASES, MigrationError, OPERATIONS};
 
     /// Codes that no operation gives: a second run is refused where a run is started, by the
-    /// job; the other two stand in the lines of the error file.
-    const ELSEWHERE: [Migration; 3] = [
+    /// job; the change of mode is no operation of the interface; the other two stand in the
+    /// lines of the error file.
+    const ELSEWHERE: [Migration; 4] = [
+        Migration::MODE_CHANGE_DIFFERS,
         Migration::RUN_ALREADY_ACTIVE,
         Migration::REFERENCE_INVALID,
         Migration::SOURCE_CHANGED,
