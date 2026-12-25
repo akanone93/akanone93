@@ -963,6 +963,16 @@ message OpsLine {
   Money amount = 3;
 }
 
+// Balance.
+message OpsBalance {
+  // Account id. Type: uuid.
+  string account_id = 1;
+  // Before.
+  Money before = 2;
+  // After.
+  Money after = 3;
+}
+
 // Adjustment.
 message OpsAdjustment {
   // Adjustment id. Type: uuid.
@@ -970,7 +980,7 @@ message OpsAdjustment {
   // Lines.
   repeated OpsLine lines = 2;
   // Amount.
-  Money amount = 3;
+  optional Money amount = 3;
   // Reason code. Type: code.
   string reason_code = 4;
   // State.
@@ -982,7 +992,9 @@ message OpsAdjustment {
   // Movement id. Type: mov_.
   optional string movement_id = 8;
   // Preview hash. Type: hash.
-  string preview_hash = 9;
+  optional string preview_hash = 9;
+  // Balances.
+  repeated OpsBalance balances = 10;
 }
 
 // AuditEntry.
@@ -1043,6 +1055,16 @@ message OpsBulkRow {
   string result = 2;
 }
 
+// Announcement.
+message OpsAnnouncement {
+  // Announcement id. Type: uuid.
+  string announcement_id = 1;
+  // Text. Type: personal text.
+  string text = 2;
+  // Must acknowledge.
+  bool must_acknowledge = 3;
+}
+
 // DayPoint.
 message OpsDayPoint {
   // Code. Type: code.
@@ -1087,6 +1109,8 @@ message OpsSystemEntry {
   string state = 2;
   // Job id. Type: entity.
   optional string job_id = 3;
+  // Seen at. Type: instant.
+  optional string seen_at = 4;
 }
 
 // Request of SearchCustomers.
@@ -1869,6 +1893,8 @@ message OpsServiceGetDayResponse {
   repeated OpsDayPoint points = 1;
   // Notes.
   repeated OpsShiftNote notes = 2;
+  // Announcements.
+  repeated OpsAnnouncement announcements = 3;
 }
 
 // Request of ListFilters.

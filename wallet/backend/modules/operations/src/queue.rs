@@ -7,7 +7,7 @@
 use kit_contract::shared::queue::{
     PutRequest, QueueKind, QueuePriority, WithdrawRequest, op as queue,
 };
-use kit_contract::{Admitted, Code, EntityRef, Module, Principal};
+use kit_contract::{Admitted, Code, EntityRef, Module, Principal, Wire};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{Instant, PartyId, StaffId};
@@ -16,6 +16,7 @@ use crate::access::{Closed, closed};
 use crate::entry::{Entry, restriction};
 use crate::fault::{DAMAGED, Fault};
 use crate::module::OpsModule;
+use crate::once::Once;
 use crate::peers::Peers;
 use crate::queries::{
     ClaimFirst, DecidedBefore, FreeIdle, ItemHolder, ItemOrigin, OpenItems, PutItem, ReadItem,
@@ -27,7 +28,6 @@ use crate::{
 };
 
 /// The bounds of `ops.claimIdleTimeout` and `ops.deadlineAmber`.
-const IDLE: (u32, u32) = (300, 14_400);
 const AMBER: (u32, u32) = (10, 60);
 
 /// The module that owns a queue (operations document, section 18).
@@ -237,39 +237,29 @@ pub(crate) fn item_of(id: &str, row: ItemColumns) -> Result<OpsItem, Fault> {
 
 /// Returns idle claims to `new`, then gives the first of the items that is still open to
 /// the person. Two persons never get the same one: one statement locks and claims it.
-async fn take<P: Peers>(
-    peers: &P,
-    context: &mut Context,
-    operation: &'static str,
-    person: StaffId,
-    ids: Vec<String>,
+async fn take_in(
+    tx: &mut Tx<'_>,
+    idle: i64,
+    staff: &str,
+    ids: &[String],
     entry: Entry,
 ) -> Result<Option<String>, Fault> {
-    let idle = i64::from(peers.claim_idle_seconds().clamp(IDLE.0, IDLE.1));
-    let staff = person.to_string();
-    context
-        .transaction_boxed(Cause::operation(operation), |tx| {
-            let (ids, staff, entry) = (ids.clone(), staff.clone(), entry.clone());
-            Box::pin(async move {
-                tx.run::<FreeIdle>((idle,)).await?;
-                let taken = tx
-                    .take::<ClaimFirst>((&ids, &staff))
-                    .await?
-                    .into_iter()
-                    .next();
-                if let Some((_, kind, subject, party, reason)) = &taken {
-                    let party = party
-                        .as_deref()
-                        .map(|p| PartyId::parse(p).map_err(|_| DAMAGED))
-                        .transpose()?;
-                    let restricted = restriction(kind, reason);
-                    let entry = entry.subject(subject).party(party).restricted(restricted);
-                    entry.write(tx).await?;
-                }
-                Ok::<_, Fault>(taken.map(|(id, ..)| id))
-            })
-        })
-        .await
+    tx.run::<FreeIdle>((idle,)).await?;
+    let taken = tx
+        .take::<ClaimFirst>((ids, staff))
+        .await?
+        .into_iter()
+        .next();
+    if let Some((_, kind, subject, party, reason)) = &taken {
+        let party = party
+            .as_deref()
+            .map(|p| PartyId::parse(p).map_err(|_| DAMAGED))
+            .transpose()?;
+        let restricted = restriction(kind, reason);
+        let entry = entry.subject(subject).party(party).restricted(restricted);
+        entry.write(tx).await?;
+    }
+    Ok(taken.map(|(id, ..)| id))
 }
 
 /// Records a claim that was refused, and tells of it where the item concerns a customer.
@@ -307,7 +297,9 @@ impl<P: Peers> OpsModule<P> {
         context: &mut Context,
         pass: &Principal,
         item: &Code,
+        once: Once,
     ) -> Result<ClaimItemResponse, Fault> {
+        once.check(context, "ops.ClaimItem").await?;
         let peers = &*self.peers;
         let person = pass
             .staff_id()
@@ -362,17 +354,20 @@ impl<P: Peers> OpsModule<P> {
             return Err(Fault::Own(OpsError::OwnDecision));
         }
         let taking = entry.clone().party(None);
-        if take(
-            peers,
-            context,
-            "ops.ClaimItem",
-            person,
-            vec![id.clone()],
-            taking,
-        )
-        .await?
-        .is_none()
-        {
+        let idle = self.idle_seconds();
+        let (ids, staff) = (vec![id.clone()], person.to_string());
+        let taken = context
+            .transaction_boxed(Cause::operation("ops.ClaimItem"), |tx| {
+                let (ids, staff, taking) = (ids.clone(), staff.clone(), taking.clone());
+                let once = once.clone();
+                Box::pin(async move {
+                    // Two calls under one key claim one after the other.
+                    once.mark_only(tx).await?;
+                    take_in(tx, idle, &staff, &ids, taking).await
+                })
+            })
+            .await?;
+        if taken.is_none() {
             // Held already by this person is a repeat; anything else is held or settled.
             let now = context
                 .transaction_boxed(Cause::operation("ops.ClaimItem"), |tx| {
@@ -405,6 +400,7 @@ impl<P: Peers> OpsModule<P> {
         context: &mut Context,
         pass: &Principal,
         kind: Option<&Code>,
+        once: Once,
     ) -> Result<TakeNextResponse, Fault> {
         let peers = &*self.peers;
         let person = pass
@@ -443,10 +439,25 @@ impl<P: Peers> OpsModule<P> {
             .collect();
         let role = peers.role_of(pass, person).await?;
         let entry = self.entry(pass, "ops.TakeNext", role.as_ref());
-        let item = match take(peers, context, "ops.TakeNext", person, ids, entry).await? {
-            Some(id) => Some(read(peers, context, &id).await?),
-            None => None,
-        };
-        Ok(TakeNextResponse { item })
+        let (idle, staff) = (self.idle_seconds(), person.to_string());
+        // The answer is kept with the claim, so a repeat takes no second item.
+        context
+            .transaction_boxed(Cause::operation("ops.TakeNext"), |tx| {
+                let (once, ids) = (once.clone(), ids.clone());
+                let (staff, entry) = (staff.clone(), entry.clone());
+                Box::pin(async move {
+                    if let Some(first) = once.answer(tx).await? {
+                        return Ok(first);
+                    }
+                    let item = match take_in(tx, idle, &staff, &ids, entry).await? {
+                        Some(id) => Some(self.item_now(tx, &id).await?),
+                        None => None,
+                    };
+                    let answer = TakeNextResponse { item };
+                    once.keep(tx, Some(&answer.write().to_string())).await?;
+                    Ok::<_, Fault>(answer)
+                })
+            })
+            .await
     }
 }

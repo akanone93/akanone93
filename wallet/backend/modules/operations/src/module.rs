@@ -10,7 +10,9 @@
 )]
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+use kit_contract::Principal;
 
 use kit_contract::NoError;
 use kit_contract::shared::queue::{
@@ -21,8 +23,11 @@ use kit_db::{Context, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
+use crate::entry::Entry;
 use crate::fault::{halt, queue_refusal, refusal};
+use crate::once::Once;
 use crate::peers::Peers;
+use crate::tick::Pending;
 use crate::{
     AcknowledgeShiftNoteRequest, AcknowledgeShiftNoteResponse, ApproveActionRequest,
     ApproveActionResponse, ApproveAdjustmentRequest, ApproveAdjustmentResponse, ApproveBulkRequest,
@@ -57,6 +62,11 @@ pub struct OpsModule<P> {
     pub(crate) peers: Arc<P>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    /// Calls that got no answer, with the pass under which they were made. They are lost
+    /// with the program; a repeat of a person then carries them out.
+    pub(crate) pending: Mutex<Vec<(Principal, Pending)>>,
+    /// Entries of refusals whose transaction was rolled back.
+    pub(crate) unwritten: Mutex<Vec<Entry>>,
 }
 
 impl<P> core::fmt::Debug for OpsModule<P> {
@@ -72,6 +82,8 @@ impl<P: Peers> OpsModule<P> {
             peers,
             clock,
             random,
+            pending: Mutex::new(Vec::new()),
+            unwritten: Mutex::new(Vec::new()),
         }
     }
 }
@@ -109,8 +121,51 @@ macro_rules! unbuilt {
     };
 }
 
+macro_rules! forward {
+    (reads $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident) => {
+        async fn $method(
+            &self,
+            context: &mut Context,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<OpsError>> {
+            self.$to(context, admitted, request).await.map_err(refusal)
+        }
+    };
+    (writes $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident) => {
+        async fn $method(
+            &self,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<OpsError>> {
+            self.$to(tx, admitted, request).await.map_err(refusal)
+        }
+    };
+    (acts $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident) => {
+        async fn $method(
+            &self,
+            context: &mut Context,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Halt<OpsError>> {
+            self.$to(context, admitted, request).await.map_err(halt)
+        }
+    };
+}
+
+/// An operation with a function behind it, and one that is not built yet.
+macro_rules! entry {
+    ($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident) => {
+        forward!($effect $method($op, $request) -> $answer = $to);
+    };
+    ($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+        unbuilt!($effect $method($op, $request) -> $answer);
+    };
+}
+
 macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
+    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty $(= $to:ident)?;)+) => {
         impl<P: Peers> OpsApi for OpsModule<P> {
             type Store = DbStore;
 
@@ -121,7 +176,8 @@ macro_rules! operations {
                 request: ClaimItemRequest,
             ) -> Result<ClaimItemResponse, Halt<OpsError>> {
                 let pass = admitted.principal();
-                self.claim(context, pass, &request.item_id).await.map_err(halt)
+                let once = Once::of(&*self.peers, admitted, &request).map_err(halt)?;
+                self.claim(context, pass, &request.item_id, once).await.map_err(halt)
             }
 
             async fn take_next(
@@ -132,7 +188,8 @@ macro_rules! operations {
             ) -> Result<TakeNextResponse, Halt<OpsError>> {
                 let pass = admitted.principal();
                 let kind = request.kind.as_ref();
-                self.next_item(context, pass, kind).await.map_err(halt)
+                let once = Once::of(&*self.peers, admitted, &request).map_err(halt)?;
+                self.next_item(context, pass, kind, once).await.map_err(halt)
             }
 
             async fn search_customers(
@@ -145,226 +202,84 @@ macro_rules! operations {
                 self.search(context, id, admitted, request).await.map_err(halt)
             }
 
-            async fn list_audit(
+            async fn repeat_job(
                 &self,
                 context: &mut Context,
-                admitted: &Admitted<op::ListAudit>,
-                request: ListAuditRequest,
-            ) -> Result<ListAuditResponse, Refusal<OpsError>> {
-                self.audit_list(context, admitted, request).await.map_err(refusal)
+                admitted: &Admitted<op::RepeatJob>,
+                request: RepeatJobRequest,
+            ) -> Result<RepeatJobResponse, Halt<OpsError>> {
+                let what = ("ops.RepeatJob", false);
+                self.steer(context, admitted, what, &request.job_id, &request.reason)
+                    .await?;
+                Ok(RepeatJobResponse {
+                    job_id: request.job_id,
+                })
             }
 
-            async fn verify_audit(
+            async fn stop_job(
                 &self,
                 context: &mut Context,
-                admitted: &Admitted<op::VerifyAudit>,
-                request: VerifyAuditRequest,
-            ) -> Result<VerifyAuditResponse, Refusal<OpsError>> {
-                self.audit_verify(context, admitted, request).await.map_err(refusal)
+                admitted: &Admitted<op::StopJob>,
+                request: StopJobRequest,
+            ) -> Result<StopJobResponse, Halt<OpsError>> {
+                let what = ("ops.StopJob", true);
+                self.steer(context, admitted, what, &request.job_id, &request.reason)
+                    .await?;
+                Ok(StopJobResponse {
+                    job_id: request.job_id,
+                })
             }
 
-            async fn open_customer(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::OpenCustomer>,
-                request: OpenCustomerRequest,
-            ) -> Result<OpenCustomerResponse, Halt<OpsError>> {
-                self.open_view(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn get_customer_section(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::GetCustomerSection>,
-                request: GetCustomerSectionRequest,
-            ) -> Result<GetCustomerSectionResponse, Halt<OpsError>> {
-                self.view_section(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn reveal_value(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::RevealValue>,
-                request: RevealValueRequest,
-            ) -> Result<RevealValueResponse, Halt<OpsError>> {
-                self.reveal_one(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn close_customer(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::CloseCustomer>,
-                request: CloseCustomerRequest,
-            ) -> Result<CloseCustomerResponse, Refusal<OpsError>> {
-                self.close_view(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn list_views(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::ListViews>,
-                request: ListViewsRequest,
-            ) -> Result<ListViewsResponse, Refusal<OpsError>> {
-                self.own_views(context, admitted, request).await.map_err(refusal)
-            }
-
-            async fn prepare_action(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::PrepareAction>,
-                request: PrepareActionRequest,
-            ) -> Result<PrepareActionResponse, Halt<OpsError>> {
-                self.prepare(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn reject_action(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::RejectAction>,
-                request: RejectActionRequest,
-            ) -> Result<RejectActionResponse, Halt<OpsError>> {
-                self.reject(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn approve_action(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::ApproveAction>,
-                request: ApproveActionRequest,
-            ) -> Result<ApproveActionResponse, Halt<OpsError>> {
-                self.approve(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn release_item(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::ReleaseItem>,
-                request: ReleaseItemRequest,
-            ) -> Result<ReleaseItemResponse, Refusal<OpsError>> {
-                self.release(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn hand_over_item(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::HandOverItem>,
-                request: HandOverItemRequest,
-            ) -> Result<HandOverItemResponse, Refusal<OpsError>> {
-                self.hand_over(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn escalate_item(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::EscalateItem>,
-                request: EscalateItemRequest,
-            ) -> Result<EscalateItemResponse, Refusal<OpsError>> {
-                self.escalate(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn comment_item(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::CommentItem>,
-                request: CommentItemRequest,
-            ) -> Result<CommentItemResponse, Refusal<OpsError>> {
-                self.comment(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn link_items(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::LinkItems>,
-                request: LinkItemsRequest,
-            ) -> Result<LinkItemsResponse, Refusal<OpsError>> {
-                self.link(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn list_queue(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::ListQueue>,
-                request: ListQueueRequest,
-            ) -> Result<ListQueueResponse, Refusal<OpsError>> {
-                self.list(context, admitted, request).await.map_err(refusal)
-            }
-
-            async fn get_item(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::GetItem>,
-                request: GetItemRequest,
-            ) -> Result<GetItemResponse, Refusal<OpsError>> {
-                self.get(context, admitted, request).await.map_err(refusal)
-            }
-
-            async fn decide_item(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::DecideItem>,
-                request: DecideItemRequest,
-            ) -> Result<DecideItemResponse, Halt<OpsError>> {
-                self.decide(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn approve_decision(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::ApproveDecision>,
-                request: ApproveDecisionRequest,
-            ) -> Result<ApproveDecisionResponse, Halt<OpsError>> {
-                self.approve_proposal(context, admitted, request).await.map_err(halt)
-            }
-
-            async fn return_item(
-                &self,
-                tx: &mut <DbStore as Store>::Transaction<'_>,
-                admitted: &Admitted<op::ReturnItem>,
-                request: ReturnItemRequest,
-            ) -> Result<ReturnItemResponse, Refusal<OpsError>> {
-                self.give_back(tx, admitted, request).await.map_err(refusal)
-            }
-
-            async fn get_queue_stats(
-                &self,
-                context: &mut Context,
-                admitted: &Admitted<op::GetQueueStats>,
-                request: GetQueueStatsRequest,
-            ) -> Result<GetQueueStatsResponse, Refusal<OpsError>> {
-                self.stats(context, admitted, request).await.map_err(refusal)
-            }
-
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
+            $(entry!($effect $method($op, $request) -> $answer $(= $to)?);)+
         }
     };
 }
 
 operations! {
-    writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse;
-    reads list_adjustments(op::ListAdjustments, ListAdjustmentsRequest) -> ListAdjustmentsResponse;
-    reads get_adjustment(op::GetAdjustment, GetAdjustmentRequest) -> GetAdjustmentResponse;
-    acts prepare_adjustment(op::PrepareAdjustment, PrepareAdjustmentRequest) -> PrepareAdjustmentResponse;
-    writes withdraw_adjustment(op::WithdrawAdjustment, WithdrawAdjustmentRequest) -> WithdrawAdjustmentResponse;
-    writes enter_amount(op::EnterAmount, EnterAmountRequest) -> EnterAmountResponse;
-    acts approve_adjustment(op::ApproveAdjustment, ApproveAdjustmentRequest) -> ApproveAdjustmentResponse;
-    writes reject_adjustment(op::RejectAdjustment, RejectAdjustmentRequest) -> RejectAdjustmentResponse;
-    reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse;
-    reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse;
-    acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse;
-    writes download_export(op::DownloadExport, DownloadExportRequest) -> DownloadExportResponse;
-    reads list_bulk(op::ListBulk, ListBulkRequest) -> ListBulkResponse;
-    reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse;
-    acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse;
-    acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse;
-    reads get_system_state(op::GetSystemState, GetSystemStateRequest) -> GetSystemStateResponse;
-    acts repeat_job(op::RepeatJob, RepeatJobRequest) -> RepeatJobResponse;
-    acts stop_job(op::StopJob, StopJobRequest) -> StopJobResponse;
-    writes sign_checklist(op::SignChecklist, SignChecklistRequest) -> SignChecklistResponse;
-    writes write_shift_note(op::WriteShiftNote, WriteShiftNoteRequest) -> WriteShiftNoteResponse;
-    writes acknowledge_shift_note(op::AcknowledgeShiftNote, AcknowledgeShiftNoteRequest) -> AcknowledgeShiftNoteResponse;
-    writes publish_announcement(op::PublishAnnouncement, PublishAnnouncementRequest) -> PublishAnnouncementResponse;
-    writes declare_staff_link(op::DeclareStaffLink, DeclareStaffLinkRequest) -> DeclareStaffLinkResponse;
-    reads get_day(op::GetDay, GetDayRequest) -> GetDayResponse;
+    reads list_audit(op::ListAudit, ListAuditRequest) -> ListAuditResponse = audit_list;
+    reads verify_audit(op::VerifyAudit, VerifyAuditRequest) -> VerifyAuditResponse = audit_verify;
+    acts open_customer(op::OpenCustomer, OpenCustomerRequest) -> OpenCustomerResponse = open_view;
+    acts get_customer_section(op::GetCustomerSection, GetCustomerSectionRequest) -> GetCustomerSectionResponse = view_section;
+    acts reveal_value(op::RevealValue, RevealValueRequest) -> RevealValueResponse = reveal_one;
+    writes close_customer(op::CloseCustomer, CloseCustomerRequest) -> CloseCustomerResponse = close_view;
+    reads list_views(op::ListViews, ListViewsRequest) -> ListViewsResponse = own_views;
+    acts prepare_action(op::PrepareAction, PrepareActionRequest) -> PrepareActionResponse = prepare;
+    acts reject_action(op::RejectAction, RejectActionRequest) -> RejectActionResponse = reject;
+    acts approve_action(op::ApproveAction, ApproveActionRequest) -> ApproveActionResponse = approve;
+    writes release_item(op::ReleaseItem, ReleaseItemRequest) -> ReleaseItemResponse = release;
+    writes hand_over_item(op::HandOverItem, HandOverItemRequest) -> HandOverItemResponse = hand_over;
+    writes escalate_item(op::EscalateItem, EscalateItemRequest) -> EscalateItemResponse = escalate;
+    writes comment_item(op::CommentItem, CommentItemRequest) -> CommentItemResponse = comment;
+    writes link_items(op::LinkItems, LinkItemsRequest) -> LinkItemsResponse = link;
+    reads list_queue(op::ListQueue, ListQueueRequest) -> ListQueueResponse = list;
+    reads get_item(op::GetItem, GetItemRequest) -> GetItemResponse = get;
+    acts decide_item(op::DecideItem, DecideItemRequest) -> DecideItemResponse = decide;
+    acts approve_decision(op::ApproveDecision, ApproveDecisionRequest) -> ApproveDecisionResponse = approve_proposal;
+    writes return_item(op::ReturnItem, ReturnItemRequest) -> ReturnItemResponse = give_back;
+    reads get_queue_stats(op::GetQueueStats, GetQueueStatsRequest) -> GetQueueStatsResponse = stats;
+    reads list_adjustments(op::ListAdjustments, ListAdjustmentsRequest) -> ListAdjustmentsResponse = adjustment_list;
+    reads get_adjustment(op::GetAdjustment, GetAdjustmentRequest) -> GetAdjustmentResponse = adjustment_get;
+    acts prepare_adjustment(op::PrepareAdjustment, PrepareAdjustmentRequest) -> PrepareAdjustmentResponse = adjustment_prepare;
+    writes withdraw_adjustment(op::WithdrawAdjustment, WithdrawAdjustmentRequest) -> WithdrawAdjustmentResponse = adjustment_withdraw;
+    writes enter_amount(op::EnterAmount, EnterAmountRequest) -> EnterAmountResponse = adjustment_enter;
+    acts approve_adjustment(op::ApproveAdjustment, ApproveAdjustmentRequest) -> ApproveAdjustmentResponse = adjustment_approve;
+    writes reject_adjustment(op::RejectAdjustment, RejectAdjustmentRequest) -> RejectAdjustmentResponse = adjustment_reject;
+    reads get_system_state(op::GetSystemState, GetSystemStateRequest) -> GetSystemStateResponse = system_state;
+    writes sign_checklist(op::SignChecklist, SignChecklistRequest) -> SignChecklistResponse = checklist_sign;
+    writes write_shift_note(op::WriteShiftNote, WriteShiftNoteRequest) -> WriteShiftNoteResponse = note_write;
+    writes acknowledge_shift_note(op::AcknowledgeShiftNote, AcknowledgeShiftNoteRequest) -> AcknowledgeShiftNoteResponse = note_acknowledge;
+    writes publish_announcement(op::PublishAnnouncement, PublishAnnouncementRequest) -> PublishAnnouncementResponse = announce;
+    writes declare_staff_link(op::DeclareStaffLink, DeclareStaffLinkRequest) -> DeclareStaffLinkResponse = link_declare;
+    reads get_day(op::GetDay, GetDayRequest) -> GetDayResponse = day_get;
+    writes confirm_presence(op::ConfirmPresence, ConfirmPresenceRequest) -> ConfirmPresenceResponse = presence_confirm;
+    reads list_exports(op::ListExports, ListExportsRequest) -> ListExportsResponse = export_list;
+    reads get_export(op::GetExport, GetExportRequest) -> GetExportResponse = export_get;
+    acts request_export(op::RequestExport, RequestExportRequest) -> RequestExportResponse = export_request;
+    writes download_export(op::DownloadExport, DownloadExportRequest) -> DownloadExportResponse = export_download;
+    reads list_bulk(op::ListBulk, ListBulkRequest) -> ListBulkResponse = bulk_list;
+    reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse = bulk_get;
+    acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse = bulk_prepare;
+    acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse = bulk_approve;
     reads list_filters(op::ListFilters, ListFiltersRequest) -> ListFiltersResponse;
     writes put_filter(op::PutFilter, PutFilterRequest) -> PutFilterResponse;
     writes end_filter(op::EndFilter, EndFilterRequest) -> EndFilterResponse;

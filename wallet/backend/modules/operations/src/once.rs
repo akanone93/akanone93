@@ -4,7 +4,7 @@
 //! One effect for each key of a caller and an operation.
 
 use kit_contract::{Admitted, Declared, Wire};
-use kit_db::{RowId, Tx};
+use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 
 use crate::fault::{DAMAGED, Fault};
@@ -48,6 +48,30 @@ impl Once {
             "SAME" => Ok((true, answer)),
             "KEY_REUSED" => Err(Fault::General(GeneralError::KeyReused)),
             _ => Err(DAMAGED),
+        }
+    }
+
+    /// Refuses a key that was used for other content, before anything else is looked at:
+    /// what else the request would be refused for is not told under a used key.
+    pub(crate) async fn check(
+        &self,
+        context: &mut Context,
+        operation: &'static str,
+    ) -> Result<(), Fault> {
+        context
+            .transaction_boxed(Cause::operation(operation), |tx| {
+                let once = self.clone();
+                Box::pin(async move { once.first(tx).await.map(|_| ()) })
+            })
+            .await
+    }
+
+    /// The same key and content under a second name: it notes that a call has begun whose
+    /// answer is not kept yet.
+    pub(crate) fn begun(&self, name: &'static str) -> Self {
+        Self {
+            operation: name,
+            ..self.clone()
         }
     }
 

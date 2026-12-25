@@ -8,26 +8,47 @@
 
 mod access;
 mod action;
+mod adjust;
+mod adjust_view;
+mod approve;
 mod audit;
+mod books;
+mod bulk;
+mod daily;
 mod decide;
 mod entry;
+mod export;
 mod fault;
+mod files;
+mod foreign;
 mod interface;
 mod module;
 mod once;
 mod peers;
+mod ports;
 mod queries;
 mod queue;
+mod reads;
 mod search;
 mod sensitive;
+mod sign;
+mod system;
+mod tick;
 mod view;
 mod work;
 
+pub use adjust_view::{AdjustmentLine, ReportRow};
+pub use books::{Account, Books, journal};
+pub use daily::Daily;
+pub use files::{Files, Sheet};
+pub use foreign::{ForeignEntry, Restriction};
 pub use interface::*;
 pub use module::OpsModule;
 pub use peers::{
     ActFault, ActionCall, Criterion, DecisionCall, Down, PeerFault, Peers, Root, Visibility,
 };
+pub use ports::{Alarms, Record, Watch};
+pub use system::{System, SystemValue};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -74,6 +95,21 @@ pub const MIGRATIONS: &[Migration] = &[
         286,
         "0286_operations_decisions",
         include_str!("../../../migrations/0286_operations_decisions.sql"),
+    ),
+    Migration::new(
+        287,
+        "0287_operations_delivery",
+        include_str!("../../../migrations/0287_operations_delivery.sql"),
+    ),
+    Migration::new(
+        288,
+        "0288_operations_adjustments",
+        include_str!("../../../migrations/0288_operations_adjustments.sql"),
+    ),
+    Migration::new(
+        289,
+        "0289_operations_work",
+        include_str!("../../../migrations/0289_operations_work.sql"),
     ),
 ];
 

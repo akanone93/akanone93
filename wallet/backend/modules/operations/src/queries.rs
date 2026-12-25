@@ -81,4 +81,77 @@ kit_db::queries! {
         (&'a str, i32) -> (String, String, Option<String>, i16, String, i64, String,
             Option<String>, Option<i64>, String, i64, Option<String>);
     read OwnParties = "queries/own_parties.sql": (&'a [String], &'a str, &'a str) -> (String);
+    write MarkDelivered = "queries/mark_delivered.sql": (i64,) -> ();
+    read Undelivered = "queries/undelivered.sql": () -> (i64, Vec<u8>, String, i64);
+    read Unanswered = "queries/unanswered.sql": (i64,) -> (RowId,);
+    write ForeignAudit = "queries/foreign_audit.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a [String], &'a str, Option<&'a str>,
+            &'a str, &'a str) -> ();
+    read ReadAdjustment = "queries/read_adjustment.sql": (RowId, &'a str) ->
+        (RowId, String, String, String, String, i64, Vec<String>, Vec<bool>, Vec<i64>,
+            Vec<String>, String, Vec<u8>, String, Option<String>, Option<String>, bool);
+    read ListAdjustmentRows = "queries/list_adjustment_rows.sql":
+        (&'a str, Option<&'a str>, RowId) ->
+        (RowId, String, String, String, String, i64, Vec<String>, Vec<bool>, Vec<i64>,
+            Vec<String>, String, Vec<u8>, String, Option<String>, Option<String>, bool);
+    write NewAdjustment = "queries/new_adjustment.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a [String], &'a str, i64, &'a [i64], i16,
+            &'a [String], &'a [bool], &'a [i64], &'a [String], &'a str, &'a [u8], i64) -> ();
+    read WindowSum = "queries/window_sum.sql":
+        (RowId, &'a str, i64, &'a str, &'a str, &'a [String], &'a [String]) -> (i64,);
+    read ItemExists = "queries/item_exists.sql": (&'a str,) -> (String,);
+    write EndAdjustment = "queries/end_adjustment.sql": (RowId, &'a str, &'a str) -> ();
+    write AddAmount = "queries/add_amount.sql":
+        (RowId, RowId, &'a str, &'a str, i64, i32) -> (bool,);
+    read AmountTries = "queries/amount_tries.sql": (RowId, &'a str) -> (i64,);
+    read Related = "queries/related.sql": (&'a str, &'a str, &'a str, &'a [String]) -> (bool,);
+    write ApproveRow = "queries/approve_row.sql": (RowId, &'a str, &'a str) -> ();
+    write PostRow = "queries/post_row.sql": (RowId, &'a str, Option<&'a str>) -> ();
+    take ExpireAdjustments = "queries/expire_adjustments.sql": () -> (RowId,);
+    read AdjustmentReport = "queries/adjustment_report.sql":
+        (i64,) -> (RowId, String, String, String, i64, Vec<String>);
+    write KeepValue = "queries/keep_value.sql":
+        (&'a str, &'a [String], &'a [String], &'a [String]) -> (i64,);
+    read KnownValues = "queries/known_values.sql": (&'a str,) -> (String, i64);
+    write AddChecklist = "queries/add_checklist.sql":
+        (&'a str, &'a str, &'a str, &'a [String], &'a [String]) -> (i64,);
+    read ReadChecklist = "queries/read_checklist.sql":
+        (&'a str, &'a str) -> (Vec<String>, Vec<String>);
+    write TakeChecklistAlert = "queries/take_checklist_alert.sql": (&'a str, &'a str) -> ();
+    write AddNote = "queries/add_note.sql": (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    read ReadNote = "queries/read_note.sql":
+        (RowId,) -> (String, String, String, String, Option<String>);
+    write AckNote = "queries/ack_note.sql": (RowId, &'a str) -> ();
+    read DayNotes = "queries/day_notes.sql":
+        (&'a str,) -> (RowId, String, String, String, String, Option<String>);
+    write AddAnnouncement = "queries/add_announcement.sql":
+        (RowId, &'a [String], &'a [u8], i64, i64, bool, &'a str) -> ();
+    read ShownAnnouncements = "queries/shown_announcements.sql":
+        (&'a str,) -> (RowId, Vec<u8>, bool);
+    write AddLinkOfStaff = "queries/add_link_of_staff.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, i64, Option<i64>, &'a str) -> ();
+    read LinkConfirmed = "queries/link_confirmed.sql": (&'a str, &'a str, &'a str) -> (bool,);
+    write TakeProbe = "queries/take_probe.sql": () -> (i64,);
+    write AddExport = "queries/add_export.sql":
+        (RowId, &'a str, &'a str, i32, &'a [u8], &'a [u8], i64, i64) -> (i64,);
+    read ReadExport = "queries/read_export.sql":
+        (RowId,) -> (RowId, String, String, i32, bool, i64, Option<Vec<u8>>, Vec<u8>, i64);
+    read ListExportRows = "queries/list_export_rows.sql": (&'a str, bool, RowId) -> (RowId, String, String, i32, bool, i64);
+    write AddDownload = "queries/add_download.sql": (RowId, RowId, &'a str) -> ();
+    write ExpireExports = "queries/expire_exports.sql": () -> ();
+    read AuditRows = "queries/audit_rows.sql":
+        (i64,) -> (String, i64, String, String, String, Vec<String>);
+    write AddPresence = "queries/add_presence.sql": (RowId, &'a str) -> (i64,);
+    read ReadPresence = "queries/read_presence.sql": (RowId,) -> (RowId,);
+    write AddBulk = "queries/add_bulk.sql":
+        (RowId, &'a str, &'a str, i16, &'a [u8], i32, &'a str) -> ();
+    write AddBulkRows = "queries/add_bulk_rows.sql": (RowId, &'a [String], &'a [String]) -> ();
+    read ReadBulk = "queries/read_bulk.sql": (RowId,) -> (RowId, String, String, i16, i32, String, String, i64, i64);
+    read ListBulkRows = "queries/list_bulk_rows.sql": (RowId,) -> (RowId, String, String, i16, i32, String, String, i64, i64);
+    read PendingRows = "queries/pending_rows.sql": (RowId,) -> (i32, String, String);
+    read BulkRows = "queries/bulk_rows.sql": (RowId,) -> (i32, String, String);
+    read BulkResults = "queries/bulk_results.sql": (RowId,) -> (i32, String);
+    write ApproveBulkRow = "queries/approve_bulk_row.sql": (RowId, &'a str) -> ();
+    write SetBulkRow = "queries/set_bulk_row.sql": (RowId, i32, &'a str) -> ();
+    write FinishBulk = "queries/finish_bulk.sql": (RowId,) -> ();
 }

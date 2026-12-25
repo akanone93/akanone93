@@ -246,16 +246,16 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-060` | A change of money by staff **MUST** be only a movement of the type `adjustment`, prepared here and submitted to `movement` after approval. | S, I | High | SPEC |
-| `OPS-061` | The preparation **MUST** be refused with `WLT-2512` unless every line pair is in `ops.adjustmentPairs`, the lines balance, and reason code, evidence and a linked case are present. | U, S | High | SPEC |
-| `OPS-062` | The preparation **MUST** show the journal that will be posted and the balances before and after. The signatures **MUST** cover exactly this journal. | I, E | High | SPEC |
-| `OPS-063` | An adjustment **MUST** be a change of class `S2`, above `staff.moneyStep` of class `S3`, and above `ops.adjustmentLimit` **MUST** need a third signature. | S, E | High | SPEC |
-| `OPS-064` | If a debit would exceed the available balance of an account that may not be overdrawn, then the module **MUST** refuse with `WLT-2513` at preparation and again at approval. | I, P | High | SPEC |
-| `OPS-065` | If the subject movement can be settled by a return, a refund or a reversal, then the module **MUST** refuse the adjustment with `WLT-2514` and name the fitting operation. | U, E | High | SPEC |
-| `OPS-066` | A wrong adjustment **MUST** be corrected only by `movement.Reverse` of its movement; a posted adjustment **MUST NOT** be edited. | M, S | High | SPEC |
-| `OPS-067` | An approval **MUST** have one effect only: a repeat or a second approver at the same time **MUST** receive the state already reached. | P, F | High | SPEC |
-| `OPS-068` | The module **MUST** produce a daily report of all adjustments prepared, posted, rejected and expired, with persons and reasons, for the finance controller and the auditor. | I | Medium | SPEC |
-| `OPS-069` | While an adjustment waits for signatures, `ops.GetAdjustment` **MUST** leave out amount, lines and balances for a person who may sign, until this person has entered the same amount from the evidence with `ops.EnterAmount`. The module **MUST** compare the entry itself, **MUST** allow `ops.amountTries` entries, and then **MUST** refuse the signature of this person with `WLT-2520`. The safety console shows the complete content (`SAF-044`). | S, I | High | SPEC |
+| `OPS-060` | A change of money by staff **MUST** be only a movement of the type `adjustment`, prepared here and submitted to `movement` after approval. | S, I | High | WIP |
+| `OPS-061` | The preparation **MUST** be refused with `WLT-2512` unless every line pair is in `ops.adjustmentPairs`, the lines balance, and reason code, evidence and a linked case are present. | U, S | High | WIP |
+| `OPS-062` | The preparation **MUST** show the journal that will be posted and the balances before and after. The signatures **MUST** cover exactly this journal. | I, E | High | WIP |
+| `OPS-063` | An adjustment **MUST** be a change of class `S2`, above `staff.moneyStep` of class `S3`, and above `ops.adjustmentLimit` **MUST** need a third signature. | S, E | High | WIP |
+| `OPS-064` | If a debit would exceed the available balance of an account that may not be overdrawn, then the module **MUST** refuse with `WLT-2513` at preparation and again at approval. | I, P | High | WIP |
+| `OPS-065` | If the subject movement can be settled by a return, a refund or a reversal, then the module **MUST** refuse the adjustment with `WLT-2514` and name the fitting operation. | U, E | High | WIP |
+| `OPS-066` | A wrong adjustment **MUST** be corrected only by `movement.Reverse` of its movement; a posted adjustment **MUST NOT** be edited. | M, S | High | WIP |
+| `OPS-067` | An approval **MUST** have one effect only: a repeat or a second approver at the same time **MUST** receive the state already reached. | P, F | High | WIP |
+| `OPS-068` | The module **MUST** produce a daily report of all adjustments prepared, posted, rejected and expired, with persons and reasons, for the finance controller and the auditor. | I | Medium | WIP |
+| `OPS-069` | While an adjustment waits for signatures, `ops.GetAdjustment` **MUST** leave out amount, lines and balances for a person who may sign, until this person has entered the same amount from the evidence with `ops.EnterAmount`. The module **MUST** compare the entry itself, **MUST** allow `ops.amountTries` entries, and then **MUST** refuse the signature of this person with `WLT-2520`. The safety console shows the complete content (`SAF-044`). | S, I | High | WIP |
 
 ### 5.6 Audit log
 
@@ -265,9 +265,9 @@ stateDiagram-v2
 | `OPS-071` | Entries **MUST** be chained by hash for each cell. The last hash **MUST** go into the root of every minute ([proofs](../contracts/proofs.md) §12), and each entry **MUST** also be in the archive of the watch as a record of the part that acted. | I, S | High | WIP |
 | `OPS-072` | A verification **MUST** compare the entries of a period with the roots and the archive, find any changed, removed, added or reordered entry, and name the first minute concerned. | P, S | High | WIP |
 | `OPS-073` | No operation, role or database account of the program **MUST** be able to change or delete an entry before the retention period of the country ends. | S | High | WIP |
-| `OPS-074` | If an entry cannot be delivered for 60 s, then the module **MUST** alert; the outbox **MUST** keep it until stored, and the chain **MUST** stay without gaps in `seq`. | F | High | SPEC |
+| `OPS-074` | If an entry cannot be delivered for 60 s, then the module **MUST** alert; the outbox **MUST** keep it until stored, and the chain **MUST** stay without gaps in `seq`. | F | High | WIP |
 | `OPS-075` | `ops.ListAudit` **MUST** search by time, actor, role, action, subject, party, result and reason, in pages, and every search by party **MUST** itself be audited. | I, S | High | WIP |
-| `OPS-076` | An export of audit entries **MUST** need the class `S3`, a reason and the right `wallet.ops.audit.export`. | S, E | High | SPEC |
+| `OPS-076` | An export of audit entries **MUST** need the class `S3`, a reason and the right `wallet.ops.audit.export`. | S, E | High | WIP |
 | `OPS-077` | Entries of customers **MUST** be opened only with a customer view reason. | S, E | Medium | WIP |
 | `OPS-078` | Entries about a suspicious-activity report or a case of the kind `aml` or `insider` **MUST** be returned only to holders of the right for them. For everybody else list, number, order and answer time **MUST** give no sign that an entry was left out; `seq` is not part of the answer. | S | High | WIP |
 
@@ -275,10 +275,10 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-080` | The system pages **MUST** show connectors, failed jobs, failed events, schedules, day closing, proofs, configuration releases, feature switches, capacity and service levels, each with its age. | E | Medium | SPEC |
-| `OPS-081` | Repeating or stopping a job or event **MUST** need the matching right and a reason, and **MUST** be safe when the job ran meanwhile. | I, F | High | SPEC |
-| `OPS-082` | If the source of a system value is unreachable, then the page **MUST** show "not known" with the time of the last value and **MUST NOT** show it as healthy. | F | Medium | SPEC |
-| `OPS-083` | Staff **MUST NOT** have access to any database through this module. | S | High | SPEC |
+| `OPS-080` | The system pages **MUST** show connectors, failed jobs, failed events, schedules, day closing, proofs, configuration releases, feature switches, capacity and service levels, each with its age. | E | Medium | WIP |
+| `OPS-081` | Repeating or stopping a job or event **MUST** need the matching right and a reason, and **MUST** be safe when the job ran meanwhile. | I, F | High | WIP |
+| `OPS-082` | If the source of a system value is unreachable, then the page **MUST** show "not known" with the time of the last value and **MUST NOT** show it as healthy. | F | Medium | WIP |
+| `OPS-083` | Staff **MUST NOT** have access to any database through this module. | S | High | WIP |
 | `OPS-084` | Emergency access with two approvals, scope, end and record. Replaced by `STF-040` and `STF-041`. | S, I | High | WITHDRAWN |
 | `OPS-085` | Check of an emergency access afterwards. Replaced by `STF-042`. | I | Medium | WITHDRAWN |
 
@@ -286,23 +286,23 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-090` | Each role with a checklist **MUST** have one per business day, signed by one person with every point marked done or not done with a reason; an unsigned checklist at `ops.checklistDue` **MUST** raise an alert. | I, E | Medium | SPEC |
-| `OPS-091` | Hand-over notes **MUST** be kept per team and shift and acknowledged by the next shift; a note with customer data **MUST** be refused (`WLT-2516`). | U, E | Medium | SPEC |
-| `OPS-092` | Announcements to staff **MUST** be shown to the chosen roles for the chosen time, and one marked as required **MUST** be acknowledged before the next claim. | E | Low | SPEC |
+| `OPS-090` | Each role with a checklist **MUST** have one per business day, signed by one person with every point marked done or not done with a reason; an unsigned checklist at `ops.checklistDue` **MUST** raise an alert. | I, E | Medium | WIP |
+| `OPS-091` | Hand-over notes **MUST** be kept per team and shift and acknowledged by the next shift; a note with customer data **MUST** be refused (`WLT-2516`). | U, E | Medium | WIP |
+| `OPS-092` | Announcements to staff **MUST** be shown to the chosen roles for the chosen time, and one marked as required **MUST** be acknowledged before the next claim. | E | Low | WIP |
 | `OPS-093` | Every page of the portal **MUST** offer help for that page in the language of the person, from the texts of the release. | E, A | Low | SPEC |
-| `OPS-094` | Where the environment is `test`, a training mode with generated customers **MUST** be offered and marked on every page; in `live` it **MUST** be refused (`WLT-2517`). | S, E | High | SPEC |
+| `OPS-094` | Where the environment is `test`, a training mode with generated customers **MUST** be offered and marked on every page; in `live` it **MUST** be refused (`WLT-2517`). | S, E | High | WIP |
 
 ### 5.9 Exports, bulk actions and branch service
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-100` | An export **MUST** need the right, a reason, at most `ops.exportMaxRows` rows, carry the staff ID and time in every file as a watermark, be encrypted and expire after `ops.exportFileLifetime`. | S, E | High | SPEC |
-| `OPS-101` | An export with personal columns **MUST** need a second person, above `staff.personsStep` persons the class `S3`. | S | High | SPEC |
-| `OPS-102` | Every download **MUST** be recorded, and a download after expiry or by another person **MUST** be refused (`WLT-2518`). | S, F | High | SPEC |
-| `OPS-103` | A bulk action **MUST** run only from a prepared file of at most `ops.bulkMaxRows` rows, checked completely before it is signed, with signatures over the file hash and the number of rows, and reported row by row. Above `staff.personsStep` persons it **MUST** need the class `S3`. | I, S | High | SPEC |
-| `OPS-104` | If a bulk action is interrupted, then it **MUST** continue without applying any row twice. | F, P | High | SPEC |
-| `OPS-105` | Assisted service in a branch **MUST** need the customer present, shown either by a confirmation in the app or by a checked identity document, recorded with `ops.ConfirmPresence`; without one the action **MUST** be refused (`WLT-2519`). A video call or a phone call **MUST NOT** count as presence. | S, E | High | SPEC |
-| `OPS-106` | Branch staff **MUST NOT** see or type a PIN, a password or a one-time code of a customer. | S, R | High | SPEC |
+| `OPS-100` | An export **MUST** need the right, a reason, at most `ops.exportMaxRows` rows, carry the staff ID and time in every file as a watermark, be encrypted and expire after `ops.exportFileLifetime`. | S, E | High | WIP |
+| `OPS-101` | An export with personal columns **MUST** need a second person, above `staff.personsStep` persons the class `S3`. | S | High | WIP |
+| `OPS-102` | Every download **MUST** be recorded, and a download after expiry or by another person **MUST** be refused (`WLT-2518`). | S, F | High | WIP |
+| `OPS-103` | A bulk action **MUST** run only from a prepared file of at most `ops.bulkMaxRows` rows, checked completely before it is signed, with signatures over the file hash and the number of rows, and reported row by row. Above `staff.personsStep` persons it **MUST** need the class `S3`. | I, S | High | WIP |
+| `OPS-104` | If a bulk action is interrupted, then it **MUST** continue without applying any row twice. | F, P | High | WIP |
+| `OPS-105` | Assisted service in a branch **MUST** need the customer present, shown either by a confirmation in the app or by a checked identity document, recorded with `ops.ConfirmPresence`; without one the action **MUST** be refused (`WLT-2519`). A video call or a phone call **MUST NOT** count as presence. | S, E | High | WIP |
+| `OPS-106` | Branch staff **MUST NOT** see or type a PIN, a password or a one-time code of a customer. | S, R | High | WIP |
 
 ### 5.10 Productivity
 
@@ -687,3 +687,14 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | A decision that needs four eyes names a change that is already open | The answer has no field for a new change | `operations.proto` |
 | Roles, queues, units and settings are answered by the module's own copies | They are asked inside transactions and must work when `staff` is down | Decision record |
 | Full values are also limited per person and hour by this module | The view must not be a way around `PTY-043` | `Peers::reveal_hourly_max` |
+| A repeated search, section or reveal is audited again; the interface checks count such an entry once per actor, action, subjects and result | No answer with data is kept | Change the count in the module's checks |
+| A call without an answer waits in memory with the person's pass (at most 1000), is asked again, and is told after 60 s; a restart drops it | No job calls an owner without a person (`OPS-001`, `OPS-035`) | Give the module a kept, revocable pass |
+| The limit of an adjustment counts the last 24 hours of the same preparer, case or customer (accounts where no customer); an unknown limit asks the third signature, an unknown money step class `S3` | Splitting must not lower the approvals | The window in the migration |
+| `WLT-2514` does not name the operation that fits | The error carries no value | Add a value to the error |
+| Entries of other modules arrive by a module call, not by an operation; the action begins with the module's name | No operation stands in the document | Declare the operation |
+| An unsigned checklist is told once; a note is acknowledged once, by a member of the team who did not write it | Stricter reading | The daily work |
+| Announcements are shown for their time; acknowledging a required one and holding back the next claim are not built (`OPS-092`) | No operation for it stands in the document | Declare the operation |
+| The probe runs once per minute in `live` through a port without wallet and amount (`QLT-044`) | The module must not choose either | The `Daily` port |
+| An export is one CSV part of at most 1 MiB, ready at once with the signatures of the request; cells that would begin a formula get a quote mark; audit exports leave out restricted entries | Stricter reading; no new library | The export |
+| Refused downloads are written to the audit log by the next round of own work and are lost by a restart before it | The refusing transaction rolls back | Let a write operation keep its refusal |
+| A bulk action is offered only for actions that have an approver; its change signs the hash of the file and the number of rows; whoever resumes it is checked against every line again | Stricter reading | The bulk action |

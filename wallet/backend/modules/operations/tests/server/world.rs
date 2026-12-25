@@ -12,6 +12,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use kit_contract::EntityRef;
 use kit_contract::shared::queue::QueueKind;
 use kit_contract::{
     Admitted, Call, Code, Declared, Masked, Module, PersonalText, Principal, Refused, Signed,
@@ -19,11 +20,14 @@ use kit_contract::{
 };
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_ids::MovementId;
 use kit_ids::{CellId, FixedClock, Instant, PartyId, SeededRandom, StaffChangeId, StaffId};
+use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
-    ActFault, ActionCall, Criterion, DecisionCall, Down, OpsEntry, OpsMatch, OpsModule, OpsSection,
-    PeerFault, Peers, Root, Visibility,
+    Account, ActFault, ActionCall, AdjustmentLine, Books, Criterion, DecisionCall, Down, OpsEntry,
+    OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, System, SystemValue,
+    Visibility,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -46,7 +50,165 @@ pub(crate) struct Others {
     pub(crate) refuse: Mutex<bool>,
     pub(crate) asked: Mutex<Vec<String>>,
     pub(crate) role: Mutex<Option<&'static str>>,
+    /// Roles of single persons; the others have `role`.
+    pub(crate) roles: Mutex<Vec<(&'static str, &'static str)>>,
     pub(crate) roots: Mutex<Option<Vec<Root>>>,
+    pub(crate) watched: Mutex<Vec<Record>>,
+    pub(crate) sheet: Mutex<Option<usize>>,
+    pub(crate) absent: Mutex<bool>,
+    pub(crate) counter: Mutex<bool>,
+    pub(crate) due: Mutex<Vec<&'static str>>,
+    pub(crate) personal: Mutex<bool>,
+    pub(crate) live: Mutex<bool>,
+    pub(crate) probes: Mutex<Vec<String>>,
+    pub(crate) test_cell: Mutex<bool>,
+    pub(crate) balance: Mutex<Option<i64>>,
+    pub(crate) refundable: Mutex<bool>,
+    pub(crate) no_case: Mutex<bool>,
+    pub(crate) classes: Mutex<Vec<i16>>,
+}
+
+pub(crate) const HOUSE: &str = "00000000-0000-4000-8000-000000000001";
+pub(crate) const WALLET: &str = "00000000-0000-4000-8000-000000000002";
+
+impl Books for Others {
+    async fn accounts(
+        &self,
+        _: &Principal,
+        _: Currency,
+        lines: &[AdjustmentLine],
+    ) -> Result<Vec<Account>, PeerFault> {
+        Ok(lines
+            .iter()
+            .map(|line| {
+                let house = line.account == HOUSE;
+                let before = if house {
+                    10_000
+                } else {
+                    self.balance.lock().unwrap().unwrap_or(10_000)
+                };
+                Account {
+                    code: if house { "5400" } else { "2000" }.to_owned(),
+                    party: (!house).then(|| PartyId::parse(PARTY).unwrap()),
+                    before,
+                    after: if line.debit {
+                        before - line.amount
+                    } else {
+                        before + line.amount
+                    },
+                    may_overdraw: house,
+                }
+            })
+            .collect())
+    }
+
+    async fn better_correction(
+        &self,
+        _: &Principal,
+        _: &str,
+        _: &[EntityRef],
+    ) -> Result<Option<Code>, Down> {
+        let fits = *self.refundable.lock().unwrap();
+        Ok(fits.then(|| Code::parse("movement.Refund").unwrap()))
+    }
+
+    async fn proof_difference(&self, _: &Principal, _: &[EntityRef]) -> Result<bool, Down> {
+        Ok(true)
+    }
+
+    async fn case_exists(&self, _: &Principal, _: &str) -> Result<bool, Down> {
+        Ok(!*self.no_case.lock().unwrap())
+    }
+
+    async fn open_adjustment(
+        &self,
+        _: &Principal,
+        _: &[u8],
+        class: i16,
+        _: &str,
+    ) -> Result<StaffChangeId, PeerFault> {
+        self.classes.lock().unwrap().push(class);
+        Ok(StaffChangeId::parse(CHANGE).unwrap())
+    }
+
+    async fn post(
+        &self,
+        _: &Principal,
+        _: &[u8],
+        _: &str,
+        key: &str,
+    ) -> Result<MovementId, ActFault> {
+        self.asked.lock().unwrap().push(key.to_owned());
+        let mut lost = self.lost.lock().unwrap();
+        if *lost > 0 {
+            *lost -= 1;
+            return Err(ActFault::Lost);
+        }
+        Ok(MovementId::parse("mov_01m8qedc00e008000000000001").unwrap())
+    }
+
+    fn digest(&self, bytes: &[u8]) -> [u8; 32] {
+        mark(bytes)
+    }
+
+    fn adjustment_limit(&self, _: Currency) -> Option<i64> {
+        Some(1_000)
+    }
+
+    fn money_step(&self, _: Currency) -> Option<i64> {
+        Some(100_000)
+    }
+
+    fn adjustment_pairs(&self) -> Vec<(String, String)> {
+        [("5400", "2000"), ("2000", "5400")]
+            .map(|(from, to)| (from.to_owned(), to.to_owned()))
+            .to_vec()
+    }
+
+    fn amount_tries(&self) -> u32 {
+        2
+    }
+
+    fn change_life_seconds(&self) -> u32 {
+        259_200
+    }
+}
+
+impl System for Others {
+    async fn area(&self, _: &Principal, _: &'static str) -> Result<Vec<SystemValue>, Down> {
+        if *self.down.lock().unwrap() {
+            return Err(Down);
+        }
+        Ok(vec![SystemValue {
+            name: Code::parse("sample").unwrap(),
+            state: Code::parse("sample").unwrap(),
+            job: None,
+        }])
+    }
+
+    async fn repeat_job(&self, _: &Principal, _: &EntityRef, key: &str) -> Result<(), ActFault> {
+        self.steered(key)
+    }
+
+    async fn stop_job(&self, _: &Principal, _: &EntityRef, key: &str) -> Result<(), ActFault> {
+        self.steered(key)
+    }
+
+    fn is_test(&self) -> bool {
+        *self.test_cell.lock().unwrap()
+    }
+}
+
+impl Others {
+    fn steered(&self, key: &str) -> Result<(), ActFault> {
+        self.asked.lock().unwrap().push(key.to_owned());
+        let mut lost = self.lost.lock().unwrap();
+        if *lost > 0 {
+            *lost -= 1;
+            return Err(ActFault::Lost);
+        }
+        Ok(())
+    }
 }
 
 impl Peers for Others {
@@ -199,8 +361,18 @@ impl Peers for Others {
         20
     }
 
-    async fn role_of(&self, _: &Principal, _: StaffId) -> Result<Option<Code>, Down> {
-        let role = self.role.lock().unwrap().unwrap_or("fraud_analyst");
+    async fn role_of(&self, _: &Principal, person: StaffId) -> Result<Option<Code>, Down> {
+        let person = person.to_string();
+        let own = self
+            .roles
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|r| r.0 == person)
+            .map(|r| r.1);
+        let role = own
+            .or(*self.role.lock().unwrap())
+            .unwrap_or("fraud_analyst");
         Ok(Some(Code::parse(role).unwrap()))
     }
 
