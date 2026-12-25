@@ -5,7 +5,12 @@ SELECT jsonb_build_object('partner', jsonb_strip_nulls(jsonb_build_object(
     'state', 'MARKET_PARTNER_STATE_' || upper(p.state),
     'contractRef', p.contract_ref, 'dpaRef', p.dpa_ref,
     'incidentContactsRef', p.incident_contacts_ref,
-    'complaintChannelRef', p.complaint_channel_ref, 'shopId', p.shop_id,
+    'complaintChannelRef', p.complaint_channel_ref, 'contactRef', p.contact_ref,
+    'serviceLevels', CASE WHEN p.level_availability IS NOT NULL THEN jsonb_build_object(
+        'availability', jsonb_build_object('value', p.level_availability),
+        'errors', jsonb_build_object('value', p.level_errors),
+        'paymentSuccess', jsonb_build_object('value', p.level_success),
+        'complaints', p.level_complaints::text) END, 'shopId', p.shop_id,
     'limits', CASE WHEN p.currency IS NOT NULL THEN jsonb_build_object(
         'perPayment', jsonb_build_object('currencyCode', p.currency,
             'minorUnits', p.limit_payment::text),

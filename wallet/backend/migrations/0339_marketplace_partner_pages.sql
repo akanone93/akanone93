@@ -269,3 +269,89 @@ GRANT EXECUTE ON FUNCTION
     market.end_keys_due(bigint)
     TO market_write;
 GRANT EXECUTE ON FUNCTION market.account_closable(text) TO market_read;
+
+-- The ways to reach a partner that customers see (MKT-061), and the service levels that two of
+-- the staff agree with an approval (MKT-065).
+ALTER TABLE market.partner
+    ADD COLUMN contact_ref text CHECK (contact_ref ~ '^[A-Za-z0-9_.:/-]{1,100}$'),
+    ADD COLUMN level_availability integer CHECK (level_availability BETWEEN 0 AND 1000000),
+    ADD COLUMN level_errors integer CHECK (level_errors BETWEEN 0 AND 1000000),
+    ADD COLUMN level_success integer CHECK (level_success BETWEEN 0 AND 1000000),
+    ADD COLUMN level_complaints bigint CHECK (level_complaints >= 0),
+    ADD CONSTRAINT partner_levels CHECK (num_nonnulls(level_availability, level_errors,
+        level_success, level_complaints) IN (0, 4));
+
+CREATE FUNCTION market.guard_levels() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.level_availability IS NOT NULL THEN
+            RAISE EXCEPTION 'a partner begins without service levels' USING ERRCODE = 'WC003';
+        END IF;
+    ELSIF (NEW.level_availability, NEW.level_errors, NEW.level_success, NEW.level_complaints)
+            IS DISTINCT FROM (OLD.level_availability, OLD.level_errors, OLD.level_success,
+                OLD.level_complaints)
+        AND NOT (OLD.state = 'checking' AND NEW.state = 'approved') THEN
+        RAISE EXCEPTION 'service levels come with the approval' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_levels BEFORE INSERT OR UPDATE ON market.partner
+    FOR EACH ROW EXECUTE FUNCTION market.guard_levels();
+ALTER TABLE market.partner ENABLE ALWAYS TRIGGER guard_levels;
+
+CREATE INDEX payment_request_partner_time ON market.payment_request (partner_id, created_at);
+
+-- The levels that the last seconds miss. What was not measured is not a miss.
+CREATE FUNCTION market.levels_missed(p_partner text, p_seconds bigint) RETURNS text[]
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    WITH reported AS (
+        SELECT coalesce(sum(h.calls), 0) AS calls, coalesce(sum(h.errors), 0) AS errors,
+            coalesce(sum(h.complaints), 0) AS complaints
+        FROM market.mini_app AS a JOIN market.health_report AS h ON h.mini_app_id = a.id
+        WHERE a.partner_id = p_partner
+            AND h.received_at > transaction_timestamp() - make_interval(secs => p_seconds)
+    ), asked AS (
+        SELECT count(*) FILTER (WHERE r.state = 'paid') AS paid,
+            count(*) FILTER (WHERE r.state IN ('paid', 'not_paid')) AS ended
+        FROM market.payment_request AS r
+        WHERE r.partner_id = p_partner
+            AND r.created_at > transaction_timestamp() - make_interval(secs => p_seconds)
+    )
+    SELECT array_remove(ARRAY[
+        CASE WHEN (reported.calls - reported.errors) * 1000000
+            < reported.calls * p.level_availability THEN 'availability' END,
+        CASE WHEN reported.errors * 1000000 > reported.calls * p.level_errors THEN 'errors' END,
+        CASE WHEN asked.paid * 1000000 < asked.ended * p.level_success::bigint
+            THEN 'payment_success' END,
+        CASE WHEN reported.complaints > p.level_complaints THEN 'complaints' END], NULL)
+    FROM market.partner AS p, reported, asked WHERE p.id = p_partner;
+$$;
+
+-- What staff have been told of; it begins anew once the levels are met again.
+CREATE TABLE market.level_alert (
+    partner_id text PRIMARY KEY REFERENCES market.partner (id),
+    missed text[] NOT NULL,
+    cause_id uuid NOT NULL
+);
+SELECT kit.keep('market.level_alert', 'state');
+REVOKE INSERT, UPDATE ON market.level_alert FROM market_write;
+
+-- Whether staff have to be told now: a level is missed that they were not told of.
+CREATE FUNCTION market.levels_alert(p_partner text, p_seconds bigint) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    now_missed text[] := coalesce(market.levels_missed(p_partner, p_seconds), '{}');
+    told text[];
+BEGIN
+    INSERT INTO market.level_alert (partner_id, missed) VALUES (p_partner, '{}')
+    ON CONFLICT (partner_id) DO NOTHING;
+    SELECT a.missed INTO told FROM market.level_alert AS a WHERE a.partner_id = p_partner
+    FOR UPDATE;
+    UPDATE market.level_alert AS a SET missed = now_missed WHERE a.partner_id = p_partner;
+    RETURN NOT now_missed <@ told;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION market.levels_missed(text, bigint) TO market_write, market_read;
+GRANT EXECUTE ON FUNCTION market.levels_alert(text, bigint) TO market_write;

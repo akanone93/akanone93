@@ -83,3 +83,40 @@ async fn an_ended_partner_only_refunds_and_only_for_the_time_named() {
     let closable = world.module.account_closable(&mut context, id).await;
     assert!(closable.unwrap());
 }
+
+// Verifies: MKT-036, MKT-123.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_ended_partner_confirms_a_deletion_while_its_keys_live() {
+    let world = start().await;
+    let (partner, person) = (id("ptn", "0a"), kit_contract::testing::PERSON);
+    world.seed(
+        "market.access",
+        &format!(
+            "UPDATE market.access SET customer_no = repeat('q', 26),
+                 deletion_state = 'overdue', deletion_due_at = transaction_timestamp()
+             WHERE party_id = '{person}' AND partner_id = '{partner}'"
+        ),
+    );
+    let ask = caller("ConfirmDeletion", Caller::Partner);
+    let confirm = |no: char| json!({ "customerNo": no.to_string().repeat(26) });
+    let unknown = world.ask(&ask, "ConfirmDeletion", 1, confirm('w')).await;
+    assert_eq!(unknown, Err("WLT-0004".to_owned()));
+    let done = world.ask(&ask, "ConfirmDeletion", 2, confirm('q')).await;
+    done.unwrap();
+    let again = world.ask(&ask, "ConfirmDeletion", 2, confirm('q')).await;
+    again.unwrap();
+    assert_eq!(
+        world.one("SELECT count(*) FROM market.access WHERE deletion_state = 'confirmed'"),
+        "1"
+    );
+    world.seed(
+        "market.access",
+        "UPDATE market.access SET deletion_state = 'told' WHERE deletion_state = 'confirmed'",
+    );
+    world.seed(
+        "market.partner_end",
+        "UPDATE market.partner_end SET refund_until = transaction_timestamp()",
+    );
+    let late = world.ask(&ask, "ConfirmDeletion", 3, confirm('q')).await;
+    assert_eq!(late, Err("WLT-0004".to_owned()));
+}

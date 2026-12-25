@@ -20,7 +20,7 @@ queries! {
     write LockPartner = "queries/lock_partner.sql":
         (&'a str,) -> (String, String, Vec<String>, bool);
     write ApprovePartner = "queries/approve_partner.sql":
-        (&'a str, &'a str, &'a str, &'a str, &'a str, i64, i64, i64, &'a str) -> ();
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i64, i64, i64, &'a str, Option<&'a [i64]>) -> ();
     write ActivatePartner = "queries/activate_partner.sql":
         (&'a str, Option<&'a str>, &'a str, &'a str, i64) -> ();
     write ReviewPartner = "queries/review_partner.sql":
@@ -36,7 +36,15 @@ queries! {
     write PartnerOfParty = "queries/partner_of_party.sql":
         (&'a str,) -> (String, String);
     write PutContacts = "queries/put_contacts.sql":
-        (&'a str, &'a str, &'a str, &'a str) -> ();
+        (&'a str, &'a str, &'a str, &'a str, Option<&'a str>) -> ();
+    read WaysOf = "queries/ways_of.sql":
+        (&'a str,) -> (Option<String>, Option<String>);
+    read DeletingPartner = "queries/deleting_partner.sql":
+        (&'a str, &'a str) -> (String,);
+    write LevelsAlert = "queries/levels_alert.sql":
+        (&'a str, i64) -> (bool,);
+    read ListedCategories = "queries/listed_categories.sql":
+        (Option<i64>,) -> (String,);
     read PartnerRecord = "queries/partner_record.sql":
         (&'a str,) -> (String,);
     read ListPartners = "queries/list_partners.sql":

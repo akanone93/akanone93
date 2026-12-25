@@ -45,6 +45,10 @@ BEGIN
     IF p_target = 'coupon' THEN
         SELECT f.* INTO o FROM market.offer AS f WHERE f.id = p_offer FOR NO KEY UPDATE;
     END IF;
+    IF p_target = 'fee' THEN
+        -- The free fee offer of the same movement is granted before or after, never beside.
+        PERFORM pg_advisory_xact_lock(7385, hashtext(p_fee_movement));
+    END IF;
     PERFORM pg_advisory_xact_lock(7386, hashtext(p_party));
     SELECT r.* INTO had FROM market.redemption AS r
     WHERE r.caller = p_caller AND r.request_key = p_key;

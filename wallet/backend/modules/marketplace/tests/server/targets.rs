@@ -9,7 +9,7 @@ use kit_ids::{OfferId, PartyId};
 use marketplace::{Benefit, OfferTerms};
 use serde_json::{Value, json};
 
-use crate::offers::{cashback, coupon_terms, movement, xaf, xpa};
+use crate::offers::{cashback, completed, coupon_terms, movement, xaf, xpa};
 use crate::points::rate;
 use crate::world::{World, id};
 
@@ -35,6 +35,33 @@ fn fee_of(n: u64, points: i64) -> Value {
 
 fn open_points(world: &World) -> String {
     world.one("SELECT sum(remaining) FROM market.points_lot")
+}
+
+// Verifies: MKT-075, MKT-082. Whichever comes first, no part of a fee comes back twice.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fee_that_points_have_paid_is_not_repaid_by_an_offer() {
+    let world = rich().await;
+    let person = person();
+    for n in [1, 2] {
+        let fee = (movement(n), person);
+        world.others.said().fees.insert(fee, xaf(200));
+    }
+    let terms = OfferTerms {
+        benefit: Benefit::FreeFee { cap: Some(900) },
+        ..cashback(1)
+    };
+    let offer = world.offer(1, "offer.fee", terms).await;
+    redeem(&world, 2, fee_of(1, 150)).await.unwrap();
+    let mut paid = completed(1, 500);
+    paid.fee = xaf(200);
+    world.completes(&paid).await;
+    assert_eq!(world.budget(&offer), "0 50");
+    // The offer was first: points cannot pay the same fee.
+    let mut paid = completed(2, 500);
+    paid.fee = xaf(200);
+    world.completes(&paid).await;
+    let late = redeem(&world, 3, fee_of(2, 100)).await;
+    assert_eq!(late, Err("WLT-0002".to_owned()));
 }
 
 // Verifies: MKT-082.

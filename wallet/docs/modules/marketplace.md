@@ -623,7 +623,7 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | The limit per day counts the payments submitted and the charges taken by the partner in the last 24 hours; the limit per mandate bounds the sum of a period; a charge also keeps the limit per payment | Stricter reading of §2.1 | — |
 | The period of a mandate is the week, month or year before the charge, not a calendar period | No stretch of one period holds more than the limit; `used_in_period` is summed, not stored | — |
 | A partner whose live keys have all ended gets `WLT-2230`; the signature itself is checked before the module | `MKT-121` | — |
-| A suspended partner may still read and refund; an ended one may not | Money back harms nobody; the time after the end (`MKT-123`) is not built | `market.endRefundDays` |
+| A suspended partner may still read and refund; an ended one may not | Money back harms nobody; after the end only until the time of `MKT-123` | `market.endRefundDays` |
 | `market.ListPayments` shows only requests that a person has opened | A row needs a customer number | — |
 | A charge that was sent and has no answer stays counted in the period after the mandate ends | The engine may still carry it out | — |
 | The public index shows every live mini app with its age limit; a signed-in customer sees those of the own age; nothing is paid for a place; the order is that of the IDs | Mini apps declare no level | — |
@@ -642,8 +642,10 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A new partner key is the public part of a P-256 key, put forward by one person with `company.partner.approve` and `approve+` and confirmed by a second within three days; the staff only end keys | `MKT-120` asks for two persons of the partner; a private key cannot come in | Question to the lead |
 | A signed call holds within five minutes of the database clock, once, at the one partner address; the signature is checked through a trait whose real side refuses | `MKT-121`; no library of this module checks signatures | The trait `Outside` |
 | Closing lists open points, pending grants, open requests and active mandates; it ends mandates and access and forfeits the points with `market.pointsExpiring` of the day; pending money stays listed | `MKT-122` | — |
-| At the end of a partnership only `market.RefundPayment` stays, until `market.endRefundDays`, enforced by the database; the keys end after that once no payment or refund is open, else staff are told once; `market.windDown` carries it out | `MKT-123`, `MKT-124`; an ended partner does nothing else | — |
-| An ended partner cannot call `market.ConfirmDeletion`; the deletion stays overdue for staff | Stricter reading; `MKT-123` requires deletion, the order allows refunds only | Question to the lead |
+| At the end of a partnership only `market.RefundPayment` and `market.ConfirmDeletion` stay, until `market.endRefundDays`, enforced by the database; the keys end after that once no payment or refund is open, else staff are told once; `market.windDown` carries it out | `MKT-123`, `MKT-124`; an ended partner does nothing else | — |
+| An ended partner may also call `market.ConfirmDeletion` until `market.endRefundDays` | `MKT-123` requires the deletion, so it can be confirmed; nothing else opens | None |
+| Service levels are agreed with the approval by two of the staff and never changed after it | `MKT-065` names no operation for them | Question to the lead |
+| What points have paid of a fee is taken off a free fee offer for the same movement | `MKT-075`: exactly the fee, and only once | None |
 | A marketing message is tried three times, each after a new `consent.Check`; one that arrives without an answer may be sent again | §9 declares no setting | `marketing_tries` |
 | A refund after a cashback or free fee was paid takes nothing back; booked points are taken back | `MKT-074` ends with the hold; `MKT-084` is for points | — |
 | A discount of the institution is owed to the shop of the partner after `market.benefitHold`, less what was given back | A refund must not leave the discount with the partner | — |
