@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-contract = { path = "../../kit/contract" }
+kit-errors = { path = "../../kit/errors", features = ["json"] }
+kit-ids = { path = "../../kit/ids" }
+kit-request = { path = "../../kit/request" }
+proofs = { path = "../../../proofs" }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+webpki = { package = "rustls-webpki", version = "~0.103", default-features = false, features = ["aws-lc-rs", "std"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
