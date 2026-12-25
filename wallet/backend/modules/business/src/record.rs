@@ -7,9 +7,12 @@
 use kit_contract::{Admitted, Wire};
 use kit_db::Context;
 use kit_flow::{Boundary, Moment};
+use kit_ids::PartyId;
+use serde_json::{Value, json};
 
 use crate::access::names_of;
-use crate::module::{acting, is_staff, one_row, read_answer};
+use crate::module::{acting, is_staff, one_row, read_answer, said};
+use crate::orders::parsed;
 use crate::queries::{Attention, AuditRows, MemberState};
 use crate::{
     BusinessAttention, BusinessModule, Fault, GetAuditRequest, GetAuditResponse,
@@ -75,7 +78,8 @@ impl BusinessModule {
         })
     }
 
-    /// Nothing for staff and for a user who does not administer.
+    /// Nothing for staff and for a user who does not administer. The most important first,
+    /// each a code with its values and one action, and no score.
     pub(crate) async fn attention<O: kit_contract::Declared>(
         &self,
         ctx: &mut Context,
@@ -85,7 +89,8 @@ impl BusinessModule {
         if is_staff(admitted) {
             return Ok(Vec::new());
         }
-        let person = acting(admitted)?.person.to_string();
+        let who = acting(admitted)?;
+        let person = who.person.to_string();
         let row = ctx
             .read_boxed(|rx| {
                 let params = (account, &*person);
@@ -93,10 +98,66 @@ impl BusinessModule {
             })
             .await?;
         let text = row.ok_or(Fault::Damaged("answer"))?.0;
-        let list: Vec<serde_json::Value> =
-            serde_json::from_str(&text).map_err(|_| Fault::Damaged("attention"))?;
-        list.into_iter()
-            .map(|one| BusinessAttention::accept(one).map_err(|_| Fault::Damaged("attention")))
+        let known = parsed(&text)?;
+        let damaged = || Fault::Damaged("attention");
+        let list = |key| known.get(key).and_then(Value::as_array).ok_or_else(damaged);
+        let mut items = list("items")?.clone();
+        let users = list("users")?.iter().filter_map(Value::as_str);
+        let users: Vec<&str> = users.collect();
+        let cutoffs = (said(&known, "week"), said(&known, "quarter"));
+        items.extend(
+            self.sign_in_items(who.organisation, &users, cutoffs)
+                .await?,
+        );
+        items.sort_by_key(|item| item.get("rank").and_then(Value::as_u64));
+        items
+            .into_iter()
+            .map(|mut item| {
+                item.as_object_mut().ok_or_else(damaged)?.remove("rank");
+                BusinessAttention::accept(item).map_err(|_| damaged())
+            })
             .collect()
+    }
+
+    /// The two codes that need the sign-ins which `identity` knows. Where it does not answer,
+    /// both are left out and the account is shown.
+    async fn sign_in_items(
+        &self,
+        organisation: PartyId,
+        users: &[&str],
+        (week, quarter): (&str, &str),
+    ) -> Result<Vec<Value>, Fault> {
+        let (mut travelled, mut unused) = (Vec::new(), Vec::new());
+        for user in users {
+            let party = PartyId::parse(user).map_err(|_| Fault::Damaged("party"))?;
+            self.boundaries.step_boundary(Boundary::new(
+                "business.Read",
+                "sign_ins",
+                Moment::BeforeSending,
+            ));
+            let Ok(sign_ins) = self.others.sign_ins(organisation, party).await else {
+                return Ok(Vec::new());
+            };
+            let (new, old): (Vec<_>, Vec<_>) = sign_ins
+                .iter()
+                .partition(|s| s.at.to_string().as_str() >= week);
+            let before: Vec<_> = old.iter().filter_map(|s| s.country_code.as_ref()).collect();
+            let mut recent = new.iter().filter_map(|s| s.country_code.as_ref());
+            if recent.any(|country| !before.contains(&country)) {
+                travelled.push(*user);
+            }
+            if sign_ins.iter().all(|s| s.at.to_string().as_str() < quarter) {
+                unused.push(*user);
+            }
+        }
+        let item = |rank: u64, code: &str, users: Vec<&str>, action: &str| {
+            (!users.is_empty())
+                .then(|| json!({ "rank": rank, "code": code, "values": users, "action": action }))
+        };
+        let found = [
+            item(3, "signin.new_country", travelled, "business.ListSignIns"),
+            item(4, "signin.unused", unused, "business.SuspendUser"),
+        ];
+        Ok(found.into_iter().flatten().collect())
     }
 }

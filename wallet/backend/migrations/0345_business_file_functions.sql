@@ -62,6 +62,8 @@ BEGIN
         up.meta ->> 'format', 'uploaded', up.meta ->> 'wallet', (up.meta ->> 'execute_on')::date,
         up.meta ->> 'sha256');
     UPDATE business.upload SET file_id = p_file WHERE caller = p_caller AND key = p_key;
+    PERFORM business.note(up.meta ->> 'account', up.meta ->> 'creator', 'file.uploaded',
+        p_file, up.meta ->> 'sha256');
     RETURN p_file;
 END $$;
 

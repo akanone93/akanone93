@@ -30,6 +30,7 @@ mod later_orders;
 mod orders;
 mod others;
 mod payments;
+mod record;
 mod refusals;
 mod rules;
 mod software;

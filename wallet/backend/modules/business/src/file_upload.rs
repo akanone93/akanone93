@@ -187,22 +187,21 @@ impl BusinessModule {
         };
         let wallet = upload.wallet.to_string();
         let file = BulkFileId::new(&*self.clock, &*self.random).to_string();
-        self.boundaries.step_boundary(Boundary::new(
-            "business.UploadFile",
-            "store_part",
-            Moment::BeforeChange,
-        ));
+        let flow = if upload.software {
+            "business.ApiUploadFile"
+        } else {
+            "business.UploadFile"
+        };
+        self.boundaries
+            .step_boundary(Boundary::new(flow, "store_part", Moment::BeforeChange));
         let answer = ctx
             .transaction_boxed(Cause::operation("business.UploadFile"), |tx| {
                 let (sent, wallet, file) = (&sent, &wallet, &file);
                 Box::pin(async move { self.store_part(tx, who, sent, wallet, file).await })
             })
             .await??;
-        self.boundaries.step_boundary(Boundary::new(
-            "business.UploadFile",
-            "create_file",
-            Moment::AfterChange,
-        ));
+        self.boundaries
+            .step_boundary(Boundary::new(flow, "create_file", Moment::AfterChange));
         Ok(answer)
     }
 

@@ -300,11 +300,11 @@ async fn software_uploads_as_a_person_does_and_sends_nothing_for_approval() {
     let forged = world.as_module(&submits).unwrap_err();
     assert!(forged.contains("42501"), "{forged}");
     // Whoever writes, the database takes no file of software to approval.
-    let forced = world.db.psql("postgres", &[&submits]);
-    let forced = forced.unwrap_err();
+    let anyway = world.db.psql("postgres", &[&submits]);
+    let barred = anyway.unwrap_err();
     assert!(
-        forced.contains("WC003") && forced.contains("file of software"),
-        "{forced}"
+        barred.contains("WC003") && barred.contains("file of software"),
+        "{barred}"
     );
 }
 
@@ -312,22 +312,20 @@ async fn software_uploads_as_a_person_does_and_sends_nothing_for_approval() {
 #[tokio::test(flavor = "multi_thread")]
 async fn software_sees_deliveries_only_with_that_right_and_uploads_only_with_its_own() {
     let (world, _) = crate::files::company().await;
-    let files = world.software_with(1, "A", file_rights()).await;
-    let payments = world.software(3, "B").await;
+    let sender = world.software_with(1, "A", file_rights()).await;
+    let payer = world.software(3, "B").await;
     let list = json!({});
     world
-        .api(&files, 5, "ListDeliveries", list.clone())
+        .api(&sender, 5, "ListDeliveries", list.clone())
         .await
         .unwrap();
     refused(
-        world
-            .api(&payments, 6, "ListDeliveries", list.clone())
-            .await,
+        world.api(&payer, 6, "ListDeliveries", list.clone()).await,
         "WLT-2150",
     );
     let sent = upload(&sheet("a,A,100,XAF,r\n"), None);
     refused(
-        world.api(&payments, 7, "ApiUploadFile", sent).await,
+        world.api(&payer, 7, "ApiUploadFile", sent).await,
         "WLT-2181",
     );
     assert_eq!(world.one("SELECT count(*) FROM business.upload"), "0");
@@ -345,4 +343,31 @@ async fn software_sees_deliveries_only_with_that_right_and_uploads_only_with_its
         );
         assert!(forged.unwrap_err().contains("23514"), "{rights}");
     }
+}
+
+// Verifies: BUS-101.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_of_software_survives_a_stop_at_every_step() {
+    let mut died = 0;
+    for step in 0.. {
+        let (world, _) = crate::files::company().await;
+        let party = world.software_with(1, "A", file_rights()).await;
+        let mortal = Arc::new(Dies {
+            left: AtomicU32::new(step),
+        });
+        let mut watched = world.clone();
+        watched.module = world.module.clone().watched_by(Boundaries::watched(mortal));
+        let sent = upload(&sheet("a,A,100,XAF,r\n"), None);
+        let (payer, again) = (party.clone(), sent.clone());
+        let first =
+            tokio::spawn(async move { watched.api(&payer, 5, "ApiUploadFile", again).await }).await;
+        if first.is_ok() {
+            break;
+        }
+        died += 1;
+        world.api(&party, 5, "ApiUploadFile", sent).await.unwrap();
+        let made = "SELECT count(*) || ' ' || min(state) FROM business.file";
+        assert_eq!(world.one(made), "1 uploaded", "step {step}");
+    }
+    assert!(died > 0, "no boundary");
 }

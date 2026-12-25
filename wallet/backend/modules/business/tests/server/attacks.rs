@@ -43,10 +43,17 @@ async fn stricter_rules_at_the_moment_of_the_last_vote_never_release_with_too_fe
         let change = proposes_stricter(&world, 2).await;
         let (voting, ruling) = (world.clone(), world.clone());
         let last = vote(&order, "APPROVE");
-        let voting = tokio::spawn(async move { decides(&voting, true, 3, last).await });
-        let ruling = tokio::spawn(async move { ruling.second_approves(4, &change).await });
-        let (voted, ruled) = (voting.await.unwrap(), ruling.await.unwrap());
-        ruled.unwrap();
+        let mut both = tokio::task::JoinSet::new();
+        both.spawn(async move { (false, decides(&voting, true, 3, last).await) });
+        both.spawn(async move { (true, ruling.second_approves(4, &change).await) });
+        let mut voted = Err(String::new());
+        for (ruled, done) in both.join_all().await {
+            if ruled {
+                done.unwrap();
+            } else {
+                voted = done;
+            }
+        }
         let released = world.others.said().engine.released.clone();
         match world.order_state(&order).as_str() {
             // The rules came first, or between the vote and the release: nothing left.
@@ -100,10 +107,10 @@ async fn a_removed_supplier_makes_a_returned_payment_one_to_a_new_receiver() {
         .engine
         .facts
         .insert(content.clone(), facts);
-    let mut context = world.context();
+    let mut moved = world.context();
     world
         .module
-        .awaits_approval(&mut context, &content)
+        .awaits_approval(&mut moved, &content)
         .await
         .unwrap();
     let new = "SELECT new_supplier FROM business.orders";
@@ -119,12 +126,12 @@ async fn a_removed_supplier_makes_a_returned_payment_one_to_a_new_receiver() {
     assert_eq!(world.one(LIVE), "0");
     world
         .module
-        .awaits_approval(&mut context, &content)
+        .awaits_approval(&mut moved, &content)
         .await
         .unwrap();
     assert_eq!(world.order_state(&order), "waiting");
     assert_eq!(world.one(new), "t");
-    assert!(world.others.said().engine.released.is_empty());
+    assert_eq!(world.others.said().engine.released.len(), 0);
 }
 
 // Verifies: BUS-041, BUS-063.
@@ -188,7 +195,7 @@ async fn no_order_slips_past_a_closing_that_runs_at_the_same_moment() {
             "mov",
             &char::from(b'a' + u8::try_from(round % 8).unwrap()).to_string(),
         )
-        .replace("00000000000", &format!("000000000{:02}", round));
+        .replace("00000000000", &format!("000000000{round:02}"));
         let creates = format!(
             "SELECT business.create_order(jsonb_build_object('id', gen_random_uuid(),
                 'account', '{}', 'creator', '{PERSON}', 'kind', 'payment', 'service',

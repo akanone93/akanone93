@@ -51,6 +51,7 @@ CREATE TABLE business.technical_user (
     allowed_addresses text[] NOT NULL CHECK (cardinality(allowed_addresses) BETWEEN 1 AND 20),
     state text NOT NULL CHECK (state IN ('active', 'revoked')),
     last_used_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT date_trunc('milliseconds', transaction_timestamp()),
     cause_id uuid NOT NULL
 );
 CREATE INDEX technical_user_account ON business.technical_user (account_id, id);
@@ -126,3 +127,79 @@ CREATE TRIGGER software_ends AFTER UPDATE ON business.account FOR EACH ROW
     WHEN (NEW.state = 'closed' AND OLD.state <> 'closed')
     EXECUTE FUNCTION business.software_ends();
 ALTER TABLE business.account ENABLE ALWAYS TRIGGER software_ends;
+
+-- What needs attention (BUS-116), for an administrator only: what the database knows, with the
+-- rank of each code, and the users whose sign-ins another part is asked for.
+CREATE FUNCTION business.attention(p_account text, p_person text) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH company AS (
+        SELECT a.* FROM business.account a
+        WHERE a.id = p_account AND business.is_admin(p_account, p_person)
+    ), points AS (
+        -- One unit, and where each band of the rules begins.
+        SELECT DISTINCT coalesce((r #>> '{amountFrom,minorUnits}')::bigint, 1) AS low,
+            coalesce(r #>> '{amountFrom,currencyCode}', '') AS currency
+        FROM company c JOIN business.rule_set s
+            ON s.account_id = c.id AND s.version = c.rules_version,
+            jsonb_array_elements(s.rules) AS r
+        UNION SELECT 1, ''
+    ), cases AS (
+        SELECT w.id AS wallet, p.low, p.currency, business.requirement(c.id, NULL, w.id,
+            p.low, p.currency, n.fresh, false) AS need, c.mode
+        FROM company c, unnest(c.wallet_ids) AS w (id), points p,
+            (VALUES (false), (true)) AS n (fresh)
+    ), short AS (
+        -- A case in which somebody who may pay would find too few others (BUS-017).
+        SELECT DISTINCT k.wallet, k.low FROM cases k
+        CROSS JOIN LATERAL (
+            SELECT m.party_id FROM business.member m WHERE m.account_id = p_account
+                AND m.state = 'active' AND k.mode <> 'single_owner'
+                AND jsonb_path_exists(m.rights, '$[*] ? (@.service ==
+                    "BUSINESS_RIGHT_SERVICE_PAYMENTS"
+                    && @.actions[*] == "BUSINESS_ACTION_CREATE")')
+            UNION ALL SELECT NULL) AS creator
+        CROSS JOIN LATERAL (
+            SELECT count(*) AS total, count(*) FILTER (WHERE m.approval_group = 'a') AS a,
+                count(*) FILTER (WHERE m.approval_group = 'b') AS b
+            FROM business.member m WHERE m.account_id = p_account AND m.state = 'active'
+                AND m.party_id IS DISTINCT FROM creator.party_id
+                AND business.may_approve(m, 'payments', k.wallet, k.low,
+                    nullif(k.currency, ''))) AS have
+        WHERE have.total < (k.need ->> 'total')::int OR have.a < (k.need ->> 'groupA')::int
+            OR have.b < (k.need ->> 'groupB')::int
+    ), found AS (
+        SELECT 1 AS rank, 'requirement.too_few' AS code, count(*) AS n,
+            'business.SetRules' AS action FROM short
+        UNION ALL
+        SELECT 2, 'supplier.paid_alone', count(*), 'business.ChangeUser'
+        FROM business.member m WHERE m.account_id = p_account AND m.state = 'active'
+            AND business.pays_alone(m.rights)
+        UNION ALL
+        SELECT 5, 'review.due', count(*), 'business.ConfirmUsers'
+        FROM business.member m WHERE m.account_id = p_account AND m.state = 'active'
+            AND m.review_asked_at IS NOT NULL
+        UNION ALL
+        SELECT 6, 'key.stale', count(*), 'business.RevokeTechnicalUser'
+        FROM business.technical_user t WHERE t.account_id = p_account AND t.state = 'active'
+            AND (coalesce(t.last_used_at, t.created_at)
+                    <= transaction_timestamp() - interval '90 days'
+                OR t.created_at <= transaction_timestamp() - interval '1 year')
+        UNION ALL
+        SELECT 7, 'statement.not_delivered', count(*), 'business.ListDeliveries'
+        FROM business.delivery_run r WHERE r.account_id = p_account AND r.done_at IS NULL
+            AND r.failing_since IS NOT NULL
+    )
+    SELECT jsonb_build_object(
+        'items', coalesce((SELECT jsonb_agg(jsonb_build_object('rank', f.rank,
+                'code', f.code, 'values', jsonb_build_array(f.n::text), 'action', f.action)
+                ORDER BY f.rank)
+            FROM found f WHERE f.n > 0 AND EXISTS (SELECT 1 FROM company)), '[]'),
+        'users', coalesce((SELECT jsonb_agg(u.party_id ORDER BY u.party_id) FROM (
+            SELECT m.party_id FROM business.member m, company c
+            WHERE m.account_id = c.id AND m.state = 'active'
+            ORDER BY m.party_id LIMIT 100) AS u), '[]'),
+        'week', business.utc(transaction_timestamp() - interval '7 days'),
+        'quarter', business.utc(transaction_timestamp() - interval '90 days'))::text;
+$$;
+REVOKE EXECUTE ON FUNCTION business.attention(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION business.attention(text, text) TO business_read;

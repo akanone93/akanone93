@@ -87,7 +87,16 @@ async fn a_review_asks_and_a_missed_one_leaves_an_administrator() {
     work(&world).await;
     assert_eq!(count(&world, "reviewDue"), "1");
     let account = world.does("GetAccount", 1, json!({})).await.unwrap();
-    assert_eq!(account["attention"][0]["code"], "review.due");
+    let named: Vec<&str> = account["attention"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|one| one["code"].as_str())
+        .collect();
+    assert_eq!(
+        named,
+        ["supplier.paid_alone", "signin.unused", "review.due"]
+    );
     let of = |ids: &[&str]| json!({ "partyIds": ids });
     refused(
         world.does("ConfirmUsers", 2, of(&[PERSON])).await,
