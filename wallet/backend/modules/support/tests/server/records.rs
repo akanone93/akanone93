@@ -10,7 +10,8 @@ use kit_ids::{Instant, PartyId};
 use serde_json::json;
 use support::{Deadline, SupportApi, op};
 
-use crate::world::{CLERK, CUSTOMER, PERSON, World, admit, code, request};
+use crate::calls::not_found;
+use crate::world::{CLERK, CUSTOMER, PERSON, World, admit, cnv, cnv_uuid, code, request};
 
 fn later() -> Instant {
     Instant::parse("2099-01-01T00:00:00.000Z").unwrap()
@@ -97,6 +98,61 @@ async fn an_open_held_or_unpaid_case_is_not_deleted() {
     let left = "SELECT (SELECT count(*) FROM support.complaint)
         + (SELECT count(*) FROM support.case_step) + (SELECT count(*) FROM support.case_outbox)";
     assert_eq!(world.db.ask(left), "0");
+}
+
+// Verifies: SUP-086.
+#[tokio::test]
+async fn kept_answers_lose_their_words_with_the_case_and_a_repeat_does_nothing() {
+    let world = World::new().await;
+    let made = world.complain(CUSTOMER, 1, "fees", "My own words").await;
+    let id = made.unwrap().complaint_id;
+    world.withdraw(CUSTOMER, 2, id).await.unwrap();
+    let kept = "SELECT count(*) FROM support.request WHERE answer IS NOT NULL";
+    assert_eq!(world.db.ask(kept), "2");
+    let mut context = world.context();
+    assert!(
+        world
+            .module
+            .delete_complaint(&mut context, id)
+            .await
+            .unwrap()
+    );
+    assert_eq!(world.db.ask(kept), "0");
+    let again = world.complain(CUSTOMER, 1, "fees", "My own words").await;
+    not_found(again);
+    assert_eq!(world.db.ask("SELECT count(*) FROM support.complaint"), "0");
+    let why = world.refusal("UPDATE support.request SET answer = NULL");
+    assert!(why.contains("42501"), "{why}");
+}
+
+// Verifies: SUP-086.
+#[tokio::test]
+async fn kept_answers_about_a_conversation_go_with_it() {
+    let world = World::new().await;
+    world.conversation('1', PERSON);
+    let id = cnv_uuid(&cnv('1'));
+    world.set(
+        "request",
+        &format!(
+            "INSERT INTO support.request (caller, operation, key, part, content, answer, subject,
+                 cause_id)
+             VALUES ('c', 'SendMessage', gen_random_uuid(), 0, sha256('a'), 'words', '{id}',
+                 gen_random_uuid())"
+        ),
+    );
+    // No part deletes a conversation yet: the guard of the kit is lifted for this one change.
+    let _ = world.db.ask(&format!(
+        "BEGIN;
+         SELECT kit.open_cause('by-hand', sha256('a'), 'support.Test',
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL);
+         ALTER TABLE support.message DISABLE TRIGGER kit_refused;
+         ALTER TABLE support.conversation DISABLE TRIGGER kit_refused;
+         DELETE FROM support.message WHERE conversation_id = '{id}';
+         DELETE FROM support.conversation WHERE id = '{id}';
+         COMMIT"
+    ));
+    let left = "SELECT count(*) FILTER (WHERE answer IS NULL) FROM support.request";
+    assert_eq!(world.db.ask(left), "1");
 }
 
 // Verifies: SUP-086.

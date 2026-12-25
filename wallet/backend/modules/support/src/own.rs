@@ -8,10 +8,10 @@ use kit_contract::{Admitted, Code, Refusal, Token};
 use kit_db::{At, Cause, Context, RowId};
 use kit_ids::{ComplaintId, Instant, StaffId};
 
-use crate::case_view::{complaint_id, entity, number_of};
-use crate::cases::opener;
+use crate::case_view::number_of;
+use crate::cases::{case_ref, opener};
 use crate::complaint::{changed, deadline};
-use crate::convo::{owner, seconds};
+use crate::convo::owner;
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
@@ -21,7 +21,7 @@ use crate::seal::note_text;
 use crate::secrets::masked;
 use crate::{
     ListOwnCasesRequest, ListOwnCasesResponse, Ports, ReopenComplaintRequest,
-    ReopenComplaintResponse, SupportCase, SupportCaseKind, SupportError, SupportModule, op,
+    ReopenComplaintResponse, SupportCase, SupportError, SupportModule, op,
 };
 
 /// Cases of one page.
@@ -104,8 +104,7 @@ impl<P: Ports> SupportModule<P> {
         let due = crate::dates::due(calendar, now, days, category.business_days)
             .ok_or_else(Fault::unanswered)?;
         let by = principal.name();
-        let window = seconds(settings.reopen_window);
-        if tx.run::<ReopenCase>((row.id, At(due), &by, window)).await? == 0 {
+        if tx.run::<ReopenCase>((row.id, At(due), &by)).await? == 0 {
             return Err(SupportError::ReopenTooLate.into());
         }
         let reason = masked(note_text(&request.reason), None);
@@ -115,7 +114,7 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = ReopenComplaintResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 
@@ -141,11 +140,12 @@ impl<P: Ports> SupportModule<P> {
         let next = rows.last().filter(|_| more);
         let next_page_token = next.map(|r| token_at(r.5, r.0)).transpose()?;
         let mut cases = Vec::new();
-        for (id, number, state, level, due, _, by) in rows {
+        for (id, number, state, level, due, _, by, what) in rows {
             let damaged = || Fault::Damaged("case");
+            let (kind, case_id) = case_ref(&what, id)?;
             cases.push(SupportCase {
-                kind: SupportCaseKind::Complaint,
-                case_id: entity(complaint_id(id)?)?,
+                kind,
+                case_id,
                 number: number_of(&number)?,
                 state: Code::parse(&state).map_err(|_| damaged())?,
                 due_at: due.0,

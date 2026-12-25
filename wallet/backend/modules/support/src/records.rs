@@ -10,13 +10,14 @@ use kit_contract::shared::closure::{
 };
 use kit_contract::{Admitted, Code, DbStore, Halt, NoError, Refusal};
 use kit_db::{At, Cause, Context, RowId};
-use kit_ids::{ComplaintId, Instant, MovementId, PartyId};
+use kit_ids::{ComplaintId, DisputeId, Instant, MovementId, PartyId};
 
 use crate::case_view::{case_row, complaint_id, entity, party_of};
+use crate::dispute_row::{dispute_row, subject};
 use crate::fault::Fault;
 use crate::queries::{
-    CaseParty, CloseAll, DeleteComplaint, EnterWaiting, ExpiredCases, OpenCases, QueueClosed,
-    SolveAll, StopNotices,
+    CaseParty, CloseAll, DeleteComplaint, DeleteDispute, DisputeParty, EnterWaiting, ExpiredCases,
+    ExpiredDisputes, OpenCases, OpenDisputes, QueueClosed, SolveAll, StopNotices,
 };
 use crate::{Ports, SupportError, SupportModule};
 
@@ -114,6 +115,103 @@ impl<P: Ports> SupportModule<P> {
         Ok(self.open_of(ctx, party).await?)
     }
 
+    async fn open_disputes_of(
+        &self,
+        ctx: &mut Context,
+        party: PartyId,
+    ) -> Result<Vec<(DisputeId, MovementId)>, Fault> {
+        let party = RowId::new(party.to_bytes());
+        let rows = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<OpenDisputes>((party,)).await?) })
+            })
+            .await?;
+        rows.into_iter()
+            .map(|(id, movement)| {
+                let id = DisputeId::from_bytes(*id.as_bytes());
+                let movement = MovementId::from_bytes(*movement.as_bytes());
+                Ok((
+                    id.map_err(|_| Fault::Damaged("dispute"))?,
+                    movement.map_err(|_| Fault::Damaged("movement"))?,
+                ))
+            })
+            .collect()
+    }
+
+    /// The open disputes of a party and their movements: these records must not be deleted
+    /// while the dispute is open (SUP-086).
+    ///
+    /// # Errors
+    /// Of the database.
+    pub async fn open_disputes(
+        &self,
+        ctx: &mut Context,
+        party: PartyId,
+    ) -> Result<Vec<(DisputeId, MovementId)>, Refusal<SupportError>> {
+        Ok(self.open_disputes_of(ctx, party).await?)
+    }
+
+    /// Closed disputes before `before`, after `after`, for `consent`.
+    ///
+    /// # Errors
+    /// Of the database.
+    pub async fn expired_disputes(
+        &self,
+        ctx: &mut Context,
+        before: Instant,
+        after: Option<DisputeId>,
+        limit: u32,
+    ) -> Result<Vec<(DisputeId, PartyId, Instant)>, Refusal<SupportError>> {
+        let after = after.map(dispute_row);
+        let rows = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let params = (At(before), after, i64::from(limit));
+                    Ok::<_, Fault>(rx.all::<ExpiredDisputes>(params).await?)
+                })
+            })
+            .await?;
+        let found = rows.into_iter().map(|(id, party, closed)| {
+            let id = DisputeId::from_bytes(*id.as_bytes());
+            let id = id.map_err(|_| Fault::Damaged("dispute"))?;
+            Ok((id, party_of(party)?, closed.0))
+        });
+        Ok(found.collect::<Result<_, Fault>>()?)
+    }
+
+    /// Deletes a dispute for `consent`; `true` when it is gone, also when it was before. One
+    /// that is open, has open money or is under a hold stays; a hold not known counts.
+    ///
+    /// # Errors
+    /// Of the database.
+    pub async fn delete_dispute(
+        &self,
+        ctx: &mut Context,
+        dispute: DisputeId,
+    ) -> Result<bool, Refusal<SupportError>> {
+        let row = dispute_row(dispute);
+        let party = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.optional::<DisputeParty>((row,)).await?) })
+            })
+            .await?;
+        let Some((party,)) = party else {
+            return Ok(true);
+        };
+        if self.ports.under_hold(party_of(party)?).await != Some(false) {
+            return Ok(false);
+        }
+        let gone = ctx
+            .transaction_boxed(Cause::operation("support.Delete"), |tx| {
+                Box::pin(async move {
+                    let gone = tx.optional::<DeleteDispute>((row,)).await?;
+                    Ok::<_, Fault>(gone.is_some_and(|g| g.0))
+                })
+            })
+            .await?;
+        Ok(gone)
+    }
+
     async fn open_of(
         &self,
         ctx: &mut Context,
@@ -170,14 +268,20 @@ impl<P: Ports> ClosureParticipant for SupportModule<P> {
         request: ListObligationsRequest,
     ) -> Result<ListObligationsResponse, Refusal<NoError>> {
         let open = self.open_of(ctx, request.party_id).await.map_err(passed)?;
-        let action =
-            Code::parse("support.GetComplaint").map_err(|_| passed(Fault::Damaged("action")))?;
+        let disputes = self.open_disputes_of(ctx, request.party_id).await;
+        let complaints = open
+            .into_iter()
+            .map(|(id, _)| Ok(("support.GetComplaint", entity(id)?)));
+        let disputes = disputes.map_err(passed)?.into_iter();
+        let disputes = disputes.map(|(id, _)| Ok(("support.GetDispute", subject(id)?)));
         let mut obligations = Vec::new();
-        for (complaint, _) in open {
+        for found in complaints.chain(disputes) {
+            let (action, reference) = found.map_err(|fault: Fault| passed(fault))?;
+            let action = Code::parse(action).map_err(|_| passed(Fault::Damaged("action")))?;
             obligations.push(Obligation {
                 kind: ObligationKind::Other,
-                reference: Some(entity(complaint).map_err(passed)?),
-                action: action.clone(),
+                reference: Some(reference),
+                action,
             });
         }
         Ok(ListObligationsResponse { obligations })

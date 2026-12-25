@@ -10,7 +10,7 @@ kit_db::queries! {
     write TakeKey = "queries/take_key.sql":
         (&'a str, &'a str, RowId, i32, &'a [u8]) -> (String, Option<Vec<u8>>);
     write KeepAnswer = "queries/keep_answer.sql":
-        (&'a str, &'a str, RowId, i32, &'a [u8], &'a [u8]) -> ();
+        (&'a str, &'a str, RowId, i32, &'a [u8], &'a [u8], Option<RowId>) -> ();
     write RateArticle = "queries/rate_article.sql": (&'a str, i32, RowId, &'a str, bool) -> ();
     write NoteMiss = "queries/note_miss.sql": (&'a str, &'a str) -> ();
     write Start = "queries/start.sql":
@@ -138,7 +138,8 @@ kit_db::queries! {
     write ClaimCase = "queries/claim_case.sql": (RowId, &'a str) -> ();
     write AssignCase = "queries/assign_case.sql": (RowId, &'a str) -> ();
     write AddStep = "queries/add_step.sql": (RowId, &'a str, &'a str, Option<&'a str>) -> ();
-    write AnswerCase = "queries/answer_case.sql": (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    write AnswerCase = "queries/answer_case.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, i64) -> ();
     read AnsweredBefore = "queries/answered_before.sql": (RowId, &'a str) -> (bool);
     write EscalateCase = "queries/escalate_case.sql": (RowId, &'a str, &'a str) -> ();
     write SetRootCause = "queries/set_root_cause.sql": (RowId, &'a str) -> ();
@@ -146,25 +147,26 @@ kit_db::queries! {
     write ReplyCase = "queries/reply_case.sql": (RowId, &'a str) -> ();
     read ListCaseRows = "queries/list_cases.sql":
         (Option<&'a str>, Option<i32>, Option<&'a str>, Option<At>, Option<RowId>) ->
-        (RowId, String, String, i32, At, String, RowId, Option<String>, Option<String>,
-         Option<String>);
+        (RowId, String, String, i32, At, Option<String>, RowId, Option<String>, Option<String>,
+         Option<String>, String, Option<RowId>);
     read WatchCases = "queries/watch_cases.sql": () -> (RowId, String);
     write MarkClaim = "queries/mark_claim.sql": (&'a [RowId]) -> ();
+    write MarkTried = "queries/mark_tried.sql": (&'a [i64], &'a [i64], &'a [RowId]) -> ();
     write MarkLate = "queries/mark_late.sql": (&'a [RowId]) -> ();
     write MarkOverdue = "queries/mark_overdue.sql": (&'a [RowId]) -> ();
     take PassTime = "queries/pass_time.sql": () -> (RowId);
     take DelayNotices = "queries/delay_notices.sql": (i64) -> (RowId, RowId, String, At, String);
     write EndWaiting = "queries/end_waiting.sql": (i64) -> ();
-    write CloseAnswered = "queries/close_answered.sql": (i64) -> ();
+    write CloseAnswered = "queries/close_answered.sql": () -> ();
     read WaitingCases = "queries/waiting_cases.sql": () ->
         (i64, String, RowId, String, RowId, Option<String>, String, String, At, Option<String>,
          Option<String>, Option<Vec<u8>>, Option<String>, Option<RowId>);
     write CaseDelivered = "queries/case_delivered.sql": (i64, Option<&'a str>) -> ();
     read GroupOpen = "queries/group_open.sql": (&'a str) -> (bool);
-    write ReopenCase = "queries/reopen_case.sql": (RowId, At, &'a str, i64) -> ();
+    write ReopenCase = "queries/reopen_case.sql": (RowId, At, &'a str) -> ();
     read OpenSame = "queries/open_same.sql": (RowId) -> (String);
     read ListOwnCaseRows = "queries/list_own_cases.sql": (&'a str, bool, RowId) ->
-        (RowId, String, String, i32, At, bool, Option<String>);
+        (RowId, String, String, i32, At, bool, Option<String>, String);
     write AskCompensation = "queries/ask_compensation.sql": (RowId, i64, &'a str, &'a str, i64) ->
         (String, Option<String>, Option<RowId>);
     write RefuseCompensation = "queries/refuse_compensation.sql": (RowId) -> ();
@@ -180,6 +182,56 @@ kit_db::queries! {
     write SolveAll = "queries/solve_all.sql": (&'a str) -> ();
     write CloseAll = "queries/close_all.sql": (&'a str) -> (RowId);
     write StopNotices = "queries/stop_notices.sql": (RowId) -> ();
+    lock(12) LockDispute = "queries/lock_dispute.sql": (&'a [RowId]) -> (RowId);
+    read DisputeOf = "queries/dispute.sql": (RowId) -> (String);
+    write OpenDisputeRow = "queries/open_dispute.sql":
+        (&'a str, i64) -> (String, Option<String>);
+    write AddDisputeStatement = "queries/add_dispute_statement.sql":
+        (RowId, RowId, &'a str, &'a str, &'a [u8], At) -> ();
+    read DisputeStatements = "queries/dispute_statements.sql":
+        (RowId) -> (RowId, String, Vec<u8>, At);
+    write QueueDispute = "queries/queue_dispute.sql": (RowId, &'a str, &'a str, &'a str) -> ();
+    write WithdrawDisputeRow = "queries/withdraw_dispute.sql": (RowId, &'a str) -> ();
+    read Collecting = "queries/collecting.sql": () -> (String);
+    write AddEvidence = "queries/add_evidence.sql": (RowId, &'a str) -> ();
+    write EndCollecting = "queries/end_collecting.sql": (RowId, &'a str) -> ();
+    read DisputeOutboxDue = "queries/dispute_outbox_due.sql":
+        () -> (i64, String, String, String, i32, String);
+    write DisputeDelivered = "queries/dispute_delivered.sql": (i64) -> ();
+    write StepFailed = "queries/step_failed.sql": (i64) -> ();
+    write TakeBack = "queries/take_back.sql": () -> ();
+    read MoneyOpen = "queries/money_open.sql":
+        () -> (String, i32, i64, Option<String>, Option<RowId>, bool, String);
+    write MoneyTold = "queries/money_told.sql": (RowId, &'a str, i32) -> ();
+    write MoneyDone = "queries/money_done.sql":
+        (RowId, &'a str, i32, RowId, Option<&'a str>, bool) -> ();
+    write MoneyRefused = "queries/money_refused.sql": (RowId, &'a str, i32) -> ();
+    write ConfirmMoney = "queries/confirm_money.sql": (RowId) -> ();
+    read MoneyOf = "queries/money_of.sql":
+        (RowId) -> (String, String, i64, Option<String>, Option<RowId>);
+    write AskMoney = "queries/ask_money.sql":
+        (RowId, &'a str, i32, i64, Option<&'a str>) -> ();
+    read CreditsDue = "queries/credits_due.sql": () -> (String);
+    write MarkCredit = "queries/mark_credit.sql": (RowId, bool) -> ();
+    write MarkProvisionalLate = "queries/mark_provisional_late.sql": () -> ();
+    write Silence = "queries/silence.sql": () -> ();
+    write OtherAnswered = "queries/other_answered.sql": (RowId, bool, &'a str) -> ();
+    write Appeal = "queries/appeal.sql": (RowId, &'a str, &'a str) -> ();
+    write TakeAppeal = "queries/take_appeal.sql": (RowId) -> ();
+    read DecidedBefore = "queries/decided_before.sql": (RowId, &'a str, &'a str) -> (bool);
+    write Decide = "queries/decide.sql":
+        (RowId, &'a str, i64, &'a str, &'a str, Option<&'a str>, Option<i64>, i64, At) -> ();
+    write RaiseExecution = "queries/raise_execution.sql": () -> ();
+    write TokenDelivered = "queries/token_delivered.sql": (RowId) -> ();
+    write CardChanged = "queries/card_changed.sql": (&'a str, &'a str) -> ();
+    read Overdue = "queries/overdue.sql": () -> (String);
+    write MarkOverdueDispute = "queries/mark_overdue_dispute.sql": (RowId, At) -> ();
+    read OpenDisputes = "queries/open_disputes.sql": (RowId) -> (RowId, RowId);
+    read DisputeParty = "queries/dispute_party.sql": (RowId) -> (RowId);
+    write DeleteDispute = "queries/delete_dispute.sql": (RowId) -> (bool);
+    read ExpiredDisputes = "queries/expired_disputes.sql":
+        (At, Option<RowId>, i64) -> (RowId, RowId, At);
+    write CloseDisputes = "queries/close_disputes.sql": () -> ();
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,
@@ -279,4 +331,17 @@ pub(crate) type WaitingCaseRow = (
     Option<Vec<u8>>,
     Option<String>,
     Option<RowId>,
+);
+
+/// One entry that still has to leave: ID, kind, word, priority, attempts and the dispute.
+pub(crate) type DisputeOutboxRow = (i64, String, String, String, i32, String);
+/// One act that is open: act, round, amount, who asked, the credit movement, told, dispute.
+pub(crate) type MoneyOpenRow = (
+    String,
+    i32,
+    i64,
+    Option<String>,
+    Option<RowId>,
+    bool,
+    String,
 );

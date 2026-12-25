@@ -44,7 +44,6 @@ impl<P: Ports> SupportModule<P> {
     async fn pass_time(&self, ctx: &mut Context, settings: &Settings) -> Result<(), Fault> {
         let before = seconds(settings.notice_before);
         let reply = seconds(settings.customer_reply_time);
-        let window = seconds(settings.reopen_window);
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 for (row,) in tx.take::<PassTime>(()).await? {
@@ -73,7 +72,7 @@ impl<P: Ports> SupportModule<P> {
                     tell::complaint(tx, id, event).await?;
                 }
                 tx.run::<EndWaiting>((reply,)).await?;
-                tx.run::<CloseAnswered>((window,)).await?;
+                tx.run::<CloseAnswered>(()).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -134,6 +133,8 @@ impl<P: Ports> SupportModule<P> {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<WaitingCases>(()).await?) })
             })
             .await?;
+        let ids: Vec<i64> = waiting.iter().map(|row| row.0).collect();
+        self.mark_tried(ctx, &ids, &[], &[]).await?;
         for row in waiting {
             let id = row.0;
             let Some(document) = self.hand_one(ctx, row).await? else {

@@ -48,7 +48,7 @@ pub(crate) fn deadline<'a>(settings: &'a Settings, category: &str) -> Option<&'a
 }
 
 /// For whom a person complains: the party for which the person acts, or the own one.
-fn mine(principal: &Principal) -> Result<(String, PartyId), Fault> {
+pub(crate) fn mine(principal: &Principal) -> Result<(String, PartyId), Fault> {
     let (owner, person) = owner(principal)?;
     let party = PartyId::parse(&owner).unwrap_or(person);
     Ok((owner, party))
@@ -232,7 +232,8 @@ impl<P: Ports> SupportModule<P> {
         let (id, ..) = self.enter(tx, &settings, entry).await?;
         let complaint = self.view_of_case(tx, case_row(id)).await?;
         let answer = OpenComplaintResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, case_row(id), &answer)
+            .await?;
         Ok(answer)
     }
 
@@ -271,11 +272,12 @@ impl<P: Ports> SupportModule<P> {
             confirmation: Some(confirmation),
             received: self.clock.now(),
         };
-        let (_, number, _) = self.enter(tx, &settings, entry).await?;
+        let (id, number, _) = self.enter(tx, &settings, entry).await?;
         let answer = OpenComplaintForResponse {
             number: number_of(&number)?,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, case_row(id), &answer)
+            .await?;
         Ok(answer)
     }
 
@@ -334,7 +336,8 @@ impl<P: Ports> SupportModule<P> {
         let (id, ..) = self.enter(tx, &settings, entry).await?;
         let complaint = self.view_of_case(tx, case_row(id)).await?;
         let answer = RegisterComplaintResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, case_row(id), &answer)
+            .await?;
         Ok(answer)
     }
 
@@ -373,7 +376,7 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = WithdrawComplaintResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 
@@ -398,7 +401,7 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = AnswerQuestionResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 

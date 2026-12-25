@@ -36,6 +36,8 @@ CREATE TABLE support.complaint (
     answered_by text,
     answered_at timestamptz,
     answer_document text,
+    -- `support.reopenWindow` as it stood when the complaint was answered (SUP-047).
+    reopen_window interval CHECK (reopen_window BETWEEN interval '30 days' AND interval '90 days'),
     reopened_at timestamptz,
     reopen_due_at timestamptz,
     closed_at timestamptz,
@@ -59,7 +61,7 @@ CREATE TABLE support.complaint (
         AND answered_by IS DISTINCT FROM about_staff)),
     CHECK (about_team IS NULL OR team <> about_team),
     CHECK (state <> 'answered' OR (outcome IS NOT NULL AND reason_code IS NOT NULL
-        AND root_cause IS NOT NULL AND answered_at IS NOT NULL)),
+        AND root_cause IS NOT NULL AND answered_at IS NOT NULL AND reopen_window IS NOT NULL)),
     CHECK (state <> 'closed' OR (outcome IS NOT NULL AND root_cause IS NOT NULL
         AND closed_at IS NOT NULL)),
     CHECK ((reopen_due_at IS NULL) = (reopened_at IS NULL)));
@@ -99,8 +101,10 @@ CREATE TABLE support.case_statement (
     id uuid PRIMARY KEY,
     subject_id uuid NOT NULL,
     subject_kind text NOT NULL CHECK (subject_kind IN ('complaint', 'dispute')),
-    side text NOT NULL CHECK (side IN ('institution', 'customer')),
-    kind text NOT NULL CHECK (kind IN ('answer', 'question', 'reply', 'reopen')),
+    -- `other`: the other side of a dispute.
+    side text NOT NULL CHECK (side IN ('institution', 'customer', 'other')),
+    kind text NOT NULL CHECK (kind IN ('answer', 'question', 'reply', 'reopen', 'claim',
+        'appeal', 'decision')),
     body bytea NOT NULL,
     -- The body named in the country pack to which the customer may go (SUP-046).
     authority text CHECK (authority <> ''),
@@ -120,9 +124,12 @@ CREATE TABLE support.case_outbox (
     reason text NOT NULL CHECK (reason <> ''),
     statement_id uuid REFERENCES support.case_statement (id),
     delivered_at timestamptz,
+    -- What was tried longest ago goes first, so that stuck entries never hold up new ones.
+    tried_at timestamptz,
     cause_id uuid NOT NULL,
     CHECK (kind <> 'release' OR statement_id IS NOT NULL));
-CREATE INDEX outbox_waiting ON support.case_outbox (id) WHERE delivered_at IS NULL;
+CREATE INDEX outbox_waiting ON support.case_outbox (tried_at NULLS FIRST, id)
+    WHERE delivered_at IS NULL;
 CREATE INDEX outbox_complaint ON support.case_outbox (complaint_id);
 SELECT kit.keep('support.case_outbox', 'passing');
 REVOKE DELETE ON support.case_outbox FROM support_write;
@@ -171,8 +178,8 @@ BEGIN
         END IF;
     END IF;
     IF NEW.state <> 'answered' OR OLD.state = 'answered' THEN
-        IF (NEW.answered_at, NEW.answered_by)
-            IS DISTINCT FROM (OLD.answered_at, OLD.answered_by) THEN
+        IF (NEW.answered_at, NEW.answered_by, NEW.reopen_window)
+            IS DISTINCT FROM (OLD.answered_at, OLD.answered_by, OLD.reopen_window) THEN
             RAISE EXCEPTION 'who answered and when stay' USING ERRCODE = 'WC003';
         END IF;
     END IF;
@@ -202,9 +209,8 @@ BEGIN
         END IF;
         NEW.answered_at := transaction_timestamp();
     ELSIF NEW.state = 'reopened' THEN
-        -- The longest window a setting can have is 90 days.
         IF OLD.reopened_at IS NOT NULL OR NEW.reopen_due_at IS NULL
-            OR OLD.answered_at < transaction_timestamp() - interval '90 days' THEN
+            OR (OLD.answered_at > transaction_timestamp() - OLD.reopen_window) IS NOT TRUE THEN
             RAISE EXCEPTION 'a complaint is reopened once and in time' USING ERRCODE = 'WC003';
         END IF;
         NEW.reopened_at := transaction_timestamp();
@@ -269,8 +275,11 @@ BEGIN
         outcome := 'used';
         RETURN;
     END IF;
+    -- The table of disputes comes with a later migration; both count (SUP-090).
     IF (SELECT count(*) FROM support.complaint AS c WHERE c.party_id = p_party
-            AND c.created_at > transaction_timestamp() - interval '24 hours') >= p_rate THEN
+                AND c.created_at > transaction_timestamp() - interval '24 hours')
+            + (SELECT count(*) FROM support.dispute AS d WHERE d.party_id = p_party
+                AND d.created_at > transaction_timestamp() - interval '24 hours') >= p_rate THEN
         v_item := 'rate:' || p_owner || ':'
             || to_char(transaction_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
     END IF;

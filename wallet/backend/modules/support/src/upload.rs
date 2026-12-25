@@ -103,7 +103,7 @@ impl<P: Ports> SupportModule<P> {
             complete: attachment.is_some(),
             attachment,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 

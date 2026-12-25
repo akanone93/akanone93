@@ -29,6 +29,14 @@ CREATE TABLE support.search_miss (
     PRIMARY KEY (language, day, query));
 SELECT kit.keep('support.search_miss', 'state');
 
+CREATE FUNCTION support.forget_answers() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE support.request SET answer = NULL WHERE subject = OLD.id AND answer IS NOT NULL;
+    RETURN OLD;
+END;
+$$;
+
 CREATE TABLE support.conversation (
     id uuid PRIMARY KEY,
     owner text NOT NULL CHECK (owner <> ''),
@@ -63,6 +71,8 @@ CREATE INDEX conversation_answered ON support.conversation (team, first_answered
     WHERE first_answered_at IS NOT NULL;
 CREATE UNIQUE INDEX conversation_ticket ON support.conversation (external_ref);
 SELECT kit.keep('support.conversation', 'state');
+CREATE TRIGGER forget_answers AFTER DELETE ON support.conversation
+    FOR EACH ROW EXECUTE FUNCTION support.forget_answers();
 
 CREATE FUNCTION support.guard_conversation() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
@@ -246,10 +256,17 @@ CREATE TABLE support.request (
     part integer NOT NULL,
     -- A keyed hash of the request: no text of a person stands here.
     content bytea NOT NULL CHECK (octet_length(content) = 32),
-    answer bytea NOT NULL,
+    -- Empty once the case or conversation that it holds words of is deleted; the key stays, so
+    -- that a repeat still has no second effect.
+    answer bytea,
+    subject uuid,
     cause_id uuid NOT NULL,
-    PRIMARY KEY (caller, operation, key, part));
-SELECT kit.keep('support.request', 'history');
+    PRIMARY KEY (caller, operation, key, part),
+    CHECK (answer IS NOT NULL OR subject IS NOT NULL));
+CREATE INDEX request_subject ON support.request (subject) WHERE answer IS NOT NULL;
+SELECT kit.keep('support.request', 'state');
+REVOKE UPDATE ON support.request FROM support_write;
+
 
 -- Nobody else uses this key until the end of the transaction.
 CREATE FUNCTION support.take_key(

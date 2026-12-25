@@ -440,6 +440,12 @@ async fn who_is_complained_about_neither_sees_nor_handles_the_case() {
     let told = Alert::HandlerExcluded(staff(CLERK));
     assert_eq!(world.stub.state().alerts, [told.clone(), told]);
     assert_eq!(world.column("state"), "received");
+    // Each try stays in the database, although its change was rolled back.
+    let kept = format!(
+        "SELECT count(*) FROM support.case_step WHERE step = 'handling_refused' AND actor = '{}'",
+        staff(CLERK)
+    );
+    assert_eq!(world.db.ask(&kept), "2");
     // Also a team: its members are kept out, and the case is not put into it.
     let team = World::new().await;
     team.stub.state().about = Some(About {

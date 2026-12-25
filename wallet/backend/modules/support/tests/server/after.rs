@@ -109,6 +109,14 @@ async fn after_the_window_a_new_complaint_is_offered_and_linked() {
     assert!(why.contains("reopened once and in time"), "{why}");
     let old = "UPDATE support.complaint SET answered_at = now() - interval '31 days'";
     world.set("complaint", old);
+    // The window that the settings gave holds also against a direct write (30 days here).
+    let why = world.refusal(
+        "UPDATE support.complaint SET state = 'reopened', step_by = 'x',
+             reopen_due_at = now() + interval '5 days'",
+    );
+    assert!(why.contains("reopened once and in time"), "{why}");
+    let why = world.refusal("UPDATE support.complaint SET reopen_window = interval '90 days'");
+    assert!(why.contains("who answered and when stay"), "{why}");
     own(
         world.reopen(CUSTOMER, 1, id).await,
         SupportError::ReopenTooLate,

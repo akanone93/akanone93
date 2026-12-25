@@ -14,7 +14,7 @@ use crate::case_view::{case_row, party_of};
 use crate::complaint::changed;
 use crate::fault::Fault;
 use crate::queries::{ApproveCompensation, AskCompensation, LinkCompensation, RefuseCompensation};
-use crate::{Alert, Ports, SupportError, SupportModule};
+use crate::{Ports, SupportError, SupportModule};
 
 /// An adjustment that the owner of the money is asked for.
 #[derive(Clone, Copy, Debug)]
@@ -109,8 +109,7 @@ impl<P: Ports> SupportModule<P> {
             Box::pin(async move {
                 let row = self.locked_case(tx, complaint).await?;
                 if self.excluded(staff, &row).await? {
-                    let _ = self.ports.alert(Alert::HandlerExcluded(staff)).await;
-                    return Err(SupportError::HandlerExcluded.into());
+                    return Err(self.refused_handler(staff, row.id).await);
                 }
                 self.not_conflicted(staff, row.party).await?;
                 let currency = amount.currency().code();

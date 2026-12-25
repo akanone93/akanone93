@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One of a later part (disputes) answers
-//! `FeatureDisabled`: its line leaves the list when its function is written.
+//! The module and its operations.
 
 #![allow(
     clippy::unused_async_trait_impl,
@@ -10,11 +9,11 @@
 )]
 
 use core::fmt;
+use core::time::Duration;
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use kit_db::{Context, RowId};
-use kit_errors::GeneralError;
+use kit_db::{Context, Database, Deadline, Digest, Principal, Request, RowId, Trace};
 use kit_ids::{Clock, Random};
 
 use crate::fault::Fault;
@@ -45,12 +44,16 @@ use crate::{
     WithdrawDisputeRequest, WithdrawDisputeResponse, op,
 };
 
+/// How long a change that the module makes on its own may take.
+const OWN_CHANGE: Duration = Duration::from_secs(10);
+
 /// The module over its database.
 pub struct SupportModule<P> {
     pub(crate) ports: Arc<P>,
     pub(crate) keys: Keys,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    database: Database,
 }
 
 impl<P> fmt::Debug for SupportModule<P> {
@@ -80,13 +83,36 @@ impl From<Fault> for SweepFailed {
 impl<P: Ports> SupportModule<P> {
     /// The module with what it needs from other parts.
     #[must_use]
-    pub fn new(ports: Arc<P>, keys: Keys, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
+    ///
+    /// `database` signs in as the module does; it keeps what must stay when a request is
+    /// refused.
+    pub fn new(
+        ports: Arc<P>,
+        keys: Keys,
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        database: Database,
+    ) -> Self {
         Self {
             ports,
             keys,
             clock,
             random,
+            database,
         }
+    }
+
+    /// Connections of the module for a change of its own, apart from that of the caller.
+    pub(crate) fn own_context(&self, principal: &str, about: RowId) -> Result<Context, Fault> {
+        let hash =
+            <[u8; 32]>::try_from(self.keys.hash(principal)).map_err(|_| Fault::Damaged("hash"))?;
+        let request = Request {
+            trace: Trace::new(*about.as_bytes()),
+            hash: Digest::new(hash),
+            principal: Principal::parse(principal).map_err(|_| Fault::Damaged("principal"))?,
+        };
+        let deadline = Deadline::after(OWN_CHANGE);
+        Ok(Context::new(&self.database, deadline, request))
     }
 
     /// A random ID of a row in the form of a UUID of version 4.
@@ -100,33 +126,30 @@ impl<P: Ports> SupportModule<P> {
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+macro_rules! disputes {
+    ($(reads $read:ident($read_op:ident, $read_request:ty) -> $read_answer:ty = $read_now:ident;)+
+     $(writes $method:ident($op:ident, $request:ty) -> $answer:ty = $now:ident;)+) => {
+        $(async fn $read(
             &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<SupportError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
+            ctx: &mut Context,
+            admitted: &Admitted<op::$read_op>,
+            request: $read_request,
+        ) -> Result<$read_answer, Refusal<SupportError>> {
+            Ok(self.$read_now(ctx, admitted, request).await?)
+        })+
+        $(async fn $method(
             &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
+            tx: &mut <DbStore as Store>::Transaction<'_>,
+            admitted: &Admitted<op::$op>,
+            request: $request,
         ) -> Result<$answer, Refusal<SupportError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled))
-        }
+            Ok(self.$now(tx, admitted, request).await?)
+        })+
     };
 }
 
-macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl<P: Ports> SupportApi for SupportModule<P> {
-            type Store = DbStore;
+impl<P: Ports> SupportApi for SupportModule<P> {
+    type Store = DbStore;
 
     async fn search_help(
         &self,
@@ -260,7 +283,9 @@ macro_rules! operations {
         admitted: &Admitted<op::AnswerCallConfirmation>,
         request: AnswerCallConfirmationRequest,
     ) -> Result<AnswerCallConfirmationResponse, Refusal<SupportError>> {
-        Ok(self.answer_call_confirmation_now(tx, admitted, request).await?)
+        Ok(self
+            .answer_call_confirmation_now(tx, admitted, request)
+            .await?)
     }
 
     async fn verify_caller(
@@ -287,7 +312,9 @@ macro_rules! operations {
         admitted: &Admitted<op::AskCallConfirmation>,
         request: AskCallConfirmationRequest,
     ) -> Result<AskCallConfirmationResponse, Refusal<SupportError>> {
-        Ok(self.ask_call_confirmation_now(tx, admitted, request).await?)
+        Ok(self
+            .ask_call_confirmation_now(tx, admitted, request)
+            .await?)
     }
 
     async fn get_service_state(
@@ -452,16 +479,17 @@ macro_rules! operations {
         Ok(self.list_own_cases_now(ctx, admitted, request).await?)
     }
 
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
-        }
-    };
-}
-
-operations! {
-    reads get_dispute(op::GetDispute, GetDisputeRequest) -> GetDisputeResponse;
-    writes open_dispute(op::OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse;
-    writes appeal_dispute(op::AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse;
-    writes withdraw_dispute(op::WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse;
-    writes answer_dispute(op::AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse;
-    writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
+    disputes! {
+        reads get_dispute(GetDispute, GetDisputeRequest) -> GetDisputeResponse = get_dispute_now;
+        writes open_dispute(OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse
+            = open_dispute_now;
+        writes appeal_dispute(AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse
+            = appeal_dispute_now;
+        writes withdraw_dispute(WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse
+            = withdraw_dispute_now;
+        writes answer_dispute(AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse
+            = answer_dispute_now;
+        writes decide_dispute(DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse
+            = decide_dispute_now;
+    }
 }

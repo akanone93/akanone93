@@ -15,7 +15,13 @@ mod complaint;
 mod content;
 mod convo;
 mod dates;
+mod decide;
 mod desk;
+mod dispute;
+mod dispute_money;
+mod dispute_ports;
+mod dispute_row;
+mod dispute_sweep;
 mod fault;
 mod help;
 mod hours;
@@ -32,6 +38,7 @@ mod secrets;
 mod staff;
 mod state;
 mod sweeps;
+mod system;
 mod tell;
 mod upload;
 mod view;
@@ -40,6 +47,10 @@ mod watch;
 pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, Source};
 pub use compensation::{Adjustment, AdjustmentAnswer, Compensation};
 pub use desk::DeskUpdate;
+pub use dispute_ports::{
+    Act, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence, KindRule,
+    OtherSideQuestion, Protection, Remedy, RemedyAnswer, SystemMovement,
+};
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
 pub use own::ReportRow;
@@ -96,6 +107,16 @@ pub const MIGRATIONS: &[Migration] = &[
         276,
         "0276_support_records",
         include_str!("../../../migrations/0276_support_records.sql"),
+    ),
+    Migration::new(
+        277,
+        "0277_support_dispute",
+        include_str!("../../../migrations/0277_support_dispute.sql"),
+    ),
+    Migration::new(
+        278,
+        "0278_support_dispute_records",
+        include_str!("../../../migrations/0278_support_dispute_records.sql"),
     ),
 ];
 
