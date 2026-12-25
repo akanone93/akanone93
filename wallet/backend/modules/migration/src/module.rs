@@ -17,7 +17,7 @@ use kit_ids::{Clock, Random};
 use std::sync::Arc;
 
 use crate::fault::{halt, refusal};
-use crate::ports::{Environments, Settings};
+use crate::ports::{Environments, Ports, Settings};
 use crate::secrets::Keys;
 use crate::{decisions, runs};
 
@@ -46,6 +46,7 @@ pub struct MigrationModule {
     pub(crate) keys: Keys,
     pub(crate) settings: Arc<dyn Settings>,
     pub(crate) environments: Environments,
+    pub(crate) ports: Ports,
 }
 
 impl core::fmt::Debug for MigrationModule {
@@ -62,13 +63,15 @@ impl MigrationModule {
         keys: Keys,
         settings: Arc<dyn Settings>,
         environments: Environments,
+        ports: Ports,
     ) -> Self {
         Self {
             clock,
             random,
             keys,
             settings,
-            environments,
+            environments: environments.apart(),
+            ports,
         }
     }
 }
@@ -146,6 +149,24 @@ macro_rules! operations {
                 runs::list(ctx, request).await.map_err(refusal)
             }
 
+            async fn pause_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::PauseRun>, request: PauseRunRequest)
+                -> Result<PauseRunResponse, Refusal<MigrationError>> {
+                self.pause(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn resume_run(&self, tx: &mut <DbStore as Store>::Transaction<'_>,
+                admitted: &Admitted<op::ResumeRun>, request: ResumeRunRequest)
+                -> Result<ResumeRunResponse, Refusal<MigrationError>> {
+                self.go_on(tx, admitted, request).await.map_err(refusal)
+            }
+
+            async fn rollback_run(&self, ctx: &mut Context, admitted: &Admitted<op::RollbackRun>,
+                request: RollbackRunRequest) -> Result<RollbackRunResponse, Halt<MigrationError>> {
+                let run = request.run_id.to_string();
+                self.rollback(ctx, admitted, request).await.map_err(|f| halt(f, &run))
+            }
+
             async fn get_run(&self, ctx: &mut Context, _: &Admitted<op::GetRun>,
                 request: GetRunRequest) -> Result<GetRunResponse, Refusal<MigrationError>> {
                 let run = runs::get(ctx, request.run_id).await.map_err(refusal)?;
@@ -200,6 +221,18 @@ macro_rules! operations {
                 self.old_code(ctx, request).await.map_err(refusal)
             }
 
+            async fn start_switch(&self, ctx: &mut Context, admitted: &Admitted<op::StartSwitch>,
+                request: StartSwitchRequest) -> Result<StartSwitchResponse, Halt<MigrationError>> {
+                let party = request.party_id.to_string();
+                self.switch(ctx, admitted, request).await.map_err(|f| halt(f, &party))
+            }
+
+            async fn go_back(&self, ctx: &mut Context, admitted: &Admitted<op::GoBack>,
+                request: GoBackRequest) -> Result<GoBackResponse, Halt<MigrationError>> {
+                let party = request.party_id.to_string();
+                self.back(ctx, admitted, request).await.map_err(|f| halt(f, &party))
+            }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
@@ -210,11 +243,6 @@ operations! {
     reads get_wave(op::GetWave, GetWaveRequest) -> GetWaveResponse;
     reads get_launch_list(op::GetLaunchList, GetLaunchListRequest) -> GetLaunchListResponse;
     writes sign_launch_point(op::SignLaunchPoint, SignLaunchPointRequest) -> SignLaunchPointResponse;
-    writes pause_run(op::PauseRun, PauseRunRequest) -> PauseRunResponse;
-    writes resume_run(op::ResumeRun, ResumeRunRequest) -> ResumeRunResponse;
-    acts rollback_run(op::RollbackRun, RollbackRunRequest) -> RollbackRunResponse;
-    acts start_switch(op::StartSwitch, StartSwitchRequest) -> StartSwitchResponse;
-    acts go_back(op::GoBack, GoBackRequest) -> GoBackResponse;
     writes plan_wave(op::PlanWave, PlanWaveRequest) -> PlanWaveResponse;
     writes advance_wave(op::AdvanceWave, AdvanceWaveRequest) -> AdvanceWaveResponse;
     writes resume_rollout(op::ResumeRollout, ResumeRolloutRequest) -> ResumeRolloutResponse;

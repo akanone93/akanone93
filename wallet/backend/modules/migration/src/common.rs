@@ -27,6 +27,9 @@ pub(crate) struct Run {
     pub(crate) failure: String,
     pub(crate) report_hash: String,
     pub(crate) object_types: String,
+    pub(crate) rolling_back: bool,
+    /// Rollbacks of this environment before: what is made after one is made anew.
+    pub(crate) epoch: i64,
 }
 
 impl Run {
@@ -58,6 +61,8 @@ pub(crate) async fn locked(tx: &mut Tx<'_>, run: RowId) -> Result<Run, Fault> {
         failure: row.7,
         report_hash: row.8,
         object_types: row.9,
+        rolling_back: row.10,
+        epoch: row.11,
     })
 }
 

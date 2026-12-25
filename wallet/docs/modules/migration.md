@@ -228,24 +228,24 @@ A run reads files into staged rows, checks them, and creates objects through the
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `MIG-050` | 1,000,000 customers with wallets **MUST** be processed in at most 4 hours on the reference installation. | L | Medium | SPEC |
-| `MIG-051` | A run **MUST** be pausable and continued from its checkpoint without repeating effects. | F, P | High | SPEC |
-| `MIG-052` | A run **MUST** limit its load so that payments of live customers stay within their latency targets. | L, F | High | SPEC |
-| `MIG-053` | Rollback **MUST** be possible until `accepted`: balances are reversed by journals, created objects are closed or erased under the retention rules, and nothing of a customer who already moved money is removed (`WLT-2608`). | I, F | High | SPEC |
-| `MIG-054` | If a batch fails after `migration.batchAttempts`, then the run **MUST** become `failed` with the failing lines, and the committed batches **MUST** stay. | F | High | SPEC |
+| `MIG-051` | A run **MUST** be pausable and continued from its checkpoint without repeating effects. | F, P | High | WIP |
+| `MIG-052` | A run **MUST** limit its load so that payments of live customers stay within their latency targets. | L, F | High | WIP |
+| `MIG-053` | Rollback **MUST** be possible until `accepted`: balances are reversed by journals, created objects are closed or erased under the retention rules, and nothing of a customer who already moved money is removed (`WLT-2608`). | I, F | High | WIP |
+| `MIG-054` | If a batch fails after `migration.batchAttempts`, then the run **MUST** become `failed` with the failing lines, and the committed batches **MUST** stay. | F | High | WIP |
 
 ### 5.7 Sign-in and parallel use
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MIG-060` | PINs and passwords **MUST NOT** be read, stored or transferred; old PIN blocks **MAY** be converted only inside a security device by a connector. | S | High | SPEC |
-| `MIG-061` | The first sign-in in the new app **MUST** prove the telephone number and a known secret or an identity document, register the device anew and set a new PIN; a customer without a smartphone **MUST** set it by USSD. | S, E | High | SPEC |
-| `MIG-062` | At any time exactly one system **MUST** be leading for a customer, and only the leading system **MUST** accept payments for that customer. | M, F | High | SPEC |
-| `MIG-063` | A switch **MUST** finish within 10 s at the 95th percentile; if it fails, the old system **MUST** stay leading and the customer **MUST** be told (`WLT-2609`). | F, L | High | SPEC |
-| `MIG-064` | If a payment of the old system is still pending at the switch, then the switch **MUST** wait or the pending amount **MUST** be held in the new wallet, so that the money is neither lost nor spent twice. | F, I | High | SPEC |
-| `MIG-065` | After the switch the old app **MUST** show a notice with the way to the new app, and payments there **MUST** be refused. | E | High | SPEC |
-| `MIG-066` | A customer or staff with a reason **MUST** be able to go back within `migration.wayBackPeriod`; the movements since the switch **MUST** be delivered to the old system before it becomes leading again. | I, E | High | SPEC |
-| `MIG-067` | If the old system cannot confirm the movements, then the way back **MUST** be refused (`WLT-2610`) and the new system **MUST** stay leading. | F | High | SPEC |
-| `MIG-068` | The end date of the old app **MUST** be announced at least `migration.endNotice` before it, by message and in both apps. | E | Medium | SPEC |
+| `MIG-060` | PINs and passwords **MUST NOT** be read, stored or transferred; old PIN blocks **MAY** be converted only inside a security device by a connector. | S | High | WIP |
+| `MIG-061` | The first sign-in in the new app **MUST** prove the telephone number and a known secret or an identity document, register the device anew and set a new PIN; a customer without a smartphone **MUST** set it by USSD. | S, E | High | WIP |
+| `MIG-062` | At any time exactly one system **MUST** be leading for a customer, and only the leading system **MUST** accept payments for that customer. | M, F | High | WIP |
+| `MIG-063` | A switch **MUST** finish within 10 s at the 95th percentile; if it fails, the old system **MUST** stay leading and the customer **MUST** be told (`WLT-2609`). | F, L | High | WIP |
+| `MIG-064` | If a payment of the old system is still pending at the switch, then the switch **MUST** wait or the pending amount **MUST** be held in the new wallet, so that the money is neither lost nor spent twice. | F, I | High | WIP |
+| `MIG-065` | After the switch the old app **MUST** show a notice with the way to the new app, and payments there **MUST** be refused. | E | High | WIP |
+| `MIG-066` | A customer or staff with a reason **MUST** be able to go back within `migration.wayBackPeriod`; the movements since the switch **MUST** be delivered to the old system before it becomes leading again. | I, E | High | WIP |
+| `MIG-067` | If the old system cannot confirm the movements, then the way back **MUST** be refused (`WLT-2610`) and the new system **MUST** stay leading. | F | High | WIP |
+| `MIG-068` | The end date of the old app **MUST** be announced at least `migration.endNotice` before it, by message and in both apps. | E | Medium | WIP |
 
 ### 5.8 Launch in waves
 
@@ -486,3 +486,9 @@ Preparation of people before wave 1: agents, branch staff and support receive tr
 | Card numbers: every run of 12 digits in a card file; in free text elsewhere 13 to 19 digits that pass the check digit | Identity and telephone numbers are not card numbers | — |
 | A schedule is imported inactive | It waits for the switch of its customer (MIG-033) | Customer switch |
 | Signer and acceptor are not the person who prepared the run | MIG-004, MIG-043 | Decision record |
+| A key of a person and of an organisation names neither; a second old record of a party is decided by staff, also across runs | A reference and a balance have one owner (MIG-012, MIG-022) | Decision record |
+| History that does not reach `migration.historyMonths` back is refused when a wallet of the run is that old | MIG-037 | Setting |
+| `StartRun` takes control sums of savings and points | MIG-038 compares balances | Template version |
+| A rollback is refused once a customer moved money, switched, or a later run started; updates of an update run are not undone | Nothing of another is removed (MIG-053) | Decision record |
+| A switch needs the same money on both sides in every currency; otherwise the old system stays leading | Nothing is spent twice (MIG-064) | Decision record |
+| Only live runs put items into `migration_exceptions` | A trial reaches nobody (MIG-006) | — |

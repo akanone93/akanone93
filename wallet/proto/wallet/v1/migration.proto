@@ -513,6 +513,10 @@ message MigrationServiceStartRunRequest {
   repeated Money control_totals = 7;
   // Trial of. Type: mig_.
   optional string trial_of = 8;
+  // Control sums of the savings, one for each currency.
+  repeated Money savings_totals = 9;
+  // Control sum of the points.
+  optional uint64 points_total = 10;
 }
 
 // Answer of StartRun.

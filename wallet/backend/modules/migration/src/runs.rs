@@ -14,8 +14,8 @@ use crate::fault::{DAMAGED, Fault};
 use crate::module::MigrationModule;
 use crate::once::Once;
 use crate::queries::{
-    AddProof, Approve, InsertRun, InsertTotals, ListRuns, Quality, Rejections, RunExists, SetState,
-    Startable, TotalsMatch,
+    AddControls, AddProof, Approve, InsertRun, InsertTotals, ListRuns, Quality, Rejections,
+    RunExists, SetState, Startable, SumsMatch, TotalsMatch,
 };
 use crate::templates::template;
 use crate::{
@@ -98,6 +98,8 @@ impl MigrationModule {
             .collect();
         tx.run::<InsertTotals>((run, &Value::from(totals).to_string()))
             .await?;
+        let controls = controls(&request)?;
+        tx.run::<AddControls>((run, &controls)).await?;
         let run = view(tx, run).await?;
         once.keep(tx, StartRunResponse { run }).await
     }
@@ -125,7 +127,9 @@ impl MigrationModule {
                 if run.live() && !proven {
                     return Err(Fault::Own(MigrationError::TrialMissing));
                 }
-                if tx.optional::<TotalsMatch>((id,)).await? != Some((true,)) {
+                if tx.optional::<TotalsMatch>((id,)).await? != Some((true,))
+                    || tx.optional::<SumsMatch>((id, false)).await? != Some((true,))
+                {
                     return Err(Fault::Own(MigrationError::BalanceMismatch));
                 }
                 // The proof is taken while the run is still checked.
@@ -175,6 +179,33 @@ impl MigrationModule {
         let run = view(tx, id).await?;
         once.keep(tx, ApproveRunResponse { run }).await
     }
+}
+
+/// The control sums of savings and points of the old system, as rows (MIG-038).
+fn controls(request: &StartRunRequest) -> Result<String, Fault> {
+    let savings = &request.savings_totals;
+    let odd = (1..).zip(savings).any(|(at, m)| {
+        m.minor_units() < 0
+            || savings
+                .iter()
+                .skip(at)
+                .any(|o| o.currency() == m.currency())
+    });
+    if odd {
+        return Err(Fault::invalid("savingsTotals"));
+    }
+    let mut rows: Vec<Value> = savings
+        .iter()
+        .map(|m| {
+            let code = format!("savings_{}", m.currency().code().to_lowercase());
+            json!({"code": code, "value": m.minor_units()})
+        })
+        .collect();
+    if let Some(points) = request.points_total {
+        let points = i64::try_from(points).map_err(|_| Fault::invalid("pointsTotal"))?;
+        rows.push(json!({"code": "points", "value": points}));
+    }
+    Ok(Value::from(rows).to_string())
 }
 
 pub(crate) async fn get(ctx: &mut Context, id: MigrationRunId) -> Result<MigrationRun, Fault> {

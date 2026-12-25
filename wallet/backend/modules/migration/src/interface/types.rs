@@ -163,6 +163,10 @@ kit_contract::message! {
         control_totals: Vec<kit_money::Money>,
         /// Trial of.
         trial_of: Option<kit_ids::MigrationRunId>,
+        /// Control sums of the savings, one for each currency.
+        savings_totals: Vec<kit_money::Money>,
+        /// Control sum of the points.
+        points_total: Option<u64>,
     }
     /// Answer of `StartRun`.
     pub struct StartRunResponse {

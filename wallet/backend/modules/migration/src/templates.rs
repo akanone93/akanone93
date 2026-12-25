@@ -246,8 +246,12 @@ fn value(kind: &str, text: &str, currency: Option<Currency>) -> Result<String, &
     fits.then(|| text.to_owned()).ok_or(wrong)
 }
 
-/// One data line: its values, or the fields that are wrong.
-pub(crate) type Checked = Result<BTreeMap<&'static str, String>, Vec<(&'static str, &'static str)>>;
+/// One data line: the values that passed and the fields that are wrong. A line with a wrong
+/// field is never used; its values only tell which other lines repeat it.
+pub(crate) type Checked = (
+    BTreeMap<&'static str, String>,
+    Vec<(&'static str, &'static str)>,
+);
 
 /// The data lines of a file with their line numbers; `Err` blocks the whole file.
 pub(crate) fn lines(
@@ -280,7 +284,7 @@ pub(crate) fn lines(
 
 fn line(known: &[Column], header: &[String], row: &[String]) -> Checked {
     if row.len() != header.len() {
-        return Err(vec![("line", "wrong_type")]);
+        return (BTreeMap::new(), vec![("line", "wrong_type")]);
     }
     let cell = |name: &str| {
         let found = header.iter().zip(row).find(|(h, _)| h.as_str() == name);
@@ -312,11 +316,7 @@ fn line(known: &[Column], header: &[String], row: &[String]) -> Checked {
     {
         wrong.push(("schedule", "schedule_differs"));
     }
-    if wrong.is_empty() {
-        Ok(values)
-    } else {
-        Err(wrong)
-    }
+    (values, wrong)
 }
 
 /// The longest run of digits, where one space or `-` between two digits does not end it.

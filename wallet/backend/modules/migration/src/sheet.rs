@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use kit_money::Currency;
 
 use crate::secrets::{Keys, hex};
-use crate::templates::{TEMPLATES, columns, lines};
+use crate::templates::{TEMPLATES, columns, lines, template};
 
 /// One data line, or with line 0 a file that could not be read.
 pub(crate) struct Line {
@@ -33,6 +33,18 @@ impl Line {
 
     pub(crate) fn person(&self) -> bool {
         matches!(self.object_type, "person" | "organisation")
+    }
+
+    /// What a line adds to a control sum of savings or points (MIG-038).
+    pub(crate) fn control(&self) -> Option<(String, i64)> {
+        match self.object_type {
+            "savings" => {
+                let code = format!("savings_{}", self.value("currency").to_lowercase());
+                Some((code, self.value("amount").parse().ok()?))
+            }
+            "points" => Some(("points".to_owned(), self.value("balance").parse().ok()?)),
+            _ => None,
+        }
     }
 
     /// Currency and balance of a valid opening balance line: available plus held.
@@ -102,23 +114,22 @@ pub(crate) fn read(
                 blocked.wrong.push(wrong);
                 all.push(blocked);
             }
-            Ok(rows) => all.extend(rows.into_iter().map(|(number, row)| match row {
-                Err(wrong) => {
-                    let mut line = empty(number, other(number));
-                    line.wrong = wrong;
-                    line
-                }
-                Ok(values) => {
-                    let source = values.get("source_key").map_or("", String::as_str);
-                    let mut line = empty(number, key_of(keys, object_type, source));
+            Ok(rows) => all.extend(rows.into_iter().map(|(number, (values, wrong))| {
+                let key = match values.get("source_key") {
+                    Some(source) => key_of(keys, object_type, source),
+                    None => other(number),
+                };
+                let mut line = empty(number, key);
+                if wrong.is_empty() {
                     let parts: Vec<&[u8]> = core::iter::once(object_type)
                         .chain(values.iter().flat_map(|(k, v)| [*k, v.as_str()]))
                         .map(str::as_bytes)
                         .collect();
                     line.content = hex(&keys.mark("content", &parts));
-                    line.values = values;
-                    line
                 }
+                line.values = values;
+                line.wrong = wrong;
+                line
             })),
         }
     }
@@ -134,7 +145,7 @@ fn once_only(
 ) {
     let mut seen: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (at, line) in lines.iter().enumerate() {
-        if let Some(value) = group(line).filter(|_| line.number > 0 && !line.values.is_empty()) {
+        if let Some(value) = group(line).filter(|v| line.number > 0 && !v.is_empty()) {
             seen.entry(value).or_default().push(at);
         }
     }
@@ -177,31 +188,88 @@ pub(crate) fn duplicates(lines: &mut [Line]) {
         (l.object_type == "code_translation").then(|| l.value("old_code").to_string())
     });
     once_only(lines, "identity_number", "contradicting", |l| {
-        l.person().then(|| identity(l))
+        (l.person() && !l.value("identity_number").is_empty()).then(|| identity(l))
     });
     once_only(lines, "telephone", "contradicting", |l| {
-        l.person().then(|| telephone(l))
+        (l.person() && !l.value("telephone").is_empty()).then(|| telephone(l))
     });
 }
 
-/// A reference names a line of this run that passed, or an object taken over before.
+/// A reference names exactly one object: a line of this run that passed, or one taken over
+/// before. A key that is both a person and an organisation names neither. A balance or an
+/// entry of history also has the currency of its wallet.
 pub(crate) fn resolve(keys: &Keys, lines: &mut [Line], before: &BTreeSet<(String, String)>) {
     let mut present = before.clone();
+    let mut currencies: BTreeMap<String, String> = BTreeMap::new();
     for line in lines.iter_mut() {
         if !line.valid() {
             continue;
         }
-        let missing: Vec<&'static str> = references(keys, line)
+        let mut missing: Vec<(&'static str, &'static str)> = references(keys, line)
             .filter(|(_, to)| {
-                !to.iter()
-                    .any(|(t, k)| present.contains(&((*t).into(), k.clone())))
+                let named = to
+                    .iter()
+                    .filter(|(t, k)| present.contains(&((*t).into(), k.clone())));
+                named.count() != 1
             })
-            .map(|(field, _)| field)
+            .map(|(field, _)| (field, "reference_invalid"))
             .collect();
-        line.wrong
-            .extend(missing.into_iter().map(|f| (f, "reference_invalid")));
+        if matches!(line.object_type, "opening_balance" | "history") {
+            let wallet = key_of(keys, "wallet", line.value("wallet_key"));
+            let other = currencies.get(&wallet);
+            if other.is_some_and(|c| c != line.value("currency")) {
+                missing.push(("currency", "currency_differs"));
+            }
+        }
+        line.wrong.extend(missing);
         if line.valid() {
             present.insert((line.object_type.into(), line.key.clone()));
+            if line.object_type == "wallet" {
+                currencies.insert(line.key.clone(), line.value("currency").to_string());
+            }
         }
+    }
+}
+
+/// The date so many months before this one; a day that a month may not have becomes 28.
+fn months_before(today: &str, months: u32) -> Option<String> {
+    let part = |from, to| today.get(from..to).and_then(|p| p.parse::<u32>().ok());
+    let (year, month, day) = (part(0, 4)?, part(5, 7)?, part(8, 10)?);
+    let all = year
+        .checked_mul(12)?
+        .checked_add(month.checked_sub(1)?)?
+        .checked_sub(months)?;
+    let (year, month) = (all / 12, (all % 12).checked_add(1)?);
+    Some(format!("{year:04}-{month:02}-{:02}", day.min(28)))
+}
+
+/// MIG-037: a file of history reaches back `migration.historyMonths` when a wallet of the
+/// run is that old. A file that does not is refused as a whole.
+pub(crate) fn history_reaches(keys: &Keys, lines: &mut Vec<Line>, today: &str, months: u32) {
+    let Some(since) = months_before(today, months.clamp(13, 84)) else {
+        return;
+    };
+    let dated = |kind: &str, field: &str| {
+        lines
+            .iter()
+            .any(|l| l.valid() && l.object_type == kind && l.value(field) <= since.as_str())
+    };
+    if !dated("wallet", "opened_on") || dated("history", "time") {
+        return;
+    }
+    let Some((step, object_type, spec)) = template("history") else {
+        return;
+    };
+    if lines.iter().any(|l| l.object_type == object_type) {
+        lines.push(Line {
+            step,
+            object_type,
+            spec,
+            number: 0,
+            values: BTreeMap::new(),
+            wrong: vec![("time", "history_short")],
+            key: hex(&keys.mark("line", &[object_type.as_bytes(), b"0"])),
+            content: String::new(),
+        });
     }
 }

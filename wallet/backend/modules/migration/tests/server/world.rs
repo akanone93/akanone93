@@ -17,30 +17,58 @@ use kit_ids::{CellId, Clock, MigrationRunId, StaffId, SystemClock};
 use kit_ids::{FixedClock, SeededRandom};
 use kit_money::{Currency, Instant, Money};
 use kit_testdb::TestDb;
-use migration::{Environments, Keys, MigrationApi, MigrationModule, OPERATIONS, Settings, op};
+use migration::{
+    Environments, Keys, MigrationApi, MigrationModule, OPERATIONS, Ports, Settings, op,
+};
 use serde_json::{Value, json};
 
-use crate::owners::Fake;
+use crate::owners::{Desks, Fake};
+use crate::systems::Systems;
 
 pub(crate) const PREPARER: &str = "stf_01jv000000e00800000000000a";
 pub(crate) const APPROVER: &str = "stf_01jv000000e00800000000000b";
 pub(crate) const FINANCE: &str = "stf_01jv000000e00800000000000e";
 const HASH: [u8; 32] = [3; 32];
 
-struct Defaults;
+pub(crate) struct Defaults {
+    pub(crate) retention: AtomicU32,
+    pub(crate) end: std::sync::Mutex<Option<Instant>>,
+    pub(crate) busy: std::sync::atomic::AtomicBool,
+}
 
 impl Settings for Defaults {
     fn old_code_lifetime_days(&self) -> u32 {
         730
     }
     fn file_retention_days(&self) -> u32 {
-        90
+        self.retention.load(Ordering::SeqCst)
     }
     fn max_file_bytes(&self) -> u64 {
         1_000_000
     }
     fn batch(&self) -> u32 {
         2
+    }
+    fn batch_attempts(&self) -> u32 {
+        3
+    }
+    fn batches_per_pass(&self) -> u32 {
+        1_000
+    }
+    fn room(&self) -> bool {
+        !self.busy.load(Ordering::SeqCst)
+    }
+    fn way_back_days(&self) -> u32 {
+        14
+    }
+    fn end_notice_days(&self) -> u32 {
+        60
+    }
+    fn old_app_end(&self) -> Option<Instant> {
+        *self.end.lock().unwrap()
+    }
+    fn history_months(&self) -> u32 {
+        13
     }
 }
 
@@ -50,7 +78,14 @@ pub(crate) struct World {
     pub(crate) test: Arc<Fake>,
     pub(crate) copy: Arc<Fake>,
     pub(crate) live: Arc<Fake>,
+    pub(crate) settings: Arc<Defaults>,
+    pub(crate) desk: Arc<Desks>,
+    pub(crate) systems: Arc<Systems>,
+    /// Control sums of savings and points of the next runs.
+    pub(crate) controls: std::sync::Mutex<Value>,
     keys: AtomicU32,
+    /// Whether the next runs are update runs.
+    pub(crate) update: std::sync::atomic::AtomicBool,
 }
 
 impl World {
@@ -58,15 +93,27 @@ impl World {
         let db = TestDb::new(migration::MIGRATIONS).await;
         let (test, copy, live) = <(Arc<Fake>, Arc<Fake>, Arc<Fake>)>::default();
         let clock = Arc::new(FixedClock::new(SystemClock.now()));
+        let settings = Arc::new(Defaults {
+            retention: AtomicU32::new(90),
+            end: std::sync::Mutex::default(),
+            busy: std::sync::atomic::AtomicBool::new(false),
+        });
+        let desk = Arc::<Desks>::default();
+        let systems = Arc::<Systems>::default();
         let module = MigrationModule::new(
             clock,
             Arc::new(SeededRandom::new(7)),
             Keys::new(&HASH, &[4; 32]).unwrap(),
-            Arc::new(Defaults),
+            settings.clone(),
             Environments {
                 test: Some(test.clone()),
                 live_copy: Some(copy.clone()),
                 live: Some(live.clone()),
+            },
+            Ports {
+                desk: desk.clone(),
+                old: systems.clone(),
+                new: systems.clone(),
             },
         );
         Self {
@@ -75,7 +122,12 @@ impl World {
             test,
             copy,
             live,
+            settings,
+            desk,
+            systems,
+            controls: std::sync::Mutex::new(json!({})),
             keys: AtomicU32::new(1),
+            update: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -133,8 +185,13 @@ impl World {
                     "minorUnits": m.minor_units().to_string()})
             })
             .collect();
-        let request = json!({"use": "first_start", "environment": environment,
+        let update = self.update.load(Ordering::SeqCst);
+        let request = json!({"use": "first_start", "environment": environment, "update": update,
             "objectTypes": types, "controlTotals": totals});
+        let mut request = request;
+        for (name, value) in self.controls.lock().unwrap().as_object().unwrap() {
+            request[name] = value.clone();
+        }
         let answer = self.ok(PREPARER, "StartRun", request).await;
         answer["run"]["runId"].as_str().unwrap().to_owned()
     }
@@ -183,6 +240,33 @@ impl World {
         self.ok(PREPARER, "StartTrial", json!({"runId": run})).await;
         self.approve(&run).await.unwrap();
         run
+    }
+
+    /// A run of `test` or `live_copy` that has passed there, approved.
+    pub(crate) async fn approved_in(
+        &self,
+        environment: &str,
+        files: &[(&str, &str)],
+        totals: &[Money],
+    ) -> String {
+        let run = self.checked(environment, files, totals).await;
+        self.ok(PREPARER, "StartTrial", json!({"runId": run})).await;
+        self.approve(&run).await.unwrap();
+        run
+    }
+
+    /// What a test puts into the tables itself, past the rules, with a cause.
+    pub(crate) fn sql(&self, statements: &str) {
+        let _ = self.db.ask(&format!(
+            "BEGIN; SELECT kit.open_cause('by-hand', sha256('a'), 'migration.Execute', \
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL); \
+             {statements}; COMMIT"
+        ));
+    }
+
+    /// The ID of a run as the database holds it.
+    pub(crate) fn row(run: &str) -> String {
+        hex(&MigrationRunId::parse(run).unwrap().to_bytes())
     }
 
     pub(crate) async fn shown(&self, run: &str) -> Value {

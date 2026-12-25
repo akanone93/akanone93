@@ -63,7 +63,7 @@ pub(crate) async fn content(
     run: RowId,
     object_type: &'static str,
     number: i32,
-) -> Result<Vec<u8>, Fault> {
+) -> Result<Option<Vec<u8>>, Fault> {
     let upload = Upload {
         run,
         object_type,
@@ -74,10 +74,12 @@ pub(crate) async fn content(
     };
     let mut all = Vec::new();
     for (position, sealed) in tx.all::<Parts>((run, object_type, number)).await? {
-        let sealed = sealed.ok_or(DAMAGED)?;
+        let Some(sealed) = sealed else {
+            return Ok(None);
+        };
         all.append(&mut keys.open(&upload.place(position), &sealed)?);
     }
-    Ok(all)
+    Ok(Some(all))
 }
 
 impl MigrationModule {
@@ -116,6 +118,7 @@ impl MigrationModule {
                 let complete = upload.received == upload.size;
                 if complete {
                     let all = content(&self.keys, tx, id, object_type, upload.number).await?;
+                    let all = all.ok_or(DAMAGED)?;
                     if sha256(&all) != upload.sha256 {
                         return Err(Fault::invalid("part.head.sha256"));
                     }

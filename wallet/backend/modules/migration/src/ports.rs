@@ -10,8 +10,9 @@ use core::pin::Pin;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use kit_contract::shared::queue::QueueItem;
 use kit_ids::{MigrationRunId, PartyId};
-use kit_money::Money;
+use kit_money::{Instant, Money};
 
 /// What a call of another module gives.
 pub type Work<'a, T> = Pin<Box<dyn Future<Output = Result<T, PortError>> + Send + 'a>>;
@@ -96,6 +97,82 @@ macro_rules! hidden {
 }
 hidden!(Object, Person, Opening);
 
+/// The queue `migration_exceptions` of staff. Both calls take the same item any number of
+/// times with one effect.
+pub trait Desk: Send + Sync {
+    /// Puts an item into the queue.
+    fn put<'a>(&'a self, item: &'a QueueItem) -> Work<'a, ()>;
+    /// Takes an item back that is not needed any more.
+    fn withdraw<'a>(&'a self, id: &'a str) -> Work<'a, ()>;
+}
+
+/// What the old system says when it stops a customer.
+#[derive(Debug, Clone, Default)]
+pub struct Standing {
+    /// All money of the customer there, pending payments included, for each currency.
+    pub balances: Vec<Money>,
+    /// The part of it that payments still pending may take (MIG-064).
+    pub pending: Vec<Money>,
+}
+
+/// One movement of the new system, for the old one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Movement {
+    /// Reference of the movement.
+    pub reference: String,
+    /// Signed amount.
+    pub amount: Money,
+}
+
+/// The old system, reached through a connector. Every call has one effect however often it
+/// is made, and answers or fails within the time of a switch (MIG-063).
+pub trait OldSystem: Send + Sync {
+    /// Stops payments of the customer there and gives what the customer has.
+    fn stop(&self, party: PartyId) -> Work<'_, Standing>;
+    /// Lets the old system lead again.
+    fn release(&self, party: PartyId) -> Work<'_, ()>;
+    /// The old app shows the way to the new one and refuses payments (MIG-065).
+    fn moved(&self, party: PartyId) -> Work<'_, ()>;
+    /// Takes the movements since the switch; done means the old system confirms them.
+    fn deliver<'a>(&'a self, party: PartyId, movements: &'a [Movement]) -> Work<'a, ()>;
+}
+
+/// What the new system does for one customer.
+pub trait NewSystem: Send + Sync {
+    /// MIG-061: the telephone number and a known secret or an identity document are proven,
+    /// the device is registered anew and a new PIN is set.
+    fn first_sign_in(&self, party: PartyId) -> Work<'_, bool>;
+    /// All money of the customer here, for each currency.
+    fn balances(&self, party: PartyId) -> Work<'_, Vec<Money>>;
+    /// Holds what is still pending in the old system, until its outcome is known.
+    fn hold_pending<'a>(&'a self, party: PartyId, pending: &'a [Money]) -> Work<'a, ()>;
+    /// Releases those holds, of a switch that did not happen.
+    fn release_pending(&self, party: PartyId) -> Work<'_, ()>;
+    /// Whether payments of this customer are accepted here.
+    fn accept_payments(&self, party: PartyId, accept: bool) -> Work<'_, ()>;
+    /// The movements since this time.
+    fn movements_since(&self, party: PartyId, since: Instant) -> Work<'_, Vec<Movement>>;
+    /// Announces the end of the old app by message and in both apps (MIG-068).
+    fn announce_end(&self, end: Instant) -> Work<'_, ()>;
+}
+
+/// What the module needs besides the owners of each environment.
+#[derive(Clone)]
+pub struct Ports {
+    /// The queues of staff.
+    pub desk: Arc<dyn Desk>,
+    /// The old system of the institution.
+    pub old: Arc<dyn OldSystem>,
+    /// The new system, for one customer.
+    pub new: Arc<dyn NewSystem>,
+}
+
+impl fmt::Debug for Ports {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Ports(..)")
+    }
+}
+
 /// The owner modules of one environment.
 pub trait Owners: Send + Sync {
     /// The parties that agree with each person, in the order of the persons.
@@ -111,6 +188,19 @@ pub trait Owners: Send + Sync {
     /// Posts opening balances; one result for each, in order.
     fn post_openings<'a>(&'a self, batch: &'a [Opening])
     -> Work<'a, Vec<Result<(), &'static str>>>;
+    /// Whether a customer of one of these objects has moved money (MIG-053).
+    fn moved<'a>(&'a self, targets: &'a [String]) -> Work<'a, bool>;
+    /// Closes these objects to movements, all or none; refused when a customer has moved
+    /// money. A repeat is the same.
+    fn close_for_rollback<'a>(&'a self, targets: &'a [String]) -> Work<'a, ()>;
+    /// Reverses opening balances by journals and releases their holds; one effect for each
+    /// key, one result for each, in order.
+    fn reverse_openings<'a>(
+        &'a self,
+        batch: &'a [Opening],
+    ) -> Work<'a, Vec<Result<(), &'static str>>>;
+    /// Closes or erases a created object under the retention rules; one effect for a key.
+    fn remove<'a>(&'a self, object_type: &'a str, target: &'a str, key: &'a str) -> Work<'a, ()>;
     /// The safeguarded money confirmed for a run, for each currency.
     fn safeguarded(&self, run: MigrationRunId) -> Work<'_, Vec<Money>>;
     /// What of account 1200 is not yet cleared by the transfer of the safeguarded money.
@@ -127,6 +217,20 @@ pub trait Settings: Send + Sync {
     fn max_file_bytes(&self) -> u64;
     /// Lines of one committed batch.
     fn batch(&self) -> u32;
+    /// `migration.batchAttempts`.
+    fn batch_attempts(&self) -> u32;
+    /// Batches of one run in one pass of the driver (MIG-052).
+    fn batches_per_pass(&self) -> u32;
+    /// Whether the payments of live customers leave room for another batch (MIG-052).
+    fn room(&self) -> bool;
+    /// `migration.wayBackPeriod` in days.
+    fn way_back_days(&self) -> u32;
+    /// `migration.endNotice` in days.
+    fn end_notice_days(&self) -> u32;
+    /// The end date of the old app, when the institution has set one.
+    fn old_app_end(&self) -> Option<Instant>;
+    /// `migration.historyMonths`.
+    fn history_months(&self) -> u32;
 }
 
 /// The owners of each environment. One that is not given is off.
@@ -147,6 +251,26 @@ impl fmt::Debug for Environments {
 }
 
 impl Environments {
+    /// A trial never reaches live data: an environment that is given the owners of `live`
+    /// is off (MIG-006).
+    #[must_use]
+    pub(crate) fn apart(mut self) -> Self {
+        let live = self.live.clone();
+        let is_live = |other: &Option<Arc<dyn Owners>>| {
+            let same = |(a, b): (&Arc<dyn Owners>, &Arc<dyn Owners>)| {
+                core::ptr::addr_eq(Arc::as_ptr(a), Arc::as_ptr(b))
+            };
+            other.as_ref().zip(live.as_ref()).is_some_and(same)
+        };
+        if is_live(&self.test) {
+            self.test = None;
+        }
+        if is_live(&self.live_copy) {
+            self.live_copy = None;
+        }
+        self
+    }
+
     /// The owners of the environment with this code.
     #[must_use]
     pub fn of(&self, environment: &str) -> Option<&Arc<dyn Owners>> {

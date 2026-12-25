@@ -12,10 +12,15 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod attacks;
+mod driven;
 mod flow;
 mod interface;
 mod owners;
 mod refusals;
+mod rollback;
+mod switching;
+mod systems;
 mod world;
 
 use kit_db::{check_queries, unused_files};

@@ -23,10 +23,7 @@ const EMPTY_HASH: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca49599
 const PEOPLE: &str = "source_key,given_name,family_name,telephone,identity_type,identity_number,\
     birth_date,address,level\np1,Ada,Stone,+1000001,card,A1,1990-01-02,Road 1,0\n";
 /// A live person run needs trials; this one is put in place without them.
-const LATER: [&str; 15] = [
-    "PauseRun",
-    "ResumeRun",
-    "RollbackRun",
+const LATER: [&str; 10] = [
     "ListWaves",
     "GetWave",
     "GetLaunchList",
@@ -35,8 +32,6 @@ const LATER: [&str; 15] = [
     "AdvanceWave",
     "ResumeRollout",
     "StopRollout",
-    "StartSwitch",
-    "GoBack",
     "StartFullExport",
     "ConfirmDeletion",
 ];
@@ -86,12 +81,93 @@ async fn step(world: &World, name: &str, run: &str) {
     world.ok(PREPARER, name, json!({"runId": run})).await;
 }
 
+/// A run that is put into a state which only a long way leads to.
+fn moved_to(world: &World, id: &str, state: &str, paused: bool) {
+    put(world, id, "test");
+    let run = World::row(id);
+    by_hand(
+        world,
+        &format!(
+            "ALTER TABLE migration.run DISABLE TRIGGER USER;
+             UPDATE migration.run SET state = '{state}', paused = {paused},
+                 approved_by = '{APPROVER}', approved_digest = sha256('x'),
+                 accepted_by = CASE WHEN '{state}' = 'accepted' THEN '{FINANCE}' END
+             WHERE id = '{run}';
+             ALTER TABLE migration.run ENABLE TRIGGER USER"
+        ),
+    );
+}
+
+/// The one run of a situation that only a long way leads to.
+fn put_in_state(world: &World, given: &str) -> bool {
+    let one = [
+        ("running run one", RUNS[0], "running", false),
+        ("running run two", RUNS[1], "running", false),
+        ("paused run one", RUNS[0], "running", true),
+        ("paused run two", RUNS[1], "running", true),
+        ("compared run one", RUNS[0], "compared", false),
+        ("compared run two", RUNS[1], "compared", false),
+        ("an accepted run", RUNS[0], "accepted", false),
+    ];
+    let found = one.iter().find(|o| o.0 == given);
+    if let Some((_, run, state, paused)) = found {
+        moved_to(world, run, state, *paused);
+    }
+    found.is_some()
+}
+
+/// A customer in a situation of the samples of the switch. The samples name two parties.
+fn customer(world: &World, given: &str) {
+    put(world, RUNS[0], "live");
+    let run = World::row(RUNS[0]);
+    let parties =
+        "(VALUES ('pty_01jv000000e00800000000000a'), ('pty_01jv000000e00800000000000g')) AS p (id)";
+    world.sql(&format!(
+        "ALTER TABLE migration.run DISABLE TRIGGER guard_run;
+         ALTER TABLE migration.imported DISABLE TRIGGER guard_imported;
+         UPDATE migration.run SET state = 'finished', approved_by = 'a', approved_digest = '',
+             accepted_by = 'b';
+         INSERT INTO migration.imported (environment, object_type, key_hash, target,
+             run_id, line, content_hash)
+         SELECT 'live', 'person', sha256(p.id::bytea), p.id, '{run}', 1, '' FROM {parties}"
+    ));
+    let state = match given {
+        "switched customers" | "a late customer" | "a switched-over customer" => "new_leading",
+        _ => return,
+    };
+    let until = if given == "a late customer" {
+        1
+    } else {
+        4_000_000_000_000_i64
+    };
+    let row = |id: &str| hex(&PartyId::parse(id).unwrap().to_bytes());
+    let first = row("pty_01jv000000e00800000000000a");
+    let second = row("pty_01jv000000e00800000000000g");
+    world.sql(&format!(
+        "ALTER TABLE migration.switch DISABLE TRIGGER guard_switch;
+         INSERT INTO migration.switch (party_id, row_id, state, since_ms, switched_ms, back_until_ms)
+         SELECT p.id, p.row::uuid, '{state}', 1, 1, {until} FROM (VALUES
+         ('pty_01jv000000e00800000000000a', '{first}'),
+         ('pty_01jv000000e00800000000000g', '{second}')) AS p (id, row)"
+    ));
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "one list of the situations of the samples"
 )]
 async fn stage(given: &str) -> World {
     let world = World::new().await;
+    if given.contains("customer") {
+        customer(&world, given);
+        if given == "a failing customer" {
+            world.systems.state.lock().unwrap().old_down = true;
+        }
+        return world;
+    }
+    if put_in_state(&world, given) {
+        return world;
+    }
     let environment = if given == "checked live runs" {
         "live"
     } else {
@@ -210,17 +286,16 @@ struct Staged {
     kept: Kept,
 }
 
-/// The number of changes and a mark of the rows.
+/// The number of changes and a mark of the rows, asked at once: it is asked for every case.
 fn counted(world: &World) -> (usize, String) {
-    let count = world.db.ask(
+    let answer = world.db.ask(
         "SELECT (SELECT count(*) FROM migration.request) + (SELECT count(*) FROM migration.run)
-             + (SELECT count(*) FROM migration.signature)",
-    );
-    let mark = world.db.ask(
-        "SELECT md5(coalesce((SELECT string_agg(r::text, '' ORDER BY r.id) FROM migration.run r), '')
+             + (SELECT count(*) FROM migration.signature),
+         md5(coalesce((SELECT string_agg(r::text, '' ORDER BY r.id) FROM migration.run r), '')
              || coalesce((SELECT string_agg(m::text, '' ORDER BY m.id) FROM migration.match m), ''))",
     );
-    (count.parse().unwrap(), mark)
+    let (count, mark) = answer.split_once('|').unwrap();
+    (count.parse().unwrap(), mark.to_owned())
 }
 
 impl Door for Staged {

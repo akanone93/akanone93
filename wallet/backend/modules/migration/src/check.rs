@@ -12,17 +12,20 @@ use kit_errors::GeneralError;
 use serde_json::{Value, json};
 
 use crate::common::{Run, locked, row_of, tell, view};
+use crate::exceptions::{Item, raise};
 use crate::fault::{DAMAGED, Fault};
 use crate::matching::{Decision, alone, attributes, decide};
 use crate::module::MigrationModule;
 use crate::once::Once;
 use crate::ports::{Candidate, Person};
 use crate::queries::{
-    AddFigures, AddLines, AddMatches, AddRejections, Imported, NewGeneration, SetState, Uploads,
-    ZeroFigures,
+    AddFigures, AddLines, AddMatches, AddRejections, Imported, NewGeneration, SetState,
+    TargetsTaken, Uploads, WithdrawItems, ZeroFigures,
 };
 use crate::secrets::{hex, sha256};
-use crate::sheet::{Line, duplicates, identity, read, references, resolve, telephone};
+use crate::sheet::{
+    Line, duplicates, history_reaches, identity, read, references, resolve, telephone,
+};
 use crate::upload::content;
 use crate::{CheckRunRequest, CheckRunResponse, MigrationEvent, MigrationPartyLinked, op};
 
@@ -95,14 +98,15 @@ impl MigrationModule {
         for (object_type, number, done, sum) in &uploads {
             let (_, name, _) = crate::templates::template(object_type).ok_or(DAMAGED)?;
             let file = if *done {
-                let all = content(&self.keys, tx, id, name, *number).await?;
-                if sha256(&all) != *sum {
-                    return Err(DAMAGED);
+                match content(&self.keys, tx, id, name, *number).await? {
+                    Some(all) if sha256(&all) == *sum => Ok(all),
+                    Some(_) => return Err(DAMAGED),
+                    None => Err("card_data"),
                 }
-                Ok(all)
             } else {
                 Err("cut_off")
             };
+            // A file that was refused for card data has no content (MIG-035).
             files.insert(object_type.clone(), file);
         }
         Ok((uploads, files))
@@ -117,6 +121,14 @@ impl MigrationModule {
     ) -> Result<Found, Fault> {
         let mut lines = read(&self.keys, &run.object_types, files);
         duplicates(&mut lines);
+        let now = self.clock.now().to_string();
+        let today = now.get(..10).ok_or(DAMAGED)?;
+        history_reaches(
+            &self.keys,
+            &mut lines,
+            today,
+            self.settings.history_months(),
+        );
         let wanted = self.wanted_keys(&lines);
         let environment = run.environment.clone();
         let before = ctx
@@ -133,14 +145,12 @@ impl MigrationModule {
             })
             .await?;
         resolve(&self.keys, &mut lines, &before);
-        let matches = self.match_persons(run, &lines, &before).await?;
+        let matches = self.match_persons(ctx, run, &lines, &before).await?;
         let digest: Vec<String> = uploads
             .iter()
             .map(|u| [u.0.as_str(), u.3.as_str()].join(":"))
             .collect();
         let digest = digest.join(";");
-        let today = self.clock.now().to_string();
-        let today = today.get(..10).ok_or(DAMAGED)?;
         let fields = report(&lines, today);
         let report = json!({"files": sha256(digest.as_bytes()), "fields": fields}).to_string();
         Ok(Found {
@@ -167,6 +177,7 @@ impl MigrationModule {
 
     async fn match_persons(
         &self,
+        ctx: &mut Context,
         run: &Run,
         lines: &[Line],
         before: &BTreeSet<(String, String)>,
@@ -211,10 +222,29 @@ impl MigrationModule {
         if found.len() != places.len() {
             return Err(DAMAGED);
         }
+        let parties: BTreeSet<String> = found
+            .iter()
+            .flatten()
+            .map(|c| c.party.to_string())
+            .collect();
+        let parties = parties.into_iter().collect::<Vec<_>>().join(",");
+        let environment = &*run.environment;
+        let taken: BTreeSet<String> = ctx
+            .read_boxed(|rx| {
+                let parties = &parties;
+                Box::pin(async move {
+                    let rows = rx.all::<TargetsTaken>((environment, parties)).await?;
+                    Ok::<_, Fault>(rows.into_iter().map(|r| r.0).collect())
+                })
+            })
+            .await?;
+        // MIG-022: a party that already has an old record is not given a second one alone.
         let mut decided: Vec<(Vec<Candidate>, Decision)> = found
             .into_iter()
-            .map(|c| (decide(&c), c))
-            .map(|(d, c)| (c, d))
+            .map(|c| match decide(&c) {
+                Decision::Link(party) if taken.contains(&party.to_string()) => (c, Decision::Open),
+                decision => (c, decision),
+            })
             .collect();
         alone(&mut decided);
         Ok(places.into_iter().zip(decided).collect())
@@ -263,16 +293,24 @@ impl MigrationModule {
                 &line.content
             };
             let error = line.wrong.first().map(|w| w.1);
+            let (sum_code, sum_value) = line.control().filter(|_| line.valid()).unzip();
             rows.push(json!({"step": line.step, "object_type": line.object_type,
                 "line": line.number, "key_hash": line.key, "content_hash": content,
-                "sealed": sealed, "error_code": error}));
+                "sealed": sealed, "error_code": error, "sum_code": sum_code,
+                "sum_value": sum_value}));
         }
         let rows = Value::from(rows).to_string();
         tx.run::<AddLines>((id, generation, &rows)).await?;
         let wrong_rows = Value::from(wrong).to_string();
         tx.run::<AddRejections>((id, generation, &wrong_rows))
             .await?;
-        self.store_matches(tx, id, run, generation, found).await?;
+        tx.run::<WithdrawItems>((id,)).await?;
+        let matches = self.store_matches(tx, id, run, generation, found).await?;
+        if run.live() {
+            let mut items = self.unbalanced(id, generation, &found.lines);
+            items.extend(matches);
+            raise(tx, id, generation, items).await?;
+        }
         let sums: Vec<Value> = sums
             .into_iter()
             .map(|(c, a)| json!({"currency": c, "amount": a}))
@@ -296,9 +334,10 @@ impl MigrationModule {
         run: &Run,
         generation: i32,
         found: &Found,
-    ) -> Result<(), Fault> {
+    ) -> Result<Vec<Item>, Fault> {
         let mut rows = Vec::new();
         let mut linked = Vec::new();
+        let mut items = Vec::new();
         for (at, (candidates, decision)) in &found.matches {
             let line = found.lines.get(*at).ok_or(DAMAGED)?;
             let (state, party) = match decision {
@@ -312,6 +351,9 @@ impl MigrationModule {
             let mut bytes = [0_u8; 16];
             self.random.fill(&mut bytes);
             let parties: Vec<String> = candidates.iter().map(|c| c.party.to_string()).collect();
+            if state == "open" {
+                items.push(Item::of_match(RowId::new(bytes), candidates)?);
+            }
             rows.push(
                 json!({"id": crate::common::uuid_text(RowId::new(bytes))?.as_str(),
                 "step": line.step, "line": line.number, "candidates": parties.join(","),
@@ -326,7 +368,7 @@ impl MigrationModule {
             let event = MigrationPartyLinked { run_id, party_id };
             tell(tx, run, run_id, MigrationEvent::PartyLinked(event)).await?;
         }
-        Ok(())
+        Ok(items)
     }
 }
 

@@ -11,6 +11,8 @@ mod apply;
 mod check;
 mod common;
 mod decisions;
+mod drive;
+mod exceptions;
 mod execute;
 mod fault;
 mod interface;
@@ -19,20 +21,25 @@ mod module;
 mod once;
 mod ports;
 mod queries;
+mod rollback;
 mod runs;
 mod secrets;
 mod sheet;
+mod switch;
 mod templates;
 mod upload;
 
+pub use drive::Driven;
 pub use execute::Progress;
 pub use interface::*;
 pub use kit_contract::Refusal;
 pub use module::MigrationModule;
 pub use ports::{
-    Candidate, Environments, Object, Opening, Owners, Person, PortError, Settings, Work,
+    Candidate, Desk, Environments, Movement, NewSystem, Object, OldSystem, Opening, Owners, Person,
+    PortError, Ports, Settings, Standing, Work,
 };
 pub use secrets::Keys;
+pub use switch::Leading;
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -54,6 +61,26 @@ pub const MIGRATIONS: &[Migration] = &[
         351,
         "0351_migration_guards",
         include_str!("../../../migrations/0351_migration_guards.sql"),
+    ),
+    Migration::new(
+        352,
+        "0352_migration_one_party",
+        include_str!("../../../migrations/0352_migration_one_party.sql"),
+    ),
+    Migration::new(
+        353,
+        "0353_migration_sums_queue",
+        include_str!("../../../migrations/0353_migration_sums_queue.sql"),
+    ),
+    Migration::new(
+        354,
+        "0354_migration_pause_rollback",
+        include_str!("../../../migrations/0354_migration_pause_rollback.sql"),
+    ),
+    Migration::new(
+        355,
+        "0355_migration_switch",
+        include_str!("../../../migrations/0355_migration_switch.sql"),
     ),
 ];
 
