@@ -302,42 +302,42 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-001` | When `agent.Apply` names an application of kind `agent`, the module **MUST** create one agent record in `applied` with class, wished outlets and payout account, and set `checking` on `onboarding.completed`. | I, E | High | SPEC |
-| `AGT-002` | If the party already has an agent record that is not `terminated`, or the country pack allows one institution only and the applicant declares or is found to serve another, then the module **MUST** refuse with `WLT-2050`. | I, S | High | SPEC |
-| `AGT-003` | Before approval the module **MUST** hold a suitability record with every check of the class, a `risk.Screen` result without an open hit, a recorded visit with photographs and coordinates, and the accepted contract; if one is missing, approval **MUST** be refused with `WLT-2051`. The contract **MUST** be accepted by the applicant with approval and approved by a second member of staff who did not prepare the application. | U, I, S, E | High | SPEC |
-| `AGT-005` | Where the class requires a security deposit, the module **MUST** open a wallet for it with `wallet.Open`, restrict it against debit with `wallet.SetRestriction`, and set `training` only when the balance reaches the required amount. | I | High | SPEC |
-| `AGT-006` | The module **MUST** offer the course in the languages of the institution and record each attempt; a test is passed at `agent.passMark` or above, and after `agent.testAttempts` failures the next attempt **MUST** wait `agent.testWait`. If training is older than `agent.trainingValidity`, then the module **MUST** remind `agent.trainingReminder` before, and after the due date refuse cash services with `WLT-2052` until the test is passed again. | U, E, F | Medium | SPEC |
-| `AGT-008` | The module **MUST** set `active` only when the test is passed, one outlet has a bound device and its float wallet of kind `agent_float` was opened with `wallet.Open`, and **MUST** then publish `agent.registered`. | I | High | SPEC |
-| `AGT-009` | If no step of the applicant arrives within `agent.activationDeadline` after `approved`, then the module **MUST** move the agent to `terminating` with the reason `not_activated` and return any deposit. | F, I | Medium | SPEC |
+| `AGT-001` | When `agent.Apply` names an application of kind `agent`, the module **MUST** create one agent record in `applied` with class, wished outlets and payout account, and set `checking` on `onboarding.completed`. | I, E | High | WIP |
+| `AGT-002` | If the party already has an agent record that is not `terminated`, or the country pack allows one institution only and the applicant declares or is found to serve another, then the module **MUST** refuse with `WLT-2050`. | I, S | High | WIP |
+| `AGT-003` | Before approval the module **MUST** hold a suitability record with every check of the class, a `risk.Screen` result without an open hit, a recorded visit with photographs and coordinates, and the accepted contract; if one is missing, approval **MUST** be refused with `WLT-2051`. The contract **MUST** be accepted by the applicant with approval and approved by a second member of staff who did not prepare the application. | U, I, S, E | High | WIP |
+| `AGT-005` | Where the class requires a security deposit, the module **MUST** open a wallet for it with `wallet.Open`, restrict it against debit with `wallet.SetRestriction`, and set `training` only when the balance reaches the required amount. | I | High | WIP |
+| `AGT-006` | The module **MUST** offer the course in the languages of the institution and record each attempt; a test is passed at `agent.passMark` or above, and after `agent.testAttempts` failures the next attempt **MUST** wait `agent.testWait`. If training is older than `agent.trainingValidity`, then the module **MUST** remind `agent.trainingReminder` before, and after the due date refuse cash services with `WLT-2052` until the test is passed again. | U, E, F | Medium | WIP |
+| `AGT-008` | The module **MUST** set `active` only when the test is passed, one outlet has a bound device and its float wallet of kind `agent_float` was opened with `wallet.Open`, and **MUST** then publish `agent.registered`. | I | High | WIP |
+| `AGT-009` | If no step of the applicant arrives within `agent.activationDeadline` after `approved`, then the module **MUST** move the agent to `terminating` with the reason `not_activated` and return any deposit. | F, I | Medium | WIP |
 
 ### 5.2 Structure and rights
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-011` | The module **MUST** create the relations `operates_outlet`, `assistant_of` and `super_agent_of` with `party.AddRelation` and end them with `party.EndRelation`. At every operation made for an outlet or agent the module **MUST** call `party.CheckRight` with the needed right; a refusal ends the operation and nothing is stored. | S, I | High | SPEC |
-| `AGT-012` | A super-agent **MUST** see the float level class, state, outlet and daily totals of its own agents and **MUST NOT** see their customers, movements of single customers or personal data. | S | High | SPEC |
+| `AGT-011` | The module **MUST** create the relations `operates_outlet`, `assistant_of` and `super_agent_of` with `party.AddRelation` and end them with `party.EndRelation`. At every operation made for an outlet or agent the module **MUST** call `party.CheckRight` with the needed right; a refusal ends the operation and nothing is stored. | S, I | High | WIP |
+| `AGT-012` | A super-agent **MUST** see the float level class, state, outlet and daily totals of its own agents and **MUST NOT** see their customers, movements of single customers or personal data. | S | High | WIP |
 | `AGT-013` | The class **MUST** decide the services, limit profile, commission plan, deposit and payout rhythm; a change of class by staff takes effect on the next request and is shown to the agent `agent.classNotice` before it narrows services. | U, I | Medium | SPEC |
 
 ### 5.3 Devices and place
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-020` | A money service from the app **MUST** be accepted only from a device bound to the outlet by the agent with approval; otherwise the module **MUST** refuse with `WLT-2053`. | S, E | High | SPEC |
-| `AGT-021` | Every money service **MUST** carry the location of the device with accuracy and time of measurement; if the distance to the outlet exceeds `agent.maxDistance` plus the reported accuracy, then the module **MUST** refuse with `WLT-2054`. | U, P, S | High | SPEC |
-| `AGT-022` | If the location is older than `agent.maxLocationAge`, its accuracy is above `agent.maxAccuracy`, it is absent, or the platform reports a simulated source, then the module **MUST** refuse with `WLT-2055` and say how to correct it. | U, S | High | SPEC |
-| `AGT-023` | For a mobile class, the module **MUST** replace the distance check with a check that the location lies inside the area of the class, and otherwise refuse with `WLT-2054`. | U | High | SPEC |
-| `AGT-024` | When the agent asks to move an outlet, the outlet **MUST** keep its old place until staff decide with a visit or evidence; on approval the module **MUST** publish `agent.outletMoved`. Services at the new place before that **MUST** be refused. | I, E | High | SPEC |
-| `AGT-025` | Where `agent.ussdCashServices` is allowed, a money service on USSD **MUST** be accepted only from the registered number of the outlet after the PIN check, under the limits of the channel `ussd`; no distance check is made. | S, E | High | SPEC |
-| `AGT-026` | When a device is removed, `identity.deviceRemoved` arrives, or staff unbind it, the module **MUST** refuse services from it at once and close its open shift as `unconfirmed` for counting. | I, F | High | SPEC |
+| `AGT-020` | A money service from the app **MUST** be accepted only from a device bound to the outlet by the agent with approval; otherwise the module **MUST** refuse with `WLT-2053`. | S, E | High | WIP |
+| `AGT-021` | Every money service **MUST** carry the location of the device with accuracy and time of measurement; if the distance to the outlet exceeds `agent.maxDistance` plus the reported accuracy, then the module **MUST** refuse with `WLT-2054`. | U, P, S | High | WIP |
+| `AGT-022` | If the location is older than `agent.maxLocationAge`, its accuracy is above `agent.maxAccuracy`, it is absent, or the platform reports a simulated source, then the module **MUST** refuse with `WLT-2055` and say how to correct it. | U, S | High | WIP |
+| `AGT-023` | For a mobile class, the module **MUST** replace the distance check with a check that the location lies inside the area of the class, and otherwise refuse with `WLT-2054`. | U | High | WIP |
+| `AGT-024` | When the agent asks to move an outlet, the outlet **MUST** keep its old place until staff decide with a visit or evidence; on approval the module **MUST** publish `agent.outletMoved`. Services at the new place before that **MUST** be refused. | I, E | High | WIP |
+| `AGT-025` | Where `agent.ussdCashServices` is allowed, a money service on USSD **MUST** be accepted only from the registered number of the outlet after the PIN check, under the limits of the channel `ussd`; no distance check is made. | S, E | High | WIP |
+| `AGT-026` | When a device is removed, `identity.deviceRemoved` arrives, or staff unbind it, the module **MUST** refuse services from it at once and close its open shift as `unconfirmed` for counting. | I, F | High | WIP |
 
 ### 5.4 Float
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-030` | `agent.GetFloat` **MUST** return the balance of the float wallet from `wallet.GetBalance`, with the time it holds, the warning threshold and the prediction; a stale value **MUST** be marked. The prediction **MUST** show the time of day at which the float is expected to be empty, from the average flow of the remaining hours of the same weekday, or say that it will last the day. | I, U | Medium | SPEC |
-| `AGT-031` | The warning threshold **MUST** be the average daily net float spent over the last `agent.floatHistoryDays` days times `agent.floatLowDays`, and at least `agent.floatLowMinimum`; with less than 7 days of history the minimum applies. When the balance falls below the threshold, the module **MUST** publish `agent.floatLow` once, and again only after the balance has risen above the threshold by `agent.floatRearm` and fallen again. | U, P, I | Medium | SPEC |
-| `AGT-035` | `agent.PrepareFloatWithdrawal` **MUST** quote `float_withdrawal` only to the verified payout account of the agent, and only for the owner or an assistant with `manage`. | S, I | High | SPEC |
-| `AGT-036` | The module **MUST** offer the ways to add float: a bank transfer to the float reference (`float_topup`), a transfer from the super-agent or another agent (`float_transfer`), and a link to float loans where the institution offers them. If the float does not cover amount, fee and tax, then the module **MUST** refuse the preparation with `WLT-2056` and offer a rebalancing request; no negative float **MUST** ever arise. | P, I, E | High | SPEC |
+| `AGT-030` | `agent.GetFloat` **MUST** return the balance of the float wallet from `wallet.GetBalance`, with the time it holds, the warning threshold and the prediction; a stale value **MUST** be marked. The prediction **MUST** show the time of day at which the float is expected to be empty, from the average flow of the remaining hours of the same weekday, or say that it will last the day. | I, U | Medium | WIP |
+| `AGT-031` | The warning threshold **MUST** be the average daily net float spent over the last `agent.floatHistoryDays` days times `agent.floatLowDays`, and at least `agent.floatLowMinimum`; with less than 7 days of history the minimum applies. When the balance falls below the threshold, the module **MUST** publish `agent.floatLow` once, and again only after the balance has risen above the threshold by `agent.floatRearm` and fallen again. | U, P, I | Medium | WIP |
+| `AGT-035` | `agent.PrepareFloatWithdrawal` **MUST** quote `float_withdrawal` only to the verified payout account of the agent, and only for the owner or an assistant with `manage`. | S, I | High | WIP |
+| `AGT-036` | The module **MUST** offer the ways to add float: a bank transfer to the float reference (`float_topup`), a transfer from the super-agent or another agent (`float_transfer`), and a link to float loans where the institution offers them. If the float does not cover amount, fee and tax, then the module **MUST** refuse the preparation with `WLT-2056` and offer a rebalancing request; no negative float **MUST** ever arise. | P, I, E | High | WIP |
 
 ### 5.5 Rebalancing
 
@@ -622,3 +622,7 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | The deposit is a separate restricted wallet | It stays visible, is not spent by services, and is returned by an ordinary movement | Class setting `deposit` |
 | Registration commission is booked with `commission_credit` and paid out with all other commission | It belongs to no movement that could accrue it | — |
 | A suspension restricts the float in both directions | Nothing can move while the facts are checked, and nothing is lost | Lift the restriction |
+| The preparer of an application is the first signer of `agent.DecideApplication`; the second signer of `agent.ApproveContract` is not that person | `AGT-003` | The check of `agents.agent` |
+| Every outlet has its own float wallet | `wallets` gives `agent_float` to an `agt_` owner | — |
+| Only the agent adds assistants, outlets and devices; an assistant never closes an outlet for good, and nobody but the staff closes a suspended one | The stricter reading of the rights of §2.5 | — |
+| A location without the word that it comes from the device, or with accuracy 0, is not usable | `AGT-022`: what is not known is refused | — |

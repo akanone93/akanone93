@@ -58,7 +58,7 @@ pub(crate) struct Agent {
     pub(crate) party: PartyId,
     pub(crate) state: String,
     pub(crate) class: String,
-    pub(crate) super_agent: Option<PartyId>,
+    pub(crate) superior: Option<PartyId>,
 }
 
 /// What a person needs for an outlet.
@@ -125,7 +125,7 @@ impl<O: Outside> AgentModule<O> {
                     party,
                     state,
                     class,
-                    super_agent,
+                    superior: super_agent,
                 })
             })
             .transpose()
@@ -182,7 +182,7 @@ impl<O: Outside> AgentModule<O> {
         Ok(())
     }
 
-    async fn outlet(
+    pub(crate) async fn outlet(
         &self,
         ctx: &mut Context,
         id: OutletId,
@@ -250,4 +250,21 @@ pub(crate) async fn changed_state(
         reason_code: code(reason)?,
     };
     tell(tx, id, AgentEvent::StatusChanged(event)).await
+}
+
+/// The one purpose for which this module reads personal text: to store it.
+pub(crate) struct Use;
+
+impl kit_class::Purpose for Use {
+    fn name(&self) -> &'static str {
+        "agent_outlet"
+    }
+}
+
+pub(crate) fn agent_state(state: &str) -> Result<crate::AgentState, Fault> {
+    read(&format!("\"AGENT_STATE_{}\"", state.to_uppercase()))
+}
+
+pub(crate) fn outlet_state(state: &str) -> Result<crate::AgentOutletState, Fault> {
+    read(&format!("\"AGENT_OUTLET_STATE_{}\"", state.to_uppercase()))
 }

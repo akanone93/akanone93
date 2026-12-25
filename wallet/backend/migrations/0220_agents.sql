@@ -54,7 +54,7 @@ CREATE TABLE agents.agent (
         suitability_passed AND contract_accepted_at IS NOT NULL
         AND cardinality(contract_approved_by) = 2
         AND contract_approved_by[1] <> contract_approved_by[2]
-        AND NOT contract_approved_by && prepared_by)),
+        AND contract_approved_by[2] <> ALL (prepared_by))),
     CHECK (state NOT IN ('active', 'suspended') OR training_passed_at IS NOT NULL)
 );
 CREATE UNIQUE INDEX agent_one_record ON agents.agent (party_id) WHERE state <> 'terminated';
@@ -381,3 +381,14 @@ BEGIN
     RETURN p_party;
 END $$;
 GRANT EXECUTE ON FUNCTION agents.lock_party(text) TO agents_write;
+
+-- The row stays locked until the transaction ends; the state is the one after the wait.
+CREATE FUNCTION agents.lock_agent(p_row bigint) RETURNS text
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT a.state FROM agents.agent AS a WHERE a.row_id = p_row FOR UPDATE;
+$$;
+CREATE FUNCTION agents.lock_outlet(p_outlet text) RETURNS text
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT o.state FROM agents.outlet AS o WHERE o.outlet_id = p_outlet FOR UPDATE;
+$$;
+GRANT EXECUTE ON FUNCTION agents.lock_agent(bigint), agents.lock_outlet(text) TO agents_write;

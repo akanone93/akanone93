@@ -14,7 +14,7 @@ kit_db::queries! {
     read AgentByApplication = "queries/agent_by_application.sql": (&'a str,) -> (i64, String, String);
     read RecordJson = "queries/record_json.sql": (i64,) -> (String,);
     write InsertAgent = "queries/insert_agent.sql": (&'a str, &'a str, &'a str, Option<&'a str>, bool, &'a str) -> (i64,);
-    lock(10) LockAgent = "queries/lock_agent.sql": (i64,) -> (String,);
+    write LockAgent = "queries/lock_agent.sql": (i64,) -> (String,);
     write SetState = "queries/set_state.sql": (i64, &'a str, &'a str, Option<&'a str>) -> (i64,);
     write RecordCheck = "queries/record_check.sql": (i64, &'a str, bool, &'a str) -> ();
     write SetPrepared = "queries/set_prepared.sql": (i64, &'a str) -> ();
@@ -61,7 +61,7 @@ kit_db::queries! {
     write ChangeAssistant = "queries/change_assistant.sql": (&'a str, &'a str, &'a str, i64, i64, &'a str, &'a str, bool) -> (String,);
     write RemoveAssistant = "queries/remove_assistant.sql": (&'a str, &'a str) -> (String,);
     read AssistantCount = "queries/assistant_count.sql": (i64, &'a str) -> (i64,);
-    lock(20) LockRow = "queries/lock_row.sql": (&'a str,) -> (String, String);
+    write LockRow = "queries/lock_row.sql": (&'a str,) -> (String,);
     write EndPayoutRef = "queries/end_payout_ref.sql": (i64,) -> ();
     read PayoutRef = "queries/payout_ref.sql": (i64,) -> (Option<String>,);
     write InsertFlow = "queries/insert_flow.sql": (&'a str, &'a str, At, i64) -> ();

@@ -6,16 +6,21 @@
 //! Other modules see [`AgentApi`], its types and [`AgentError`]. The operations stand in
 //! `docs/modules/agents.md`.
 
+mod advance;
+mod application;
 mod change;
 mod core;
 mod fault;
+mod float;
 mod interface;
 mod module;
 mod once;
+mod outlets;
 mod payout;
 mod place;
 mod ports;
 mod queries;
+mod status;
 
 pub use interface::*;
 pub use module::AgentModule;

@@ -37,7 +37,10 @@ service AgentService {
   // Records the suitability decision.
   rpc DecideApplication(AgentServiceDecideApplicationRequest) returns (AgentServiceDecideApplicationResponse) {
     option (declaration) = {
-      permission: ["wallet.agent.approve", "wallet.agent.review"]
+      permission: [
+        "wallet.agent.approve",
+        "wallet.agent.review"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -48,7 +51,10 @@ service AgentService {
   // Approves the accepted contract and with it the agent.
   rpc ApproveContract(AgentServiceApproveContractRequest) returns (AgentServiceApproveContractResponse) {
     option (declaration) = {
-      permission: ["wallet.agent.approve", "wallet.agent.review"]
+      permission: [
+        "wallet.agent.approve",
+        "wallet.agent.review"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED

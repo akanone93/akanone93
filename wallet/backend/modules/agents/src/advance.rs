@@ -1,0 +1,272 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What goes on by itself: the deposit, the float wallets, activation, restrictions and
+//! deadlines (AGT-005, AGT-008, AGT-009, AGT-026, AGT-113). Each may run again.
+
+use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
+use kit_ids::{DeviceId, PartyId, WalletId};
+
+use crate::application::class_of;
+use crate::core::{Agent, changed_state, code, read_id, tell};
+use crate::fault::{DAMAGED, Fault};
+use crate::queries::*;
+use crate::{AgentEvent, AgentModule, AgentRegistered, Answer, Outside, Purpose, Unanswered};
+
+/// Outlet, state, float wallet and whether a device is bound.
+pub(crate) type OutletRow = (String, String, Option<String>, bool);
+
+impl<O: Outside> AgentModule<O> {
+    /// Takes the agent as far as it can go. Two runs at once give one activation.
+    ///
+    /// # Errors
+    /// Where an answer does not come; nothing is taken as done, and the run is repeated.
+    pub async fn advance(&self, ctx: &mut Context, party: PartyId) -> Answer<()> {
+        self.go_on(ctx, party).await.map_err(|_| Unanswered)
+    }
+
+    async fn go_on(&self, ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
+        let Some(agent) = self.agent(ctx, party).await? else {
+            return Ok(());
+        };
+        if agent.state == "approved" {
+            self.deposit(ctx, &agent).await?;
+        }
+        for (outlet, _, wallet, device) in self.outlets(ctx, agent.row).await? {
+            let ready = matches!(agent.state.as_str(), "training" | "active" | "approved");
+            if ready && device && wallet.is_none() {
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Advance",
+                    "float",
+                    Moment::BeforeSending,
+                ));
+                let wallet = self
+                    .outside
+                    .open_wallet(&outlet, Purpose::Float)
+                    .await?
+                    .to_string();
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Advance",
+                    "float",
+                    Moment::BeforeChange,
+                ));
+                ctx.transaction_boxed(Cause::operation("agent.Advance"), |tx| {
+                    let (outlet, wallet) = (&outlet, &wallet);
+                    Box::pin(async move {
+                        Ok::<_, Fault>(tx.run::<SetFloatWallet>((outlet, wallet)).await?)
+                    })
+                })
+                .await?;
+            }
+        }
+        self.activate(ctx, &agent).await
+    }
+
+    /// The deposit wallet is restricted against debit and watched until it holds the amount.
+    async fn deposit(&self, ctx: &mut Context, agent: &Agent) -> Result<(), Fault> {
+        let row = agent.row;
+        let (wallet, required, _) = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<DepositOf>((row,)).await?) })
+            })
+            .await?
+            .ok_or(DAMAGED)?;
+        let Some(required) = required else {
+            return Ok(());
+        };
+        let party = agent.party.to_string();
+        let wallet: WalletId = match wallet {
+            Some(wallet) => read_id(&wallet)?,
+            None => self.outside.open_wallet(&party, Purpose::Deposit).await?,
+        };
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.Advance",
+            "deposit",
+            Moment::BeforeSending,
+        ));
+        self.outside
+            .restrict(wallet, Purpose::Deposit, true)
+            .await?;
+        let balance = self.outside.balance(wallet).await?;
+        let arrived = !balance.stale && balance.available_minor >= required;
+        let wallet = wallet.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.Advance",
+            "deposit",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("agent.Advance"), |tx| {
+            let (wallet, party) = (&wallet, &party);
+            Box::pin(async move {
+                tx.run::<SetDepositWallet>((row, wallet)).await?;
+                if arrived
+                    && tx
+                        .optional::<SetState>((row, "approved", "training", None))
+                        .await?
+                        .is_some()
+                {
+                    changed_state(tx, party, "approved", "training", "deposit_arrived").await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
+    /// Active with a passed test and one outlet with device and float (AGT-008); then every
+    /// outlet that is ready opens.
+    async fn activate(&self, ctx: &mut Context, agent: &Agent) -> Result<(), Fault> {
+        let row = agent.row;
+        let party = agent.party;
+        let class = code(&agent.class)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.Advance",
+            "activate",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("agent.Advance"), |tx| {
+            let class = &class;
+            Box::pin(async move {
+                let state = tx.optional::<LockAgent>((row,)).await?;
+                let state = state.ok_or(DAMAGED)?.0;
+                let text = party.to_string();
+                let trained = tx.optional::<TrainingDone>((&text,)).await?;
+                let trained = trained.is_some_and(|(passed, _)| passed.is_some());
+                let outlets = tx.all::<OutletsOf>((row,)).await?;
+                let equipped = outlets
+                    .iter()
+                    .any(|(_, _, wallet, device)| wallet.is_some() && *device);
+                if state == "training" && trained && equipped {
+                    tx.optional::<SetState>((row, "training", "active", None))
+                        .await?;
+                    changed_state(tx, &text, "training", "active", "activated").await?;
+                    let outlet_ids = outlets
+                        .iter()
+                        .map(|o| read_id(&o.0))
+                        .collect::<Result<_, _>>()?;
+                    let registered = AgentRegistered {
+                        agent_id: party,
+                        class_code: class.clone(),
+                        outlet_ids,
+                    };
+                    tell(tx, &text, AgentEvent::Registered(registered)).await?;
+                }
+                for (outlet,) in tx.all::<OpenReady>((row,)).await? {
+                    changed_state(tx, &outlet, "setup", "open", "ready").await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
+    pub(crate) async fn outlets(
+        &self,
+        ctx: &mut Context,
+        row: i64,
+    ) -> Result<Vec<OutletRow>, Fault> {
+        ctx.read_boxed(|tx| {
+            Box::pin(async move { Ok::<_, Fault>(tx.all::<OutletsOf>((row,)).await?) })
+        })
+        .await
+    }
+
+    /// `identity.deviceRemoved`: the device serves nowhere from now on (AGT-026).
+    ///
+    /// # Errors
+    /// Where the database does not answer.
+    pub async fn device_removed(&self, ctx: &mut Context, device: DeviceId) -> Answer<()> {
+        let device = device.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.DeviceRemoved",
+            "store",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("agent.DeviceRemoved"), |tx| {
+            let device = &device;
+            Box::pin(async move {
+                Ok::<_, Fault>(tx.all::<UnbindEverywhere>((device,)).await.map(|_| ())?)
+            })
+        })
+        .await
+        .map_err(|_| Unanswered)
+    }
+
+    /// Ends pauses and closures whose time is over, stops records that were not activated in
+    /// time, and brings the restriction of each float to what its outlet asks for.
+    ///
+    /// # Errors
+    /// Where an answer does not come; what was not done is done by the next run.
+    pub async fn tend(&self, ctx: &mut Context, page: u32) -> Answer<()> {
+        self.tend_once(ctx, i64::from(page))
+            .await
+            .map_err(|_| Unanswered)
+    }
+
+    async fn tend_once(&self, ctx: &mut Context, page: i64) -> Result<(), Fault> {
+        let deadline = self.values().await?.activation_deadline_seconds;
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.Tend",
+            "deadlines",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("agent.Tend"), |tx| {
+            Box::pin(async move {
+                for (outlet, old) in tx.all::<ResumeDue>((page,)).await? {
+                    changed_state(tx, &outlet, &old, "open", "time_over").await?;
+                }
+                for (party,) in tx.all::<Unactivated>((deadline, page)).await? {
+                    changed_state(tx, &party, "approved", "terminating", "not_activated").await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await?;
+        self.restrictions(ctx, page).await
+    }
+
+    /// A float of a suspended outlet is restricted on both sides; a lifted one is free.
+    pub(crate) async fn restrictions(&self, ctx: &mut Context, page: i64) -> Result<(), Fault> {
+        let open = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.all::<Unrestricted>((page,)).await?) })
+            })
+            .await?;
+        for (outlet, wallet, on) in open {
+            self.boundaries.step_boundary(Boundary::new(
+                "agent.Tend",
+                "restrict",
+                Moment::BeforeSending,
+            ));
+            let wallet = read_id(&wallet)?;
+            self.outside.restrict(wallet, Purpose::Float, on).await?;
+            self.boundaries.step_boundary(Boundary::new(
+                "agent.Tend",
+                "restrict",
+                Moment::BeforeChange,
+            ));
+            ctx.transaction_boxed(Cause::operation("agent.Tend"), |tx| {
+                let outlet = &outlet;
+                Box::pin(async move {
+                    Ok::<_, Fault>(tx.run::<SetRestricted>((outlet, on)).await.map(|_| ())?)
+                })
+            })
+            .await?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn class_services(
+        values: &crate::Values,
+        class: &str,
+        services: &[crate::Kind],
+    ) -> Result<(), Fault> {
+        let class = class_of(values, class)?;
+        if services.iter().all(|s| class.services.contains(s)) {
+            Ok(())
+        } else {
+            Err(crate::AgentError::ServiceNotInClass.into())
+        }
+    }
+}

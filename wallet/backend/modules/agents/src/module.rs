@@ -77,6 +77,17 @@ impl<O: Outside> AgentModule<O> {
 }
 
 macro_rules! operation {
+    (built_reads $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
+        async fn $method(
+            &self,
+            context: &mut Context,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Refusal<AgentError>> {
+            let done = self.$work(context, admitted, request).await;
+            done.map_err(|fault| Refusal::from(fault))
+        }
+    };
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
@@ -131,26 +142,26 @@ macro_rules! operations {
 }
 
 operations! {
-    acts apply(op::Apply, ApplyRequest) -> ApplyResponse;
-    reads get_agent(op::GetAgent, GetAgentRequest) -> GetAgentResponse;
-    acts decide_application(op::DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse;
-    acts approve_contract(op::ApproveContract, ApproveContractRequest) -> ApproveContractResponse;
-    acts accept_contract(op::AcceptContract, AcceptContractRequest) -> AcceptContractResponse;
-    reads get_training(op::GetTraining, GetTrainingRequest) -> GetTrainingResponse;
-    acts submit_test(op::SubmitTest, SubmitTestRequest) -> SubmitTestResponse;
-    acts add_outlet(op::AddOutlet, AddOutletRequest) -> AddOutletResponse;
-    acts update_outlet(op::UpdateOutlet, UpdateOutletRequest) -> UpdateOutletResponse;
-    acts request_outlet_move(op::RequestOutletMove, RequestOutletMoveRequest) -> RequestOutletMoveResponse;
-    acts decide_outlet_move(op::DecideOutletMove, DecideOutletMoveRequest) -> DecideOutletMoveResponse;
-    acts record_visit(op::RecordVisit, RecordVisitRequest) -> RecordVisitResponse;
-    acts bind_device(op::BindDevice, BindDeviceRequest) -> BindDeviceResponse;
-    acts replace_outlet_code(op::ReplaceOutletCode, ReplaceOutletCodeRequest) -> ReplaceOutletCodeResponse;
-    acts set_outlet_status(op::SetOutletStatus, SetOutletStatusRequest) -> SetOutletStatusResponse;
-    acts set_agent_status(op::SetAgentStatus, SetAgentStatusRequest) -> SetAgentStatusResponse;
+    built_acts apply(op::Apply, ApplyRequest) -> ApplyResponse = apply_for;
+    built_reads get_agent(op::GetAgent, GetAgentRequest) -> GetAgentResponse = get_record;
+    built_acts decide_application(op::DecideApplication, DecideApplicationRequest) -> DecideApplicationResponse = decide;
+    built_acts approve_contract(op::ApproveContract, ApproveContractRequest) -> ApproveContractResponse = approve_contract_of;
+    built_acts accept_contract(op::AcceptContract, AcceptContractRequest) -> AcceptContractResponse = accept_contract_of;
+    built_reads get_training(op::GetTraining, GetTrainingRequest) -> GetTrainingResponse = training;
+    built_acts submit_test(op::SubmitTest, SubmitTestRequest) -> SubmitTestResponse = test_attempt;
+    built_acts add_outlet(op::AddOutlet, AddOutletRequest) -> AddOutletResponse = add_outlet_of;
+    built_acts update_outlet(op::UpdateOutlet, UpdateOutletRequest) -> UpdateOutletResponse = update_outlet_of;
+    built_acts request_outlet_move(op::RequestOutletMove, RequestOutletMoveRequest) -> RequestOutletMoveResponse = request_move;
+    built_acts decide_outlet_move(op::DecideOutletMove, DecideOutletMoveRequest) -> DecideOutletMoveResponse = decide_move;
+    built_acts record_visit(op::RecordVisit, RecordVisitRequest) -> RecordVisitResponse = visit;
+    built_acts bind_device(op::BindDevice, BindDeviceRequest) -> BindDeviceResponse = bind;
+    built_acts replace_outlet_code(op::ReplaceOutletCode, ReplaceOutletCodeRequest) -> ReplaceOutletCodeResponse = replace_code;
+    built_acts set_outlet_status(op::SetOutletStatus, SetOutletStatusRequest) -> SetOutletStatusResponse = outlet_status;
+    built_acts set_agent_status(op::SetAgentStatus, SetAgentStatusRequest) -> SetAgentStatusResponse = agent_status;
     acts terminate(op::Terminate, TerminateRequest) -> TerminateResponse;
-    acts add_assistant(op::AddAssistant, AddAssistantRequest) -> AddAssistantResponse;
-    acts update_assistant(op::UpdateAssistant, UpdateAssistantRequest) -> UpdateAssistantResponse;
-    acts remove_assistant(op::RemoveAssistant, RemoveAssistantRequest) -> RemoveAssistantResponse;
+    built_acts add_assistant(op::AddAssistant, AddAssistantRequest) -> AddAssistantResponse = add_assistant_of;
+    built_acts update_assistant(op::UpdateAssistant, UpdateAssistantRequest) -> UpdateAssistantResponse = change_assistant;
+    built_acts remove_assistant(op::RemoveAssistant, RemoveAssistantRequest) -> RemoveAssistantResponse = end_assistant;
     acts open_shift(op::OpenShift, OpenShiftRequest) -> OpenShiftResponse;
     acts close_shift(op::CloseShift, CloseShiftRequest) -> CloseShiftResponse;
     acts record_cash_entry(op::RecordCashEntry, RecordCashEntryRequest) -> RecordCashEntryResponse;
@@ -161,9 +172,9 @@ operations! {
     acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse;
     acts report_no_cash(op::ReportNoCash, ReportNoCashRequest) -> ReportNoCashResponse;
     writes set_stranger_deposits(op::SetStrangerDeposits, SetStrangerDepositsRequest) -> SetStrangerDepositsResponse;
-    acts prepare_float_transfer(op::PrepareFloatTransfer, PrepareFloatTransferRequest) -> PrepareFloatTransferResponse;
-    acts prepare_float_withdrawal(op::PrepareFloatWithdrawal, PrepareFloatWithdrawalRequest) -> PrepareFloatWithdrawalResponse;
-    reads get_float(op::GetFloat, GetFloatRequest) -> GetFloatResponse;
+    built_acts prepare_float_transfer(op::PrepareFloatTransfer, PrepareFloatTransferRequest) -> PrepareFloatTransferResponse = float_transfer;
+    built_acts prepare_float_withdrawal(op::PrepareFloatWithdrawal, PrepareFloatWithdrawalRequest) -> PrepareFloatWithdrawalResponse = float_withdrawal;
+    built_reads get_float(op::GetFloat, GetFloatRequest) -> GetFloatResponse = float_of;
     reads get_commission(op::GetCommission, GetCommissionRequest) -> GetCommissionResponse;
     reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse;
     reads list_agents(op::ListAgents, ListAgentsRequest) -> ListAgentsResponse;
