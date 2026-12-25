@@ -318,8 +318,16 @@ async fn a_refusal_frees_the_key_and_a_stop_holds_it_for_30_seconds() {
     assert_eq!(code(unblock(&world).await), "WLT-0008");
     let late = "UPDATE identity.request SET claimed_at = now() - interval '31 seconds'";
     behind(&world, "request", late);
-    assert_eq!(code(unblock(&world).await), "");
-    assert_eq!(keys_held(&world, "state = 'done' AND turn = 3"), "1");
+    // What gives access never runs late: a block may stand since.
+    assert_eq!(code(unblock(&world).await), "WLT-0008");
+    assert_eq!(keys_held(&world, "state = 'running' AND turn = 2"), "1");
+
+    assert_eq!(code(block(&world, "stolen").await), "");
+    behind(&world, "request", stopped);
+    assert_eq!(code(block(&world, "stolen").await), "WLT-0008");
+    behind(&world, "request", late);
+    assert_eq!(code(block(&world, "stolen").await), "");
+    assert_eq!(keys_held(&world, "state = 'done' AND turn = 2"), "1");
 }
 
 // Verifies: ARC-030.

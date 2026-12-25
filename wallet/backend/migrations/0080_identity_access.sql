@@ -214,6 +214,14 @@ COMMENT ON TABLE identity.request IS 'Keys of changes, each with its first answe
 CREATE INDEX request_past ON identity.request (first_at);
 SELECT kit.keep('identity.request', 'passing');
 
+-- Whether a run that did not end may run again later. What gives access or the right to confirm
+-- may not: it could undo a block or a removal of the time in between. Staff decide anew.
+CREATE FUNCTION identity.may_run_late(p_operation text) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT p_operation NOT IN ('identity.UnblockAccess', 'identity.SetConfirmer');
+$$;
+GRANT EXECUTE ON FUNCTION identity.may_run_late(text) TO identity_write;
+
 CREATE FUNCTION identity.guard_request() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -240,6 +248,7 @@ BEGIN
         -- Taken anew: after a refusal, where the function decides, or 30 s after a stop.
         IF NEW.turn <> OLD.turn + 1 OR NEW.answer IS NOT NULL OR NOT (OLD.state = 'free'
             OR (OLD.state = 'done' AND OLD.again) OR (OLD.state = 'running'
+                AND identity.may_run_late(OLD.operation)
                 AND OLD.claimed_at <= transaction_timestamp() - interval '30 seconds')) THEN
             RAISE EXCEPTION 'key is taken' USING ERRCODE = 'WC003';
         END IF;
@@ -279,6 +288,7 @@ BEGIN
     ELSIF held.content <> p_content THEN
         RETURN QUERY SELECT 'reused'::text, 0, NULL::bytea;
     ELSIF held.state = 'free' OR (held.state = 'done' AND held.again) OR (held.state = 'running'
+        AND identity.may_run_late(held.operation)
         AND held.claimed_at <= transaction_timestamp() - interval '30 seconds') THEN
         UPDATE identity.request AS r SET state = 'running', turn = held.turn + 1
             WHERE r.caller = p_caller AND r.operation = p_operation AND r.key = p_key;
