@@ -29,6 +29,8 @@ pub(crate) fn uuid(end: u8) -> String {
 /// The rights of an owner: everything that §10.2 names, on every account.
 pub(crate) const ALL_RIGHTS: &str = r#"[
 {"service":"BUSINESS_RIGHT_SERVICE_PAYMENTS","actions":["BUSINESS_ACTION_VIEW",
+ "BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true},
+{"service":"BUSINESS_RIGHT_SERVICE_SUPPLIERS","actions":["BUSINESS_ACTION_VIEW",
  "BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true}]"#;
 
 #[derive(Clone)]
@@ -53,7 +55,16 @@ impl World {
     /// Writes rows past the rules, as the administrator: only a test starts in the middle. One
     /// call for all of them, as each call starts a program.
     pub(crate) fn seed(&self, statements: &str) {
-        let tables = ["business.account", "business.member", "business.change"];
+        let tables = [
+            "business.account",
+            "business.member",
+            "business.change",
+            "business.orders",
+            "business.supplier",
+            "business.option",
+            "business.vote",
+            "business.substitution",
+        ];
         let off = tables.map(|t| format!("ALTER TABLE {t} DISABLE TRIGGER USER;"));
         let on = tables.map(|t| format!("ALTER TABLE {t} ENABLE TRIGGER USER;"));
         let _ = self
@@ -192,4 +203,40 @@ pub(crate) fn caller(name: &str) -> Ask {
 
 pub(crate) fn of_kind(name: &str, kind: Caller) -> Ask {
     Ask::new(operation(name), kind).unwrap()
+}
+
+/// An order of company `a` over 1,000 units that waits, with the hash that the samples name.
+pub(crate) fn order(number: u8, creator: &str, state: &str, requirement: &str) -> String {
+    let (order, account, wallet) = (uuid(number), id("biz", "a"), id("wal", "a"));
+    let (hash, content) = ("ab".repeat(32), id("mov", &number.to_string()));
+    format!(
+        "INSERT INTO business.orders (id, account_id, creator_id, kind, service, content_id,
+            wallet_id, amount_minor, currency, new_supplier, content_hash, requirement, state,
+            urgent, expires_at, cause_id)
+         VALUES ('{order}', '{account}', '{creator}', 'payment', 'payments', '{content}',
+            '{wallet}', 1000, 'XAF', false, '{hash}', '{requirement}', '{state}', false,
+            transaction_timestamp() + interval '1 day', gen_random_uuid());"
+    )
+}
+
+pub(crate) const TWO: &str = r#"{"total":2,"groupA":0,"groupB":0,"fixedOrder":false}"#;
+
+/// A supplier of company `a` with the saved account `end`.
+pub(crate) fn supplier(number: u8, end: &str, proposer: &str, state: &str) -> String {
+    let (supplier, account, external) = (uuid(number), id("biz", "a"), id("xac", end));
+    let hash = number.to_string().repeat(64);
+    let (confirmed, usable) = match state {
+        "proposed" => ("NULL".to_owned(), "NULL"),
+        "waiting_period" => (
+            format!("'{}'", id("pty", "h")),
+            "transaction_timestamp() + interval '1 day'",
+        ),
+        _ => (format!("'{}'", id("pty", "h")), "transaction_timestamp()"),
+    };
+    format!(
+        "INSERT INTO business.supplier (id, account_id, external_ref, masked, details_hash,
+            name_check, proposed_by, confirmed_by, usable_from, state, cause_id)
+         VALUES ('{supplier}', '{account}', '{external}', '****1234', '{hash}', 'match',
+            '{proposer}', {confirmed}, {usable}, '{state}', gen_random_uuid());"
+    )
 }

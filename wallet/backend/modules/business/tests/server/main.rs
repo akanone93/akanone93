@@ -15,8 +15,13 @@ mod asking;
 mod company;
 mod crash;
 mod database;
+mod engine;
 mod interface;
+mod orders;
 mod others;
+mod refusals;
+mod rules;
+mod suppliers;
 mod users;
 mod world;
 

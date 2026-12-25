@@ -4,17 +4,20 @@
 //! The real module passes the suite of its interface; the operations of later parts answer
 //! `FeatureDisabled`.
 
+use core::fmt::Write as _;
 use core::future::{Future, ready};
 
-use business::{BusinessApi, BusinessError, CASES, OPERATIONS, op};
+use business::{
+    BusinessApi, BusinessError, BusinessNameCheck, CASES, OPERATIONS, OutsideAccount, op,
+};
 use kit_contract::suite::Bench;
 use kit_contract::testing::{Ask, PERSON};
-use kit_contract::{Body, Call, Door, Halted, Operation, Refusal, enter, leave};
+use kit_contract::{Body, Call, Door, Halted, Masked, Operation, Refusal, enter, leave};
 use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
 use serde_json::Value;
 
-use crate::world::{World, company, id, member, team, waiting};
+use crate::world::{TWO, World, company, id, member, order, supplier, team, uuid, waiting};
 
 macro_rules! reads {
     ($world:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {{
@@ -193,7 +196,74 @@ async fn situation(given: &str) -> World {
     ] {
         rows.push_str(&waiting(number, proposer, &id("pty", item)));
     }
+    let k = id("pty", "k");
+    let creator = if given == "the creator decides" {
+        PERSON
+    } else {
+        &k
+    };
+    let state = match given {
+        "the order is executing" => "executing",
+        _ => "waiting",
+    };
+    let fixed = r#"{"total":2,"groupA":1,"groupB":0,"fixedOrder":true}"#;
+    let requirement = match given {
+        "group A has not yet approved" => fixed,
+        _ => TWO,
+    };
+    rows.push_str(&order(1, creator, state, requirement));
+    rows.push_str(&order(2, &k, "waiting", TWO));
+    rows.push_str(&order(3, &k, "waiting", TWO));
+    // The kit's sample confirmations name the hash of zeros.
+    write!(
+        rows,
+        "UPDATE business.orders SET movement_type = 'payment_send', content_hash =
+         CASE WHEN id = '{}' THEN '{}' ELSE '{}' END;",
+        uuid(3),
+        "0".repeat(64),
+        "ab".repeat(32)
+    )
+    .unwrap();
+    // Suppliers 1 and 2 are still proposed, 3 can be paid.
+    let proposer = if given == "the proposer confirms" {
+        PERSON
+    } else {
+        &k
+    };
+    let first = match given {
+        "the supplier waits" => "waiting_period",
+        _ => "proposed",
+    };
+    rows.push_str(&supplier(1, "b", proposer, first));
+    rows.push_str(&supplier(2, "c", &k, "proposed"));
+    rows.push_str(&supplier(3, "d", &k, "active"));
+    write!(
+        rows,
+        "INSERT INTO business.option (account_id, key, value, cause_id)
+         VALUES ('{}', 'business.approvalLifetime', 3600, gen_random_uuid());",
+        id("biz", "a")
+    )
+    .unwrap();
+    if given == "a user without the right" {
+        write!(
+            rows,
+            "UPDATE business.member SET rights = '[]' WHERE party_id = '{PERSON}';"
+        )
+        .unwrap();
+    }
+    for end in ["a", "h"] {
+        let account = OutsideAccount {
+            masked: Masked::parse("****1234").unwrap(),
+            hash: [end.as_bytes()[0]; 32],
+            name_check: BusinessNameCheck::Match,
+        };
+        let mut said = world.others.said();
+        said.engine.accounts.insert(id("xac", end), account);
+    }
     match given {
+        "the content has changed" => {
+            rows.push_str("UPDATE business.orders SET content_version = 2;");
+        }
         "a change already waits" => rows.push_str(&waiting(6, &h, &k)),
         "the last administrator" => {
             rows += &("UPDATE business.member SET state = 'suspended' WHERE party_id IN "
@@ -245,20 +315,6 @@ impl Bench for Real {
 }
 
 /// The operations of later parts, one list for each; a list only gets shorter.
-// Approval rules and orders.
-const RULES_AND_ORDERS: [&str; 11] = [
-    "TryRules",
-    "SetRules",
-    "SetSubstitute",
-    "SetOptions",
-    "PreparePayment",
-    "ListWaiting",
-    "ListOrders",
-    "GetOrder",
-    "DecideApproval",
-    "WithdrawOrder",
-    "AddComment",
-];
 // Payment files and salaries.
 const FILES_AND_SALARIES: [&str; 8] = [
     "UploadFile",
@@ -271,12 +327,7 @@ const FILES_AND_SALARIES: [&str; 8] = [
     "GetFile",
 ];
 // Suppliers, invoices and collections.
-const SUPPLIERS_AND_INVOICES: [&str; 20] = [
-    "ListSuppliers",
-    "AddSupplier",
-    "ChangeSupplier",
-    "RemoveSupplier",
-    "ConfirmSupplier",
+const SUPPLIERS_AND_INVOICES: [&str; 15] = [
     "ListInvoices",
     "GetInvoice",
     "ListUnmatched",
@@ -314,8 +365,7 @@ const THE_REST: [&str; 16] = [
 ];
 
 fn later() -> Vec<&'static str> {
-    let mut all = RULES_AND_ORDERS.to_vec();
-    all.extend(FILES_AND_SALARIES);
+    let mut all = FILES_AND_SALARIES.to_vec();
     all.extend(SUPPLIERS_AND_INVOICES);
     all.extend(THE_REST);
     all

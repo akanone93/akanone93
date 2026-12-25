@@ -280,6 +280,10 @@ impl BusinessModule {
             .read_boxed(|rx| Box::pin(async move { rx.all::<DueChanges>(()).await }))
             .await?;
         for (change,) in due {
+            // The guard learns of the change before it takes effect (BUS-018).
+            if !self.register_due(ctx, &change).await? {
+                continue;
+            }
             self.boundaries.step_boundary(Boundary::new(
                 "business.work",
                 "apply_change",
