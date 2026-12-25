@@ -23,6 +23,7 @@
     reason = "tests may stop"
 )]
 
+#[allow(dead_code, reason = "not every test uses every part of the old cell")]
 #[path = "support/cell.rs"]
 mod cell;
 mod support;

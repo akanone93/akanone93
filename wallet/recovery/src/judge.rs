@@ -21,7 +21,12 @@ const INBOUND: &str = "bank_transfer_in";
 /// What becomes of a movement.
 pub(crate) enum Verdict {
     /// Applied: the journal and what its proof is, which counts once.
-    Apply { journal: String, proof: String },
+    Apply {
+        journal: String,
+        proof: String,
+        /// For a movement that leaves: the receiver that the person confirmed.
+        receiver: Option<String>,
+    },
     /// Left out, with the reason.
     Left(&'static str),
     /// The statement of the bank or network does not hold it yet.
@@ -166,6 +171,7 @@ pub(crate) async fn judge<T: Trust>(
     let Some(journal) = journal(model, id, m) else {
         return Ok(Verdict::Left("false"));
     };
+    let mut receiver = None;
     let proof = if kind == INBOUND {
         match inbound(model, (id, m), keys, outside).await? {
             Ok(proof) => proof,
@@ -182,10 +188,14 @@ pub(crate) async fn judge<T: Trust>(
         if INSIDE.contains(&kind) && !names(model, m, &confirmed.to) {
             return Ok(Verdict::Left("false"));
         }
+        if EXITS.contains(&kind) {
+            receiver = Some(confirmed.to);
+        }
         confirmed.reference
     };
     Ok(Verdict::Apply {
         journal: journal.to_owned(),
         proof,
+        receiver,
     })
 }

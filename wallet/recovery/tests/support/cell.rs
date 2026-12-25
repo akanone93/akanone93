@@ -11,18 +11,20 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
 use proofs::{
-    Amount, Binding, Channel, Connector, Hash, InboundSeen, Instant, Keys, Money, MovementType,
-    Object, Payee, PayeeName, Payment, PhoneSignature, Reference, Release, Releases, Root, RowKey,
-    Seen, SignedBytes, Step, Value, Witness, Word as _, content,
+    Amount, Binding, Channel, Connector, Hash, InboundSeen, Instant, Keys, Money, Object, Payee,
+    PayeeName, Payment, PhoneSignature, Reference, Release, Releases, Root, RowKey, Seen,
+    SignedBytes, Step, Value, Witness, Word as _, content,
 };
 use wallet_recovery::Fault;
 use wallet_recovery::books::Account;
-use wallet_recovery::ports::{Engine, Keyring, Outside, Received, Restored, Trust};
+use wallet_recovery::ports::{Departure, Engine, Keyring, Outside, Received, Restored, Trust};
 use wallet_tap::pgoutput::{Change, Kind};
 use wallet_verify::roots::{Heads, Public, Stamp, seal};
 use wallet_verify::{Archive, Entry, Fault as Unfit, start};
 
 use crate::support::{CELL, TestKey, uuid, w};
+
+pub(crate) use proofs::MovementType;
 
 pub(crate) const DATABASE: &str = "ledger";
 pub(crate) const PAYER: &str = "pty_01jv0000000000000000000001";
@@ -129,7 +131,13 @@ impl<S: Archive> Old<S> {
                     .collect(),
                 old: Vec::new(),
             };
-            let body = wallet_tap::body(DATABASE, self.end, rows.len() as u64, ord, &change);
+            let body = wallet_tap::body(
+                DATABASE,
+                self.end,
+                u64::try_from(rows.len()).unwrap(),
+                ord,
+                &change,
+            );
             let entry = Entry::after(self.head, body.unwrap()).unwrap();
             let bytes = entry.write().unwrap();
             self.archive
@@ -346,6 +354,18 @@ impl Phone {
     }
 }
 
+impl Phone {
+    /// A genuine payment of `minor` to an account at a bank.
+    pub(crate) fn sends_out(&self, n: u32, minor: u64) -> Vec<Row> {
+        let mut out = Moved::p2p(n, minor);
+        (out.kind, out.to) = ("bank_transfer_out", HOUSE);
+        let mut rows = out.rows();
+        let content = confirmation_of(minor, n, MovementType::BankTransferOut).0;
+        rows.push(proof(n, &self.sealed(&content)));
+        rows
+    }
+}
+
 pub(crate) struct Persons(pub(crate) Vec<u8>);
 
 impl Trust for Persons {
@@ -392,11 +412,16 @@ pub(crate) fn keyring(phone: &Phone) -> Keyring<Persons> {
 /// Gates and statements.
 #[derive(Default)]
 pub(crate) struct World {
+    pub(crate) left: Mutex<BTreeMap<String, Vec<Departure>>>,
     pub(crate) originals: Mutex<BTreeMap<String, String>>,
     pub(crate) statements: Mutex<BTreeMap<(String, String), Received>>,
 }
 
 impl Outside for World {
+    async fn departures(&self, exit: &str) -> Result<Vec<Departure>, Fault> {
+        let left = self.left.lock().unwrap();
+        Ok(left.get(exit).cloned().unwrap_or_default())
+    }
     async fn original(&self, movement: &str) -> Result<Option<String>, Fault> {
         Ok(self.originals.lock().unwrap().get(movement).cloned())
     }

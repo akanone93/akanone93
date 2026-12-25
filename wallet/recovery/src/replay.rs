@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use tokio_postgres::Client;
+use tokio_postgres::{Client, Transaction};
 use wallet_verify::Archive;
 use wallet_verify::roots::Public;
 
@@ -59,11 +59,20 @@ struct Row {
     decision: &'static str,
     reason: &'static str,
     proof: Option<String>,
+    receiver: Option<String>,
 }
 
 fn row(id: &str, verdict: Verdict) -> Row {
+    let mut receiver = None;
     let (journal, proof, decision, reason) = match verdict {
-        Verdict::Apply { journal, proof } => (Some(journal), Some(proof), "apply", ""),
+        Verdict::Apply {
+            journal,
+            proof,
+            receiver: to,
+        } => {
+            receiver = to;
+            (Some(journal), Some(proof), "apply", "")
+        }
         Verdict::Left(why) => (None, None, "left", why),
         Verdict::Waiting => (None, None, "waiting", "not_stated_yet"),
     };
@@ -73,11 +82,12 @@ fn row(id: &str, verdict: Verdict) -> Row {
         decision,
         reason,
         proof,
+        receiver,
     }
 }
 
 /// Stores the decisions; a proof that another movement has taken leaves this one out.
-async fn store(state: &mut Client, mut rows: Vec<Row>) -> Result<(), Fault> {
+async fn store(state: &mut Client, model: &Model, mut rows: Vec<Row>) -> Result<(), Fault> {
     let tx = state.transaction().await.map_err(db)?;
     let (proofs, ids): (Vec<&str>, Vec<&str>) = rows
         .iter()
@@ -108,7 +118,29 @@ async fn store(state: &mut Client, mut rows: Vec<Row>) -> Result<(), Fault> {
     tx.execute(sql, &[&ids, &journals, &decisions, &reasons])
         .await
         .map_err(db)?;
+    note_exits(&tx, model, &rows).await?;
     tx.commit().await.map_err(db)
+}
+
+/// What the applied movements may have sent out, with the receiver that was confirmed.
+async fn note_exits(tx: &Transaction<'_>, model: &Model, rows: &[Row]) -> Result<(), Fault> {
+    let (mut ids, mut receivers, mut amounts, mut currencies) = (vec![], vec![], vec![], vec![]);
+    for row in rows.iter().filter(|r| r.decision == "apply") {
+        let (Some(to), Some(m)) = (&row.receiver, model.movements.get(&row.id)) else {
+            continue;
+        };
+        ids.push(row.id.as_str());
+        receivers.push(to.as_str());
+        amounts.push(i64::try_from(m.amount).map_err(|_| Fault::Form)?);
+        currencies.push(m.currency.as_str());
+    }
+    let sql = "INSERT INTO recovery.exit_movement SELECT m::uuid, r, a, c \
+               FROM unnest($1::text[], $2::text[], $3::bigint[], $4::text[]) AS t (m, r, a, c) \
+               ON CONFLICT DO NOTHING";
+    tx.execute(sql, &[&ids, &receivers, &amounts, &currencies])
+        .await
+        .map_err(db)?;
+    Ok(())
 }
 
 impl<A: Archive, E: Engine, O: Outside, T: Trust> Rebuild<'_, A, E, O, T> {
@@ -206,7 +238,7 @@ impl<A: Archive, E: Engine, O: Outside, T: Trust> Rebuild<'_, A, E, O, T> {
                 new.push(row(id, verdict));
             }
         }
-        store(state, new).await?;
+        store(state, model, new).await?;
         let rows = state.query(known, &[&ids]).await.map_err(db)?;
         let open: BTreeMap<String, String> = rows
             .iter()

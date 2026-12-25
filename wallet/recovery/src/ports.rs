@@ -74,8 +74,37 @@ pub struct Received {
     pub to: String,
 }
 
+/// Money that the statement of an outside system shows as gone.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Departure {
+    /// The reference of that system, once in its statement.
+    pub reference: String,
+    /// The movement that it names, if it names one.
+    pub movement: Option<String>,
+    /// Minor units.
+    pub amount: u64,
+    /// The currency.
+    pub currency: String,
+    /// The receiver.
+    pub to: String,
+    /// The account of the institution through which the money left.
+    pub clearing: String,
+}
+
+/// The security keys of staff.
+pub trait Staff {
+    /// Whether this signature over the content is that person's.
+    ///
+    /// # Errors
+    /// [`Fault::Port`] if it cannot be checked now.
+    fn signed(&self, staff: &str, content: &[u8], signature: &[u8]) -> Result<bool, Fault>;
+}
+
 /// The systems outside: what gates have stored and what banks and networks state.
 pub trait Outside {
+    /// Everything that the statement of this exit's system shows as gone.
+    fn departures(&self, exit: &str) -> impl Future<Output = Result<Vec<Departure>, Fault>>;
+
     /// The original message about money that came in for this movement: the connector's signed
     /// statement, as the gate stored it.
     fn original(&self, movement: &str) -> impl Future<Output = Result<Option<String>, Fault>>;

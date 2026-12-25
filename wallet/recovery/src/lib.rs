@@ -5,8 +5,10 @@
 //! from the archive, the books of the watch and outside systems, each with its own check.
 
 pub mod books;
+pub mod compare;
 pub mod continuity;
 mod evidence;
+pub mod exits;
 mod judge;
 mod model;
 pub mod ports;
@@ -14,7 +16,10 @@ pub mod replay;
 pub mod witnessed;
 
 /// The migrations of the state database of one rebuild.
-pub const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_state.sql")];
+pub const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_state.sql"),
+    include_str!("../migrations/0002_opening.sql"),
+];
 
 /// Why something is not done. No variant holds content, so it can stand in a log.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

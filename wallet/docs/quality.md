@@ -83,7 +83,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-032` | After the loss of all zones of a cell, service **MUST** be restored at another place within 2 h, and nothing that had a proof 5 s before the loss **MUST** be missing. Movements of these last seconds **MUST** be found by comparison with networks, gates, agents' devices and statements ([recovery](recovery.md) §4). | F, R | High | SPEC |
 | `QLT-033` | The archive **MUST** allow a restore to any second of the last 35 days, be encrypted with the institution's key, and lie at a second place under another administration where nothing can be changed or deleted. | F, S | High | SPEC |
 | `QLT-034` | Every month an automatic drill **MUST** restore the archive of each cell to an empty cell, replay the movements after the point of trust, run the full ledger proof, compare with the watch, and record result and duration. | F | High | SPEC |
-| `QLT-035` | After any restore, every exit **MUST** stay closed until two staff have confirmed the comparison with its external system. | F | High | SPEC |
+| `QLT-035` | After any restore, every exit **MUST** stay closed until two staff have confirmed the comparison with its external system. | F | High | WIP |
 
 ### 2.5 Observability
 
