@@ -10,13 +10,15 @@ use identity::{
 
 use crate::newphone::{NUMBER, add_proof, start_by_number};
 use crate::phone::row_id;
-use crate::stage::{Staged, encoded, pin_case, sample_id, settle, text, with_pins};
-use crate::stage_signin::name;
-use crate::ussd::{dialled, gateway, said};
+use crate::stage::{Staged, encoded, object, pin_case, sample_id, settle, text, with_pins};
+use crate::stage_signin::{face_of, name, register};
+use crate::ussd::{answering, dialled, gateway, page_for, said};
 use crate::world::{PARTY, World};
+use kit_contract::Wire;
+use kit_ids::SessionId;
+use proofs::{PinChannel, PinPurpose};
 
 const OTHER: &str = "pty_01jv000000e00800000000000b";
-const COMPANY: &str = "pty_01jv000000e00800000000000j";
 const OUTLET: &str = "agt_01m8qedc00e008000000000001";
 const STAFF: &str = "stf_01jv000000e00800000000000b";
 const LINE: &str = "operator-session-1";
@@ -82,7 +84,10 @@ pub(crate) async fn persons(mut staged: Staged, given: &str, operation: &str) ->
         "ConfirmPerson" => staged = agents(staged),
         "ExpectPerson" => return expecting(staged),
         "StartUssdSession" => ussd_start(&mut staged, given),
-        "VerifyUssdPin" if given.starts_with("a USSD session") => ussd_line(&mut staged).await,
+        "VerifyUssdPin" if given.starts_with("a USSD session") => {
+            ussd_line(&mut staged).await;
+            return ussd_pin(staged, given);
+        }
         _ => {}
     }
     staged
@@ -140,6 +145,8 @@ async fn person_code(staged: &mut Staged) {
         .await;
     let recovery = begun.unwrap().recovery.approval_id.to_string();
     name(staged, &sample_id("apr", 3), &recovery);
+    register(staged, session).await;
+    face_of(&staged.world, session).await;
     let source = IdentityProof::Request(IdentityProofRequest {
         source: IdentityProofSource::InPerson,
     });
@@ -153,7 +160,7 @@ async fn person_code(staged: &mut Staged) {
     };
     staged.swaps.push((text("00000000"), text(none)));
     *staged.world.answers.evidence.lock().unwrap() = Some(b"the confirmation".to_vec());
-    let (agent, outlet) = (row_id(PARTY), row_id(COMPANY));
+    let (agent, outlet) = (row_id(PARTY), row_id(OUTLET));
     confirmer(&staged.world, &agent, &outlet);
 }
 
@@ -188,6 +195,43 @@ fn expecting(mut staged: Staged) -> Staged {
         pin_case("ExpectPerson", &request, &answer)
     });
     staged.world = with_pins(staged.world, &cases);
+    staged
+}
+
+/// The page that the line has typed its PIN into, and what the PIN service says to it.
+fn ussd_pin(mut staged: Staged, given: &str) -> Staged {
+    let id = staged
+        .world
+        .db
+        .ask("SELECT id FROM identity.session WHERE channel = 'ussd'");
+    let digits = id.trim().replace('-', "");
+    let bytes = u128::from_str_radix(&digits, 16).unwrap().to_be_bytes();
+    let session = SessionId::from_bytes(bytes).unwrap();
+    let real = page_for(&staged.world, session, LINE, 110);
+    let part = |name: &str, label: &str| (name.to_owned(), encoded(label.as_bytes()));
+    let sample = object([
+        part("envelope", "envelope view"),
+        part("content", "content view"),
+        part("shown", "shown view"),
+        part("ussdInput", "statement secret view"),
+    ]);
+    staged.swaps.push((sample, real.write()));
+    let purpose = (PinPurpose::View, PinChannel::Ussd);
+    staged.world = if given.ends_with("the PIN is wrong") {
+        let request = format!(
+            r#"{{"partyId": "{PARTY}", "purpose": "PIN_PURPOSE_VIEW",
+            "maker": {{"ussdInput": "{}"}},
+            "envelope": {{"envelope": "{}", "content": "{}", "shown": "{}"}}}}"#,
+            real.ussd_input.as_ref().unwrap().as_str(),
+            real.envelope.as_str(),
+            real.content.as_str(),
+            real.shown.as_str(),
+        );
+        let end = r#""refusal": {"code": "WLT-1358", "values": {"attemptsLeft": 4}}"#;
+        with_pins(staged.world, &[pin_case("CheckPin", &request, end)])
+    } else {
+        answering(staged.world, &real, purpose)
+    };
     staged
 }
 

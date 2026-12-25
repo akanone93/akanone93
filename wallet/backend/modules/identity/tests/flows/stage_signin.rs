@@ -4,13 +4,13 @@
 //! The situations of sign-ins and sessions for the checks of the interface.
 
 use identity::{
-    IdentityCodePurpose, IdentityPinState, IdentitySignInStart, RegisterDeviceRequest,
-    SendCodeRequest, ServiceLevel, Sim, StopState, op,
+    IdentityCodePurpose, IdentityPinState, IdentityRecoveryCase, IdentitySignInStart,
+    RegisterDeviceRequest, SendCodeRequest, ServiceLevel, Sim, StartRecoveryRequest, StopState, op,
 };
 use kit_contract::{PersonalText, Value, Wire};
 use kit_ids::SessionId;
 
-use crate::newphone::{NUMBER, joining, sealed, start_by_number, with_pin};
+use crate::newphone::{NUMBER, add_proof, joining, sealed, start_by_number, with_pin};
 use crate::passkeys::{base64 as standard, number};
 use crate::phone::{base64, content, row_id, unbase64};
 use crate::stage::{
@@ -20,9 +20,24 @@ use crate::stage::{
 };
 use crate::stage_means;
 use crate::world::{DEVICE, PARTY, PhoneKey, World, public, shown};
+use identity::{IdentityFaceCheck, IdentityProof};
 
 /// The situations of a sign-in that has begun.
 pub(crate) async fn sign_in(mut staged: Staged, given: &str, operation: &str) -> Staged {
+    let (operation, recovering) = match operation.split_once('+') {
+        Some((operation, _)) => (operation, true),
+        None => (operation, false),
+    };
+    if recovering {
+        if given == "nobody has this number" {
+            staged.world.answers.person.lock().unwrap().clear();
+        }
+        let (session, _) = start_by_number(&staged.world, NUMBER).await;
+        name(&mut staged, &sample_id("ses", 2), &session.to_string());
+        register(&mut staged, session).await;
+        recovery_of(&staged.world, session).await;
+        return staged;
+    }
     match given {
         "nobody has this number" => staged.world.answers.person.lock().unwrap().clear(),
         "a sign-in on a new phone waits for its proofs"
@@ -62,7 +77,7 @@ pub(crate) fn name(staged: &mut Staged, sample: &str, real: &str) {
     staged.swaps.push((sample, text(real)));
 }
 
-async fn register(
+pub(crate) async fn register(
     staged: &mut Staged,
     session: SessionId,
 ) -> (PhoneKey, identity::RegisterDeviceResponse) {
@@ -85,6 +100,27 @@ async fn register(
         .register_device(&mut context, &admitted, request)
         .await;
     (phone, answer.unwrap())
+}
+
+pub(crate) async fn face_of(world: &World, session: SessionId) {
+    let check = IdentityProof::Face(IdentityFaceCheck {
+        check_ref: kit_contract::Token::parse("check-1").unwrap(),
+    });
+    add_proof(world, session, check).await.unwrap();
+}
+
+async fn recovery_of(world: &World, session: SessionId) {
+    let request = StartRecoveryRequest {
+        case: IdentityRecoveryCase::LostPhone,
+        session_id: Some(session),
+        party_id: None,
+        new_phone: None,
+    };
+    let admitted = public::<op::StartRecovery>();
+    let mut context = world.context();
+    let sign_in = &world.sign_in;
+    let begun = sign_in.start_recovery(&mut context, &admitted, request);
+    begun.await.unwrap();
 }
 
 async fn send(world: &World, session: SessionId) -> Result<String, ()> {
@@ -133,7 +169,8 @@ async fn waiting(mut staged: Staged, given: &str, operation: &str) -> Staged {
         }
         "the largest number of codes was sent" => {
             for _ in 0..40 {
-                if send(&staged.world, session).await.is_err() {
+                let sent = send(&staged.world, session);
+                if sent.await.is_err() {
                     break;
                 }
             }
