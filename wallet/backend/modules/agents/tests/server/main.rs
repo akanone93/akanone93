@@ -15,6 +15,7 @@ mod flow;
 mod interface;
 mod outside;
 mod payout;
+mod preparation;
 mod seed;
 mod stage;
 mod tables;

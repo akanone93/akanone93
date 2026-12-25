@@ -622,7 +622,7 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | The deposit is a separate restricted wallet | It stays visible, is not spent by services, and is returned by an ordinary movement | Class setting `deposit` |
 | Registration commission is booked with `commission_credit` and paid out with all other commission | It belongs to no movement that could accrue it | — |
 | A suspension restricts the float in both directions | Nothing can move while the facts are checked, and nothing is lost | Lift the restriction |
-| The preparer of an application is the first signer of `agent.DecideApplication`; the second signer of `agent.ApproveContract` is not that person | `AGT-003` | The check of `agents.agent` |
+| Whoever of the staff applied for a party, changed its outlets or devices before approval, recorded a visit or signed `agent.DecideApplication` is neither of the two signers of `agent.ApproveContract` | `AGT-003`, taken strictly: both signatures approve | The check and the guard of `agents.agent` |
 | Every outlet has its own float wallet | `wallets` gives `agent_float` to an `agt_` owner | — |
 | Only the agent adds assistants, outlets and devices; an assistant never closes an outlet for good, and nobody but the staff closes a suspended one | The stricter reading of the rights of §2.5 | — |
 | A location without the word that it comes from the device, or with accuracy 0, is not usable | `AGT-022`: what is not known is refused | — |

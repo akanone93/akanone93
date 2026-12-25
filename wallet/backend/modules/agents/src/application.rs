@@ -10,7 +10,7 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, OutletId};
 
 use crate::change::change;
-use crate::core::{changed_state, person, read_id, record, staff};
+use crate::core::{changed_state, person, prepared, preparer, read_id, record, signers, staff};
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
 use crate::queries::{
@@ -91,10 +91,13 @@ impl<O: Outside> AgentModule<O> {
         let superior = request.super_agent_id.map(|id| id.to_string());
         let (party, application, superior) = (&party, &application, superior.as_deref());
         let (request, wished, exclusive) = (&request, &wished, values.one_institution);
+        let by = preparer(principal)?;
+        let by = by.as_deref();
         change!(self, ctx, once, "agent.Apply", tx => {
             let row = tx.optional::<InsertAgent>((party, application, request.class_code.as_str(),
                 superior, exclusive, &request.payout_account_ref.to_string())).await?;
             let (row,) = row.ok_or(AgentError::AgentAlreadyBound)?;
+            prepared(tx, row, by).await?;
             for (id, wished) in wished {
                 let location = kit_contract::Wire::write(&wished.location).to_string();
                 tx.optional::<InsertOutlet>((id, row, party,
@@ -204,6 +207,8 @@ impl<O: Outside> AgentModule<O> {
             }
         }
         let signer = first.to_string();
+        let both = signers(principal)?;
+        let both = &both;
         let party = agent.party.to_string();
         let (row, state, request) = (agent.row, &agent.state, &request);
         let (signer, party) = (&signer, &party);
@@ -216,7 +221,7 @@ impl<O: Outside> AgentModule<O> {
                 for check in &request.checks {
                     tx.run::<RecordCheck>((row, check.check_code.as_str(), check.passed, signer)).await?;
                 }
-                tx.run::<SetPrepared>((row, signer)).await?;
+                tx.run::<SetPrepared>((row, both)).await?;
             } else {
                 let reason = request.reason_code.as_str();
                 if !matches!(state.as_str(), "applied" | "checking")
@@ -291,8 +296,6 @@ impl<O: Outside> AgentModule<O> {
                 .await?;
         }
         let signers = format!("{first},{second}");
-        let approver = second.to_string();
-        let approver = approver.as_str();
         let party = agent.party.to_string();
         let (row, request, signers, party) = (agent.row, &request, &signers, &party);
         let (deposit, currency) = (class.deposit_minor, &values.currency);
@@ -301,7 +304,7 @@ impl<O: Outside> AgentModule<O> {
             let version = request.contract_version.as_str();
             let facts = tx.optional::<ApprovalFacts>((row, Some(version))).await?;
             let (suitable, accepted, visited, _) = facts.ok_or(DAMAGED)?;
-            let prepared = tx.optional::<PreparedBy>((row, approver)).await?;
+            let prepared = tx.optional::<PreparedBy>((row, signers)).await?;
             if prepared != Some((false,)) {
                 return Err(GeneralError::NotAllowed.into());
             }

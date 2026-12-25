@@ -54,7 +54,7 @@ CREATE TABLE agents.agent (
         suitability_passed AND contract_accepted_at IS NOT NULL
         AND cardinality(contract_approved_by) = 2
         AND contract_approved_by[1] <> contract_approved_by[2]
-        AND contract_approved_by[2] <> ALL (prepared_by))),
+        AND NOT contract_approved_by && prepared_by)),
     CHECK (state NOT IN ('active', 'suspended') OR training_passed_at IS NOT NULL)
 );
 CREATE UNIQUE INDEX agent_one_record ON agents.agent (party_id) WHERE state <> 'terminated';
@@ -82,6 +82,16 @@ BEGIN
         cardinality(NEW.lifted_by) IS DISTINCT FROM 2
         OR NEW.lifted_by[1] = NEW.lifted_by[2]) THEN
         RAISE EXCEPTION 'two persons lift a suspension' USING ERRCODE = 'WC003';
+    ELSIF NOT OLD.prepared_by <@ NEW.prepared_by
+        OR (OLD.state NOT IN ('applied', 'checking')
+            AND NEW.contract_approved_by <> OLD.contract_approved_by) THEN
+        RAISE EXCEPTION 'who prepared and who approved stays' USING ERRCODE = 'WC003';
+    ELSIF OLD.state = 'checking' AND NEW.state = 'approved' AND (
+        EXISTS (SELECT FROM agents.visit AS v
+            WHERE v.agent_row = NEW.row_id AND v.staff_id = ANY (NEW.contract_approved_by))
+        OR EXISTS (SELECT FROM agents.suitability_check AS c
+            WHERE c.agent_row = NEW.row_id AND c.staff_id = ANY (NEW.contract_approved_by))) THEN
+        RAISE EXCEPTION 'nobody approves the own preparation' USING ERRCODE = 'WC003';
     END IF;
     RETURN NEW;
 END $$;

@@ -10,7 +10,7 @@ use kit_ids::{OutletId, PartyId, StaffId, WalletId};
 use kit_money::{Currency, Money};
 
 use crate::fault::{DAMAGED, Fault, NOT_FOUND};
-use crate::queries::{AgentOf, OutletFacts, OutletJson, RecordJson};
+use crate::queries::{AddPreparer, AgentOf, OutletFacts, OutletJson, RecordJson};
 use crate::{
     AgentError, AgentEvent, AgentLocation, AgentModule, AgentStatusChanged, Outside, Values,
 };
@@ -43,6 +43,31 @@ pub(crate) fn staff(principal: &Principal) -> Result<(StaffId, Option<StaffId>),
         Evidence::Staff(signed) => Ok((signed.staff(), signed.second())),
         _ => Err(GeneralError::NotAllowed.into()),
     }
+}
+
+/// Every member of staff behind the request, as the database lists them.
+pub(crate) fn signers(principal: &Principal) -> Result<String, Fault> {
+    let (first, second) = staff(principal)?;
+    Ok(match second {
+        Some(second) => format!("{first},{second}"),
+        None => first.to_string(),
+    })
+}
+
+/// Who of the staff takes part in the preparation of a record, or nobody (AGT-003).
+pub(crate) fn preparer(principal: &Principal) -> Result<Option<String>, Fault> {
+    match principal.party() {
+        Some(_) => Ok(None),
+        None => signers(principal).map(Some),
+    }
+}
+
+/// Notes who of the staff prepared; whoever did so never approves the contract.
+pub(crate) async fn prepared(tx: &mut Tx<'_>, row: i64, by: Option<&str>) -> Result<(), Fault> {
+    if let Some(by) = by {
+        tx.run::<AddPreparer>((row, by)).await?;
+    }
+    Ok(())
 }
 
 /// The person behind the request.

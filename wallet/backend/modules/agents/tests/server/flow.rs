@@ -22,6 +22,11 @@ fn staff_two(name: &str) -> Ask {
     World::ask(name, Caller::Staff, &[Approval::FourEyes, Approval::Reason])
 }
 
+/// The two members of staff who approve: not the ones who record visits.
+fn approvers() -> Ask {
+    staff_two("ApproveContract").another()
+}
+
 fn mine(name: &str) -> Ask {
     let approval: &[Approval] = match name {
         "AcceptContract" | "BindDevice" | "ReplaceOutletCode" | "AddAssistant" => {
@@ -60,25 +65,17 @@ async fn activate(world: &World) -> String {
         .await
         .unwrap();
 
-    let decide = json!({"agentId": ME, "decision": "AGENT_DECISION_APPROVE", "reasonCode": "checked",
-        "checks": [{"checkCode": "identity", "passed": true}]});
-    world
-        .send(
-            staff_two("DecideApplication"),
-            "DecideApplication",
-            2,
-            decide,
-        )
-        .await
-        .unwrap();
+    // The suitability record, prepared by two persons who take no part in the approval.
+    world.by_hand(&[
+        "INSERT INTO agents.suitability_check (agent_row, check_code, passed, staff_id) \
+         SELECT row_id, 'identity', true, 'stf_x' FROM agents.agent"
+            .to_owned(),
+        "UPDATE agents.agent SET suitability_passed = true, prepared_by = '{stf_x,stf_y}'"
+            .to_owned(),
+    ]);
     let approve = json!({"agentId": ME, "contractVersion": "v1", "reasonCode": "checked"});
     let early = world
-        .send(
-            staff_two("ApproveContract"),
-            "ApproveContract",
-            3,
-            approve.clone(),
-        )
+        .send(approvers(), "ApproveContract", 3, approve.clone())
         .await;
     assert_eq!(
         early.unwrap_err(),
@@ -104,8 +101,18 @@ async fn activate(world: &World) -> String {
         .send(mine("AcceptContract"), "AcceptContract", 6, accept)
         .await
         .unwrap();
+    // Who recorded the visit does not approve (AGT-003).
+    let refused = world
+        .send(
+            staff_two("ApproveContract"),
+            "ApproveContract",
+            31,
+            approve.clone(),
+        )
+        .await;
+    assert_eq!(refused.unwrap_err(), "WLT-0005");
     world
-        .send(staff_two("ApproveContract"), "ApproveContract", 3, approve)
+        .send(approvers(), "ApproveContract", 3, approve)
         .await
         .unwrap();
 

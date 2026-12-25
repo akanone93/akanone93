@@ -10,7 +10,7 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{OutletId, QrCodeId};
 
 use crate::change::change;
-use crate::core::{Need, Use, outlet_record, person, staff, tell};
+use crate::core::{Need, Use, outlet_record, person, prepared, preparer, staff, tell};
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
 use crate::queries::{
@@ -88,8 +88,11 @@ impl<O: Outside> AgentModule<O> {
         let (row, request, id, party) = (agent.row, &request, &id, &party);
         let (location, hours, services, languages, ussd) =
             (&location, &hours, &services, &languages, &ussd);
+        let by = preparer(principal)?;
+        let by = by.as_deref();
         change!(self, ctx, once, "agent.AddOutlet", tx => {
             tx.optional::<LockAgent>((row,)).await?;
+            prepared(tx, row, by).await?;
             if tx.optional::<OutletCount>((row,)).await?.ok_or(DAMAGED)?.0 >= most {
                 return Err(GeneralError::InvalidRequest { field: "agentId" }.into());
             }
@@ -138,7 +141,10 @@ impl<O: Outside> AgentModule<O> {
         let id = request.outlet_id.to_string();
         let (id, request, services, hours, languages) =
             (&id, &request, &services, &hours, &languages);
+        let by = preparer(principal)?;
+        let (row, by) = (outlet.row, by.as_deref());
         change!(self, ctx, once, "agent.UpdateOutlet", tx => {
+            prepared(tx, row, by).await?;
             let name = request.public_name.as_ref().map(|n| n.reveal_for(&Use).as_str());
             tx.optional::<UpdateOutlet>((id, name, services.as_deref(), hours.as_deref(),
                 request.accessible, languages.as_deref(), request.cash_class.map(AgentCashClass::code)))
@@ -155,7 +161,7 @@ impl<O: Outside> AgentModule<O> {
         request: RequestOutletMoveRequest,
     ) -> Result<RequestOutletMoveResponse, Fault> {
         let principal = admitted.principal();
-        match principal.party() {
+        let outlet = match principal.party() {
             Some(_) => {
                 self.outlet_for(ctx, principal, request.outlet_id, Need::Owner)
                     .await?
@@ -172,7 +178,10 @@ impl<O: Outside> AgentModule<O> {
         let id = request.outlet_id.to_string();
         let location = request.location.write().to_string();
         let (id, request, location) = (&id, &request, &location);
+        let by = preparer(principal)?;
+        let (row, by) = (outlet.row, by.as_deref());
         change!(self, ctx, once, "agent.RequestOutletMove", tx => {
+            prepared(tx, row, by).await?;
             let address = request.address_text.reveal_for(&Use);
             tx.optional::<RequestMove>((id, address, location)).await?.ok_or(CHANGED)?;
             RequestOutletMoveResponse { outlet: outlet_record(tx, id).await? }
@@ -257,6 +266,7 @@ impl<O: Outside> AgentModule<O> {
         let (request, outlet, signer, note, date, photographs) =
             (&request, &outlet, &signer, &note, &date, &photographs);
         let answer = change!(self, ctx, once, "agent.RecordVisit", tx => {
+            prepared(tx, row, Some(signer)).await?;
             let visit = tx.optional::<InsertVisit>((row, outlet.as_deref(), request.kind.code(),
                 request.result.code(), date, signer, photographs, located, note.as_deref())).await?;
             let visit_id = kit_contract::UuidText::parse(&visit.ok_or(DAMAGED)?.0).map_err(|_| DAMAGED)?;
@@ -301,7 +311,10 @@ impl<O: Outside> AgentModule<O> {
         let (id, device) = (request.outlet_id.to_string(), request.device_id.to_string());
         let (outlet_id, device_id) = (request.outlet_id, request.device_id);
         let (id, device, by) = (&id, &device, &by);
+        let staffed = preparer(principal)?;
+        let (row, staffed) = (outlet.row, staffed.as_deref());
         let answer = change!(self, ctx, once, "agent.BindDevice", tx => {
+            prepared(tx, row, staffed).await?;
             let (bound_at, unbound_at) = if bind {
                 let at = tx.optional::<Bind>((device, id, by)).await?;
                 (at.ok_or(GeneralError::InvalidRequest { field: "deviceId" })?.0, None)
@@ -341,7 +354,10 @@ impl<O: Outside> AgentModule<O> {
         let code_id = QrCodeId::new(&*self.clock, &*self.random);
         let (id, text) = (request.outlet_id.to_string(), code_id.to_string());
         let (id, text) = (&id, &text);
+        let by = preparer(principal)?;
+        let (row, by) = (outlet.row, by.as_deref());
         let answer = change!(self, ctx, once, "agent.ReplaceOutletCode", tx => {
+            prepared(tx, row, by).await?;
             tx.optional::<LockRow>((id,)).await?;
             tx.run::<VoidCodes>((id,)).await?;
             let at = tx.optional::<IssueCode>((text, id)).await?.ok_or(DAMAGED)?.0;

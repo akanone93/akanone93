@@ -17,6 +17,7 @@ kit_db::queries! {
     write LockAgent = "queries/lock_agent.sql": (i64,) -> (String,);
     write SetState = "queries/set_state.sql": (i64, &'a str, &'a str, Option<&'a str>) -> (i64,);
     write RecordCheck = "queries/record_check.sql": (i64, &'a str, bool, &'a str) -> ();
+    write AddPreparer = "queries/add_preparer.sql": (i64, &'a str) -> ();
     write SetPrepared = "queries/set_prepared.sql": (i64, &'a str) -> ();
     read ApprovalFacts = "queries/approval_facts.sql": (i64, Option<&'a str>) -> (bool, bool, bool, bool);
     read PreparedBy = "queries/prepared_by.sql": (i64, &'a str) -> (bool,);

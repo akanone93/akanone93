@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use agents::AgentModule;
 use kit_contract::testing::Ask;
-use kit_contract::{Approval, Body, Caller, Door, Halted, Operation, UuidText};
+use kit_contract::{Approval, Body, Call, Caller, Door, Halted, Operation, UuidText};
 use kit_db::Context;
 use kit_ids::{FixedClock, SeededRandom};
 use kit_testdb::TestDb;
@@ -57,11 +57,7 @@ impl World {
     pub(crate) async fn send(&self, ask: Ask, name: &str, key: u32, request: Value) -> Done {
         let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012}")).unwrap();
         let call = ask.call().unwrap().with_key(key);
-        match self.call(&call, name, Body::new(request)).await {
-            Ok(body) => Ok(body.into_value()),
-            Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
-            Err(Halted::Unknown(unknown)) => Err(format!("unknown {}", unknown.code())),
-        }
+        self.answer(&call, name, request).await
     }
 
     /// The caller of this kind with this approval.
@@ -72,6 +68,14 @@ impl World {
             ask
         } else {
             ask.showing(approval)
+        }
+    }
+
+    async fn answer(&self, call: &Call, name: &str, request: Value) -> Done {
+        match self.call(call, name, Body::new(request)).await {
+            Ok(body) => Ok(body.into_value()),
+            Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
+            Err(Halted::Unknown(unknown)) => Err(format!("unknown {}", unknown.code())),
         }
     }
 
