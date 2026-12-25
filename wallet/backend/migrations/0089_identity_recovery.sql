@@ -764,3 +764,5 @@ $$;
 CREATE TRIGGER note_limit AFTER UPDATE OF state ON identity.device
     FOR EACH ROW EXECUTE FUNCTION identity.note_device_limit();
 ALTER TABLE identity.device ENABLE ALWAYS TRIGGER note_limit;
+
+CREATE INDEX confirmer_by_state ON identity.confirmer (state, party_id);

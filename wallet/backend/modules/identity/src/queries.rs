@@ -142,6 +142,12 @@ kit_db::queries! {
     /// What happened to a person, newest first.
     read ListedSignals = "queries/list_signals.sql":
         (RowId, Option<RowId>, Option<At>, i64) -> (RowId, String, At, Option<RowId>, Option<RowId>, Option<String>, Option<String>);
+    /// The access of a person with whether a phone can confirm.
+    read SecurityState = "queries/security_state.sql":
+        (RowId) -> (String, Option<At>, Option<String>, Option<At>, Option<At>, Option<At>, bool);
+    /// Agents who may confirm persons, with their numbers.
+    read ListedConfirmers = "queries/list_confirmers.sql":
+        (Option<&'a str>, Option<RowId>, i64) -> (RowId, RowId, String, At, Option<At>, i64, i64, i64);
     /// The access of a person, held by this change alone.
     lock(1) LockAccessAlone = "queries/lock_access_alone.sql": (&'a [RowId]) -> (String);
     /// A phone, held by this change alone.
