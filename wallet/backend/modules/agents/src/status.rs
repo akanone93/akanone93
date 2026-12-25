@@ -199,6 +199,18 @@ impl<O: Outside> AgentModule<O> {
         }
         let most = self.assistants_allowed(&outlet).await?;
         let (id, party) = (r.outlet_id.to_string(), r.party_id.to_string());
+        let row = outlet.row;
+        let count = ctx
+            .read_boxed(|tx| {
+                let party = &party;
+                Box::pin(async move {
+                    Ok::<_, Fault>(tx.optional::<AssistantCount>((row, party)).await?)
+                })
+            })
+            .await?;
+        if count.ok_or(DAMAGED)?.0 >= most {
+            return Err(AgentError::AssistantLimit.into());
+        }
         self.boundaries.step_boundary(Boundary::new(
             "agent.AddAssistant",
             "relation",
@@ -211,7 +223,6 @@ impl<O: Outside> AgentModule<O> {
         let hours =
             serde_json::Value::Array(r.working_hours.iter().map(Wire::write).collect()).to_string();
         let currency = r.limit_per_day.currency().code().to_owned();
-        let row = outlet.row;
         let (id, party, rights, hours, currency) = (&id, &party, &rights, &hours, &currency);
         change!(self, ctx, once, "agent.AddAssistant", tx => {
             tx.optional::<LockAgent>((row,)).await?;

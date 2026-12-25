@@ -13,10 +13,11 @@ kit_db::queries! {
     read AgentOf = "queries/agent_of.sql": (&'a str,) -> (i64, String, String, Option<String>);
     read AgentByApplication = "queries/agent_by_application.sql": (&'a str,) -> (i64, String, String);
     read RecordJson = "queries/record_json.sql": (i64,) -> (String,);
-    write InsertAgent = "queries/insert_agent.sql": (&'a str, &'a str, &'a str, Option<&'a str>, bool, &'a str) -> (i64,);
+    write InsertAgent = "queries/insert_agent.sql": (&'a str, &'a str, &'a str, Option<&'a str>, bool, &'a str, &'a str) -> (i64,);
     write LockAgent = "queries/lock_agent.sql": (i64,) -> (String,);
     write SetState = "queries/set_state.sql": (i64, &'a str, &'a str, Option<&'a str>) -> (i64,);
     write RecordCheck = "queries/record_check.sql": (i64, &'a str, bool, &'a str) -> ();
+    read CanGoOn = "queries/can_go_on.sql": (i64, i64) -> (i64, String);
     write AddPreparer = "queries/add_preparer.sql": (i64, &'a str) -> ();
     write SetPrepared = "queries/set_prepared.sql": (i64, &'a str) -> ();
     read ApprovalFacts = "queries/approval_facts.sql": (i64, Option<&'a str>) -> (bool, bool, bool, bool);

@@ -24,8 +24,8 @@ impl World {
 fn waiting(world: &World) {
     world.by_hand(&[
         format!(
-            "INSERT INTO agents.agent (party_id, application_id, class_code, state, exclusive) \
-             VALUES ('{ME}', '{}', 'retail', 'applied', true)",
+            "INSERT INTO agents.agent (party_id, application_id, class_code, state, exclusive, \
+             payout_rhythm) VALUES ('{ME}', '{}', 'retail', 'applied', true, 'daily')",
             ME.replace("pty_", "app_")
         ),
         "UPDATE agents.agent SET state = 'checking', suitability_passed = true, \
@@ -76,8 +76,8 @@ async fn who_signed_the_suitability_record_approves_no_contract() {
     let world = World::new().await;
     world.by_hand(&[
         format!(
-            "INSERT INTO agents.agent (party_id, application_id, class_code, state, exclusive) \
-             VALUES ('{ME}', '{}', 'retail', 'applied', true)",
+            "INSERT INTO agents.agent (party_id, application_id, class_code, state, exclusive, \
+             payout_rhythm) VALUES ('{ME}', '{}', 'retail', 'applied', true, 'daily')",
             ME.replace("pty_", "app_")
         ),
         "UPDATE agents.agent SET state = 'checking', contract_version = 'v1', \

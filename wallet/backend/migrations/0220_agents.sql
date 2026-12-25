@@ -33,6 +33,7 @@ CREATE TABLE agents.agent (
         'active', 'suspended', 'terminating', 'terminated')),
     reason_code text,
     exclusive boolean NOT NULL,
+    payout_rhythm text NOT NULL CHECK (payout_rhythm IN ('instant', 'daily', 'monthly')),
     payout_account_ref text CHECK (payout_account_ref ~ '^xac_[0-9a-z]{26}$'),
     prepared_by text[] NOT NULL DEFAULT '{}',
     suitability_passed boolean NOT NULL DEFAULT false,
@@ -353,7 +354,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
             'currencyCode', a.deposit_currency, 'minorUnits', a.deposit_minor::text) END,
         'trainingPassedAt', agents.moment(a.training_passed_at),
         'trainingDueAt', agents.moment(a.training_due_at),
-        'payoutRhythm', 'AGENT_PAYOUT_RHYTHM_DAILY',
+        'payoutRhythm', 'AGENT_PAYOUT_RHYTHM_' || upper(a.payout_rhythm),
         'payoutAccountRef', a.payout_account_ref,
         'outletIds', (SELECT coalesce(jsonb_agg(o.outlet_id ORDER BY o.outlet_id), '[]')
             FROM agents.outlet AS o WHERE o.agent_row = a.row_id),

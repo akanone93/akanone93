@@ -77,6 +77,13 @@ impl<O: Outside> AgentModule<O> {
         {
             return Err(AgentError::AgentAlreadyBound.into());
         }
+        let rhythm = class.payout.code();
+        let earlier = self.agent(ctx, party).await?;
+        if earlier.is_some_and(|agent| agent.state != "terminated") {
+            // The same request at the same time may be what has made the record.
+            let bound = AgentError::AgentAlreadyBound;
+            return once.known(ctx).await?.ok_or(bound.into());
+        }
         let wished: Vec<_> = request
             .wished_outlets
             .iter()
@@ -88,6 +95,15 @@ impl<O: Outside> AgentModule<O> {
             })
             .collect();
         let (party, application) = (party.to_string(), request.application_id.to_string());
+        for (outlet, _) in &wished {
+            self.boundaries.step_boundary(Boundary::new(
+                "agent.Apply",
+                "relation",
+                Moment::BeforeSending,
+            ));
+            let relation = crate::Relation::OperatesOutlet;
+            self.outside.relate(relation, &party, outlet).await?;
+        }
         let superior = request.super_agent_id.map(|id| id.to_string());
         let (party, application, superior) = (&party, &application, superior.as_deref());
         let (request, wished, exclusive) = (&request, &wished, values.one_institution);
@@ -95,7 +111,7 @@ impl<O: Outside> AgentModule<O> {
         let by = by.as_deref();
         change!(self, ctx, once, "agent.Apply", tx => {
             let row = tx.optional::<InsertAgent>((party, application, request.class_code.as_str(),
-                superior, exclusive, &request.payout_account_ref.to_string())).await?;
+                superior, exclusive, &request.payout_account_ref.to_string(), rhythm)).await?;
             let (row,) = row.ok_or(AgentError::AgentAlreadyBound)?;
             prepared(tx, row, by).await?;
             for (id, wished) in wished {
@@ -284,6 +300,19 @@ impl<O: Outside> AgentModule<O> {
         if !current || !self.outside.screened_clear(agent.party).await? {
             return Err(AgentError::ApprovalIncomplete.into());
         }
+        let signers = format!("{first},{second}");
+        let (row, version) = (agent.row, request.contract_version.as_str());
+        let (facts, prepared) = ctx
+            .read_boxed(|tx| {
+                let signers = signers.as_str();
+                Box::pin(async move {
+                    let facts = tx.optional::<ApprovalFacts>((row, Some(version))).await?;
+                    let prepared = tx.optional::<PreparedBy>((row, signers)).await?;
+                    Ok::<_, Fault>((facts, prepared))
+                })
+            })
+            .await?;
+        approvable(facts, prepared)?;
         if let Some(superior) = agent.superior {
             self.boundaries.step_boundary(Boundary::new(
                 "agent.ApproveContract",
@@ -295,22 +324,14 @@ impl<O: Outside> AgentModule<O> {
                 .relate(relation, &superior.to_string(), &agent.party.to_string())
                 .await?;
         }
-        let signers = format!("{first},{second}");
         let party = agent.party.to_string();
-        let (row, request, signers, party) = (agent.row, &request, &signers, &party);
+        let (request, signers, party) = (&request, &signers, &party);
         let (deposit, currency) = (class.deposit_minor, &values.currency);
         change!(self, ctx, once, "agent.ApproveContract", tx => {
             tx.optional::<LockAgent>((row,)).await?;
             let version = request.contract_version.as_str();
             let facts = tx.optional::<ApprovalFacts>((row, Some(version))).await?;
-            let (suitable, accepted, visited, _) = facts.ok_or(DAMAGED)?;
-            let prepared = tx.optional::<PreparedBy>((row, signers)).await?;
-            if prepared != Some((false,)) {
-                return Err(GeneralError::NotAllowed.into());
-            }
-            if !(suitable && accepted && visited) {
-                return Err(AgentError::ApprovalIncomplete.into());
-            }
+            approvable(facts, tx.optional::<PreparedBy>((row, signers)).await?)?;
             let currency = deposit.map(|_| currency.as_str());
             tx.optional::<Approve>((row, signers, deposit, currency)).await?.ok_or(CHANGED)?;
             changed_state(tx, party, "checking", "approved", "approved").await?;
@@ -474,4 +495,20 @@ async fn failures(
     let attempts = i64::from(values.test_attempts);
     let params = (party, attempts, values.test_wait_seconds);
     tx.optional::<Failures>(params).await?.ok_or(DAMAGED)
+}
+
+/// Whether these two may approve now: who prepared does not, and every part is there (AGT-003).
+fn approvable(
+    facts: Option<(bool, bool, bool, bool)>,
+    prepared: Option<(bool,)>,
+) -> Result<(), Fault> {
+    let (suitable, accepted, visited, _) = facts.ok_or(DAMAGED)?;
+    if prepared != Some((false,)) {
+        return Err(GeneralError::NotAllowed.into());
+    }
+    if suitable && accepted && visited {
+        Ok(())
+    } else {
+        Err(AgentError::ApprovalIncomplete.into())
+    }
 }

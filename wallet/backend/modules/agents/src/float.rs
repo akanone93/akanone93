@@ -120,7 +120,8 @@ impl<O: Outside> AgentModule<O> {
             lasts_the_day: known && empty_at.is_none(),
             prediction_known: known,
             ways: vec![AgentFloatWay::BankTransfer, AgentFloatWay::AgentTransfer],
-            float_reference: code(&format!("f{}", request.outlet_id).replace('_', "-"))?,
+            // An ID after a `:` is a code whatever digits it holds.
+            float_reference: code(&format!("float:{}", request.outlet_id))?,
         })
     }
 

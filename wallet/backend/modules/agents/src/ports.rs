@@ -9,7 +9,7 @@ use core::future::Future;
 use kit_contract::Principal;
 use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
 
-use crate::Kind;
+use crate::{AgentPayoutRhythm, Kind};
 
 /// No answer came.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,6 +92,8 @@ pub struct Class {
     pub deposit_minor: Option<i64>,
     /// The area of a mobile class as corners in ten millionths of a degree, latitude first.
     pub area: Option<Vec<(i64, i64)>>,
+    /// The rhythm of the commission payout.
+    pub payout: AgentPayoutRhythm,
     /// The most outlets.
     pub max_outlets: u32,
     /// The most assistants.

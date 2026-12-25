@@ -18,5 +18,6 @@ mod payout;
 mod preparation;
 mod seed;
 mod stage;
+mod stops;
 mod tables;
 mod world;

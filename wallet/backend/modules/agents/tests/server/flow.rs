@@ -153,8 +153,6 @@ async fn an_applicant_becomes_active_once_and_a_suspension_stops_the_float() {
     );
     assert!(a.is_ok() && b.is_ok());
     assert_eq!(state(&world), "active open");
-    let registered = "SELECT count(*) FROM kit.outbox WHERE type = 'agent.registered.v1'";
-    let _ = registered;
 
     // One person cannot suspend-and-lift; a related person cannot do either.
     let suspend =

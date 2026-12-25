@@ -12,8 +12,9 @@ use crate::application::class_of;
 use crate::core::{Agent, changed_state, code, read_id, tell};
 use crate::fault::{DAMAGED, Fault};
 use crate::queries::{
-    DepositOf, LockAgent, OpenReady, OutletsOf, ResumeDue, SetDepositWallet, SetFloatWallet,
-    SetRestricted, SetState, TrainingDone, Unactivated, UnbindEverywhere, Unrestricted,
+    CanGoOn, DepositOf, LockAgent, OpenReady, OutletsOf, ResumeDue, SetDepositWallet,
+    SetFloatWallet, SetRestricted, SetState, TrainingDone, Unactivated, UnbindEverywhere,
+    Unrestricted,
 };
 use crate::{AgentEvent, AgentModule, AgentRegistered, Answer, Outside, Purpose, Unanswered};
 
@@ -232,7 +233,30 @@ impl<O: Outside> AgentModule<O> {
             })
         })
         .await?;
-        self.restrictions(ctx, page).await
+        self.restrictions(ctx, page).await?;
+        self.go_on_all(ctx, page).await
+    }
+
+    /// Takes up what a stopped run or an answer from outside has left (AGT-005, AGT-008). One
+    /// record without an answer does not hold back the others.
+    async fn go_on_all(&self, ctx: &mut Context, page: i64) -> Result<(), Fault> {
+        let (mut after, mut failed) = (0, None);
+        loop {
+            let found = ctx
+                .read_boxed(|tx| {
+                    Box::pin(async move { Ok::<_, Fault>(tx.all::<CanGoOn>((after, page)).await?) })
+                })
+                .await?;
+            let Some((last, _)) = found.last() else {
+                return failed.map_or(Ok(()), Err);
+            };
+            after = *last;
+            for (_, party) in &found {
+                if let Err(fault) = self.go_on(ctx, read_id(party)?).await {
+                    failed = Some(fault);
+                }
+            }
+        }
     }
 
     /// A float of a suspended outlet is restricted on both sides; a lifted one is free.

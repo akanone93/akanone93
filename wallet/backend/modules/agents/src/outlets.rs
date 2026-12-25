@@ -64,6 +64,17 @@ impl<O: Outside> AgentModule<O> {
         let values = self.values().await?;
         Self::class_services(&values, &agent.class, &request.services)?;
         let most = i64::from(crate::application::class_of(&values, &agent.class)?.max_outlets);
+        let row = agent.row;
+        let count = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<OutletCount>((row,)).await?) })
+            })
+            .await?;
+        if count.ok_or(DAMAGED)?.0 >= most {
+            // The same request at the same time may be what has filled the last place.
+            let full = GeneralError::InvalidRequest { field: "agentId" };
+            return once.known(ctx).await?.ok_or(full.into());
+        }
         let id = OutletId::new(&*self.clock, &*self.random).to_string();
         let party = owner.to_string();
         self.boundaries.step_boundary(Boundary::new(
