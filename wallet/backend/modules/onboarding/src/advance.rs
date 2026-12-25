@@ -150,7 +150,9 @@ impl<P: Ports> OnboardingModule<P> {
         {
             return Ok((Outcome::Wait, None));
         }
-        self.screened(party, unclear).await
+        // Staff prove the guardianship with a document (W-0022, P2 no. 17).
+        let by_staff = unclear || app.kind == OnboardingKind::Minor;
+        self.screened(party, by_staff).await
     }
 
     async fn screened(
