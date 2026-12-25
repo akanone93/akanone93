@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of trust. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/trust.proto";
+import "wallet/v1/types.proto";
+
+// trust.emergencyStopSet.
+message TrustEmergencyStopSet {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Who set it.
+  TrustStopBy stop_by = 2;
+  // Channel. Type: code.
+  string channel = 3;
+  // Reason code.
+  TrustStopReason reason = 4;
+  // Stop order, once the watch has given it. Type: stp_.
+  optional string order_id = 5;
+}
+
+// trust.stopLiftRequested.
+message TrustStopLiftRequested {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Phone that asked; absent for staff. Type: dev_.
+  optional string device_id = 2;
+  // When it acts. Type: instant.
+  string acts_at = 3;
+}
+
+// trust.emergencyStopLifted.
+message TrustEmergencyStopLifted {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Way.
+  TrustLiftWay way = 2;
+}
+
+// trust.protectionChanged.
+message TrustProtectionChanged {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Which protection. Type: code.
+  string kind = 2;
+  // Stricter or looser.
+  bool stricter = 3;
+  // From when. Type: instant.
+  string start = 4;
+}
+
+// trust.trustedPersonChanged.
+message TrustTrustedPersonChanged {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // The trusted person. Type: pty_.
+  string trusted_party_id = 3;
+  // State.
+  TrustRelationState state = 4;
+}
+
+// trust.warningShown.
+message TrustWarningShown {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Warning.
+  TrustWarningCode warning = 3;
+  // Answer.
+  optional TrustWarningAnswer answer = 4;
+}
+
+// trust.fraudReported.
+message TrustFraudReported {
+  // The report. Type: frp_.
+  string report_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Kind.
+  TrustReportKind kind = 3;
+  // At most 20. Type: mov_.
+  repeated string movement_ids = 4;
+  // Party of the payee, where inside. Type: pty_.
+  optional string payee_party_id = 5;
+}
+
+// trust.fraudReportDecided.
+message TrustFraudReportDecided {
+  // The report. Type: frp_.
+  string report_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Result.
+  TrustReportResult result = 3;
+}
+
+// trust.amountKept.
+message TrustAmountKept {
+  // The report. Type: frp_.
+  string report_id = 1;
+  // Party of the receiver. Type: pty_.
+  string receiver_party_id = 2;
+  // Amount.
+  Money amount = 3;
+  // End. Type: instant.
+  string ends_at = 4;
+}
+
+// trust.amountReleased.
+message TrustAmountReleased {
+  // The report. Type: frp_.
+  string report_id = 1;
+  // Party of the receiver. Type: pty_.
+  string receiver_party_id = 2;
+  // Amount.
+  Money amount = 3;
+  // End. Type: instant.
+  string ends_at = 4;
+}

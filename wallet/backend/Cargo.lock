@@ -1958,6 +1958,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
+name = "trust"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "tokio",
+ "trust",
+]
+
+[[package]]
+name = "trust-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "tokio",
+ "trust",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

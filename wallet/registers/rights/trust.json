@@ -1,0 +1,51 @@
+{
+  "module": "trust",
+  "permissions": [
+    {
+      "allows": "Read protection, stops, reports and answers to warnings of a customer",
+      "name": "wallet.trust.view",
+      "operations": [
+        "trust.GetEmergencyStop",
+        "trust.GetProtection",
+        "trust.GetReport",
+        "trust.ListReports",
+        "trust.GetWarningReport"
+      ],
+      "text": "`trust.GetEmergencyStop`, `GetProtection`, `GetReport`, `ListReports`, `GetWarningReport`"
+    },
+    {
+      "allows": "Set an emergency stop for a customer",
+      "name": "wallet.trust.stop",
+      "operations": [
+        "trust.SetEmergencyStop"
+      ],
+      "text": "`trust.SetEmergencyStop`"
+    },
+    {
+      "allows": "Sign a lift after a check in person",
+      "name": "wallet.trust.lift",
+      "operations": [
+        "trust.LiftEmergencyStop"
+      ],
+      "text": "`trust.LiftEmergencyStop`"
+    },
+    {
+      "allows": "Enter a report for a caller or visitor",
+      "name": "wallet.trust.report",
+      "operations": [
+        "trust.ReportFor"
+      ],
+      "text": "`trust.ReportFor`"
+    },
+    {
+      "allows": "Prepare, sign or end a notice about a fraud",
+      "name": "wallet.trust.notice",
+      "operations": [
+        "trust.PublishFraudNotice",
+        "trust.EndFraudNotice"
+      ],
+      "text": "`trust.PublishFraudNotice`, `EndFraudNotice`"
+    }
+  ],
+  "rights": []
+}
