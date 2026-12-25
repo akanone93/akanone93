@@ -14,9 +14,7 @@ service OpsService {
   // SearchCustomers.
   rpc SearchCustomers(OpsServiceSearchCustomersRequest) returns (OpsServiceSearchCustomersResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.search"
-      ]
+      permission: ["wallet.ops.search"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -27,9 +25,7 @@ service OpsService {
   // OpenCustomer.
   rpc OpenCustomer(OpsServiceOpenCustomerRequest) returns (OpsServiceOpenCustomerResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.view"
-      ]
+      permission: ["wallet.ops.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -40,9 +36,7 @@ service OpsService {
   // CloseCustomer.
   rpc CloseCustomer(OpsServiceCloseCustomerRequest) returns (OpsServiceCloseCustomerResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.view"
-      ]
+      permission: ["wallet.ops.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -53,9 +47,7 @@ service OpsService {
   // GetCustomerSection.
   rpc GetCustomerSection(OpsServiceGetCustomerSectionRequest) returns (OpsServiceGetCustomerSectionResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.view"
-      ]
+      permission: ["wallet.ops.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -66,9 +58,7 @@ service OpsService {
   // RevealValue.
   rpc RevealValue(OpsServiceRevealValueRequest) returns (OpsServiceRevealValueResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.view"
-      ]
+      permission: ["wallet.ops.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -79,9 +69,7 @@ service OpsService {
   // ConfirmPresence.
   rpc ConfirmPresence(OpsServiceConfirmPresenceRequest) returns (OpsServiceConfirmPresenceResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.assist"
-      ]
+      permission: ["wallet.ops.assist"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -101,9 +89,7 @@ service OpsService {
   // PrepareAction.
   rpc PrepareAction(OpsServicePrepareActionRequest) returns (OpsServicePrepareActionResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.action.prepare"
-      ]
+      permission: ["wallet.ops.action.prepare"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -114,9 +100,7 @@ service OpsService {
   // RejectAction.
   rpc RejectAction(OpsServiceRejectActionRequest) returns (OpsServiceRejectActionResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.action.approve"
-      ]
+      permission: ["wallet.ops.action.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -127,9 +111,7 @@ service OpsService {
   // ApproveAction.
   rpc ApproveAction(OpsServiceApproveActionRequest) returns (OpsServiceApproveActionResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.action.approve"
-      ]
+      permission: ["wallet.ops.action.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -168,9 +150,7 @@ service OpsService {
   // GetQueueStats.
   rpc GetQueueStats(OpsServiceGetQueueStatsRequest) returns (OpsServiceGetQueueStatsResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.manage"
-      ]
+      permission: ["wallet.ops.queue.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -180,9 +160,7 @@ service OpsService {
   // ClaimItem.
   rpc ClaimItem(OpsServiceClaimItemRequest) returns (OpsServiceClaimItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -193,9 +171,7 @@ service OpsService {
   // TakeNext.
   rpc TakeNext(OpsServiceTakeNextRequest) returns (OpsServiceTakeNextResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -206,9 +182,7 @@ service OpsService {
   // ReleaseItem.
   rpc ReleaseItem(OpsServiceReleaseItemRequest) returns (OpsServiceReleaseItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -219,9 +193,7 @@ service OpsService {
   // HandOverItem.
   rpc HandOverItem(OpsServiceHandOverItemRequest) returns (OpsServiceHandOverItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.manage"
-      ]
+      permission: ["wallet.ops.queue.manage"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -232,9 +204,7 @@ service OpsService {
   // EscalateItem.
   rpc EscalateItem(OpsServiceEscalateItemRequest) returns (OpsServiceEscalateItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -245,9 +215,7 @@ service OpsService {
   // CommentItem.
   rpc CommentItem(OpsServiceCommentItemRequest) returns (OpsServiceCommentItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -258,9 +226,7 @@ service OpsService {
   // LinkItems.
   rpc LinkItems(OpsServiceLinkItemsRequest) returns (OpsServiceLinkItemsResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -271,9 +237,7 @@ service OpsService {
   // DecideItem.
   rpc DecideItem(OpsServiceDecideItemRequest) returns (OpsServiceDecideItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.work"
-      ]
+      permission: ["wallet.ops.queue.work"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -284,9 +248,7 @@ service OpsService {
   // ApproveDecision.
   rpc ApproveDecision(OpsServiceApproveDecisionRequest) returns (OpsServiceApproveDecisionResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.approve"
-      ]
+      permission: ["wallet.ops.queue.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -297,9 +259,7 @@ service OpsService {
   // ReturnItem.
   rpc ReturnItem(OpsServiceReturnItemRequest) returns (OpsServiceReturnItemResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.queue.approve"
-      ]
+      permission: ["wallet.ops.queue.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -336,9 +296,7 @@ service OpsService {
   // PrepareAdjustment.
   rpc PrepareAdjustment(OpsServicePrepareAdjustmentRequest) returns (OpsServicePrepareAdjustmentResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.adjust.prepare"
-      ]
+      permission: ["wallet.ops.adjust.prepare"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -349,9 +307,7 @@ service OpsService {
   // WithdrawAdjustment.
   rpc WithdrawAdjustment(OpsServiceWithdrawAdjustmentRequest) returns (OpsServiceWithdrawAdjustmentResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.adjust.prepare"
-      ]
+      permission: ["wallet.ops.adjust.prepare"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -362,9 +318,7 @@ service OpsService {
   // EnterAmount.
   rpc EnterAmount(OpsServiceEnterAmountRequest) returns (OpsServiceEnterAmountResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.adjust.approve"
-      ]
+      permission: ["wallet.ops.adjust.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -375,9 +329,7 @@ service OpsService {
   // ApproveAdjustment.
   rpc ApproveAdjustment(OpsServiceApproveAdjustmentRequest) returns (OpsServiceApproveAdjustmentResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.adjust.approve"
-      ]
+      permission: ["wallet.ops.adjust.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -388,9 +340,7 @@ service OpsService {
   // RejectAdjustment.
   rpc RejectAdjustment(OpsServiceRejectAdjustmentRequest) returns (OpsServiceRejectAdjustmentResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.adjust.approve"
-      ]
+      permission: ["wallet.ops.adjust.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -401,9 +351,7 @@ service OpsService {
   // ListAudit.
   rpc ListAudit(OpsServiceListAuditRequest) returns (OpsServiceListAuditResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.audit.view"
-      ]
+      permission: ["wallet.ops.audit.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -413,9 +361,7 @@ service OpsService {
   // VerifyAudit.
   rpc VerifyAudit(OpsServiceVerifyAuditRequest) returns (OpsServiceVerifyAuditResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.audit.view"
-      ]
+      permission: ["wallet.ops.audit.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -466,9 +412,7 @@ service OpsService {
   // DownloadExport.
   rpc DownloadExport(OpsServiceDownloadExportRequest) returns (OpsServiceDownloadExportResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.export"
-      ]
+      permission: ["wallet.ops.export"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -479,9 +423,7 @@ service OpsService {
   // ListBulk.
   rpc ListBulk(OpsServiceListBulkRequest) returns (OpsServiceListBulkResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.bulk"
-      ]
+      permission: ["wallet.ops.bulk"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -491,9 +433,7 @@ service OpsService {
   // GetBulk.
   rpc GetBulk(OpsServiceGetBulkRequest) returns (OpsServiceGetBulkResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.bulk"
-      ]
+      permission: ["wallet.ops.bulk"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -503,9 +443,7 @@ service OpsService {
   // PrepareBulk.
   rpc PrepareBulk(OpsServicePrepareBulkRequest) returns (OpsServicePrepareBulkResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.bulk"
-      ]
+      permission: ["wallet.ops.bulk"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -516,9 +454,7 @@ service OpsService {
   // ApproveBulk.
   rpc ApproveBulk(OpsServiceApproveBulkRequest) returns (OpsServiceApproveBulkResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.export.approve"
-      ]
+      permission: ["wallet.ops.export.approve"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -529,9 +465,7 @@ service OpsService {
   // GetSystemState.
   rpc GetSystemState(OpsServiceGetSystemStateRequest) returns (OpsServiceGetSystemStateResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.system.view"
-      ]
+      permission: ["wallet.ops.system.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -541,9 +475,7 @@ service OpsService {
   // RepeatJob.
   rpc RepeatJob(OpsServiceRepeatJobRequest) returns (OpsServiceRepeatJobResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.system.repeat"
-      ]
+      permission: ["wallet.ops.system.repeat"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -554,9 +486,7 @@ service OpsService {
   // StopJob.
   rpc StopJob(OpsServiceStopJobRequest) returns (OpsServiceStopJobResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.system.repeat"
-      ]
+      permission: ["wallet.ops.system.repeat"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -567,9 +497,7 @@ service OpsService {
   // SignChecklist.
   rpc SignChecklist(OpsServiceSignChecklistRequest) returns (OpsServiceSignChecklistResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -580,9 +508,7 @@ service OpsService {
   // WriteShiftNote.
   rpc WriteShiftNote(OpsServiceWriteShiftNoteRequest) returns (OpsServiceWriteShiftNoteResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -593,9 +519,7 @@ service OpsService {
   // AcknowledgeShiftNote.
   rpc AcknowledgeShiftNote(OpsServiceAcknowledgeShiftNoteRequest) returns (OpsServiceAcknowledgeShiftNoteResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -606,9 +530,7 @@ service OpsService {
   // PublishAnnouncement.
   rpc PublishAnnouncement(OpsServicePublishAnnouncementRequest) returns (OpsServicePublishAnnouncementResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.announce"
-      ]
+      permission: ["wallet.ops.announce"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -619,9 +541,7 @@ service OpsService {
   // DeclareStaffLink.
   rpc DeclareStaffLink(OpsServiceDeclareStaffLinkRequest) returns (OpsServiceDeclareStaffLinkResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -632,9 +552,7 @@ service OpsService {
   // GetDay.
   rpc GetDay(OpsServiceGetDayRequest) returns (OpsServiceGetDayResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -644,9 +562,7 @@ service OpsService {
   // ListFilters.
   rpc ListFilters(OpsServiceListFiltersRequest) returns (OpsServiceListFiltersResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -656,9 +572,7 @@ service OpsService {
   // PutFilter.
   rpc PutFilter(OpsServicePutFilterRequest) returns (OpsServicePutFilterResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -669,9 +583,7 @@ service OpsService {
   // EndFilter.
   rpc EndFilter(OpsServiceEndFilterRequest) returns (OpsServiceEndFilterResponse) {
     option (declaration) = {
-      permission: [
-        "wallet.ops.daily"
-      ]
+      permission: ["wallet.ops.daily"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
