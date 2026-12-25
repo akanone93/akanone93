@@ -40,10 +40,11 @@ impl<P: Ports> OnboardingModule<P> {
     pub(crate) async fn listed(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::ListApplications>,
+        admitted: &Admitted<op::ListApplications>,
         request: ListApplicationsRequest,
     ) -> Result<ListApplicationsResponse, Fault> {
-        self.applications(ctx, request).await
+        let viewer = admitted.principal().name();
+        self.applications(ctx, request, &viewer).await
     }
 
     pub(crate) async fn requirements_of(
@@ -58,7 +59,8 @@ impl<P: Ports> OnboardingModule<P> {
     /// Nobody judges himself, a relative or what he captured; not knowing refuses.
     async fn may_judge(&self, staff: StaffId, app: &App) -> Result<(), Fault> {
         let conflicted = self.ports.conflicted(staff, app.party, app.id).await;
-        if conflicted == Some(false) {
+        let captured = app.assisted_by == Some(staff.to_string());
+        if conflicted == Some(false) && !captured {
             Ok(())
         } else {
             Err(OnboardingError::DecisionNotAllowed.into())
@@ -184,9 +186,14 @@ impl<P: Ports> OnboardingModule<P> {
         request: OpenImageRequest,
     ) -> Result<OpenImageResponse, Fault> {
         let id: ApplicationId = request.application_id;
+        let once = self.once(admitted, &request)?;
+        self.take_key(tx, &once).await?;
         let app = lock_app(tx, id).await?.ok_or(GeneralError::NotFound)?;
         let staff = signed(admitted)?.staff();
         self.may_judge(staff, &app).await?;
+        if app.is_final() || app.has_run_out() {
+            return Err(OnboardingError::ApplicationEnded.into());
+        }
         let wanted = row_of(request.document_id.as_str()).ok_or(GeneralError::NotFound)?;
         let documents = tx.all::<ListDocuments>((row(id),)).await?;
         let found = documents.into_iter().find(|d| d.0 == wanted);

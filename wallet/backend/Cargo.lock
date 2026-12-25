@@ -1550,6 +1550,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-flow",
  "kit-ids",
  "kit-money",
  "proptest",
@@ -1796,6 +1797,36 @@ version = "0.0.0"
 dependencies = [
  "kit-contract",
  "ledger",
+ "tokio",
+]
+
+[[package]]
+name = "lending"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "lending",
+ "parties",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "lending-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "lending",
  "tokio",
 ]
 
@@ -2806,6 +2837,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "savings"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "savings",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "savings-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "savings",
+ "tokio",
+]
+
+[[package]]
 name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2861,6 +2920,28 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "service-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-db",
+ "kit-flow",
+ "kit-ids",
+ "kit-money",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-sandbox",
+ "kit-testdb",
+ "messages",
+ "operations",
+ "proofs",
+ "reporting",
+ "tokio",
 ]
 
 [[package]]
@@ -3041,13 +3122,11 @@ dependencies = [
  "kit-record",
  "kit-request",
  "kit-sandbox",
- "kit-telemetry",
  "kit-testdb",
  "proofs",
  "rustix",
  "rustls",
  "tokio",
- "tokio-postgres",
 ]
 
 [[package]]
@@ -3066,6 +3145,34 @@ name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
+
+[[package]]
+name = "support"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-jobs",
+ "kit-money",
+ "kit-testdb",
+ "serde_json",
+ "support",
+ "tokio",
+]
+
+[[package]]
+name = "support-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "support",
+ "tokio",
+]
 
 [[package]]
 name = "syn"
@@ -3333,6 +3440,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 dependencies = [
  "once_cell",
+]
+
+[[package]]
+name = "trust"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-class",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-events",
+ "kit-ids",
+ "kit-jobs",
+ "kit-money",
+ "kit-testdb",
+ "serde_json",
+ "tokio",
+ "trust",
+]
+
+[[package]]
+name = "trust-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "tokio",
+ "trust",
 ]
 
 [[package]]

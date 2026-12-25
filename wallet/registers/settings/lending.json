@@ -1,0 +1,300 @@
+{
+  "module": "lending",
+  "settings": [
+    {
+      "bounds": "`native`, `connected`",
+      "change": "Restart",
+      "default": "`native`",
+      "keys": [
+        "lending.mode"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "within the country pack",
+      "change": "Dated",
+      "default": "delivered examples",
+      "keys": [
+        "lending.products",
+        "lending.decisionRules"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "list of store, cost, days",
+      "change": "Four-eyes",
+      "default": "iPhone app: yearly cost above 36% or whole repayment within 60 days",
+      "keys": [
+        "lending.appStoreRules"
+      ],
+      "setBy": [
+        "Installation",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "5–60%",
+      "change": "Dated",
+      "default": "40%",
+      "keys": [
+        "lending.maxInstalmentShare"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "at most the pack",
+      "change": "Dated",
+      "default": "per currency in the country pack",
+      "keys": [
+        "lending.exposureLimit"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–30 d",
+      "change": "Dated",
+      "default": "7 d",
+      "keys": [
+        "lending.offerValidity"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Live",
+      "default": "30 d",
+      "keys": [
+        "lending.applicationLifetime"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "1–5",
+      "change": "Four-eyes",
+      "default": "3",
+      "keys": [
+        "lending.reasonCount"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "7–180 d",
+      "change": "Dated",
+      "default": "30 d",
+      "keys": [
+        "lending.reviewRequestTime"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "1–90 d",
+      "change": "Dated",
+      "default": "15 d, 45 d",
+      "keys": [
+        "lending.firstDueMin",
+        "lending.firstDueMax"
+      ],
+      "setBy": [
+        "Product"
+      ]
+    },
+    {
+      "bounds": "country minimum–30 d",
+      "change": "Dated",
+      "default": "14 d",
+      "keys": [
+        "lending.cancellationDays"
+      ],
+      "setBy": [
+        "Country",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "7–60 d",
+      "change": "Dated",
+      "default": "30 d",
+      "keys": [
+        "lending.cancellationReturnTime"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "1–6 times",
+      "change": "Live",
+      "default": "08:00, 12:00, 18:00",
+      "keys": [
+        "lending.debitHours"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "zero or more, per currency",
+      "change": "Four-eyes",
+      "default": "0",
+      "keys": [
+        "lending.protectedAmount"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Customer"
+      ]
+    },
+    {
+      "bounds": "any order the pack allows",
+      "change": "Dated",
+      "default": "costs, penalty, interest, principal",
+      "keys": [
+        "lending.allocationOrder"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "at most the pack",
+      "change": "Dated",
+      "default": "10% of the overdue amount",
+      "keys": [
+        "lending.penaltyCap"
+      ],
+      "setBy": [
+        "Country",
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "up to 15 steps",
+      "change": "Four-eyes",
+      "default": "−3, 0, 1, 3, 7, 15, 30, 60, 90 d",
+      "keys": [
+        "lending.reminderPlan"
+      ],
+      "setBy": [
+        "Institution",
+        "Product"
+      ]
+    },
+    {
+      "bounds": "inside 08:00–20:00",
+      "change": "Four-eyes",
+      "default": "08:00–20:00",
+      "keys": [
+        "lending.reminderWindow"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–100%, rising",
+      "change": "Dated",
+      "default": "current 1%, then 5, 25, 50, 100%",
+      "keys": [
+        "lending.provisionRates"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–100%",
+      "change": "Four-eyes",
+      "default": "10% of the allowance of the day before",
+      "keys": [
+        "lending.provisionReview"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "1–20 bd",
+      "change": "Four-eyes",
+      "default": "5 bd",
+      "keys": [
+        "lending.hardshipAnswerTime"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "amount per role",
+      "change": "Four-eyes",
+      "default": "none",
+      "keys": [
+        "lending.staffLimits"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "country maximum",
+      "change": "Dated",
+      "default": "20 d",
+      "keys": [
+        "lending.bureauCorrectionTime"
+      ],
+      "setBy": [
+        "Country"
+      ]
+    },
+    {
+      "bounds": "1 min–24 h",
+      "change": "Live",
+      "default": "15 min",
+      "keys": [
+        "lending.providerCacheAge"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "up to the product maximum",
+      "change": "Four-eyes",
+      "default": "0 (off)",
+      "keys": [
+        "lending.ussdMaxAmount"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

@@ -171,6 +171,11 @@ impl World {
         }
     }
 
+    /// The ID of a cell that is not the one of a world.
+    pub fn other_cell() -> CellId {
+        CellId::new(&FixedClock::new(at(NOW)), &SeededRandom::new(99))
+    }
+
     pub fn home(&self, part: &str) -> Home {
         Home {
             cell: self.cell,

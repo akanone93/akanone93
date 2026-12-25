@@ -1,0 +1,74 @@
+{
+  "callers": [
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "support",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "trust"
+      ],
+      "operation": "support.OpenDispute",
+      "purpose": "Open an own dispute; `trust` with the pass of the person who reports",
+      "readers": []
+    }
+  ],
+  "purposes": [
+    "support.SearchHelp",
+    "support.GetArticle",
+    "support.GetServiceState",
+    "support.RateArticle",
+    "support.WatchNotice",
+    "support.StartConversation",
+    "support.SendMessage",
+    "support.UploadFile",
+    "support.SolveConversation",
+    "support.ListConversations",
+    "support.GetConversation",
+    "support.StartCall",
+    "support.RequestCallback",
+    "support.GetCallState",
+    "support.AnswerCallConfirmation",
+    "support.OpenComplaint",
+    "support.ReopenComplaint",
+    "support.WithdrawComplaint",
+    "support.AnswerQuestion",
+    "support.ListOwnCases",
+    "support.GetComplaint",
+    "support.ListCases",
+    "support.GetMeasures",
+    "support.GetDispute",
+    "support.OpenDispute",
+    "support.AppealDispute",
+    "support.WithdrawDispute",
+    "support.AnswerDispute",
+    "support.OpenComplaintFor",
+    "support.RegisterComplaint",
+    "support.ReplyConversation",
+    "support.HandOver",
+    "support.MarkQuality",
+    "support.VerifyCaller",
+    "support.CheckCallCode",
+    "support.AskCallConfirmation",
+    "support.AnswerComplaint",
+    "support.Escalate",
+    "support.RecordRootCause",
+    "support.DecideDispute",
+    "support.PublishNotice",
+    "support.EndNotice"
+  ]
+}

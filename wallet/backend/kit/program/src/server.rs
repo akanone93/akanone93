@@ -8,6 +8,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use aws_lc_rs::digest::{SHA256, digest};
 use bytes::Bytes;
 use connectrpc::dispatcher::{
     Dispatcher, MethodDescriptor, RequestStream, StreamingResult, UnaryResult,
@@ -19,10 +20,11 @@ use connectrpc::{
 };
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
-use kit_contract::{Call, Door, Module, Operation};
-use kit_errors::{Class, GeneralError};
+use kit_contract::{Call, Door, Operation};
+use kit_db::Deadline;
+use kit_errors::{Class, Failure, GeneralError};
 use kit_ids::{Instant, Random};
-use kit_request::{Home, Peer, deadline};
+use kit_request::{Home, Passed, Peer, Refused};
 use kit_telemetry::{Sink, Step, Trace};
 use rustls::pki_types::CertificateDer;
 use tokio::net::{TcpListener, TcpStream};
@@ -31,6 +33,8 @@ use tokio::task::JoinSet;
 use tokio_rustls::TlsAcceptor;
 use tower::Service as _;
 
+use crate::admission::{Admission, DEFAULT_TIME, Denied, Headers, admit};
+use crate::ground::{Asked, Audit, Told};
 use crate::tls::{CertificateSource, Time, caller};
 
 /// The most bytes of one request.
@@ -39,33 +43,17 @@ pub const MOST_REQUEST: usize = 1 << 20;
 const MOST_CONNECTIONS: usize = 256;
 const HANDSHAKE: Duration = Duration::from_secs(5);
 const HEADERS: Duration = Duration::from_secs(10);
-const DEFAULT_TIME: Duration = Duration::from_secs(10);
-
-/// One call as the records tell it.
-#[derive(Clone, Copy, Debug)]
-pub struct Told {
-    /// The operation; nothing for a refused connection.
-    pub operation: Option<&'static Operation>,
-    /// The module that called, once it is checked.
-    pub module: Option<Module>,
-    /// Why it was refused; nothing for an answer.
-    pub refused: Option<Class>,
-}
-
-/// Where the records of calls and refusals go (`PRF-012`).
-pub trait Audit: Send + Sync + 'static {
-    /// Writes the record; false if it could not be written.
-    fn record(&self, told: Told) -> impl Future<Output = bool> + Send;
-}
 
 /// What one program serves.
-pub struct Served<D, A> {
+pub struct Served<F, A> {
     /// The cell, environment and program.
     pub home: Home,
     /// The full name of the service, such as `wallet.v1.ConfigService`.
     pub service: &'static str,
-    /// The module.
-    pub door: D,
+    /// The declarations of the operations.
+    pub operations: &'static [Operation],
+    /// Makes the door of one call.
+    pub door: F,
     /// The records.
     pub audit: A,
     /// The certificates.
@@ -82,9 +70,9 @@ pub struct Served<D, A> {
 #[derive(Clone)]
 struct Other(Arc<Vec<CertificateDer<'static>>>);
 
-struct Rpc<D, A>(Arc<Served<D, A>>);
+struct Rpc<F, A>(Arc<Served<F, A>>);
 
-impl<D, A> Clone for Rpc<D, A> {
+impl<F, A> Clone for Rpc<F, A> {
     fn clone(&self) -> Self {
         Self(self.0.clone())
     }
@@ -99,10 +87,15 @@ fn refusal(class: Class) -> ConnectError {
     error(class.connect(), "")
 }
 
-impl<D: Door + 'static, A: Audit> Served<D, A> {
+impl<D, F, A> Served<F, A>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     fn operation(&self, path: &str) -> Option<&'static Operation> {
         let name = path.strip_prefix(self.service)?.strip_prefix('/')?;
-        let mut all = self.door.operations().iter();
+        let mut all = self.operations.iter();
         all.find(|operation| operation.name == name)
     }
 
@@ -113,20 +106,81 @@ impl<D: Door + 'static, A: Audit> Served<D, A> {
         caller(self.source.as_ref(), first, rest, self.home, now).map(|(peer, _)| peer)
     }
 
-    /// The call of a module: its name counts only with the program of the certificate.
-    fn call(&self, ctx: &RequestContext) -> Result<(Module, Call), GeneralError> {
-        let header = |name: &str| ctx.headers().get(name).and_then(|v| v.to_str().ok());
-        let refused = GeneralError::NotAllowed;
-        let now = self.time.now();
-        let other: &Other = ctx.extensions().get().ok_or(refused)?;
-        let peer = self.peer(other, now).ok_or(refused)?;
-        let claimed = header("wallet-module").ok_or(refused)?;
-        let mut modules = Module::ALL.iter().copied();
-        let module = modules.find(|m| m.name() == claimed).ok_or(refused)?;
-        let principal = peer.module(module, header("wallet-purpose").ok_or(refused)?)?;
-        let asked = header("connect-timeout-ms").and_then(|v| v.parse().ok());
-        let until = deadline(asked.map(Duration::from_millis), DEFAULT_TIME, now);
-        Ok((module, Call::new(principal, until)))
+    /// The request as causes, repeats and records know it. The content counts with who asks,
+    /// so that nobody gets the answer to the request of another under the same key.
+    fn asked(&self, call: Option<&Call>, request: &[u8], started: Instant) -> Asked {
+        let principal = call.map(Call::principal);
+        let name = principal.map_or_else(
+            || "program".to_owned(),
+            |p| {
+                let person = p.party().map(|id| id.to_string());
+                let person = person.or_else(|| p.staff_id().map(|id| id.to_string()));
+                person.unwrap_or_else(|| p.name())
+            },
+        );
+        let scope = principal.map_or_else(String::new, |p| {
+            format!(
+                "{} {} {:?}\0",
+                p.caller().word(),
+                p.name(),
+                p.calling_module()
+            )
+        });
+        let mut hash = [0; 32];
+        let content = [scope.as_bytes(), request].concat();
+        hash.copy_from_slice(digest(&SHA256, &content).as_ref());
+        let mut trace = [0; 16];
+        self.random.fill(&mut trace);
+        let left = call.map_or(DEFAULT_TIME, |call| {
+            let left = call.deadline().unix_millis();
+            let left = left.saturating_sub(started.unix_millis());
+            Duration::from_millis(u64::try_from(left).unwrap_or(0))
+        });
+        Asked {
+            principal: name,
+            hash,
+            trace,
+            deadline: Deadline::after(left),
+            passed: None,
+            used: Arc::default(),
+        }
+    }
+
+    /// The record of a call that was refused or answered; false if it could not be written.
+    async fn written(&self, asked: &Asked, told: Told, passed: Option<&Passed>) -> bool {
+        match (passed, told.operation) {
+            // A pass that was used before is told as such, with its signal.
+            (Some(passed), Some(operation)) if asked.was_used() => {
+                let refused = Refused::Used(passed);
+                self.audit.refused(asked, operation, refused).await
+            }
+            _ => self.audit.record(asked, told).await,
+        }
+    }
+
+    async fn deny(
+        &self,
+        asked: &Asked,
+        operation: &'static Operation,
+        denied: Denied,
+    ) -> ConnectError {
+        let (class, held) = match denied {
+            Denied::Call(error) => {
+                let class = Failure::from(error).class();
+                let told = Told {
+                    operation: Some(operation),
+                    module: None,
+                    refused: Some(class),
+                };
+                (class, self.audit.record(asked, told).await)
+            }
+            Denied::Pass(fault) => {
+                let class = Failure::from(GeneralError::from(fault)).class();
+                let refused = Refused::Pass(fault);
+                (class, self.audit.refused(asked, operation, refused).await)
+            }
+        };
+        refusal(if held { class } else { Class::Unavailable })
     }
 
     async fn answer(
@@ -136,39 +190,58 @@ impl<D: Door + 'static, A: Audit> Served<D, A> {
         request: Bytes,
     ) -> Result<Bytes, ConnectError> {
         let started = self.time.now();
-        let told = |module, refused| Told {
-            operation: Some(operation),
+        let header = |name: &str| ctx.headers().get(name).and_then(|v| v.to_str().ok());
+        let headers = Headers {
+            module: header("wallet-module"),
+            purpose: header("wallet-purpose"),
+            pass: header("wallet-pass"),
+            assertion: header("wallet-assertion"),
+            key: header("wallet-key"),
+            timeout: header("connect-timeout-ms"),
+        };
+        let mut asked = self.asked(None, &request, started);
+        let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));
+        let admitted = match peer {
+            Some(peer) => {
+                let audit = &self.audit;
+                admit(audit, &asked, operation, peer, headers, &request, started).await
+            }
+            None => Err(Denied::Call(GeneralError::NotAllowed)),
+        };
+        let admission = match admitted {
+            Ok(admission) => admission,
+            Err(denied) => return Err(self.deny(&asked, operation, denied).await),
+        };
+        let Admission {
             module,
-            refused,
-        };
-        let Ok((module, call)) = self.call(&ctx) else {
-            let denied = Some(Class::PermissionDenied);
-            self.audit.record(told(None, denied)).await;
-            return Err(refusal(Class::PermissionDenied));
-        };
-        let header = ctx.headers().get("wallet-trace");
-        let trace = self.trace(&ctx, header.and_then(|v| v.to_str().ok()), started);
+            call,
+            passed,
+        } = admission;
+        let trace = self.trace(&ctx, header("wallet-trace"), started);
         let span = trace.step(self.random.as_ref(), Step::Request(operation), started);
         let id = trace.id().text();
-        let door = kit_request::serve(
-            &self.door,
-            &call,
-            operation.name,
-            &request,
-            MOST_REQUEST,
-            &id,
-        );
+        asked = self.asked(Some(&call), &request, started);
+        asked.passed.clone_from(&passed);
+        let door = (self.door)(asked.clone());
+        let work = kit_request::serve(&door, &call, operation.name, &request, MOST_REQUEST, &id);
         let left = call
             .deadline()
             .unix_millis()
             .saturating_sub(started.unix_millis());
         let left = Duration::from_millis(u64::try_from(left).unwrap_or(0));
-        let reply = tokio::time::timeout(left, door).await;
+        let reply = tokio::time::timeout(left, work).await;
         let class = reply
             .as_ref()
             .map_or(Some(Class::DeadlineExceeded), |reply| reply.class);
-        // Nothing is answered that no record holds.
-        if !self.audit.record(told(Some(module), class)).await {
+        // Nothing is answered that no record holds. The record of a change is in its
+        // transaction already.
+        let told = Told {
+            operation: Some(operation),
+            module,
+            refused: class,
+        };
+        let held = class.is_none() && door.records_itself(operation);
+        if !held && !self.written(&asked, told, passed.as_deref()).await {
             return Err(refusal(Class::Unavailable));
         }
         span.end(self.time.now(), None, self.sink.as_ref());
@@ -194,7 +267,12 @@ impl<D: Door + 'static, A: Audit> Served<D, A> {
     }
 }
 
-impl<D: Door + 'static, A: Audit> Dispatcher for Rpc<D, A> {
+impl<D, F, A> Dispatcher for Rpc<F, A>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     fn lookup(&self, path: &str) -> Option<MethodDescriptor> {
         self.0
             .operation(path)
@@ -256,12 +334,16 @@ pub struct Stopped {
     pub cut: usize,
 }
 
-async fn connection<D: Door + 'static, A: Audit>(
-    rpc: Rpc<D, A>,
+async fn connection<D, F, A>(
+    rpc: Rpc<F, A>,
     tls: TlsAcceptor,
     socket: TcpStream,
     mut stop: watch::Receiver<bool>,
-) {
+) where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     let Ok(accepted) = tokio::time::timeout(HANDSHAKE, tls.accept(socket)).await else {
         return;
     };
@@ -272,7 +354,8 @@ async fn connection<D: Door + 'static, A: Audit>(
             module: None,
             refused: Some(Class::Unauthenticated),
         };
-        served.audit.record(told).await;
+        let asked = served.asked(None, &[], served.time.now());
+        served.audit.record(&asked, told).await;
         return;
     };
     let chain = stream.get_ref().1.peer_certificates().unwrap_or(&[]);
@@ -305,12 +388,17 @@ async fn connection<D: Door + 'static, A: Audit>(
 ///
 /// # Errors
 /// If TLS cannot be set up.
-pub async fn serve<D: Door + 'static, A: Audit>(
-    served: Served<D, A>,
+pub async fn serve<D, F, A>(
+    served: Served<F, A>,
     listener: TcpListener,
     stop: impl Future<Output = ()>,
     grace: Duration,
-) -> Result<Stopped, rustls::Error> {
+) -> Result<Stopped, rustls::Error>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     let config = crate::tls::server(served.source.clone(), served.home, served.time.clone())?;
     let tls = TlsAcceptor::from(Arc::new(config));
     let rpc = Rpc(Arc::new(served));

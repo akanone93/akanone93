@@ -40,26 +40,27 @@ impl Secrets {
         out
     }
 
-    /// Seals a text for the sign-in with this ID; the result opens for no other one.
-    pub(crate) fn seal(&self, session: [u8; 16], text: &[u8]) -> Option<Vec<u8>> {
+    /// Seals a text for what these bytes name, such as a sign-in by its ID; the result opens
+    /// for nothing else.
+    pub(crate) fn seal(&self, bound: impl AsRef<[u8]>, text: &[u8]) -> Option<Vec<u8>> {
         let mut sealed = text.to_vec();
         let nonce = self
             .seal
-            .seal_in_place_append_tag(Aad::from(session), &mut sealed)
+            .seal_in_place_append_tag(Aad::from(bound), &mut sealed)
             .ok()?;
         let mut out = nonce.as_ref().to_vec();
         out.append(&mut sealed);
         Some(out)
     }
 
-    /// Opens what [`Secrets::seal`] made for this sign-in.
-    pub(crate) fn open(&self, session: [u8; 16], sealed: &[u8]) -> Option<Vec<u8>> {
+    /// Opens what [`Secrets::seal`] made for the same bytes.
+    pub(crate) fn open(&self, bound: impl AsRef<[u8]>, sealed: &[u8]) -> Option<Vec<u8>> {
         let (nonce, rest) = sealed.split_at_checked(12)?;
         let nonce = Nonce::try_assume_unique_for_key(nonce).ok()?;
         let mut text = rest.to_vec();
         let length = self
             .seal
-            .open_in_place(nonce, Aad::from(session), &mut text)
+            .open_in_place(nonce, Aad::from(bound), &mut text)
             .ok()?
             .len();
         text.truncate(length);

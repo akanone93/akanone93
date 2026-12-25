@@ -37,7 +37,10 @@ async fn survives(
 ) {
     let kind = match name {
         "ApplyAsPartner" | "SubmitVersion" => partner_side(name),
-        "OpenMiniApp" => Caller::Customer,
+        "OpenMiniApp" | "RequestScopes" | "PreparePayment" | "ApproveMandate" | "EndMandate" => {
+            Caller::Customer
+        }
+        "ExchangeCode" | "RefundPayment" | "ChargeMandate" => Caller::Partner,
         _ => Caller::Staff,
     };
     let mut died = 0;
@@ -117,4 +120,69 @@ async fn a_decision_survives_a_crash_at_every_step() {
         "limits": { "perPayment": money, "perDay": money, "perMandate": money } });
     let effects = "SELECT count(*) FROM market.partner WHERE state = 'active'";
     survives(start, "DecidePartner", request, effects).await;
+}
+
+// Verifies: MKT-030, MKT-033.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_code_and_its_exchange_survive_a_crash_at_every_step() {
+    let request = json!({ "miniAppId": id("mna", "0a"), "versionNumber": 1,
+        "scopes": ["MARKET_SCOPE_NAME"] });
+    let effects = "SELECT count(*) FROM market.access_code";
+    survives(World::new, "RequestScopes", request, effects).await;
+    let start = async || {
+        let world = World::new().await;
+        world.granted();
+        world
+    };
+    let effects = "SELECT count(*) FROM market.access_code WHERE used_at IS NOT NULL";
+    survives(start, "ExchangeCode", json!({ "code": "tok-1" }), effects).await;
+}
+
+// Verifies: MKT-043, MKT-046.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sheet_and_a_refund_survive_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world
+    };
+    let request = json!({ "requestId": id("req", "0a") });
+    let effects = "SELECT count(*) FROM market.payment_request WHERE state = 'reviewing'";
+    survives(start, "PreparePayment", request, effects).await;
+    let start = async || {
+        let world = World::new().await;
+        world.payments("paid");
+        world
+    };
+    let request = json!({ "requestId": id("req", "0a"),
+        "amount": { "currencyCode": "XAF", "minorUnits": "500" } });
+    let effects = "SELECT count(*) FROM market.refund";
+    survives(start, "RefundPayment", request, effects).await;
+}
+
+// Verifies: MKT-050, MKT-052.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mandate_and_its_charge_survive_a_crash_at_every_step() {
+    let limited = async || {
+        let world = World::new().await;
+        world.with_limits(100_000);
+        world
+    };
+    let money = json!({ "currencyCode": "XAF", "minorUnits": "500" });
+    let request = json!({ "miniAppId": id("mna", "0a"), "maxPerCharge": money,
+        "maxPerPeriod": money, "period": "MARKET_PERIOD_MONTH",
+        "validTo": "2099-01-01T00:00:00.000Z" });
+    let effects = "SELECT count(*) FROM market.mandate";
+    survives(limited, "ApproveMandate", request, effects).await;
+    let start = async || {
+        let world = World::new().await;
+        world.mandates(1000);
+        world
+    };
+    let request = json!({ "mandateId": id("mnd", "0a"), "amount": money, "reference": "R-1" });
+    let effects = "SELECT count(*) FROM market.charge";
+    survives(start, "ChargeMandate", request, effects).await;
+    let request = json!({ "mandateId": id("mnd", "0a") });
+    let effects = "SELECT count(*) FROM market.mandate WHERE state = 'ended'";
+    survives(start, "EndMandate", request, effects).await;
 }

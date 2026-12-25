@@ -6,17 +6,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard};
 
-use kit_contract::Hash;
 use kit_contract::shared::queue::QueueItem;
+use kit_contract::{Code, Hash, PersonalText, Refused};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{MiniAppId, PartyId, ShopId};
+use kit_ids::{Instant, MandateId, MiniAppId, PartnerId, PartyId, QuoteId, ShopId};
 use marketplace::{
-    Alert, Company, MarketAutomaticCheck, Organisation, Outside, Standing, Submitted, Unavailable,
+    Alert, Company, Consents, MarketAutomaticCheck, MarketProfile, MarketScope, Notice, Notices,
+    Organisation, Outside, People, Standing, Submitted, Unavailable,
 };
+use marketplace::{ChargeAsk, Engine, MandateAsk, Quote, QuoteAsk, RefundAsk, Sent};
 
 pub(crate) const SHOP: &str = "sto_01jv000000e00800000000000a";
 
 /// What the others answer; a test changes it.
+#[expect(clippy::struct_excessive_bools, reason = "switches of a stand-in")]
 pub(crate) struct Said {
     pub(crate) standing: Standing,
     pub(crate) shop: bool,
@@ -28,6 +31,22 @@ pub(crate) struct Said {
     pub(crate) refused_rights: BTreeSet<&'static str>,
     pub(crate) queued: Vec<QueueItem>,
     pub(crate) alerts: Vec<Alert>,
+    /// Scopes to which `consent` says no.
+    pub(crate) withheld: BTreeSet<MarketScope>,
+    /// Scopes taken back in `consent` while `parties` reads the profile.
+    pub(crate) taken_back: BTreeSet<MarketScope>,
+    /// Runs once while `consent` is asked: what happens between a check and the answer.
+    pub(crate) at_check: Option<Box<dyn FnOnce() + Send>>,
+    pub(crate) out_of_order: bool,
+    pub(crate) notices: Vec<(PartnerId, Notice)>,
+    pub(crate) unconfirmed: bool,
+    pub(crate) refunds: Vec<RefundAsk>,
+    pub(crate) charges: Vec<ChargeAsk>,
+    pub(crate) mandates_ended: Vec<MandateId>,
+    /// The engine refuses with `WLT-1003`.
+    pub(crate) no_cover: bool,
+    /// The engine does not answer.
+    pub(crate) engine_down: bool,
 }
 
 pub(crate) struct Others(Mutex<Said>);
@@ -44,6 +63,17 @@ impl Others {
             refused_rights: BTreeSet::new(),
             queued: Vec::new(),
             alerts: Vec::new(),
+            withheld: BTreeSet::new(),
+            taken_back: BTreeSet::new(),
+            at_check: None,
+            out_of_order: false,
+            notices: Vec::new(),
+            unconfirmed: false,
+            refunds: Vec::new(),
+            charges: Vec::new(),
+            mandates_ended: Vec::new(),
+            no_cover: false,
+            engine_down: false,
         }))
     }
 
@@ -96,6 +126,113 @@ impl Outside for Others {
         let said = self.said();
         let served = said.served.get(&(mini_app.to_string(), version));
         done(served.map(|hash| Hash::parse(hash).unwrap()))
+    }
+}
+
+impl Consents for Others {
+    fn give<'a>(
+        &'a self,
+        _: PartyId,
+        _: PartnerId,
+        scope: MarketScope,
+        _: &'a str,
+    ) -> Work<'a, String, Unavailable> {
+        done(format!("cns.{}", scope.code()))
+    }
+
+    fn consented(
+        &self,
+        _: PartyId,
+        _: PartnerId,
+        scope: MarketScope,
+    ) -> Work<'_, bool, Unavailable> {
+        let hook = self.said().at_check.take();
+        if let Some(hook) = hook {
+            hook();
+        }
+        done(!self.said().withheld.contains(&scope))
+    }
+}
+
+impl People for Others {
+    fn in_order(&self, _: PartyId) -> Work<'_, bool, Unavailable> {
+        done(!self.said().out_of_order)
+    }
+
+    /// Sends everything, whatever was asked.
+    fn profile<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'a [MarketScope],
+    ) -> Work<'a, MarketProfile, Unavailable> {
+        let mut said = self.said();
+        let later = std::mem::take(&mut said.taken_back);
+        said.withheld.extend(later);
+        let text = || Some(PersonalText::new("A sample name".to_owned()));
+        done(MarketProfile {
+            name: text(),
+            phone: text(),
+            email: text(),
+            age_over_18: Some(true),
+            address: text(),
+            level: Some(Code::parse("sample.code").unwrap()),
+        })
+    }
+
+    fn registered_name(&self, _: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {
+        done(Some(PersonalText::new("A sample name".to_owned())))
+    }
+}
+
+impl Notices for Others {
+    fn notify<'a>(&'a self, partner: PartnerId, notice: &'a Notice) -> Work<'a, bool, Unavailable> {
+        let mut said = self.said();
+        said.notices.push((partner, notice.clone()));
+        done(!said.unconfirmed)
+    }
+}
+
+kit_contract::module_errors! {
+    /// What the engine of these tests refuses.
+    pub enum NoCover(kit_errors::codes::ledger::Ledger) {
+        /// Not enough money.
+        Funds = INSUFFICIENT_FUNDS, FailedPrecondition, No;
+    }
+}
+
+impl Engine for Others {
+    fn quote<'a>(&'a self, _: &'a QuoteAsk) -> Work<'a, Quote, Unavailable> {
+        done(Quote {
+            id: QuoteId::parse(&crate::world::id("qte", "0a")).unwrap(),
+            expires_at: Instant::parse("2099-01-01T00:00:00.000Z").unwrap(),
+        })
+    }
+
+    fn refund<'a>(&'a self, ask: &'a RefundAsk) -> Work<'a, Sent, Unavailable> {
+        let mut said = self.said();
+        if said.engine_down {
+            return Box::pin(core::future::ready(Err(Unavailable)));
+        }
+        if said.no_cover {
+            let refused = Refused::of(NoCover::Funds);
+            return done(Sent::Refused(Box::new(refused)));
+        }
+        said.refunds.push(*ask);
+        done(Sent::Accepted)
+    }
+
+    fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable> {
+        self.said().charges.push(ask.clone());
+        done(Sent::Accepted)
+    }
+
+    fn put_mandate<'a>(&'a self, _: &'a MandateAsk) -> Work<'a, (), Unavailable> {
+        done(())
+    }
+
+    fn end_mandate(&self, mandate: MandateId) -> Work<'_, (), Unavailable> {
+        self.said().mandates_ended.push(mandate);
+        done(())
     }
 }
 

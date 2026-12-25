@@ -127,4 +127,82 @@ queries! {
         (&'a str, &'a str, i64, i64, i64) -> ();
     read Window = "queries/window.sql":
         (&'a str, i64) -> (i64, i64, i64);
+    read PartnerOfCaller = "queries/partner_of_caller.sql":
+        (&'a str,) -> (String, String);
+    read CodeContent = "queries/code_content.sql":
+        (&'a str, &'a str, &'a str) -> (bool,);
+    write MakeCode = "queries/make_code.sql":
+        (&'a str, &'a str, i64, &'a [&'a str], &'a [&'a str], &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>, Option<String>);
+    read PeekCode = "queries/peek_code.sql":
+        (&'a str, &'a str) -> (String, Vec<String>);
+    write UseCode = "queries/use_code.sql":
+        (&'a str, &'a str) -> (String, Option<String>, Option<String>, Option<Vec<String>>, Option<String>);
+    read AccessOfNumber = "queries/access_of_number.sql":
+        (&'a str, &'a str) -> (String,);
+    read SharedScopes = "queries/shared_scopes.sql":
+        (&'a str, &'a str) -> (String,);
+    write LockShared = "queries/lock_shared.sql":
+        (&'a str, &'a str) -> (String,);
+    write EndAccess = "queries/end_access.sql":
+        (&'a str, &'a str, Option<&'a str>, &'a [&'a str], i64) -> (String, String);
+    write ConfirmDeletionOf = "queries/confirm_deletion.sql":
+        (&'a str, &'a str) -> (String,);
+    write OverdueDeletions = "queries/overdue_deletions.sql":
+        (i64,) -> (String,);
+    write AddNotice = "queries/add_notice.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> ();
+    read WaitingNotices = "queries/waiting_notices.sql":
+        (i64, i64) -> (String, String, String, String, bool);
+    write CloseNotice = "queries/close_notice.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> ();
+    read ListAccessOf = "queries/list_access.sql":
+        (&'a str,) -> (String,);
+    read DataRequests = "queries/data_requests.sql":
+        (&'a str, Option<&'a str>, i64) -> (String, String);
+    write RequestPaymentOf = "queries/request_payment.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, &'a str, Option<&'a str>, Option<&'a str>, i64) -> (String, Option<String>, Option<String>);
+    read PaymentState = "queries/payment_state.sql":
+        (&'a str, &'a str) -> (String,);
+    write LockRequest = "queries/lock_request.sql":
+        (Option<&'a str>, Option<&'a str>) -> (String, String, String, String, Option<String>, Option<String>, Option<String>, String, i64, bool, bool);
+    write CancelRequest = "queries/cancel_request.sql":
+        (&'a str,) -> ();
+    write ReviewRequest = "queries/review_request.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> ();
+    write SubmitRequest = "queries/submit_request.sql":
+        (&'a str, &'a str) -> ();
+    write FinishRequest = "queries/finish_request.sql":
+        (&'a str, &'a str, i64) -> ();
+    write NumberPayer = "queries/number_payer.sql":
+        (&'a str, &'a str, &'a str) -> (bool,);
+    read PaymentParties = "queries/payment_parties.sql":
+        (&'a str,) -> (String, Option<String>, Option<i64>);
+    read ShopOf = "queries/shop_of.sql":
+        (&'a str,) -> (Option<String>,);
+    write ReserveRefund = "queries/reserve_refund.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>, Option<String>, Option<String>);
+    write FinishRefund = "queries/finish_refund.sql":
+        (&'a str, bool, i64, Option<&'a str>) -> (String,);
+    write ExpireRequests = "queries/expire_requests.sql":
+        (i64,) -> (String, String);
+    read ListPaymentRows = "queries/list_payments.sql":
+        (&'a str, Option<&'a str>, i64) -> (String, String);
+    write InsertMandate = "queries/insert_mandate.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a str, i64, i64, &'a str, &'a str) -> ();
+    read MandateOf = "queries/mandate.sql":
+        (&'a str,) -> (String, String, String, String, i64, i64, String, bool, String, Option<String>, Option<String>);
+    write LockMandate = "queries/lock_mandate.sql":
+        (&'a str,) -> (String, String, String);
+    write EndMandateOf = "queries/end_mandate.sql":
+        (&'a str,) -> ();
+    write TakeCharge = "queries/take_charge.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>);
+    write FinishCharge = "queries/finish_charge.sql":
+        (&'a str, bool, i64, Option<&'a str>) -> (String,);
+    read Listed = "queries/listed.sql":
+        (Option<&'a str>, Option<i64>, Option<&'a str>, i64) -> (String, String, String);
+    read Statement = "queries/statement.sql":
+        (&'a str, &'a str, &'a str, i64) -> (String,);
+    read Health = "queries/health.sql":
+        (&'a str,) -> (String,);
 }

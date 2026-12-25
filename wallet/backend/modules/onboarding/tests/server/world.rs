@@ -4,30 +4,32 @@
 //! A database of its own for each test, the other modules as the test plays them, and the
 //! callers that the request layer would admit.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use kit_contract::shared::closure::Obligation;
 use kit_contract::testing::Ask;
 use kit_contract::{
-    Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Principal,
-    Refusal, UuidText, Value, Wire, testing,
+    Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Halted,
+    Principal, Refusal, UuidText, Value, Wire, testing,
 };
 use kit_db::{Cause, Context};
 use kit_ids::{
-    ApplicationId, BusinessDate, CellId, DeviceId, Instant, PartyId, SeededRandom, StaffId,
-    SystemClock,
+    ApplicationId, BusinessDate, CaseId, CellId, DeviceId, Instant, OutletId, PartyId,
+    SeededRandom, StaffId, SystemClock,
 };
 use kit_testdb::TestDb;
 use onboarding::{
-    CheckAnswer, CheckRequest, Checks, Consents, DecideApplicationRequest,
-    DecideApplicationResponse, Identity, JourneyRule, Messages, Notice, OnboardingApi,
-    OnboardingDecision, OnboardingDocumentKind, OnboardingError, OnboardingModule,
-    OnboardingStepData, Pack, Parties, PutJourneyRequest, Rules, ScreenResult, Screening, Secrets,
-    Settings, Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault,
-    Wallets, op,
+    Agents, BankCustomer, BankLink, Business, CheckAnswer, CheckRequest, Checks, Consents,
+    DecideApplicationRequest, DecideApplicationResponse, EndStep, Identity, JourneyRule, Leaving,
+    Messages, MinorRule, Notice, OnboardingApi, OnboardingDecision, OnboardingDocumentKind,
+    OnboardingError, OnboardingLinkFactor, OnboardingModule, OnboardingStepData, Pack, Parties,
+    PutJourneyRequest, Relations, ReviewRating, Rules, ScreenResult, Screening, Secrets, Settings,
+    Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault, Wallets, op,
 };
 
+pub(crate) const OUTLET: &str = "agt_01jv000000e00800000000000g";
 pub(crate) const PHONE: &str = "+999111222333";
 pub(crate) const FIRST_STAFF: &str = testing::STAFF;
 pub(crate) const OTHER_STAFF: &str = testing::OTHER_STAFF;
@@ -52,6 +54,7 @@ pub(crate) const STEPS: &[&str] = &[
 ];
 
 #[derive(Default)]
+#[expect(clippy::struct_excessive_bools, reason = "switches of the test")]
 pub(crate) struct State {
     pub(crate) pack: Option<Pack>,
     pub(crate) certified: bool,
@@ -78,6 +81,40 @@ pub(crate) struct State {
     pub(crate) overdue: usize,
     pub(crate) relative: Vec<StaffId>,
     pub(crate) delete_after: Option<BusinessDate>,
+    pub(crate) obligations: Vec<Obligation>,
+    /// Appear after the next answer about obligations.
+    pub(crate) later: Vec<Obligation>,
+    /// No participant says what is open.
+    pub(crate) silent: bool,
+    pub(crate) restricted: BTreeSet<CaseId>,
+    pub(crate) restrict_down: bool,
+    /// Every step that was asked for, with its key.
+    pub(crate) asked: Vec<(EndStep, [u8; 16])>,
+    /// Steps that had their effect, once for each key.
+    pub(crate) ended: BTreeMap<[u8; 16], EndStep>,
+    /// This step happens, but its answer is lost.
+    pub(crate) lost: Option<EndStep>,
+    pub(crate) history: Option<Instant>,
+    pub(crate) related: Vec<StaffId>,
+    pub(crate) held: usize,
+    pub(crate) told: Vec<Notice>,
+    pub(crate) rating: Option<ReviewRating>,
+    pub(crate) level_sets: usize,
+    pub(crate) bank: Vec<BankCustomer>,
+    pub(crate) factors: usize,
+    pub(crate) references: Vec<(PartyId, String)>,
+    pub(crate) own_numbers: Vec<String>,
+    pub(crate) register_born: Option<String>,
+    /// People who may register a minor but are not this minor's guardian.
+    pub(crate) no_guardian: bool,
+    pub(crate) wards: Vec<(PartyId, PartyId)>,
+    pub(crate) business: Option<Business>,
+    /// The bank code that proves a link, instead of `proof-<reference>`.
+    pub(crate) bank_code: Option<String>,
+    /// The outlet where the agent works, instead of `OUTLET`.
+    pub(crate) outlet: Option<String>,
+    /// An image comes back as it is, for the samples that show it.
+    pub(crate) unmarked: bool,
 }
 
 #[derive(Default)]
@@ -101,10 +138,11 @@ impl Checks for Fake {
         if let Some(answer) = state.answers.get(request.kind) {
             return answer.clone();
         }
+        let born = state.register_born.clone();
         CheckAnswer::Passed((request.kind == "register").then(|| Identity {
             number: request.identity_number.unwrap(),
             name: "Register Name".to_owned(),
-            date_of_birth: "1990-01-01".to_owned(),
+            date_of_birth: born.unwrap_or_else(|| "1990-01-01".to_owned()),
         }))
     }
 }
@@ -151,6 +189,7 @@ impl Parties for Fake {
         if state.level_down {
             return None;
         }
+        state.level_sets += 1;
         state.levels.insert(party, level.to_owned());
         Some(())
     }
@@ -161,6 +200,10 @@ impl Screening for Fake {
         let mut state = self.state();
         state.screened += 1;
         state.screen.unwrap_or(ScreenResult::Clear)
+    }
+
+    async fn rating(&self, _: PartyId) -> Option<ReviewRating> {
+        self.state().rating
     }
 
     async fn high_rating(&self, _: PartyId) -> Option<bool> {
@@ -198,6 +241,10 @@ impl Messages for Fake {
     async fn notify(&self, _: ApplicationId, notice: Notice) {
         self.state().notices.push(notice);
     }
+
+    async fn notify_party(&self, _: PartyId, notice: Notice) {
+        self.state().told.push(notice);
+    }
 }
 
 impl Vault for Fake {
@@ -218,6 +265,9 @@ impl Vault for Fake {
     }
 
     fn watermark(&self, plain: &[u8], viewer: StaffId) -> Option<Vec<u8>> {
+        if self.state().unmarked {
+            return Some(plain.to_vec());
+        }
         Some([plain, viewer.to_string().as_bytes()].concat())
     }
 
@@ -241,8 +291,119 @@ impl Staff for Fake {
         Some(())
     }
 
+    async fn related(&self, staff: StaffId, _: PartyId) -> Option<bool> {
+        Some(self.state().related.contains(&staff))
+    }
+
+    async fn closure_held(&self, _: CaseId) {
+        self.state().held += 1;
+    }
+
     async fn overdue(&self, _: ApplicationId) {
         self.state().overdue += 1;
+    }
+}
+
+impl Leaving for Fake {
+    async fn obligations(&self, _: PartyId) -> Option<Vec<Obligation>> {
+        let mut state = self.state();
+        if state.silent {
+            return None;
+        }
+        let now = state.obligations.clone();
+        let later = std::mem::take(&mut state.later);
+        state.obligations.extend(later);
+        Some(now)
+    }
+
+    async fn restrict(&self, _: PartyId, closure: CaseId, on: bool) -> Option<()> {
+        let mut state = self.state();
+        if state.restrict_down {
+            return None;
+        }
+        if on {
+            state.restricted.insert(closure);
+        } else {
+            state.restricted.remove(&closure);
+        }
+        Some(())
+    }
+
+    async fn end(
+        &self,
+        step: EndStep,
+        _: PartyId,
+        _: CaseId,
+        key: [u8; 16],
+        history_until: Option<Instant>,
+    ) -> Option<()> {
+        let mut state = self.state();
+        state.asked.push((step, key));
+        state.ended.insert(key, step);
+        state.history = history_until.or(state.history);
+        (state.lost != Some(step)).then_some(())
+    }
+}
+
+impl BankLink for Fake {
+    async fn find_customers(
+        &self,
+        phone: &str,
+        reference: Option<&str>,
+    ) -> Option<Vec<BankCustomer>> {
+        let state = self.state();
+        let fits = |c: &&BankCustomer| reference.map_or(c.phone == phone, |r| c.reference == r);
+        Some(state.bank.iter().filter(fits).cloned().collect())
+    }
+
+    async fn factor(
+        &self,
+        _: OnboardingLinkFactor,
+        proof: Option<&str>,
+        customer: Option<&str>,
+    ) -> Option<bool> {
+        let mut state = self.state();
+        state.factors += 1;
+        Some(customer.is_some_and(|c| {
+            let wanted = state.bank_code.clone();
+            proof == Some(wanted.unwrap_or_else(|| format!("proof-{c}")).as_str())
+        }))
+    }
+
+    async fn record_bank_reference(&self, party: PartyId, reference: &str) -> Option<()> {
+        let mut state = self.state();
+        state.references.push((party, reference.to_owned()));
+        Some(())
+    }
+}
+
+impl Agents for Fake {
+    async fn works_at(&self, _: PartyId, outlet: OutletId) -> Option<bool> {
+        let at = self.state().outlet.clone();
+        Some(outlet.to_string() == at.as_deref().unwrap_or(OUTLET))
+    }
+
+    async fn own_number(&self, _: &str, _: Option<OutletId>, phone: &str) -> Option<bool> {
+        Some(self.state().own_numbers.iter().any(|own| own == phone))
+    }
+}
+
+impl Relations for Fake {
+    async fn look_up_business(&self, _: &str, _: &str) -> Option<Option<Business>> {
+        Some(self.state().business.clone())
+    }
+
+    async fn organisation(&self, _: ApplicationId, _: &str) -> Option<PartyId> {
+        Some(PartyId::parse("pty_01jv000000e00800000000000r").unwrap())
+    }
+
+    async fn guardian_proven(&self, _: PartyId, minor: Option<PartyId>) -> Option<bool> {
+        Some(minor.is_none() || !self.state().no_guardian)
+    }
+
+    async fn add_guardian(&self, guardian: PartyId, minor: PartyId) -> Option<()> {
+        self.state().wards.push((guardian, minor));
+        Some(())
     }
 }
 
@@ -250,11 +411,11 @@ fn uuid(last: u8) -> [u8; 16] {
     [1, 0x8f, 0, 0, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, last]
 }
 
-fn day(text: &str) -> BusinessDate {
+pub(crate) fn day(text: &str) -> BusinessDate {
     BusinessDate::parse(text).unwrap()
 }
 
-fn pack() -> Pack {
+pub(crate) fn pack() -> Pack {
     let owned = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
     let rule = |kind: &str, level: &str, mandatory: &[&str]| JourneyRule {
         kind: kind.to_owned(),
@@ -270,10 +431,19 @@ fn pack() -> Pack {
         journeys: vec![
             rule("new_customer", "level1", &["phone", "terms", "register"]),
             rule("upgrade", "level2", &["phone", "address"]),
+            rule("link_customer", "level2", &["phone", "terms"]),
+            rule("minor", "level1", &["phone", "terms", "register"]),
+            rule("business", "level1", &["phone"]),
         ],
+        link_levels: vec![("full".to_owned(), "level2".to_owned())],
+        review_fallback_level: "level1".to_owned(),
         terms_version: "t1".to_owned(),
         purposes: owned(&["marketing", "statistics"]),
         minimum_age: 18,
+        minor: Some(MinorRule {
+            lowest_age: 12,
+            guardian_below: 18,
+        }),
         today: day("2026-03-02"),
         settings: Settings {
             code_length: 6,
@@ -286,6 +456,16 @@ fn pack() -> Pack {
             enquiry_interval: 300_000,
             check_wait: 86_400_000,
             review_deadline: 172_800_000,
+            closure_wait: 1_209_600_000,
+            closure_notice: 5_184_000_000,
+            former_access: 31_536_000_000,
+            assisted_per_day: 2,
+            handover_lifetime: 604_800_000,
+            review_days_high: 365,
+            review_days_medium: 1095,
+            review_days_low: 1826,
+            review_reminder_days: 30,
+            review_grace_days: 30,
             max_image_bytes: 100_000,
         },
     }
@@ -400,7 +580,7 @@ impl World {
         UuidText::parse(&format!("00000000-0000-4000-8000-{:012}", *keys)).unwrap()
     }
 
-    fn call(&self, principal: Principal) -> Call {
+    pub(crate) fn call(&self, principal: Principal) -> Call {
         let deadline = Instant::from_unix_millis(4_102_444_800_000).unwrap();
         Call::new(principal, deadline).with_key(self.key())
     }
@@ -412,9 +592,14 @@ impl World {
         };
         let call = if let Some(party) = phone.party {
             // The sign-in of the person of the samples, or of another one.
-            let mut ask = Ask::new(O::OPERATION, Caller::Customer)
-                .unwrap()
-                .showing(&[Approval::Session]);
+            let mut ask = Ask::new(O::OPERATION, Caller::Customer).unwrap();
+            let open = O::OPERATION
+                .access
+                .iter()
+                .any(|a| a.caller == Caller::Customer && a.needs.contains(&Approval::None));
+            if open {
+                ask = ask.showing(&[Approval::Session]);
+            }
             if party.to_string() != testing::PERSON {
                 ask = ask.another();
             }
@@ -647,12 +832,16 @@ impl World {
             .unwrap_or_else(|stop: Stop| match stop {
                 Stop::Refused(text) => Err(text),
                 Stop::Database(error) => Err(format!("{error:?}")),
+                Stop::Halted(halted) => Err(format!("{halted:?}")),
             })
     }
 }
 
+#[derive(Debug)]
 pub(crate) enum Stop {
     Refused(String),
+    /// A refusal as the interface names it.
+    Halted(Halted),
     Database(kit_db::DbError),
 }
 
@@ -666,7 +855,7 @@ pub(crate) fn hex(id: ApplicationId) -> String {
     hex_of(&id.to_bytes())
 }
 
-fn hex_of(bytes: &[u8]) -> String {
+pub(crate) fn hex_of(bytes: &[u8]) -> String {
     bytes.iter().fold(String::new(), |mut out, b| {
         write!(out, "{b:02x}").unwrap();
         out

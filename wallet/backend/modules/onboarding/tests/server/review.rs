@@ -349,6 +349,27 @@ async fn a_picture_is_sealed_shown_only_with_a_record_and_deleted_on_its_day() {
     assert!(shown.part.size.unwrap() > 8, "marked with the viewer");
     let views = "SELECT staff || ' ' || reason FROM onboarding.image_view";
     assert_eq!(world.db.ask(views), format!("{FIRST_STAFF} review"));
+    // The key keeps no image: the same request shows and records again, another is refused.
+    let mut other = request.clone();
+    other.reason_code = crate::world::code("complaint");
+    assert!(open_image(&world, &admitted, request.clone()).await.is_ok());
+    let refused = open_image(&world, &admitted, other).await.unwrap_err();
+    assert!(refused.contains("KEY_REUSED"), "{refused}");
+    assert_eq!(
+        world.db.ask("SELECT count(*) FROM onboarding.image_view"),
+        "2"
+    );
+    let kept = "SELECT max(length(answer)) FROM onboarding.answer \
+                WHERE operation = 'OpenImage'";
+    assert_eq!(world.db.ask(kept), "0");
+    // Nobody looks at the images of an application that is over.
+    world.tamper(
+        "SET LOCAL session_replication_role = replica; \
+         UPDATE onboarding.application SET state = 'refused'",
+    );
+    let admitted = world.staff::<op::OpenImage>(FIRST_STAFF, false);
+    let refused = open_image(&world, &admitted, request).await.unwrap_err();
+    assert!(refused.contains("APPLICATION_ENDED"), "{refused}");
     world.fake.state().pack.as_mut().unwrap().today =
         kit_ids::BusinessDate::parse("2027-01-01").unwrap();
     world.sweep().await;
@@ -585,4 +606,23 @@ async fn nobody_is_asked_about_an_application_that_has_ended() {
     let before = world.fake.state().calls.len();
     world.sweep().await;
     assert_eq!(world.fake.state().calls.len(), before);
+}
+
+async fn open_image(
+    world: &World,
+    admitted: &kit_contract::Admitted<op::OpenImage>,
+    request: OpenImageRequest,
+) -> Result<(), String> {
+    let mut context = world.context();
+    context
+        .transaction_boxed(Cause::operation("onboarding.OpenImage"), |tx| {
+            let request = request.clone();
+            Box::pin(async move {
+                let done = world.module.open_image(tx, admitted, request).await;
+                done.map(|_| ())
+                    .map_err(|refused| crate::world::Stop::Refused(format!("{refused:?}")))
+            })
+        })
+        .await
+        .map_err(|stop| format!("{stop:?}"))
 }

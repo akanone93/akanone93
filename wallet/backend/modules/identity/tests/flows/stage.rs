@@ -8,13 +8,16 @@
 
 use identity::Settings;
 use kit_contract::testing::admitted;
+use kit_contract::{ActingFor, Approved, EntityRef};
 use kit_contract::{Admitted, Call, Caller, Declared, Hash, Principal, Session, Value};
 use kit_ids::{Instant, PartyId, SessionId};
 use pin_fake::PinFake;
+use proofs::{Algorithm, Draft, PinProof, PinPurpose};
 use proofs::{PhoneSignature, SignedBytes, Word};
 
 use crate::phone::{base64, row_id};
 use crate::pin::pin_service;
+use crate::ussd::common;
 use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, hex, shown};
 use crate::{stage_approvals, stage_persons, stage_signin};
 
@@ -24,6 +27,7 @@ pub(crate) const PHONE: &str = "dev_01jv000000e00800000000000d";
 pub(crate) const APPROVAL: &str = "apr_01jv000000e00800000000000f";
 /// The thumbprint that the pass of the caller names.
 pub(crate) const PASS: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const OUTLET: &str = "agt_01m8qedc00e008000000000001";
 /// Another phone of the person.
 pub(crate) const OLD_PHONE: &str = "dev_01m8qedc00e008000000000003";
 
@@ -34,14 +38,25 @@ pub(crate) struct Staged {
     /// What the samples say and what this database has, both ways.
     pub(crate) swaps: Vec<(Value, Value)>,
     pub(crate) changes: i64,
+    /// The hash of a content that the person has confirmed for this situation.
+    confirmed: Option<String>,
 }
 
-/// How many rows the database has counted as added, changed or removed.
+/// How many rows the database has counted as added, changed or removed. The keys of requests
+/// are no effect of an operation.
 pub(crate) fn changes(world: &World) -> i64 {
-    let count = world
-        .db
-        .ask("SELECT coalesce(sum(added + changed + removed), 0) FROM kit.changes");
+    let count = world.db.ask(
+        "SELECT coalesce(sum(added + changed + removed), 0) FROM kit.changes
+         WHERE relation <> 'identity.request'",
+    );
     count.trim().parse().unwrap()
+}
+
+pub(crate) fn has_keys(world: &World) -> bool {
+    let found = world
+        .db
+        .ask("SELECT EXISTS (SELECT 1 FROM identity.request)");
+    found.trim() == "t"
 }
 
 /// A caller of the checks, as a request of the module at the preparation.
@@ -153,6 +168,7 @@ fn base(world: World) -> Staged {
         approval_key,
         swaps,
         changes: 0,
+        confirmed: None,
     }
 }
 
@@ -231,8 +247,129 @@ pub(crate) async fn situation(given: &str, operation: &str) -> Staged {
     let staged = stage_signin::sessions(staged, given, operation).await;
     let staged = stage_approvals::approvals(staged, given, operation).await;
     let mut staged = stage_persons::persons(staged, given, operation).await;
+    if operation == "ReplaceKey" {
+        staged = new_keys(staged);
+    }
     staged.changes = changes(&staged.world);
     staged
+}
+
+/// The name of the operation, with a mark where this request needs a recovery beside it.
+pub(crate) fn shape(operation: &str, request: &Value) -> String {
+    let proof = |name: &str| request.pointer(&format!("/proof/{name}")).is_some();
+    let in_person = request
+        .pointer("/proof/request/source")
+        .and_then(Value::as_str)
+        == Some("IDENTITY_PROOF_SOURCE_IN_PERSON");
+    if operation == "AddProof" && (in_person || proof("face") || proof("confirmation")) {
+        format!("{operation}+recovery")
+    } else {
+        operation.to_owned()
+    }
+}
+
+/// The new keys of the samples, and the evidence with which the person confirmed the first.
+fn new_keys(mut staged: Staged) -> Staged {
+    let (new, other) = (PhoneKey::new(), PhoneKey::new());
+    let binding = proofs::Binding {
+        reference: proofs::Word::read(APPROVAL).unwrap(),
+        until: proofs::Instant::from_millis(
+            u64::try_from(soon(&staged.world, 120).unix_millis()).unwrap(),
+        )
+        .unwrap(),
+    };
+    let facts = proofs::PhoneAdd {
+        model: proofs::Word::read("Model A").unwrap(),
+        phone_key: proofs::Word::read(&staged.phone_key.thumbprint()).unwrap(),
+        approval_key: Some(proofs::Word::read(&new.thumbprint()).unwrap()),
+        first_envelope: None,
+    };
+    let content = proofs::content(&facts, &binding, proofs::Channel::App).unwrap();
+    let purpose = content.act().purpose();
+    let content = content.write().unwrap();
+    let (service, keys) = pin_service();
+    let pin = PinFake::new("[]").unwrap();
+    staged.world = staged.world.again(pin, keys);
+    let evidence = pin_evidence(&staged, &service, (content.as_bytes(), purpose));
+    *staged.world.answers.evidence.lock().unwrap() = Some(evidence);
+    staged.confirmed = Some(hex(proofs::Hash::of(content.as_bytes()).as_bytes()));
+    for (sample, key) in [("YWsgMw==", new), ("YWsgNA==", other)] {
+        staged.swaps.push((text(sample), encoded(&key.public())));
+    }
+    staged
+}
+
+/// What the phone and the PIN service sign where the PIN confirms this content.
+fn pin_evidence(
+    staged: &Staged,
+    service: &PhoneKey,
+    (content, purpose): (&[u8], PinPurpose),
+) -> Vec<u8> {
+    let shown = shown();
+    let signed = SignedBytes::new(&cell(), content, shown.as_bytes());
+    let millis = |at: u64| proofs::Instant::from_millis(at).unwrap();
+    let proof = PinProof {
+        subject: proofs::Word::read(PARTY).unwrap(),
+        purpose,
+        signed_hash: signed.hash(),
+        channel: proofs::PinChannel::App,
+        device: proofs::Word::read(PHONE).unwrap(),
+        set_at: millis(1_000),
+        set_by: proofs::PinWay::First,
+    };
+    let common = common("pin", staged.world.now(), 300_000);
+    let kid = proofs::Word::read("pin-1").unwrap();
+    let draft = Draft::new(Algorithm::Es256, &kid, &common, &proof).unwrap();
+    let signed_by_service = service.sign(draft.bytes());
+    let statement = draft.sign(&signed_by_service).unwrap();
+    let signature: [u8; 64] = staged.phone_key.sign(signed.as_bytes()).try_into().unwrap();
+    let mut object = proofs::Object::new();
+    for (name, value) in [
+        ("method", "pin".to_owned()),
+        ("content", String::from_utf8(content.to_vec()).unwrap()),
+        ("shown", shown),
+        ("challenge", proofs::Word::write(&signed.challenge())),
+        (
+            "signature",
+            proofs::Word::write(&PhoneSignature::from(signature)),
+        ),
+        ("key", staged.phone_key.thumbprint()),
+        ("device", PHONE.to_owned()),
+        ("pin_proof", statement.as_str().to_owned()),
+    ] {
+        object.put(name, proofs::Value::Text(value)).unwrap();
+    }
+    object.write().into_bytes()
+}
+
+/// The same call as the request layer builds it for this situation.
+pub(crate) fn as_called(staged: &Staged, operation: &str, call: &Call) -> Option<Call> {
+    let principal = call.principal();
+    let evidence = principal.evidence();
+    let signed_in = match (operation, principal.caller(), &staged.confirmed) {
+        ("ReplaceKey", Caller::Customer, Some(content)) => {
+            let shown = evidence.approval()?;
+            let content = Hash::parse(content).unwrap();
+            let (id, strength) = (shown.id(), shown.strength());
+            let approved = Approved::proven(id, strength, shown.act().clone(), content);
+            let session = evidence.session()?.clone();
+            let (home, channel) = (principal.cell(), principal.channel());
+            let person =
+                Principal::person(home, channel, Caller::Customer, session, Some(approved));
+            person?.on_device(principal.device()?)
+        }
+        // An agent acts at an outlet.
+        ("ConfirmPerson", Caller::Agent, _) => {
+            let outlet = EntityRef::parse(OUTLET).unwrap();
+            principal.clone().acting(ActingFor::proven(outlet, []))
+        }
+        _ => return with_session(operation, call),
+    };
+    let mut again = Call::new(signed_in, call.deadline());
+    if let Some(key) = call.key() {
+        again = again.with_key(key.clone());
+    }
+    Some(again)
 }
 
 /// What the parts outside answer to this one request. A repeat finds the same.

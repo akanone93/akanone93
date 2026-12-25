@@ -1,0 +1,1580 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Help, conversations, calls, complaints, disputes and the state of the service.
+// Every text field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Helps people and keeps their cases.
+service SupportService {
+  // Finds released articles and shows open notices first.
+  rpc SearchHelp(SupportServiceSearchHelpRequest) returns (SupportServiceSearchHelpResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One released article.
+  rpc GetArticle(SupportServiceGetArticleRequest) returns (SupportServiceGetArticleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Known faults and planned work.
+  rpc GetServiceState(SupportServiceGetServiceStateRequest) returns (SupportServiceGetServiceStateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Says whether an article helped; a later answer replaces it.
+  rpc RateArticle(SupportServiceRateArticleRequest) returns (SupportServiceRateArticleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["rate_article"]
+    };
+  }
+  // Asks to be told when a fault is over.
+  rpc WatchNotice(SupportServiceWatchNoticeRequest) returns (SupportServiceWatchNoticeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["watch_notice"]
+    };
+  }
+  // Starts a conversation. The context is attached only if it was ticked.
+  rpc StartConversation(SupportServiceStartConversationRequest) returns (SupportServiceStartConversationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_conversation"]
+    };
+  }
+  // Adds a message of the customer to an own conversation.
+  rpc SendMessage(SupportServiceSendMessageRequest) returns (SupportServiceSendMessageResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["send_message"]
+    };
+  }
+  // Takes one part of a file or voice message. No operation gives it out before it is clean.
+  rpc UploadFile(SupportServiceUploadFileRequest) returns (SupportServiceUploadFileResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["upload_file"]
+    };
+  }
+  // Marks an own conversation solved.
+  rpc SolveConversation(SupportServiceSolveConversationRequest) returns (SupportServiceSolveConversationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["solve_conversation"]
+    };
+  }
+  // Own conversations, or for staff those of the own team and of an open customer view.
+  rpc ListConversations(SupportServiceListConversationsRequest) returns (SupportServiceListConversationsResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One conversation with its messages.
+  rpc GetConversation(SupportServiceGetConversationRequest) returns (SupportServiceGetConversationResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Gives the number to call and a code that is used once.
+  rpc StartCall(SupportServiceStartCallRequest) returns (SupportServiceStartCallResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_call"]
+    };
+  }
+  // Asks to be called back within opening hours.
+  rpc RequestCallback(SupportServiceRequestCallbackRequest) returns (SupportServiceRequestCallbackResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["request_callback"]
+    };
+  }
+  // Whether the institution is calling, and what is asked.
+  rpc GetCallState(SupportServiceGetCallStateRequest) returns (SupportServiceGetCallStateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms to the caller who is on the phone. It moves no money.
+  rpc AnswerCallConfirmation(SupportServiceAnswerCallConfirmationRequest) returns (SupportServiceAnswerCallConfirmationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:caller_identification:code"]
+      steps: ["answer_call_confirmation"]
+    };
+  }
+  // Opens an own complaint and gives number and date of answer.
+  rpc OpenComplaint(SupportServiceOpenComplaintRequest) returns (SupportServiceOpenComplaintResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_complaint"]
+    };
+  }
+  // Reopens an answered complaint within the window.
+  rpc ReopenComplaint(SupportServiceReopenComplaintRequest) returns (SupportServiceReopenComplaintResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["reopen_complaint"]
+    };
+  }
+  // Withdraws an own complaint.
+  rpc WithdrawComplaint(SupportServiceWithdrawComplaintRequest) returns (SupportServiceWithdrawComplaintResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["withdraw_complaint"]
+    };
+  }
+  // Answers a question of staff on an own complaint.
+  rpc AnswerQuestion(SupportServiceAnswerQuestionRequest) returns (SupportServiceAnswerQuestionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["answer_question"]
+    };
+  }
+  // Own complaints and disputes, open ones first.
+  rpc ListOwnCases(SupportServiceListOwnCasesRequest) returns (SupportServiceListOwnCasesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One complaint with its answers.
+  rpc GetComplaint(SupportServiceGetComplaintRequest) returns (SupportServiceGetComplaintResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Complaints and disputes by state, level, team and deadline.
+  rpc ListCases(SupportServiceListCasesRequest) returns (SupportServiceListCasesResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Measures without personal data.
+  rpc GetMeasures(SupportServiceGetMeasuresRequest) returns (SupportServiceGetMeasuresResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One dispute with the answers of both sides.
+  rpc GetDispute(SupportServiceGetDisputeRequest) returns (SupportServiceGetDisputeResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens a dispute about one own movement.
+  rpc OpenDispute(SupportServiceOpenDisputeRequest) returns (SupportServiceOpenDisputeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_dispute"]
+    };
+  }
+  // Appeals once against the decision.
+  rpc AppealDispute(SupportServiceAppealDisputeRequest) returns (SupportServiceAppealDisputeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["appeal_dispute"]
+    };
+  }
+  // Withdraws an own dispute.
+  rpc WithdrawDispute(SupportServiceWithdrawDisputeRequest) returns (SupportServiceWithdrawDisputeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["withdraw_dispute"]
+    };
+  }
+  // The statement of the other side.
+  rpc AnswerDispute(SupportServiceAnswerDisputeRequest) returns (SupportServiceAnswerDisputeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["answer_dispute"]
+    };
+  }
+  // A complaint for a customer at the outlet; the agent sees only its number.
+  rpc OpenComplaintFor(SupportServiceOpenComplaintForRequest) returns (SupportServiceOpenComplaintForResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_complaint_for"]
+    };
+  }
+  // Staff enter a complaint from a branch or a letter with the date of receipt.
+  rpc RegisterComplaint(SupportServiceRegisterComplaintRequest) returns (SupportServiceRegisterComplaintResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.complaints"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["register_complaint"]
+    };
+  }
+  // Claims a conversation and answers it; with no text it only claims.
+  rpc ReplyConversation(SupportServiceReplyConversationRequest) returns (SupportServiceReplyConversationResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.reply"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["reply_conversation"]
+    };
+  }
+  // Hands a conversation to another team with a note; history and waiting start stay.
+  rpc HandOver(SupportServiceHandOverRequest) returns (SupportServiceHandOverResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.reply"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["hand_over"]
+    };
+  }
+  // A quality mark of a team lead for a solved or closed conversation.
+  rpc MarkQuality(SupportServiceMarkQualityRequest) returns (SupportServiceMarkQualityResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.lead"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["mark_quality"]
+    };
+  }
+  // Staff register a call to a customer before they make it.
+  rpc VerifyCaller(SupportServiceVerifyCallerRequest) returns (SupportServiceVerifyCallerResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.reply"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["verify_caller"]
+    };
+  }
+  // Marks a caller as proven, once.
+  rpc CheckCallCode(SupportServiceCheckCallCodeRequest) returns (SupportServiceCheckCallCodeResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.reply"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["check_call_code"]
+    };
+  }
+  // Asks the customer to confirm in the app who is on the phone.
+  rpc AskCallConfirmation(SupportServiceAskCallConfirmationRequest) returns (SupportServiceAskCallConfirmationResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.reply"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["ask_call_confirmation"]
+    };
+  }
+  // Releases the written answer with reason and root cause.
+  rpc AnswerComplaint(SupportServiceAnswerComplaintRequest) returns (SupportServiceAnswerComplaintResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.complaints"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["answer_complaint"]
+    };
+  }
+  // Raises the level of a complaint.
+  rpc Escalate(SupportServiceEscalateRequest) returns (SupportServiceEscalateResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.lead"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["escalate"]
+    };
+  }
+  // Records the root cause of a complaint.
+  rpc RecordRootCause(SupportServiceRecordRootCauseRequest) returns (SupportServiceRecordRootCauseResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.complaints"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_root_cause"]
+    };
+  }
+  // Sets the result; above the limit and for not_me a second person approves.
+  rpc DecideDispute(SupportServiceDecideDisputeRequest) returns (SupportServiceDecideDisputeResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.disputes", "wallet.support.approve"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      steps: ["decide_dispute"]
+    };
+  }
+  // Publishes or changes a known fault, with a text in every language.
+  rpc PublishNotice(SupportServicePublishNoticeRequest) returns (SupportServicePublishNoticeResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.notices"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["publish_notice"]
+    };
+  }
+  // Ends a notice.
+  rpc EndNotice(SupportServiceEndNoticeRequest) returns (SupportServiceEndNoticeResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.notices"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_notice"]
+    };
+  }
+}
+
+// Where a conversation stands.
+enum SupportConversationState {
+  // Not given.
+  SUPPORT_CONVERSATION_STATE_UNSPECIFIED = 0;
+  // Open.
+  SUPPORT_CONVERSATION_STATE_OPEN = 1;
+  // Waiting staff.
+  SUPPORT_CONVERSATION_STATE_WAITING_STAFF = 2;
+  // Waiting customer.
+  SUPPORT_CONVERSATION_STATE_WAITING_CUSTOMER = 3;
+  // Solved.
+  SUPPORT_CONVERSATION_STATE_SOLVED = 4;
+  // Closed.
+  SUPPORT_CONVERSATION_STATE_CLOSED = 5;
+}
+
+// Where a conversation comes from.
+enum SupportChannel {
+  // Not given.
+  SUPPORT_CHANNEL_UNSPECIFIED = 0;
+  // App.
+  SUPPORT_CHANNEL_APP = 1;
+  // Ussd.
+  SUPPORT_CHANNEL_USSD = 2;
+  // Business.
+  SUPPORT_CHANNEL_BUSINESS = 3;
+}
+
+// Who wrote a message.
+enum SupportAuthor {
+  // Not given.
+  SUPPORT_AUTHOR_UNSPECIFIED = 0;
+  // Customer.
+  SUPPORT_AUTHOR_CUSTOMER = 1;
+  // Staff.
+  SUPPORT_AUTHOR_STAFF = 2;
+  // Assistant.
+  SUPPORT_AUTHOR_ASSISTANT = 3;
+  // System.
+  SUPPORT_AUTHOR_SYSTEM = 4;
+}
+
+// What the scanner said of a file.
+enum SupportScan {
+  // Not given.
+  SUPPORT_SCAN_UNSPECIFIED = 0;
+  // Checking.
+  SUPPORT_SCAN_CHECKING = 1;
+  // Clean.
+  SUPPORT_SCAN_CLEAN = 2;
+  // Rejected.
+  SUPPORT_SCAN_REJECTED = 3;
+}
+
+// A file or a voice message.
+enum SupportAttachmentKind {
+  // Not given.
+  SUPPORT_ATTACHMENT_KIND_UNSPECIFIED = 0;
+  // File.
+  SUPPORT_ATTACHMENT_KIND_FILE = 1;
+  // Voice.
+  SUPPORT_ATTACHMENT_KIND_VOICE = 2;
+}
+
+// Whether a caller confirmed in the app.
+enum SupportConfirmationState {
+  // Not given.
+  SUPPORT_CONFIRMATION_STATE_UNSPECIFIED = 0;
+  // None.
+  SUPPORT_CONFIRMATION_STATE_NONE = 1;
+  // Asked.
+  SUPPORT_CONFIRMATION_STATE_ASKED = 2;
+  // Confirmed.
+  SUPPORT_CONFIRMATION_STATE_CONFIRMED = 3;
+  // Declined.
+  SUPPORT_CONFIRMATION_STATE_DECLINED = 4;
+  // Expired.
+  SUPPORT_CONFIRMATION_STATE_EXPIRED = 5;
+}
+
+// Where a request to be called back stands.
+enum SupportCallbackState {
+  // Not given.
+  SUPPORT_CALLBACK_STATE_UNSPECIFIED = 0;
+  // Requested.
+  SUPPORT_CALLBACK_STATE_REQUESTED = 1;
+  // Done.
+  SUPPORT_CALLBACK_STATE_DONE = 2;
+  // Missed.
+  SUPPORT_CALLBACK_STATE_MISSED = 3;
+  // Cancelled.
+  SUPPORT_CALLBACK_STATE_CANCELLED = 4;
+}
+
+// Where a complaint came from.
+enum SupportSource {
+  // Not given.
+  SUPPORT_SOURCE_UNSPECIFIED = 0;
+  // App.
+  SUPPORT_SOURCE_APP = 1;
+  // Ussd.
+  SUPPORT_SOURCE_USSD = 2;
+  // Ops.
+  SUPPORT_SOURCE_OPS = 3;
+  // Agent.
+  SUPPORT_SOURCE_AGENT = 4;
+  // Branch.
+  SUPPORT_SOURCE_BRANCH = 5;
+  // Letter.
+  SUPPORT_SOURCE_LETTER = 6;
+  // Business.
+  SUPPORT_SOURCE_BUSINESS = 7;
+}
+
+// Where a complaint stands.
+enum SupportComplaintState {
+  // Not given.
+  SUPPORT_COMPLAINT_STATE_UNSPECIFIED = 0;
+  // Received.
+  SUPPORT_COMPLAINT_STATE_RECEIVED = 1;
+  // In progress.
+  SUPPORT_COMPLAINT_STATE_IN_PROGRESS = 2;
+  // Waiting customer.
+  SUPPORT_COMPLAINT_STATE_WAITING_CUSTOMER = 3;
+  // Answered.
+  SUPPORT_COMPLAINT_STATE_ANSWERED = 4;
+  // Closed.
+  SUPPORT_COMPLAINT_STATE_CLOSED = 5;
+}
+
+// How the days of a deadline are counted.
+enum SupportUnit {
+  // Not given.
+  SUPPORT_UNIT_UNSPECIFIED = 0;
+  // Business days.
+  SUPPORT_UNIT_BUSINESS_DAYS = 1;
+  // Calendar days.
+  SUPPORT_UNIT_CALENDAR_DAYS = 2;
+}
+
+// How a complaint ended.
+enum SupportOutcome {
+  // Not given.
+  SUPPORT_OUTCOME_UNSPECIFIED = 0;
+  // Upheld.
+  SUPPORT_OUTCOME_UPHELD = 1;
+  // Partly.
+  SUPPORT_OUTCOME_PARTLY = 2;
+  // Rejected.
+  SUPPORT_OUTCOME_REJECTED = 3;
+  // Withdrawn.
+  SUPPORT_OUTCOME_WITHDRAWN = 4;
+}
+
+// What a case is.
+enum SupportCaseKind {
+  // Not given.
+  SUPPORT_CASE_KIND_UNSPECIFIED = 0;
+  // Complaint.
+  SUPPORT_CASE_KIND_COMPLAINT = 1;
+  // Dispute.
+  SUPPORT_CASE_KIND_DISPUTE = 2;
+}
+
+// Where a dispute stands.
+enum SupportDisputeState {
+  // Not given.
+  SUPPORT_DISPUTE_STATE_UNSPECIFIED = 0;
+  // Open.
+  SUPPORT_DISPUTE_STATE_OPEN = 1;
+  // Waiting other.
+  SUPPORT_DISPUTE_STATE_WAITING_OTHER = 2;
+  // Deciding.
+  SUPPORT_DISPUTE_STATE_DECIDING = 3;
+  // Decided.
+  SUPPORT_DISPUTE_STATE_DECIDED = 4;
+  // Closed.
+  SUPPORT_DISPUTE_STATE_CLOSED = 5;
+}
+
+// The result of a dispute.
+enum SupportResult {
+  // Not given.
+  SUPPORT_RESULT_UNSPECIFIED = 0;
+  // Reversal.
+  SUPPORT_RESULT_REVERSAL = 1;
+  // Refund.
+  SUPPORT_RESULT_REFUND = 2;
+  // Return.
+  SUPPORT_RESULT_RETURN = 3;
+  // Chargeback.
+  SUPPORT_RESULT_CHARGEBACK = 4;
+  // Adjustment.
+  SUPPORT_RESULT_ADJUSTMENT = 5;
+  // Delivered.
+  SUPPORT_RESULT_DELIVERED = 6;
+  // Refused.
+  SUPPORT_RESULT_REFUSED = 7;
+  // Withdrawn.
+  SUPPORT_RESULT_WITHDRAWN = 8;
+}
+
+// The types of files that are accepted.
+enum SupportMediaType {
+  // Not given.
+  SUPPORT_MEDIA_TYPE_UNSPECIFIED = 0;
+  // Jpeg.
+  SUPPORT_MEDIA_TYPE_JPEG = 1;
+  // Png.
+  SUPPORT_MEDIA_TYPE_PNG = 2;
+  // Pdf.
+  SUPPORT_MEDIA_TYPE_PDF = 3;
+  // Ogg.
+  SUPPORT_MEDIA_TYPE_OGG = 4;
+}
+
+// Whether a known fault still holds.
+enum SupportNoticeState {
+  // Not given.
+  SUPPORT_NOTICE_STATE_UNSPECIFIED = 0;
+  // Published.
+  SUPPORT_NOTICE_STATE_PUBLISHED = 1;
+  // Over.
+  SUPPORT_NOTICE_STATE_OVER = 2;
+}
+
+// A known fault or planned work.
+message SupportNotice {
+  // The notice. Type: ntc_.
+  string notice_id = 1;
+  // Capability names. Type: code.
+  repeated string services = 2;
+  // Capability names of the channels. Type: code.
+  repeated string channels = 3;
+  // The text in the language asked. Type: personal text.
+  string text = 4;
+  // Since when. Type: instant.
+  string from = 5;
+  // Expected end. Type: instant.
+  string expected_until = 6;
+  // Whether it still holds.
+  SupportNoticeState state = 7;
+}
+
+// One help article.
+message SupportArticle {
+  // Stable identifier. Type: code.
+  string code = 1;
+  // Version of the article.
+  uint32 version = 2;
+  // Language of the texts. Type: language.
+  string language = 3;
+  // Title. Type: personal.
+  string title = 4;
+  // Markdown; absent in lists. Type: personal text.
+  optional string body = 5;
+  // Reference of the short spoken help. Type: token.
+  optional string audio = 6;
+  // Page names, error codes and movement types. Type: code.
+  repeated string links = 7;
+  // Order among the articles kept on the device.
+  optional uint32 offline_rank = 8;
+}
+
+// What the page showed when a conversation was started.
+message SupportContext {
+  // Page name. Type: code.
+  optional string page = 1;
+  // A movement. Type: mov_.
+  optional string movement_id = 2;
+  // A card. Type: entity.
+  optional string card_id = 3;
+  // An error code that was shown. Type: code.
+  optional string error_code = 4;
+}
+
+// A conversation.
+message SupportConversation {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // Whose it is, masked data stays with the parties. Type: pty_.
+  string party_id = 2;
+  // Where it stands.
+  SupportConversationState state = 3;
+  // Channel.
+  SupportChannel channel = 4;
+  // Language. Type: language.
+  string language = 5;
+  // Team that works it. Type: code.
+  optional string team = 6;
+  // Who claimed it; for staff only. Type: stf_.
+  optional string assignee = 7;
+  // Only what the customer confirmed.
+  optional SupportContext context = 8;
+  // Start. Type: instant.
+  string created_at = 9;
+  // Version to send with a change. Type: token.
+  string etag = 10;
+}
+
+// Opening hours and waiting time of a team.
+message SupportHours {
+  // Whether the team is open.
+  bool open_now = 1;
+  // The opening hours as configured. Type: personal.
+  string hours = 2;
+  // Next opening time when closed. Type: instant.
+  optional string next_opening = 3;
+  // Median of the last first answers. Type: duration.
+  optional string expected_wait = 4;
+}
+
+// A file of a conversation. It is given out by no operation here.
+message SupportAttachment {
+  // The file. Type: uuid.
+  string attachment_id = 1;
+  // File or voice.
+  SupportAttachmentKind kind = 2;
+  // Media type read from the content.
+  SupportMediaType media_type = 3;
+  // Size.
+  uint64 size_bytes = 4;
+  // What the scanner said.
+  SupportScan scan = 5;
+}
+
+// A message of a conversation.
+message SupportMessage {
+  // Order in the conversation.
+  uint32 seq = 1;
+  // Who wrote it.
+  SupportAuthor author = 2;
+  // What was written; absent for a file alone. Type: personal text.
+  optional string text = 3;
+  // Its files. At most 30.
+  repeated SupportAttachment attachments = 4;
+  // When. Type: instant.
+  string created_at = 5;
+}
+
+// What one side said.
+message SupportStatement {
+  // Which side. Type: code.
+  string side = 1;
+  // The words. Type: personal text.
+  string text = 2;
+  // When. Type: instant.
+  string created_at = 3;
+}
+
+// A complaint.
+message SupportComplaint {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // Ten characters and a check character. Type: token.
+  string number = 2;
+  // Who complains. Type: pty_.
+  string party_id = 3;
+  // Where from.
+  SupportSource source = 4;
+  // Category. Type: code.
+  string category = 5;
+  // The movement. Type: mov_.
+  optional string movement_id = 6;
+  // Where it stands.
+  SupportComplaintState state = 7;
+  // 1 or 2.
+  uint32 level = 8;
+  // Date of receipt. Type: instant.
+  string received_at = 9;
+  // Date of answer. Type: instant.
+  string due_at = 10;
+  // How days count.
+  SupportUnit unit = 11;
+  // How it ended.
+  optional SupportOutcome outcome = 12;
+  // The written answers.
+  repeated SupportStatement answers = 13;
+}
+
+// One complaint or dispute in a list.
+message SupportCase {
+  // Which.
+  SupportCaseKind kind = 1;
+  // The case. Type: entity.
+  string case_id = 2;
+  // Its number. Type: token.
+  string number = 3;
+  // Its state. Type: code.
+  string state = 4;
+  // Date of answer. Type: instant.
+  string due_at = 5;
+  // 1 or 2.
+  uint32 level = 6;
+  // Team. Type: code.
+  optional string team = 7;
+  // User of a company who opened it. Type: entity.
+  optional string opened_by = 8;
+}
+
+// A dispute about one movement.
+message SupportDispute {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // Its number. Type: token.
+  string number = 2;
+  // The movement. Type: mov_.
+  string movement_id = 3;
+  // Who opened it. Type: pty_.
+  string party_id = 4;
+  // Kind. Type: code.
+  string kind = 5;
+  // Where it stands.
+  SupportDisputeState state = 6;
+  // Date of answer. Type: instant.
+  string due_at = 7;
+  // Amount of the movement.
+  Money amount = 8;
+  // The result.
+  optional SupportResult result = 9;
+  // What goes back.
+  optional Money result_amount = 10;
+  // Why. Type: code.
+  optional string reason_code = 11;
+  // What both sides said.
+  repeated SupportStatement statements = 12;
+}
+
+// The answer to one question of the kind.
+message SupportDisputeAnswer {
+  // The question. Type: code.
+  string question = 1;
+  // A chosen value. Type: code.
+  optional string choice = 2;
+  // An amount.
+  optional Money amount = 3;
+}
+
+// The text of a notice in one language.
+message SupportNoticeText {
+  // Language. Type: language.
+  string language = 1;
+  // Words. Type: personal text.
+  string text = 2;
+}
+
+// Cases per 10,000 movements of a type.
+message SupportVolume {
+  // Movement type. Type: code.
+  string movement_type = 1;
+  // Complaints per 10,000.
+  uint64 complaints = 2;
+  // Disputes per 10,000.
+  uint64 disputes = 3;
+}
+
+// Request of SearchHelp.
+message SupportServiceSearchHelpRequest {
+  // Words searched; absent for the articles kept on the device. Type: personal.
+  optional string query = 1;
+  // Language. Type: language.
+  string language = 2;
+}
+
+// Answer of SearchHelp.
+message SupportServiceSearchHelpResponse {
+  // Found articles, without their bodies. At most 50.
+  repeated SupportArticle articles = 1;
+  // Open notices about what was asked.
+  repeated SupportNotice notices = 2;
+}
+
+// Request of GetArticle.
+message SupportServiceGetArticleRequest {
+  // The article. Type: code.
+  string code = 1;
+  // Language. Type: language.
+  string language = 2;
+}
+
+// Answer of GetArticle.
+message SupportServiceGetArticleResponse {
+  // The article.
+  SupportArticle article = 1;
+}
+
+// Request of GetServiceState.
+message SupportServiceGetServiceStateRequest {
+  // Language. Type: language.
+  string language = 1;
+}
+
+// Answer of GetServiceState.
+message SupportServiceGetServiceStateResponse {
+  // The open ones.
+  repeated SupportNotice notices = 1;
+}
+
+// Request of RateArticle.
+message SupportServiceRateArticleRequest {
+  // The article. Type: code.
+  string code = 1;
+  // Its version.
+  uint32 version = 2;
+  // Language. Type: language.
+  string language = 3;
+  // Whether it helped.
+  bool helped = 4;
+}
+
+// Answer of RateArticle.
+message SupportServiceRateArticleResponse {
+}
+
+// Request of WatchNotice.
+message SupportServiceWatchNoticeRequest {
+  // The notice. Type: ntc_.
+  string notice_id = 1;
+}
+
+// Answer of WatchNotice.
+message SupportServiceWatchNoticeResponse {
+}
+
+// Request of StartConversation.
+message SupportServiceStartConversationRequest {
+  // Language. Type: language.
+  string language = 1;
+  // Channel.
+  SupportChannel channel = 2;
+  // The first message. Type: personal text.
+  string text = 3;
+  // What the page showed.
+  optional SupportContext context = 4;
+  // Whether the customer ticked it; off if absent.
+  bool attach_context = 5;
+}
+
+// Answer of StartConversation.
+message SupportServiceStartConversationResponse {
+  // The conversation.
+  SupportConversation conversation = 1;
+  // Opening hours and waiting time.
+  SupportHours hours = 2;
+  // Open notices about what was asked.
+  repeated SupportNotice notices = 3;
+}
+
+// Request of SendMessage.
+message SupportServiceSendMessageRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // What is written. Type: personal text.
+  string text = 2;
+  // The customer asks for a person: the assistant leaves the conversation.
+  bool ask_person = 3;
+  // Marks the last automatic answer as not helpful.
+  bool not_helped = 4;
+}
+
+// Answer of SendMessage.
+message SupportServiceSendMessageResponse {
+  // The stored message.
+  SupportMessage message = 1;
+  // Where the conversation stands.
+  SupportConversationState state = 2;
+}
+
+// Request of UploadFile.
+message SupportServiceUploadFileRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // One part of the file.
+  FilePart part = 2;
+}
+
+// Answer of UploadFile.
+message SupportServiceUploadFileResponse {
+  // Whether all parts have arrived.
+  bool complete = 1;
+  // The file, once complete.
+  optional SupportAttachment attachment = 2;
+}
+
+// Request of SolveConversation.
+message SupportServiceSolveConversationRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+}
+
+// Answer of SolveConversation.
+message SupportServiceSolveConversationResponse {
+  // The conversation.
+  SupportConversation conversation = 1;
+}
+
+// Request of ListConversations.
+message SupportServiceListConversationsRequest {
+  // For staff with an open customer view; for others always the own. Type: pty_.
+  optional string party_id = 1;
+  // Only this state.
+  optional SupportConversationState state = 2;
+  // Where to go on. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListConversations.
+message SupportServiceListConversationsResponse {
+  // Newest first. At most 100.
+  repeated SupportConversation conversations = 1;
+  // Where to go on. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of GetConversation.
+message SupportServiceGetConversationRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // Only later messages.
+  uint32 after_seq = 2;
+}
+
+// Answer of GetConversation.
+message SupportServiceGetConversationResponse {
+  // The conversation.
+  SupportConversation conversation = 1;
+  // In order. At most 200.
+  repeated SupportMessage messages = 2;
+  // Opening hours and waiting time.
+  SupportHours hours = 3;
+  // Notes of hand-overs, for staff only. At most 50.
+  repeated SupportStatement notes = 4;
+}
+
+// Request of StartCall.
+message SupportServiceStartCallRequest {
+  // What the call is about. Type: code.
+  string topic = 1;
+}
+
+// Answer of StartCall.
+message SupportServiceStartCallResponse {
+  // The call. Type: uuid.
+  string call_id = 1;
+  // Number of the institution. Type: token.
+  string number = 2;
+  // Code to say once. Type: token.
+  string call_code = 3;
+  // End of the code. Type: instant.
+  string expires_at = 4;
+}
+
+// Request of RequestCallback.
+message SupportServiceRequestCallbackRequest {
+  // From. Type: instant.
+  string wanted_from = 1;
+  // Until. Type: instant.
+  string wanted_to = 2;
+  // What about. Type: code.
+  string topic = 3;
+}
+
+// Answer of RequestCallback.
+message SupportServiceRequestCallbackResponse {
+  // The request. Type: uuid.
+  string request_id = 1;
+  // Where it stands.
+  SupportCallbackState state = 2;
+}
+
+// Request of GetCallState.
+message SupportServiceGetCallStateRequest {
+}
+
+// Answer of GetCallState.
+message SupportServiceGetCallStateResponse {
+  // Whether an outgoing call is open.
+  bool institution_calling = 1;
+  // Until when. Type: instant.
+  optional string calling_until = 2;
+  // A confirmation that is asked. Type: uuid.
+  optional string confirmation_id = 3;
+  // Where it stands.
+  SupportConfirmationState confirmation = 4;
+}
+
+// Request of AnswerCallConfirmation.
+message SupportServiceAnswerCallConfirmationRequest {
+  // What was asked. Type: uuid.
+  string confirmation_id = 1;
+  // Yes or no.
+  bool confirmed = 2;
+}
+
+// Answer of AnswerCallConfirmation.
+message SupportServiceAnswerCallConfirmationResponse {
+  // Where it stands.
+  SupportConfirmationState state = 1;
+}
+
+// Request of OpenComplaint.
+message SupportServiceOpenComplaintRequest {
+  // Category. Type: code.
+  string category = 1;
+  // The movement. Type: mov_.
+  optional string movement_id = 2;
+  // What happened. Type: personal text.
+  string description = 3;
+  // Language. Type: language.
+  string language = 4;
+}
+
+// Answer of OpenComplaint.
+message SupportServiceOpenComplaintResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of ReopenComplaint.
+message SupportServiceReopenComplaintRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // Why. Type: personal text.
+  string reason = 2;
+}
+
+// Answer of ReopenComplaint.
+message SupportServiceReopenComplaintResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of WithdrawComplaint.
+message SupportServiceWithdrawComplaintRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+}
+
+// Answer of WithdrawComplaint.
+message SupportServiceWithdrawComplaintResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of AnswerQuestion.
+message SupportServiceAnswerQuestionRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // The answer. Type: personal text.
+  string text = 2;
+}
+
+// Answer of AnswerQuestion.
+message SupportServiceAnswerQuestionResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of ListOwnCases.
+message SupportServiceListOwnCasesRequest {
+  // Where to go on. Type: token.
+  optional string page_token = 1;
+}
+
+// Answer of ListOwnCases.
+message SupportServiceListOwnCasesResponse {
+  // The cases. At most 100.
+  repeated SupportCase cases = 1;
+  // Where to go on. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of GetComplaint.
+message SupportServiceGetComplaintRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+}
+
+// Answer of GetComplaint.
+message SupportServiceGetComplaintResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of ListCases.
+message SupportServiceListCasesRequest {
+  // Only this state. Type: code.
+  optional string state = 1;
+  // Only this level.
+  optional uint32 level = 2;
+  // Only this team. Type: code.
+  optional string team = 3;
+  // Only due before. Type: instant.
+  optional string due_before = 4;
+  // Where to go on. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListCases.
+message SupportServiceListCasesResponse {
+  // The cases. At most 200.
+  repeated SupportCase cases = 1;
+  // Where to go on. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of GetMeasures.
+message SupportServiceGetMeasuresRequest {
+  // First day. Type: calendar date.
+  string from = 1;
+  // Last day. Type: calendar date.
+  string to = 2;
+}
+
+// Answer of GetMeasures.
+message SupportServiceGetMeasuresResponse {
+  // Median time to the first answer. Type: duration.
+  string first_answer = 1;
+  // Median time to solve. Type: duration.
+  string solve = 2;
+  // Share reopened.
+  Ppm reopened = 3;
+  // Cases by movement type.
+  repeated SupportVolume volumes = 4;
+}
+
+// Request of GetDispute.
+message SupportServiceGetDisputeRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+}
+
+// Answer of GetDispute.
+message SupportServiceGetDisputeResponse {
+  // The dispute.
+  SupportDispute dispute = 1;
+}
+
+// Request of OpenDispute.
+message SupportServiceOpenDisputeRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Kind of dispute. Type: code.
+  string kind = 2;
+  // The answers to the questions of the kind. At most 20.
+  repeated SupportDisputeAnswer answers = 3;
+  // The own words. Type: personal text.
+  optional string note = 4;
+}
+
+// Answer of OpenDispute.
+message SupportServiceOpenDisputeResponse {
+  // The dispute.
+  SupportDispute dispute = 1;
+}
+
+// Request of AppealDispute.
+message SupportServiceAppealDisputeRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // Why. Type: personal text.
+  string reason = 2;
+}
+
+// Answer of AppealDispute.
+message SupportServiceAppealDisputeResponse {
+  // The dispute.
+  SupportDispute dispute = 1;
+}
+
+// Request of WithdrawDispute.
+message SupportServiceWithdrawDisputeRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+}
+
+// Answer of WithdrawDispute.
+message SupportServiceWithdrawDisputeResponse {
+  // The dispute.
+  SupportDispute dispute = 1;
+}
+
+// Request of AnswerDispute.
+message SupportServiceAnswerDisputeRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // The statement. Type: personal text.
+  string statement = 2;
+  // Whether the claim is accepted.
+  bool accept = 3;
+}
+
+// Answer of AnswerDispute.
+message SupportServiceAnswerDisputeResponse {
+  // The dispute.
+  SupportDispute dispute = 1;
+}
+
+// Request of OpenComplaintFor.
+message SupportServiceOpenComplaintForRequest {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // Category. Type: code.
+  string category = 2;
+  // What happened. Type: personal text.
+  string description = 3;
+  // The confirmation of the customer on the own phone. Type: uuid.
+  string confirmation_id = 4;
+}
+
+// Answer of OpenComplaintFor.
+message SupportServiceOpenComplaintForResponse {
+  // Number of the complaint. Type: token.
+  string number = 1;
+}
+
+// Request of RegisterComplaint.
+message SupportServiceRegisterComplaintRequest {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // Where from.
+  SupportSource source = 2;
+  // Category. Type: code.
+  string category = 3;
+  // What happened. Type: personal text.
+  string description = 4;
+  // Date of receipt. Type: instant.
+  string received_at = 5;
+  // The movement. Type: mov_.
+  optional string movement_id = 6;
+}
+
+// Answer of RegisterComplaint.
+message SupportServiceRegisterComplaintResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of ReplyConversation.
+message SupportServiceReplyConversationRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // The version seen. Type: token.
+  string etag = 2;
+  // The answer. Type: personal text.
+  optional string text = 3;
+}
+
+// Answer of ReplyConversation.
+message SupportServiceReplyConversationResponse {
+  // The conversation.
+  SupportConversation conversation = 1;
+  // The stored answer.
+  optional SupportMessage message = 2;
+}
+
+// Request of HandOver.
+message SupportServiceHandOverRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // The version seen. Type: token.
+  string etag = 2;
+  // The other team. Type: code.
+  string team = 3;
+  // What the next team needs. Type: personal text.
+  string note = 4;
+}
+
+// Answer of HandOver.
+message SupportServiceHandOverResponse {
+  // The conversation.
+  SupportConversation conversation = 1;
+}
+
+// Request of MarkQuality.
+message SupportServiceMarkQualityRequest {
+  // The conversation. Type: cnv_.
+  string conversation_id = 1;
+  // Mark from 1 to 5.
+  uint32 quality = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of MarkQuality.
+message SupportServiceMarkQualityResponse {
+  // The conversation.
+  SupportConversation conversation = 1;
+}
+
+// Request of VerifyCaller.
+message SupportServiceVerifyCallerRequest {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of VerifyCaller.
+message SupportServiceVerifyCallerResponse {
+  // The call. Type: uuid.
+  string call_id = 1;
+  // Until the app says that the institution is calling. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of CheckCallCode.
+message SupportServiceCheckCallCodeRequest {
+  // The code that the caller says. Type: token.
+  string call_code = 1;
+}
+
+// Answer of CheckCallCode.
+message SupportServiceCheckCallCodeResponse {
+  // The call. Type: uuid.
+  string call_id = 1;
+  // Who calls. Type: pty_.
+  string party_id = 2;
+}
+
+// Request of AskCallConfirmation.
+message SupportServiceAskCallConfirmationRequest {
+  // The call. Type: uuid.
+  string call_id = 1;
+}
+
+// Answer of AskCallConfirmation.
+message SupportServiceAskCallConfirmationResponse {
+  // What was asked. Type: uuid.
+  string confirmation_id = 1;
+  // End of the time to answer. Type: instant.
+  string expires_at = 2;
+}
+
+// Request of AnswerComplaint.
+message SupportServiceAnswerComplaintRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // How it ended.
+  SupportOutcome outcome = 2;
+  // The written answer. Type: personal text.
+  string answer = 3;
+  // Why. Type: code.
+  string reason_code = 4;
+  // Root cause. Type: code.
+  string root_cause = 5;
+}
+
+// Answer of AnswerComplaint.
+message SupportServiceAnswerComplaintResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of Escalate.
+message SupportServiceEscalateRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of Escalate.
+message SupportServiceEscalateResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of RecordRootCause.
+message SupportServiceRecordRootCauseRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // Root cause. Type: code.
+  string root_cause = 2;
+}
+
+// Answer of RecordRootCause.
+message SupportServiceRecordRootCauseResponse {
+  // The complaint.
+  SupportComplaint complaint = 1;
+}
+
+// Request of DecideDispute.
+message SupportServiceDecideDisputeRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // The result.
+  SupportResult result = 2;
+  // What goes back.
+  Money amount = 3;
+  // Why. Type: code.
+  string reason_code = 4;
+  // The words for the customer. Type: personal text.
+  string text = 5;
+}
+
+// Answer of DecideDispute.
+message SupportServiceDecideDisputeResponse {
+  // The dispute.
+  SupportDispute dispute = 1;
+}
+
+// Request of PublishNotice.
+message SupportServicePublishNoticeRequest {
+  // The notice to change. Type: ntc_.
+  optional string notice_id = 1;
+  // Capability names. At most 50. Type: code.
+  repeated string services = 2;
+  // Capability names. At most 20. Type: code.
+  repeated string channels = 3;
+  // One for each language. At most 50.
+  repeated SupportNoticeText texts = 4;
+  // Since when. Type: instant.
+  string from = 5;
+  // Expected end. Type: instant.
+  string expected_until = 6;
+}
+
+// Answer of PublishNotice.
+message SupportServicePublishNoticeResponse {
+  // The notice. Type: ntc_.
+  string notice_id = 1;
+}
+
+// Request of EndNotice.
+message SupportServiceEndNoticeRequest {
+  // The notice. Type: ntc_.
+  string notice_id = 1;
+}
+
+// Answer of EndNotice.
+message SupportServiceEndNoticeResponse {
+  // Over.
+  SupportNoticeState state = 1;
+}

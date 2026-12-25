@@ -110,6 +110,8 @@ identity.identity_session.place	identity_documents	sign_in	contract
 identity.identity_sign_in_start.phone	identity_documents	sign_in	contract
 identity.identity_signal.place	identity_documents	sign_in	contract
 identity.identity_typed_code.phone	identity_documents	sign_in	contract
+lending.lending_answer.value	cases	lending	contract
+lending.lending_decision_input.value	cases	lending	contract
 marketplace.market_mini_app_entry.partner_name	logs	service	contract	customer
 marketplace.market_profile.address	logs	partner_share	consent	partner
 marketplace.market_profile.email	logs	partner_share	consent	partner
@@ -225,3 +227,33 @@ staff.staff_service_invite_person_request.name	logs	administration	legitimate_in
 staff.staff_service_invite_person_request.work_email	logs	administration	legitimate_interest
 staff.staff_service_invite_person_request.work_phone	logs	administration	legitimate_interest
 staff.staff_service_prepare_change_request.reason	logs	administration	legitimate_interest
+support.support_article.body	messages	service	contract
+support.support_article.title	messages	service	contract
+support.support_hours.hours	messages	service	contract
+support.support_message.text	cases	service	contract
+support.support_notice.text	messages	service	contract
+support.support_notice_text.text	messages	service	contract
+support.support_service_answer_complaint_request.answer	cases	service	contract
+support.support_service_answer_dispute_request.statement	cases	service	contract
+support.support_service_answer_question_request.text	cases	service	contract
+support.support_service_appeal_dispute_request.reason	cases	service	contract
+support.support_service_decide_dispute_request.text	cases	service	contract
+support.support_service_hand_over_request.note	cases	service	contract
+support.support_service_open_complaint_for_request.description	cases	service	contract
+support.support_service_open_complaint_request.description	cases	service	contract
+support.support_service_open_dispute_request.note	cases	service	contract
+support.support_service_register_complaint_request.description	cases	service	contract
+support.support_service_reopen_complaint_request.reason	cases	service	contract
+support.support_service_reply_conversation_request.text	cases	service	contract
+support.support_service_search_help_request.query	logs	service	contract
+support.support_service_send_message_request.text	cases	service	contract
+support.support_service_start_conversation_request.text	cases	service	contract
+support.support_statement.text	cases	service	contract
+trust.trust_notice_text.text	cases	fraud_prevention	law
+trust.trust_notice_text.title	cases	fraud_prevention	law
+trust.trust_service_add_to_report_request.note	cases	fraud_prevention	law
+trust.trust_service_report_for_request.note	cases	fraud_prevention	law
+trust.trust_service_report_fraud_request.note	cases	fraud_prevention	law
+trust.trust_service_set_emergency_stop_request.date_of_birth	cases	fraud_prevention	law
+trust.trust_service_set_emergency_stop_request.document_suffix	cases	fraud_prevention	law
+trust.trust_service_set_emergency_stop_request.phone_number	cases	fraud_prevention	law

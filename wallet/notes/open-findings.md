@@ -107,7 +107,7 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - `ARC-084`: nothing issues certificates to approved builds yet; a database on another machine is refused, because there is no TLS to it.
 - `ARC-001`: the module `configuration` brings `movement`, `wallets`, `ledger` and `pricing_limits` into the program `staff`; the shared code belongs into the kit.
 - `ARC-042`: a program checks its queries, not the applied migrations, because its role cannot read `kit.migrations`.
-- `staff` answers two reads only. `contract-gen` writes a door only for the fakes; without a door for real modules no other operation and no call of a person can be served.
+- Closed on 2026-12-25: every module has a door over its database, and every program compares the applied migrations at its start.
 - Linux on x86_64 only. The limits of the file reader are constants without a row in the registry.
 - Library versions younger than 14 days had entered the lock files unseen, because the check of age runs only with `make wallet-store`. All were set back on 2026-12-25; `aws-lc-rs` and `aws-lc-sys` reach the age on 2026-12-26. A helper that adds a library runs the check of age.
 
@@ -140,3 +140,27 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - No independent review of these two tasks has been made.
 - Closed on 2026-12-25: `ops.RequestExport` with personal columns did not ask for `wallet.party.export` (parties.md §10); `identity` printed database errors, which can name values, to its error output.
 - The lines for `accounts`, `cards`, `operations` and `reporting` in `modules/consent/register.tsv` are a first reading; the compliance officer confirms each.
+
+## Frame of the programs after part 3 (found 2026-12-25)
+
+- `IDN-054`, `STF-020`, `ARC-087`: nothing fills the copies of keys and ended sessions or the keys of tokens, so every call for a person is refused. Staff, acting for another person and USSD are refused always. The job that fills the copies checks a signed statement for each; the tables hold plain rows, which the role that serves calls cannot write.
+- `ARC-088`: the fields, counts and rates of a purpose are not applied by the server.
+- `ARC-036`: features and the assurance of the phone do not reach a call; such operations are refused.
+- `ARC-009`: second interfaces of a module, such as the queue of `operations`, are not served.
+- A read by a person is recorded without the person.
+- Each failed handshake writes a record: a part of the cell without a valid certificate can fill them. Count them and write one record for each time span.
+
+## Marketplace after part 2, lending after part 1 (found 2026-12-25)
+
+- No program builds `marketplace` or `lending` yet; their traits have test stand-ins only, and nothing calls their jobs and event entry points.
+- `MKT-125` is not built. `MKT-061` lacks the contact and complaint way, `MKT-065` the alert at a missed service level, `MKT-060` categories and paid places; `MKT-123` (end of a partnership) is open, so an ended partner cannot refund yet.
+- A server call of a partner names no mini app, so a partner sees the union of what a customer granted to its live mini apps. Say so on the consent page, or let the call name the mini app.
+- `configuration` does not call `lending::product::check` for `loan_products`.
+
+## Support, security centre, onboarding, savings after joining (found 2026-12-25)
+
+- Seven new abilities of staff wait for the maintainer (W-0022, last part).
+- The list of calls without a step boundary went from 481 to 600, because support, trust and onboarding were built before the check. The packages people-3 and people-4 bring it down.
+- Data that an agent captured go to whoever proves the number that the agent typed. The person has to confirm the masked name before the data are taken over.
+- While a participant is silent, the closing of a customer waits with the wallets restricted, and nobody is alerted.
+- Savings: rules, deposits, posting and statement are not built. `UpdateGoal` and the exit operations ask other modules inside the transaction; a quote made before a new lock can still be submitted until `movement` asks savings.

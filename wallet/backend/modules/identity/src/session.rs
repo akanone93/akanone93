@@ -124,6 +124,10 @@ pub(crate) async fn own_beside(
     };
     let access = access.first().map(|(state,)| state.as_str());
     if state == "ended" {
+        // How the session of somebody else ended is not told.
+        if party != Some(person) {
+            return Ok(Err(IdentityError::DeviceNotTrusted));
+        }
         return Ok(Err(ended(reason.as_deref())?));
     }
     let key = key.ok_or_else(Fault::damaged)?;

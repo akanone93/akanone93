@@ -15,6 +15,7 @@ use kit_testdb::{LIMITS, TestDb, context};
 use crate::connections::{OPERATIONS, PURPOSE, World};
 
 /// Writes in a transaction, waits, then completes it.
+#[derive(Clone)]
 struct Writing(Database);
 
 impl Door for Writing {

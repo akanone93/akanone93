@@ -23,7 +23,7 @@ Last green: `10d7bf13` (before the split). First task: the first two orders, whi
 | 9 | `agents-1` to write | `w4-03`, 0220 | W4-03 | 67 |
 | 10 | `merchants-1` to write | `w4-04`, 0230 | W4-04 | 71 |
 | 11 | second parts: movement, connectors, settlement, accounts, guard, watch, pricing | as above | W1-05, W1-06, W4-01, W3-03, W1-09, W1-10, W1-04 | 170 |
-| 12 | savings (cards and lending are taken by the lead) | 0260 | W6-03 | 59 |
+| 12 | cards, lending and savings are taken by the lead | — | — | — |
 
 An order holds 25 to 35 rows. A module without an interface begins with it:
 `wallet/docs/interfaces-howto.md`, then `new-module.py`.

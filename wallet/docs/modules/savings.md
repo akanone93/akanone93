@@ -334,7 +334,7 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAV-001` | When a customer creates a goal, the module **MUST** open a wallet of kind `pot` with `wallet.Open`, with the same key for every repeat, and **MUST** refuse more than `savings.maxGoals` with `WLT-2000`. | I, F | Medium | SPEC |
+| `SAV-001` | When a customer creates a goal, the module **MUST** open a wallet of kind `pot` with `wallet.Open`, with the same key for every repeat, and **MUST** refuse more than `savings.maxGoals` with `WLT-2000`. | I, F | Medium | WIP |
 | `SAV-002` | A saving rule **MUST** be approved with its kind, amounts and bounds, and every run **MUST** stay within `max_per_run` and `max_per_month` of that approval. A change that raises a bound **MUST** need a new approval; pausing **MUST** need only a session. The rule **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
 | `SAV-003` | A fixed plan **MUST** run once per period on its day; on a day that the month lacks, on the last day of the month. | U, P | Medium | SPEC |
 | `SAV-004` | A round-up rule **MUST** add the differences between each completed payment of the source wallet and the next multiple of the rounding unit, and collect them once a day in one movement; a payment that is returned or reversed **MUST** be left out if not yet collected. | U, P | Medium | SPEC |
@@ -343,22 +343,22 @@ stateDiagram-v2
 | `SAV-007` | A rule run **MUST** be unique per rule and period, so that repeated events, restarts and two replicas give at most one movement. | P, F | High | SPEC |
 | `SAV-008` | If a run would take the source below the floor, below zero or past a limit, then the module **MUST** skip it wholly, record `skipped` and publish `savings.ruleSkipped`; it **MUST NOT** move a part. | U, I | Medium | SPEC |
 | `SAV-009` | After `savings.ruleFailureLimit` skipped or failed runs in a row, the module **MUST** pause the rule and inform the owner. | U | Low | SPEC |
-| `SAV-010` | While a goal is locked, the module **MUST** refuse a withdrawal with `WLT-2001`, naming the date or target and the emergency way out. A lock **MUST** be extended but not shortened by the owner. | S, U | High | SPEC |
-| `SAV-011` | When the owner asks for the emergency way out, the module **MUST** allow withdrawal only after `savings.emergencyExitDelay`, without penalty unless the terms state one, shown before approval; the owner **MUST** be able to cancel the request. | E, F | High | SPEC |
-| `SAV-012` | A withdrawal from an unlocked goal **MUST** be offered at once, to the owner's own wallet only. | S, E | High | SPEC |
-| `SAV-013` | A goal **MUST** show a forecast month from the average net saving of the last `savings.forecastWindow`; with no positive saving it **MUST** show none. On reaching the target the module **MUST** publish `savings.goalReached` once per target. | U | Low | SPEC |
+| `SAV-010` | While a goal is locked, the module **MUST** refuse a withdrawal with `WLT-2001`, naming the date or target and the emergency way out. A lock **MUST** be extended but not shortened by the owner. | S, U | High | WIP |
+| `SAV-011` | When the owner asks for the emergency way out, the module **MUST** allow withdrawal only after `savings.emergencyExitDelay`, without penalty unless the terms state one, shown before approval; the owner **MUST** be able to cancel the request. | E, F | High | WIP |
+| `SAV-012` | A withdrawal from an unlocked goal **MUST** be offered at once, to the owner's own wallet only. | S, E | High | WIP |
+| `SAV-013` | A goal **MUST** show a forecast month from the average net saving of the last `savings.forecastWindow`; with no positive saving it **MUST** show none. On reaching the target the module **MUST** publish `savings.goalReached` once per target. | U | Low | WIP |
 
 ### 5.2 Interest
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SAV-020` | Terms of a savings product **MUST** be configuration documents with day count (`actual_365`, `actual_360` or `actual_actual`), balance tiers, posting frequency and tax; a term with a gap or overlap between tiers **MUST** be refused. | U | High | SPEC |
-| `SAV-021` | For each business date the module **MUST** accrue on the closing booked balance, with 12 decimals, tier by tier, the rate divided by the days of the day count, and **MUST** record the day once only. | P, U | High | SPEC |
-| `SAV-022` | At the posting date and at closing, the module **MUST** round the sum once, keep back the tax of the country pack as its own line, and post one `interest` movement per account and period, however often the job runs. | I, P, F | High | SPEC |
+| `SAV-020` | Terms of a savings product **MUST** be configuration documents with day count (`actual_365`, `actual_360` or `actual_actual`), balance tiers, posting frequency and tax; a term with a gap or overlap between tiers **MUST** be refused. | U | High | WIP |
+| `SAV-021` | For each business date the module **MUST** accrue on the closing booked balance, with 12 decimals, tier by tier, the rate divided by the days of the day count, and **MUST** record the day once only. | P, U | High | WIP |
+| `SAV-022` | At the posting date and at closing, the module **MUST** round the sum once, keep back the tax of the country pack as its own line, and post one `interest` movement per account and period, however often the job runs. | I, P, F | High | WIP |
 | `SAV-023` | The calculation **MUST** be shown line by line (date, balance, rate, amount) and a recalculation from the stored inputs **MUST** give the same result. | P, E | High | SPEC |
-| `SAV-024` | A lower rate **MUST** take effect only after the notice period of the country pack and after the customer was informed with `savings.rateChanged`; a higher rate may start at once. | U, I | High | SPEC |
-| `SAV-025` | If days were missed or a balance was corrected by a later value date, then the module **MUST** recalculate and post the difference with the next posting, never silently. | F, I | High | SPEC |
-| `SAV-026` | Where the product is of the Islamic type, the module **MUST NOT** accrue, show or post interest; any share follows the terms of `reach`. | U, E | High | SPEC |
+| `SAV-024` | A lower rate **MUST** take effect only after the notice period of the country pack and after the customer was informed with `savings.rateChanged`; a higher rate may start at once. | U, I | High | WIP |
+| `SAV-025` | If days were missed or a balance was corrected by a later value date, then the module **MUST** recalculate and post the difference with the next posting, never silently. | F, I | High | WIP |
+| `SAV-026` | Where the product is of the Islamic type, the module **MUST NOT** accrue, show or post interest; any share follows the terms of `reach`. | U, E | High | WIP |
 
 ### 5.3 Term deposits
 
@@ -579,3 +579,10 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | The receiver's approval never counts and officers cannot be one person | Protects against pressure and self-dealing | `SAV-045` |
 | Premiums use `partner_payment`, and money from the insurer arrives as `partner_payout` | An insurer is a partner with an account of its own, not a biller | — |
 | Deposits end on the next business day with interest for the extra day | No loss to the customer | `SAV-036` |
+| `OpenDeposit` is confirmed as `savings_put_in`, `CloseDeposit` as `savings_take_out`, `BuyPolicy` as `payment_partner` | The act of a payment follows from its movement type | [proofs](../contracts/proofs.md) §2.1 |
+| The interface treats every operation of a row "`session`, `approve` to …" as content-dependent; the module demands the approval only for what the words name, never to end, pause or cancel | Ending must stay as easy as `SAV-002` demands for pausing | §6 |
+| A rule names its source wallet; a deposit is opened with the terms version and rate that were shown, and other values are refused (`WLT-2006`) | `SAV-004`, `SAV-005` and `SAV-030` need both | §2.2, §2.4 |
+| Only the guardian changes a child's goal, checked again with `party.CheckRight`; a person who acts for a company has no right on any goal | Nobody else is named | `SAV-067` |
+| A lock until a date is never exchanged for a lock until the target; a target-locked goal opens once the target was reached, and a raised target locks it again | An exchange or a lower target would shorten the lock | `SAV-010` |
+| Accrued interest is cut off after the twelfth decimal; gross and tax are rounded half to even; rates and tax are refused below zero and above the whole | Never pays more than earned on a day; no negative interest | `SAV-021`, `SAV-022` |
+| A posting is the rounded sum of all days to its date less the gross already posted; a difference below zero waits for the next posting | Daily accrual, postings and corrections add up exactly | `SAV-025` |

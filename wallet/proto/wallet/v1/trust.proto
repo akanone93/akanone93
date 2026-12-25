@@ -1,0 +1,1104 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Security centre: overview, emergency stop, protections, warnings and reports of fraud.
+// Every text field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Protects a person from fraud.
+service TrustService {
+  // The points of the own security that need attention, most important first.
+  rpc GetSecurityOverview(TrustServiceGetSecurityOverviewRequest) returns (TrustServiceGetSecurityOverviewResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Puts one point off for 90 days.
+  rpc PutOffPoint(TrustServicePutOffPointRequest) returns (TrustServicePutOffPointResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_off_point"]
+    };
+  }
+  // Stops everything. Asks for as little as possible.
+  rpc SetEmergencyStop(TrustServiceSetEmergencyStopRequest) returns (TrustServiceSetEmergencyStopResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.stop"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["save_stop", "stop_payments", "stop_exits", "end_sessions", "freeze_cards", "cancel_waiting"]
+    };
+  }
+  // State, steps and signed order of a stop.
+  rpc GetEmergencyStop(TrustServiceGetEmergencyStopRequest) returns (TrustServiceGetEmergencyStopResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Ends a running lift, or takes a stop back within trust.undoTime.
+  rpc KeepStop(TrustServiceKeepStopRequest) returns (TrustServiceKeepStopResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["save_keep", "lift_payments", "lift_exits"]
+      act: ["change:trust_stop_undo:code"]
+    };
+  }
+  // Ends a stop with the evidence of the person or of two members of staff.
+  rpc LiftEmergencyStop(TrustServiceLiftEmergencyStopRequest) returns (TrustServiceLiftEmergencyStopResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.lift"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["save_lift", "lift_payments", "lift_exits"]
+      act: ["change:trust_stop_lift:code"]
+    };
+  }
+  // Makes a new stop code and ends the one before.
+  rpc CreateStopCode(TrustServiceCreateStopCodeRequest) returns (TrustServiceCreateStopCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["make_stop_code"]
+      act: ["change:trust_stop_code:code"]
+    };
+  }
+  // Ends the stop code.
+  rpc EndStopCode(TrustServiceEndStopCodeRequest) returns (TrustServiceEndStopCodeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["end_stop_code"]
+    };
+  }
+  // Stop, trusted persons and the choice for first payments.
+  rpc GetProtection(TrustServiceGetProtectionRequest) returns (TrustServiceGetProtectionResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Chooses how first payments to a payee go.
+  rpc SetProtection(TrustServiceSetProtectionRequest) returns (TrustServiceSetProtectionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["set_protection"]
+      act: ["change:trust_protection:code"]
+    };
+  }
+  // Names a trusted person or changes the scope.
+  rpc InviteTrustedPerson(TrustServiceInviteTrustedPersonRequest) returns (TrustServiceInviteTrustedPersonResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["invite_trusted_person"]
+      act: ["change:trust_trusted_person:code"]
+    };
+  }
+  // Removes a trusted person after the waiting time.
+  rpc RemoveTrustedPerson(TrustServiceRemoveTrustedPersonRequest) returns (TrustServiceRemoveTrustedPersonResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["remove_trusted_person"]
+      act: ["change:trust_trusted_removal:code"]
+    };
+  }
+  // The trusted person accepts or declines.
+  rpc AnswerInvitation(TrustServiceAnswerInvitationRequest) returns (TrustServiceAnswerInvitationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["answer_invitation"]
+      act: ["change:trust_invitation:code"]
+    };
+  }
+  // The trusted person resigns.
+  rpc Resign(TrustServiceResignRequest) returns (TrustServiceResignResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["resign_trusted_person"]
+    };
+  }
+  // Codes and notices for a quote.
+  rpc GetWarning(TrustServiceGetWarningRequest) returns (TrustServiceGetWarningResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Records the answer to a warning.
+  rpc AnswerWarning(TrustServiceAnswerWarningRequest) returns (TrustServiceAnswerWarningResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_warning_answer"]
+    };
+  }
+  // Opens a report and starts the steps that act at once.
+  rpc ReportFraud(TrustServiceReportFraudRequest) returns (TrustServiceReportFraudResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["open_report"]
+      act: ["change:trust_report_keep:code"]
+    };
+  }
+  // Adds later facts to an own report.
+  rpc AddToReport(TrustServiceAddToReportRequest) returns (TrustServiceAddToReportResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["add_to_report"]
+      act: ["change:trust_report_addition:code"]
+    };
+  }
+  // Withdraws an own report.
+  rpc WithdrawReport(TrustServiceWithdrawReportRequest) returns (TrustServiceWithdrawReportResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["withdraw_report"]
+      act: ["change:trust_report_withdrawal:code"]
+    };
+  }
+  // One report with its steps.
+  rpc GetReport(TrustServiceGetReportRequest) returns (TrustServiceGetReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Reports of a party.
+  rpc ListReports(TrustServiceListReportsRequest) returns (TrustServiceListReportsResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Report that staff enter for a caller or visitor.
+  rpc ReportFor(TrustServiceReportForRequest) returns (TrustServiceReportForResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.report"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["open_report_for"]
+    };
+  }
+  // Publishes a notice about a current fraud.
+  rpc PublishFraudNotice(TrustServicePublishFraudNoticeRequest) returns (TrustServicePublishFraudNoticeResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.notice"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["publish_fraud_notice"]
+    };
+  }
+  // Ends a notice.
+  rpc EndFraudNotice(TrustServiceEndFraudNoticeRequest) returns (TrustServiceEndFraudNoticeResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.notice"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_fraud_notice"]
+    };
+  }
+  // The effect of warnings.
+  rpc GetWarningReport(TrustServiceGetWarningReportRequest) returns (TrustServiceGetWarningReportResponse) {
+    option (declaration) = {
+      permission: ["wallet.trust.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// State of the emergency stop.
+enum TrustStopState {
+  // Not given.
+  TRUST_STOP_STATE_UNSPECIFIED = 0;
+  // None.
+  TRUST_STOP_STATE_NONE = 1;
+  // Active.
+  TRUST_STOP_STATE_ACTIVE = 2;
+  // Lifting.
+  TRUST_STOP_STATE_LIFTING = 3;
+}
+
+// Who set the stop.
+enum TrustStopBy {
+  // Not given.
+  TRUST_STOP_BY_UNSPECIFIED = 0;
+  // Person.
+  TRUST_STOP_BY_PERSON = 1;
+  // Helper.
+  TRUST_STOP_BY_HELPER = 2;
+  // Guardian.
+  TRUST_STOP_BY_GUARDIAN = 3;
+  // Company.
+  TRUST_STOP_BY_COMPANY = 4;
+  // Staff.
+  TRUST_STOP_BY_STAFF = 5;
+  // Software.
+  TRUST_STOP_BY_SOFTWARE = 6;
+}
+
+// Why a stop was set.
+enum TrustStopReason {
+  // Not given.
+  TRUST_STOP_REASON_UNSPECIFIED = 0;
+  // Phone lost.
+  TRUST_STOP_REASON_PHONE_LOST = 1;
+  // Payment unknown.
+  TRUST_STOP_REASON_PAYMENT_UNKNOWN = 2;
+  // Code told.
+  TRUST_STOP_REASON_CODE_TOLD = 3;
+  // Pressure.
+  TRUST_STOP_REASON_PRESSURE = 4;
+  // Other.
+  TRUST_STOP_REASON_OTHER = 5;
+}
+
+// What a stop does.
+enum TrustStep {
+  // Not given.
+  TRUST_STEP_UNSPECIFIED = 0;
+  // Payments.
+  TRUST_STEP_PAYMENTS = 1;
+  // Exits.
+  TRUST_STEP_EXITS = 2;
+  // Sessions.
+  TRUST_STEP_SESSIONS = 3;
+  // Cards.
+  TRUST_STEP_CARDS = 4;
+  // Waiting.
+  TRUST_STEP_WAITING = 5;
+  // Message.
+  TRUST_STEP_MESSAGE = 6;
+}
+
+// State of a step.
+enum TrustStepState {
+  // Not given.
+  TRUST_STEP_STATE_UNSPECIFIED = 0;
+  // Done.
+  TRUST_STEP_STATE_DONE = 1;
+  // Repeating.
+  TRUST_STEP_STATE_REPEATING = 2;
+  // Not needed.
+  TRUST_STEP_STATE_NOT_NEEDED = 3;
+}
+
+// How a stop was ended.
+enum TrustLiftWay {
+  // Not given.
+  TRUST_LIFT_WAY_UNSPECIFIED = 0;
+  // Undo.
+  TRUST_LIFT_WAY_UNDO = 1;
+  // Own phone.
+  TRUST_LIFT_WAY_OWN_PHONE = 2;
+  // Own phone face.
+  TRUST_LIFT_WAY_OWN_PHONE_FACE = 3;
+  // Branch.
+  TRUST_LIFT_WAY_BRANCH = 4;
+}
+
+// Point of the overview.
+enum TrustPointCode {
+  // Not given.
+  TRUST_POINT_CODE_UNSPECIFIED = 0;
+  // Open report or stop.
+  TRUST_POINT_CODE_OPEN_REPORT_OR_STOP = 1;
+  // New phone or recovery.
+  TRUST_POINT_CODE_NEW_PHONE_OR_RECOVERY = 2;
+  // Biometry.
+  TRUST_POINT_CODE_BIOMETRY = 3;
+  // Second proof.
+  TRUST_POINT_CODE_SECOND_PROOF = 4;
+  // Pin.
+  TRUST_POINT_CODE_PIN = 5;
+  // Old phones.
+  TRUST_POINT_CODE_OLD_PHONES = 6;
+  // Stop code.
+  TRUST_POINT_CODE_STOP_CODE = 7;
+  // Message address.
+  TRUST_POINT_CODE_MESSAGE_ADDRESS = 8;
+  // Notifications.
+  TRUST_POINT_CODE_NOTIFICATIONS = 9;
+  // System outdated.
+  TRUST_POINT_CODE_SYSTEM_OUTDATED = 10;
+  // Partners.
+  TRUST_POINT_CODE_PARTNERS = 11;
+  // Limits.
+  TRUST_POINT_CODE_LIMITS = 12;
+}
+
+// Hint of the phone.
+enum TrustHint {
+  // Not given.
+  TRUST_HINT_UNSPECIFIED = 0;
+  // Yes.
+  TRUST_HINT_YES = 1;
+  // No.
+  TRUST_HINT_NO = 2;
+  // Unknown.
+  TRUST_HINT_UNKNOWN = 3;
+}
+
+// First payment to a payee.
+enum TrustFirstPayment {
+  // Not given.
+  TRUST_FIRST_PAYMENT_UNSPECIFIED = 0;
+  // At once.
+  TRUST_FIRST_PAYMENT_AT_ONCE = 1;
+  // Wait.
+  TRUST_FIRST_PAYMENT_WAIT = 2;
+  // Off.
+  TRUST_FIRST_PAYMENT_OFF = 3;
+}
+
+// Kind that always needs the trusted person.
+enum TrustAlso {
+  // Not given.
+  TRUST_ALSO_UNSPECIFIED = 0;
+  // First payment.
+  TRUST_ALSO_FIRST_PAYMENT = 1;
+  // Cash out.
+  TRUST_ALSO_CASH_OUT = 2;
+  // Abroad.
+  TRUST_ALSO_ABROAD = 3;
+}
+
+// State of a trusted person.
+enum TrustRelationState {
+  // Not given.
+  TRUST_RELATION_STATE_UNSPECIFIED = 0;
+  // Invited.
+  TRUST_RELATION_STATE_INVITED = 1;
+  // Active.
+  TRUST_RELATION_STATE_ACTIVE = 2;
+  // Leaving.
+  TRUST_RELATION_STATE_LEAVING = 3;
+  // Ended.
+  TRUST_RELATION_STATE_ENDED = 4;
+}
+
+// Warning before a payment.
+enum TrustWarningCode {
+  // Not given.
+  TRUST_WARNING_CODE_UNSPECIFIED = 0;
+  // Fake bank employee.
+  TRUST_WARNING_CODE_FAKE_BANK_EMPLOYEE = 1;
+  // Fake police.
+  TRUST_WARNING_CODE_FAKE_POLICE = 2;
+  // Remote access.
+  TRUST_WARNING_CODE_REMOTE_ACCESS = 3;
+  // Investment.
+  TRUST_WARNING_CODE_INVESTMENT = 4;
+  // Family emergency.
+  TRUST_WARNING_CODE_FAMILY_EMERGENCY = 5;
+  // Job or prize.
+  TRUST_WARNING_CODE_JOB_OR_PRIZE = 6;
+  // Romance.
+  TRUST_WARNING_CODE_ROMANCE = 7;
+  // Marketplace goods.
+  TRUST_WARNING_CODE_MARKETPLACE_GOODS = 8;
+  // Wrong transfer.
+  TRUST_WARNING_CODE_WRONG_TRANSFER = 9;
+  // Unusual payment.
+  TRUST_WARNING_CODE_UNUSUAL_PAYMENT = 10;
+}
+
+// Answer to a warning.
+enum TrustWarningAnswer {
+  // Not given.
+  TRUST_WARNING_ANSWER_UNSPECIFIED = 0;
+  // Stopped.
+  TRUST_WARNING_ANSWER_STOPPED = 1;
+  // Told by someone.
+  TRUST_WARNING_ANSWER_TOLD_BY_SOMEONE = 2;
+  // Goes on.
+  TRUST_WARNING_ANSWER_GOES_ON = 3;
+}
+
+// Kind of report.
+enum TrustReportKind {
+  // Not given.
+  TRUST_REPORT_KIND_UNSPECIFIED = 0;
+  // Not me.
+  TRUST_REPORT_KIND_NOT_ME = 1;
+  // Tricked.
+  TRUST_REPORT_KIND_TRICKED = 2;
+  // Secret told.
+  TRUST_REPORT_KIND_SECRET_TOLD = 3;
+  // Phone stolen.
+  TRUST_REPORT_KIND_PHONE_STOLEN = 4;
+  // Remote access.
+  TRUST_REPORT_KIND_REMOTE_ACCESS = 5;
+  // False shop.
+  TRUST_REPORT_KIND_FALSE_SHOP = 6;
+  // Suspicious contact.
+  TRUST_REPORT_KIND_SUSPICIOUS_CONTACT = 7;
+  // Outlet or staff.
+  TRUST_REPORT_KIND_OUTLET_OR_STAFF = 8;
+}
+
+// State of a report.
+enum TrustReportState {
+  // Not given.
+  TRUST_REPORT_STATE_UNSPECIFIED = 0;
+  // Open.
+  TRUST_REPORT_STATE_OPEN = 1;
+  // Decided.
+  TRUST_REPORT_STATE_DECIDED = 2;
+  // Withdrawn.
+  TRUST_REPORT_STATE_WITHDRAWN = 3;
+  // Closed.
+  TRUST_REPORT_STATE_CLOSED = 4;
+}
+
+// Result of a report.
+enum TrustReportResult {
+  // Not given.
+  TRUST_REPORT_RESULT_UNSPECIFIED = 0;
+  // Confirmed.
+  TRUST_REPORT_RESULT_CONFIRMED = 1;
+  // Not confirmed.
+  TRUST_REPORT_RESULT_NOT_CONFIRMED = 2;
+  // False report.
+  TRUST_REPORT_RESULT_FALSE_REPORT = 3;
+}
+
+// State of a step of a report.
+enum TrustReportStepState {
+  // Not given.
+  TRUST_REPORT_STEP_STATE_UNSPECIFIED = 0;
+  // Done.
+  TRUST_REPORT_STEP_STATE_DONE = 1;
+  // Offered.
+  TRUST_REPORT_STEP_STATE_OFFERED = 2;
+  // Declined.
+  TRUST_REPORT_STEP_STATE_DECLINED = 3;
+  // Repeating.
+  TRUST_REPORT_STEP_STATE_REPEATING = 4;
+  // Not possible.
+  TRUST_REPORT_STEP_STATE_NOT_POSSIBLE = 5;
+}
+
+// A point that needs attention.
+message TrustPoint {
+  // The point.
+  TrustPointCode code = 1;
+  // What it is about. Type: entity.
+  optional string reference = 2;
+  // Since when. Type: instant.
+  optional string since = 3;
+  // The one action. Type: code.
+  string action = 4;
+  // Where it is done. Type: code.
+  string page = 5;
+}
+
+// A step of a stop with its result.
+message TrustStopStep {
+  // The step.
+  TrustStep step = 1;
+  // Result.
+  TrustStepState state = 2;
+  // When done. Type: instant.
+  optional string done_at = 3;
+  // Attempts.
+  uint32 count = 4;
+}
+
+// The emergency stop of a party.
+message TrustStop {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // State.
+  TrustStopState state = 2;
+  // Who, without a name.
+  optional TrustStopBy stop_by = 3;
+  // Channel. Type: code.
+  optional string channel = 4;
+  // Since when. Type: instant.
+  optional string stopped_at = 5;
+  // Why.
+  optional TrustStopReason reason = 6;
+  // Stop order of the watch. Type: stp_.
+  optional string order_id = 7;
+  // Signed order, for the app to check. Type: base64.
+  optional string order = 8;
+  // When a running lift acts. Type: instant.
+  optional string lift_at = 9;
+  // Phone that asked for it. Type: dev_.
+  optional string lift_device_id = 10;
+  // At most 6.
+  repeated TrustStopStep steps = 11;
+  // Until when this phone can take the stop back. Type: instant.
+  optional string undo_until = 12;
+}
+
+// A trusted person.
+message TrustRelation {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Whom it protects. Type: pty_.
+  string party_id = 2;
+  // The trusted person. Type: pty_.
+  string trusted_party_id = 3;
+  // From this amount.
+  Money above = 4;
+  // Always confirmed. At most 3.
+  repeated TrustAlso also = 5;
+  // State.
+  TrustRelationState state = 6;
+  // End. Type: instant.
+  optional string ends_at = 7;
+}
+
+// An answer to a warning.
+message TrustWarningAnswered {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // Warning.
+  TrustWarningCode warning = 2;
+  // Answer.
+  optional TrustWarningAnswer answer = 3;
+  // When shown. Type: instant.
+  string shown_at = 4;
+}
+
+// Text of a notice in one language.
+message TrustNoticeText {
+  // Language. Type: language.
+  string language = 1;
+  // Title. Type: personal.
+  string title = 2;
+  // At most 60 words. Type: personal text.
+  string text = 3;
+}
+
+// A notice about a current fraud.
+message TrustNotice {
+  // The notice. Type: uuid.
+  string notice_id = 1;
+  // At most 20.
+  repeated TrustNoticeText texts = 2;
+}
+
+// Answer to a question of a kind of report.
+message TrustAnswer {
+  // Question. Type: code.
+  string question = 1;
+  // Answer. Type: code.
+  string answer = 2;
+}
+
+// A step of a report.
+message TrustReportStep {
+  // Step. Type: code.
+  string step = 1;
+  // What it acts on. Type: entity.
+  optional string target_id = 2;
+  // State.
+  TrustReportStepState state = 3;
+  // Reason. Type: code.
+  optional string reason_code = 4;
+  // When. Type: instant.
+  string at = 5;
+}
+
+// A report of a fraud.
+message TrustReport {
+  // The report. Type: frp_.
+  string report_id = 1;
+  // Number for calls. Type: token.
+  string number = 2;
+  // The party. Type: pty_.
+  string party_id = 3;
+  // Kind.
+  TrustReportKind kind = 4;
+  // At most 20. Type: mov_.
+  repeated string movement_ids = 5;
+  // State.
+  TrustReportState state = 6;
+  // Result.
+  optional TrustReportResult result = 7;
+  // Opened. Type: instant.
+  string created_at = 8;
+  // Decided by. Type: instant.
+  string decide_by = 9;
+  // At most 100.
+  repeated TrustReportStep steps = 10;
+}
+
+// Effect of one warning.
+message TrustWarningEffect {
+  // Warning.
+  TrustWarningCode warning = 1;
+  // Times shown.
+  uint64 shown = 2;
+  // Stopped.
+  uint64 stopped = 3;
+  // Told by somebody.
+  uint64 told_by_someone = 4;
+  // Went on.
+  uint64 goes_on = 5;
+}
+
+// Request of GetSecurityOverview.
+message TrustServiceGetSecurityOverviewRequest {
+  // Hint of the phone; it only makes the answer stricter.
+  optional TrustHint system_outdated = 1;
+  // Notifications are switched off on this phone.
+  optional bool notifications_off = 2;
+}
+
+// Answer of GetSecurityOverview.
+message TrustServiceGetSecurityOverviewResponse {
+  // Most important first. At most 12.
+  repeated TrustPoint points = 1;
+  // A point is missing because its module did not answer.
+  bool incomplete = 2;
+  // Every point was looked at and none needs attention.
+  bool nothing_needs_attention = 3;
+}
+
+// Request of PutOffPoint.
+message TrustServicePutOffPointRequest {
+  // The point.
+  TrustPointCode point = 1;
+}
+
+// Answer of PutOffPoint.
+message TrustServicePutOffPointResponse {
+  // Until when it is not shown. Type: instant.
+  string until = 1;
+}
+
+// Request of SetEmergencyStop.
+message TrustServiceSetEmergencyStopRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+  // Why.
+  optional TrustStopReason reason = 2;
+  // Way of a helper: the number. Type: personal.
+  optional string phone_number = 3;
+  // Way of a helper: the stop code of 8 digits. Type: token.
+  optional string stop_code = 4;
+  // Way of a helper without code: date of birth. Type: personal.
+  optional string date_of_birth = 5;
+  // Way of a helper without code: last four characters of the identity document. Type: personal.
+  optional string document_suffix = 6;
+}
+
+// Answer of SetEmergencyStop.
+message TrustServiceSetEmergencyStopResponse {
+  // The request was received.
+  bool received = 1;
+  // The present state; never for a way without proof.
+  optional TrustStop stop = 2;
+}
+
+// Request of GetEmergencyStop.
+message TrustServiceGetEmergencyStopRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+}
+
+// Answer of GetEmergencyStop.
+message TrustServiceGetEmergencyStopResponse {
+  // The state.
+  TrustStop stop = 1;
+}
+
+// Request of KeepStop.
+message TrustServiceKeepStopRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+  // True takes the stop back; false keeps it and never ends it.
+  bool undo = 2;
+}
+
+// Answer of KeepStop.
+message TrustServiceKeepStopResponse {
+  // The state.
+  TrustStop stop = 1;
+}
+
+// Request of LiftEmergencyStop.
+message TrustServiceLiftEmergencyStopRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+  // Face check of identity, to act at once. Type: token.
+  optional string face_check_id = 2;
+}
+
+// Answer of LiftEmergencyStop.
+message TrustServiceLiftEmergencyStopResponse {
+  // The state.
+  TrustStop stop = 1;
+}
+
+// Request of CreateStopCode.
+message TrustServiceCreateStopCodeRequest {
+  // Language of the sheet that is shown. Type: language.
+  optional string language = 1;
+}
+
+// Answer of CreateStopCode.
+message TrustServiceCreateStopCodeResponse {
+  // The 8 digits, in the first answer only. Type: token.
+  optional string stop_code = 1;
+  // When it was made. Type: instant.
+  string created_at = 2;
+}
+
+// Request of EndStopCode.
+message TrustServiceEndStopCodeRequest {
+  // The sheet with the code was lost.
+  bool lost = 1;
+}
+
+// Answer of EndStopCode.
+message TrustServiceEndStopCodeResponse {
+}
+
+// Request of GetProtection.
+message TrustServiceGetProtectionRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+}
+
+// Answer of GetProtection.
+message TrustServiceGetProtectionResponse {
+  // The stop.
+  TrustStop stop = 1;
+  // At most 100.
+  repeated TrustRelation trusted_persons = 2;
+  // The choice for a first payment to a payee.
+  TrustFirstPayment first_payment = 3;
+  // Waiting time. Type: duration.
+  optional string first_payment_wait = 4;
+  // A looser choice that has not started.
+  optional TrustFirstPayment pending_first_payment = 5;
+  // When it starts. Type: instant.
+  optional string pending_from = 6;
+  // For staff only. At most 100.
+  repeated TrustWarningAnswered answers = 7;
+}
+
+// Request of SetProtection.
+message TrustServiceSetProtectionRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+  // The choice.
+  TrustFirstPayment first_payment = 2;
+  // Waiting time. Type: duration.
+  optional string first_payment_wait = 3;
+}
+
+// Answer of SetProtection.
+message TrustServiceSetProtectionResponse {
+  // What applies now.
+  TrustFirstPayment first_payment = 1;
+  // When a looser choice starts. Type: instant.
+  optional string pending_from = 2;
+}
+
+// Request of InviteTrustedPerson.
+message TrustServiceInviteTrustedPersonRequest {
+  // The other person. Type: pty_.
+  string trusted_party_id = 1;
+  // From this amount the trusted person confirms.
+  Money above = 2;
+  // Kinds that always need the confirmation. At most 3.
+  repeated TrustAlso also = 3;
+  // The relation whose scope is changed. Type: rel_.
+  optional string relation_id = 4;
+}
+
+// Answer of InviteTrustedPerson.
+message TrustServiceInviteTrustedPersonResponse {
+  // The relation.
+  TrustRelation relation = 1;
+}
+
+// Request of RemoveTrustedPerson.
+message TrustServiceRemoveTrustedPersonRequest {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // Takes the removal back.
+  bool withdraw = 2;
+}
+
+// Answer of RemoveTrustedPerson.
+message TrustServiceRemoveTrustedPersonResponse {
+  // The relation.
+  TrustRelation relation = 1;
+}
+
+// Request of AnswerInvitation.
+message TrustServiceAnswerInvitationRequest {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+  // True accepts.
+  bool accept = 2;
+}
+
+// Answer of AnswerInvitation.
+message TrustServiceAnswerInvitationResponse {
+  // The relation.
+  TrustRelation relation = 1;
+}
+
+// Request of Resign.
+message TrustServiceResignRequest {
+  // The relation. Type: rel_.
+  string relation_id = 1;
+}
+
+// Answer of Resign.
+message TrustServiceResignResponse {
+  // The relation.
+  TrustRelation relation = 1;
+}
+
+// Request of GetWarning.
+message TrustServiceGetWarningRequest {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+}
+
+// Answer of GetWarning.
+message TrustServiceGetWarningResponse {
+  // At most 10.
+  repeated TrustWarningCode warnings = 1;
+  // At most 5.
+  repeated TrustNotice notices = 2;
+}
+
+// Request of AnswerWarning.
+message TrustServiceAnswerWarningRequest {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // The warning.
+  TrustWarningCode warning = 2;
+  // Absent when the person left.
+  optional TrustWarningAnswer answer = 3;
+  // Language of the text that was read. Type: language.
+  string language = 4;
+  // Digest of the release that showed the text. Type: hash.
+  string text_version = 5;
+}
+
+// Answer of AnswerWarning.
+message TrustServiceAnswerWarningResponse {
+}
+
+// Request of ReportFraud.
+message TrustServiceReportFraudRequest {
+  // The kind.
+  TrustReportKind kind = 1;
+  // The payments. At most 20. Type: mov_.
+  repeated string movement_ids = 2;
+  // Answers to the questions of the kind. At most 20.
+  repeated TrustAnswer answers = 3;
+  // What happened. Type: personal text.
+  optional string note = 4;
+  // Ask to keep what is still at the receiver.
+  bool keep_amount = 5;
+}
+
+// Answer of ReportFraud.
+message TrustServiceReportFraudResponse {
+  // The report.
+  TrustReport report = 1;
+}
+
+// Request of AddToReport.
+message TrustServiceAddToReportRequest {
+  // The report. Type: frp_.
+  string report_id = 1;
+  // The payments. At most 20. Type: mov_.
+  repeated string movement_ids = 2;
+  // Answers to the questions of the kind. At most 20.
+  repeated TrustAnswer answers = 3;
+  // What happened. Type: personal text.
+  optional string note = 4;
+  // Ask to keep what is still at the receiver.
+  bool keep_amount = 5;
+}
+
+// Answer of AddToReport.
+message TrustServiceAddToReportResponse {
+  // The report.
+  TrustReport report = 1;
+}
+
+// Request of WithdrawReport.
+message TrustServiceWithdrawReportRequest {
+  // The report. Type: frp_.
+  string report_id = 1;
+}
+
+// Answer of WithdrawReport.
+message TrustServiceWithdrawReportResponse {
+  // The report.
+  TrustReport report = 1;
+}
+
+// Request of GetReport.
+message TrustServiceGetReportRequest {
+  // The report. Type: frp_.
+  string report_id = 1;
+}
+
+// Answer of GetReport.
+message TrustServiceGetReportResponse {
+  // The report.
+  TrustReport report = 1;
+}
+
+// Request of ListReports.
+message TrustServiceListReportsRequest {
+  // Only for staff, a guardian and a company: whose. Type: pty_.
+  optional string party_id = 1;
+  // Where to go on. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListReports.
+message TrustServiceListReportsResponse {
+  // Newest first. At most 100.
+  repeated TrustReport reports = 1;
+  // Where to go on. Type: token.
+  optional string next_page_token = 2;
+}
+
+// Request of ReportFor.
+message TrustServiceReportForRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // The kind.
+  TrustReportKind kind = 2;
+  // The payments. At most 20. Type: mov_.
+  repeated string movement_ids = 3;
+  // Answers to the questions of the kind. At most 20.
+  repeated TrustAnswer answers = 4;
+  // What happened. Type: personal text.
+  optional string note = 5;
+}
+
+// Answer of ReportFor.
+message TrustServiceReportForResponse {
+  // The report.
+  TrustReport report = 1;
+}
+
+// Request of PublishFraudNotice.
+message TrustServicePublishFraudNoticeRequest {
+  // One for each active language. At most 20.
+  repeated TrustNoticeText texts = 1;
+  // Warnings that show it too. At most 10.
+  repeated TrustWarningCode warnings = 2;
+  // First moment. Type: instant.
+  string from = 3;
+  // Last moment. Type: instant.
+  string until = 4;
+}
+
+// Answer of PublishFraudNotice.
+message TrustServicePublishFraudNoticeResponse {
+  // The notice. Type: uuid.
+  string notice_id = 1;
+}
+
+// Request of EndFraudNotice.
+message TrustServiceEndFraudNoticeRequest {
+  // The notice. Type: uuid.
+  string notice_id = 1;
+}
+
+// Answer of EndFraudNotice.
+message TrustServiceEndFraudNoticeResponse {
+}
+
+// Request of GetWarningReport.
+message TrustServiceGetWarningReportRequest {
+  // First day. Type: business date.
+  optional string from = 1;
+  // Last day. Type: business date.
+  optional string until = 2;
+}
+
+// Answer of GetWarningReport.
+message TrustServiceGetWarningReportResponse {
+  // One for each warning. At most 20.
+  repeated TrustWarningEffect rows = 1;
+}

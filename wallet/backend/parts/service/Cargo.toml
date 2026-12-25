@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "service-part"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "service"
+path = "src/main.rs"
+
+[dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
+kit-ids = { path = "../../kit/ids" }
+kit-money = { path = "../../kit/money" }
+kit-program = { path = "../../kit/program" }
+kit-request = { path = "../../kit/request" }
+kit-sandbox = { path = "../../kit/sandbox" }
+messages = { path = "../../modules/messages" }
+operations = { path = "../../modules/operations" }
+reporting = { path = "../../modules/reporting" }
+
+[dev-dependencies]
+proofs = { path = "../../../proofs" }
+kit-flow = { path = "../../kit/flow" }
+kit-record = { path = "../../kit/record" }
+kit-testdb = { path = "../../kit/testdb" }
+tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }

@@ -70,6 +70,24 @@ impl<P: Ports> OnboardingModule<P> {
         }
     }
 
+    /// Takes the key of a request whose answer is never stored: other content under it is
+    /// refused, the same content is carried out again.
+    pub(crate) async fn take_key(&self, tx: &mut Tx<'_>, once: &Once) -> Result<(), Fault> {
+        let params = (&*once.caller, once.operation, once.key, once.content);
+        let taken = tx.optional::<TakeKey>(params).await?;
+        match taken.ok_or(Fault::Damaged("answer"))?.0.as_str() {
+            "NEW" => {
+                let none: &[u8] = &[];
+                let params = (&*once.caller, once.operation, once.key, once.content, none);
+                tx.run::<KeepAnswer>(params).await?;
+                Ok(())
+            }
+            "SAME" => Ok(()),
+            "KEY_REUSED" => Err(GeneralError::KeyReused.into()),
+            _ => Err(Fault::Damaged("outcome")),
+        }
+    }
+
     pub(crate) async fn keep_answer(
         &self,
         tx: &mut Tx<'_>,

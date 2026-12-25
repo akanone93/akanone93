@@ -20,6 +20,9 @@ pub enum Fault {
     /// The request is refused with a general code.
     #[error("{0}")]
     General(GeneralError),
+    /// A module below refused; its code is passed on.
+    #[error("refused by a module below")]
+    Passed(Box<kit_contract::Refused>),
     /// The database did not do the work.
     #[error("the database did not do the work")]
     Database(#[from] DbError),
@@ -64,6 +67,7 @@ pub(crate) fn refusal(fault: Fault) -> Refusal<MarketError> {
     match fault {
         Fault::Refused(error) => error.into(),
         Fault::General(error) => error.into(),
+        Fault::Passed(refused) => Refusal::Passed(*refused),
         // Two at the same time met a rule of the database; nothing of this one stands.
         Fault::Database(DbError::Refused {
             kind: Constraint::Unique,

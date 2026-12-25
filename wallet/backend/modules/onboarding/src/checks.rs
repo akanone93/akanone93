@@ -76,6 +76,7 @@ impl<P: Ports> OnboardingModule<P> {
         id: ApplicationId,
         step: &str,
         data: &OnboardingStepData,
+        captured_by: &'static str,
     ) -> Result<(), Fault> {
         if step != "register" && !self.ports.certified() {
             return Err(OnboardingError::CheckNotAvailable.into());
@@ -97,7 +98,7 @@ impl<P: Ports> OnboardingModule<P> {
                 let Some(file) = self.upload(ctx, pack, id, step, part).await? else {
                     return Ok(());
                 };
-                self.keep_document(ctx, id, step, file).await?;
+                self.keep_document(ctx, id, step, file, captured_by).await?;
                 None
             }
             _ => return Err(Fault::invalid("data")),

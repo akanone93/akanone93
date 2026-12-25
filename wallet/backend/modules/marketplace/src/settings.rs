@@ -36,6 +36,14 @@ pub struct Settings {
     pub stop_min_calls: u32,
     /// `market.stopWindow`, in seconds.
     pub stop_window_seconds: u32,
+    /// `market.codeLifetime`, in seconds.
+    pub code_seconds: u32,
+    /// `market.requestLifetime`, in seconds.
+    pub request_seconds: u32,
+    /// `market.deletionDays`.
+    pub deletion_days: u32,
+    /// `market.noticeRetry`, in seconds.
+    pub notice_retry_seconds: u32,
     /// The device functions that a mini app may ask for (`MKT-011`).
     pub capabilities: Vec<String>,
     /// The addresses of the test area (`MKT-015`).
@@ -62,6 +70,10 @@ impl Settings {
             stop_by_partner: BTreeMap::new(),
             stop_min_calls: 200,
             stop_window_seconds: 15 * 60,
+            code_seconds: 60,
+            request_seconds: 15 * 60,
+            deletion_days: 30,
+            notice_retry_seconds: 72 * 3600,
             capabilities: Vec::new(),
             test_addresses: Vec::new(),
             test_balance,
@@ -103,6 +115,16 @@ impl Settings {
             (
                 within(self.stop_window_seconds, 300, 86_400),
                 "market.stopWindow",
+            ),
+            (within(self.code_seconds, 10, 300), "market.codeLifetime"),
+            (within(self.deletion_days, 1, 90), "market.deletionDays"),
+            (
+                within(self.request_seconds, 120, 86_400),
+                "market.requestLifetime",
+            ),
+            (
+                within(self.notice_retry_seconds, 3600, 7 * 86_400),
+                "market.noticeRetry",
             ),
             (
                 self.utc_offset_minutes.unsigned_abs() <= 14 * 60,

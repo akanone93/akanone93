@@ -36,10 +36,11 @@ use configuration::MIGRATIONS;
 use configuration::sign::{Cell, Content, Subject};
 use kit_contract::Module;
 use kit_ids::{CellId, ConfigVersionId, Instant, SystemClock};
+use kit_program::applied::APPLIED_MIGRATION;
 use kit_program::client::{self, Answer, CallFault, Request, Target};
 use kit_program::tls::FolderSource;
 use kit_record::RECORD_MIGRATION;
-use kit_request::{Home, Part};
+use kit_request::{COPIES_MIGRATION, Home, PASS_MIGRATION, Part};
 use kit_testdb::TestDb;
 use proofs::Env;
 
@@ -260,10 +261,11 @@ impl Installation {
         };
         let request = Request {
             operation,
-            module: claimed,
+            module: Some(claimed),
             purpose: "report.RequestReport",
             body: b"{}",
             time: Duration::from_secs(10),
+            headers: &[],
         };
         client::call(source, home(part), &target, request, Arc::new(SystemClock)).await
     }
@@ -275,13 +277,16 @@ fn status(child: &Child, field: &str) -> String {
     line.split_whitespace().nth(1).unwrap().to_owned()
 }
 
-// Verifies: ARC-041, ARC-042, ARC-043, ARC-081, ARC-084, SCR-041, ARC-004.
+// Verifies: ARC-020, ARC-041, ARC-042, ARC-043, ARC-081, ARC-084, SCR-041, ARC-004.
 #[tokio::test(flavor = "multi_thread")]
 async fn staff_serves_configuration_to_the_parts_of_the_table_only() {
-    let migrations: Vec<_> = [RECORD_MIGRATION]
-        .into_iter()
-        .chain(MIGRATIONS.iter().copied())
-        .collect();
+    let kit = [
+        PASS_MIGRATION,
+        RECORD_MIGRATION,
+        COPIES_MIGRATION,
+        APPLIED_MIGRATION,
+    ];
+    let migrations: Vec<_> = kit.into_iter().chain(MIGRATIONS.iter().copied()).collect();
     let db = TestDb::new(&migrations).await;
     seed(&db);
     let installation = Installation::new(&db);
@@ -310,11 +315,18 @@ async fn staff_serves_configuration_to_the_parts_of_the_table_only() {
     let change = installation
         .ask(REPORTING, Module::Reporting, "Activate")
         .await;
-    assert_ne!(change.unwrap().status, 200);
+    assert_eq!(change.unwrap().status, 403);
+    let unknown = installation
+        .ask(REPORTING, Module::Reporting, "DropEverything")
+        .await;
+    assert_ne!(unknown.unwrap().status, 200);
     let records = db.ask(
         "SELECT string_agg(kind, ' ' ORDER BY seq) FROM config.kit_records WHERE kind <> 'start'",
     );
-    assert_eq!(records, "call signal denied signal", "{records}");
+    assert_eq!(
+        records, "call signal denied signal denied signal",
+        "{records}"
+    );
     assert!(installation.log().contains("config.ListVersions"));
     // A kill at any moment: the next start serves what was stored.
     child.0.kill().unwrap();
@@ -329,6 +341,24 @@ async fn staff_serves_configuration_to_the_parts_of_the_table_only() {
     let ended = child.0.wait().unwrap();
     assert!(ended.success(), "{ended:?} {}", installation.log());
     refuses_a_wrong_configuration(&installation);
+    refuses_other_migrations(&db, &installation);
+}
+
+/// A database whose applied migrations are not those of the program: no start.
+fn refuses_other_migrations(db: &TestDb, installation: &Installation) {
+    let file = installation.folder.join("staff.conf");
+    run(
+        db,
+        "INSERT INTO kit.migrations (number, name, hash) VALUES (999, '0999_later', sha256('x'))",
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_staff-configuration"))
+        .arg(&file)
+        .env_clear()
+        .output()
+        .unwrap();
+    let said = String::from_utf8(out.stderr).unwrap();
+    assert!(!out.status.success(), "{said}");
+    assert!(said.contains("migrations: 999"), "{said}");
 }
 
 fn refuses_a_wrong_configuration(installation: &Installation) {
@@ -348,6 +378,7 @@ fn refuses_a_wrong_configuration(installation: &Installation) {
         assert!(!out.status.success() && said.contains(expected), "{said}");
         assert!(!said.contains("hunter2"), "{said}");
     }
+    std::fs::write(&file, good).unwrap();
 }
 
 // Verifies: ARC-001.

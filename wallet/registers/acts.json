@@ -124,6 +124,30 @@
     },
     {
       "acts": [
+        "change:loan_restructure:number"
+      ],
+      "operation": "lending.AcceptHardshipOption"
+    },
+    {
+      "acts": [
+        "change:loan_contract:amount"
+      ],
+      "operation": "lending.AcceptOffer"
+    },
+    {
+      "acts": [
+        "change:loan_guarantee:code"
+      ],
+      "operation": "lending.AnswerGuarantee"
+    },
+    {
+      "acts": [
+        "change:loan_auto_repayment:code"
+      ],
+      "operation": "lending.SetAutoRepayment"
+    },
+    {
+      "acts": [
         "change:partner_application:code"
       ],
       "operation": "market.ApplyAsPartner"
@@ -268,6 +292,108 @@
     },
     {
       "acts": [
+        "change:group_rules:number"
+      ],
+      "operation": "savings.AcceptInvitation"
+    },
+    {
+      "acts": [
+        "payment_partner"
+      ],
+      "operation": "savings.BuyPolicy"
+    },
+    {
+      "acts": [
+        "change:group_cancel:code"
+      ],
+      "operation": "savings.CancelGroup"
+    },
+    {
+      "acts": [
+        "change:policy_cancel:code"
+      ],
+      "operation": "savings.CancelPolicy"
+    },
+    {
+      "acts": [
+        "change:group_vote:code"
+      ],
+      "operation": "savings.CastVote"
+    },
+    {
+      "acts": [
+        "savings_take_out"
+      ],
+      "operation": "savings.CloseDeposit"
+    },
+    {
+      "acts": [
+        "change:group_decision:code"
+      ],
+      "operation": "savings.DecideGroupRequest"
+    },
+    {
+      "acts": [
+        "change:rule_end:code"
+      ],
+      "operation": "savings.EndRule"
+    },
+    {
+      "acts": [
+        "change:group_invite:code"
+      ],
+      "operation": "savings.InviteMember"
+    },
+    {
+      "acts": [
+        "change:group_leave:code"
+      ],
+      "operation": "savings.LeaveGroup"
+    },
+    {
+      "acts": [
+        "savings_put_in"
+      ],
+      "operation": "savings.OpenDeposit"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "savings.PutRule"
+    },
+    {
+      "acts": [
+        "change:emergency_exit:code"
+      ],
+      "operation": "savings.RequestEmergencyExit"
+    },
+    {
+      "acts": [
+        "change:group_payout:amount"
+      ],
+      "operation": "savings.RequestGroupPayout"
+    },
+    {
+      "acts": [
+        "change:auto_renew:code"
+      ],
+      "operation": "savings.SetAutoRenew"
+    },
+    {
+      "acts": [
+        "change:maturity_choice:code"
+      ],
+      "operation": "savings.SetMaturityChoice"
+    },
+    {
+      "acts": [
+        "change:nominee:name"
+      ],
+      "operation": "savings.SetNominee"
+    },
+    {
+      "acts": [
         "change:settlement_payout_now:amount"
       ],
       "operation": "settlement.PayOutNow"
@@ -277,6 +403,72 @@
         "change:settlement_payout_account:account"
       ],
       "operation": "settlement.SetPayoutAccount"
+    },
+    {
+      "acts": [
+        "change:caller_identification:code"
+      ],
+      "operation": "support.AnswerCallConfirmation"
+    },
+    {
+      "acts": [
+        "change:trust_report_addition:code"
+      ],
+      "operation": "trust.AddToReport"
+    },
+    {
+      "acts": [
+        "change:trust_invitation:code"
+      ],
+      "operation": "trust.AnswerInvitation"
+    },
+    {
+      "acts": [
+        "change:trust_stop_code:code"
+      ],
+      "operation": "trust.CreateStopCode"
+    },
+    {
+      "acts": [
+        "change:trust_trusted_person:code"
+      ],
+      "operation": "trust.InviteTrustedPerson"
+    },
+    {
+      "acts": [
+        "change:trust_stop_undo:code"
+      ],
+      "operation": "trust.KeepStop"
+    },
+    {
+      "acts": [
+        "change:trust_stop_lift:code"
+      ],
+      "operation": "trust.LiftEmergencyStop"
+    },
+    {
+      "acts": [
+        "change:trust_trusted_removal:code"
+      ],
+      "operation": "trust.RemoveTrustedPerson"
+    },
+    {
+      "acts": [
+        "change:trust_report_keep:code"
+      ],
+      "operation": "trust.ReportFraud"
+    },
+    {
+      "acts": [
+        "change:trust_protection:code"
+      ],
+      "operation": "trust.SetProtection"
+    },
+    {
+      "acts": [
+        "change:trust_report_withdrawal:code"
+      ],
+      "operation": "trust.WithdrawReport"
     },
     {
       "acts": [

@@ -1,0 +1,1969 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Goals with saving rules, interest, term deposits, savings groups, insurance and
+// the view of investments. Every text field ends its comment with "Type:".
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Saving, groups and insurance. Money moves only through movements.
+service SavingsService {
+  // Opens a goal with a pot of its own.
+  rpc CreateGoal(SavingsServiceCreateGoalRequest) returns (SavingsServiceCreateGoalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["create_goal"]
+    };
+  }
+  // Changes a goal; a lock is only extended.
+  rpc UpdateGoal(SavingsServiceUpdateGoalRequest) returns (SavingsServiceUpdateGoalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["update_goal"]
+    };
+  }
+  // Closes an empty goal.
+  rpc CloseGoal(SavingsServiceCloseGoalRequest) returns (SavingsServiceCloseGoalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["close_goal"]
+    };
+  }
+  // One goal with its rules.
+  rpc GetGoal(SavingsServiceGetGoalRequest) returns (SavingsServiceGetGoalResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Goals of a person.
+  rpc ListGoals(SavingsServiceListGoalsRequest) returns (SavingsServiceListGoalsResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Creates, changes, pauses or resumes a saving rule.
+  rpc PutRule(SavingsServicePutRuleRequest) returns (SavingsServicePutRuleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["mandate"]
+      steps: ["put_rule"]
+    };
+  }
+  // Ends a saving rule and its mandate.
+  rpc EndRule(SavingsServiceEndRuleRequest) returns (SavingsServiceEndRuleResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:rule_end:code"]
+      steps: ["end_rule"]
+    };
+  }
+  // Quotes money put into a goal.
+  rpc PrepareContribution(SavingsServicePrepareContributionRequest) returns (SavingsServicePrepareContributionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_contribution"]
+    };
+  }
+  // Quotes money taken out of a goal.
+  rpc PrepareWithdrawal(SavingsServicePrepareWithdrawalRequest) returns (SavingsServicePrepareWithdrawalResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_withdrawal"]
+    };
+  }
+  // Asks for the emergency way out of a locked goal.
+  rpc RequestEmergencyExit(SavingsServiceRequestEmergencyExitRequest) returns (SavingsServiceRequestEmergencyExitResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:emergency_exit:code"]
+      steps: ["request_emergency_exit"]
+    };
+  }
+  // Takes the request back.
+  rpc CancelEmergencyExit(SavingsServiceCancelEmergencyExitRequest) returns (SavingsServiceCancelEmergencyExitResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["cancel_emergency_exit"]
+    };
+  }
+  // The calculation line by line.
+  rpc GetInterestStatement(SavingsServiceGetInterestStatementRequest) returns (SavingsServiceGetInterestStatementResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Offered terms, with what an amount would give.
+  rpc ListDepositTerms(SavingsServiceListDepositTermsRequest) returns (SavingsServiceListDepositTermsResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One deposit with what early closing would give.
+  rpc GetDeposit(SavingsServiceGetDepositRequest) returns (SavingsServiceGetDepositResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Deposits of a person.
+  rpc ListDeposits(SavingsServiceListDepositsRequest) returns (SavingsServiceListDepositsResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Opens a term deposit on the terms that were shown.
+  rpc OpenDeposit(SavingsServiceOpenDepositRequest) returns (SavingsServiceOpenDepositResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["savings_put_in"]
+      steps: ["open_deposit"]
+    };
+  }
+  // Closes a deposit early, wholly or in part.
+  rpc CloseDeposit(SavingsServiceCloseDepositRequest) returns (SavingsServiceCloseDepositResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["savings_take_out"]
+      steps: ["close_deposit"]
+    };
+  }
+  // Changes what happens at the end date.
+  rpc SetMaturityChoice(SavingsServiceSetMaturityChoiceRequest) returns (SavingsServiceSetMaturityChoiceResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:maturity_choice:code"]
+      steps: ["set_maturity_choice"]
+    };
+  }
+  // Checks the code of a certificate.
+  rpc VerifyCertificate(SavingsServiceVerifyCertificateRequest) returns (SavingsServiceVerifyCertificateResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts a group with its wallet.
+  rpc CreateGroup(SavingsServiceCreateGroupRequest) returns (SavingsServiceCreateGroupResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["create_group"]
+    };
+  }
+  // Proposes rules; discards acceptances.
+  rpc ProposeRules(SavingsServiceProposeRulesRequest) returns (SavingsServiceProposeRulesResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["propose_rules"]
+    };
+  }
+  // Invites a person.
+  rpc InviteMember(SavingsServiceInviteMemberRequest) returns (SavingsServiceInviteMemberResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      act: ["change:group_invite:code"]
+      steps: ["invite_member"]
+    };
+  }
+  // Cancels a forming group.
+  rpc CancelGroup(SavingsServiceCancelGroupRequest) returns (SavingsServiceCancelGroupResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:group_cancel:code"]
+      steps: ["cancel_group"]
+    };
+  }
+  // Leaves a group or declines an invitation.
+  rpc LeaveGroup(SavingsServiceLeaveGroupRequest) returns (SavingsServiceLeaveGroupResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_WRITES
+      act: ["change:group_leave:code"]
+      steps: ["leave_group"]
+    };
+  }
+  // Accepts the rules.
+  rpc AcceptInvitation(SavingsServiceAcceptInvitationRequest) returns (SavingsServiceAcceptInvitationResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:group_rules:number"]
+      steps: ["accept_invitation"]
+    };
+  }
+  // One group.
+  rpc GetGroup(SavingsServiceGetGroupRequest) returns (SavingsServiceGetGroupResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Groups of a person.
+  rpc ListGroups(SavingsServiceListGroupsRequest) returns (SavingsServiceListGroupsResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Every line of the group wallet.
+  rpc ListGroupEntries(SavingsServiceListGroupEntriesRequest) returns (SavingsServiceListGroupEntriesResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Quotes a contribution.
+  rpc PrepareGroupContribution(SavingsServicePrepareGroupContributionRequest) returns (SavingsServicePrepareGroupContributionResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["prepare_group_contribution"]
+    };
+  }
+  // Asks for a payout.
+  rpc RequestGroupPayout(SavingsServiceRequestGroupPayoutRequest) returns (SavingsServiceRequestGroupPayoutResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:group_payout:amount"]
+      steps: ["request_group_payout"]
+    };
+  }
+  // Approves or declines a request.
+  rpc DecideGroupRequest(SavingsServiceDecideGroupRequestRequest) returns (SavingsServiceDecideGroupRequestResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:group_decision:code"]
+      steps: ["decide_group_request"]
+    };
+  }
+  // Starts a vote.
+  rpc OpenVote(SavingsServiceOpenVoteRequest) returns (SavingsServiceOpenVoteResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["open_vote"]
+    };
+  }
+  // Votes.
+  rpc CastVote(SavingsServiceCastVoteRequest) returns (SavingsServiceCastVoteResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:group_vote:code"]
+      steps: ["cast_vote"]
+    };
+  }
+  // Names the receiver on death.
+  rpc SetNominee(SavingsServiceSetNomineeRequest) returns (SavingsServiceSetNomineeResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      act: ["change:nominee:name"]
+      steps: ["set_nominee"]
+    };
+  }
+  // Pays the share of a deceased member to the heir.
+  rpc ReleaseDeceasedShare(SavingsServiceReleaseDeceasedShareRequest) returns (SavingsServiceReleaseDeceasedShareResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.estate"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["release_deceased_share"]
+    };
+  }
+  // Stops payouts.
+  rpc FreezeGroup(SavingsServiceFreezeGroupRequest) returns (SavingsServiceFreezeGroupResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.freeze"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["freeze_group"]
+    };
+  }
+  // Allows payouts again.
+  rpc UnfreezeGroup(SavingsServiceUnfreezeGroupRequest) returns (SavingsServiceUnfreezeGroupResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.freeze"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["unfreeze_group"]
+    };
+  }
+  // Products of insurers.
+  rpc ListInsuranceProducts(SavingsServiceListInsuranceProductsRequest) returns (SavingsServiceListInsuranceProductsResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Price of a policy.
+  rpc QuotePolicy(SavingsServiceQuotePolicyRequest) returns (SavingsServiceQuotePolicyResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Policies of a person.
+  rpc ListPolicies(SavingsServiceListPoliciesRequest) returns (SavingsServiceListPoliciesResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One claim.
+  rpc GetClaim(SavingsServiceGetClaimRequest) returns (SavingsServiceGetClaimResponse) {
+    option (declaration) = {
+      permission: ["wallet.savings.view"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Buys a policy.
+  rpc BuyPolicy(SavingsServiceBuyPolicyRequest) returns (SavingsServiceBuyPolicyResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["payment_partner"]
+      steps: ["buy_policy"]
+    };
+  }
+  // Cancels a policy.
+  rpc CancelPolicy(SavingsServiceCancelPolicyRequest) returns (SavingsServiceCancelPolicyResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      act: ["change:policy_cancel:code"]
+      steps: ["cancel_policy"]
+    };
+  }
+  // Gives or ends the consent to renew.
+  rpc SetAutoRenew(SavingsServiceSetAutoRenewRequest) returns (SavingsServiceSetAutoRenewResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      act: ["change:auto_renew:code"]
+      steps: ["set_auto_renew"]
+    };
+  }
+  // Files a claim.
+  rpc FileClaim(SavingsServiceFileClaimRequest) returns (SavingsServiceFileClaimResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["file_claim"]
+    };
+  }
+  // Answers a question of the insurer.
+  rpc AnswerClaim(SavingsServiceAnswerClaimRequest) returns (SavingsServiceAnswerClaimResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["answer_claim"]
+    };
+  }
+  // Investments held elsewhere.
+  rpc ListHoldings(SavingsServiceListHoldingsRequest) returns (SavingsServiceListHoldingsResponse) {
+    option (declaration) = {
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The code `goal_state` of the document.
+enum SavingsGoalState {
+  // Not given.
+  SAVINGS_GOAL_STATE_UNSPECIFIED = 0;
+  // open.
+  SAVINGS_GOAL_STATE_OPEN = 1;
+  // reached.
+  SAVINGS_GOAL_STATE_REACHED = 2;
+  // closed.
+  SAVINGS_GOAL_STATE_CLOSED = 3;
+}
+
+// The code `rule_kind` of the document.
+enum SavingsRuleKind {
+  // Not given.
+  SAVINGS_RULE_KIND_UNSPECIFIED = 0;
+  // fixed_plan.
+  SAVINGS_RULE_KIND_FIXED_PLAN = 1;
+  // round_up.
+  SAVINGS_RULE_KIND_ROUND_UP = 2;
+  // income_share.
+  SAVINGS_RULE_KIND_INCOME_SHARE = 3;
+  // month_end_surplus.
+  SAVINGS_RULE_KIND_MONTH_END_SURPLUS = 4;
+}
+
+// The code `rule_period` of the document.
+enum SavingsRulePeriod {
+  // Not given.
+  SAVINGS_RULE_PERIOD_UNSPECIFIED = 0;
+  // daily.
+  SAVINGS_RULE_PERIOD_DAILY = 1;
+  // weekly.
+  SAVINGS_RULE_PERIOD_WEEKLY = 2;
+  // monthly.
+  SAVINGS_RULE_PERIOD_MONTHLY = 3;
+}
+
+// The code `rule_state` of the document.
+enum SavingsRuleState {
+  // Not given.
+  SAVINGS_RULE_STATE_UNSPECIFIED = 0;
+  // active.
+  SAVINGS_RULE_STATE_ACTIVE = 1;
+  // paused.
+  SAVINGS_RULE_STATE_PAUSED = 2;
+  // ended.
+  SAVINGS_RULE_STATE_ENDED = 3;
+}
+
+// The code `maturity_choice` of the document.
+enum SavingsMaturityChoice {
+  // Not given.
+  SAVINGS_MATURITY_CHOICE_UNSPECIFIED = 0;
+  // pay_out.
+  SAVINGS_MATURITY_CHOICE_PAY_OUT = 1;
+  // renew_principal.
+  SAVINGS_MATURITY_CHOICE_RENEW_PRINCIPAL = 2;
+  // renew_all.
+  SAVINGS_MATURITY_CHOICE_RENEW_ALL = 3;
+}
+
+// The code `deposit_state` of the document.
+enum SavingsDepositState {
+  // Not given.
+  SAVINGS_DEPOSIT_STATE_UNSPECIFIED = 0;
+  // opening.
+  SAVINGS_DEPOSIT_STATE_OPENING = 1;
+  // open.
+  SAVINGS_DEPOSIT_STATE_OPEN = 2;
+  // failed.
+  SAVINGS_DEPOSIT_STATE_FAILED = 3;
+  // closing.
+  SAVINGS_DEPOSIT_STATE_CLOSING = 4;
+  // closed.
+  SAVINGS_DEPOSIT_STATE_CLOSED = 5;
+  // matured.
+  SAVINGS_DEPOSIT_STATE_MATURED = 6;
+  // renewed.
+  SAVINGS_DEPOSIT_STATE_RENEWED = 7;
+  // paid_out.
+  SAVINGS_DEPOSIT_STATE_PAID_OUT = 8;
+}
+
+// The code `group_kind` of the document.
+enum SavingsGroupKind {
+  // Not given.
+  SAVINGS_GROUP_KIND_UNSPECIFIED = 0;
+  // rotating.
+  SAVINGS_GROUP_KIND_ROTATING = 1;
+  // shared.
+  SAVINGS_GROUP_KIND_SHARED = 2;
+  // mutual_aid.
+  SAVINGS_GROUP_KIND_MUTUAL_AID = 3;
+}
+
+// The code `payout_order` of the document.
+enum SavingsPayoutOrder {
+  // Not given.
+  SAVINGS_PAYOUT_ORDER_UNSPECIFIED = 0;
+  // fixed.
+  SAVINGS_PAYOUT_ORDER_FIXED = 1;
+  // agreed.
+  SAVINGS_PAYOUT_ORDER_AGREED = 2;
+  // drawn.
+  SAVINGS_PAYOUT_ORDER_DRAWN = 3;
+}
+
+// The code `group_state` of the document.
+enum SavingsGroupState {
+  // Not given.
+  SAVINGS_GROUP_STATE_UNSPECIFIED = 0;
+  // forming.
+  SAVINGS_GROUP_STATE_FORMING = 1;
+  // active.
+  SAVINGS_GROUP_STATE_ACTIVE = 2;
+  // closing.
+  SAVINGS_GROUP_STATE_CLOSING = 3;
+  // closed.
+  SAVINGS_GROUP_STATE_CLOSED = 4;
+  // cancelled.
+  SAVINGS_GROUP_STATE_CANCELLED = 5;
+}
+
+// The code `role` of the document.
+enum SavingsRole {
+  // Not given.
+  SAVINGS_ROLE_UNSPECIFIED = 0;
+  // chair.
+  SAVINGS_ROLE_CHAIR = 1;
+  // treasurer.
+  SAVINGS_ROLE_TREASURER = 2;
+  // member.
+  SAVINGS_ROLE_MEMBER = 3;
+}
+
+// The code `member_state` of the document.
+enum SavingsMemberState {
+  // Not given.
+  SAVINGS_MEMBER_STATE_UNSPECIFIED = 0;
+  // invited.
+  SAVINGS_MEMBER_STATE_INVITED = 1;
+  // accepted.
+  SAVINGS_MEMBER_STATE_ACCEPTED = 2;
+  // declined.
+  SAVINGS_MEMBER_STATE_DECLINED = 3;
+  // active.
+  SAVINGS_MEMBER_STATE_ACTIVE = 4;
+  // leaving.
+  SAVINGS_MEMBER_STATE_LEAVING = 5;
+  // left.
+  SAVINGS_MEMBER_STATE_LEFT = 6;
+  // expelled.
+  SAVINGS_MEMBER_STATE_EXPELLED = 7;
+  // deceased.
+  SAVINGS_MEMBER_STATE_DECEASED = 8;
+}
+
+// The code `request_kind` of the document.
+enum SavingsRequestKind {
+  // Not given.
+  SAVINGS_REQUEST_KIND_UNSPECIFIED = 0;
+  // rotation_payout.
+  SAVINGS_REQUEST_KIND_ROTATION_PAYOUT = 1;
+  // aid.
+  SAVINGS_REQUEST_KIND_AID = 2;
+  // share_out.
+  SAVINGS_REQUEST_KIND_SHARE_OUT = 3;
+  // refund.
+  SAVINGS_REQUEST_KIND_REFUND = 4;
+}
+
+// The code `request_state` of the document.
+enum SavingsRequestState {
+  // Not given.
+  SAVINGS_REQUEST_STATE_UNSPECIFIED = 0;
+  // approving.
+  SAVINGS_REQUEST_STATE_APPROVING = 1;
+  // executing.
+  SAVINGS_REQUEST_STATE_EXECUTING = 2;
+  // refused.
+  SAVINGS_REQUEST_STATE_REFUSED = 3;
+  // expired.
+  SAVINGS_REQUEST_STATE_EXPIRED = 4;
+  // paid.
+  SAVINGS_REQUEST_STATE_PAID = 5;
+  // failed.
+  SAVINGS_REQUEST_STATE_FAILED = 6;
+}
+
+// The code `policy_state` of the document.
+enum SavingsPolicyState {
+  // Not given.
+  SAVINGS_POLICY_STATE_UNSPECIFIED = 0;
+  // buying.
+  SAVINGS_POLICY_STATE_BUYING = 1;
+  // active.
+  SAVINGS_POLICY_STATE_ACTIVE = 2;
+  // rejected.
+  SAVINGS_POLICY_STATE_REJECTED = 3;
+  // lapsed.
+  SAVINGS_POLICY_STATE_LAPSED = 4;
+  // cancelled.
+  SAVINGS_POLICY_STATE_CANCELLED = 5;
+  // ended.
+  SAVINGS_POLICY_STATE_ENDED = 6;
+}
+
+// The code `claim_state` of the document.
+enum SavingsClaimState {
+  // Not given.
+  SAVINGS_CLAIM_STATE_UNSPECIFIED = 0;
+  // sending.
+  SAVINGS_CLAIM_STATE_SENDING = 1;
+  // received.
+  SAVINGS_CLAIM_STATE_RECEIVED = 2;
+  // information_needed.
+  SAVINGS_CLAIM_STATE_INFORMATION_NEEDED = 3;
+  // accepted.
+  SAVINGS_CLAIM_STATE_ACCEPTED = 4;
+  // declined.
+  SAVINGS_CLAIM_STATE_DECLINED = 5;
+  // paid.
+  SAVINGS_CLAIM_STATE_PAID = 6;
+  // closed.
+  SAVINGS_CLAIM_STATE_CLOSED = 7;
+}
+
+// The code `vote_subject` of the document.
+enum SavingsVoteSubject {
+  // Not given.
+  SAVINGS_VOTE_SUBJECT_UNSPECIFIED = 0;
+  // rules.
+  SAVINGS_VOTE_SUBJECT_RULES = 1;
+  // expulsion.
+  SAVINGS_VOTE_SUBJECT_EXPULSION = 2;
+  // admission.
+  SAVINGS_VOTE_SUBJECT_ADMISSION = 3;
+  // close.
+  SAVINGS_VOTE_SUBJECT_CLOSE = 4;
+  // continue.
+  SAVINGS_VOTE_SUBJECT_CONTINUE = 5;
+}
+
+// Protection of the module.
+message SavingsProtection {
+  // Text code. Type: code.
+  string text_code = 1;
+  // Protected.
+  bool protected = 2;
+  // Limit.
+  optional Money limit = 3;
+}
+
+// Goal of the module.
+message SavingsGoal {
+  // Id. Type: sav_.
+  string id = 1;
+  // Owner party id. Type: pty_.
+  string owner_party_id = 2;
+  // Controller party id. Type: pty_.
+  optional string controller_party_id = 3;
+  // Pot wallet id. Type: wal_.
+  string pot_wallet_id = 4;
+  // Name ref. Type: nte_.
+  string name_ref = 5;
+  // Picture code. Type: code.
+  string picture_code = 6;
+  // Target.
+  Money target = 7;
+  // Target date. Type: calendar date.
+  optional string target_date = 8;
+  // Floor.
+  Money floor = 9;
+  // Lock until. Type: calendar date.
+  optional string lock_until = 10;
+  // Lock until target.
+  bool lock_until_target = 11;
+  // Exit requested at. Type: instant.
+  optional string exit_requested_at = 12;
+  // Exit available at. Type: instant.
+  optional string exit_available_at = 13;
+  // Product code. Type: code.
+  string product_code = 14;
+  // Terms version.
+  uint32 terms_version = 15;
+  // State.
+  SavingsGoalState state = 16;
+  // Balance.
+  Money balance = 17;
+  // Forecast month. Type: calendar date.
+  optional string forecast_month = 18;
+  // Protection.
+  SavingsProtection protection = 19;
+  // Created at. Type: instant.
+  string created_at = 20;
+}
+
+// Rule of the module.
+message SavingsRule {
+  // Id. Type: uuid.
+  string id = 1;
+  // Goal id. Type: sav_.
+  string goal_id = 2;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 3;
+  // Kind.
+  SavingsRuleKind kind = 4;
+  // Amount.
+  optional Money amount = 5;
+  // Share.
+  optional Ppm share = 6;
+  // Period.
+  optional SavingsRulePeriod period = 7;
+  // Day.
+  optional uint32 day = 8;
+  // Threshold.
+  optional Money threshold = 9;
+  // Rounding unit.
+  optional Money rounding_unit = 10;
+  // Max per run.
+  Money max_per_run = 11;
+  // Max per month.
+  Money max_per_month = 12;
+  // Approval id. Type: apr_.
+  optional string approval_id = 13;
+  // State.
+  SavingsRuleState state = 14;
+}
+
+// InterestLine of the module.
+message SavingsInterestLine {
+  // Business date. Type: business date.
+  string business_date = 1;
+  // Balance.
+  Money balance = 2;
+  // Rate.
+  Ppm rate = 3;
+  // Tier code. Type: code.
+  string tier_code = 4;
+  // Terms version.
+  uint32 terms_version = 5;
+  // Accrued. Type: decimal.
+  string accrued = 6;
+}
+
+// InterestPosting of the module.
+message SavingsInterestPosting {
+  // Posting id. Type: uuid.
+  string posting_id = 1;
+  // From date. Type: business date.
+  string from_date = 2;
+  // To date. Type: business date.
+  string to_date = 3;
+  // Gross.
+  Money gross = 4;
+  // Tax.
+  Money tax = 5;
+  // Net.
+  Money net = 6;
+  // Movement id. Type: mov_.
+  optional string movement_id = 7;
+  // Correction.
+  bool correction = 8;
+}
+
+// DepositTerm of the module.
+message SavingsDepositTerm {
+  // Product code. Type: code.
+  string product_code = 1;
+  // Terms version.
+  uint32 terms_version = 2;
+  // Term days.
+  uint32 term_days = 3;
+  // Minimum.
+  Money minimum = 4;
+  // Maximum.
+  Money maximum = 5;
+  // Rate.
+  Ppm rate = 6;
+  // Expected interest.
+  optional Money expected_interest = 7;
+  // Expected tax.
+  optional Money expected_tax = 8;
+  // Matures on. Type: calendar date.
+  optional string matures_on = 9;
+  // Early rate.
+  Ppm early_rate = 10;
+  // Partial allowed.
+  bool partial_allowed = 11;
+  // Default choice.
+  SavingsMaturityChoice default_choice = 12;
+  // Protection.
+  SavingsProtection protection = 13;
+}
+
+// Deposit of the module.
+message SavingsDeposit {
+  // Id. Type: sav_.
+  string id = 1;
+  // Owner party id. Type: pty_.
+  string owner_party_id = 2;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 3;
+  // Amount.
+  Money amount = 4;
+  // Remaining.
+  Money remaining = 5;
+  // Rate.
+  Ppm rate = 6;
+  // Terms version.
+  uint32 terms_version = 7;
+  // Product code. Type: code.
+  string product_code = 8;
+  // Term days.
+  uint32 term_days = 9;
+  // Opened on. Type: business date.
+  string opened_on = 10;
+  // Matures on. Type: calendar date.
+  string matures_on = 11;
+  // Maturity choice.
+  SavingsMaturityChoice maturity_choice = 12;
+  // Certificate ref. Type: uuid.
+  optional string certificate_ref = 13;
+  // Verification code. Type: token.
+  optional string verification_code = 14;
+  // State.
+  SavingsDepositState state = 15;
+  // Protection.
+  SavingsProtection protection = 16;
+}
+
+// Closing of the module.
+message SavingsClosing {
+  // Interest earned.
+  Money interest_earned = 1;
+  // Interest lost.
+  Money interest_lost = 2;
+  // Amount received.
+  Money amount_received = 3;
+  // Tax.
+  Money tax = 4;
+  // Cooling off.
+  bool cooling_off = 5;
+}
+
+// GroupRules of the module.
+message SavingsGroupRules {
+  // Contribution.
+  Money contribution = 1;
+  // Period.
+  SavingsRulePeriod period = 2;
+  // Start date. Type: calendar date.
+  string start_date = 3;
+  // Order.
+  SavingsPayoutOrder order = 4;
+  // Grace days.
+  uint32 grace_days = 5;
+  // Late fee.
+  Money late_fee = 6;
+  // Payout approvals.
+  uint32 payout_approvals = 7;
+  // Votes needed.
+  uint32 votes_needed = 8;
+  // Leaving share.
+  Ppm leaving_share = 9;
+  // Solidarity cover.
+  bool solidarity_cover = 10;
+  // Death pays heirs.
+  bool death_pays_heirs = 11;
+  // End date. Type: calendar date.
+  optional string end_date = 12;
+}
+
+// Member of the module.
+message SavingsMember {
+  // Party id. Type: pty_.
+  string party_id = 1;
+  // Name. Type: masked.
+  optional string name = 2;
+  // Role.
+  SavingsRole role = 3;
+  // State.
+  SavingsMemberState state = 4;
+  // Position.
+  optional uint32 position = 5;
+  // Accepted rules version.
+  optional uint32 accepted_rules_version = 6;
+  // Draw number. Type: hash.
+  optional string draw_number = 7;
+  // Role since. Type: instant.
+  optional string role_since = 8;
+}
+
+// Group of the module.
+message SavingsGroup {
+  // Id. Type: grp_.
+  string id = 1;
+  // Kind.
+  SavingsGroupKind kind = 2;
+  // Wallet id. Type: wal_.
+  string wallet_id = 3;
+  // Name ref. Type: nte_.
+  string name_ref = 4;
+  // Rules version.
+  uint32 rules_version = 5;
+  // Rules.
+  optional SavingsGroupRules rules = 6;
+  // Seed commitment. Type: hash.
+  optional string seed_commitment = 7;
+  // Seed. Type: hash.
+  optional string seed = 8;
+  // State.
+  SavingsGroupState state = 9;
+  // Frozen.
+  bool frozen = 10;
+  // Balance.
+  Money balance = 11;
+  // Members.
+  repeated SavingsMember members = 12;
+  // Protection.
+  SavingsProtection protection = 13;
+}
+
+// GroupEntry of the module.
+message SavingsGroupEntry {
+  // Movement id. Type: mov_.
+  string movement_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Incoming.
+  bool incoming = 4;
+  // Disputed.
+  bool disputed = 5;
+  // Booked at. Type: instant.
+  string booked_at = 6;
+}
+
+// GroupRequest of the module.
+message SavingsGroupRequest {
+  // Id. Type: uuid.
+  string id = 1;
+  // Group id. Type: grp_.
+  string group_id = 2;
+  // Kind.
+  SavingsRequestKind kind = 3;
+  // Receiver party id. Type: pty_.
+  string receiver_party_id = 4;
+  // Amount.
+  Money amount = 5;
+  // Reason ref. Type: nte_.
+  optional string reason_ref = 6;
+  // Approvals given.
+  uint32 approvals_given = 7;
+  // Approvals needed.
+  uint32 approvals_needed = 8;
+  // State.
+  SavingsRequestState state = 9;
+  // Expires at. Type: instant.
+  string expires_at = 10;
+}
+
+// Vote of the module.
+message SavingsVote {
+  // Id. Type: uuid.
+  string id = 1;
+  // Group id. Type: grp_.
+  string group_id = 2;
+  // Subject.
+  SavingsVoteSubject subject = 3;
+  // Needed.
+  uint32 needed = 4;
+  // Yes.
+  uint32 yes = 5;
+  // No.
+  uint32 no = 6;
+  // Deadline. Type: instant.
+  string deadline = 7;
+  // Passed.
+  optional bool passed = 8;
+}
+
+// Product of the module.
+message SavingsProduct {
+  // Insurer code. Type: code.
+  string insurer_code = 1;
+  // Product code. Type: code.
+  string product_code = 2;
+  // Disclosure version.
+  uint32 disclosure_version = 3;
+  // Document refs. Type: uuid.
+  repeated string document_refs = 4;
+  // Cancellation days.
+  uint32 cancellation_days = 5;
+  // Renews.
+  bool renews = 6;
+}
+
+// Quote of the module.
+message SavingsQuote {
+  // Quote ref. Type: token.
+  string quote_ref = 1;
+  // Insurer code. Type: code.
+  string insurer_code = 2;
+  // Product code. Type: code.
+  string product_code = 3;
+  // Premium.
+  Money premium = 4;
+  // Frequency.
+  SavingsRulePeriod frequency = 5;
+  // Cover from. Type: calendar date.
+  string cover_from = 6;
+  // Cover to. Type: calendar date.
+  string cover_to = 7;
+  // Disclosure version.
+  uint32 disclosure_version = 8;
+  // Expires at. Type: instant.
+  string expires_at = 9;
+}
+
+// Policy of the module.
+message SavingsPolicy {
+  // Id. Type: sav_.
+  string id = 1;
+  // Holder party id. Type: pty_.
+  string holder_party_id = 2;
+  // Insured party id. Type: pty_.
+  string insured_party_id = 3;
+  // Insurer code. Type: code.
+  string insurer_code = 4;
+  // Product code. Type: code.
+  string product_code = 5;
+  // Premium.
+  Money premium = 6;
+  // Frequency.
+  SavingsRulePeriod frequency = 7;
+  // Cover from. Type: calendar date.
+  string cover_from = 8;
+  // Cover to. Type: calendar date.
+  string cover_to = 9;
+  // Auto renew.
+  bool auto_renew = 10;
+  // Disclosure version.
+  uint32 disclosure_version = 11;
+  // State.
+  SavingsPolicyState state = 12;
+}
+
+// Claim of the module.
+message SavingsClaim {
+  // Id. Type: uuid.
+  string id = 1;
+  // Policy id. Type: sav_.
+  string policy_id = 2;
+  // State.
+  SavingsClaimState state = 3;
+  // Answers ref. Type: nte_.
+  string answers_ref = 4;
+  // Photo refs. Type: uuid.
+  repeated string photo_refs = 5;
+}
+
+// Holding of the module.
+message SavingsHolding {
+  // Provider code. Type: code.
+  string provider_code = 1;
+  // Instrument code. Type: code.
+  string instrument_code = 2;
+  // Quantity. Type: decimal.
+  string quantity = 3;
+  // Value.
+  Money value = 4;
+  // Value date. Type: calendar date.
+  string value_date = 5;
+  // Source code. Type: code.
+  string source_code = 6;
+  // Old.
+  bool old = 7;
+  // Document refs. Type: uuid.
+  repeated string document_refs = 8;
+}
+
+// What CreateGoal takes.
+message SavingsServiceCreateGoalRequest {
+  // Holder party id. Type: pty_.
+  optional string holder_party_id = 1;
+  // Name ref. Type: nte_.
+  string name_ref = 2;
+  // Picture code. Type: code.
+  string picture_code = 3;
+  // Target.
+  Money target = 4;
+  // Target date. Type: calendar date.
+  optional string target_date = 5;
+  // Floor.
+  optional Money floor = 6;
+  // Lock until. Type: calendar date.
+  optional string lock_until = 7;
+  // Lock until target.
+  bool lock_until_target = 8;
+  // Product code. Type: code.
+  string product_code = 9;
+}
+
+// What CreateGoal answers.
+message SavingsServiceCreateGoalResponse {
+  // Goal.
+  SavingsGoal goal = 1;
+}
+
+// What UpdateGoal takes.
+message SavingsServiceUpdateGoalRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+  // Name ref. Type: nte_.
+  optional string name_ref = 2;
+  // Picture code. Type: code.
+  optional string picture_code = 3;
+  // Target.
+  optional Money target = 4;
+  // Target date. Type: calendar date.
+  optional string target_date = 5;
+  // Floor.
+  optional Money floor = 6;
+  // Lock until. Type: calendar date.
+  optional string lock_until = 7;
+  // Lock until target.
+  optional bool lock_until_target = 8;
+}
+
+// What UpdateGoal answers.
+message SavingsServiceUpdateGoalResponse {
+  // Goal.
+  SavingsGoal goal = 1;
+}
+
+// What CloseGoal takes.
+message SavingsServiceCloseGoalRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+}
+
+// What CloseGoal answers.
+message SavingsServiceCloseGoalResponse {
+  // Goal.
+  SavingsGoal goal = 1;
+}
+
+// What GetGoal takes.
+message SavingsServiceGetGoalRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+}
+
+// What GetGoal answers.
+message SavingsServiceGetGoalResponse {
+  // Goal.
+  SavingsGoal goal = 1;
+  // Rules.
+  repeated SavingsRule rules = 2;
+}
+
+// What ListGoals takes.
+message SavingsServiceListGoalsRequest {
+  // Party id. Type: pty_.
+  optional string party_id = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// What ListGoals answers.
+message SavingsServiceListGoalsResponse {
+  // Goals.
+  repeated SavingsGoal goals = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// What PutRule takes.
+message SavingsServicePutRuleRequest {
+  // Rule id. Type: uuid.
+  optional string rule_id = 1;
+  // Goal id. Type: sav_.
+  string goal_id = 2;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 3;
+  // Kind.
+  SavingsRuleKind kind = 4;
+  // Amount.
+  optional Money amount = 5;
+  // Share.
+  optional Ppm share = 6;
+  // Period.
+  optional SavingsRulePeriod period = 7;
+  // Day.
+  optional uint32 day = 8;
+  // Threshold.
+  optional Money threshold = 9;
+  // Rounding unit.
+  optional Money rounding_unit = 10;
+  // Max per run.
+  Money max_per_run = 11;
+  // Max per month.
+  Money max_per_month = 12;
+  // Paused.
+  bool paused = 13;
+}
+
+// What PutRule answers.
+message SavingsServicePutRuleResponse {
+  // Rule.
+  SavingsRule rule = 1;
+}
+
+// What EndRule takes.
+message SavingsServiceEndRuleRequest {
+  // Rule id. Type: uuid.
+  string rule_id = 1;
+}
+
+// What EndRule answers.
+message SavingsServiceEndRuleResponse {
+  // Rule.
+  SavingsRule rule = 1;
+}
+
+// What PrepareContribution takes.
+message SavingsServicePrepareContributionRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// What PrepareContribution answers.
+message SavingsServicePrepareContributionResponse {
+  // Quote id. Type: qte_.
+  string quote_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// What PrepareWithdrawal takes.
+message SavingsServicePrepareWithdrawalRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+  // Destination wallet id. Type: wal_.
+  string destination_wallet_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// What PrepareWithdrawal answers.
+message SavingsServicePrepareWithdrawalResponse {
+  // Quote id. Type: qte_.
+  string quote_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// What RequestEmergencyExit takes.
+message SavingsServiceRequestEmergencyExitRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+}
+
+// What RequestEmergencyExit answers.
+message SavingsServiceRequestEmergencyExitResponse {
+  // Goal.
+  SavingsGoal goal = 1;
+}
+
+// What CancelEmergencyExit takes.
+message SavingsServiceCancelEmergencyExitRequest {
+  // Goal id. Type: sav_.
+  string goal_id = 1;
+}
+
+// What CancelEmergencyExit answers.
+message SavingsServiceCancelEmergencyExitResponse {
+  // Goal.
+  SavingsGoal goal = 1;
+}
+
+// What GetInterestStatement takes.
+message SavingsServiceGetInterestStatementRequest {
+  // Subject id. Type: entity.
+  string subject_id = 1;
+  // From date. Type: business date.
+  optional string from_date = 2;
+  // To date. Type: business date.
+  optional string to_date = 3;
+}
+
+// What GetInterestStatement answers.
+message SavingsServiceGetInterestStatementResponse {
+  // Lines.
+  repeated SavingsInterestLine lines = 1;
+  // Postings.
+  repeated SavingsInterestPosting postings = 2;
+}
+
+// What ListDepositTerms takes.
+message SavingsServiceListDepositTermsRequest {
+  // Currency. Type: currency.
+  string currency = 1;
+  // Amount.
+  optional Money amount = 2;
+  // Term days.
+  optional uint32 term_days = 3;
+}
+
+// What ListDepositTerms answers.
+message SavingsServiceListDepositTermsResponse {
+  // Terms.
+  repeated SavingsDepositTerm terms = 1;
+}
+
+// What GetDeposit takes.
+message SavingsServiceGetDepositRequest {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Closing amount.
+  optional Money closing_amount = 2;
+}
+
+// What GetDeposit answers.
+message SavingsServiceGetDepositResponse {
+  // Deposit.
+  SavingsDeposit deposit = 1;
+  // Closing.
+  optional SavingsClosing closing = 2;
+}
+
+// What ListDeposits takes.
+message SavingsServiceListDepositsRequest {
+  // Party id. Type: pty_.
+  optional string party_id = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// What ListDeposits answers.
+message SavingsServiceListDepositsResponse {
+  // Deposits.
+  repeated SavingsDeposit deposits = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// What OpenDeposit takes.
+message SavingsServiceOpenDepositRequest {
+  // Product code. Type: code.
+  string product_code = 1;
+  // Terms version.
+  uint32 terms_version = 2;
+  // Term days.
+  uint32 term_days = 3;
+  // Rate.
+  Ppm rate = 4;
+  // Amount.
+  Money amount = 5;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 6;
+  // Maturity choice.
+  SavingsMaturityChoice maturity_choice = 7;
+}
+
+// What OpenDeposit answers.
+message SavingsServiceOpenDepositResponse {
+  // Deposit.
+  SavingsDeposit deposit = 1;
+}
+
+// What CloseDeposit takes.
+message SavingsServiceCloseDepositRequest {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Amount.
+  optional Money amount = 2;
+}
+
+// What CloseDeposit answers.
+message SavingsServiceCloseDepositResponse {
+  // Deposit.
+  SavingsDeposit deposit = 1;
+  // Closing.
+  SavingsClosing closing = 2;
+}
+
+// What SetMaturityChoice takes.
+message SavingsServiceSetMaturityChoiceRequest {
+  // Deposit id. Type: sav_.
+  string deposit_id = 1;
+  // Choice.
+  SavingsMaturityChoice choice = 2;
+}
+
+// What SetMaturityChoice answers.
+message SavingsServiceSetMaturityChoiceResponse {
+  // Deposit.
+  SavingsDeposit deposit = 1;
+}
+
+// What VerifyCertificate takes.
+message SavingsServiceVerifyCertificateRequest {
+  // Code. Type: token.
+  string code = 1;
+}
+
+// What VerifyCertificate answers.
+message SavingsServiceVerifyCertificateResponse {
+  // State.
+  SavingsDepositState state = 1;
+  // Amount.
+  Money amount = 2;
+  // Opened on. Type: business date.
+  string opened_on = 3;
+  // Matures on. Type: calendar date.
+  string matures_on = 4;
+}
+
+// What CreateGroup takes.
+message SavingsServiceCreateGroupRequest {
+  // Kind.
+  SavingsGroupKind kind = 1;
+  // Name ref. Type: nte_.
+  string name_ref = 2;
+  // Currency. Type: currency.
+  string currency = 3;
+}
+
+// What CreateGroup answers.
+message SavingsServiceCreateGroupResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What ProposeRules takes.
+message SavingsServiceProposeRulesRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Rules.
+  SavingsGroupRules rules = 2;
+}
+
+// What ProposeRules answers.
+message SavingsServiceProposeRulesResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What InviteMember takes.
+message SavingsServiceInviteMemberRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Party id. Type: pty_.
+  string party_id = 2;
+  // Role.
+  SavingsRole role = 3;
+}
+
+// What InviteMember answers.
+message SavingsServiceInviteMemberResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What CancelGroup takes.
+message SavingsServiceCancelGroupRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+}
+
+// What CancelGroup answers.
+message SavingsServiceCancelGroupResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What LeaveGroup takes.
+message SavingsServiceLeaveGroupRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+}
+
+// What LeaveGroup answers.
+message SavingsServiceLeaveGroupResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What AcceptInvitation takes.
+message SavingsServiceAcceptInvitationRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Rules version.
+  uint32 rules_version = 2;
+  // Draw number. Type: hash.
+  string draw_number = 3;
+}
+
+// What AcceptInvitation answers.
+message SavingsServiceAcceptInvitationResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What GetGroup takes.
+message SavingsServiceGetGroupRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+}
+
+// What GetGroup answers.
+message SavingsServiceGetGroupResponse {
+  // Group.
+  SavingsGroup group = 1;
+  // Requests.
+  repeated SavingsGroupRequest requests = 2;
+  // Votes.
+  repeated SavingsVote votes = 3;
+}
+
+// What ListGroups takes.
+message SavingsServiceListGroupsRequest {
+  // Party id. Type: pty_.
+  optional string party_id = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// What ListGroups answers.
+message SavingsServiceListGroupsResponse {
+  // Groups.
+  repeated SavingsGroup groups = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// What ListGroupEntries takes.
+message SavingsServiceListGroupEntriesRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// What ListGroupEntries answers.
+message SavingsServiceListGroupEntriesResponse {
+  // Entries.
+  repeated SavingsGroupEntry entries = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// What PrepareGroupContribution takes.
+message SavingsServicePrepareGroupContributionRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// What PrepareGroupContribution answers.
+message SavingsServicePrepareGroupContributionResponse {
+  // Quote id. Type: qte_.
+  string quote_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// What RequestGroupPayout takes.
+message SavingsServiceRequestGroupPayoutRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Kind.
+  SavingsRequestKind kind = 2;
+  // Receiver party id. Type: pty_.
+  string receiver_party_id = 3;
+  // Amount.
+  Money amount = 4;
+  // Reason ref. Type: nte_.
+  optional string reason_ref = 5;
+}
+
+// What RequestGroupPayout answers.
+message SavingsServiceRequestGroupPayoutResponse {
+  // Request.
+  SavingsGroupRequest request = 1;
+}
+
+// What DecideGroupRequest takes.
+message SavingsServiceDecideGroupRequestRequest {
+  // Request id. Type: uuid.
+  string request_id = 1;
+  // Approve.
+  bool approve = 2;
+}
+
+// What DecideGroupRequest answers.
+message SavingsServiceDecideGroupRequestResponse {
+  // Request.
+  SavingsGroupRequest request = 1;
+}
+
+// What OpenVote takes.
+message SavingsServiceOpenVoteRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Subject.
+  SavingsVoteSubject subject = 2;
+  // Party id. Type: pty_.
+  optional string party_id = 3;
+  // Rules.
+  optional SavingsGroupRules rules = 4;
+}
+
+// What OpenVote answers.
+message SavingsServiceOpenVoteResponse {
+  // Vote.
+  SavingsVote vote = 1;
+}
+
+// What CastVote takes.
+message SavingsServiceCastVoteRequest {
+  // Vote id. Type: uuid.
+  string vote_id = 1;
+  // Yes.
+  bool yes = 2;
+}
+
+// What CastVote answers.
+message SavingsServiceCastVoteResponse {
+  // Vote.
+  SavingsVote vote = 1;
+}
+
+// What SetNominee takes.
+message SavingsServiceSetNomineeRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Nominee party id. Type: pty_.
+  string nominee_party_id = 2;
+}
+
+// What SetNominee answers.
+message SavingsServiceSetNomineeResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What ReleaseDeceasedShare takes.
+message SavingsServiceReleaseDeceasedShareRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Deceased party id. Type: pty_.
+  string deceased_party_id = 2;
+  // Receiver party id. Type: pty_.
+  string receiver_party_id = 3;
+  // Reason code. Type: code.
+  string reason_code = 4;
+}
+
+// What ReleaseDeceasedShare answers.
+message SavingsServiceReleaseDeceasedShareResponse {
+  // Request.
+  SavingsGroupRequest request = 1;
+}
+
+// What FreezeGroup takes.
+message SavingsServiceFreezeGroupRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+}
+
+// What FreezeGroup answers.
+message SavingsServiceFreezeGroupResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What UnfreezeGroup takes.
+message SavingsServiceUnfreezeGroupRequest {
+  // Group id. Type: grp_.
+  string group_id = 1;
+  // Reason code. Type: code.
+  string reason_code = 2;
+}
+
+// What UnfreezeGroup answers.
+message SavingsServiceUnfreezeGroupResponse {
+  // Group.
+  SavingsGroup group = 1;
+}
+
+// What ListInsuranceProducts takes.
+message SavingsServiceListInsuranceProductsRequest {
+  // Currency. Type: currency.
+  optional string currency = 1;
+}
+
+// What ListInsuranceProducts answers.
+message SavingsServiceListInsuranceProductsResponse {
+  // Products.
+  repeated SavingsProduct products = 1;
+}
+
+// What QuotePolicy takes.
+message SavingsServiceQuotePolicyRequest {
+  // Insurer code. Type: code.
+  string insurer_code = 1;
+  // Product code. Type: code.
+  string product_code = 2;
+  // Insured party id. Type: pty_.
+  optional string insured_party_id = 3;
+  // Answers ref. Type: nte_.
+  optional string answers_ref = 4;
+}
+
+// What QuotePolicy answers.
+message SavingsServiceQuotePolicyResponse {
+  // Quote.
+  SavingsQuote quote = 1;
+}
+
+// What ListPolicies takes.
+message SavingsServiceListPoliciesRequest {
+  // Party id. Type: pty_.
+  optional string party_id = 1;
+  // Page size.
+  optional uint32 page_size = 2;
+  // Page token. Type: token.
+  optional string page_token = 3;
+}
+
+// What ListPolicies answers.
+message SavingsServiceListPoliciesResponse {
+  // Policies.
+  repeated SavingsPolicy policies = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}
+
+// What GetClaim takes.
+message SavingsServiceGetClaimRequest {
+  // Claim id. Type: uuid.
+  string claim_id = 1;
+}
+
+// What GetClaim answers.
+message SavingsServiceGetClaimResponse {
+  // Claim.
+  SavingsClaim claim = 1;
+}
+
+// What BuyPolicy takes.
+message SavingsServiceBuyPolicyRequest {
+  // Quote ref. Type: token.
+  string quote_ref = 1;
+  // Disclosure version.
+  uint32 disclosure_version = 2;
+  // Source wallet id. Type: wal_.
+  string source_wallet_id = 3;
+  // Auto renew.
+  bool auto_renew = 4;
+}
+
+// What BuyPolicy answers.
+message SavingsServiceBuyPolicyResponse {
+  // Policy.
+  SavingsPolicy policy = 1;
+}
+
+// What CancelPolicy takes.
+message SavingsServiceCancelPolicyRequest {
+  // Policy id. Type: sav_.
+  string policy_id = 1;
+}
+
+// What CancelPolicy answers.
+message SavingsServiceCancelPolicyResponse {
+  // Policy.
+  SavingsPolicy policy = 1;
+}
+
+// What SetAutoRenew takes.
+message SavingsServiceSetAutoRenewRequest {
+  // Policy id. Type: sav_.
+  string policy_id = 1;
+  // Auto renew.
+  bool auto_renew = 2;
+}
+
+// What SetAutoRenew answers.
+message SavingsServiceSetAutoRenewResponse {
+  // Policy.
+  SavingsPolicy policy = 1;
+}
+
+// What FileClaim takes.
+message SavingsServiceFileClaimRequest {
+  // Policy id. Type: sav_.
+  string policy_id = 1;
+  // Event date. Type: calendar date.
+  string event_date = 2;
+  // Answers ref. Type: nte_.
+  string answers_ref = 3;
+  // Photo refs. Type: uuid.
+  repeated string photo_refs = 4;
+}
+
+// What FileClaim answers.
+message SavingsServiceFileClaimResponse {
+  // Claim.
+  SavingsClaim claim = 1;
+}
+
+// What AnswerClaim takes.
+message SavingsServiceAnswerClaimRequest {
+  // Claim id. Type: uuid.
+  string claim_id = 1;
+  // Answers ref. Type: nte_.
+  string answers_ref = 2;
+  // Photo refs. Type: uuid.
+  repeated string photo_refs = 3;
+}
+
+// What AnswerClaim answers.
+message SavingsServiceAnswerClaimResponse {
+  // Claim.
+  SavingsClaim claim = 1;
+}
+
+// What ListHoldings takes.
+message SavingsServiceListHoldingsRequest {
+  // Page size.
+  optional uint32 page_size = 1;
+  // Page token. Type: token.
+  optional string page_token = 2;
+}
+
+// What ListHoldings answers.
+message SavingsServiceListHoldingsResponse {
+  // Holdings.
+  repeated SavingsHolding holdings = 1;
+  // Next page token. Type: token.
+  optional string next_page_token = 2;
+}

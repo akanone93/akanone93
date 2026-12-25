@@ -1,0 +1,81 @@
+{
+  "module": "support",
+  "permissions": [
+    {
+      "allows": "Read cases, conversations and measures",
+      "name": "wallet.support.view",
+      "operations": [
+        "support.ListCases",
+        "support.GetComplaint",
+        "support.GetDispute",
+        "support.ListConversations",
+        "support.GetConversation",
+        "support.GetMeasures"
+      ],
+      "text": "`support.ListCases`, `GetComplaint`, `GetDispute`, `ListConversations`, `GetConversation`, `GetMeasures`"
+    },
+    {
+      "allows": "Claim, answer and hand over conversations; calls",
+      "name": "wallet.support.reply",
+      "operations": [
+        "support.ReplyConversation",
+        "support.HandOver",
+        "support.VerifyCaller",
+        "support.CheckCallCode",
+        "support.AskCallConfirmation"
+      ],
+      "text": "`support.ReplyConversation`, `HandOver`, `VerifyCaller`, `CheckCallCode`, `AskCallConfirmation`"
+    },
+    {
+      "allows": "Register, work and answer complaints",
+      "name": "wallet.support.complaints",
+      "operations": [
+        "support.RegisterComplaint",
+        "support.AnswerComplaint",
+        "support.RecordRootCause"
+      ],
+      "text": "`support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause`"
+    },
+    {
+      "allows": "Work disputes and prepare results",
+      "name": "wallet.support.disputes",
+      "operations": [
+        "support.DecideDispute"
+      ],
+      "text": "`support.DecideDispute`"
+    },
+    {
+      "allows": "Approve results as second person",
+      "name": "wallet.support.approve",
+      "operations": [
+        "support.DecideDispute"
+      ],
+      "text": "Signs `support.DecideDispute`"
+    },
+    {
+      "allows": "Assign, escalate, quality marks",
+      "name": "wallet.support.lead",
+      "operations": [
+        "support.Escalate",
+        "support.MarkQuality"
+      ],
+      "text": "`support.Escalate`, `MarkQuality`"
+    },
+    {
+      "allows": "Edit articles, templates, categories",
+      "name": "wallet.support.content",
+      "operations": [],
+      "text": "Drafts of `help`"
+    },
+    {
+      "allows": "Publish service notices",
+      "name": "wallet.support.notices",
+      "operations": [
+        "support.PublishNotice",
+        "support.EndNotice"
+      ],
+      "text": "`support.PublishNotice`, `EndNotice`"
+    }
+  ],
+  "rights": []
+}

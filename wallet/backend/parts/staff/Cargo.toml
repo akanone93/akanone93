@@ -17,22 +17,20 @@ name = "staff-configuration"
 path = "src/main.rs"
 
 [dependencies]
-aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 configuration = { path = "../../modules/configuration" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-program = { path = "../../kit/program" }
-kit-record = { path = "../../kit/record" }
 kit-request = { path = "../../kit/request" }
 kit-sandbox = { path = "../../kit/sandbox" }
-kit-telemetry = { path = "../../kit/telemetry" }
 proofs = { path = "../../../proofs" }
 tokio = { version = "~1.54", default-features = false, features = ["net", "rt-multi-thread", "sync", "time"] }
-tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
 
 [dev-dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-record = { path = "../../kit/record" }
 kit-flow = { path = "../../kit/flow" }
 rustix = { version = "1.1", default-features = false, features = ["std", "process"] }
 kit-testdb = { path = "../../kit/testdb" }

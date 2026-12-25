@@ -4,7 +4,10 @@
 //! Journeys, saving, the code to the phone and levels.
 
 use kit_contract::Assurance;
-use onboarding::{JourneyRule, OnboardingJourneyStep, check_journey, levels_defined};
+use onboarding::{
+    JourneyRule, OnboardingApi, OnboardingJourneyStep, SubmitStepRequest, check_journey,
+    levels_defined, op,
+};
 
 use crate::world::{MINE, PHONE, Phone, STEPS, THEIRS, World, code, refused_with, text};
 
@@ -433,4 +436,40 @@ async fn requirements_name_only_what_a_customer_still_lacks() {
         !asked.contains(&"terms") && !asked.contains(&"register"),
         "{asked:?}"
     );
+}
+
+// Verifies: ONB-005, ARC-055.
+#[tokio::test]
+async fn the_application_token_is_given_once_and_no_repeat_holds_it() {
+    let world = World::new().await;
+    let id = world.start(MINE, PHONE).await.unwrap().application_id;
+    let proof = |code: &str| SubmitStepRequest {
+        application_id: id,
+        step_code: crate::world::code("phone"),
+        data: Some(text(&serde_json::json!({"phoneCode": {"code": code}}))),
+    };
+    let admitted = world.customer::<op::SubmitStep>(MINE);
+    let mut context = world.context();
+    let right = world.last_code();
+    let first = world
+        .module
+        .submit_step(&mut context, &admitted, proof(&right))
+        .await
+        .unwrap();
+    assert!(first.application_token.is_some());
+    let again = world
+        .module
+        .submit_step(&mut context, &admitted, proof(&right))
+        .await
+        .unwrap();
+    assert_eq!(
+        (again.state, &again.etag, again.application_token),
+        (first.state, &first.etag, None)
+    );
+    let other = world
+        .module
+        .submit_step(&mut context, &admitted, proof("000000"))
+        .await;
+    let other = format!("{:?}", other.unwrap_err());
+    assert!(other.contains("KEY_REUSED"), "{other}");
 }

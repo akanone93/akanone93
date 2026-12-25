@@ -330,44 +330,44 @@ The mini app never receives the result from the host as proof; it asks its own s
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-030` | The scopes `name`, `phone`, `email`, `age_over_18`, `address` and `level` **MUST** each be asked separately by the host, never by the mini app, and stored with `consent.Give` for the purpose `partner_share` with the partner as receiver. `age_over_18` **MUST** be given as yes or no only; the date of birth **MUST NOT** be given. | U, E, S | High | SPEC |
-| `MKT-031` | A mini app **MUST** be able to ask only for scopes approved in its version; any other scope **MUST** be refused with `WLT-2205`. | S | High | SPEC |
-| `MKT-032` | The partner **MUST** get a customer number that differs for each partner and cannot be derived from the party ID or another partner's number; party ID, phone and device identifiers **MUST NOT** be given as keys. | S, P | High | SPEC |
-| `MKT-033` | Data **MUST** be given only server to server, in exchange for a code bound to partner, customer and scopes, valid `market.codeLifetime` and usable once; a second use **MUST** be refused with `WLT-2206` and revoke the access of that code. | S, I | High | SPEC |
-| `MKT-034` | The module **MUST** ask `consent.Check` for each scope at each exchange and request, and give nothing when the answer is no or missing. | F, S | High | SPEC |
-| `MKT-036` | When `consent.withdrawn` for `partner_share` arrives, the module **MUST** refuse further use at once, tell the partner's server with the customer number within 10 s and require a confirmation of deletion within `market.deletionDays`. If the partner does not confirm deletion in time, then the module **MUST** alert staff, set the state `overdue` and be able to suspend the partner. | I, C, F | High | SPEC |
-| `MKT-038` | A partner **MUST NOT** receive balances, other movements, contacts, or access to the operating system beyond the approved list, through any operation or hook. | S | High | SPEC |
+| `MKT-030` | The scopes `name`, `phone`, `email`, `age_over_18`, `address` and `level` **MUST** each be asked separately by the host, never by the mini app, and stored with `consent.Give` for the purpose `partner_share` with the partner as receiver. `age_over_18` **MUST** be given as yes or no only; the date of birth **MUST NOT** be given. | U, E, S | High | WIP |
+| `MKT-031` | A mini app **MUST** be able to ask only for scopes approved in its version; any other scope **MUST** be refused with `WLT-2205`. | S | High | WIP |
+| `MKT-032` | The partner **MUST** get a customer number that differs for each partner and cannot be derived from the party ID or another partner's number; party ID, phone and device identifiers **MUST NOT** be given as keys. | S, P | High | WIP |
+| `MKT-033` | Data **MUST** be given only server to server, in exchange for a code bound to partner, customer and scopes, valid `market.codeLifetime` and usable once; a second use **MUST** be refused with `WLT-2206` and revoke the access of that code. | S, I | High | WIP |
+| `MKT-034` | The module **MUST** ask `consent.Check` for each scope at each exchange and request, and give nothing when the answer is no or missing. | F, S | High | WIP |
+| `MKT-036` | When `consent.withdrawn` for `partner_share` arrives, the module **MUST** refuse further use at once, tell the partner's server with the customer number within 10 s and require a confirmation of deletion within `market.deletionDays`. If the partner does not confirm deletion in time, then the module **MUST** alert staff, set the state `overdue` and be able to suspend the partner. | I, C, F | High | WIP |
+| `MKT-038` | A partner **MUST NOT** receive balances, other movements, contacts, or access to the operating system beyond the approved list, through any operation or hook. | S | High | WIP |
 | `MKT-125` | Where `access.required` of the pack is on, third parties with a licence **MUST** reach accounts and payments of a customer with the customer's consent and approval through a translator that speaks the standard of the place in front of the partner interface. The translator **MUST NOT** need a change in any module, holds no data and no right of its own, and passes the client certificate of the third party on. | C, S | High | SPEC |
 
 ### 5.5 Payments
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-040` | The partner's server **MUST** create a payment with `market.RequestPayment` with amount, unique reference, description and return data; a repeat with the same reference and content **MUST** return the same request, other content **MUST** be refused with `WLT-2207`. | C, I | High | SPEC |
-| `MKT-041` | The host **MUST** open the review sheet with the partner's registered name from this module, not from the mini app, and the approval **MUST** take place there; no payment **MUST** exist without a visible sheet, except a charge under a mandate. The customer **MUST** see the partner's name on the receipt and history entry of a partner payment. | E, S | High | SPEC |
-| `MKT-042` | If the amount is above a limit of the partner or the request is expired, used or of another partner, then the module **MUST** refuse with `WLT-2208` or `WLT-2209`. | U, S | High | SPEC |
-| `MKT-043` | When the same request is opened on two devices or approved twice, the module **MUST** allow exactly one movement. | P, I | High | SPEC |
-| `MKT-044` | The mini app **MUST** learn only the final state, from its server; the module **MUST** send the partner a signed notice of each final state, repeated until confirmed for `market.noticeRetry`, and answer `market.GetPaymentState`. | C, F | High | SPEC |
-| `MKT-045` | If the connection is lost after submission, then `market.GetPaymentState` **MUST** show `processing` until `movement` gives a final state, and the partner **MUST NOT** be told `paid` before `movement.completed`. | F, C | High | SPEC |
-| `MKT-046` | A refund **MUST** be asked by the partner with `market.RefundPayment`, up to the amount paid less earlier refunds, made as a movement of type `refund` from the partner's shop; without cover it **MUST** be refused with `WLT-1003`. | I, P | High | SPEC |
+| `MKT-040` | The partner's server **MUST** create a payment with `market.RequestPayment` with amount, unique reference, description and return data; a repeat with the same reference and content **MUST** return the same request, other content **MUST** be refused with `WLT-2207`. | C, I | High | WIP |
+| `MKT-041` | The host **MUST** open the review sheet with the partner's registered name from this module, not from the mini app, and the approval **MUST** take place there; no payment **MUST** exist without a visible sheet, except a charge under a mandate. The customer **MUST** see the partner's name on the receipt and history entry of a partner payment. | E, S | High | WIP |
+| `MKT-042` | If the amount is above a limit of the partner or the request is expired, used or of another partner, then the module **MUST** refuse with `WLT-2208` or `WLT-2209`. | U, S | High | WIP |
+| `MKT-043` | When the same request is opened on two devices or approved twice, the module **MUST** allow exactly one movement. | P, I | High | WIP |
+| `MKT-044` | The mini app **MUST** learn only the final state, from its server; the module **MUST** send the partner a signed notice of each final state, repeated until confirmed for `market.noticeRetry`, and answer `market.GetPaymentState`. | C, F | High | WIP |
+| `MKT-045` | If the connection is lost after submission, then `market.GetPaymentState` **MUST** show `processing` until `movement` gives a final state, and the partner **MUST NOT** be told `paid` before `movement.completed`. | F, C | High | WIP |
+| `MKT-046` | A refund **MUST** be asked by the partner with `market.RefundPayment`, up to the amount paid less earlier refunds, made as a movement of type `refund` from the partner's shop; without cover it **MUST** be refused with `WLT-1003`. | I, P | High | WIP |
 
 ### 5.6 Mandates
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-050` | A recurring payment **MUST** exist only as a mandate approved by the customer on a host sheet that shows partner, largest charge, largest sum per period, end date and how to end it. The customer **MUST** see all mandates in one list and end one with `session` only; a charge not yet submitted at that moment **MUST** be refused. The module **MUST** hand it to the engine with `movement.PutMandate` and end it with `movement.EndMandate`. | E, S, F | High | SPEC |
-| `MKT-051` | A charge **MUST** be refused with `WLT-2210` if it exceeds the charge or period limit, the mandate has ended, the partner is not `active` or consent for the data is withdrawn where the charge needs it. | U, P | High | SPEC |
-| `MKT-052` | A charge **MUST** be a movement by role `system` that refers to the mandate approval, and two charges at the same moment **MUST NOT** together exceed the period limit. | P, I | High | SPEC |
+| `MKT-050` | A recurring payment **MUST** exist only as a mandate approved by the customer on a host sheet that shows partner, largest charge, largest sum per period, end date and how to end it. The customer **MUST** see all mandates in one list and end one with `session` only; a charge not yet submitted at that moment **MUST** be refused. The module **MUST** hand it to the engine with `movement.PutMandate` and end it with `movement.EndMandate`. | E, S, F | High | WIP |
+| `MKT-051` | A charge **MUST** be refused with `WLT-2210` if it exceeds the charge or period limit, the mandate has ended, the partner is not `active` or consent for the data is withdrawn where the charge needs it. | U, P | High | WIP |
+| `MKT-052` | A charge **MUST** be a movement by role `system` that refers to the mandate approval, and two charges at the same moment **MUST NOT** together exceed the period limit. | P, I | High | WIP |
 
 ### 5.7 Listing, money and health
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-060` | `market.ListMiniApps` **MUST** offer categories and search over live mini apps, and **MUST** publish an index with a link for every live mini app, without a sign-in where the store rules ask for it. Ranking **MUST** follow the published rules of the institution, and a paid place **MUST** be marked as paid in every list. | U, C, E, R | Medium | SPEC |
-| `MKT-061` | Every listing and frame **MUST** show "offered by" with the partner's name, age limit, opening hours, contact and complaint way. | E, A | Medium | SPEC |
-| `MKT-063` | The revenue share or fee of a partner **MUST** be a fee rule of `pricing` used by the movement; this module **MUST NOT** calculate money of its own, and payouts **MUST** be made by `settlement` from completed movements. | I | High | SPEC |
-| `MKT-064` | The module **MUST** give staff and the partner a statement per period with payments, refunds, fees and net amount that equals the movements. | I, P | High | SPEC |
-| `MKT-065` | The module **MUST** show per partner availability, errors, payment success and complaints on one page for staff and the partner, compare them with the service levels and alert staff when one is missed for `market.stopWindow`. | I, E | Medium | SPEC |
+| `MKT-060` | `market.ListMiniApps` **MUST** offer categories and search over live mini apps, and **MUST** publish an index with a link for every live mini app, without a sign-in where the store rules ask for it. Ranking **MUST** follow the published rules of the institution, and a paid place **MUST** be marked as paid in every list. | U, C, E, R | Medium | WIP |
+| `MKT-061` | Every listing and frame **MUST** show "offered by" with the partner's name, age limit, opening hours, contact and complaint way. | E, A | Medium | WIP |
+| `MKT-063` | The revenue share or fee of a partner **MUST** be a fee rule of `pricing` used by the movement; this module **MUST NOT** calculate money of its own, and payouts **MUST** be made by `settlement` from completed movements. | I | High | WIP |
+| `MKT-064` | The module **MUST** give staff and the partner a statement per period with payments, refunds, fees and net amount that equals the movements. | I, P | High | WIP |
+| `MKT-065` | The module **MUST** show per partner availability, errors, payment success and complaints on one page for staff and the partner, compare them with the service levels and alert staff when one is missed for `market.stopWindow`. | I, E | Medium | WIP |
 
 ### 5.8 Offers
 
@@ -615,3 +615,16 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | Health figures come only from a method of the module, once per report name, counted by database time since the last restart | No partner or customer may send figures | `HealthReport` |
 | Opening hours are read in the institution's time, a fixed offset | The document names no time zone | `utc_offset_minutes` |
 | A restarted version is rolled out again from the share it had and is `live` after one step time | Nothing is skipped by a stop and restart | — |
+| A partner is given the union of what a customer granted to its mini apps that serve now; a repeated exchange never gets more than the first | A server call names no mini app | §2.3 |
+| Scopes and notices are ended by this module; a partner keeps its customer number | The number joins the deletion duty to the person | — |
+| A code is made from a secret of the running program and the request; only its hash is stored, and the answer of `market.ExchangeCode` keeps no data of the person | No token and no personal data at rest | — |
+| A code shown by another partner is refused and stays usable by its own | A stranger must not end an access | — |
+| `market.ExchangeCode`, `GetProfile` and `RequestScopes` also need a customer in good order, asked of `parties` | Stricter reading of `MKT-034` | The trait `People` |
+| The limit per day counts the payments submitted and the charges taken by the partner in the last 24 hours; the limit per mandate bounds the sum of a period; a charge also keeps the limit per payment | Stricter reading of §2.1 | — |
+| The period of a mandate is the week, month or year before the charge, not a calendar period | No stretch of one period holds more than the limit; `used_in_period` is summed, not stored | — |
+| A partner whose live keys have all ended gets `WLT-2230`; the signature itself is checked before the module | `MKT-121` | — |
+| A suspended partner may still read and refund; an ended one may not | Money back harms nobody; the time after the end (`MKT-123`) is not built | `market.endRefundDays` |
+| `market.ListPayments` shows only requests that a person has opened | A row needs a customer number | — |
+| A charge that was sent and has no answer stays counted in the period after the mandate ends | The engine may still carry it out | — |
+| The public index shows every live mini app with its age limit; a signed-in customer sees those of the own age; nothing is paid for a place; the order is that of the IDs | Mini apps declare no level | — |
+| `market.GetHealth` covers the last 24 hours; a share of nothing is zero beside its count of zero | The document names no time span | — |
