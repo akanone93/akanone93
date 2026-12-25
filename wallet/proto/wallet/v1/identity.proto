@@ -115,7 +115,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["end_session"]
     };
   }
@@ -150,7 +150,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["register_device"]
     };
   }
@@ -219,7 +219,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["end_sessions"]
     };
   }
@@ -252,7 +252,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["change:identity_passkey:text"]
       steps: ["add_passkey"]
     };
@@ -263,7 +263,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["remove_passkey"]
     };
   }
@@ -297,7 +297,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["ask_second_proof"]
     };
   }
@@ -352,7 +352,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["record_reading"]
     };
   }
@@ -362,7 +362,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["payer_code"]
       steps: ["make_payer_code"]
     };
@@ -373,7 +373,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["end_payer_code"]
     };
   }
@@ -384,7 +384,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["redeem_payer_code"]
     };
   }
@@ -394,7 +394,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["scan_web_code"]
     };
   }
@@ -486,7 +486,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       act: ["change:identity_person:code"]
       steps: ["confirm_person"]
     };
@@ -499,7 +499,7 @@ service IdentityService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
-      effect: EFFECT_WRITES
+      effect: EFFECT_ACTS
       steps: ["decide_recovery"]
     };
   }
