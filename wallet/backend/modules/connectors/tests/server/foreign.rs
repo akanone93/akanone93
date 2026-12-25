@@ -78,6 +78,21 @@ async fn codes_are_translated_and_an_unknown_one_is_told_once_a_day() {
     assert!(done.contains("Unknown") || done.contains("1604"), "{done}");
     let kept = "SELECT count(*) FROM connector.attempt WHERE external_code LIKE '%Jane%'";
     assert_eq!(world.db.ask(kept), "0");
+    // The translation arrives with a release, and the item closes by itself.
+    let mut translated = translating();
+    let mut new = translated.rules.translations[0].clone();
+    "XX99".clone_into(&mut new.code);
+    translated.rules.translations.push(new);
+    world
+        .release(&translated, connectors::ConnectorUse::Active)
+        .await
+        .unwrap();
+    let closed = "SELECT state || ' ' || reason_code || ' ' || (decided_by IS NULL)::text \
+                  FROM connector.open_item WHERE kind = 'code_unmapped'";
+    assert_eq!(world.db.ask(closed), "decided translated true");
+    // Every attempt is part of the trace of its call (CNX-080).
+    let untraced = "SELECT count(*) FROM connector.attempt WHERE trace IS NULL";
+    assert_eq!(world.db.ask(untraced), "0");
 }
 
 // Verifies: CNX-080, CNX-082.
@@ -119,7 +134,7 @@ async fn an_attempt_is_recorded_and_shown_only_masked() {
         Caller::Staff,
     )
     .unwrap();
-    let staff: Admitted<op::OpenMessage> = Admitted::check(&ask.call().unwrap()).unwrap();
+    let staff: Admitted<op::OpenMessage> = crate::world::fresh(&ask);
     let opened = change!(world, op::OpenMessage, open_message, staff, request).unwrap();
     assert_eq!(opened.messages.len(), 2);
 }

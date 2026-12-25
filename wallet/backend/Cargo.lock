@@ -972,6 +972,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-connector"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "proofs",
+ "serde_json",
+]
+
+[[package]]
 name = "kit-contract"
 version = "0.0.0"
 dependencies = [
@@ -2240,6 +2249,14 @@ dependencies = [
  "kit-contract",
  "tokio",
  "wallets",
+]
+
+[[package]]
+name = "wallet-sim"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "serde_json",
 ]
 
 [[package]]

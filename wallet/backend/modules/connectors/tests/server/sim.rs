@@ -85,6 +85,8 @@ pub(crate) struct Sim {
     pub(crate) gate_refuses: Mutex<Option<bool>>,
     /// A target that never answers.
     pub(crate) stuck: Mutex<Option<String>>,
+    /// Changes that the gate was asked to make.
+    pub(crate) acted: Mutex<u32>,
     /// Stop orders that arrived.
     pub(crate) stops: Mutex<Vec<String>>,
 }
@@ -101,6 +103,7 @@ impl Sim {
             enquiries: Mutex::default(),
             enquiry_answer: Mutex::new(None),
             stops: Mutex::default(),
+            acted: Mutex::default(),
             stuck: Mutex::new(None),
             credentials: Mutex::default(),
             gate_refuses: Mutex::new(None),
@@ -210,6 +213,7 @@ pub(crate) fn credential(
 
 impl Sim {
     fn gate<T>(&self, value: T) -> GateAnswer<T> {
+        *self.acted.lock().unwrap() += 1;
         match *self.gate_refuses.lock().unwrap() {
             None => GateAnswer::Done(value),
             Some(true) => GateAnswer::Unsigned,

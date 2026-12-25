@@ -188,6 +188,7 @@ async fn requests_are_counted_and_an_old_open_call_is_asked_about_and_reported()
             .is_err()
     );
     let second = direct(&world, 2, "SendNotice", BODY);
+    let caller = admitted::<op::CallDirect>(Module::Identity);
     let refused = world
         .module
         .call_direct(&mut ctx, &caller, second)

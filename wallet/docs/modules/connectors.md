@@ -478,7 +478,7 @@ A message on a connection that the gate holds is stored by the gate and takes st
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-057` | A file from outside **MUST** be read only in a process of the connector program that is started for this file, has no network, key or other file, and ends afterwards. Messages **MUST** be read in such a process too, which may serve several. | S, F | High | SPEC |
+| `CNX-057` | A file from outside **MUST** be read only in a process of the connector program that is started for this file, has no network, key or other file, and ends afterwards. Messages **MUST** be read in such a process too, which may serve several. | S, F | High | WIP |
 | `CNX-058` | Size, depth, number of elements and unpacked size **MUST** be checked against the contract §8.4 before content is read. If one is exceeded, or reading takes too long, then the process **MUST** be ended and the message or file refused as a whole, without effect on others. | S, F, P | High | WIP |
 | `CNX-059` | Text from outside **MUST** be carried only as the text of its field and **MUST NOT** be treated as an instruction, query, path, format or link. A log, trace, error or record **MUST NOT** contain it, nor a name or the number of an account, phone, card or document. | S, U | High | WIP |
 
@@ -510,9 +510,9 @@ A message on a connection that the gate holds is stored by the gate and takes st
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | SPEC |
+| `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | WIP |
 | `CNX-092` | If a program or address belongs to a simulator, then its registration in `live` **MUST** be refused with `WLT-1614`, and `wallet-sim` **MUST** refuse every request marked `live`. | S, C | High | WIP |
-| `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | SPEC |
+| `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | WIP |
 | `CNX-100` | One conformance suite (contract §12) **MUST** run against any connector with its gate and write a signed report. One failed or missing case **MUST** make it `failed`. Every delivered connector **MUST** pass it against its simulator in CI in less than 30 min. | C, E, L | High | SPEC |
 | `CNX-101` | In `live`, a connector **MUST** become `active` only when every check of §15.2 passed and a passed report for exactly its types, version, build and behaviour settings exists that is not older than `connector.reportMaxAge`; otherwise it is refused with the code named there. | S, I, E | High | WIP |
 | `CNX-103` | The suite **MUST** try to send money through every operation registered without money, and messages whose amount, currency, destination or reference differ from the permit. If one reaches the simulator, then the connector **MUST** fail. | C, S | High | SPEC |
@@ -712,6 +712,10 @@ The external system is `wallet-sim` (contract §9).
 | Only keywords of a settings schema that the module checks are accepted (`type`, `properties`, `required`, `items`, `enum`, bounds and lengths); an object takes no property that the schema does not name. Of §9 only values that are one number can stand in `limits`. The behaviour hash is SHA-256 over the canonical JSON of the settings that are not `x-environment` | What cannot be checked is refused | Add the keyword to the check |
 | The checks of §15.2 run for `use` `prepared` and `active`; description and credentials are asked only for `active`. `draining` and `retired` need only the signatures | A connector that no longer passes, or does not answer, can still be taken out | — |
 | The age of a report counts when the connector becomes `active` or another build or setting does, not at a later release that changes neither; its signature is checked again every time. Its `connectorName` is the `name` of the manifest | `CNX-101` speaks of becoming `active`; a release of another connector must not stop this one | — |
+| Every changing operation keeps a keyed mark of its request under the caller's key. A repeat gets the first answer; the answer of `CallDirect` holds content and is not kept, so its repeat is answered by the call log and a reading is made again; an acknowledgement is kept only when it names nobody | One key, one effect; content of an answer is never stored (`CNX-021`) | Keep the content of answers |
+| A request key belongs to one intention on a connector: another caller with the same key is refused | `CNX-010` | One key space per caller |
+| The attempt of a stored call ends at the earlier of its time-out and `send_before`, the last moment the caller named | `CNX-030` | The time-out alone |
+| An item `code_unmapped` whose translation arrives is closed as dismissed with the reason `translated` and no person as decider | Nobody decided it | A decider that is no member of staff |
 
 ## 15. Document of the kind `connectors`
 

@@ -207,10 +207,18 @@ impl ConnectorModule {
             }
             _ => return Err(Fault::invalid("call_id")),
         };
-        if queued == 0 {
-            return Err(ConnectorError::IllegalState.into());
+        if queued > 0 {
+            return Ok(());
         }
-        Ok(())
+        if let Some(call) = &request.call_id {
+            let found = tx
+                .optional::<CallJson>((row(call.as_str())?, false))
+                .await?;
+            if found.and_then(|r| r.0).is_none() {
+                return Err(GeneralError::NotFound.into());
+            }
+        }
+        Err(ConnectorError::IllegalState.into())
     }
 
     /// Ends an open call with evidence, or stops waiting. A call with money is ended only by

@@ -14,6 +14,7 @@ use kit_ids::{Clock, Random};
 use tokio::task::JoinSet;
 
 use crate::fault::{halt, refusal};
+use crate::once::{held, taken};
 use crate::outside::Ports;
 use crate::slots::Slots;
 use crate::{
@@ -122,8 +123,11 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::StoreCall>,
         request: StoreCallRequest,
     ) -> Result<StoreCallResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         let call = self.store(tx, admitted, request).await.map_err(refusal)?;
-        Ok(StoreCallResponse { call })
+        let answer = StoreCallResponse { call };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn call_direct(
@@ -132,7 +136,10 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::CallDirect>,
         request: CallDirectRequest,
     ) -> Result<CallDirectResponse, Halt<ConnectorError>> {
-        self.direct(ctx, admitted, request).await
+        let once = held!(self, ctx, admitted, request);
+        let done = self.direct(ctx, admitted, request).await;
+        self.ended(ctx, &once, done.as_ref().ok(), false).await;
+        done
     }
 
     async fn get_call(
@@ -154,11 +161,12 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::Enquire>,
         request: EnquireRequest,
     ) -> Result<EnquireResponse, Halt<ConnectorError>> {
+        let once = held!(self, ctx, admitted, request);
         let module = admitted.principal().calling_module();
         let call = self.ask(ctx, module, request.call_id.as_str()).await;
-        Ok(EnquireResponse {
-            call: call.map_err(halt)?,
-        })
+        let done = call.map_err(halt).map(|call| EnquireResponse { call });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn close_call(
@@ -167,37 +175,52 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::CloseCall>,
         request: CloseCallRequest,
     ) -> Result<CloseCallResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         let module = admitted.principal().calling_module();
         let call = self.close(tx, module, request).await.map_err(refusal)?;
-        Ok(CloseCallResponse { call })
+        let answer = CloseCallResponse { call };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn repeat_hand_over(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::RepeatHandOver>,
+        admitted: &Admitted<op::RepeatHandOver>,
         request: RepeatHandOverRequest,
     ) -> Result<RepeatHandOverResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         self.repeated(tx, &request).await.map_err(refusal)?;
-        Ok(RepeatHandOverResponse { queued: true })
+        let answer = RepeatHandOverResponse { queued: true };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn receive_callback(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::ReceiveCallback>,
+        admitted: &Admitted<op::ReceiveCallback>,
         request: ReceiveCallbackRequest,
     ) -> Result<ReceiveCallbackResponse, Halt<ConnectorError>> {
-        Ok(self.received(ctx, request).await)
+        let once = held!(self, ctx, admitted, request);
+        let done = Ok(self.received(ctx, request).await);
+        // Only an acknowledgement that names no person is given again.
+        let kept = done.as_ref().ok();
+        let kept = kept.filter(|a| a.status == 200 && a.body_parts.is_empty());
+        self.ended(ctx, &once, kept, true).await;
+        done
     }
 
     async fn deliver(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::Deliver>,
+        admitted: &Admitted<op::Deliver>,
         request: DeliverRequest,
     ) -> Result<DeliverResponse, Halt<ConnectorError>> {
-        self.delivered(ctx, request).await.map_err(halt)
+        let once = held!(self, ctx, admitted, request);
+        let done = self.delivered(ctx, request).await.map_err(halt);
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn list_open_items(
@@ -215,10 +238,13 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::DecideOpenItem>,
         request: DecideOpenItemRequest,
     ) -> Result<DecideOpenItemResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         let item = self.decided(tx, admitted, &request).await;
-        Ok(DecideOpenItemResponse {
+        let answer = DecideOpenItemResponse {
             item: item.map_err(refusal)?,
-        })
+        };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn add_file(
@@ -227,9 +253,12 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::AddFile>,
         request: AddFileRequest,
     ) -> Result<AddFileResponse, Halt<ConnectorError>> {
+        let once = held!(self, ctx, admitted, request);
         let by = admitted.principal().name();
-        let file = self.added_file(ctx, &by, &request).await.map_err(halt)?;
-        Ok(AddFileResponse { file })
+        let file = self.added_file(ctx, &by, &request).await.map_err(halt);
+        let done = file.map(|file| AddFileResponse { file });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn list_calls(
@@ -254,11 +283,14 @@ impl ConnectorApi for ConnectorModule {
     async fn start_conformance(
         &self,
         ctx: &mut Context,
-        _: &Admitted<op::StartConformance>,
+        admitted: &Admitted<op::StartConformance>,
         request: StartConformanceRequest,
     ) -> Result<StartConformanceResponse, Halt<ConnectorError>> {
-        let report = self.conformance(ctx, request).await?;
-        Ok(StartConformanceResponse { report })
+        let once = held!(self, ctx, admitted, request);
+        let report = self.conformance(ctx, request).await;
+        let done = report.map(|report| StartConformanceResponse { report });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn get_report(
@@ -285,13 +317,16 @@ impl ConnectorApi for ConnectorModule {
     async fn import_report(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::ImportReport>,
+        admitted: &Admitted<op::ImportReport>,
         request: ImportReportRequest,
     ) -> Result<ImportReportResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         let report = self.imported(tx, request.report).await;
-        Ok(ImportReportResponse {
+        let answer = ImportReportResponse {
             report: report.map_err(refusal)?,
-        })
+        };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn get_file(
@@ -318,11 +353,20 @@ impl ConnectorApi for ConnectorModule {
     async fn open_message(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::OpenMessage>,
+        admitted: &Admitted<op::OpenMessage>,
         request: OpenMessageRequest,
     ) -> Result<OpenMessageResponse, Refusal<ConnectorError>> {
+        // The messages are never kept: a repeat reads them again.
+        let once = self.once(admitted, &request).map_err(refusal)?;
+        once.kept::<OpenMessageResponse>(tx)
+            .await
+            .map_err(refusal)?;
         let messages = Self::messages(tx, &request).await.map_err(refusal)?;
-        Ok(OpenMessageResponse { messages })
+        let answer = OpenMessageResponse { messages };
+        once.keep::<OpenMessageResponse>(tx, None)
+            .await
+            .map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn rotate_credential(
@@ -331,8 +375,11 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::RotateCredential>,
         request: RotateCredentialRequest,
     ) -> Result<RotateCredentialResponse, Halt<ConnectorError>> {
-        let credential = self.rotate(ctx, admitted, request).await?;
-        Ok(RotateCredentialResponse { credential })
+        let once = held!(self, ctx, admitted, request);
+        let credential = self.rotate(ctx, admitted, request).await;
+        let done = credential.map(|credential| RotateCredentialResponse { credential });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn put_target(
@@ -341,9 +388,12 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::PutTarget>,
         request: PutTargetRequest,
     ) -> Result<PutTargetResponse, Halt<ConnectorError>> {
+        let once = held!(self, ctx, admitted, request);
         let module = admitted.principal().calling_module();
-        let target = self.put_one(ctx, module, request).await?;
-        Ok(PutTargetResponse { target })
+        let target = self.put_one(ctx, module, request).await;
+        let done = target.map(|target| PutTargetResponse { target });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn test_target(
@@ -352,10 +402,13 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::TestTarget>,
         request: TestTargetRequest,
     ) -> Result<TestTargetResponse, Halt<ConnectorError>> {
+        let once = held!(self, ctx, admitted, request);
         let module = admitted.principal().calling_module();
         let reference = request.target_ref.as_str();
-        let target = self.change_target(ctx, module, reference, false).await?;
-        Ok(TestTargetResponse { target })
+        let target = self.change_target(ctx, module, reference, false).await;
+        let done = target.map(|target| TestTargetResponse { target });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn remove_target(
@@ -364,10 +417,13 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::RemoveTarget>,
         request: RemoveTargetRequest,
     ) -> Result<RemoveTargetResponse, Halt<ConnectorError>> {
+        let once = held!(self, ctx, admitted, request);
         let module = admitted.principal().calling_module();
         let reference = request.target_ref.as_str();
-        let target = self.change_target(ctx, module, reference, true).await?;
-        Ok(RemoveTargetResponse { target })
+        let target = self.change_target(ctx, module, reference, true).await;
+        let done = target.map(|target| RemoveTargetResponse { target });
+        self.ended(ctx, &once, done.as_ref().ok(), true).await;
+        done
     }
 
     async fn get_target(
@@ -391,9 +447,12 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::Pause>,
         request: PauseRequest,
     ) -> Result<PauseResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         let by = admitted.principal().name();
         let connector = self.paused(tx, &by, request).await.map_err(refusal)?;
-        Ok(PauseResponse { connector })
+        let answer = PauseResponse { connector };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn resume(
@@ -402,9 +461,12 @@ impl ConnectorApi for ConnectorModule {
         admitted: &Admitted<op::Resume>,
         request: ResumeRequest,
     ) -> Result<ResumeResponse, Refusal<ConnectorError>> {
+        let once = taken!(self, tx, admitted, request);
         let by = admitted.principal().name();
         let connector = self.resumed(tx, &by, &request).await.map_err(refusal)?;
-        Ok(ResumeResponse { connector })
+        let answer = ResumeResponse { connector };
+        once.keep(tx, Some(&answer)).await.map_err(refusal)?;
+        Ok(answer)
     }
 
     async fn get_health(

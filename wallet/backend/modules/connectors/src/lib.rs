@@ -30,6 +30,7 @@ mod items;
 mod lane;
 mod lists;
 mod module;
+mod once;
 mod outcomes;
 mod outgoing;
 mod outside;
@@ -145,6 +146,11 @@ pub const MIGRATIONS: &[Migration] = &[
         193,
         "0193_connector_live",
         include_str!("../../../migrations/0193_connector_live.sql"),
+    ),
+    Migration::new(
+        194,
+        "0194_connector_requests",
+        include_str!("../../../migrations/0194_connector_requests.sql"),
     ),
 ];
 

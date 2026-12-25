@@ -105,7 +105,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-051` | Rust code **MUST** follow [rust-standards.md](rust-standards.md), and Dart and TypeScript code the standards of the platform, each checked by tools with settings that are part of the repository. | U | Low | WIP |
 | `QLT-052` | `make wallet-check` **MUST** run every check a change needs before review and finish within 10 min on a machine with 8 cores and compiled libraries. A change in one module **MUST** build and run its unit tests within 60 s. | R | Medium | SPEC |
 | `QLT-053` | A new movement type, fee, limit, country, biller or brand **MUST** be possible without a change to program code. A test **MUST** add one of each through configuration only. | E | High | SPEC |
-| `QLT-054` | A new connector of an existing type **MUST** need no change outside its own folder and configuration. | C | Medium | SPEC |
+| `QLT-054` | A new connector of an existing type **MUST** need no change outside its own folder and configuration. | C | Medium | WIP |
 | `QLT-055` | Every feature switch **MUST** have an owner and a date for its removal, unless it is a setting for institutions. | U | Low | SPEC |
 | `QLT-056` | Two builders under different administration **MUST** produce the same digest for every program and image. Each release **MUST** carry a list of components, proof of origin and the signatures of both builders. A program without them **MUST NOT** start in `live`. | U, S | High | SPEC |
 
