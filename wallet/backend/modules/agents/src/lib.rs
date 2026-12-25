@@ -6,12 +6,28 @@
 //! Other modules see [`AgentApi`], its types and [`AgentError`]. The operations stand in
 //! `docs/modules/agents.md`.
 
+mod change;
+mod core;
+mod fault;
 mod interface;
 mod module;
+mod once;
+mod payout;
+mod place;
+mod ports;
 mod queries;
 
 pub use interface::*;
 pub use module::AgentModule;
+pub use ports::{
+    Answer, Application, Balance, Class, Course, Outside, Purpose, Quote, QuoteAsk, Relation,
+    Unanswered, Values,
+};
+
+kit_db::module!(
+    /// The module of this crate.
+    pub Storage = "agents"
+);
 
 use kit_db::Migration;
 use kit_errors::codes::agents::Agents as Codes;

@@ -6,11 +6,15 @@
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
     reason = "a test may stop at a broken answer"
 )]
 
 mod door;
 mod interface;
+mod outside;
+mod payout;
+mod seed;
 mod stage;
 mod tables;
 mod world;

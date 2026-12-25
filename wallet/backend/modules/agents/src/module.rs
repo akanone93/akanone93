@@ -1,17 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
+//! The operations. One that is not built yet answers `FeatureDisabled`.
 
 #![allow(
     clippy::unused_async_trait_impl,
     reason = "the unbuilt operations await nothing"
 )]
 
+use std::sync::Arc;
+
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::Boundaries;
+use kit_ids::{Clock, Random};
 
 use crate::{
     AcceptContractRequest, AcceptContractResponse, AcceptRequestRequest, AcceptRequestResponse,
@@ -28,7 +31,7 @@ use crate::{
     GetFloatResponse, GetHandOverRequest, GetHandOverResponse, GetStatementRequest,
     GetStatementResponse, GetTrainingRequest, GetTrainingResponse, ListAgentsRequest,
     ListAgentsResponse, ListOutletsRequest, ListOutletsResponse, ListVisitsRequest,
-    ListVisitsResponse, OpenShiftRequest, OpenShiftResponse, PrepareCashInRequest,
+    ListVisitsResponse, OpenShiftRequest, OpenShiftResponse, Outside, PrepareCashInRequest,
     PrepareCashInResponse, PrepareCashOutRequest, PrepareCashOutResponse,
     PrepareFloatTransferRequest, PrepareFloatTransferResponse, PrepareFloatWithdrawalRequest,
     PrepareFloatWithdrawalResponse, PrintBalanceRequest, PrintBalanceResponse,
@@ -43,11 +46,37 @@ use crate::{
     UpdateOutletRequest, UpdateOutletResponse, UpdateRequestRequest, UpdateRequestResponse, op,
 };
 
-/// The module over its database.
-#[derive(Debug, Default)]
-pub struct AgentModule;
+/// The module over its database and what it needs from others.
+pub struct AgentModule<O> {
+    pub(crate) outside: O,
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) boundaries: Boundaries,
+}
 
-macro_rules! unbuilt {
+impl<O: Outside> AgentModule<O> {
+    /// The module with what it needs from others.
+    pub fn new(outside: O, clock: Arc<dyn Clock>, random: Arc<dyn Random>) -> Self {
+        Self {
+            outside,
+            clock,
+            random,
+            boundaries: Boundaries::default(),
+        }
+    }
+
+    /// Watches the step boundaries. For tests that stop the program there.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
+    }
+
+    /// What the module reaches outside.
+    pub const fn outside(&self) -> &O {
+        &self.outside
+    }
+}
+
+macro_rules! operation {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
@@ -68,6 +97,17 @@ macro_rules! unbuilt {
             Err(Refusal::from(GeneralError::FeatureDisabled).into())
         }
     };
+    (built_acts $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
+        async fn $method(
+            &self,
+            context: &mut Context,
+            admitted: &Admitted<$op>,
+            request: $request,
+        ) -> Result<$answer, Halt<AgentError>> {
+            let done = self.$work(context, admitted, request).await;
+            done.map_err(|fault| Halt::from(Refusal::from(fault)))
+        }
+    };
     (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
@@ -81,11 +121,11 @@ macro_rules! unbuilt {
 }
 
 macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl AgentApi for AgentModule {
+    ($($kind:ident $method:ident($op:ty, $request:ty) -> $answer:ty $(= $work:ident)?;)+) => {
+        impl<O: Outside> AgentApi for AgentModule<O> {
             type Store = DbStore;
 
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
+            $(operation!($kind $method($op, $request) -> $answer $(= $work)?);)+
         }
     };
 }
@@ -141,5 +181,5 @@ operations! {
     reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse;
     reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse;
     writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse;
-    acts end_payout_account(op::EndPayoutAccount, EndPayoutAccountRequest) -> EndPayoutAccountResponse;
+    built_acts end_payout_account(op::EndPayoutAccount, EndPayoutAccountRequest) -> EndPayoutAccountResponse = end_payout;
 }

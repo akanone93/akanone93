@@ -3,8 +3,10 @@
 
 //! The situations of the samples.
 
-use crate::world::World;
+use crate::world::{ME, World};
 
 pub(crate) async fn stage(_given: String) -> World {
-    World::new().await
+    let world = World::new().await;
+    world.agent(ME, "active");
+    world
 }

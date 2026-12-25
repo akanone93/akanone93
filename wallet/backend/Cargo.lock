@@ -47,9 +47,12 @@ name = "agents"
 version = "0.0.0"
 dependencies = [
  "agents",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
+ "kit-flow",
  "kit-ids",
  "kit-money",
  "kit-testdb",

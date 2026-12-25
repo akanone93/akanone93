@@ -1,0 +1,262 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the module reaches outside its own database. Every question is asked before a
+//! transaction, never inside one, and an answer that does not come is never a yes.
+
+use core::future::Future;
+
+use kit_contract::Principal;
+use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
+
+use crate::Kind;
+
+/// No answer came.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unanswered;
+
+/// The answer of another module.
+pub type Answer<T> = Result<T, Unanswered>;
+
+/// The settings and classes that the configuration holds.
+#[derive(Clone, Debug)]
+pub struct Values {
+    /// The classes of agents.
+    pub classes: Vec<Class>,
+    /// `agent.oneInstitution`.
+    pub one_institution: bool,
+    /// The version of the contract that is offered now.
+    pub contract_version: String,
+    /// `agent.passMark`, in percent.
+    pub pass_mark: u32,
+    /// `agent.testAttempts`.
+    pub test_attempts: u32,
+    /// `agent.testWait`, in seconds.
+    pub test_wait_seconds: i64,
+    /// `agent.trainingValidity`, in seconds.
+    pub training_validity_seconds: i64,
+    /// `agent.activationDeadline`, in seconds.
+    pub activation_deadline_seconds: i64,
+    /// `agent.maxDistance`, in metres.
+    pub max_distance_metres: u32,
+    /// `agent.maxLocationAge`, in seconds.
+    pub max_location_age_seconds: i64,
+    /// `agent.maxAccuracy`, in metres.
+    pub max_accuracy_metres: u32,
+    /// `agent.ussdCashServices`.
+    pub ussd_cash_services: bool,
+    /// `agent.pauseMax`, in seconds.
+    pub pause_max_seconds: i64,
+    /// `agent.floatHistoryDays`.
+    pub float_history_days: u32,
+    /// `agent.floatLowDays`, in tenths of a day.
+    pub float_low_tenths: u32,
+    /// `agent.floatLowMinimum`, in minor units.
+    pub float_low_minimum: i64,
+    /// `agent.floatRearm`, in percent.
+    pub float_rearm_percent: u32,
+    /// The currency of the float.
+    pub currency: String,
+}
+
+impl Values {
+    /// Whether every value lies within the bounds of the document. Values outside are not used.
+    #[must_use]
+    pub fn within_bounds(&self) -> bool {
+        (50..=100).contains(&self.pass_mark)
+            && (1..=10).contains(&self.test_attempts)
+            && (0..=604_800).contains(&self.test_wait_seconds)
+            && (7_776_000..=63_072_000).contains(&self.training_validity_seconds)
+            && (604_800..=15_552_000).contains(&self.activation_deadline_seconds)
+            && (10..=500).contains(&self.max_distance_metres)
+            && (30..=900).contains(&self.max_location_age_seconds)
+            && (10..=500).contains(&self.max_accuracy_metres)
+            && (900..=86_400).contains(&self.pause_max_seconds)
+            && (7..=60).contains(&self.float_history_days)
+            && (1..=50).contains(&self.float_low_tenths)
+            && self.float_low_minimum >= 0
+            && (5..=100).contains(&self.float_rearm_percent)
+    }
+}
+
+/// One class of agents.
+#[derive(Clone, Debug)]
+pub struct Class {
+    /// The code.
+    pub code: String,
+    /// The services of the class.
+    pub services: Vec<Kind>,
+    /// The checks of the suitability record.
+    pub checks: Vec<String>,
+    /// The security deposit in minor units, where one is required.
+    pub deposit_minor: Option<i64>,
+    /// The area of a mobile class as corners in ten millionths of a degree, latitude first.
+    pub area: Option<Vec<(i64, i64)>>,
+    /// The most outlets.
+    pub max_outlets: u32,
+    /// The most assistants.
+    pub max_assistants: u32,
+}
+
+/// An application of `onboarding`.
+#[derive(Clone, Copy, Debug)]
+pub struct Application {
+    /// The applicant.
+    pub party: PartyId,
+    /// Whether it is of the kind `agent` and still counts.
+    pub open_agent_application: bool,
+}
+
+/// The course in one language.
+#[derive(Clone, Debug)]
+pub struct Course {
+    /// The version.
+    pub version: String,
+    /// The languages of the institution.
+    pub languages: Vec<String>,
+    /// The questions.
+    pub questions: Vec<String>,
+}
+
+/// The balance of a wallet.
+#[derive(Clone, Copy, Debug)]
+pub struct Balance {
+    /// What is available, in minor units.
+    pub available_minor: i64,
+    /// The time the value holds.
+    pub as_of: Instant,
+    /// Whether it may be out of date.
+    pub stale: bool,
+}
+
+/// The wallet that the module asks `wallets` to open, once for an owner and a purpose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Purpose {
+    /// The float of an outlet.
+    Float,
+    /// The security deposit of an agent.
+    Deposit,
+}
+
+/// A relation of `parties`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Relation {
+    /// `operates_outlet`.
+    OperatesOutlet,
+    /// `assistant_of`.
+    AssistantOf,
+    /// `super_agent_of`.
+    SuperAgentOf,
+}
+
+/// A movement of float that `movement` is asked to quote.
+#[derive(Clone, Debug)]
+pub struct QuoteAsk {
+    /// The float that is debited.
+    pub from: WalletId,
+    /// The float that is credited, or nothing for a withdrawal.
+    pub to: Option<WalletId>,
+    /// The verified payout account of a withdrawal.
+    pub account: Option<String>,
+    /// The amount in minor units.
+    pub amount_minor: i64,
+    /// The person who acts.
+    pub actor: PartyId,
+}
+
+/// A quote of `movement`.
+#[derive(Clone, Debug)]
+pub struct Quote {
+    /// The ID of the quote.
+    pub id: String,
+    /// The fee in minor units.
+    pub fee_minor: i64,
+    /// The tax in minor units.
+    pub tax_minor: i64,
+}
+
+/// The other modules. The program connects them; tests have their own.
+pub trait Outside: Send + Sync {
+    /// The settings and classes.
+    fn values(&self) -> impl Future<Output = Answer<Values>> + Send;
+    /// An application of `onboarding`, or nothing.
+    fn application(
+        &self,
+        id: ApplicationId,
+    ) -> impl Future<Output = Answer<Option<Application>>> + Send;
+    /// Whether the party is found to serve another institution.
+    fn serves_elsewhere(&self, party: PartyId) -> impl Future<Output = Answer<bool>> + Send;
+    /// Whether the person of the staff is, or is related to, this party.
+    fn own_record(
+        &self,
+        staff: StaffId,
+        party: PartyId,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `risk.Screen`: whether there is no open hit.
+    fn screened_clear(&self, party: PartyId) -> impl Future<Output = Answer<bool>> + Send;
+    /// `party.CheckRight`: whether the person has the right for this outlet or agent.
+    fn has_right(
+        &self,
+        actor: PartyId,
+        on: &str,
+        right: &str,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `party.AddRelation`; the same again changes nothing.
+    fn relate(
+        &self,
+        relation: Relation,
+        from: &str,
+        to: &str,
+    ) -> impl Future<Output = Answer<()>> + Send;
+    /// `party.EndRelation`; the same again changes nothing.
+    fn unrelate(
+        &self,
+        relation: Relation,
+        from: &str,
+        to: &str,
+    ) -> impl Future<Output = Answer<()>> + Send;
+    /// Whether the person sends from this registered number of an outlet, PIN checked.
+    fn registered_number(
+        &self,
+        actor: PartyId,
+        reference: &str,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `wallet.Open`; the same owner and purpose give the same wallet.
+    fn open_wallet(
+        &self,
+        owner: &str,
+        purpose: Purpose,
+    ) -> impl Future<Output = Answer<WalletId>> + Send;
+    /// `wallet.SetRestriction`: both sides of a float, the debit of a deposit; or lifts it.
+    fn restrict(
+        &self,
+        wallet: WalletId,
+        purpose: Purpose,
+        on: bool,
+    ) -> impl Future<Output = Answer<()>> + Send;
+    /// `wallet.GetBalance`.
+    fn balance(&self, wallet: WalletId) -> impl Future<Output = Answer<Balance>> + Send;
+    /// The course in this language.
+    fn course(&self, language: &str) -> impl Future<Output = Answer<Option<Course>>> + Send;
+    /// The score of the answers in percent; nothing for a version that is not offered.
+    fn grade(
+        &self,
+        version: &str,
+        answers: &[(String, String)],
+    ) -> impl Future<Output = Answer<Option<u32>>> + Send;
+    /// Whether this is the verified payout account of the party.
+    fn verified_account(
+        &self,
+        party: PartyId,
+        account: &str,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `settlement.EndPayoutAccount` with the pass of the owner, which `settlement` checks
+    /// itself. Gives the time of the end, or nothing where `settlement` refuses.
+    fn end_payout_account(
+        &self,
+        pass: &Principal,
+        destination: &str,
+    ) -> impl Future<Output = Answer<Option<Instant>>> + Send;
+    /// `movement.Quote`, or nothing where `movement` refuses.
+    fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send;
+}
