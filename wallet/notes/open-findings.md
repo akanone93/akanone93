@@ -159,7 +159,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Support, security centre, onboarding, savings after joining (found 2026-12-25)
 
-- Seven new abilities of staff wait for the maintainer (W-0022, last part).
+- The seven abilities of staff of W-0022 are approved and not built yet.
 - The list of calls without a step boundary went from 481 to 600, because support, trust and onboarding were built before the check. The packages people-3 and people-4 bring it down.
 - Data that an agent captured go to whoever proves the number that the agent typed. The person has to confirm the masked name before the data are taken over.
 - While a participant is silent, the closing of a customer waits with the wallets restricted, and nobody is alerted.

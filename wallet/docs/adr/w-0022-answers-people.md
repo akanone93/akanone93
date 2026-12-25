@@ -5,7 +5,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # W-0022 Answers to the open questions of sign-in, onboarding, support and security centre
 
-**Status:** Accepted, 2026-12-25, except the part "Waits for the maintainer".
+**Status:** Accepted, 2026-12-25.
 
 ## Context
 
@@ -55,11 +55,23 @@ The builders of `feat/p1-access` and `feat/p2-care` left 41 questions ([P1](../.
 
 After five wrong call codes in 24 h `support.CheckCallCode` refuses this member of staff until a team lead has looked at it.
 
-**Waits for the maintainer**, because staff would see or do more than today; refused until then: P1 9 (masked name for a recovery code), P1 15 (cases of the kinds `aml` and `insider`), P2 8 (sealed note of a fraud report), P2 9 (`provisional_credit`, `compensate`), P2 10 (evidence of a dispute), P2 14 (operations for complaints), P2 16 (data review).
+**Abilities of staff, approved by the maintainer on 2026-12-25.** Each is an operation with a right of its own, asks a reason, and writes a record that nobody can change. None shows more than the row says.
+
+| Question | Ability | Approval |
+|---|---|---|
+| P1 9 | See the masked name to whom a recovery code that was shown belongs | `permission+reason` |
+| P1 15 | Open a case of the kind `aml` or `insider`; two rights. A case `insider` is not shown to the person it concerns nor to those who lead that person | `permission+reason` |
+| P2 8 | Read the sealed note of one fraud report | `permission+reason` |
+| P2 9 | Book `provisional_credit` and `compensate`, within the limits of the role | `four-eyes+reason` |
+| P2 10 | See the evidence of one dispute | `permission+reason` |
+| P2 14 | Claim a complaint, ask the customer a question, name the staff it concerns, give out a file that has passed the check for harmful content | `permission+reason` |
+| P2 16 | Approve the review of the data of a customer | `four-eyes+reason` |
+
+No member of staff uses one of them for the own data, those of a declared relative, or a case that concerns the person (`STF-015`).
 
 ## Consequences
 
-- No caller gets more than a requirement already asks for, and no library is added.
+- Apart from the seven abilities, no caller gets more than a requirement already asks for. No library is added.
 - Undoing a stop by mistake costs the person the PIN.
 
 ## Alternatives considered
