@@ -7,3 +7,4 @@ FROM transfer.movement_link l
 JOIN transfer.prepared d ON d.quote_id = l.quote_id
 JOIN transfer.name_check c ON c.id = d.check_id
 WHERE l.movement_id = $1
+LIMIT 100

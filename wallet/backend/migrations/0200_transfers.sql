@@ -82,7 +82,7 @@ CREATE TABLE transfer.prepared (
     payee_id text REFERENCES transfer.payee (id),
     check_id uuid REFERENCES transfer.name_check (id),
     confirmed boolean NOT NULL,
-    movement_type text NOT NULL CHECK (movement_type ~ '^[a-z_]{1,40}$'),
+    movement_type text NOT NULL CHECK (movement_type ~ '^[a-z0-9_]{1,40}$'),
     amount bigint NOT NULL CHECK (amount > 0),
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),

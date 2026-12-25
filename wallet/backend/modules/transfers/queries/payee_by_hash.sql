@@ -8,4 +8,4 @@ SELECT p.id, p.kind, p.state, p.saved, p.masked, p.bank_code, p.nickname_ref, p.
         to_char(p.first_paid_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         to_char(p.last_paid_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
 FROM transfer.payee p WHERE p.owner_party_id = $1 AND p.value_hash = $2 AND p.state <> 'removed'
-FOR UPDATE OF p
+LIMIT 1

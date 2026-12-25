@@ -74,6 +74,8 @@ impl<O: Outside> TransferModule<O> {
                 OutsideAccountId::parse(&reference).map_err(|_| Fault::Damaged("reference"))?;
                 Some(reference)
             }
+            // The database checks a new row even where the payee is there already.
+            (Some(payee), _) => payee.external_ref.clone(),
             _ => None,
         };
         let new = NewPayee {

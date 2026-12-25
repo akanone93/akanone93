@@ -1,0 +1,255 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The answers of the parts around the module, as the tests play them.
+
+use kit_contract::{Admitted, Halted, Wire};
+use kit_errors::{GeneralError, UnknownCode, Unresolved};
+use kit_ids::MovementId;
+use kit_money::{Currency, Money};
+use serde_json::json;
+use transfers::*;
+
+use crate::world::*;
+
+fn compared(expected: &str, name: &str) -> Checked {
+    if name == expected {
+        Checked::Match(Some(expected.to_owned()))
+    } else if expected.starts_with(name.get(..4).unwrap_or(name)) {
+        Checked::CloseMatch(expected.to_owned())
+    } else {
+        Checked::NoMatch(Some(expected.to_owned()))
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Parties for Around {
+    async fn by_phone(&self, number: &str) -> Answered<Option<Person>> {
+        self.called("by_phone");
+        let found = |p: &&Person| p.phones.iter().any(|n| n == number);
+        Ok(self.state().people.iter().find(found).cloned())
+    }
+
+    async fn person(&self, party: &str) -> Answered<Option<Person>> {
+        self.called("person");
+        let found = |p: &&Person| p.party_id == party;
+        Ok(self.state().people.iter().find(found).cloned())
+    }
+
+    async fn compare_name(&self, party: &str, name: &str) -> Answered<Checked> {
+        self.called("compare_name");
+        let names = self.state().names;
+        match names {
+            Names::Silent => core::future::pending().await,
+            Names::Down => Err(Down),
+            _ => {
+                let state = self.state();
+                let person = state
+                    .people
+                    .iter()
+                    .find(|p| p.party_id == party)
+                    .ok_or(Down)?;
+                Ok(compared(&person.name, name))
+            }
+        }
+    }
+
+    async fn put_external_account(
+        &self,
+        _: &str,
+        account: &BankAccount,
+        key: [u8; 16],
+    ) -> Answered<String> {
+        let reference = self.reference("xac", key);
+        self.state()
+            .accounts
+            .insert(reference.clone(), account.clone());
+        Ok(reference)
+    }
+
+    async fn external_account(&self, reference: &str) -> Answered<Option<BankAccount>> {
+        Ok(self.state().accounts.get(reference).cloned())
+    }
+
+    async fn put_note(&self, _: &str, text: &str, key: [u8; 16]) -> Answered<String> {
+        let reference = self.reference("nte", key);
+        self.state()
+            .notes
+            .insert(reference.clone(), text.to_owned());
+        Ok(reference)
+    }
+
+    async fn notes(&self, references: &[&str]) -> Answered<Vec<Option<String>>> {
+        let state = self.state();
+        Ok(references
+            .iter()
+            .map(|r| state.notes.get(*r).cloned())
+            .collect())
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Wallets for Around {
+    async fn by_number(&self, number: &str) -> Answered<Option<Wallet>> {
+        self.called("by_number");
+        Ok(self
+            .state()
+            .wallets
+            .iter()
+            .find(|w| w.number == number)
+            .cloned())
+    }
+
+    async fn by_id(&self, id: &str) -> Answered<Option<Wallet>> {
+        Ok(self
+            .state()
+            .wallets
+            .iter()
+            .find(|w| w.wallet_id == id)
+            .cloned())
+    }
+
+    async fn linked_account(&self, party: &str, account: &str) -> Answered<Option<LinkedAccount>> {
+        let linked = LinkedAccount {
+            currency: birr(1).currency(),
+            may_debit: party == ME && account.ends_with('1'),
+        };
+        Ok(Some(linked))
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Network for Around {
+    async fn resolve_alias(&self, number: &str) -> Answered<Option<BankAccount>> {
+        self.called("resolve_alias");
+        Ok(self.state().aliases.get(number).cloned())
+    }
+
+    async fn bank(&self, code: &str) -> Answered<Option<Bank>> {
+        let next_batch = "2026-12-02".to_owned();
+        Ok(match code {
+            "BANKA" => Some(Bank {
+                instant: Some((birr(1), birr(1_000_000))),
+                next_batch,
+            }),
+            "BANKB" => Some(Bank {
+                instant: None,
+                next_batch,
+            }),
+            _ => None,
+        })
+    }
+
+    async fn account_fits(&self, account: &BankAccount) -> Answered<bool> {
+        Ok(!account.number.ends_with('0'))
+    }
+
+    async fn check_payee(&self, _: &BankAccount, name: Option<&str>) -> Answered<Checked> {
+        self.called("check_payee");
+        let names = self.state().names;
+        let expected = self.state().bank_name.clone();
+        match names {
+            Names::Silent => core::future::pending().await,
+            Names::Down => Err(Down),
+            Names::Offers => Ok(Checked::NotOffered),
+            Names::Compares => Ok(name.map_or(Checked::NotOffered, |n| compared(&expected, n))),
+        }
+    }
+
+    async fn read_code(&self, code: &str) -> Answered<Option<CodeTarget>> {
+        self.called("read_code");
+        Ok(code
+            .strip_prefix("OWN:")
+            .map(|number| CodeTarget::Wallet(number.to_owned())))
+    }
+}
+
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "a part that the tests play waits for nothing"
+)]
+impl Payments for Around {
+    async fn quote(
+        &self,
+        _: &Admitted<op::Prepare>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> Result<Quoted, Halted> {
+        let mut state = self.state();
+        state.calls.push("quote");
+        state.asks.push(ask.clone());
+        let carried = matches!(ask.movement_type.as_str(), "own_transfer" | "p2p_transfer");
+        match state.engine {
+            Engine::OnlyWallets if !carried => {
+                return Err(TransferRefusal::from(GeneralError::FeatureDisabled).into());
+            }
+            Engine::Unknown => {
+                let movement = MovementId::parse("mov_01m8qedc00e008000000000001").unwrap();
+                let code = UnknownCode::DEADLINE_EXCEEDED;
+                return Err(Unresolved::new(code, movement).into());
+            }
+            _ => {}
+        }
+        let next = u32::try_from(state.quotes.len()).unwrap().saturating_add(1);
+        let number = match state.engine {
+            Engine::OldQuote => 1,
+            _ => *state.quotes.entry(key).or_insert(next),
+        };
+        let currency = if ask.destination.reference == wallet_id(4) {
+            "USD"
+        } else {
+            "ETB"
+        };
+        let received = if currency == "USD" {
+            400
+        } else {
+            ask.amount.minor_units()
+        };
+        let mut destination = ask.destination.clone();
+        let mut amount = ask.amount;
+        match state.engine {
+            Engine::OtherAmount => amount = birr(ask.amount.minor_units().saturating_add(1)),
+            Engine::OtherReceiver => destination.reference = wallet_id(6),
+            _ => {}
+        }
+        let quote = quote(
+            ask,
+            number,
+            amount,
+            Money::new(Currency::parse(currency).unwrap(), received),
+        );
+        Ok(Quoted {
+            source: ask.source.clone(),
+            destination,
+            quote,
+        })
+    }
+}
+
+fn quote(ask: &QuoteAsk, number: u32, amount: Money, received: Money) -> TransferQuote {
+    let id = format!("qte_01m8qedc00e00800000000{number:04}");
+    let own = matches!(ask.movement_type.as_str(), "own_transfer" | "fx_conversion");
+    let act = if own { "payment_own" } else { "payment_send" };
+    let value = json!({
+        "quoteId": id, "movementType": ask.movement_type, "amount": amount.write(),
+        "received": received.write(), "total": amount.write(), "arrivesFrom": NOW,
+        "arrivesTo": NOW, "approvalLevel": "approve", "expiresAt": NOW,
+        "content": {"version": "v1", "act": act, "ref": id, "until": NOW},
+    });
+    TransferQuote::accept(value).unwrap()
+}
+
+impl Settings for Around {
+    fn rules(&self) -> Rules {
+        self.state().rules
+    }
+}

@@ -34,7 +34,7 @@ queries! {
     read Blocked = "queries/blocked.sql": (&'a str, &'a str) -> (bool);
     read MayFind = "queries/may_find.sql": (&'a str, &'a str, &'a str) -> (bool);
     read PayeeById = "queries/payee_by_id.sql": (&'a str, &'a str) -> (String, String, String, bool, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i32, String, String);
-    write PayeeByHash = "queries/payee_by_hash.sql": (&'a str, Digest) -> (String, String, String, bool, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i32, String, String);
+    read PayeeByHash = "queries/payee_by_hash.sql": (&'a str, Digest) -> (String, String, String, bool, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i32, String, String);
     read ListRows = "queries/list_payees.sql": (&'a str, &'a str, bool, i64) -> (String, String, String, bool, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, i32, i32, String, String);
     write InsertPayee = "queries/insert_payee.sql": (&'a str, &'a str, &'a str, Digest, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>, &'a str, bool) -> ();
     write ChangeTarget = "queries/change_target.sql": (&'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, &'a str) -> ();

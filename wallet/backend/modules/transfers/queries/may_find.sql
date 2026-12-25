@@ -9,3 +9,4 @@ SELECT NOT EXISTS (SELECT 1 FROM transfer.sender_block b
             OR EXISTS (SELECT 1 FROM transfer.payee p WHERE p.target_party_id = $2
                 AND p.owner_party_id = $1 AND p.payment_count > 0)
         ELSE false END
+LIMIT 1

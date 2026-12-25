@@ -4,11 +4,6 @@
 //! The module and its operations. One that is not built yet answers `FeatureDisabled`: its
 //! line leaves the list when its function is written.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
-
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Caller, DbStore, Declared, Halt, Refusal, Store};
@@ -152,6 +147,10 @@ macro_rules! unbuilt {
     };
 }
 
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
 impl<O: Outside> TransferApi for TransferModule<O> {
     type Store = DbStore;
 

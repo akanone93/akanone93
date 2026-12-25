@@ -8,3 +8,4 @@ SELECT p.id, p.kind, p.state, p.saved, p.masked, p.bank_code, p.nickname_ref, p.
         to_char(p.first_paid_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         to_char(p.last_paid_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
 FROM transfer.payee p WHERE p.id = $1 AND p.owner_party_id = $2
+LIMIT 1
