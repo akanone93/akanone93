@@ -223,7 +223,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         credential: &Token,
     ) -> Result<(), Fault> {
         let operation = "identity.RemovePasskey";
-        self.standing(ctx, asking, (Need::Use, operation)).await?;
+        self.standing(ctx, asking, (Need::TakeAway, operation))
+            .await?;
         let person = row(asking.party.to_bytes());
         let id = credential.as_str();
         ctx.transaction_boxed(Cause::operation(operation), |tx| {

@@ -19,6 +19,7 @@ use crate::queries::{ActivateSession, AddSignal, EndedKey, FindDevice, LockAcces
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
 use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySealedPin};
@@ -122,6 +123,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         };
         // The token is made before the session, so that nothing is left half done without it.
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let times = self.activate(ctx, session, &confirmed).await?;
         answer(
             (session, IdentityPath::KnownDevice),

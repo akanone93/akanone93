@@ -14,6 +14,7 @@ use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
 
 use crate::risk::{RiskFallbacks, RiskMoment, RiskQuestion};
 use crate::secrets::Secrets;
+use crate::stops::StopState;
 use crate::{IdentityChannel, IdentityWay};
 use crate::{IdentityError, IdentityLevel, IdentityPinState, IdentityRole};
 
@@ -240,6 +241,13 @@ pub struct Declaration {
 
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
 pub trait Outside: Send + Sync {
+    /// The stop orders for this person or key, directly or by a wider scope, and the service
+    /// level, as they are now. The key is its thumbprint.
+    fn stops(
+        &self,
+        party: Option<PartyId>,
+        key: Option<&str>,
+    ) -> impl Future<Output = Option<StopState>> + Send;
     /// `reach.CheckUssdAccess`: whether country, institution and customer allow USSD.
     fn ussd_access(&self, party: PartyId) -> impl Future<Output = Option<bool>> + Send {
         let _ = party;

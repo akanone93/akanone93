@@ -22,6 +22,7 @@ use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
 use crate::sets::missing_kinds;
 use crate::sign_in::{Found, given};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityProofKind, IdentityWay};
@@ -149,6 +150,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: &RegisterDeviceRequest,
     ) -> Result<RegisterDeviceResponse, Fault> {
         let session = request.session_id;
+        self.may_give(ctx, (None, None), Gives::NewMeans).await?;
         if request.first_entry_hash.is_some() {
             return Err(Fault::invalid("first_entry_hash"));
         }
@@ -347,6 +349,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             acting_for: None,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::NewMeans).await?;
         let replaced = request.replaced_device_id;
         let times = self
             .trust_phone(ctx, session, (&confirmed, &pending, &given), replaced)

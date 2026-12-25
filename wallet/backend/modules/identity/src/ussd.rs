@@ -22,6 +22,7 @@ use crate::queries::{OpenUssdPages, OwnSession, UseConfirmation, UssdSessions};
 use crate::risk::SigningIn;
 use crate::secrets::base64;
 use crate::session::Asking;
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityChannel, IdentityError, IdentityRole, IdentitySealedPin, IdentityToken};
 use crate::{IdentityUssdStart, IdentityWay, StartUssdSessionRequest, StartUssdSessionResponse};
@@ -112,6 +113,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if !allowed.ok_or_else(unanswered)? {
             return Err(IdentityError::RefusedByCheck.into());
         }
+        self.may_give(ctx, (Some(party), None), Gives::Access)
+            .await?;
         let operator = said.session.as_str().to_owned();
         let Some(ends) = self.open_line(ctx, session, party, &operator).await? else {
             return Ok(public_pages());
@@ -121,7 +124,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             operator,
             ends,
         };
-        let token = self.line_token(session, &line, IdentityWay::None).await?;
+        let token = self
+            .line_token(ctx, session, &line, IdentityWay::None)
+            .await?;
         Ok(StartUssdSessionResponse {
             start: IdentityUssdStart::Menu,
             session_id: Some(session),
@@ -163,6 +168,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
 
     async fn line_token(
         &self,
+        ctx: &mut Context,
         session: SessionId,
         line: &Line,
         way: IdentityWay,
@@ -181,6 +187,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             acting_for: None,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         Ok(IdentityToken {
             token,
             expires_at: token_end(at)?.min(line.ends),
@@ -287,9 +294,13 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             way: IdentityWay::Pin,
         };
         self.sign_in_allowed(ctx, signing).await?;
+        self.may_give(ctx, (Some(line.party), None), Gives::Access)
+            .await?;
         self.open_pages(ctx, session, &line, (&content, &evidence))
             .await?;
-        let token = self.line_token(session, &line, IdentityWay::Pin).await?;
+        let token = self
+            .line_token(ctx, session, &line, IdentityWay::Pin)
+            .await?;
         Ok(VerifyUssdPinResponse { token })
     }
 

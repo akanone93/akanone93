@@ -20,6 +20,7 @@ use crate::queries::{FindQuestion, ListQuestions, LockAccessAlone, ProofsOf, Que
 use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
 use crate::session::{Asking, Need};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::verify::{level_code, of_a_part, sha256};
 use crate::{AnswerApprovalRequest, AnswerApprovalResponse, GetApprovalRequest};
@@ -100,6 +101,15 @@ fn question(found: QuestionRow, asked_for: PartyId) -> Result<IdentityQuestion, 
     })
 }
 
+/// A no and "This was not me" take away and are never held up (`IDN-124`).
+pub(crate) fn answer_need(answer: IdentityAnswer) -> Need {
+    if answer == IdentityAnswer::Allow {
+        Need::Use
+    } else {
+        Need::TakeAway
+    }
+}
+
 /// The state after this answer. An allow needs the signature of this phone, kept by
 /// `VerifyApproval`.
 async fn answered(
@@ -129,10 +139,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         principal: &Principal,
-        operation: &'static str,
+        (need, operation): (Need, &'static str),
     ) -> Result<Holder, Fault> {
         let asking = Asking::of(principal)?;
-        let own = self.standing(ctx, &asking, (Need::Use, operation)).await?;
+        let own = self.standing(ctx, &asking, (need, operation)).await?;
         Ok(Holder {
             person: row(asking.party.to_bytes()),
             phone: own.device,
@@ -166,9 +176,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         change: &IdentityPlannedChange,
     ) -> Result<PrepareApprovalResponse, Fault> {
         let operation = "identity.PrepareApproval";
-        let holder = self.holder(ctx, principal, operation).await?;
+        let holder = self.holder(ctx, principal, (Need::Use, operation)).await?;
         self.open_access(ctx, holder.asking.party).await?;
         if change.operation.as_str() == RAISES_LIMIT {
+            let who = (Some(holder.asking.party), None);
+            self.may_give(ctx, who, Gives::NewMeans).await?;
             self.not_cooling(ctx, holder.asking.party).await?;
         }
         let id = ApprovalId::new(&*self.clock, &*self.random);
@@ -310,7 +322,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<GetApprovalResponse, Halt<IdentityError>> {
         let done = async {
             let operation = "identity.GetApproval";
-            let holder = self.holder(ctx, admitted.principal(), operation).await?;
+            let holder = self
+                .holder(ctx, admitted.principal(), (Need::Use, operation))
+                .await?;
             let id = row(request.approval_id.to_bytes());
             let found = ctx
                 .read_boxed(|rx| {
@@ -352,7 +366,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: &ListOpenApprovalsRequest,
     ) -> Result<ListOpenApprovalsResponse, Fault> {
         let operation = "identity.ListOpenApprovals";
-        let holder = self.holder(ctx, principal, operation).await?;
+        let holder = self.holder(ctx, principal, (Need::Use, operation)).await?;
         // Few questions live at one time: one page holds them.
         if request.page_token.is_some() {
             return Err(Fault::invalid("page_token"));
@@ -409,7 +423,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         asked: DeviceId,
     ) -> Result<RequestSecondProofResponse, Fault> {
         let operation = "identity.RequestSecondProof";
-        let holder = self.holder(ctx, principal, operation).await?;
+        let holder = self.holder(ctx, principal, (Need::Use, operation)).await?;
         let (id, phone) = (row(approval.to_bytes()), row(asked.to_bytes()));
         let (person, own) = (holder.person, holder.phone);
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
@@ -462,7 +476,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: &AnswerApprovalRequest,
     ) -> Result<AnswerApprovalResponse, Fault> {
         let operation = "identity.AnswerApproval";
-        let holder = self.holder(ctx, principal, operation).await?;
+        let need = answer_need(request.answer);
+        let holder = self.holder(ctx, principal, (need, operation)).await?;
         let id = row(request.approval_id.to_bytes());
         let (person, phone) = (holder.person, holder.phone);
         let session = row(holder.asking.session.to_bytes());

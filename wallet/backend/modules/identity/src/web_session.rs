@@ -16,6 +16,7 @@ use crate::queries::{
 use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
 use crate::session::{Asking, Need, ended};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::verify::sha256;
 use crate::{
@@ -130,6 +131,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             acting_for: None,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let way = shown.way;
         let times = self.enter(ctx, id, &thumbprint, shown).await?;
         Ok(browser_session(
@@ -266,6 +268,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         asking: &Asking,
     ) -> Result<IdentityToken, Fault> {
         let operation = "identity.RenewToken";
+        let who = (Some(asking.party), Some(asking.key.as_str()));
+        self.may_give(ctx, who, Gives::Access).await?;
         let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
         let held = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
@@ -286,6 +290,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             acting_for: None,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let id = row(asking.session.to_bytes());
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {

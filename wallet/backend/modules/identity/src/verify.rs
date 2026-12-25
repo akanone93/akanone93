@@ -12,12 +12,14 @@ use kit_ids::{ApprovalId, Instant, PartyId};
 use pin::PinApi;
 use proofs::{ActCode, Content, Word};
 
+use crate::approval::RAISES_LIMIT;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::proof::Proof;
 use crate::queries::UsedBy;
 use crate::queries::{AddApproval, AddEvidence, AddProofOf, AddRefused, AddState, ApprovalRow};
 use crate::queries::{FindAccess, FindApproval, FindQuestion, LockAccessAlone};
 use crate::secrets::base64;
+use crate::stops::Gives;
 use crate::{IdentityError, IdentityLevel, IdentityMethod};
 use crate::{VerifyApprovalRequest, VerifyApprovalResponse, op};
 
@@ -287,7 +289,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<Outcome, Stop> {
         let claim = claim_of(module, request)?;
         let (known, shut) = match self.known(ctx, request, &claim).await? {
-            Known::Answered(stored) => return Ok(Outcome::Used(stored)),
+            Known::Answered(stored) => {
+                self.may_confirm(ctx, &claim).await?;
+                return Ok(Outcome::Used(stored));
+            }
             Known::Open(known) => (known, false),
             Known::Shut => (None, true),
         };
@@ -311,6 +316,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 Stop::Blocked
             });
         }
+        self.may_confirm(ctx, &claim).await?;
         if answering {
             let id = known.ok_or(Stop::Wrong("approval"))?;
             return self.keep_answer(ctx, id, &claim, proofs).await;
@@ -319,6 +325,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             proofs.extend(self.stored_proofs(ctx, id, &claim).await?);
         }
         self.use_once(ctx, request, &claim, proofs).await
+    }
+
+    /// Asked once every proof holds, so that a stranger learns nothing about a stop.
+    async fn may_confirm(&self, ctx: &mut Context, claim: &Claim) -> Result<(), Fault> {
+        let gives = if claim.operation == RAISES_LIMIT {
+            Gives::NewMeans
+        } else {
+            Gives::Access
+        };
+        self.may_give(ctx, (Some(claim.party), None), gives).await
     }
 
     /// The signature of another phone, kept for the question that it answers.

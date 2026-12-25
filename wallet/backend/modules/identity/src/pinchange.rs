@@ -18,6 +18,7 @@ use crate::queries::NotePinChange;
 use crate::queries::{AddSignal, EndSessions, FindSession, LiveSessions, LockAccessAlone};
 use crate::secrets::base64;
 use crate::session::{Asking, Need};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{ChangePinRequest, ChangePinResponse, IdentityError, IdentitySealedPin, op};
 
@@ -52,6 +53,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<ChangePinResponse, Fault> {
         let operation = "identity.ChangePin";
         let held = self.standing(ctx, asking, (Need::Use, operation)).await?;
+        let who = (Some(asking.party), None);
+        self.may_give(ctx, who, Gives::NewMeans).await?;
         self.open_access(ctx, asking.party).await?;
         let person = row(asking.party.to_bytes());
         let phone = self.phone(ctx, (Some(person), Some(held.device))).await?;

@@ -18,9 +18,11 @@ use crate::queries::{BindRecovery, ExpireRecoveries, FindAccess, FindSession, Gu
 use crate::queries::{LockAccessAlone, LockRecovery, MoveRecovery, OpenRecoveryOf, StartWaiting};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
 use crate::risk::{About, Judged, RiskMoment, Verdict};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityError, IdentityEvent, IdentityProofKind, IdentityRecoveryCase as Case};
 use crate::{IdentityRecoveryStarted, IdentityRecoveryState as State, IdentityRecoveryWaiting};
+use kit_errors::GeneralError;
 
 /// Names the person of an open recovery and tells them. The access, and then the recovery, stay
 /// locked until the end of the transaction.
@@ -151,6 +153,17 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let Some(person) = found.party.filter(|_| waits && found.open()) else {
             return Ok(());
         };
+        // While a stop or the level forbids a recovery, it stands still.
+        match self
+            .may_give(ctx, (Some(person), None), Gives::NewMeans)
+            .await
+        {
+            Ok(()) => {}
+            Err(Fault::General(GeneralError::ReducedService | GeneralError::StoppedForSafety)) => {
+                return Ok(());
+            }
+            Err(fault) => return Err(fault),
+        }
         // Asked at the start and before `ready` (identity.md §4.9).
         let judged = self.recovery_judged(ctx, &found, person).await?;
         match judged.verdict {

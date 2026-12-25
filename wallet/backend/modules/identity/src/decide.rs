@@ -13,6 +13,7 @@ use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{AddReview, MoveRecovery, RecoveryConfirmers};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
 use crate::risk::Verdict;
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{DecideRecoveryRequest, DecideRecoveryResponse, IdentityApprovalState};
 use crate::{IdentityError, IdentityRecoveryState as State, IdentityReviewDecision, op};
@@ -84,6 +85,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Err(IdentityError::SamePerson.into());
         }
         if allowed {
+            self.may_give(ctx, (Some(party), None), Gives::NewMeans)
+                .await?;
             // Two members of staff meet a challenge and a hold; silence decides nothing.
             let judged = self.recovery_judged(ctx, found, party).await?;
             if judged.verdict == Verdict::Refuse {

@@ -15,14 +15,14 @@ use crate::phone::{Phone, base64, trusted};
 use crate::sessions::{asked, sign_in};
 use crate::world::{CELL, DEVICE, PARTY, PhoneKey, World, cell, shown};
 
-async fn ready() -> (World, Phone, SessionId) {
+pub(crate) async fn ready() -> (World, Phone, SessionId) {
     let world = World::new().await;
     let phone = trusted(&world);
     let session = sign_in(&world, &phone).await;
     (world, phone, session)
 }
 
-async fn prepare(
+pub(crate) async fn prepare(
     world: &World,
     phone: &Phone,
     session: SessionId,
@@ -43,13 +43,13 @@ async fn prepare(
         .await
 }
 
-fn content_of(prepared: &PrepareApprovalResponse) -> Vec<u8> {
+pub(crate) fn content_of(prepared: &PrepareApprovalResponse) -> Vec<u8> {
     let text = prepared.content.as_str();
     crate::phone::decode(text)
 }
 
 /// The evidence of a finger on the phone with this key.
-fn signed(key: &PhoneKey, content: &[u8]) -> IdentityConfirmation {
+pub(crate) fn signed(key: &PhoneKey, content: &[u8]) -> IdentityConfirmation {
     let shown = shown();
     let bytes = SignedBytes::new(&cell(), content, shown.as_bytes());
     let signature: [u8; 64] = key.sign(bytes.as_bytes()).try_into().unwrap();
@@ -69,7 +69,7 @@ fn signed(key: &PhoneKey, content: &[u8]) -> IdentityConfirmation {
     IdentityConfirmation::Evidence(b64(object.write().as_bytes()))
 }
 
-fn request(
+pub(crate) fn request(
     operation: &str,
     content: &[u8],
     confirmations: Vec<IdentityConfirmation>,
@@ -106,7 +106,7 @@ fn engine(world: &World) -> Admitted<op::VerifyApproval> {
     Admitted::check(&Call::new(principal, deadline).with_key(key)).unwrap()
 }
 
-async fn verify(
+pub(crate) async fn verify(
     world: &World,
     request: VerifyApprovalRequest,
 ) -> Result<VerifyApprovalResponse, Halt<E>> {

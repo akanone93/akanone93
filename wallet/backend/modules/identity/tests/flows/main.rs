@@ -37,6 +37,7 @@ mod risk;
 mod roles;
 mod sealed;
 mod sessions;
+mod stops;
 mod ussd;
 mod web;
 mod world;

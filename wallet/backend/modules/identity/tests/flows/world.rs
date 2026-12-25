@@ -26,9 +26,17 @@ pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
 pub(crate) const FACE: &[u8] = b"face-statement";
 pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
+/// No stop order, everything works.
+pub(crate) const CLEAR: identity::StopState = identity::StopState {
+    stopped: false,
+    level: identity::ServiceLevel::Normal,
+};
+
 /// What the parts outside answer, and what they were told.
 #[derive(Default)]
 pub(crate) struct Answers {
+    /// What the stop orders say; `None` is no answer.
+    pub(crate) stops: Mutex<Option<identity::StopState>>,
     pub(crate) sim: Mutex<Option<Sim>>,
     pub(crate) risk: Mutex<Option<&'static str>>,
     /// While set, `risk` answers only after this time.
@@ -89,6 +97,10 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    async fn stops(&self, _: Option<PartyId>, _: Option<&str>) -> Option<identity::StopState> {
+        *self.0.stops.lock().unwrap()
+    }
+
     async fn ussd_access(&self, _: PartyId) -> Option<bool> {
         *self.0.ussd.lock().unwrap()
     }
@@ -340,6 +352,7 @@ impl<P> World<P> {
         *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
         *answers.risk.lock().unwrap() = Some("allow");
         *answers.ussd.lock().unwrap() = Some(true);
+        *answers.stops.lock().unwrap() = Some(CLEAR);
         PARTY.clone_into(&mut answers.person.lock().unwrap());
         *answers.face.lock().unwrap() = true;
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());

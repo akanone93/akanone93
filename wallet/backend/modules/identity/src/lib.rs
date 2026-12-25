@@ -46,6 +46,7 @@ mod secrets;
 mod session;
 mod sets;
 mod sign_in;
+mod stops;
 mod switch;
 mod tell;
 mod ussd;
@@ -62,6 +63,7 @@ pub use module::{
 };
 pub use risk::{RiskFallback, RiskFallbacks, RiskMoment, RiskQuestion};
 pub use secrets::Secrets;
+pub use stops::{ServiceLevel, StopState};
 
 use kit_db::Migration;
 
