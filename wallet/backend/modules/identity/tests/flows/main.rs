@@ -23,6 +23,7 @@ mod passkeys;
 mod payer;
 mod phone;
 mod pin;
+mod protection;
 mod recovery;
 mod recovery_done;
 mod recovery_person;

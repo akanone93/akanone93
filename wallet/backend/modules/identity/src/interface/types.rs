@@ -705,8 +705,8 @@ kit_contract::message! {
         read_until: Option<kit_ids::Instant>,
         /// End of the cooling-off.
         cooling_off_until: Option<kit_ids::Instant>,
-        /// State of the PIN.
-        pin_state: super::IdentityPinState,
+        /// State of the PIN; absent while the PIN service gives no answer.
+        pin_state: Option<super::IdentityPinState>,
     }
     /// One entry of the login history.
     pub struct IdentitySignal {

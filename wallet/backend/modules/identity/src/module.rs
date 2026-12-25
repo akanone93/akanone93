@@ -45,6 +45,10 @@ pub struct Settings {
     pub number_attempts: i32,
     /// `identity.attemptLimits` for one phone in an hour.
     pub phone_attempts: i32,
+    /// Sign-ins of phones that are not known, which the cell usually sees in an hour.
+    pub cell_usual_attempts: i32,
+    /// `identity.attemptLimits` for the cell: this many times its usual number.
+    pub cell_attempt_factor: i32,
     /// `sim.phoneChangeMaxLifetime` of the country pack.
     pub phone_changes: u8,
     /// `identity.payerCodeLifetime`.
@@ -93,6 +97,8 @@ impl Default for Settings {
             sim_answer_needed: true,
             number_attempts: 10,
             phone_attempts: 20,
+            cell_usual_attempts: 1000,
+            cell_attempt_factor: 5,
             phone_changes: 1,
             payer_code_seconds: 10 * 60,
             payer_code_tries: 3,

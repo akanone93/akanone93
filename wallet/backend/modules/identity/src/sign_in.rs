@@ -98,6 +98,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         // An unknown phone gets a sign-in too, which can only be refused at its end.
         let found = tx.optional::<FindDevice>((id,)).await?;
         let party = found.map(|(party, _)| party);
+        if party.is_none() {
+            self.cell_attempt(tx).await?;
+        }
         Ok(Begin {
             path: "known_device",
             party,
@@ -117,6 +120,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         }
         let hash = self.secrets.hash("number", &[digits(phone).as_bytes()]);
         attempt(tx, "number", &hash, self.settings.number_attempts).await?;
+        self.cell_attempt(tx).await?;
         // Nobody is looked up here: known and unknown numbers cost the same.
         let sealed = self
             .secrets
@@ -127,6 +131,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             device: None,
             sealed: Some(sealed.ok_or_else(Fault::damaged)?),
         })
+    }
+
+    /// Attempts spread over many numbers and phones. Trusted phones are not counted, so that
+    /// their sign-in goes on. Always counted after the number or phone: one order of locks.
+    async fn cell_attempt(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
+        let usual = self.settings.cell_usual_attempts;
+        let limit = usual.saturating_mul(self.settings.cell_attempt_factor);
+        attempt(tx, "cell", &self.secrets.hash("cell", &[]), limit).await
     }
 
     /// `identity.AddProof`. Built for the code by SMS and the face check.

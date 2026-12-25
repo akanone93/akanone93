@@ -711,7 +711,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | SPEC |
-| `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | SPEC |
+| `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | WIP |
 | `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | SPEC |
 | `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | SPEC |
 | `IDN-124` | Each event of §4.11 **MUST** have the effect of its row within its time. Blocking, removing and stopping **MUST NOT** be refused because of a level, a limit or a missing part. | F, S, E | High | SPEC |
@@ -1027,6 +1027,10 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A code is not scanned while `Outside` cannot name browser and place | A person is never asked about a browser that cannot be shown (`IDN-091`) | None |
 | The removal of a passkey ends every session that a passkey opened | A step to more protection | Keep the passkey with its session and end only those |
 | A sign-out on USSD ends the session of the same person without a key to compare | A session on USSD has the ID of the operator's session and no key | Name in `proofs` what such a request carries |
+| The usual number of a cell is a setting of the module (1 000 an hour); counted are sign-ins by number and of phones that are not known, never of trusted phones | `identity.attemptLimits` names no usual number (`IDN-120`) | Count it from the past weeks |
+| A phone of `identity.RegisterDevice` is counted by its phone key | No ID of the phone exists before it (`IDN-120`) | An ID from the platform |
+| The state of the PIN in an access is absent while the PIN service gives no answer (incompatible only for readers that require it) | A block and a removal are never refused for a missing part (`IDN-124`) | A value `unknown` |
+
 
 ## 15. Signals to risk and the watch
 

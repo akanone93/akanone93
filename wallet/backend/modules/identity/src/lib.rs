@@ -20,6 +20,7 @@ mod decide;
 mod devices;
 mod errors;
 mod evidence;
+mod history;
 mod interface;
 mod jobs;
 mod kept;

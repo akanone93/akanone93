@@ -139,6 +139,9 @@ kit_db::queries! {
     read ListedSessions = "queries/list_sessions.sql":
         (RowId, Option<&'a str>, Option<RowId>, i64) -> (RowId, Option<RowId>, String, String, String, Option<String>, Option<String>,
         Option<String>, At, Option<At>, Option<At>, At, Option<At>, String, Option<String>);
+    /// What happened to a person, newest first.
+    read ListedSignals = "queries/list_signals.sql":
+        (RowId, Option<RowId>, Option<At>, i64) -> (RowId, String, At, Option<RowId>, Option<RowId>, Option<String>, Option<String>);
     /// The access of a person, held by this change alone.
     lock(1) LockAccessAlone = "queries/lock_access_alone.sql": (&'a [RowId]) -> (String);
     /// A phone, held by this change alone.

@@ -721,3 +721,46 @@ $$;
 CREATE TRIGGER guard_ussd_begin BEFORE INSERT ON identity.session
     FOR EACH ROW WHEN (NEW.channel = 'ussd') EXECUTE FUNCTION identity.guard_ussd_begin();
 ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_ussd_begin;
+
+-- Signals that come with another row (identity.md §15, IDN-123).
+CREATE FUNCTION identity.note_refused_approval() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO identity.signal (kind, party_id) VALUES ('approval_refused', NEW.party_id);
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note AFTER INSERT ON identity.approval_refused
+    FOR EACH ROW EXECUTE FUNCTION identity.note_refused_approval();
+ALTER TABLE identity.approval_refused ENABLE ALWAYS TRIGGER note;
+
+CREATE FUNCTION identity.note_confirmation() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO identity.signal (kind, party_id)
+    SELECT 'person_confirmed', r.party_id FROM identity.recovery AS r
+    WHERE r.id = NEW.recovery_id AND r.party_id IS NOT NULL;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note AFTER INSERT ON identity.recovery_confirmation
+    FOR EACH ROW EXECUTE FUNCTION identity.note_confirmation();
+ALTER TABLE identity.recovery_confirmation ENABLE ALWAYS TRIGGER note;
+
+CREATE FUNCTION identity.note_device_limit() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state = 'limited' AND OLD.state <> 'limited' THEN
+        INSERT INTO identity.signal (kind, party_id, device_id)
+        VALUES ('device_limited', NEW.party_id, NEW.id);
+    ELSIF NEW.state = 'removed' AND OLD.state <> 'removed'
+        AND NEW.removed_reason = 'enrolment_refused' THEN
+        INSERT INTO identity.signal (kind, party_id, device_id)
+        VALUES ('enrolment_refused', NEW.party_id, NEW.id);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note_limit AFTER UPDATE OF state ON identity.device
+    FOR EACH ROW EXECUTE FUNCTION identity.note_device_limit();
+ALTER TABLE identity.device ENABLE ALWAYS TRIGGER note_limit;
