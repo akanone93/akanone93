@@ -29,6 +29,7 @@ mod rules;
 mod statements;
 mod suppliers;
 mod users;
+mod ussd;
 mod world;
 
 use kit_db::{check_queries, unused_files};

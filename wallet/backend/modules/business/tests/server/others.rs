@@ -10,7 +10,7 @@ use business::{Application, Denied, Others, Unavailable};
 use kit_contract::Refused;
 use kit_db::{Tx, Work};
 use kit_errors::{Failure, GeneralError};
-use kit_ids::{PartyId, RelationId, WalletId};
+use kit_ids::{ApprovalId, PartyId, RelationId, WalletId};
 
 /// What the others answer and what they were asked; a test changes it.
 #[derive(Default)]
@@ -25,6 +25,10 @@ pub(crate) struct Said {
     pub(crate) ended: Vec<RelationId>,
     pub(crate) sessions_ended: Vec<PartyId>,
     pub(crate) asked_codes: Vec<&'static str>,
+    /// The content for which `identity` has verified a PIN in a living USSD session; nothing
+    /// means that nobody answers. `wrong_pin` refuses.
+    pub(crate) pin_for: Option<String>,
+    pub(crate) wrong_pin: bool,
     /// What `movement`, `guard` and `parties` know and were told.
     pub(crate) engine: crate::engine::Known,
 }
@@ -128,6 +132,24 @@ impl Others for StandIn {
             said.sessions_ended.push(person);
             Some(())
         })
+    }
+
+    fn ussd_proof<'a>(
+        &'a self,
+        _: PartyId,
+        _: ApprovalId,
+        content: &'a str,
+    ) -> Work<'a, (), Denied> {
+        let said = self.said();
+        let done = if said.wrong_pin {
+            let refused = Refused::from(Failure::from(GeneralError::ApprovalRequired));
+            Err(Denied::Refused(Box::new(refused)))
+        } else if said.pin_for.as_deref() == Some(content) {
+            Ok(())
+        } else {
+            Err(Denied::Unavailable)
+        };
+        Box::pin(core::future::ready(done))
     }
 
     fn check_right(&self, _: PartyId, _: PartyId, code: &'static str) -> Work<'_, (), Denied> {

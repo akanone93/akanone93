@@ -80,6 +80,16 @@ pub(crate) async fn decides(
     key: u32,
     request: Value,
 ) -> Result<Value, String> {
+    decides_on(world, Channel::App, other, key, request).await
+}
+
+pub(crate) async fn decides_on(
+    world: &World,
+    channel: Channel,
+    other: bool,
+    key: u32,
+    request: Value,
+) -> Result<Value, String> {
     let person = if other { OTHER_PERSON } else { PERSON };
     let approval = (request["decision"] == "BUSINESS_DECISION_APPROVE").then(|| {
         let id = ApprovalId::parse(&format!("apr_01jv000000e00800000000{key:04}")).unwrap();
@@ -99,7 +109,7 @@ pub(crate) async fn decides(
     let rights = operation("DecideApproval").of_others();
     let rights = rights.map(|name| Code::parse(name).unwrap());
     let company = EntityRef::parse(COMPANY).unwrap();
-    let principal = Principal::person(at_cell, Channel::App, Caller::Business, session, approval)
+    let principal = Principal::person(at_cell, channel, Caller::Business, session, approval)
         .unwrap()
         .on_device(device)
         .acting(ActingFor::proven(company, rights));

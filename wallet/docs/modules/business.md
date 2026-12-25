@@ -525,7 +525,7 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | SPEC |
 | `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | SPEC |
-| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this payment alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
+| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this payment alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | WIP |
 
 ## 6. Operations
 
@@ -808,3 +808,4 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | The creator marks an order urgent with a comment (`urgent` in `AddComment`) | No operation is added | `BUS-027` |
 | Another account than the saved one is paid only if `parties` can show it masked | An absent answer is never a yes | `BUS-062` |
 | `TryRules` names the fewest persons over every account of the company, known and new receivers, payments and files, and only persons whose ceiling covers the band | A warning must show the weakest case | `BUS-025` |
+| On USSD only single payments are listed and decided, not mandates; a decline needs the PIN too. `identity` is asked through `ussd_proof`; unjoined it refuses | The stricter reading | `BUS-122` |
