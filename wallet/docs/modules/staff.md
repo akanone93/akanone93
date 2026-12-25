@@ -409,6 +409,9 @@ None.
 | A change names whom it concerns by the `pty_` IDs in `ref` and `to`; a person who is one of them does not prepare, sign, object, withdraw or see it | STF-015, the stricter reading of "open" | Decision record |
 | The module records the steps `requested`, `started`, `checked` and `ended`; the steps on a machine stand in its chains | No operation reports them ([§4.6](#46-emergency-access)) | — |
 | The head of a unit sees every emergency access of its persons, unchecked ones from the start | STF-042, more than after the next business day | — |
+| A change of a role, an assignment or a sign-in client has an empty reason | Their approval is `four-eyes` without `reason`, so no reason arrives | §6 |
+| `ListChanges` answers a part of the system with every change, as `GetChange` does | §6 names `system` as a caller | — |
+| A change whose life has passed is neither objected to nor withdrawn, also before it is marked | STF-036 | — |
 | A use of a right takes its notice back | STF-023: each time without use has a notice of its own | — |
 
 

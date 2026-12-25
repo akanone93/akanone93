@@ -331,6 +331,11 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     v staff.review;
 BEGIN
+    -- Whoever heads no unit learns nothing about reviews, also not which exist.
+    IF NOT EXISTS (SELECT FROM staff.assignment_right AS r WHERE r.person_id = p_by
+        AND r.right_name = 'wallet.staff.review' AND r.ended_at IS NULL) THEN
+        RETURN 'right';
+    END IF;
     SELECT r.* INTO v FROM staff.review AS r WHERE r.id = p_review FOR UPDATE;
     IF v.id IS NULL THEN
         RETURN 'gone';

@@ -447,6 +447,8 @@ impl<O: Outside + 'static> Core<O> {
         let (by, _) = asking(admitted)?;
         let signed = admitted.evidence().signed();
         let reason = signed.and_then(kit_contract::Signed::reason);
+        // Roles, assignments and clients need two signatures and no reason: none is written.
+        let reason = reason.cloned();
         Ok(OwnDraft {
             id: StaffChangeId::new(&*self.clock, &*self.random),
             op,
@@ -454,7 +456,7 @@ impl<O: Outside + 'static> Core<O> {
             content: text.to_owned(),
             by,
             subject,
-            reason: reason.cloned().ok_or(Fault::invalid("reason"))?,
+            reason: reason.unwrap_or_else(|| kit_contract::PersonalText::new(String::new())),
         })
     }
 }

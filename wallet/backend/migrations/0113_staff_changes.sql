@@ -400,8 +400,11 @@ BEGIN
     IF staff.own_record(c.party_ids, p_person) THEN
         RETURN 'own';
     END IF;
+    -- Also a change whose life has passed and that nobody has marked yet (STF-036).
     IF c.state NOT IN ('waiting', 'approved')
-        OR (c.state = 'approved' AND c.acts_at <= transaction_timestamp()) THEN
+        OR (c.state = 'approved' AND c.acts_at <= transaction_timestamp())
+        OR transaction_timestamp() >= c.expires_at
+            + coalesce(c.acts_at - c.approved_at, interval '0') THEN
         RETURN 'over';
     END IF;
     UPDATE staff.change SET state = 'objected', objected_by = p_person WHERE id = p_change;
@@ -424,7 +427,7 @@ BEGIN
     IF staff.own_record(c.party_ids, p_person) THEN
         RETURN 'own';
     END IF;
-    IF c.state <> 'waiting' THEN
+    IF c.state <> 'waiting' OR c.expires_at <= transaction_timestamp() THEN
         RETURN 'over';
     END IF;
     UPDATE staff.change SET state = 'withdrawn' WHERE id = p_change;

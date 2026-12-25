@@ -196,9 +196,14 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
 
 /// A personal value as the module seals it under the key of the test.
 fn sealed(person: StaffId, column: &str) -> String {
+    sealed_text(person.to_bytes(), column, column)
+}
+
+/// A value sealed for one row and column, in hex.
+pub(crate) fn sealed_text(row: [u8; 16], column: &str, clear: &str) -> String {
     let key = RandomizedNonceKey::new(&AES_256_GCM, &[9; 32]).unwrap();
-    let place = [person.to_bytes().as_slice(), column.as_bytes()].concat();
-    let mut text = column.as_bytes().to_vec();
+    let place = [row.as_slice(), column.as_bytes()].concat();
+    let mut text = clear.as_bytes().to_vec();
     let nonce = key
         .seal_in_place_append_tag(Aad::from(place), &mut text)
         .unwrap();
@@ -231,6 +236,8 @@ pub(crate) struct World {
     pub(crate) module: StaffModule<Around>,
     pub(crate) clock: Arc<FixedClock>,
     random: SeededRandom,
+    /// Statements that wait to be run together.
+    held: Mutex<Option<Vec<String>>>,
 }
 
 /// Why a change in the transaction of a request was not made.
@@ -307,7 +314,14 @@ impl World {
             module,
             clock,
             random,
+            held: Mutex::new(None),
         }
+    }
+
+    /// The time of the module this many seconds ago.
+    pub(crate) fn clock_back(&self, seconds: i64) -> Instant {
+        let now = self.clock.now().unix_millis();
+        Instant::from_unix_millis(now - seconds * 1000).unwrap()
     }
 
     pub(crate) fn cell(&self) -> CellId {
@@ -320,11 +334,24 @@ impl World {
     }
 
     pub(crate) fn arrange(&self, statement: &str) {
+        if let Some(held) = self.held.lock().unwrap().as_mut() {
+            held.push(statement.to_owned());
+            return;
+        }
         let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'staff.SuspendPerson', \
                      '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
         self.db
             .psql("postgres", &["BEGIN", cause, statement, "COMMIT"])
             .unwrap();
+    }
+
+    /// Runs what `work` arranges in one transaction, which is quicker than one for each.
+    pub(crate) fn at_once<T>(&self, work: impl FnOnce() -> T) -> T {
+        *self.held.lock().unwrap() = Some(Vec::new());
+        let done = work();
+        let held = self.held.lock().unwrap().take().unwrap();
+        self.arrange(&held.join("; "));
+        done
     }
 
     /// An active access administrator.
@@ -340,8 +367,13 @@ impl World {
     }
 
     pub(crate) fn member_of(&self, name: &str, group: staff::StaffGroup) -> Person {
-        let group = group.code();
         let id = StaffId::new(&*self.clock, &self.random);
+        self.seated(id, name, group)
+    }
+
+    /// The same with an ID that the test names.
+    pub(crate) fn seated(&self, id: StaffId, name: &str, group: staff::StaffGroup) -> Person {
+        let group = group.code();
         let row = uuid(u128::from_be_bytes(id.to_bytes()));
         self.arrange(&format!(
             "INSERT INTO staff.person (id, name_sealed, work_email_sealed, work_phone_sealed, \

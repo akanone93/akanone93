@@ -391,17 +391,23 @@ impl<O: Outside + 'static> Core<O> {
                 .to_bytes(),
             None => [0; 16],
         };
-        let (who, _) = asking(admitted)?;
+        // As for one change: a part of the system sees all, a person those of the own work.
+        let viewer = match admitted.principal().calling_module() {
+            Some(_) => None,
+            None => Some(asking(admitted)?.0),
+        };
         let core = Arc::clone(&self);
         ctx.transaction_boxed(Cause::operation("staff.ListChanges"), move |tx| {
             let (core, request) = (Arc::clone(&core), request.clone());
             Box::pin(async move {
-                core.own_work::<op::ListChanges>(tx, who).await?;
+                if let Some(who) = viewer {
+                    core.own_work::<op::ListChanges>(tx, who).await?;
+                }
                 let params = (
                     RowId::new(after),
                     request.state.map(StaffChangeState::code),
                     request.kind.map(StaffChangeKind::code),
-                    Some(staff_row(who)),
+                    viewer.map(staff_row),
                     size.saturating_add(1),
                 );
                 let mut rows = tx.all::<ListChangesPage>(params).await?;
