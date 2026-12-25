@@ -581,3 +581,10 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A task holds a run for a lease of 30 s to 1 h before another may take it over | Two tasks must not work on one attempt | A setting of the module |
 | Schedules keep dates, not instants | Daylight-saving changes and calendars then cannot create or lose a run | — |
 | Changing the frequency or end of a schedule needs a new approval as well | The approval fixes them | — |
+| A return names only the payment; a named receiver or route is refused, and it goes into the sender's wallet that receives now, in the currency of the payment | Nobody has to name whom the payment already names | — |
+| `movement`'s mandate names no source: the schedule binds it to the mandate and never changes it; payee, limit, rhythm and end that `movement` holds must be those sent | What the approval content cannot name is still fixed | Add a source row to the act `mandate` |
+| A claim is offered only to who holds the number now; the sender, a blocked sender and a stranger get `WLT-0004`; the offer shows nothing of the sender; a claim transfer starts from a wallet | An offer or a refusal must not tell who sent what to whom | — |
+| A transfer abroad has no payee and no name check; the data of the receiver stands in the vault; no pick-up code leaves the module | No check exists abroad, and a fresh session cannot be told here | Name how the module learns that a session is fresh |
+| A closed party gets no new payee, schedule, request or split; a request with a payment in progress stays until it is decided | A late payment must still be counted | — |
+| A link cannot be declined or reminded; its code is 256 bits and only its keyed hash is stored; a blocked holder is answered like a wrong code | One holder must not end the link of others | — |
+| Requests of the network for one payer are capped at `transfer.requestsPerDay` in a day | The network must not be a way to flood | A setting of its own |
