@@ -162,6 +162,12 @@ pub trait Outside: Send + Sync {
     fn business_day(&self, date: Date) -> bool;
     /// One wallet; none where there is none.
     fn wallet(&self, id: WalletId) -> impl Future<Output = Answer<Option<WalletFacts>>> + Send;
+    /// The closing booked balance of a wallet on a closed business date, of `ledger`.
+    fn closing_balance(
+        &self,
+        wallet: WalletId,
+        date: Date,
+    ) -> impl Future<Output = Answer<Money>> + Send;
     /// `wallet.Open` of kind `pot` for this goal, the goal ID as key.
     fn open_pot(
         &self,

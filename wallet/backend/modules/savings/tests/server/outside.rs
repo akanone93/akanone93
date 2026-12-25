@@ -39,6 +39,7 @@ pub(crate) struct State {
     pub(crate) pots: BTreeMap<String, WalletId>,
     pub(crate) mandates: BTreeMap<[u8; 16], Mandate>,
     pub(crate) wards: BTreeSet<(String, String)>,
+    pub(crate) closings: BTreeMap<(String, String), i64>,
     pub(crate) quotes: usize,
     pub(crate) refuse_moves: bool,
     serial: u64,
@@ -147,6 +148,7 @@ impl Default for Fake {
             pots: BTreeMap::new(),
             mandates: BTreeMap::new(),
             wards: BTreeSet::new(),
+            closings: BTreeMap::new(),
             quotes: 0,
             refuse_moves: false,
             serial: 100,
@@ -184,6 +186,15 @@ impl Outside for Fake {
 
     async fn wallet(&self, id: WalletId) -> Answer<Option<WalletFacts>> {
         Ok(self.state().wallets.get(&id.to_string()).copied())
+    }
+
+    async fn closing_balance(&self, id: WalletId, day: Date) -> Answer<Money> {
+        if self.deaf.load(Ordering::SeqCst) {
+            return Err(Unanswered);
+        }
+        let state = self.state();
+        let kept = state.closings.get(&(id.to_string(), day.to_string()));
+        Ok(kept.map_or_else(|| xaf(state.balance(id)), |units| xaf(*units)))
     }
 
     async fn open_pot(&self, goal: SavingsId, owner: PartyId, _: Currency) -> Answer<WalletId> {

@@ -15,9 +15,11 @@ mod interest;
 mod interface;
 mod module;
 mod ports;
+mod posting;
 mod queries;
 mod rules;
 mod runs;
+mod statement;
 mod tell;
 mod terms;
 
@@ -56,6 +58,11 @@ pub const MIGRATIONS: &[Migration] = &[
         262,
         "0262_savings_rules",
         include_str!("../../../migrations/0262_savings_rules.sql"),
+    ),
+    Migration::new(
+        263,
+        "0263_savings_interest",
+        include_str!("../../../migrations/0263_savings_interest.sql"),
     ),
 ];
 

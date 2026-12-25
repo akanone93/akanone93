@@ -49,4 +49,16 @@ kit_db::queries! {
     read RulesOf = "queries/rules_of.sql": (RowId) -> (String);
     read PlannedRules = "queries/planned_rules.sql": (Option<RowId>) -> (String);
     read OpenRuns = "queries/open_runs.sql": () -> (String);
+    write NoteDays = "queries/note_days.sql": (&'a str) -> (i64);
+    write ClaimPosting = "queries/claim_posting.sql":
+        (RowId, RowId, &'a str, &'a str, i64, i64) -> (String);
+    write FinishPosting = "queries/finish_posting.sql": (RowId, Option<RowId>) -> (String);
+    write NoteRate = "queries/note_rate.sql": (&'a str, i64, &'a str) -> (String);
+    read InterestTotals = "queries/interest_totals.sql": (RowId, &'a str) -> (String);
+    read InterestGoals = "queries/interest_goals.sql": (Option<RowId>, Option<RowId>) -> (String);
+    read OpenPostings = "queries/open_postings.sql": (Option<RowId>) -> (String);
+    read StatementDays = "queries/statement_days.sql": (RowId, &'a str, &'a str) -> (String);
+    read StatementPostings = "queries/statement_postings.sql":
+        (RowId, &'a str, &'a str) -> (String);
+    read Notices = "queries/notices.sql": () -> (String);
 }

@@ -71,11 +71,28 @@ pub(crate) async fn stage(given: String) -> World {
     seed_rule(&world, 1, "01", "01");
     seed_rule(&world, 2, "02", "02");
     seed_rule(&world, 99, "99", "99");
+    seed_interest(&world);
     if given == "an exit asked" {
         ask_exit(&world);
     }
     world.mark(effects(&world));
     world
+}
+
+/// One accrued day of the goal and its posting.
+fn seed_interest(world: &World) {
+    let goal = uuid("01");
+    let _ = world.db.ask(&format!(
+        "SELECT kit.open_cause('by-hand', sha256('a'), 'savings.Seed',
+             '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL);
+         INSERT INTO savings.interest_day (subject_id, business_date, revision, balance,
+             decimals, terms_version, tier_code, rate_ppm, accrued)
+         VALUES ('{goal}', '2026-12-01', 1, 5000, 0, 1, 'sample', 45000, 60000000000000);
+         INSERT INTO savings.interest_posting (id, subject_id, period_key, from_date, to_date,
+             gross, tax, net, correction, state, movement_id)
+         VALUES ('00000000-0000-4000-8000-000000000001', '{goal}', '2026-12', '2026-12-01',
+             '2026-12-01', 60, 3, 57, false, 'done', '{goal}')"
+    ));
 }
 
 /// A paused plan of the goal, approved earlier.

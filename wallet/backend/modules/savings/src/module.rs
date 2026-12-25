@@ -289,7 +289,17 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
             .map_err(halt)
     }
     unbuilt!(acts end_rule(op::EndRule, EndRuleRequest) -> EndRuleResponse);
-    unbuilt!(reads get_interest_statement(op::GetInterestStatement, GetInterestStatementRequest) -> GetInterestStatementResponse);
+    async fn get_interest_statement(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetInterestStatement>,
+        request: GetInterestStatementRequest,
+    ) -> Result<GetInterestStatementResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        self.statement_flow(ctx, party, request)
+            .await
+            .map_err(refusal)
+    }
     unbuilt!(reads list_deposit_terms(op::ListDepositTerms, ListDepositTermsRequest) -> ListDepositTermsResponse);
     unbuilt!(reads get_deposit(op::GetDeposit, GetDepositRequest) -> GetDepositResponse);
     unbuilt!(reads list_deposits(op::ListDeposits, ListDepositsRequest) -> ListDepositsResponse);

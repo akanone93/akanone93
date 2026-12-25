@@ -14,6 +14,7 @@ use crate::common::{Once, rid};
 use crate::fault::{Fault, NOT_FOUND};
 use crate::goals::load;
 use crate::ports::Outside;
+use crate::posting::Span;
 use crate::queries::{
     AskExit, ChangeGoal, CloseGoal as CloseRow, EndRules, HandOver, HoldsGoal, TakeBackExit,
 };
@@ -218,6 +219,18 @@ impl<O: Outside> SavingsModule<O> {
         let found = self.mine(ctx, goal, party).await?;
         if found.state != "closed" {
             let pot = found.pot()?;
+            let yesterday = self
+                .outside
+                .today()
+                .yesterday()
+                .map_err(|_| Fault::Damaged)?;
+            let span = Span {
+                only: Some(rid!(goal)),
+                again_from: None,
+                through: yesterday,
+            };
+            let period = format!("close:{yesterday}");
+            self.post_span(ctx, span, &period).await?;
             if self.facts(pot).await?.booked.minor_units() != 0 {
                 return Err(SavingsError::GoalNotEmpty.into());
             }

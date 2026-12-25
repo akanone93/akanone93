@@ -18,3 +18,5 @@ savings.PutRule	movement.PutMandate
 savings.PutRule	movement.EndMandate
 # savings.CloseGoal: ports.rs Outside::end_mandate, the rules of the goal end
 savings.CloseGoal	movement.EndMandate
+# savings.CloseGoal: ports.rs Outside::submit, the accrued interest is posted first
+savings.CloseGoal	movement.Submit

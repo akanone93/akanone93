@@ -1,5 +1,4 @@
 EndRule
-GetInterestStatement
 ListDepositTerms
 GetDeposit
 ListDeposits
