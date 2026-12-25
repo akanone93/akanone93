@@ -3,7 +3,8 @@
 SELECT u.id, u.wallet_id, u.party_id, u.currency, u.amount,
     CASE WHEN u.state IN ('releasing', 'sending') THEN 'kept' ELSE u.state END,
     u.movement_in, u.movement_out, u.receiver,
-    (extract(epoch FROM u.claimed_at) * 1000)::bigint, u.handed_over_on::text, u.authority_ref
+    (extract(epoch FROM u.claimed_at) * 1000)::bigint, u.handed_over_on::text, u.authority_ref,
+    u.cause
 FROM wallet.unclaimed AS u
 WHERE u.state NOT IN ('due', 'withdrawn')
     AND ($1::uuid IS NULL OR u.id = $1)

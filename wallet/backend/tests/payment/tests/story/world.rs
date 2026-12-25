@@ -230,7 +230,8 @@ fn program(core: &Core) -> (Arc<Identity>, Arc<Receivers>, Engine) {
     let receivers = Arc::new(Receivers::new(ReceiversParts {
         parties: core.parties.clone(),
         people: core.people_db.clone(),
-        wallets: NativeWallets::new(core.wallets.clone()),
+        wallets: NativeWallets::new(core.wallets.clone())
+        .with_levels(Arc::new(wallets::CellLevel::Normal)),
         engine: core.facts_db.clone(),
         cell: core.cell,
         home: pricing::Code::parse("XT").unwrap(),

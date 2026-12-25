@@ -174,7 +174,7 @@ kit_db::queries! {
         Option<RowId>, Option<&'a str>, Option<RowId>, Option<&'a str>, Option<RowId>, i64
     ) -> (
         RowId, RowId, String, String, i64, Option<String>, Option<RowId>, Option<RowId>,
-        Option<RowId>, Option<i64>, Option<String>, Option<String>
+        Option<RowId>, Option<i64>, Option<String>, Option<String>, String
     );
     /// What the items of a list add up to.
     read ListAmounts = "queries/list_amounts.sql": (RowId) -> (String, Option<i64>);
@@ -200,4 +200,15 @@ kit_db::queries! {
     /// The shares of an estate in their order.
     read EstateShares = "queries/estate_shares.sql":
         (RowId) -> (RowId, i32, i64, String, Option<RowId>);
+    /// What a person who leaves has still to settle.
+    read Obligations = "queries/obligations.sql": (&'a str) -> (Option<String>, Option<RowId>);
+    /// The open wallets of an owner.
+    read Owned = "queries/owned.sql": (&'a str) -> (RowId);
+    /// Locks the open wallets of a person who leaves.
+    write LockOf = "queries/lock_of.sql": (&'a str) -> (Option<RowId>, Option<RowId>);
+    /// Closes a wallet of a person who leaves.
+    write CloseLeaving = "queries/close_leaving.sql": (RowId,) -> (Option<String>);
+    /// Money that came back for a closed wallet.
+    write ReturnedToClosed = "queries/returned_to_closed.sql":
+        (RowId, RowId, RowId) -> (Option<String>, Option<RowId>);
 }

@@ -5,6 +5,7 @@
 //! operation and key, in one transaction with its answer.
 
 mod acts;
+mod closure;
 mod reads;
 mod views;
 

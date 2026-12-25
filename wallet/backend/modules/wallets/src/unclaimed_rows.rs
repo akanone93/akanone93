@@ -57,6 +57,7 @@ type ItemRow = (
     Option<i64>,
     Option<String>,
     Option<String>,
+    String,
 );
 
 pub(super) fn item(row: ItemRow) -> Result<WalletUnclaimedItem, Fault> {
@@ -75,7 +76,10 @@ pub(super) fn item(row: ItemRow) -> Result<WalletUnclaimedItem, Fault> {
         wallet_id: wallet_id(row.1)?,
         party_id: PartyId::parse(&row.2).map_err(|_| damaged())?,
         amount: Money::new(currency, row.4),
-        cause: WalletUnclaimedCause::Dormancy,
+        cause: *WalletUnclaimedCause::ALL
+            .iter()
+            .find(|known| known.code() == row.12)
+            .ok_or_else(damaged)?,
         movement_in: movement_id(row.6)?,
         movement_out: movement_id(row.7)?,
         receiver_ref: receiver.transpose().map_err(|_| damaged())?,

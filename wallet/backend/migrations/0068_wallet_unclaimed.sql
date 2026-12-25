@@ -44,6 +44,8 @@ CREATE TABLE wallet.unclaimed (
     handed_over_on date,
     authority_ref text,
     list_id uuid REFERENCES wallet.hand_over_list (id),
+    cause text NOT NULL DEFAULT 'dormancy'
+        CHECK (cause IN ('dormancy', 'return_to_closed_wallet')),
     cause_id uuid NOT NULL,
     CONSTRAINT unclaimed_claim_is_whole CHECK ((claimed_at IS NULL) = (claimed_by IS NULL)
         AND (claimed_at IS NULL) = (receiver IS NULL)
@@ -60,7 +62,7 @@ CREATE TABLE wallet.unclaimed (
         = (handed_over_on IS NOT NULL))
 );
 CREATE UNIQUE INDEX unclaimed_one_of_a_wallet ON wallet.unclaimed (wallet_id)
-    WHERE state NOT IN ('paid', 'withdrawn') AND owner_back_on IS NULL;
+    WHERE state NOT IN ('paid', 'withdrawn') AND owner_back_on IS NULL AND cause = 'dormancy';
 CREATE INDEX unclaimed_by_wallet ON wallet.unclaimed (wallet_id, id);
 CREATE INDEX unclaimed_by_party ON wallet.unclaimed (party_id, id);
 CREATE INDEX unclaimed_by_state ON wallet.unclaimed (state, id);
@@ -239,9 +241,9 @@ BEGIN
         RETURN 'not_found';
     END IF;
     SELECT count(*) INTO found FROM wallet.unclaimed AS u
-        JOIN wallet.activity AS a ON a.wallet_id = u.wallet_id
+        LEFT JOIN wallet.activity AS a ON a.wallet_id = u.wallet_id
         WHERE u.id = ANY (p_items) AND u.state = 'kept' AND u.owner_back_on IS NULL
-            AND a.dormant_on IS NOT NULL AND u.kept_on <= current_date - p_wait_days
+            AND (u.cause <> 'dormancy' OR a.dormant_on IS NOT NULL) AND u.kept_on <= current_date - p_wait_days
             AND u.amount >= coalesce((SELECT s.smallest
                 FROM unnest(p_currencies, p_smallest) AS s(currency, smallest)
                 WHERE s.currency = u.currency), 0);
@@ -470,6 +472,51 @@ BEGIN
 END;
 $$;
 
+-- Money that came back for a closed wallet of a person stands in `2600` and becomes an item
+-- (WAL-083): only for a journal of this movement that is none of the unclaimed money and
+-- credits `2600` once in the currency of the wallet. Outcomes: done, before, nothing.
+CREATE FUNCTION wallet.returned_to_closed(p_wallet uuid, p_journal uuid, p_movement uuid,
+    OUT word text, OUT item uuid)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    w wallet.wallet%ROWTYPE;
+    units bigint[];
+BEGIN
+    word := 'nothing';
+    SELECT x.* INTO w FROM wallet.wallet AS x WHERE x.id = p_wallet FOR UPDATE;
+    IF NOT FOUND OR w.state <> 'closed' OR left(w.owner_ref, 4) <> 'pty_' THEN
+        RETURN;
+    END IF;
+    SELECT u.id INTO item FROM wallet.unclaimed AS u
+        WHERE u.journal_in = p_journal AND u.wallet_id = p_wallet AND u.movement_in = p_movement
+            AND u.cause = 'return_to_closed_wallet';
+    IF item IS NOT NULL THEN
+        word := 'before';
+        RETURN;
+    END IF;
+    SELECT array_agg(l.amount) INTO units FROM ledger.journal AS j
+        JOIN ledger.line AS l ON l.journal_id = j.id AND l.side = 'credit'
+            AND l.currency = w.currency
+        JOIN ledger.account AS a ON a.id = l.account_id AND a.code = '2600'
+            AND a.owner_ref IS NULL
+        WHERE j.id = p_journal AND j.movement_id = p_movement AND j.reverses IS NULL
+            AND j.kind <> 'dormancy_transfer';
+    IF coalesce(cardinality(units), 0) <> 1
+        OR EXISTS (SELECT FROM wallet.unclaimed AS u
+            WHERE u.journal_in = p_journal OR u.journal_out = p_journal)
+        OR EXISTS (SELECT FROM wallet.unclaimed_return AS x WHERE x.journal_id = p_journal)
+    THEN
+        RETURN;
+    END IF;
+    INSERT INTO wallet.unclaimed (wallet_id, party_id, currency, amount, state, kept_on,
+            movement_in, journal_in, cause)
+        VALUES (p_wallet, w.owner_ref, w.currency, units[1], 'kept', current_date,
+            p_movement, p_journal, 'return_to_closed_wallet')
+        RETURNING id INTO item;
+    word := 'done';
+END;
+$$;
+
 REVOKE INSERT, UPDATE, DELETE
     ON wallet.unclaimed, wallet.hand_over_list, wallet.unclaimed_return FROM wallet_write;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA wallet FROM PUBLIC;
@@ -479,5 +526,5 @@ GRANT EXECUTE ON FUNCTION
     wallet.release_hand_over(uuid, uuid[], text, text, text, integer, text[], bigint[]),
     wallet.prepare_unclaimed(uuid), wallet.booked_unclaimed(uuid, uuid, uuid),
     wallet.failed_unclaimed(uuid), wallet.completed_hand_over(uuid, uuid),
-    wallet.returned_unclaimed(uuid, uuid, uuid)
+    wallet.returned_unclaimed(uuid, uuid, uuid), wallet.returned_to_closed(uuid, uuid, uuid)
     TO wallet_write;

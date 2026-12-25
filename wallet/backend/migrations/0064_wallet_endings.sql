@@ -161,10 +161,77 @@ BEGIN
 END;
 $$;
 
+-- What a person who leaves has still to settle here (ClosureParticipant, WAL-082).
+CREATE FUNCTION wallet.obligations(p_party text) RETURNS TABLE (kind text, item uuid)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    RETURN QUERY
+    WITH own AS (SELECT w.id, w.account_id, w.purpose FROM wallet.wallet AS w
+        WHERE w.owner_ref = p_party AND w.state <> 'closed')
+    SELECT x.kind, x.item FROM (
+        SELECT 'balance'::text AS kind, o.id AS item FROM own AS o
+            CROSS JOIN LATERAL ledger.balance_now(o.account_id) AS n WHERE n.booked <> 0
+        UNION ALL
+        SELECT 'hold', h.id FROM own AS o JOIN wallet.hold AS t ON t.wallet_id = o.id
+            JOIN ledger.hold AS h ON h.id = t.hold_id WHERE h.state = 'active'
+        UNION ALL
+        SELECT 'restriction', o.id FROM own AS o WHERE EXISTS (SELECT FROM wallet.restriction AS r
+            WHERE r.wallet_id = o.id AND r.state = 'active'
+                AND r.source IN ('risk', 'order', 'party')
+                AND (r.ends_at IS NULL OR r.ends_at > clock_timestamp()))
+        UNION ALL
+        SELECT 'joint', o.id FROM own AS o WHERE o.purpose = 'joint' AND EXISTS (
+            SELECT FROM wallet.holder AS h WHERE h.wallet_id = o.id AND h.party_id <> p_party
+                AND h.state = 'active')
+        UNION ALL
+        SELECT 'holder', w.id FROM wallet.holder AS h
+            JOIN wallet.wallet AS w ON w.id = h.wallet_id
+            WHERE h.party_id = p_party AND h.state = 'active' AND w.owner_ref <> p_party
+                AND w.state <> 'closed'
+        UNION ALL
+        SELECT 'unclaimed', u.id FROM wallet.unclaimed AS u
+            WHERE u.party_id = p_party AND u.state NOT IN ('due', 'withdrawn', 'paid')
+    ) AS x ORDER BY x.kind, x.item LIMIT 1000;
+END;
+$$;
+
+-- Locks every open wallet of a person in one order; no further one is opened meanwhile.
+CREATE FUNCTION wallet.lock_of(p_party text) RETURNS TABLE (wallet_id uuid, account_id uuid)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(7360, hashtext(p_party));
+    RETURN QUERY SELECT w.id, w.account_id FROM wallet.wallet AS w
+        WHERE w.owner_ref = p_party AND w.state <> 'closed' ORDER BY w.id FOR UPDATE;
+END;
+$$;
+
+-- As `close`, for a person who leaves: also a wallet that still waits. The holders stay, so
+-- that the closed wallet stays readable (WAL-083). Outcomes: done, refused.
+CREATE FUNCTION wallet.close_leaving(p_wallet uuid) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    w wallet.wallet%ROWTYPE;
+BEGIN
+    SELECT x.* INTO w FROM wallet.wallet AS x WHERE x.id = p_wallet FOR UPDATE;
+    IF NOT FOUND OR w.state = 'closed' OR EXISTS (SELECT FROM wallet.obstacles(p_wallet))
+        OR w.purpose = 'joint' AND EXISTS (SELECT FROM wallet.holder AS h
+            WHERE h.wallet_id = p_wallet AND h.party_id <> w.owner_ref AND h.state = 'active')
+        OR NOT EXISTS (SELECT FROM ledger.account AS a
+            WHERE a.id = w.account_id AND a.status = 'closed')
+    THEN
+        RETURN 'refused';
+    END IF;
+    UPDATE wallet.wallet SET state = 'closed', closed_at = clock_timestamp(),
+        etag = etag + 1 WHERE id = p_wallet;
+    RETURN 'done';
+END;
+$$;
+
 REVOKE INSERT, UPDATE, DELETE ON wallet.gone FROM wallet_write;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA wallet FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION
     wallet.party_deceased(text, boolean), wallet.close_check(uuid, bigint),
-    wallet.obstacles(uuid), wallet.close(uuid)
+    wallet.obstacles(uuid), wallet.close(uuid), wallet.obligations(text), wallet.lock_of(text),
+    wallet.close_leaving(uuid)
     TO wallet_write;
-GRANT EXECUTE ON FUNCTION wallet.obstacles(uuid) TO wallet_read;
+GRANT EXECUTE ON FUNCTION wallet.obstacles(uuid), wallet.obligations(text) TO wallet_read;
