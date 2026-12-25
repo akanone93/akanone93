@@ -15,10 +15,10 @@ use kit_money::Money;
 use crate::content::{Payment, canonical, object};
 use crate::engine::{Customer, Fault, Receiver, row};
 use crate::events_out::publish_ended;
+use crate::exchange::act;
 use crate::ports::{SealedPin, WalletFacts};
 use crate::process::step;
 use crate::queries::{Decide, FindKey, FindQuote, HashOf, LockMovement, Overdue};
-use crate::quote::act;
 use crate::stored::{Stored, load};
 use crate::submit::{bytes, key_of, proof};
 use crate::{
@@ -149,6 +149,9 @@ impl Engine {
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let (reference, until_text) = (quote.to_string(), until.to_string());
         let payment = Payment {
+            // A PIN approval of an exchange is not built: without the rows of the rate it
+            // never matches, and is refused.
+            exchange: None,
             act: act(&found.0),
             quote: &reference,
             until: &until_text,

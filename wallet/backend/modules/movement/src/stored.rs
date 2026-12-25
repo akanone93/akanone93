@@ -14,8 +14,9 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 
 use crate::engine::{Fault, row};
+use crate::exchange::Exchanged;
 use crate::payee::outside_kind;
-use crate::queries::{ClaimsOf, Find, FindMore, Services, Travel, Uses};
+use crate::queries::{ClaimsOf, Exchanges, Find, FindMore, Services, Travel, Uses};
 use crate::quote::code;
 use crate::{
     Movement, MovementCharge, MovementEndpoint, MovementEndpointKind, MovementInitiator,
@@ -27,6 +28,19 @@ use crate::{
 pub(crate) struct Served {
     pub(crate) module: String,
     pub(crate) lifetime_ms: i64,
+}
+
+impl Stored {
+    /// The margin of an exchange.
+    pub(crate) fn margin(&self) -> Option<Money> {
+        self.exchange.as_ref().map(|given| given.margin)
+    }
+
+    /// What the content of an exchange shows beside the amounts of every payment.
+    pub(crate) fn exchange_shown(&self) -> Option<(Money, String)> {
+        let given = self.exchange.as_ref();
+        given.map(|given| (given.received, given.text.clone()))
+    }
 }
 
 /// The terms of a claim.
@@ -49,6 +63,8 @@ pub(crate) struct Stored {
     pub(crate) tax: Money,
     pub(crate) approval_hash: [u8; 32],
     pub(crate) created_ms: i64,
+    /// Present for an exchange.
+    pub(crate) exchange: Option<Exchanged>,
     /// Present for money that waits, or has waited, for a claimant.
     pub(crate) claim: Option<Claim>,
     /// Present for a movement that waits for a service.
@@ -182,6 +198,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
     let travel = tx.all::<Travel>((ids,)).await?;
     let services = tx.all::<Services>((ids,)).await?;
     let claims = tx.all::<ClaimsOf>((ids,)).await?;
+    let exchanges = tx.all::<Exchanges>((ids,)).await?;
     let both = found.iter().zip(&more);
     both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
@@ -205,6 +222,18 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
                 lifetime_ms: *lifetime_ms,
             });
             as_booked(&mut stored, *captured)?;
+        }
+        if let Some((_, currency, received, margin, text)) =
+            exchanges.iter().find(|one| one.0 == more.11)
+        {
+            let currency = Currency::parse(currency).map_err(|_| Fault::Damaged("currency"))?;
+            let received = Money::new(currency, *received);
+            stored.movement.received = received;
+            stored.exchange = Some(Exchanged {
+                received,
+                margin: Money::new(stored.movement.amount.currency(), *margin),
+                text: text.clone(),
+            });
         }
         if let Some((_, until_ms, give_back, claimant)) = claims.iter().find(|one| one.0 == more.11)
         {
@@ -299,6 +328,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         tax: Money::new(currency, tax),
         approval_hash,
         created_ms,
+        exchange: None,
         claim: None,
         service: None,
     })

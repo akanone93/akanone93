@@ -312,6 +312,7 @@ impl Engine {
             to_name: &to.name,
             charges: Money::new(amount.currency(), 0),
             total: amount,
+            exchange: None,
         });
         if !self.confirmed(tx, &content, taking.hash).await? {
             return Err(closed());

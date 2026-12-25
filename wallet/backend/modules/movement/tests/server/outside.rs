@@ -88,6 +88,10 @@ impl Configuration for Outside {
         })
     }
 
+    fn exchange(&self, from: Currency, to: Currency) -> Option<movement::ExchangeRules> {
+        (from == etb() && to == crate::exchange::usd()).then(crate::exchange::terms)
+    }
+
     fn claim_lifetime(&self, _: Currency) -> Option<i64> {
         Some(7 * 24 * 3_600_000)
     }
@@ -237,6 +241,15 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
         levels: texts(&["level2"]),
         amounts: (1, 1_000_000_000),
     })
+    .chain([pricing::Allowed {
+        movement_type: pcode("fx_conversion"),
+        currency: etb(),
+        received_currency: Some(crate::exchange::usd()),
+        channels: texts(&["app"]),
+        roles: texts(&["customer"]),
+        levels: texts(&["level2"]),
+        amounts: (1, 1_000_000_000),
+    }])
     .collect();
     let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
         code: pcode(name),
@@ -279,6 +292,7 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
             rule("p2p", "p2p_transfer", vec![charge]),
             rule("own", "own_transfer", Vec::new()),
             rule("airtime", "airtime_purchase", Vec::new()),
+            rule("fx", "fx_conversion", Vec::new()),
         ],
     };
     let fees = pricing::CheckedFees::check(schedule, &allowed, &packs).unwrap();

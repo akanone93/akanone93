@@ -106,7 +106,7 @@ impl World {
             ledger.clone(),
             clock.clone(),
             random.clone(),
-            Arc::new(wallets::Settings::new(vec![etb()])),
+            Arc::new(wallets::Settings::new(vec![etb(), crate::exchange::usd()])),
             Arc::new(Silent),
             Arc::new(Silent),
         );
@@ -173,6 +173,7 @@ impl World {
             ("instant_out", p2p.clone()),
             ("partner_payment", p2p.clone()),
             ("claim_transfer", p2p.clone()),
+            ("fx_conversion", own.clone()),
             ("p2p_transfer", p2p),
             ("own_transfer", own),
         ]);
@@ -202,6 +203,26 @@ impl World {
                 .unwrap();
             opened.push(account.account.id);
         }
+        for (of_account, currency) in [
+            ("1400", etb()),
+            ("1400", crate::exchange::usd()),
+            ("4100", etb()),
+        ] {
+            let request = ledger::OpenAccountRequest {
+                code: code(of_account),
+                currency,
+                owner_ref: None,
+                policy: None,
+                overdraft_limit: None,
+                busy: false,
+            };
+            context
+                .transaction(Cause::operation("ledger.OpenAccount"), async |tx| {
+                    world.ledger.open_account(tx, &request).await
+                })
+                .await
+                .unwrap();
+        }
         world.accounts = [opened[0], opened[1]];
         world.bank = opened[2];
         world.ruled(100_000_000);
@@ -218,12 +239,21 @@ impl World {
 
     /// Opens a wallet of this owner and records its facts.
     pub(crate) async fn wallet(&self, party: PartyId, purpose: wallets::WalletPurpose) -> WalletId {
+        self.wallet_in(party, purpose, etb()).await
+    }
+
+    pub(crate) async fn wallet_in(
+        &self,
+        party: PartyId,
+        purpose: wallets::WalletPurpose,
+        currency: Currency,
+    ) -> WalletId {
         let nth = self.next();
         let opening = Opening {
             key: key(1_000_000 + nth),
             kind: wallets::WalletKind::Customer,
             purpose,
-            currency: etb(),
+            currency,
             owner: EntityRef::parse(&party.to_string()).unwrap(),
             signing: None,
             holders: Vec::new(),

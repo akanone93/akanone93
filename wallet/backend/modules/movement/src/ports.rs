@@ -31,6 +31,15 @@ pub struct Rules {
     pub duplicate_window_ms: i64,
 }
 
+/// What an exchange is priced with.
+#[derive(Debug, Clone)]
+pub struct ExchangeRules {
+    /// The margins.
+    pub margins: Arc<pricing_limits::CheckedMargins>,
+    /// `pricing.rateMaxAge` in milliseconds.
+    pub rate_max_age_ms: i64,
+}
+
 /// What a module may charge for a service, from the register of the institution.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServiceRules {
@@ -52,6 +61,12 @@ pub trait Configuration: Send + Sync {
     /// The share of an amount that the receiving side leaves to the institution, for a type
     /// whose definition books one; nothing by default, and then the type is off.
     fn discount(&self, _: &str, _: Currency) -> Option<kit_money::Ppm> {
+        None
+    }
+
+    /// How one currency is changed into another; nothing by default, and then there is no
+    /// exchange.
+    fn exchange(&self, _: Currency, _: Currency) -> Option<ExchangeRules> {
         None
     }
 

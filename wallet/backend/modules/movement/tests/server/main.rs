@@ -18,6 +18,7 @@ mod checks;
 mod claims;
 mod crash;
 mod ended;
+mod exchange;
 mod flows;
 mod joint;
 mod kill;

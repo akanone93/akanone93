@@ -16,12 +16,12 @@ use crate::content::{Payment, canonical};
 use crate::definitions::{Definition, definition};
 use crate::engine::{CLAIM, Fault, Receiver, held_first, outbound, row};
 use crate::events_out::{publish, publish_waiting};
+use crate::exchange::act;
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::price::limit_request;
 use crate::queries::{
     Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, NoteHold, Step, Use,
 };
-use crate::quote::act;
 use crate::stored::{Stored, load};
 use crate::{Engine, MovementError, MovementState};
 
@@ -318,6 +318,7 @@ impl Engine {
         let found = found.ok_or(Fault::Damaged("quote"))?;
         let until = Instant::from_unix_millis(found.12).map_err(|_| Fault::Damaged("instant"))?;
         let content = canonical(&Payment {
+            exchange: stored.exchange_shown(),
             act: act(movement.movement_type.as_str()),
             quote: &quote.to_string(),
             until: &until.to_string(),

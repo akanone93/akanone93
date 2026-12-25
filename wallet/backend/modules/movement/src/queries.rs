@@ -130,6 +130,10 @@ kit_db::queries! {
     read Unbooked = "queries/unbooked.sql": (RowId) -> (i32, bool, i64, bool, i64);
     /// Movements whose service has something to book or has lasted its lifetime.
     read Served = "queries/served.sql": (i64, i64, i64, RowId) -> (RowId, i64);
+    /// Fixes what an exchange quote gives.
+    write PutExchange = "queries/put_exchange.sql": (RowId, &'a str, i64, i64, &'a str) -> ();
+    /// What the exchanges of movements give.
+    read Exchanges = "queries/exchanges.sql": (&'a [RowId]) -> (RowId, String, i64, i64, String);
     /// Keeps the terms of the claim of a quote.
     write PutClaim = "queries/put_claim.sql": (RowId, i64, bool) -> ();
     /// Opens the time of a claim; answers its end.

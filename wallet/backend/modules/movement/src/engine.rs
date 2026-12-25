@@ -315,7 +315,7 @@ impl Engine {
             }
             let to = self.parts.directory.wallet(tx, wallet).await?;
             let to = to.ok_or(MovementError::DestinationNotUsable)?;
-            if movement_type == "own_transfer" {
+            if movement_type == "own_transfer" || movement_type == crate::exchange::EXCHANGE {
                 self.held(tx, party, wallet, false).await?;
             } else if to.owner == party {
                 return Err(MovementError::DestinationNotUsable.into());
