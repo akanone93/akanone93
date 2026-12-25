@@ -15,6 +15,7 @@ use crate::StaffSignature;
 use crate::changes::{code, person_changed, session_ended, tell};
 use crate::fault::Fault;
 use crate::module::{Core, asking, id, staff_row, standing, uuid_row};
+use crate::queries::SigningKey;
 use crate::queries::{
     AddCeremony, AddRefusal, AddSession, CountRefusals, EndDead, EndSessions, KeyByCredential,
     KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, Session, SessionRow, SetState,
@@ -30,6 +31,8 @@ use crate::{
 };
 
 /// What a request cannot show is written so.
+/// `identity.keyOverlap` at its default, for the keys of the tokens of staff.
+const KEY_OVERLAP: i32 = 7 * 24 * 3600;
 const UNKNOWN: &str = "unknown";
 /// The life of a token in milliseconds (proofs.md §2.4).
 const TOKEN_LIFE: i64 = 5 * 60 * 1000;
@@ -319,8 +322,17 @@ impl<O: Outside + 'static> Core<O> {
         ctx: &mut Context,
         made: Made,
     ) -> Result<(StaffSession, Token, Instant), Fault> {
-        let token = self.outside.token(&made.claims).await;
         let row = RowId::new(made.claims.session.to_bytes());
+        let signer = ctx
+            .read_boxed(move |rx| {
+                Box::pin(async move {
+                    let found = rx.optional::<SigningKey>((KEY_OVERLAP, row)).await?;
+                    Ok::<_, Fault>(found)
+                })
+            })
+            .await?;
+        let (signer,) = signer.ok_or_else(Fault::unanswered)?;
+        let token = self.outside.token(&made.claims, &signer).await;
         self.boundaries.step_boundary(Boundary::new(
             "staff.signin",
             "tokened 1",

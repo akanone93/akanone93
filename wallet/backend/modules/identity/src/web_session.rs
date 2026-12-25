@@ -6,7 +6,7 @@
 
 use crate::IdentityMethod;
 use crate::complete::{token_end, uuid};
-use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
+use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
 use crate::queries::AddEvidence;
 use crate::queries::{
     ActivateWeb, AddState, ApprovalById, EndPasskey, EndSessions, FindAccess, FindPasskey,
@@ -131,7 +131,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             role: IdentityRole::Customer,
             acting_for: None,
         };
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let way = shown.way;
         let times = self.enter(ctx, id, &thumbprint, shown).await?;
@@ -339,7 +339,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             role: held.role,
             acting_for: None,
         };
-        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let token = self.signed_token(ctx, &claims).await?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let id = row(asking.session.to_bytes());
         self.boundaries.step_boundary(Boundary::new(

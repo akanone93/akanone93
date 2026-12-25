@@ -63,6 +63,16 @@ pub(crate) fn staff_two<O: Declared>(first: &str, second: &str) -> Admitted<O> {
     let permissions = O::OPERATION
         .of_staff()
         .map(|name| Code::parse(name).unwrap());
+    let one = |who: &str| kit_contract::StaffSigned {
+        content: b"the content that both sign".to_vec(),
+        digest: [1; 32],
+        nonce: [2; 32],
+        credential: who.as_bytes().to_vec(),
+        authenticator_data: vec![3; 37],
+        client_data_json: b"{}".to_vec(),
+        signature: who.as_bytes().to_vec(),
+    };
+    let both = [one(first), one(second)];
     let signed = Signed::proven(staff(first), permissions)
         .proven_twice(staff(second))
         .unwrap()
@@ -70,7 +80,14 @@ pub(crate) fn staff_two<O: Declared>(first: &str, second: &str) -> Admitted<O> {
     let cell = kit_ids::CellId::parse(CELL).unwrap();
     let until = kit_ids::Instant::from_unix_millis(4_102_444_800_000).unwrap();
     let key = UuidText::parse("01890000-0000-7000-8000-000000000002").unwrap();
-    Admitted::check(&Call::new(Principal::staff(cell, signed), until).with_key(key)).unwrap()
+    Admitted::check(
+        &Call::new(
+            Principal::staff(cell, signed).with_staff_signatures(both),
+            until,
+        )
+        .with_key(key),
+    )
+    .unwrap()
 }
 
 pub(crate) async fn begin_recovery<P: PinApi<Store = NoStore>>(
@@ -279,8 +296,8 @@ pub(crate) fn written<P: PinApi<Store = NoStore>>(
 pub(crate) fn branch(id: &str) -> String {
     format!(
         "INSERT INTO identity.recovery_confirmation (recovery_id, kind, confirmer, second,
-         document_kind, expires_at) VALUES ('{id}', 'branch', gen_random_uuid(),
-         gen_random_uuid(), 'passport', now() + interval '30 minutes')"
+         document_kind, evidence, expires_at) VALUES ('{id}', 'branch', gen_random_uuid(),
+         gen_random_uuid(), 'passport', 'x', now() + interval '30 minutes')"
     )
 }
 

@@ -11,6 +11,7 @@ mod changes;
 mod common;
 mod drafts;
 mod emergency;
+mod end_lists;
 mod fault;
 mod interface;
 mod keys;
@@ -32,6 +33,7 @@ mod views;
 mod webauthn;
 
 pub use ceremony::Ceremony;
+pub use end_lists::{ListRefusal, Publish, add_token_key, end_token_key, publish_list};
 pub use interface::*;
 pub use module::StaffModule;
 pub use ports::{Attested, DirectoryReport, Loaded, Outside, SettingsVersion, TokenClaims, Trust};
@@ -76,6 +78,11 @@ pub const MIGRATIONS: &[Migration] = &[
         381,
         "0381_staff_relatives_ceremony",
         include_str!("../../../migrations/0381_staff_relatives_ceremony.sql"),
+    ),
+    Migration::new(
+        386,
+        "0386_staff_signed_lists",
+        include_str!("../../../migrations/0386_staff_signed_lists.sql"),
     ),
 ];
 

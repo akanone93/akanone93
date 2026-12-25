@@ -4,6 +4,7 @@
 //! A database of its own for each test, made from the template, with the module over it, two
 //! access administrators and keys that sign as security keys do.
 
+use aws_lc_rs::signature::ECDSA_P256_SHA256_FIXED_SIGNING;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
@@ -53,7 +54,7 @@ impl Outside for Around {
         self.0.settings.lock().unwrap().clone()
     }
 
-    fn token(&self, claims: &TokenClaims) -> impl Future<Output = Option<Token>> + Send {
+    fn token(&self, claims: &TokenClaims, _: &str) -> impl Future<Output = Option<Token>> + Send {
         self.0.claims.lock().unwrap().push(claims.clone());
         std::future::ready(Token::parse("signed-token").ok())
     }
@@ -306,6 +307,16 @@ impl World {
             version: None,
             read_at: clock.now(),
         });
+        let database = db.open("staff", kit_testdb::LIMITS);
+        let mut context = kit_testdb::context(&database, "stf_1");
+        let key = EcdsaKeyPair::generate(&ECDSA_P256_SHA256_FIXED_SIGNING).unwrap();
+        let none = kit_flow::Boundaries::default();
+        let public = key.public_key().as_ref();
+        staff::add_token_key(&mut context, &none, "staff-1", public)
+            .await
+            .unwrap();
+        let listed = staff::publish_list(&mut context, &none, &|_, _| true).await;
+        assert_eq!(listed, Ok(true));
         Self {
             cell,
             releasers: std::sync::OnceLock::new(),

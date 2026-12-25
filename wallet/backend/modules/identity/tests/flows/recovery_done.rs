@@ -162,7 +162,13 @@ async fn a_completion_ends_everything_from_before_in_one_change() {
             .map(|proof| proof.kind.code())
             .collect();
         assert_eq!(kinds, ["branch"]);
+        assert!(set[0].proofs[0].proof.is_some());
     }
+    // The PIN service gets what both members of staff signed, to check it itself.
+    let kept = "SELECT convert_from(evidence, 'UTF8') FROM identity.recovery_confirmation";
+    let kept = world.db.ask(kept);
+    assert!(kept.starts_with(r#"{"content":""#), "{kept}");
+    assert_eq!(kept.matches(';').count(), 8, "{kept}");
     // A repeat answers the same and does nothing more.
     let again = complete(&world, id, entries(&phone.phone_key))
         .await

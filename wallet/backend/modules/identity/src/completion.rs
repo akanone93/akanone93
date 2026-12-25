@@ -418,13 +418,19 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         device.transpose().map_err(|_| Fault::damaged())
     }
 
-    async fn evidence_of(&self, ctx: &mut Context, found: &Recovery) -> Result<Base64, Fault> {
+    /// The evidence that was stored with the confirmation of this kind.
+    async fn evidence_of(
+        &self,
+        ctx: &mut Context,
+        found: &Recovery,
+        kind: &'static str,
+    ) -> Result<Base64, Fault> {
         let key = found.row();
         let stored = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
                     let found = rx
-                        .optional::<crate::queries::ConfirmationEvidence>((key,))
+                        .optional::<crate::queries::ConfirmationEvidence>((key, kind))
                         .await;
                     found.map_err(Fault::from)
                 })
@@ -432,6 +438,21 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .await?;
         let evidence = stored.and_then(|(evidence,)| evidence);
         to_base64(&evidence.ok_or_else(Fault::damaged)?).ok_or_else(Fault::damaged)
+    }
+
+    /// The signatures of the two who allowed the recovery.
+    async fn review_of(&self, ctx: &mut Context, found: &Recovery) -> Result<Base64, Fault> {
+        let key = found.row();
+        let stored = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let found = rx.optional::<crate::queries::ReviewEvidence>((key,)).await;
+                    found.map_err(Fault::from)
+                })
+            })
+            .await?;
+        let (evidence,) = stored.ok_or_else(Fault::damaged)?;
+        to_base64(&evidence).ok_or_else(Fault::damaged)
     }
 
     /// What the PIN service checks by itself; the rest it knows or takes from this module.
@@ -451,7 +472,9 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                     let face = face.ok_or_else(Fault::damaged)?;
                     Some(to_base64(&face).ok_or_else(Fault::damaged)?)
                 }
-                IdentityProofKind::Agent => Some(self.evidence_of(ctx, found).await?),
+                IdentityProofKind::Agent => Some(self.evidence_of(ctx, found, "agent").await?),
+                IdentityProofKind::Branch => Some(self.evidence_of(ctx, found, "branch").await?),
+                IdentityProofKind::Review => Some(self.review_of(ctx, found).await?),
                 _ => None,
             };
             let kind = pin::PinProofKind::of(kind.code()).ok_or_else(Fault::damaged)?;

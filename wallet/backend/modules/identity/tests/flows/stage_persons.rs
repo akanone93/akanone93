@@ -109,8 +109,8 @@ fn recovery(world: &World, case: &str, state: &str, starter: Option<&str>) {
          VALUES ('{id}', '{case}', '{party}', '{session}', {starter},
              now() + interval '14 days');
          INSERT INTO identity.recovery_confirmation (recovery_id, kind, confirmer, second,
-             document_kind, expires_at)
-         VALUES ('{id}', 'branch', gen_random_uuid(), gen_random_uuid(), 'passport',
+             document_kind, evidence, expires_at)
+         VALUES ('{id}', 'branch', gen_random_uuid(), gen_random_uuid(), 'passport', 'x',
              now() + interval '30 minutes')"
     ));
     let added = match state {

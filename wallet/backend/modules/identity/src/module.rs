@@ -9,10 +9,11 @@ use kit_flow::Boundaries;
 use std::sync::Arc;
 
 use kit_contract::{Base64, EntityRef, Halt, Halted, PersonalText, Refusal};
-use kit_db::{DbError, RowId};
+use kit_db::{Context, DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId, StaffId};
 
+use crate::queries::SigningKey;
 use crate::risk::{RiskFallbacks, RiskMoment, RiskQuestion};
 use crate::secrets::Secrets;
 use crate::stops::StopState;
@@ -40,6 +41,8 @@ pub struct Settings {
     pub approval_seconds: u32,
     /// `authentication.factorsForbidden` of the pack, as `check_factors` has accepted it.
     pub factors_forbidden: crate::Forbidden,
+    /// `identity.keyOverlap`, in seconds.
+    pub key_overlap_seconds: u32,
     /// `identity.coolingOff`.
     pub cooling_off_seconds: u32,
     /// `identity.simChangeWindow`.
@@ -102,6 +105,7 @@ impl Default for Settings {
             max_persons_per_device: 2,
             approval_seconds: 2 * 60,
             factors_forbidden: crate::Forbidden::default(),
+            key_overlap_seconds: 7 * 24 * 3600,
             cooling_off_seconds: 24 * 3600,
             sim_change_window: Duration::from_hours(7 * 24),
             sim_answer_needed: true,
@@ -286,8 +290,13 @@ pub trait Outside: Send + Sync {
     ) -> impl Future<Output = Option<()>> + Send;
     /// `risk.Decide`: its word `allow`, `challenge`, `hold` or `refuse`.
     fn decide(&self, question: &RiskQuestion) -> impl Future<Output = Option<String>> + Send;
-    /// The signed `wallet-session` statement of these claims.
-    fn token(&self, claims: &TokenClaims) -> impl Future<Output = Option<Base64>> + Send;
+    /// The signed `wallet-session` statement of these claims, under the key of this name,
+    /// which the module has chosen (`IDN-051`).
+    fn token(
+        &self,
+        claims: &TokenClaims,
+        signer: &str,
+    ) -> impl Future<Output = Option<Base64>> + Send;
     /// `guard.RegisterKey`: whether the guard has entered the key.
     fn register_key(
         &self,
@@ -355,6 +364,30 @@ pub struct SignIn<P, O> {
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) boundaries: Boundaries,
+}
+
+impl<P: Send + Sync, O: Outside> SignIn<P, O> {
+    /// The token of these claims, signed by a key that every part knows.
+    pub(crate) async fn signed_token(
+        &self,
+        ctx: &mut Context,
+        claims: &TokenClaims,
+    ) -> Result<Base64, Fault> {
+        let days = self.settings.key_overlap_seconds.clamp(86_400, 30 * 86_400);
+        let overlap = i32::try_from(days).map_err(|_| Fault::damaged())?;
+        let session = row(claims.session.to_bytes());
+        let name = ctx
+            .read_boxed(move |rx| {
+                Box::pin(async move {
+                    let found = rx.optional::<SigningKey>((overlap, session)).await?;
+                    Ok::<_, Fault>(found)
+                })
+            })
+            .await?;
+        let (name,) = name.ok_or_else(unanswered)?;
+        let token = self.outside.token(claims, &name).await;
+        token.ok_or_else(unanswered)
+    }
 }
 
 impl<P, O> SignIn<P, O> {

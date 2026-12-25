@@ -9,21 +9,63 @@ use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use pin::PinApi;
 
+use proofs::{Object, Value};
+
 use crate::advance::hold;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{AddReview, MoveRecovery, RecoveryConfirmers};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
 use crate::risk::Verdict;
+use crate::secrets::url64;
 use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{DecideRecoveryRequest, DecideRecoveryResponse, IdentityApprovalState};
 use crate::{IdentityError, IdentityRecoveryState as State, IdentityReviewDecision, op};
+use kit_contract::{Principal, StaffSigned};
 
 /// The two members of staff who have signed a request.
 pub(crate) fn two(signed: Option<&Signed>) -> Result<(RowId, RowId), Fault> {
     let both = signed.and_then(|signed| Some((signed.staff(), signed.second()?)));
     let (first, second) = both.ok_or(Fault::General(GeneralError::ApprovalRequired))?;
     Ok((row(first.to_bytes()), row(second.to_bytes())))
+}
+
+/// The two signatures of this request as the PIN service takes them: the content that both
+/// signed and, for each, the key, the nonce, the data of the authenticator and of the browser
+/// and the signature. The request layer has checked the form; the PIN service checks both
+/// against its own keys (W-0022, P1 8).
+pub(crate) fn proof_of_two(who: &Principal) -> Result<Vec<u8>, Fault> {
+    let missing = Fault::General(GeneralError::ApprovalRequired);
+    let [first, second] = who.staff_signatures() else {
+        return Err(missing);
+    };
+    if first.content != second.content {
+        return Err(missing);
+    }
+    if first.credential == second.credential || first.signature == second.signature {
+        return Err(IdentityError::SamePerson.into());
+    }
+    let signed = |one: &StaffSigned| {
+        let parts = [
+            &one.credential,
+            &one.nonce.to_vec(),
+            &one.authenticator_data,
+            &one.client_data_json,
+            &one.signature,
+        ];
+        let words: Option<Vec<String>> = parts.iter().map(|part| url64(part)).collect();
+        words.map(|words| words.join(";"))
+    };
+    let both: Option<Vec<String>> = [first, second].into_iter().map(signed).collect();
+    let mut object = Object::new();
+    let content = url64(&first.content).ok_or_else(Fault::damaged)?;
+    let content = object.put("content", Value::Text(content));
+    content.map_err(|_| Fault::damaged())?;
+    let both = Value::List(both.ok_or_else(Fault::damaged)?);
+    object
+        .put("signatures", both)
+        .map_err(|_| Fault::damaged())?;
+    Ok(object.write().into_bytes())
 }
 
 impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
@@ -40,11 +82,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let done = async {
             let staff = two(admitted.principal().evidence().signed())?;
             let found = self.recovery(ctx, request.approval_id).await?;
+            let proof = proof_of_two(admitted.principal())?;
             let allowed = match request.decision {
                 IdentityReviewDecision::Allow => true,
                 IdentityReviewDecision::Refuse => false,
             };
-            self.decided(ctx, &found, staff, allowed).await?;
+            self.decided(ctx, &found, (staff, &proof), allowed).await?;
             let state = if allowed {
                 IdentityApprovalState::Granted
             } else {
@@ -59,7 +102,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         found: &Recovery,
-        (first, second): (RowId, RowId),
+        ((first, second), proof): ((RowId, RowId), &[u8]),
         allowed: bool,
     ) -> Result<(), Fault> {
         let party = found.party.filter(|_| found.open());
@@ -107,7 +150,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ctx.transaction_boxed(Cause::operation("identity.DecideRecovery"), |tx| {
             Box::pin(async move {
                 hold(tx, person, key).await?;
-                tx.run::<AddReview>((key, first, second, allowed)).await?;
+                tx.run::<AddReview>((key, first, second, allowed, proof))
+                    .await?;
                 let next = if allowed {
                     ("ready", None)
                 } else {
