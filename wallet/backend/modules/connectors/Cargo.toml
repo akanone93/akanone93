@@ -32,6 +32,7 @@ kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
+conformance = { path = "../../tools/conformance" }
 configuration = { path = "../configuration" }
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 connectors = { path = ".", features = ["suite"] }

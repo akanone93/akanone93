@@ -18,8 +18,8 @@ use std::time::Duration;
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
 use kit_connector::{
-    ANSWER_BYTES, Class, Detail, Earlier, Envelope, Gate, Intended, IsolateFault, Manifest,
-    Message, Operation, OperationDecl, Places, Program, RawAnswer, ReadContext, Reading,
+    ANSWER_BYTES, Call, Class, Detail, Earlier, Enquiry, Envelope, Gate, Intended, IsolateFault,
+    Manifest, Message, Operation, OperationDecl, Places, Program, RawAnswer, ReadContext, Reading,
     RequestFault, Seen, Sent, Trust, WriteContext, isolated,
 };
 use proofs::{
@@ -98,17 +98,33 @@ impl Operation for SendPayment {
 const MANIFEST: Manifest = Manifest {
     name: "sample-network",
     version: "1.0.0",
+    build_id: "00",
+    contract_version: "1.0",
     types: &["payment_network"],
     simulator: true,
     operations: &[OperationDecl {
         name: "SendPayment",
         value: true,
+        effect: true,
         timeout_ms: 20_000,
         not_found_after_ms: 120_000,
         kept_for_ms: 86_400_000,
+        enquiry: Enquiry::Supported,
+        per_minute: 600,
+        minute_amounts: &[],
+        largest_amounts: &[],
+        places: None,
+        fixed: &[],
+        absent: &[],
     }],
     refusals: &[("AC04", "ACCOUNT_CLOSED")],
     busy: &["BUSY"],
+    server_error_means_not_executed: false,
+    settings: &[],
+    callbacks: &[],
+    files: &[],
+    features: &[],
+    transliteration: &[],
 };
 
 /// The external system: what it answers, and everything that reached it.
@@ -120,7 +136,8 @@ struct Far {
 }
 
 impl Gate for Far {
-    fn exchange(&mut self, operation: &str, message: &Message, _: Option<&str>) -> Sent {
+    fn exchange(&mut self, call: &Call<'_>, message: &Message) -> Sent {
+        let operation = call.operation;
         let body = Value::Object(message.body.clone());
         let bytes = body.to_string().into_bytes();
         self.received.push((operation.to_owned(), bytes));
@@ -130,7 +147,8 @@ impl Gate for Far {
         let good = json!({"status": "OK", "id": "EXT-1", "amt": body["amt"],
             "ccy": "XAF", "to": body["to"], "ref": body["ref"]});
         let answer = self.answer.clone();
-        Sent::Answered(answer.unwrap_or_else(|| good.to_string().into_bytes()))
+        let body = answer.unwrap_or_else(|| good.to_string().into_bytes());
+        Sent::Answered { status: 200, body }
     }
 }
 
@@ -166,7 +184,7 @@ fn program() -> Program {
         .unwrap(),
     };
     let mut program = Program::new(MANIFEST, "net-a", trust);
-    program.configure("v1");
+    program.configure("v1", &serde_json::Map::new());
     program
 }
 
@@ -354,7 +372,7 @@ fn only_a_certain_answer_about_this_request_ends_it() {
         ),
         (
             br#"{"status":"NO","code":"BUSY"}"#.to_vec(),
-            (Class::Busy, None),
+            (Class::Busy, Some(Detail::ExternalBusy)),
         ),
         (br#"{"status":"ABSENT"}"#.to_vec(), unreadable),
     ] {

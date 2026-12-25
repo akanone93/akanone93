@@ -6,19 +6,30 @@
 //! record and reading in a process of its own. A connector adds pure functions that write a
 //! message and read an answer; it has no network, file, clock or state of its own.
 
+mod attest;
+mod callbacks;
+mod files;
+mod health;
 mod isolate;
+mod manifest;
 mod permit;
 mod program;
+mod read;
+mod signing;
 
+pub use attest::Attest;
+pub use callbacks::{CallbackRead, CallbackSecret, CallbackSeen, RawCallback, read_callback};
+pub use files::{FileError, FileHeader, FileLine, check_file, safe_name};
+pub use health::Health;
 pub use isolate::{IsolateFault, isolated};
+pub use manifest::{
+    Callback, Enquiry, Finding, Manifest, OperationDecl, Setting, SettingKind, findings,
+};
 pub use permit::{Ordered, Trust};
 pub use program::{Earlier, Program};
+pub use read::{ANSWER_BYTES, DEPTH, ELEMENTS, LIST, TEXT_BYTES, strict};
 use serde_json::{Map, Value};
-
-/// The longest answer that is read (§8.4).
-pub const ANSWER_BYTES: usize = 1 << 20;
-/// The deepest nesting that is read.
-pub const DEPTH: usize = 32;
+pub use signing::{Signer, Signing, hex};
 
 /// How an attempt ended (§4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +71,20 @@ pub enum Detail {
     AnswerUnreadable,
     /// The answer names another amount, currency, destination or reference.
     AnswerDiffers,
+    /// The gate cannot be reached.
+    GateUnavailable,
+    /// The message is not one that is registered for the operation.
+    NotRegistered,
+    /// The highest number or amount for a minute is reached.
+    RateReached,
+    /// A stop order applies.
+    Stopped,
+    /// The external system refused the credential.
+    AuthenticationFailed,
+    /// The external system asks to try later.
+    ExternalBusy,
+    /// The external system reports a fault.
+    ServerError,
     /// A code that no table explains.
     CodeUnknown,
     /// Proof that the external system never knew the request.
@@ -68,51 +93,8 @@ pub enum Detail {
     NotKnownYet,
 }
 
-/// What an operation of the manifest promises.
-#[derive(Debug, Clone, Copy)]
-pub struct OperationDecl {
-    /// Name.
-    pub name: &'static str,
-    /// Whether it lets money leave.
-    pub value: bool,
-    /// Longest time of one attempt, in milliseconds.
-    pub timeout_ms: u64,
-    /// Time after which "not found" is proof.
-    pub not_found_after_ms: u64,
-    /// Time for which the external system keeps results.
-    pub kept_for_ms: u64,
-}
-
-/// What the program offers (§7).
-#[derive(Debug, Clone)]
-pub struct Manifest {
-    /// Name of the connector.
-    pub name: &'static str,
-    /// Version.
-    pub version: &'static str,
-    /// Types of the contract.
-    pub types: &'static [&'static str],
-    /// Whether it plays no real external system.
-    pub simulator: bool,
-    /// Its operations.
-    pub operations: &'static [OperationDecl],
-    /// External codes that are final, with the reason each suggests.
-    pub refusals: &'static [(&'static str, &'static str)],
-    /// External codes that ask to come later.
-    pub busy: &'static [&'static str],
-}
-
-impl Manifest {
-    /// The declaration of an operation.
-    #[must_use]
-    pub fn operation(&self, name: &str) -> Option<&'static OperationDecl> {
-        let operations: &'static [OperationDecl] = self.operations;
-        operations.iter().find(|o| o.name == name)
-    }
-}
-
 /// Where the values that a permit names stand in a message.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Places {
     /// Amount in minor units.
     pub amount: &'static str,
@@ -133,6 +115,14 @@ pub struct Message {
     pub places: Places,
     /// The only fields that may be recorded; all others are masked.
     pub open: &'static [&'static str],
+}
+
+impl Message {
+    /// The bytes as they go to the gate.
+    #[must_use]
+    pub fn bytes(&self) -> Vec<u8> {
+        Value::Object(self.body.clone()).to_string().into_bytes()
+    }
 }
 
 /// What a connector needs to write a message.
@@ -203,6 +193,13 @@ pub enum Reading<A> {
     },
     /// The external system does not know the request; only for an enquiry.
     Absent,
+    /// The external system has the reference already; the program asks for the first result.
+    Duplicate,
+    /// A reversal is confirmed: nothing of the request stands.
+    Reversed {
+        /// The word with which it is confirmed.
+        code: String,
+    },
     /// Everything that is not certain.
     Unknown,
 }
@@ -238,20 +235,40 @@ pub trait Operation {
 
 /// What the gate did with a message.
 pub enum Sent {
-    /// Nothing was written.
-    NotWritten,
+    /// Nothing was written, and why.
+    NotWritten(Detail),
     /// Written, and the connection broke.
     Lost,
     /// Written, and no answer by the deadline.
     TimedOut,
-    /// The bytes of the answer.
-    Answered(Vec<u8>),
+    /// The answer of the external system.
+    Answered {
+        /// Status of the protocol, as with HTTP.
+        status: u16,
+        /// The bytes.
+        body: Vec<u8>,
+    },
+}
+
+/// What goes to the gate with a message (§8.5).
+#[derive(Debug, Clone, Copy)]
+pub struct Call<'a> {
+    /// The operation whose registration the message must fit.
+    pub operation: &'a str,
+    /// Request key.
+    pub request_key: &'a str,
+    /// Instruction and permit, only with money.
+    pub statements: Option<(&'a str, &'a str)>,
+    /// The present time, in milliseconds.
+    pub now_ms: u64,
+    /// The answer must be here by then.
+    pub deadline_ms: u64,
 }
 
 /// The way out. The gate compares a message with its permit before it writes it.
 pub trait Gate {
     /// Writes one message and gives what came back by the deadline.
-    fn exchange(&mut self, operation: &str, message: &Message, permit: Option<&str>) -> Sent;
+    fn exchange(&mut self, call: &Call<'_>, message: &Message) -> Sent;
 }
 
 /// The envelope of a request (§3).
@@ -294,6 +311,8 @@ pub struct Outcome<A> {
     pub written: bool,
     /// Hashes of the two messages and what may be shown of the first.
     pub record: Option<Record>,
+    /// The signed statement of the program (§4.2), for a request with money.
+    pub statement: Option<String>,
 }
 
 impl<A> Outcome<A> {
@@ -308,6 +327,7 @@ impl<A> Outcome<A> {
             retry_after_ms: None,
             written,
             record: None,
+            statement: None,
         }
     }
 }
@@ -321,17 +341,4 @@ pub struct Record {
     pub answer_hash: Option<[u8; 32]>,
     /// The request with every field masked that is not open.
     pub masked: String,
-}
-
-/// Whether the nesting of a value stays within [`DEPTH`].
-#[must_use]
-pub(crate) fn shallow(value: &Value, left: usize) -> bool {
-    let Some(left) = left.checked_sub(1) else {
-        return false;
-    };
-    match value {
-        Value::Object(fields) => fields.values().all(|v| shallow(v, left)),
-        Value::Array(items) => items.iter().all(|v| shallow(v, left)),
-        _ => true,
-    }
 }

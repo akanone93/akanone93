@@ -425,11 +425,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "conformance"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "connectors",
+ "kit-connector",
+ "kit-contract",
+ "kit-ids",
+ "proofs",
+ "serde_json",
+ "wallet-sim",
+]
+
+[[package]]
 name = "connectors"
 version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "configuration",
+ "conformance",
  "connectors",
  "kit-class",
  "kit-contract",
