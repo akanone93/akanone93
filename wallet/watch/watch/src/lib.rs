@@ -19,7 +19,9 @@ mod proof;
 mod reactions;
 mod reversal;
 mod sessions;
+mod signal;
 mod stops;
+mod told;
 mod verdict;
 
 pub use reactions::Hands;
@@ -43,6 +45,7 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0003_verdicts.sql"),
     include_str!("../migrations/0004_outside.sql"),
     include_str!("../migrations/0005_reactions.sql"),
+    include_str!("../migrations/0006_records.sql"),
 ];
 
 /// The values of the settings of the watch that the program itself applies.

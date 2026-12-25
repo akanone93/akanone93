@@ -53,7 +53,7 @@ const COMPARISONS: [(&str, &str); 8] = [
     ),
     (
         "forbidden_ability",
-        of_instances!("r.kind = 'signal' AND r.op = 'forbidden_ability'"),
+        of_instances!("r.kind = 'signal' AND r.op IN ('forbidden_ability', 'ability_refused')"),
     ),
     // A key service says that a key was used, and the part named by it does not.
     (

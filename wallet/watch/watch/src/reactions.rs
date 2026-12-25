@@ -59,6 +59,8 @@ fn part_of(subject: &str) -> Option<(&str, String)> {
         Some(rest) => rest.split_once('/')?,
         None => subject.strip_prefix("records.")?.split_once('.')?,
     };
+    // The chain names the instance and the module; the instance is what is replaced.
+    let instance = instance.split_once('.').map_or(instance, |(one, _)| one);
     Some((part, format!("{part}/{instance}")))
 }
 

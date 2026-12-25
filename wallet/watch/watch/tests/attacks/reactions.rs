@@ -6,9 +6,9 @@
 
 use std::sync::Mutex;
 
-use proofs::{Instant, Keys, Scope, ServiceLevel, Value, Word as _};
+use proofs::{Instant, Keys, Scope, ServiceLevel, Word as _};
 use wallet_receiver::{OrderError, Receiver, Source};
-use wallet_verify::{Entry, Fault, start};
+use wallet_verify::{Entry, Fault};
 use wallet_watch::{By, Hands, Served, Settings, StaffSigned};
 
 use crate::support::{Signed, TestKey, World, signature, stamp, w};
@@ -29,20 +29,28 @@ fn now() -> Instant {
 }
 
 async fn tell(world: &World, part: &str, instance: &str, kind: &str, op: &str, peer: &str) {
-    let mut body = proofs::Object::new();
-    for (name, value) in [
-        ("part", part),
-        ("kind", kind),
-        ("op", op),
-        ("peer", peer),
-        ("build", "good"),
-        ("at", "1000"),
-    ] {
-        body.put(name, Value::Text(value.into())).unwrap();
+    let chain = crate::records::chain(instance);
+    let (seq, hash) = world.watch.record_head(part, &chain).await.unwrap();
+    if seq == 0 && kind != "start" {
+        Box::pin(tell(
+            world,
+            part,
+            instance,
+            "start",
+            "program.start",
+            "none",
+        ))
+        .await;
     }
-    let (seq, hash) = world.watch.record_head(part, instance).await.unwrap();
-    let entry = Entry::after((seq, hash), body.write()).unwrap();
-    world.watch.records(part, instance, &[entry]).await.unwrap();
+    let (seq, hash) = if seq == 0 && kind != "start" {
+        world.watch.record_head(part, &chain).await.unwrap()
+    } else {
+        (seq, hash)
+    };
+    let build = if part == "jobs" { "bb" } else { "aa" }.repeat(32);
+    let body = crate::records::body(part, &chain, kind, op, peer, &build);
+    let entry = Entry::after((seq, hash), body).unwrap();
+    world.watch.records(part, &chain, &[entry]).await.unwrap();
 }
 
 // Verifies: SAF-022, SAF-032.
@@ -52,7 +60,7 @@ async fn each_finding_of_an_intruder_brings_its_reaction_without_a_person() {
     world
         .owner
         .batch_execute(
-            "INSERT INTO watch.release VALUES ('good');
+            "INSERT INTO watch.release VALUES (repeat('aa', 32));
              INSERT INTO watch.profile VALUES ('people', 'read', 1);
              INSERT INTO watch.connector_exit VALUES ('cbe', 'bank')",
         )
@@ -75,19 +83,7 @@ async fn each_finding_of_an_intruder_brings_its_reaction_without_a_person() {
     for _ in 0..2 {
         tell(&world, "people", "i1", "read", "a.Read", "x").await;
     }
-    let mut foreign = proofs::Object::new();
-    for (name, value) in [
-        ("part", "jobs"),
-        ("kind", "start"),
-        ("op", "a.B"),
-        ("peer", "x"),
-        ("build", "mine"),
-        ("at", "1"),
-    ] {
-        foreign.put(name, Value::Text(value.into())).unwrap();
-    }
-    let entry = Entry::after((0, start()), foreign.write()).unwrap();
-    world.watch.records("jobs", "i1", &[entry]).await.unwrap();
+    tell(&world, "jobs", "i1", "start", "program.start", "none").await;
     // The other side of a key has had the time of a mark.
     tokio::time::sleep(std::time::Duration::from_millis(5_100)).await;
     world.watch.compare().await.unwrap();
@@ -100,7 +96,7 @@ async fn each_finding_of_an_intruder_brings_its_reaction_without_a_person() {
     world.watch.act(&done).await.unwrap();
     let done = done.0.lock().unwrap().join("\n");
     for expected in [
-        "replace_keep_memory engine/i1",
+        "replace_keep_memory engine/000000000000000000000000000000f1",
         "halve_rate people",
         "cut_off part:jobs",
         "call_staff decoy_touched part:api",
