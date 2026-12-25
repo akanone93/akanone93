@@ -1,7 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Every query of the module. Declare them with `kit_db::queries!`, with
-//! `module = "payments", list = ALL`; this empty list then goes.
+//! Every query of the module.
 
-pub(crate) const ALL: &[kit_db::Checked] = &[];
+use kit_db::{Digest, RowId, queries};
+
+queries! {
+    module = "payment", list = ALL;
+    write InsertKey = "queries/insert_key.sql": (&'a str, &'a str, RowId, Digest) -> ();
+    read ReadKey = "queries/read_key.sql": (&'a str, &'a str, RowId, Digest) -> (bool, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str) -> ();
+    write LockCatalogue = "queries/lock_catalogue.sql": () -> (bool);
+    write Refreshed = "queries/refreshed.sql": (i64) -> (bool);
+    write NewVersion = "queries/new_version.sql": (i32) -> (i32);
+    write Removal = "queries/removal.sql": (&'a str) -> (i64, i64, i64);
+    write UpsertBillers = "queries/upsert_billers.sql": (&'a str, i32) -> ();
+    write StopMissing = "queries/stop_missing.sql": (&'a str) -> ();
+    write RestoreReturned = "queries/restore_returned.sql": (i32) -> ();
+    write UpsertProducts = "queries/upsert_products.sql": (&'a str, i32) -> ();
+    write WithdrawMissing = "queries/withdraw_missing.sql": (i32) -> ();
+    read BillerById = "queries/biller_by_id.sql": (&'a str) -> (String, String, String, String, i32, Option<String>, Option<String>, String, Option<i64>, Option<i64>, bool, bool, bool, bool, bool);
+    read BillerRows = "queries/biller_rows.sql": (Option<&'a str>, Option<&'a str>, Option<&'a str>, bool) -> (String, String, String, String);
+    read ProductRows = "queries/product_rows.sql": (&'a str) -> (String, String, i64, String, String);
+    write SetState = "queries/set_state.sql": (&'a str, &'a str, &'a str, &'a str) -> (String);
+}

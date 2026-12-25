@@ -3,8 +3,18 @@
 
 //! The module on a real database.
 
-#![allow(clippy::unwrap_used, reason = "a test may stop at a broken answer")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::arithmetic_side_effects,
+    clippy::unused_async_trait_impl,
+    reason = "a test may stop at a broken answer"
+)]
 
+mod catalogue;
+mod stubs;
 mod world;
 
 use kit_db::{check_queries, unused_files};
@@ -19,14 +29,12 @@ async fn every_query_fits_the_database() {
         .unwrap();
     assert!(found.is_empty(), "{found:?}");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    if folder.join("queries").is_dir() {
-        let left = unused_files(folder, "queries", payments::QUERIES).unwrap();
-        assert!(left.is_empty(), "{left:?}");
-    }
+    let left = unused_files(folder, "queries", payments::QUERIES).unwrap();
+    assert!(left.is_empty(), "{left:?}");
     assert_eq!(
         world
             .db
-            .ask("SELECT count(*) FROM kit.modules WHERE name = 'payments'"),
+            .ask("SELECT count(*) FROM kit.modules WHERE name = 'payment'"),
         "1"
     );
 }

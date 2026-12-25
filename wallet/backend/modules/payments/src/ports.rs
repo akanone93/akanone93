@@ -1,0 +1,350 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! What the module needs of the other parts. Nothing that comes back is taken on trust, and no
+//! type that holds a name, a number or a token can be printed.
+
+use core::future::Future;
+use core::time::Duration;
+
+use kit_contract::{Admitted, Declared, Halted};
+use kit_money::{Currency, Money};
+
+use crate::{PaymentBiller, PaymentDeduction, PaymentQuote, PaymentSource};
+
+/// The other part gave no usable answer.
+#[derive(Clone, Copy, Debug)]
+pub struct Down;
+
+/// The answer of another part.
+pub type Answered<T> = Result<T, Down>;
+
+/// A biller as a connector lists it or a document of the institution describes it.
+#[derive(Clone)]
+pub struct ImportedBiller {
+    /// The code of the supplier or of the document.
+    pub external_code: String,
+    /// The rule that `pricing` reads.
+    pub fee_rule_ref: Option<String>,
+    /// The currency of its amounts.
+    pub currency: Currency,
+    /// What customers see; ID, source and state are set by this module.
+    pub shown: PaymentBiller,
+}
+
+/// A bundle or fixed item of a biller.
+#[derive(Clone)]
+pub struct ImportedProduct {
+    /// The external code of its biller.
+    pub biller_code: String,
+    /// Its own code.
+    pub product_id: String,
+    /// The name in each language, as `language` and text.
+    pub names: Vec<(String, String)>,
+    /// Its price.
+    pub price: Money,
+    /// How long it lasts, such as `30 d`.
+    pub validity: Option<String>,
+}
+
+/// The holder of a reference.
+#[derive(Clone)]
+pub struct Holder {
+    /// The reference that was asked for.
+    pub reference: String,
+    /// The name of the holder, where the biller tells it.
+    pub name: Option<String>,
+}
+
+/// An open bill.
+#[derive(Clone)]
+pub struct Bill {
+    /// The reference that was asked for.
+    pub reference: String,
+    /// The number of the bill, where the biller has numbers.
+    pub bill_no: Option<String>,
+    /// What is due.
+    pub amount_due: Money,
+    /// When, as `YYYY-MM-DD`.
+    pub due_date: Option<String>,
+}
+
+/// The answer to a reading of a bill.
+#[derive(Clone)]
+pub enum BillFound {
+    /// The biller does not know the reference.
+    Unknown,
+    /// Nothing is open.
+    NothingDue,
+    /// An open bill.
+    Due(Bill),
+}
+
+/// The operator of a phone number.
+#[derive(Clone)]
+pub struct Operator {
+    /// The number that was asked for.
+    pub number: String,
+    /// The external code of the operator in the catalogue.
+    pub code: String,
+}
+
+/// The token of a prepaid purchase.
+#[derive(Clone)]
+pub struct IssuedToken {
+    /// The token itself.
+    pub token: String,
+    /// How many units, and of what.
+    pub units: Option<(String, String)>,
+    /// What was taken for debts and tax.
+    pub deductions: Vec<PaymentDeduction>,
+}
+
+/// What a biller says about a payment.
+#[derive(Clone)]
+pub struct BillerPayment {
+    /// The movement that was asked for.
+    pub movement_id: String,
+    /// The reference of the biller.
+    pub biller_ref: Option<String>,
+    /// The receipt number of the authority.
+    pub official_receipt_no: Option<String>,
+    /// The token, where one is made.
+    pub token: Option<IssuedToken>,
+}
+
+/// The billers, through their connectors.
+pub trait Billers: Send + Sync {
+    /// `biller.ListBillers`.
+    fn list_billers(&self) -> impl Future<Output = Answered<Vec<ImportedBiller>>> + Send;
+    /// `biller.ListProducts`.
+    fn list_products(&self) -> impl Future<Output = Answered<Vec<ImportedProduct>>> + Send;
+    /// `biller.ValidateReference`; nothing for a reference that the biller does not know.
+    fn validate_reference(
+        &self,
+        biller: &str,
+        reference: &str,
+    ) -> impl Future<Output = Answered<Option<Holder>>> + Send;
+    /// `biller.GetBill`.
+    fn get_bill(
+        &self,
+        biller: &str,
+        reference: &str,
+    ) -> impl Future<Output = Answered<BillFound>> + Send;
+    /// `biller.ValidateReference` of a phone number: the operator that serves it.
+    fn operator_of(&self, number: &str) -> impl Future<Output = Answered<Option<Operator>>> + Send;
+    /// `biller.GetPayment` of a movement.
+    fn get_payment(
+        &self,
+        movement_id: &str,
+    ) -> impl Future<Output = Answered<Option<BillerPayment>>> + Send;
+}
+
+/// What `movement.Quote` is asked for. A payment goes to a biller, from the source of the
+/// customer, with the amount mode `send`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct QuoteAsk {
+    /// `bill_payment`, `prepaid_purchase` or `airtime_purchase`.
+    pub movement_type: &'static str,
+    /// From.
+    pub source: PaymentSource,
+    /// The destination: a `bil_` ID.
+    pub biller_id: String,
+    /// The `xac_` reference of the number or customer reference.
+    pub target_ref: String,
+    /// The purchase, as the structured reference of the movement.
+    pub purchase_id: String,
+    /// The amount that is sent.
+    pub amount: Money,
+}
+
+/// What `movement` answered.
+pub struct Quoted {
+    /// The source of the quote.
+    pub source: PaymentSource,
+    /// The biller of its destination.
+    pub biller_id: String,
+    /// The quote as it goes to the customer.
+    pub quote: PaymentQuote,
+}
+
+/// Where the movement of a quote stands.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MovementNews {
+    /// It exists and is not final, or its result is not known.
+    Started,
+    /// Final, the money moved.
+    Completed,
+    /// Final, refused by the institution.
+    Refused,
+    /// Final, it could not be carried out.
+    Failed,
+    /// Final, cancelled.
+    Cancelled,
+    /// Final, its time ran out.
+    Expired,
+}
+
+/// The answer of `movement.GetState` by quote.
+#[derive(Clone)]
+pub struct Standing {
+    /// The movement and where it stands, if there is one.
+    pub movement: Option<(String, MovementNews)>,
+    /// Whether a movement can still follow.
+    pub may_follow: bool,
+}
+
+/// `movement`. The same key with the same ask gives the same quote.
+pub trait Payments: Send + Sync {
+    /// `movement.Quote` for the person of this call.
+    fn quote<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
+    /// `movement.GetState` by quote.
+    fn standing(&self, quote_id: &str) -> impl Future<Output = Answered<Standing>> + Send;
+}
+
+/// `wallets`, `accounts` and `parties`: where money comes from, and the private values.
+pub trait Parties: Send + Sync {
+    /// The currency of a source of this party; nothing for a source of another one.
+    fn source_currency(
+        &self,
+        party: &str,
+        source: &PaymentSource,
+    ) -> impl Future<Output = Answered<Option<Currency>>> + Send;
+    /// The verified phone numbers of the party, with the country code.
+    fn phones(&self, party: &str) -> impl Future<Output = Answered<Vec<String>>> + Send;
+    /// Stores a number or reference in the vault; the `xac_` reference.
+    fn put_reference(
+        &self,
+        party: &str,
+        value: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<String>> + Send;
+    /// The value behind an `xac_` reference.
+    fn reference(&self, reference: &str) -> impl Future<Output = Answered<Option<String>>> + Send;
+    /// `party.PutNote`; the `nte_` reference.
+    fn put_note(
+        &self,
+        party: &str,
+        text: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<String>> + Send;
+    /// The texts behind `nte_` references, in the same order.
+    fn notes(
+        &self,
+        references: &[&str],
+    ) -> impl Future<Output = Answered<Vec<Option<String>>>> + Send;
+}
+
+/// `message`. The same key sends once.
+pub trait Messages: Send + Sync {
+    /// The token in the inbox and by SMS to this number.
+    fn send_token(
+        &self,
+        party: &str,
+        number: &str,
+        purchase_id: &str,
+        token: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
+    /// Tells the customer that the token is late.
+    fn token_late(
+        &self,
+        party: &str,
+        purchase_id: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<()>> + Send;
+}
+
+/// The settings of the module as they count now (§9).
+#[derive(Clone)]
+pub struct Rules {
+    /// `payment.catalogueRefresh`.
+    pub catalogue_refresh: Duration,
+    /// `payment.catalogueMaxRemoval`, in percent.
+    pub catalogue_max_removal: u32,
+    /// `payment.lookupTimeout`.
+    pub lookup_timeout: Duration,
+    /// `payment.lookupLimit` for an hour.
+    pub lookups_per_hour: u32,
+    /// `payment.billLifetime`.
+    pub bill_lifetime: Duration,
+    /// `payment.billerFailureShare`, in percent.
+    pub failure_share: u32,
+    /// `payment.billerMinimumSample`.
+    pub minimum_sample: u32,
+    /// `payment.billerWindow`.
+    pub biller_window: Duration,
+    /// The listed intervals of `payment.tokenRetrySchedule`.
+    pub token_retries: Vec<Duration>,
+    /// The interval after the listed ones.
+    pub token_then: Duration,
+    /// `payment.tokenAlertAge`.
+    pub token_alert_age: Duration,
+    /// `payment.tokenRetention`.
+    pub token_retention: Duration,
+    /// `payment.tokenResendLimit`.
+    pub resends_per_day: u32,
+    /// `payment.reminderLead`, in days.
+    pub reminder_lead_days: u32,
+    /// `payment.favouritesMax`.
+    pub favourites_max: u32,
+    /// The day of the institution, `YYYY-MM-DD`.
+    pub today: String,
+    /// The languages that every document of a biller has.
+    pub languages: Vec<String>,
+}
+
+fn held(value: Duration, least: u64, most: u64) -> Duration {
+    value.clamp(Duration::from_secs(least), Duration::from_secs(most))
+}
+
+const DAY: u64 = 86_400;
+
+impl Rules {
+    /// The values held inside the bounds of the document.
+    #[must_use]
+    pub fn bounded(mut self) -> Self {
+        self.catalogue_refresh = held(self.catalogue_refresh, 3_600, 168 * 3_600);
+        self.catalogue_max_removal = self.catalogue_max_removal.clamp(1, 100);
+        self.lookup_timeout = held(self.lookup_timeout, 2, 30);
+        self.lookups_per_hour = self.lookups_per_hour.clamp(5, 300);
+        self.bill_lifetime = held(self.bill_lifetime, 60, 3_600);
+        self.failure_share = self.failure_share.clamp(1, 90);
+        self.minimum_sample = self.minimum_sample.clamp(5, 1_000);
+        self.biller_window = held(self.biller_window, 600, DAY);
+        if let Some(first) = self.token_retries.first_mut() {
+            *first = held(*first, 1, 60);
+        }
+        self.token_then = held(self.token_then, 60, DAY);
+        self.token_alert_age = held(self.token_alert_age, 300, DAY);
+        self.token_retention = held(self.token_retention, 90 * DAY, 3_650 * DAY);
+        self.resends_per_day = self.resends_per_day.clamp(1, 20);
+        self.reminder_lead_days = self.reminder_lead_days.clamp(1, 14);
+        self.favourites_max = self.favourites_max.clamp(1, 100);
+        self
+    }
+}
+
+/// `configuration`.
+pub trait Settings: Send + Sync {
+    /// The settings that count now.
+    fn rules(&self) -> Rules;
+    /// The published documents of the billers of the institution.
+    fn own_billers(&self) -> impl Future<Output = Answered<Vec<ImportedBiller>>> + Send;
+}
+
+/// What staff is told.
+pub trait Staff: Send + Sync {
+    /// Raises an alert with a code; it holds no data of a person.
+    fn alert(&self, code: &'static str) -> impl Future<Output = ()> + Send;
+}
+
+/// Everything around the module.
+pub trait Outside: Billers + Payments + Parties + Messages + Settings + Staff {}
+
+impl<T: Billers + Payments + Parties + Messages + Settings + Staff> Outside for T {}

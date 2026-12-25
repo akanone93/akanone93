@@ -23,7 +23,15 @@ kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-class = { path = "../../kit/class" }
+kit-events = { path = "../../kit/events" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+thiserror = { version = "~2.0", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["time"] }
+
 [dev-dependencies]
 payments = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
-tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
+kit-ids = { path = "../../kit/ids", features = ["testing"] }

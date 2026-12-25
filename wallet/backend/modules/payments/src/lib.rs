@@ -6,17 +6,31 @@
 //! Other modules see [`PaymentApi`], its types and [`PaymentError`]. The operations stand in
 //! `docs/modules/payments.md`.
 
+mod biller;
+mod catalogue;
+mod fault;
 mod interface;
 mod module;
+mod once;
+mod ports;
 mod queries;
+mod text;
 
+pub use catalogue::check_biller;
 pub use interface::*;
 pub use module::PaymentModule;
+pub use ports::*;
 
 use kit_contract::Code;
 use kit_db::Migration;
 use kit_errors::codes::payments::Payments as Codes;
 use kit_money::Money;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "payment"
+);
+kit_events::published!(PaymentEvent: source = "payments", module = Storage, subscribers = []);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[Migration::new(

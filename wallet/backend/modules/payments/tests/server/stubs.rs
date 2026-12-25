@@ -1,0 +1,314 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The other parts, played by a test: every answer can be set, also a hostile one.
+
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::Duration;
+
+use kit_contract::{Admitted, Declared, Halted, Wire};
+use kit_money::{Currency, Money};
+use payments::{
+    Answered, BillFound, BillerPayment, Billers, Down, Holder, ImportedBiller, ImportedProduct,
+    Messages, Operator, Parties, PaymentQuote, PaymentSource, Payments, QuoteAsk, Quoted, Rules,
+    Settings, Staff, Standing,
+};
+use serde_json::json;
+
+/// What the parts say. A test changes it at any time.
+#[derive(Default)]
+pub(crate) struct Says {
+    pub(crate) billers: Vec<ImportedBiller>,
+    pub(crate) own: Vec<ImportedBiller>,
+    pub(crate) products: Vec<ImportedProduct>,
+    pub(crate) holders: BTreeMap<String, Option<Holder>>,
+    pub(crate) bills: BTreeMap<String, BillFound>,
+    pub(crate) operators: BTreeMap<String, Operator>,
+    pub(crate) payments: BTreeMap<String, BillerPayment>,
+    pub(crate) standing: BTreeMap<String, Standing>,
+    pub(crate) references: BTreeMap<String, String>,
+    pub(crate) notes: BTreeMap<String, String>,
+    /// What was sent: `(number, token)`.
+    pub(crate) sent: Vec<(String, String)>,
+    pub(crate) late: Vec<String>,
+    pub(crate) alerts: Vec<&'static str>,
+    pub(crate) asks: Vec<QuoteAsk>,
+    quotes: BTreeMap<[u8; 16], u32>,
+    /// Changes the quote before it is returned.
+    pub(crate) twist: Option<fn(&mut Quoted)>,
+}
+
+pub(crate) struct Stub {
+    pub(crate) says: Mutex<Says>,
+    pub(crate) rules: Mutex<Rules>,
+    /// No biller answers.
+    pub(crate) down: AtomicBool,
+    /// How long a biller takes, in milliseconds.
+    pub(crate) slow: AtomicU32,
+    /// Messages cannot be sent.
+    pub(crate) mute: AtomicBool,
+    /// How often a biller was asked about a reference or a number.
+    pub(crate) asked: AtomicU32,
+}
+
+fn seconds(n: u64) -> Duration {
+    Duration::from_secs(n)
+}
+
+pub(crate) fn rules() -> Rules {
+    Rules {
+        catalogue_refresh: seconds(86_400),
+        catalogue_max_removal: 10,
+        lookup_timeout: seconds(2),
+        lookups_per_hour: 30,
+        bill_lifetime: seconds(900),
+        failure_share: 20,
+        minimum_sample: 20,
+        biller_window: seconds(3_600),
+        token_retries: vec![seconds(5), seconds(30), seconds(120), seconds(600)],
+        token_then: seconds(1_800),
+        token_alert_age: seconds(1_800),
+        token_retention: seconds(730 * 86_400),
+        resends_per_day: 5,
+        reminder_lead_days: 3,
+        favourites_max: 20,
+        today: "2026-12-01".to_owned(),
+        languages: vec!["en".to_owned()],
+    }
+}
+
+impl Stub {
+    pub(crate) fn new() -> Self {
+        Self {
+            says: Mutex::new(Says::default()),
+            rules: Mutex::new(rules()),
+            down: AtomicBool::new(false),
+            slow: AtomicU32::new(0),
+            mute: AtomicBool::new(false),
+            asked: AtomicU32::new(0),
+        }
+    }
+
+    pub(crate) fn set<T>(&self, change: impl FnOnce(&mut Says) -> T) -> T {
+        change(&mut self.says.lock().unwrap())
+    }
+
+    async fn biller(&self) -> Answered<()> {
+        let slow = self.slow.load(Ordering::Relaxed);
+        if slow > 0 {
+            tokio::time::sleep(Duration::from_millis(slow.into())).await;
+        }
+        (!self.down.load(Ordering::Relaxed))
+            .then_some(())
+            .ok_or(Down)
+    }
+}
+
+impl Billers for Stub {
+    async fn list_billers(&self) -> Answered<Vec<ImportedBiller>> {
+        self.biller().await?;
+        Ok(self.set(|s| s.billers.clone()))
+    }
+
+    async fn list_products(&self) -> Answered<Vec<ImportedProduct>> {
+        self.biller().await?;
+        Ok(self.set(|s| s.products.clone()))
+    }
+
+    async fn validate_reference(&self, _: &str, reference: &str) -> Answered<Option<Holder>> {
+        self.asked.fetch_add(1, Ordering::Relaxed);
+        self.biller().await?;
+        let known = Holder {
+            reference: reference.to_owned(),
+            name: None,
+        };
+        Ok(self.set(|s| s.holders.get(reference).cloned().unwrap_or(Some(known))))
+    }
+
+    async fn get_bill(&self, _: &str, reference: &str) -> Answered<BillFound> {
+        self.biller().await?;
+        Ok(self.set(|s| {
+            s.bills
+                .get(reference)
+                .cloned()
+                .unwrap_or(BillFound::Unknown)
+        }))
+    }
+
+    async fn operator_of(&self, number: &str) -> Answered<Option<Operator>> {
+        self.asked.fetch_add(1, Ordering::Relaxed);
+        self.biller().await?;
+        Ok(self.set(|s| s.operators.get(number).cloned()))
+    }
+
+    async fn get_payment(&self, movement_id: &str) -> Answered<Option<BillerPayment>> {
+        self.biller().await?;
+        Ok(self.set(|s| s.payments.get(movement_id).cloned()))
+    }
+}
+
+/// The quote that movement would give for this ask.
+fn quoted(number: u32, ask: &QuoteAsk) -> Quoted {
+    let id = format!("qte_01m8qedc00e00800000000{number:04}");
+    let amount = ask.amount.write();
+    let act = if ask.movement_type == "airtime_purchase" {
+        "payment_airtime"
+    } else {
+        "payment_bill"
+    };
+    let value = json!({
+        "quoteId": id, "movementType": ask.movement_type, "amount": amount,
+        "received": amount, "total": amount, "arrivesFrom": "2026-12-01T09:15:04.120Z",
+        "arrivesTo": "2026-12-01T09:15:04.120Z", "approvalLevel": "session",
+        "content": {"v": "1", "act": act, "ref": id, "until": "2099-01-01T00:00:00.000Z"},
+        "expiresAt": "2099-01-01T00:00:00.000Z",
+    });
+    Quoted {
+        source: ask.source.clone(),
+        biller_id: ask.biller_id.clone(),
+        quote: PaymentQuote::accept(value).unwrap(),
+    }
+}
+
+impl Payments for Stub {
+    async fn quote<O: Declared>(
+        &self,
+        _: &Admitted<O>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> Result<Quoted, Halted> {
+        tokio::task::yield_now().await;
+        Ok(self.set(|s| {
+            s.asks.push(ask.clone());
+            let next = u32::try_from(s.quotes.len()).unwrap() + 1;
+            let number = *s.quotes.entry(key).or_insert(next);
+            let mut quote = quoted(number, ask);
+            if let Some(twist) = s.twist {
+                twist(&mut quote);
+            }
+            quote
+        }))
+    }
+
+    async fn standing(&self, quote_id: &str) -> Answered<Standing> {
+        let open = Standing {
+            movement: None,
+            may_follow: false,
+        };
+        Ok(self.set(|s| s.standing.get(quote_id).cloned().unwrap_or(open)))
+    }
+}
+
+impl Parties for Stub {
+    async fn source_currency(&self, _: &str, source: &PaymentSource) -> Answered<Option<Currency>> {
+        let own = match source {
+            PaymentSource::WalletId(id) => !id.to_string().ends_with('9'),
+            PaymentSource::AccountId(id) => !id.as_str().ends_with('9'),
+        };
+        Ok(own.then(|| Currency::parse("ETB").unwrap()))
+    }
+
+    async fn phones(&self, _: &str) -> Answered<Vec<String>> {
+        Ok(vec!["+251911000001".to_owned()])
+    }
+
+    async fn put_reference(&self, party: &str, value: &str, _: [u8; 16]) -> Answered<String> {
+        Ok(self.set(|s| {
+            let held = format!("{party}|{value}");
+            let found = s.references.iter().find(|(_, v)| **v == held);
+            if let Some((id, _)) = found {
+                return id.clone();
+            }
+            let id = format!("xac_01m8qedc00e00800000000{:04}", s.references.len());
+            s.references.insert(id.clone(), held);
+            id
+        }))
+    }
+
+    async fn reference(&self, reference: &str) -> Answered<Option<String>> {
+        let held = self.set(|s| s.references.get(reference).cloned());
+        Ok(held.and_then(|h| h.split_once('|').map(|(_, v)| v.to_owned())))
+    }
+
+    async fn put_note(&self, _: &str, text: &str, _: [u8; 16]) -> Answered<String> {
+        Ok(self.set(|s| {
+            let id = format!("nte_01m8qedc00e00800000000{:04}", s.notes.len());
+            s.notes.insert(id.clone(), text.to_owned());
+            id
+        }))
+    }
+
+    async fn notes(&self, references: &[&str]) -> Answered<Vec<Option<String>>> {
+        Ok(self.set(|s| {
+            references
+                .iter()
+                .map(|r| s.notes.get(*r).cloned())
+                .collect()
+        }))
+    }
+}
+
+impl Messages for Stub {
+    async fn send_token(
+        &self,
+        _: &str,
+        number: &str,
+        _: &str,
+        token: &str,
+        _: [u8; 16],
+    ) -> Answered<()> {
+        if self.mute.load(Ordering::Relaxed) {
+            return Err(Down);
+        }
+        self.set(|s| s.sent.push((number.to_owned(), token.to_owned())));
+        Ok(())
+    }
+
+    async fn token_late(&self, _: &str, purchase_id: &str, _: [u8; 16]) -> Answered<()> {
+        self.set(|s| s.late.push(purchase_id.to_owned()));
+        Ok(())
+    }
+}
+
+impl Settings for Stub {
+    fn rules(&self) -> Rules {
+        self.rules.lock().unwrap().clone()
+    }
+
+    async fn own_billers(&self) -> Answered<Vec<ImportedBiller>> {
+        Ok(self.set(|s| s.own.clone()))
+    }
+}
+
+impl Staff for Stub {
+    async fn alert(&self, code: &'static str) {
+        self.set(|s| s.alerts.push(code));
+    }
+}
+
+/// A biller as a connector would list it: kind `bill`, one field of 6 to 12 digits.
+pub(crate) fn biller(code: &str, name: &str) -> ImportedBiller {
+    let shown = json!({
+        "billerId": "bil_01m8qedc00e008000000000001",
+        "source": "PAYMENT_BILLER_SOURCE_CONNECTOR", "kind": "PAYMENT_KIND_BILL",
+        "names": [{"language": "en", "text": name}], "category": "utility", "region": "north",
+        "state": "PAYMENT_BILLER_STATE_ACTIVE",
+        "amountRule": {"kind": "PAYMENT_AMOUNT_RULE_KIND_FIXED"},
+        "fields": [{"key": "account", "labels": [{"language": "en", "text": "Account"}],
+            "type": "PAYMENT_FIELD_TYPE_DIGITS", "minLength": 6, "maxLength": 12,
+            "checkRule": "PAYMENT_CHECK_RULE_NONE", "identifies": true}],
+        "readsBill": true,
+    });
+    ImportedBiller {
+        external_code: code.to_owned(),
+        fee_rule_ref: None,
+        currency: Currency::parse("ETB").unwrap(),
+        shown: payments::PaymentBiller::accept(shown).unwrap(),
+    }
+}
+
+pub(crate) fn money(minor_units: i64) -> Money {
+    Money::new(Currency::parse("ETB").unwrap(), minor_units)
+}

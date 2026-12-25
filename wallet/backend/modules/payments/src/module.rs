@@ -1,18 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
+//! The module and its operations. One that is not built yet answers `FeatureDisabled`: its
+//! line leaves the list when its function is written.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
+use std::sync::Arc;
 
-use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use kit_db::Context;
+use kit_contract::{Admitted, Caller, DbStore, Declared, Halt, Refusal, Store};
+use kit_db::{Cause, Context};
 use kit_errors::GeneralError;
+use kit_ids::{Clock, Random};
 
+use crate::fault::{Fault, not_found};
+use crate::once::{Keys, Once};
+use crate::ports::{Outside, Rules};
 use crate::{
     AllowDebitsRequest, AllowDebitsResponse, AnswerDebitMandateRequest, AnswerDebitMandateResponse,
     BlockDebitsRequest, BlockDebitsResponse, CancelAutoPayRequest, CancelAutoPayResponse,
@@ -30,36 +31,99 @@ use crate::{
     SetBillerStateResponse, SkipAutoPayRequest, SkipAutoPayResponse, op,
 };
 
-/// The module over its database.
-#[derive(Debug, Default)]
-pub struct PaymentModule;
+/// The module over its database and the parts around it.
+pub struct PaymentModule<O> {
+    pub(crate) clock: Arc<dyn Clock>,
+    pub(crate) random: Arc<dyn Random>,
+    pub(crate) keys: Keys,
+    pub(crate) outside: Arc<O>,
+}
+
+/// The purpose for which the module reads a personal value of a request.
+pub(crate) struct Reading;
+
+impl kit_class::Purpose for Reading {
+    fn name(&self) -> &'static str {
+        "payments"
+    }
+}
+
+/// The party of a customer who acts for himself. Who may act for a company, a child or
+/// another part is not stated yet: such a caller is refused.
+#[expect(dead_code, reason = "used by the next part")]
+pub(crate) fn customer<O: Declared>(admitted: &Admitted<O>) -> Result<String, Fault> {
+    let principal = admitted.principal();
+    if principal.caller() != Caller::Customer || principal.acting_for().is_some() {
+        return Err(not_found());
+    }
+    let session = admitted.evidence().session();
+    let session = session.ok_or(Fault::General(GeneralError::NotAuthenticated))?;
+    Ok(session.party().to_string())
+}
+
+impl<O: Outside> PaymentModule<O> {
+    /// The module; `secret` is the key of its keyed hashes and `seal` the key under which
+    /// tokens are stored.
+    pub fn new(
+        clock: Arc<dyn Clock>,
+        random: Arc<dyn Random>,
+        outside: Arc<O>,
+        secret: &[u8],
+    ) -> Self {
+        Self {
+            clock,
+            random,
+            keys: Keys::new(secret),
+            outside,
+        }
+    }
+
+    /// The settings, held inside the bounds of the document.
+    pub(crate) fn rules(&self) -> Rules {
+        self.outside.rules().bounded()
+    }
+
+    /// Takes the key in a transaction of its own, for an operation with several steps.
+    #[expect(dead_code, reason = "used by the next part")]
+    pub(crate) async fn begin(
+        &self,
+        ctx: &mut Context,
+        once: &Once,
+        name: &'static str,
+    ) -> Result<Option<String>, Fault> {
+        ctx.transaction_boxed(Cause::operation(name), |tx| {
+            Box::pin(async move { once.take(tx).await })
+        })
+        .await
+    }
+}
 
 macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+    (reads $method:ident($op:ident, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
             _: &mut Context,
-            _: &Admitted<$op>,
+            _: &Admitted<op::$op>,
             _: $request,
         ) -> Result<$answer, Refusal<PaymentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Err(Refusal::from(GeneralError::FeatureDisabled))
         }
     };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+    (writes $method:ident($op:ident, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
             _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
+            _: &Admitted<op::$op>,
             _: $request,
         ) -> Result<$answer, Refusal<PaymentError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
+            Err(Refusal::from(GeneralError::FeatureDisabled))
         }
     };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
+    (acts $method:ident($op:ident, $request:ty) -> $answer:ty) => {
         async fn $method(
             &self,
             _: &mut Context,
-            _: &Admitted<$op>,
+            _: &Admitted<op::$op>,
             _: $request,
         ) -> Result<$answer, Halt<PaymentError>> {
             Err(Refusal::from(GeneralError::FeatureDisabled).into())
@@ -67,42 +131,62 @@ macro_rules! unbuilt {
     };
 }
 
-macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty;)+) => {
-        impl PaymentApi for PaymentModule {
-            type Store = DbStore;
+#[expect(
+    clippy::unused_async_trait_impl,
+    reason = "the unbuilt operations await nothing"
+)]
+impl<O: Outside> PaymentApi for PaymentModule<O> {
+    type Store = DbStore;
 
-            $(unbuilt!($effect $method($op, $request) -> $answer);)+
-        }
-    };
-}
+    async fn list_billers(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListBillers>,
+        request: ListBillersRequest,
+    ) -> Result<ListBillersResponse, Refusal<PaymentError>> {
+        Ok(self.billers(ctx, admitted, request).await?)
+    }
 
-operations! {
-    reads list_billers(op::ListBillers, ListBillersRequest) -> ListBillersResponse;
-    reads list_products(op::ListProducts, ListProductsRequest) -> ListProductsResponse;
-    acts get_bill(op::GetBill, GetBillRequest) -> GetBillResponse;
-    writes report_bill_mismatch(op::ReportBillMismatch, ReportBillMismatchRequest) -> ReportBillMismatchResponse;
-    acts prepare_bill(op::PrepareBill, PrepareBillRequest) -> PrepareBillResponse;
-    acts prepare_airtime(op::PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse;
-    acts prepare_merchant(op::PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse;
-    reads get_token(op::GetToken, GetTokenRequest) -> GetTokenResponse;
-    acts send_token(op::SendToken, SendTokenRequest) -> SendTokenResponse;
-    reads list_purchases(op::ListPurchases, ListPurchasesRequest) -> ListPurchasesResponse;
-    acts save_biller(op::SaveBiller, SaveBillerRequest) -> SaveBillerResponse;
-    reads list_saved_billers(op::ListSavedBillers, ListSavedBillersRequest) -> ListSavedBillersResponse;
-    writes remove_biller(op::RemoveBiller, RemoveBillerRequest) -> RemoveBillerResponse;
-    acts save_favourite(op::SaveFavourite, SaveFavouriteRequest) -> SaveFavouriteResponse;
-    writes remove_favourite(op::RemoveFavourite, RemoveFavouriteRequest) -> RemoveFavouriteResponse;
-    acts set_auto_pay(op::SetAutoPay, SetAutoPayRequest) -> SetAutoPayResponse;
-    writes skip_auto_pay(op::SkipAutoPay, SkipAutoPayRequest) -> SkipAutoPayResponse;
-    writes pause_auto_pay(op::PauseAutoPay, PauseAutoPayRequest) -> PauseAutoPayResponse;
-    writes resume_auto_pay(op::ResumeAutoPay, ResumeAutoPayRequest) -> ResumeAutoPayResponse;
-    acts cancel_auto_pay(op::CancelAutoPay, CancelAutoPayRequest) -> CancelAutoPayResponse;
-    reads list_debits(op::ListDebits, ListDebitsRequest) -> ListDebitsResponse;
-    acts answer_debit_mandate(op::AnswerDebitMandate, AnswerDebitMandateRequest) -> AnswerDebitMandateResponse;
-    writes block_debits(op::BlockDebits, BlockDebitsRequest) -> BlockDebitsResponse;
-    writes allow_debits(op::AllowDebits, AllowDebitsRequest) -> AllowDebitsResponse;
-    acts reclaim_debit(op::ReclaimDebit, ReclaimDebitRequest) -> ReclaimDebitResponse;
-    writes set_biller_state(op::SetBillerState, SetBillerStateRequest) -> SetBillerStateResponse;
-    reads get_biller_statistics(op::GetBillerStatistics, GetBillerStatisticsRequest) -> GetBillerStatisticsResponse;
+    async fn list_products(
+        &self,
+        ctx: &mut Context,
+        _: &Admitted<op::ListProducts>,
+        request: ListProductsRequest,
+    ) -> Result<ListProductsResponse, Refusal<PaymentError>> {
+        Ok(self.products(ctx, request).await?)
+    }
+
+    async fn set_biller_state(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetBillerState>,
+        request: SetBillerStateRequest,
+    ) -> Result<SetBillerStateResponse, Refusal<PaymentError>> {
+        Ok(self.set_state(tx, admitted, request).await?)
+    }
+
+    unbuilt!(acts get_bill(GetBill, GetBillRequest) -> GetBillResponse);
+    unbuilt!(writes report_bill_mismatch(ReportBillMismatch, ReportBillMismatchRequest) -> ReportBillMismatchResponse);
+    unbuilt!(acts prepare_bill(PrepareBill, PrepareBillRequest) -> PrepareBillResponse);
+    unbuilt!(acts prepare_airtime(PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse);
+    unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
+    unbuilt!(reads get_token(GetToken, GetTokenRequest) -> GetTokenResponse);
+    unbuilt!(acts send_token(SendToken, SendTokenRequest) -> SendTokenResponse);
+    unbuilt!(reads list_purchases(ListPurchases, ListPurchasesRequest) -> ListPurchasesResponse);
+    unbuilt!(acts save_biller(SaveBiller, SaveBillerRequest) -> SaveBillerResponse);
+    unbuilt!(reads list_saved_billers(ListSavedBillers, ListSavedBillersRequest) -> ListSavedBillersResponse);
+    unbuilt!(writes remove_biller(RemoveBiller, RemoveBillerRequest) -> RemoveBillerResponse);
+    unbuilt!(acts save_favourite(SaveFavourite, SaveFavouriteRequest) -> SaveFavouriteResponse);
+    unbuilt!(writes remove_favourite(RemoveFavourite, RemoveFavouriteRequest) -> RemoveFavouriteResponse);
+    unbuilt!(acts set_auto_pay(SetAutoPay, SetAutoPayRequest) -> SetAutoPayResponse);
+    unbuilt!(writes skip_auto_pay(SkipAutoPay, SkipAutoPayRequest) -> SkipAutoPayResponse);
+    unbuilt!(writes pause_auto_pay(PauseAutoPay, PauseAutoPayRequest) -> PauseAutoPayResponse);
+    unbuilt!(writes resume_auto_pay(ResumeAutoPay, ResumeAutoPayRequest) -> ResumeAutoPayResponse);
+    unbuilt!(acts cancel_auto_pay(CancelAutoPay, CancelAutoPayRequest) -> CancelAutoPayResponse);
+    unbuilt!(reads list_debits(ListDebits, ListDebitsRequest) -> ListDebitsResponse);
+    unbuilt!(acts answer_debit_mandate(AnswerDebitMandate, AnswerDebitMandateRequest) -> AnswerDebitMandateResponse);
+    unbuilt!(writes block_debits(BlockDebits, BlockDebitsRequest) -> BlockDebitsResponse);
+    unbuilt!(writes allow_debits(AllowDebits, AllowDebitsRequest) -> AllowDebitsResponse);
+    unbuilt!(acts reclaim_debit(ReclaimDebit, ReclaimDebitRequest) -> ReclaimDebitResponse);
+    unbuilt!(reads get_biller_statistics(GetBillerStatistics, GetBillerStatisticsRequest) -> GetBillerStatisticsResponse);
 }
