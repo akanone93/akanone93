@@ -4,9 +4,10 @@
 //! `consent`, `parties`, `movement` and the partner's server, as far as the marketplace needs
 //! them. An answer that does not come is never a yes.
 
-use kit_contract::PersonalText;
+use kit_contract::{PersonalText, Refused};
 use kit_db::Work;
-use kit_ids::{PartnerId, PartyId};
+use kit_ids::{Instant, MovementId, PartnerId, PartyId, PaymentRequestId, QuoteId, ShopId};
+use kit_money::Money;
 
 use crate::{MarketProfile, MarketScope, Unavailable};
 
@@ -59,4 +60,59 @@ pub struct Notice {
 pub trait Notices: Send + Sync {
     /// Sends it; `true` only when the partner has confirmed it.
     fn notify<'a>(&'a self, partner: PartnerId, notice: &'a Notice) -> Work<'a, bool, Unavailable>;
+}
+
+/// What `movement.Quote` is asked for a payment request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QuoteAsk {
+    /// The request, under which the quote is made once.
+    pub request: PaymentRequestId,
+    /// Who pays.
+    pub payer: PartyId,
+    /// The shop that is paid.
+    pub shop: ShopId,
+    /// What is paid.
+    pub amount: Money,
+    /// The fee rule of `pricing` that the movement uses (`MKT-063`).
+    pub fee_code: String,
+}
+
+/// The quote of `movement`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Quote {
+    /// Its ID, which the customer approves at `movement`.
+    pub id: QuoteId,
+    /// Its end.
+    pub expires_at: Instant,
+}
+
+/// A movement of type `refund` from the shop of the partner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RefundAsk {
+    /// The movement, under which it is made once.
+    pub movement: MovementId,
+    /// The payment that is given back.
+    pub payment: MovementId,
+    /// The shop that pays.
+    pub shop: ShopId,
+    /// Who gets it.
+    pub payer: PartyId,
+    /// How much.
+    pub amount: Money,
+}
+
+/// The decision of the engine about what was sent to it.
+pub enum Sent {
+    /// Taken; its end is told to the module later.
+    Accepted,
+    /// Refused with the code of the engine, such as `WLT-1003`; nothing was moved.
+    Refused(Box<Refused>),
+}
+
+/// `movement`. Every call can be repeated with the same content and has one effect.
+pub trait Engine: Send + Sync {
+    /// `movement.Quote`.
+    fn quote<'a>(&'a self, ask: &'a QuoteAsk) -> Work<'a, Quote, Unavailable>;
+    /// A refund.
+    fn refund<'a>(&'a self, ask: &'a RefundAsk) -> Work<'a, Sent, Unavailable>;
 }

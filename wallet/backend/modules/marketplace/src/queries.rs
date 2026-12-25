@@ -159,4 +159,32 @@ queries! {
         (&'a str,) -> (String,);
     read DataRequests = "queries/data_requests.sql":
         (&'a str, Option<&'a str>, i64) -> (String, String);
+    write RequestPaymentOf = "queries/request_payment.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, &'a str, Option<&'a str>, Option<&'a str>, i64) -> (String, Option<String>, Option<String>);
+    read PaymentState = "queries/payment_state.sql":
+        (&'a str, &'a str) -> (String,);
+    write LockRequest = "queries/lock_request.sql":
+        (Option<&'a str>, Option<&'a str>) -> (String, String, String, String, Option<String>, Option<String>, Option<String>, String, i64, bool, bool);
+    write CancelRequest = "queries/cancel_request.sql":
+        (&'a str,) -> ();
+    write ReviewRequest = "queries/review_request.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> ();
+    write SubmitRequest = "queries/submit_request.sql":
+        (&'a str, &'a str) -> ();
+    write FinishRequest = "queries/finish_request.sql":
+        (&'a str, &'a str, i64) -> ();
+    write NumberPayer = "queries/number_payer.sql":
+        (&'a str, &'a str, &'a str) -> (bool,);
+    read PaymentParties = "queries/payment_parties.sql":
+        (&'a str,) -> (String, Option<String>, Option<i64>);
+    read ShopOf = "queries/shop_of.sql":
+        (&'a str,) -> (Option<String>,);
+    write ReserveRefund = "queries/reserve_refund.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>, Option<String>, Option<String>);
+    write FinishRefund = "queries/finish_refund.sql":
+        (&'a str, bool, i64) -> (String,);
+    write ExpireRequests = "queries/expire_requests.sql":
+        (i64,) -> (String, String);
+    read ListPaymentRows = "queries/list_payments.sql":
+        (&'a str, Option<&'a str>, i64) -> (String, String);
 }

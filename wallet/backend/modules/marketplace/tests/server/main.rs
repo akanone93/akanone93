@@ -18,6 +18,8 @@ mod database;
 mod interface;
 mod others;
 mod partners;
+mod payments;
+mod seeds;
 mod stops;
 mod world;
 

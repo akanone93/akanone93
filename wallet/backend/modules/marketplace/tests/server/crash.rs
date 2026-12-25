@@ -37,8 +37,8 @@ async fn survives(
 ) {
     let kind = match name {
         "ApplyAsPartner" | "SubmitVersion" => partner_side(name),
-        "OpenMiniApp" | "RequestScopes" => Caller::Customer,
-        "ExchangeCode" => Caller::Partner,
+        "OpenMiniApp" | "RequestScopes" | "PreparePayment" => Caller::Customer,
+        "ExchangeCode" | "RefundPayment" => Caller::Partner,
         _ => Caller::Staff,
     };
     let mut died = 0;
@@ -134,4 +134,26 @@ async fn a_code_and_its_exchange_survive_a_crash_at_every_step() {
     };
     let effects = "SELECT count(*) FROM market.access_code WHERE used_at IS NOT NULL";
     survives(start, "ExchangeCode", json!({ "code": "tok-1" }), effects).await;
+}
+
+// Verifies: MKT-043, MKT-046.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sheet_and_a_refund_survive_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world
+    };
+    let request = json!({ "requestId": id("req", "0a") });
+    let effects = "SELECT count(*) FROM market.payment_request WHERE state = 'reviewing'";
+    survives(start, "PreparePayment", request, effects).await;
+    let start = async || {
+        let world = World::new().await;
+        world.payments("paid");
+        world
+    };
+    let request = json!({ "requestId": id("req", "0a"),
+        "amount": { "currencyCode": "XAF", "minorUnits": "500" } });
+    let effects = "SELECT count(*) FROM market.refund";
+    survives(start, "RefundPayment", request, effects).await;
 }

@@ -157,6 +157,29 @@ async fn situation(given: &str) -> World {
             );
             world.granted_to_another();
         }
+        "limits" => world.with_limits(100_000),
+        "a payment" => world.payments("paid"),
+        "an open payment" | "WLT-2231" => world.payments("open"),
+        "WLT-2207" => {
+            world.payments("open");
+            world.seed(
+                "market.payment_request",
+                "UPDATE market.payment_request SET reference = 'tok-1', amount = 400
+                 WHERE id LIKE '%0a'",
+            );
+        }
+        "WLT-2208" => world.with_limits(400),
+        "WLT-2209" => world.payments("cancelled"),
+        "WLT-2230" => {
+            world.with_limits(100_000);
+            world.seed(
+                "market.partner_key",
+                "INSERT INTO market.partner_key (fingerprint, partner_id, environment,
+                    ended_at, cause_id)
+                 SELECT repeat('f', 64), id, 'live', transaction_timestamp(), gen_random_uuid()
+                 FROM market.partner WHERE id LIKE '%0a'",
+            );
+        }
         "WLT-2205" => world.seed("market.version", "UPDATE market.version SET scopes = '{}'"),
         "a draft" => world.add_version("0a", 2, "draft", &art('b')),
         "a version in the test area" => world.add_version("0a", 2, "testing", &art('b')),
@@ -209,28 +232,28 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 21] = [
+const LATER: [&str; 15] = [
     "ApproveMandate",
-    "CancelPayment",
     "ChargeMandate",
     "CreateReferral",
     "EndMandate",
     "GetHealth",
     "GetOfferReport",
-    "GetPaymentState",
     "GetPoints",
     "GetStatement",
     "ListAllOffers",
     "ListMiniApps",
     "ListOffers",
-    "ListPayments",
     "PauseOffer",
-    "PreparePayment",
     "PutOffer",
     "RedeemPoints",
-    "RefundPayment",
-    "RequestPayment",
     "RotateKey",
+];
+
+/// Samples of coupons and offers, which are of a later step; the list only gets shorter.
+const LATER_CASES: [&str; 2] = [
+    "PreparePayment refuses WLT-2222",
+    "PreparePayment refuses WLT-2223",
 ];
 
 // Verifies: DLV-004, DLV-006.
@@ -239,7 +262,10 @@ async fn the_module_passes_the_suite() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
     let later: Vec<String> = cases
         .iter()
-        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
+        .filter(|case| {
+            LATER.contains(&case["operation"].as_str().unwrap())
+                || LATER_CASES.contains(&case["name"].as_str().unwrap())
+        })
         .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
         .chain(LATER.iter().map(|name| format!("market.{name}: ")))
         .collect();

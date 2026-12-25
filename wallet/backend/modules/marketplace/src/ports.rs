@@ -10,7 +10,7 @@ use kit_contract::{Code, Hash};
 use kit_db::{DbError, Tx, Work};
 use kit_ids::{MiniAppId, PartyId, ShopId};
 
-use crate::{Consents, MarketAutomaticCheck, Notices, People};
+use crate::{Consents, Engine, MarketAutomaticCheck, Notices, People};
 
 /// Nobody could be asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub struct Alert {
 }
 
 /// What is asked outside the database, never inside a transaction.
-pub trait Outside: Consents + People + Notices + Send + Sync {
+pub trait Outside: Consents + People + Notices + Engine + Send + Sync {
     /// Standing and merchant account of an organisation.
     fn organisation(&self, organisation: PartyId) -> Work<'_, Organisation, Unavailable>;
     /// The age of a person in years; nothing if it is not known.
