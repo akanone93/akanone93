@@ -110,6 +110,13 @@ identity.identity_session.place	identity_documents	sign_in	contract
 identity.identity_sign_in_start.phone	identity_documents	sign_in	contract
 identity.identity_signal.place	identity_documents	sign_in	contract
 identity.identity_typed_code.phone	identity_documents	sign_in	contract
+marketplace.market_mini_app_entry.partner_name	logs	service	contract	customer
+marketplace.market_profile.address	logs	partner_share	consent	partner
+marketplace.market_profile.email	logs	partner_share	consent	partner
+marketplace.market_profile.name	logs	partner_share	consent	partner
+marketplace.market_profile.phone	logs	partner_share	consent	partner
+marketplace.market_service_list_mini_apps_request.search	logs	service	contract
+marketplace.market_service_prepare_payment_response.partner_name	movements	payments	contract	customer
 messages.message_service_confirm_email_request.code	messages	service	contract
 messages.message_service_list_inbox_request.search	messages	service	contract
 messages.message_service_preview_template_response.text	messages	service	contract

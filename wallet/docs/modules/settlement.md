@@ -500,7 +500,7 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | A bound that is fewer than `delay_days` − 1 days of 23 hours back is no answer, for the module and for the database | A business day is never nearer than a calendar day | Settings |
 | A payout to a wallet that failed is carried by the next run of the job; one to an account only when that account is ended, returned or no longer in the register, else it waits for its owner | Nobody can name another wallet; an account that can be used is not replaced by the module | Decision record |
 | Before a carry `movement` is asked again and must still say `failed` or nothing under the key; while the counterparty is suspended nothing is carried and the hold stays | Nothing unknown ends a hold (`STL-023`, `STL-026`) | Decision record |
-| `WLT-1255` carries the next date of the schedule as the date of the answer; where no date can be read, the refusal is that of no answer | No deadline for the decision of people is set anywhere, and `STL-028` names the next payout | Setting of a deadline |
+| The refusal `WLT-1255` carries the next date of the schedule as the date of the answer; where no date can be read, the refusal is that of no answer | No deadline for the decision of people is set anywhere, and `STL-028` names the next payout | Setting of a deadline |
 
 
 ## 15. Reference tables

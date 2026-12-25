@@ -85,6 +85,15 @@ async fn personal_columns_ask_for_the_right_to_the_data_of_people_too() {
             .await;
         assert_eq!(done.is_ok(), opens, "{rights:?} {done:?}");
     }
+    // With both rights, but signed by one person only.
+    let rights = ["wallet.ops.export", "wallet.party.export"];
+    let admitted = staff::<op::RequestExport>(ME, &rights);
+    let mut context = world.context();
+    let asked = world
+        .module
+        .request_export(&mut context, &admitted, signed)
+        .await;
+    assert!(format!("{asked:?}").contains("WLT-0012"), "{asked:?}");
 }
 
 // Verifies: OPS-100, OPS-101, OPS-102.
