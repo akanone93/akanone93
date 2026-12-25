@@ -211,8 +211,18 @@ impl MovementApi for Engine {
             .map_err(halt)
     }
 
+    async fn cancel(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Cancel>,
+        request: CancelRequest,
+    ) -> Result<CancelResponse, Halt<MovementError>> {
+        Engine::cancel(self, ctx, admitted, request)
+            .await
+            .map_err(halt)
+    }
+
     later_acts! {
-        cancel(CancelRequest) -> CancelResponse = Cancel;
         reverse(ReverseRequest) -> ReverseResponse = Reverse;
         submit_container(SubmitContainerRequest) -> SubmitContainerResponse = SubmitContainer;
         receive_payment(ReceivePaymentRequest) -> ReceivePaymentResponse = ReceivePayment;

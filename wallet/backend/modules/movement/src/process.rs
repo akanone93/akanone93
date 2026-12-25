@@ -264,8 +264,11 @@ impl Engine {
         }
         step(tx, id, (Checking, Authorised), None, now).await?;
         self.point()?;
-        self.parts.pricing.confirm_limits(tx, id).await?;
-        self.point()?;
+        // What can still fail stays reserved until its end (`settle`, `withdrawn`).
+        if !outbound(stored.movement.movement_type.as_str()) {
+            self.parts.pricing.confirm_limits(tx, id).await?;
+            self.point()?;
+        }
         Ok(true)
     }
 
@@ -416,6 +419,13 @@ impl Engine {
         self.point()?;
         let to = if failed.is_some() { Failed } else { Completed };
         step(tx, id, (from, to), failed, self.now()).await?;
+        self.point()?;
+        // The counters follow the end once, in its transaction.
+        if failed.is_some() {
+            self.parts.pricing.release_limits(tx, id).await?;
+        } else {
+            self.parts.pricing.confirm_limits(tx, id).await?;
+        }
         self.point()?;
         Ok(true)
     }

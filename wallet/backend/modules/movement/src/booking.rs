@@ -10,8 +10,8 @@ use core::fmt::Write as _;
 use std::sync::{Mutex, PoisonError};
 
 use kit_contract::{
-    Admitted, Approved, Call, CommitWith, DbStore, Declared, KeptApproval, Module, Principal,
-    Refused, Store, UuidText,
+    Admitted, Approved, Call, CommitWith, DbStore, Declared, EntityRef, KeptApproval, Module,
+    Principal, Refused, Store, UuidText,
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
@@ -65,6 +65,8 @@ pub(crate) enum Act {
     Finish,
     /// The external system has refused: `failed` with this reason, before the release.
     Fail(String),
+    /// This person withdraws what has not left: `cancelled`, before the release.
+    Cancel(EntityRef),
 }
 
 /// The first and the last part of one change of the movement through the provider.
@@ -100,6 +102,7 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
         _: &R,
     ) -> Result<(), FirstStop> {
         let done = match &self.act {
+            Act::Cancel(_) => self.engine.withdrawn(tx, self.id).await,
             Act::Authorise => self.engine.authorise(tx, self.id).await,
             Act::Finish => self.engine.settle(tx, self.id, None).await,
             Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
@@ -110,9 +113,13 @@ impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
                 self.keep(Stopped::Closed);
                 Err(FirstStop::Refused(Vec::new()))
             }
+            // Only what speaks against an authorisation is kept under its key for ever: a
+            // later step must be free to try again.
             Err(fault) => Err(match reason(&fault) {
-                Some(reason) => FirstStop::Refused(reason.into_bytes()),
-                None => FirstStop::Database(self.failed(fault)),
+                Some(reason) if matches!(self.act, Act::Authorise) => {
+                    FirstStop::Refused(reason.into_bytes())
+                }
+                _ => FirstStop::Database(self.failed(fault)),
             }),
         }
     }
@@ -161,7 +168,10 @@ impl CommitWith<DbStore, ReleaseHoldResponse> for Booking<'_> {
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &ReleaseHoldResponse,
     ) -> Result<(), Failure> {
-        let done = self.engine.announce(tx, self.id).await;
+        let done = match &self.act {
+            Act::Cancel(by) => self.engine.cancelled(tx, self.id, by.clone()).await,
+            _ => self.engine.announce(tx, self.id).await,
+        };
         done.map_err(|fault| Failure::internal(self.failed(fault)))
     }
 }
@@ -264,6 +274,7 @@ const HOLD: u8 = 0x80;
 const CAPTURE: u8 = 0x50;
 const RELEASE: u8 = 0x60;
 pub(crate) const REQUEST: u8 = 0x40;
+const CANCEL: u8 = 0x10;
 
 /// The key of one step of a movement: its ID with the step in the place of the version of the
 /// ID, so that a step happens at most once and no key is the ID of another movement.
@@ -397,6 +408,35 @@ impl Engine {
             let released = provider.release_hold_after(ctx, &admitted, request, &booking, &booking);
             released.await.map(|_| ())
         };
+        let Err(halt) = done else {
+            return Ok(());
+        };
+        let stopped = booking.stopped.into_inner();
+        match (stopped.unwrap_or_else(PoisonError::into_inner), halt.pass()) {
+            (Some(Stopped::Closed), _) => Ok(()),
+            (Some(Stopped::Failed(fault)), _) => Err(*fault),
+            (_, kit_contract::Halted::Refused(refused)) => Err(Fault::Booking(Box::new(refused))),
+            (_, kit_contract::Halted::Unknown(_)) => Err(Fault::Unresolved),
+        }
+    }
+
+    /// Releases the hold of a movement that has not left and ends it, or changes nothing:
+    /// the row of the movement decides between this and the sending (`MOV-041`).
+    pub(crate) async fn give_back(&self, ctx: &mut Context, stored: &Stored) -> Result<(), Fault> {
+        let id = stored.movement.movement_id;
+        let by =
+            EntityRef::parse(&stored.party.to_string()).map_err(|_| Fault::Damaged("party"))?;
+        let request = ReleaseHoldRequest {
+            hold_id: stored.movement.hold_id.ok_or(Fault::Damaged("hold"))?,
+            part: ProviderRelease::All(true),
+        };
+        let proof = (ProofClass::Person, Digest::new(stored.approval_hash));
+        let booking = self.booking(id, Act::Cancel(by), proof);
+        let admitted = self.call_of(stored, None, Vec::new(), CANCEL)?;
+        let provider = &self.parts.provider;
+        let done = provider
+            .release_hold_after(ctx, &admitted, request, &booking, &booking)
+            .await;
         let Err(halt) = done else {
             return Ok(());
         };
