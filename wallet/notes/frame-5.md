@@ -2,11 +2,10 @@
 <!-- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary -->
 # Frame part 5: register of calls, key beside the pass, what a request hands on
 
-State: part 1 is built. Parts 2 to 5 are not built (call limit of the order).
+State: parts 1 to 5 are built (register; key beside the pass; handed facts; `party.CheckRight`; purposes).
 
-Proven: `t.sh -f kit-contract` and `-f kit-request`, `t.sh kit-program`. `registers/calls/*.tsv` gives
-`kit/contract/src/calls.rs`; `belongs` takes a change below a pass only by a line, by `session` of, or for the
-operation of the pass. `make wallet-registers-check` and `cargo test -p crash --test register` passed.
+Proven: `t.sh -f` for kit-request, kit-program, kit-contract, api, service-part, staff-part, gateway-sim;
+`make wallet-registers-check`, `cargo test -p crash --test register`. Not run: `make wallet-check`, module tests.
 
 From the list of frame-4, in the register: card.Freeze; consent.Give, Withdraw; guard.RegisterKey, RegisterMandate,
 EndMandate, RegisterDestination, EndDestination; identity.RemoveDevice, EndSession, BlockAccess; ledger.OpenAccount,
@@ -26,15 +25,13 @@ GetSuspicionReport; settlement.StartReconciliation; wallet.PutStatement, RunSafe
 own steps (connector calls, messages, screening, jobs, movement's booking) goes by its purpose, not by a person's
 pass.
 
-Findings for the owners:
-- The module map does not let `risk` call `configuration`: `risk.TrialRules` cannot reach   `config.PutTrial`.
-  `operations` cannot call `reporting`: report.* from a queue stays refused.
-- `ClosureParticipant.*` and `StaffQueue.*` belong to no module: refused below a pass.
-- A module cannot act below a staff pass at all (`on_behalf` wants a signed-in person), so the   lines of `operations`
-  count only when that is handed on.
+Next, outside the kit: `identity` reads `blocking_key`, `browser_key`, `staff_signatures` (so the block without a
+session is still refused); identity and staff publish their signed lists (`Publisher`); somebody decides the rates
+and writes the `purposes` file of each part (proofs §2.4). Two signatures of one person with two keys are seen only
+by the owner of the keys. A scanned-code sign-in has no token and stays refused.
+The module map does not let `risk` call `configuration` nor `operations` call `reporting`; `ClosureParticipant.*`
+and `StaffQueue.*` belong to no module: all refused below a pass.
 
-Next: part 2 (key beside the pass: `Registers::key` in kit/request, `wallet-pass` in program/admission.rs, parts/api
-pass envelope, kit_copy_keys of 0008/0010; the next kit migration needs a free number below 10), then 3, 4
-(`Persons.rights` has no source), 5 (`Purposes` is applied by no program).
-
-Traps: run `make wallet-registers` with `~/go/bin` in PATH. Docker must run for the tests.
+Traps: run `make wallet-registers` with `~/go/bin` in PATH. Docker must run for the tests. Migration 0010_lists is merged into 0008 (the number
+belongs to the ledger). A purpose counts the entries of the top lists of an answer only; a new nested list needs its
+own count. `people.address` unset: nobody acts for another.
