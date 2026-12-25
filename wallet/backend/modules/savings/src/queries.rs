@@ -61,4 +61,20 @@ kit_db::queries! {
     read StatementPostings = "queries/statement_postings.sql":
         (RowId, &'a str, &'a str) -> (String);
     read Notices = "queries/notices.sql": () -> (String);
+    write NewDeposit = "queries/new_deposit.sql": (&'a str) -> (String);
+    write SettleDeposit = "queries/settle_deposit.sql": (RowId, &'a str, &'a str) -> (String);
+    write ClaimClosing = "queries/claim_closing.sql":
+        (RowId, &'a str, i64, i64, i64, &'a str) -> (String);
+    write EndClosing = "queries/end_closing.sql": (RowId, bool) -> (String);
+    write ChooseMaturity = "queries/choose_maturity.sql": (RowId, &'a str, &'a str) -> (String);
+    write Mature = "queries/mature.sql": (&'a str) -> (String);
+    write NoteMaturing = "queries/note_maturing.sql": (&'a str, i64) -> (String);
+    write SetCertificate = "queries/set_certificate.sql": (RowId, RowId) -> (String);
+    write DepositInTx = "queries/deposit_in_tx.sql": (RowId) -> (String);
+    write RenewDeposit = "queries/renew_deposit.sql": (RowId, RowId) -> (String);
+    read DepositByKey = "queries/deposit_by_key.sql": (&'a str) -> (String);
+    read DepositById = "queries/deposit_by_id.sql": (RowId) -> (String);
+    read DepositByCode = "queries/deposit_by_code.sql": (&'a str) -> (String);
+    read DepositsOf = "queries/deposits_of.sql": (RowId, Option<RowId>, i64) -> (String);
+    read WaitingDeposits = "queries/waiting_deposits.sql": () -> (String);
 }

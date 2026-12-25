@@ -20,3 +20,7 @@ savings.PutRule	movement.EndMandate
 savings.CloseGoal	movement.EndMandate
 # savings.CloseGoal: ports.rs Outside::submit, the accrued interest is posted first
 savings.CloseGoal	movement.Submit
+# savings.OpenDeposit: ports.rs Outside::submit (native) and reserve, provider_* (connected)
+savings.OpenDeposit	movement.Submit
+# savings.CloseDeposit: ports.rs Outside::submit, after the provider has closed
+savings.CloseDeposit	movement.Submit

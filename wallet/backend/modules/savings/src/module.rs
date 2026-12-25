@@ -12,7 +12,7 @@ use kit_errors::GeneralError;
 use kit_flow::Boundaries;
 use kit_ids::{Clock, PartyId, Random};
 
-use crate::common::person;
+use crate::common::{Once, person};
 use crate::fault::{Fault, NOT_FOUND, halt, refusal};
 use crate::goal_money::{Wanted, asker, contribution, withdrawal};
 use crate::ports::Outside;
@@ -300,13 +300,93 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
             .await
             .map_err(refusal)
     }
-    unbuilt!(reads list_deposit_terms(op::ListDepositTerms, ListDepositTermsRequest) -> ListDepositTermsResponse);
-    unbuilt!(reads get_deposit(op::GetDeposit, GetDepositRequest) -> GetDepositResponse);
-    unbuilt!(reads list_deposits(op::ListDeposits, ListDepositsRequest) -> ListDepositsResponse);
-    unbuilt!(acts open_deposit(op::OpenDeposit, OpenDepositRequest) -> OpenDepositResponse);
-    unbuilt!(acts close_deposit(op::CloseDeposit, CloseDepositRequest) -> CloseDepositResponse);
-    unbuilt!(writes set_maturity_choice(op::SetMaturityChoice, SetMaturityChoiceRequest) -> SetMaturityChoiceResponse);
-    unbuilt!(reads verify_certificate(op::VerifyCertificate, VerifyCertificateRequest) -> VerifyCertificateResponse);
+    async fn list_deposit_terms(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListDepositTerms>,
+        request: ListDepositTermsRequest,
+    ) -> Result<ListDepositTermsResponse, Refusal<SavingsError>> {
+        let _ = (ctx, admitted);
+        self.list_terms_flow(&request).map_err(refusal)
+    }
+    async fn get_deposit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetDeposit>,
+        request: GetDepositRequest,
+    ) -> Result<GetDepositResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        self.get_deposit_flow(ctx, party, request.deposit_id, request.closing_amount)
+            .await
+            .map_err(refusal)
+    }
+    async fn list_deposits(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListDeposits>,
+        request: ListDepositsRequest,
+    ) -> Result<ListDepositsResponse, Refusal<SavingsError>> {
+        let party = listed(admitted, request.party_id).map_err(refusal)?;
+        self.list_deposits_flow(ctx, party, request)
+            .await
+            .map_err(refusal)
+    }
+    async fn open_deposit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::OpenDeposit>,
+        request: OpenDepositRequest,
+    ) -> Result<OpenDepositResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.open_deposit_flow(ctx, &once, party, request)
+            .await
+            .map_err(halt)
+    }
+    async fn close_deposit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CloseDeposit>,
+        request: CloseDepositRequest,
+    ) -> Result<CloseDepositResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.close_deposit_flow(ctx, &once, party, request)
+            .await
+            .map_err(halt)
+    }
+    async fn set_maturity_choice(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetMaturityChoice>,
+        request: SetMaturityChoiceRequest,
+    ) -> Result<SetMaturityChoiceResponse, Refusal<SavingsError>> {
+        let work = async {
+            let once = Once::of(admitted, &request)?;
+            if let Some(first) = once.first(tx).await? {
+                return Ok(first);
+            }
+            let party = person(admitted)?;
+            let answer = self.set_choice_flow(tx, party, &request).await?;
+            once.keep(tx, &answer).await?;
+            Ok::<_, Fault>(answer)
+        };
+        work.await.map_err(refusal)
+    }
+    async fn verify_certificate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::VerifyCertificate>,
+        request: VerifyCertificateRequest,
+    ) -> Result<VerifyCertificateResponse, Refusal<SavingsError>> {
+        let _ = admitted;
+        let code = request.code.as_str().to_owned();
+        self.verify_flow(ctx, code).await.map_err(refusal)
+    }
     unbuilt!(acts create_group(op::CreateGroup, CreateGroupRequest) -> CreateGroupResponse);
     unbuilt!(writes propose_rules(op::ProposeRules, ProposeRulesRequest) -> ProposeRulesResponse);
     unbuilt!(writes invite_member(op::InviteMember, InviteMemberRequest) -> InviteMemberResponse);

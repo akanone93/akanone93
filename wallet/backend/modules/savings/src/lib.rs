@@ -7,6 +7,9 @@
 //! `docs/modules/savings.md`.
 
 mod common;
+mod deposit_jobs;
+mod deposit_row;
+mod deposits;
 mod fault;
 mod goal_change;
 mod goal_money;
@@ -63,6 +66,11 @@ pub const MIGRATIONS: &[Migration] = &[
         263,
         "0263_savings_interest",
         include_str!("../../../migrations/0263_savings_interest.sql"),
+    ),
+    Migration::new(
+        264,
+        "0264_savings_deposits",
+        include_str!("../../../migrations/0264_savings_deposits.sql"),
     ),
 ];
 

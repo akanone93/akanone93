@@ -168,6 +168,33 @@ pub trait Outside: Send + Sync {
         wallet: WalletId,
         date: Date,
     ) -> impl Future<Output = Answer<Money>> + Send;
+    /// Has `movement` reserve the amount of this transfer (`service_step`), once for its key;
+    /// `false` where it refuses.
+    fn reserve(&self, transfer: &Transfer) -> impl Future<Output = Answer<bool>> + Send;
+    /// Ends the reservation of this key.
+    fn release(&self, key: &str) -> impl Future<Output = Answer<()>> + Send;
+    /// `savings_provider.OpenDeposit`, the deposit ID as unique key.
+    fn provider_open(
+        &self,
+        deposit: SavingsId,
+        amount: Money,
+    ) -> impl Future<Output = Answer<ProviderState>> + Send;
+    /// `savings_provider.GetDeposit`.
+    fn provider_get(
+        &self,
+        deposit: SavingsId,
+    ) -> impl Future<Output = Answer<ProviderState>> + Send;
+    /// `savings_provider.CloseDeposit`, once for its key.
+    fn provider_close(
+        &self,
+        deposit: SavingsId,
+        amount: Money,
+        key: &str,
+    ) -> impl Future<Output = Answer<ProviderState>> + Send;
+    /// The PDF certificate of the part `worker`, once for each deposit.
+    fn certificate(&self, deposit: SavingsId) -> impl Future<Output = Answer<[u8; 16]>> + Send;
+    /// Puts a matured deposit that cannot be paid on the list of staff, once.
+    fn tell_staff(&self, deposit: SavingsId) -> impl Future<Output = Answer<()>> + Send;
     /// `wallet.Open` of kind `pot` for this goal, the goal ID as key.
     fn open_pot(
         &self,

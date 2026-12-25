@@ -12,8 +12,8 @@ use jiff::civil::{Date, Weekday, date};
 use kit_ids::{MovementId, PartyId, QuoteId, SavingsId, WalletId};
 use kit_money::{Currency, Money};
 use savings::{
-    Answer, DayCount, Mandate, Moved, Outside, ProductTerms, Protection, Settings, Tier, Transfer,
-    Unanswered, WalletFacts, WalletRole,
+    Answer, DayCount, Mandate, Moved, Outside, ProductTerms, Protection, ProviderState, Settings,
+    Tier, Transfer, Unanswered, WalletFacts, WalletRole,
 };
 
 pub(crate) const ME: &str = "pty_01jv000000e00800000000000a";
@@ -39,6 +39,11 @@ pub(crate) struct State {
     pub(crate) pots: BTreeMap<String, WalletId>,
     pub(crate) mandates: BTreeMap<[u8; 16], Mandate>,
     pub(crate) wards: BTreeSet<(String, String)>,
+    pub(crate) reserved: BTreeSet<String>,
+    pub(crate) provider: BTreeMap<String, ProviderState>,
+    pub(crate) provider_answer: ProviderState,
+    pub(crate) provider_closed: BTreeSet<String>,
+    pub(crate) staff: BTreeSet<String>,
     pub(crate) closings: BTreeMap<(String, String), i64>,
     pub(crate) quotes: usize,
     pub(crate) refuse_moves: bool,
@@ -118,7 +123,7 @@ fn terms(product: &str) -> ProductTerms {
         islamic: false,
         minimum: 1000,
         maximum: 1_000_000_000,
-        term_days: vec![30, 90, 365],
+        term_days: vec![1, 30, 90, 365],
         early_rate_ppm: 10_000,
         partial_allowed: false,
         protection: Some(Protection {
@@ -148,6 +153,11 @@ impl Default for Fake {
             pots: BTreeMap::new(),
             mandates: BTreeMap::new(),
             wards: BTreeSet::new(),
+            reserved: BTreeSet::new(),
+            provider: BTreeMap::new(),
+            provider_answer: ProviderState::Open,
+            provider_closed: BTreeSet::new(),
+            staff: BTreeSet::new(),
             closings: BTreeMap::new(),
             quotes: 0,
             refuse_moves: false,
@@ -195,6 +205,53 @@ impl Outside for Fake {
         let state = self.state();
         let kept = state.closings.get(&(id.to_string(), day.to_string()));
         Ok(kept.map_or_else(|| xaf(state.balance(id)), |units| xaf(*units)))
+    }
+
+    async fn reserve(&self, transfer: &Transfer) -> Answer<bool> {
+        let mut state = self.state();
+        state.reserved.insert(transfer.key.clone());
+        Ok(!state.refuse_moves)
+    }
+
+    async fn release(&self, key: &str) -> Answer<()> {
+        self.state().reserved.remove(key);
+        Ok(())
+    }
+
+    async fn provider_open(&self, id: SavingsId, _: Money) -> Answer<ProviderState> {
+        let mut state = self.state();
+        let answer = state.provider_answer;
+        state.provider.entry(id.to_string()).or_insert(answer);
+        if self.deaf.load(Ordering::SeqCst) {
+            return Err(Unanswered);
+        }
+        Ok(state.provider[&id.to_string()])
+    }
+
+    async fn provider_get(&self, id: SavingsId) -> Answer<ProviderState> {
+        if self.deaf.load(Ordering::SeqCst) {
+            return Err(Unanswered);
+        }
+        let state = self.state();
+        let kept = state.provider.get(&id.to_string()).copied();
+        Ok(kept.unwrap_or(ProviderState::Absent))
+    }
+
+    async fn provider_close(&self, _: SavingsId, _: Money, key: &str) -> Answer<ProviderState> {
+        if self.deaf.load(Ordering::SeqCst) {
+            return Err(Unanswered);
+        }
+        self.state().provider_closed.insert(key.to_owned());
+        Ok(ProviderState::Closed)
+    }
+
+    async fn certificate(&self, id: SavingsId) -> Answer<[u8; 16]> {
+        Ok(id.to_bytes())
+    }
+
+    async fn tell_staff(&self, id: SavingsId) -> Answer<()> {
+        self.state().staff.insert(id.to_string());
+        Ok(())
     }
 
     async fn open_pot(&self, goal: SavingsId, owner: PartyId, _: Currency) -> Answer<WalletId> {

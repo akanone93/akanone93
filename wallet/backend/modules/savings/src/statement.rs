@@ -11,6 +11,7 @@ use kit_money::{Currency, Money, Ppm};
 use serde::Deserialize;
 
 use crate::common::{id, read_row, rid};
+use crate::deposit_row::fixed_accrual;
 use crate::fault::{Fault, NOT_FOUND};
 use crate::ports::Outside;
 use crate::queries::{StatementDays, StatementPostings};
@@ -80,7 +81,13 @@ impl<O: Outside> SavingsModule<O> {
         request: GetInterestStatementRequest,
     ) -> Result<GetInterestStatementResponse, Fault> {
         let subject = SavingsId::parse(&request.subject_id.to_string()).map_err(|_| NOT_FOUND)?;
-        let goal = self.seen(ctx, subject).await?;
+        let goal = match self.seen(ctx, subject).await {
+            Ok(goal) => goal,
+            Err(Fault::General(kit_errors::GeneralError::NotFound)) => {
+                return self.deposit_statement(ctx, reader, subject, &request).await;
+            }
+            Err(other) => return Err(other),
+        };
         if let Some(party) = reader
             && goal.owner()? != party
             && goal.controller()? != Some(party)
@@ -103,6 +110,56 @@ impl<O: Outside> SavingsModule<O> {
             .map(|(text,)| booked(&read_row(text)?, currency))
             .collect::<Result<_, _>>()?;
         Ok(GetInterestStatementResponse { lines, postings })
+    }
+
+    /// The days of a deposit, calculated from what was fixed at its opening.
+    async fn deposit_statement(
+        &self,
+        ctx: &mut Context,
+        reader: Option<PartyId>,
+        deposit: SavingsId,
+        request: &GetInterestStatementRequest,
+    ) -> Result<GetInterestStatementResponse, Fault> {
+        let d = self.deposit(ctx, rid!(deposit)).await?;
+        if let Some(party) = reader
+            && d.owner()? != party
+        {
+            return Err(NOT_FOUND);
+        }
+        let end = d.ended_on.as_deref().map(crate::common::date).transpose()?;
+        let end = end.unwrap_or_else(|| self.outside.today().min(Date::constant(9999, 12, 30)));
+        let start = crate::common::date(&d.opened_on)?;
+        let currency = d.money(0)?.currency();
+        let mut lines = Vec::new();
+        for day in start
+            .series(jiff::Span::new().days(1))
+            .take_while(|x| *x < end)
+            .take(1100)
+        {
+            let next = day.tomorrow().map_err(|_| Fault::Damaged)?;
+            let (rate, count) = (d.rate_ppm, d.day_count()?);
+            let decimals = currency.decimals();
+            let accrued = fixed_accrual(d.remaining, rate, decimals, count, day, next);
+            let text = day.to_string();
+            let from = request.from_date.map(|x| x.to_string());
+            let to = request.to_date.map(|x| x.to_string());
+            if from.is_some_and(|f| text < f) || to.is_some_and(|t| text > t) {
+                continue;
+            }
+            let stored = Day {
+                business_date: text,
+                balance: d.remaining,
+                rate_ppm: rate,
+                tier_code: d.product_code.clone(),
+                terms_version: d.terms_version,
+                accrued: accrued.ok_or(Fault::Damaged)?.to_string(),
+            };
+            lines.push(line(&stored, currency)?);
+        }
+        Ok(GetInterestStatementResponse {
+            lines,
+            postings: Vec::new(),
+        })
     }
 
     async fn stored(

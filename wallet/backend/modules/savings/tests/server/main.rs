@@ -15,6 +15,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod deposits;
 mod door;
 mod goals;
 mod interest;
