@@ -220,6 +220,51 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
         Ok(Box::pin(self.resend_token(ctx, admitted, request)).await?)
     }
 
+    async fn save_biller(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SaveBiller>,
+        request: SaveBillerRequest,
+    ) -> Result<SaveBillerResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.save(ctx, admitted, request)).await?)
+    }
+
+    async fn list_saved_billers(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListSavedBillers>,
+        _: ListSavedBillersRequest,
+    ) -> Result<ListSavedBillersResponse, Refusal<PaymentError>> {
+        Ok(self.list_saved(ctx, admitted).await?)
+    }
+
+    async fn remove_biller(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RemoveBiller>,
+        request: RemoveBillerRequest,
+    ) -> Result<RemoveBillerResponse, Refusal<PaymentError>> {
+        Ok(self.forget_biller(tx, admitted, request).await?)
+    }
+
+    async fn save_favourite(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SaveFavourite>,
+        request: SaveFavouriteRequest,
+    ) -> Result<SaveFavouriteResponse, Halt<PaymentError>> {
+        Ok(Box::pin(self.keep_favourite(ctx, admitted, request)).await?)
+    }
+
+    async fn remove_favourite(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RemoveFavourite>,
+        request: RemoveFavouriteRequest,
+    ) -> Result<RemoveFavouriteResponse, Refusal<PaymentError>> {
+        Ok(self.forget_favourite(tx, admitted, request).await?)
+    }
+
     async fn set_biller_state(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -231,11 +276,6 @@ impl<O: Outside> PaymentApi for PaymentModule<O> {
 
     unbuilt!(acts prepare_airtime(PrepareAirtime, PrepareAirtimeRequest) -> PrepareAirtimeResponse);
     unbuilt!(acts prepare_merchant(PrepareMerchant, PrepareMerchantRequest) -> PrepareMerchantResponse);
-    unbuilt!(acts save_biller(SaveBiller, SaveBillerRequest) -> SaveBillerResponse);
-    unbuilt!(reads list_saved_billers(ListSavedBillers, ListSavedBillersRequest) -> ListSavedBillersResponse);
-    unbuilt!(writes remove_biller(RemoveBiller, RemoveBillerRequest) -> RemoveBillerResponse);
-    unbuilt!(acts save_favourite(SaveFavourite, SaveFavouriteRequest) -> SaveFavouriteResponse);
-    unbuilt!(writes remove_favourite(RemoveFavourite, RemoveFavouriteRequest) -> RemoveFavouriteResponse);
     unbuilt!(acts set_auto_pay(SetAutoPay, SetAutoPayRequest) -> SetAutoPayResponse);
     unbuilt!(writes skip_auto_pay(SkipAutoPay, SkipAutoPayRequest) -> SkipAutoPayResponse);
     unbuilt!(writes pause_auto_pay(PauseAutoPay, PauseAutoPayRequest) -> PauseAutoPayResponse);

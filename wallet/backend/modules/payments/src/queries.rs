@@ -55,4 +55,16 @@ queries! {
     write PurgeTokens = "queries/purge_tokens.sql": (i64) -> ();
     read TokenOf = "queries/token_of.sql": (RowId) -> (String, String, bool, Option<String>, Option<Vec<u8>>, Option<String>, Option<String>, Option<String>);
     write CountResend = "queries/count_resend.sql": (RowId, RowId, i32) -> (i32);
+    write InsertSaved = "queries/insert_saved.sql": (&'a str, &'a str, &'a str, &'a str, Digest, &'a str, Option<&'a str>, bool) -> ();
+    read SavedOne = "queries/saved_one.sql": (&'a str, &'a str, Digest) -> (String, String, String, Option<String>, bool);
+    read SavedList = "queries/saved_list.sql": (&'a str) -> (String, String, String, Option<String>, bool);
+    write RemoveSaved = "queries/remove_saved.sql": (&'a str, &'a str) -> ();
+    write FavouriteRoom = "queries/favourite_room.sql": (&'a str, Digest, i32) -> (bool);
+    write InsertFavourite = "queries/insert_favourite.sql": (RowId, &'a str, &'a str, Digest, &'a str, Option<&'a str>, &'a str) -> ();
+    read FavouriteOne = "queries/favourite_one.sql": (&'a str, Digest) -> (RowId, String, Option<String>, String);
+    read FavouriteList = "queries/favourite_list.sql": (&'a str) -> (RowId, String, Option<String>, String);
+    write RemoveFavouriteRow = "queries/remove_favourite_row.sql": (RowId, &'a str) -> ();
+    take TakeSaved = "queries/take_saved.sql": (i64, &'a str) -> (String, String, String, Digest);
+    write Looked = "queries/looked.sql": (&'a str, &'a str) -> ();
+    write InsertReminder = "queries/insert_reminder.sql": (&'a str, Digest, &'a str, &'a str, i32) -> ();
 }

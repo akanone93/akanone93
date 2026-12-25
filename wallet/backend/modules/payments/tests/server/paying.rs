@@ -384,3 +384,9 @@ async fn failures_mark_a_biller_and_only_the_owner_sees_the_purchases() {
     world.module.measure_billers(&mut ctx).await.unwrap();
     assert_eq!(world.db.ask(state), "active");
 }
+
+/// Pays the checked bill to the end.
+pub(crate) async fn complete(world: &World, lookup: &str, amount: i64) {
+    let prepared = prepare(world, lookup).await.unwrap();
+    told(world, seen(&prepared, 9, amount, MovementNews::Completed)).await;
+}

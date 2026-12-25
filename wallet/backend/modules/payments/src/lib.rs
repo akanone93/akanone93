@@ -20,6 +20,8 @@ mod pay;
 mod ports;
 mod queries;
 mod records;
+mod remind;
+mod saved;
 mod seal;
 mod text;
 mod tokens;
@@ -62,6 +64,11 @@ pub const MIGRATIONS: &[Migration] = &[
         213,
         "0213_payment_tokens",
         include_str!("../../../migrations/0213_payment_tokens.sql"),
+    ),
+    Migration::new(
+        214,
+        "0214_payment_saved",
+        include_str!("../../../migrations/0214_payment_saved.sql"),
     ),
 ];
 
