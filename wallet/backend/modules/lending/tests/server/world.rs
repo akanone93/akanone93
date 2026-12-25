@@ -71,6 +71,7 @@ impl World {
             assess: Arc::new(outside.clone()),
             staff: Arc::new(outside.clone()),
             documents: Arc::new(outside.clone()),
+            movements: Arc::new(outside.clone()),
             calendar: Arc::new(outside.clone()),
             random: Arc::new(SeededRandom::new(7)),
             clock,
@@ -143,7 +144,7 @@ impl World {
 
     /// The offer of a seeded application, as the decision would have left it, with a contract
     /// hash of zeros as the samples name it.
-    fn offered(&self, number: u8, opened: &str) {
+    pub(crate) fn offered(&self, number: u8, opened: &str) {
         self.in_state(number, "offered");
         let inputs = serde_json::to_string(&lending::decision::Inputs {
             policy: policy(),
@@ -297,7 +298,13 @@ impl World {
 
     /// One call under the key of this number: the same number is the same intention.
     pub(crate) async fn keyed(&self, key: u32, name: &str, request: Value) -> Answer {
-        let call = keyed(customer(name).call().unwrap(), key);
+        let ask = customer(name);
+        let ask = if name == "AcceptOffer" || name == "SetAutoRepayment" {
+            ask.showing(&[kit_contract::Approval::Approve])
+        } else {
+            ask
+        };
+        let call = keyed(ask.call().unwrap(), key);
         self.run(call, name, request).await
     }
 

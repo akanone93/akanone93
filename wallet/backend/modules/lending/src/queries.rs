@@ -39,4 +39,9 @@ queries! {
     read LoanOf = "queries/loan_of.sql": (&'a str,) -> (String,);
     read UnsentContracts = "queries/unsent_contracts.sql": (i64,) -> (String, String, String);
     write ContractSent = "queries/contract_sent.sql": (&'a str,) -> ();
+    read ReadLoan = "queries/read_loan.sql": (&'a str,) -> (String,);
+    read WaitingPayouts = "queries/waiting_payouts.sql": (i64,) -> (String,);
+    write StartPayout = "queries/start_payout.sql": (&'a str,) -> ();
+    write Activate = "queries/activate.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    write PayoutFailed = "queries/payout_failed.sql": (&'a str, &'a str) -> ();
 }

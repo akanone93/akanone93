@@ -14,6 +14,7 @@ mod acceptance;
 mod applications;
 mod decisions;
 mod fakes;
+mod payout;
 mod products;
 mod stops;
 mod suite;

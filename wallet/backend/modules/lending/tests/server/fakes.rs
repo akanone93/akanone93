@@ -9,13 +9,13 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use jiff::civil::{Date, Weekday, date};
 use kit_ids::{ApplicationId, DeviceId, PartyId};
-use kit_ids::{Instant, StaffId};
+use kit_ids::{Instant, MovementId, StaffId};
 use kit_money::{Currency, Ppm};
 use lending::cost::CostMethod;
 use lending::decision::{Assessment, Policy, Rule, Score};
 use lending::ports::{
-    Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Later, Notices,
-    Parties, Right, Risk, RiskAnswer, RiskAsk, Staff, Stores, Written,
+    Assess, Bureau, Calendar, Catalogue, Consent, Documents, Facts, History, Known, Later, Moved,
+    Movements, Notices, Parties, Payment, Right, Risk, RiskAnswer, RiskAsk, Staff, Stores, Written,
 };
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
@@ -174,6 +174,13 @@ pub(crate) struct State {
     pub(crate) documents: bool,
     pub(crate) delivered: Vec<String>,
     pub(crate) today: Date,
+    /// Every movement that was sent.
+    pub(crate) sent: Vec<Payment>,
+    /// What `movement` holds by key.
+    pub(crate) movements: BTreeMap<String, Moved>,
+    /// Whether `movement` answers, and how a new movement ends.
+    pub(crate) answers: bool,
+    pub(crate) next: Moved,
 }
 
 #[derive(Clone)]
@@ -206,6 +213,10 @@ impl Default for Fakes {
             documents: true,
             delivered: Vec::new(),
             today: date(2026, 12, 1),
+            sent: Vec::new(),
+            movements: BTreeMap::new(),
+            answers: true,
+            next: completed(date(2026, 12, 1)),
         })))
     }
 }
@@ -367,5 +378,34 @@ impl Calendar for Fakes {
 
     fn business(&self, date: Date) -> bool {
         !matches!(date.weekday(), Weekday::Saturday | Weekday::Sunday)
+    }
+}
+
+pub(crate) fn completed(on: Date) -> Moved {
+    Moved::Completed {
+        movement: MovementId::parse("mov_01m8qedc00e008000000000001").unwrap(),
+        on,
+    }
+}
+
+impl Movements for Fakes {
+    fn submit(&self, payment: Payment) -> Later<'_, Option<Moved>> {
+        let mut state = self.get();
+        let moved = state.next.clone();
+        state
+            .movements
+            .entry(payment.key.clone())
+            .or_insert_with(|| moved.clone());
+        state.sent.push(payment);
+        Box::pin(ready(state.answers.then_some(moved)))
+    }
+
+    fn enquire<'a>(&'a self, key: &'a str) -> Later<'a, Option<Known>> {
+        let state = self.get();
+        let known = state
+            .movements
+            .get(key)
+            .map_or(Known::Absent, |moved| Known::Is(moved.clone()));
+        Box::pin(ready(state.answers.then_some(known)))
     }
 }

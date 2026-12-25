@@ -19,8 +19,8 @@ use kit_ids::{Clock, Random};
 
 use crate::fault::{halt, refusal};
 use crate::ports::{
-    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Notices, Parties, Risk,
-    Staff, Stores,
+    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Movements, Notices, Parties,
+    Risk, Staff, Stores,
 };
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
@@ -66,6 +66,8 @@ pub struct Parts {
     pub staff: Arc<dyn Staff>,
     /// Fact sheets and contracts.
     pub documents: Arc<dyn Documents>,
+    /// `movement`, which moves the money.
+    pub movements: Arc<dyn Movements>,
     /// Business days.
     pub calendar: Arc<dyn Calendar>,
     /// Random values for IDs.
@@ -267,7 +269,12 @@ operations! {
                     self.accept(ctx, admitted, asked, once).await
                 })
                 .await;
-            done.map_err(|fault| halt(fault, Some(request.application_id)))
+            let done: Result<AcceptOfferResponse, _> = done;
+            let answer = done.map_err(|fault| halt(fault, Some(request.application_id)))?;
+            // The payout is owed by the database; here it is only sent without waiting for
+            // the upkeep.
+            drop(self.follow_payout(ctx, answer.loan_id).await);
+            Ok(answer)
         }
 
         async fn request_review(

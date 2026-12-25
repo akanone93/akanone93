@@ -9,7 +9,7 @@ use core::pin::Pin;
 use std::sync::Arc;
 
 use jiff::civil::Date;
-use kit_ids::{ApplicationId, DeviceId, Instant, PartyId, StaffId};
+use kit_ids::{ApplicationId, DeviceId, Instant, LoanId, MovementId, PartyId, StaffId};
 use kit_money::Money;
 
 use crate::decision::Assessment;
@@ -185,4 +185,60 @@ pub trait Calendar: Send + Sync {
     fn date_of(&self, at: Instant) -> Option<Date>;
     /// Whether the date is a business day.
     fn business(&self, date: Date) -> bool;
+}
+
+/// How a movement stands.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Moved {
+    /// Booked on this business date.
+    Completed {
+        /// The movement.
+        movement: MovementId,
+        /// The business date of completion.
+        on: Date,
+    },
+    /// `failed`, `refused`, `cancelled` or `expired`, by that word: nothing moved.
+    Ended(&'static str),
+    /// Not finished.
+    Pending,
+}
+
+/// What `movement` knows under a key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Known {
+    /// Nothing was ever received under the key.
+    Absent,
+    /// The movement of the key.
+    Is(Moved),
+}
+
+/// A movement that this module asks for.
+#[derive(Clone, Debug)]
+pub struct Payment {
+    /// The key: `movement` makes one movement of it, whatever is sent again.
+    pub key: String,
+    /// The movement type.
+    pub kind: &'static str,
+    /// The loan.
+    pub loan: LoanId,
+    /// The borrower.
+    pub borrower: PartyId,
+    /// The wallet, account or shop paid to, or the wallet debited.
+    pub account: String,
+    /// What reaches the account or is taken from it.
+    pub amount: Money,
+    /// The fee taken at payout.
+    pub fee: Money,
+    /// What a debit must leave in the wallet.
+    pub floor: Money,
+    /// The permission of an automatic debit.
+    pub mandate: Option<String>,
+}
+
+/// `movement`: the only part that moves money.
+pub trait Movements: Send + Sync {
+    /// `movement.Submit`; nothing where no answer comes, which says nothing of the money.
+    fn submit(&self, payment: Payment) -> Later<'_, Option<Moved>>;
+    /// `movement.GetByReference` by the key; nothing where no answer comes.
+    fn enquire<'a>(&'a self, key: &'a str) -> Later<'a, Option<Known>>;
 }
