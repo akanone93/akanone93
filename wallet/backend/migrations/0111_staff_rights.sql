@@ -140,9 +140,11 @@ BEGIN
     IF NOT staff.holds(p_person, p_rights, NULL, NULL, NULL, NULL) THEN
         RETURN false;
     END IF;
-    UPDATE staff.assignment_right SET last_used_at = transaction_timestamp()
+    -- A use also takes back a notice: the next time without use gets a notice of its own.
+    UPDATE staff.assignment_right SET last_used_at = transaction_timestamp(), noticed_at = NULL
         WHERE person_id = p_person AND right_name = ANY (p_rights) AND ended_at IS NULL
-            AND last_used_at < transaction_timestamp() - interval '1 day';
+            AND (noticed_at IS NOT NULL
+                OR last_used_at < transaction_timestamp() - interval '1 day');
     RETURN true;
 END;
 $$;

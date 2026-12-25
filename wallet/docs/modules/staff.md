@@ -206,16 +206,16 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-034` | A change of class `S4` **MUST** be shown to all who may sign and to the safety staff from its preparation, **MUST** act at the earliest `staff.loosenWait` after the last signature, and **MUST** end by the objection of any one of them. | S, E | High | WIP |
 | `STF-035` | Whether a change loosens **MUST** be computed by the module that owns the content, from old and new values. If it cannot tell, then the change **MUST** count as loosening. | U, P | High | WIP |
 | `STF-036` | A change **MUST** act at most once and **MUST** expire after `staff.changeLife`. | P, F | High | WIP |
-| `STF-037` | The list of open changes and every notice about one **MUST NOT** contain a link that signs, a text of the person who prepared it outside the reason field, or a word that urges. | E, R | Medium | SPEC |
+| `STF-037` | The list of open changes and every notice about one **MUST NOT** contain a link that signs, a text of the person who prepared it outside the reason field, or a word that urges. | E, R | Medium | WIP |
 | `STF-038` | A signature or objection given in the safety console **MUST** stand in the change within 5 s. While the watch cannot be reached, changes of class `S3` and `S4` **MUST** wait, and those of the other classes **MUST** continue. | I, F | High | WIP |
 
 ### 5.5 Emergency access
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `STF-040` | Emergency access **MUST** name one procedure of the delivered list, one person and one cell, need two approvals of class `S3`, last at most `staff.emergencyLife`, and be recorded step by step. | S, E | High | SPEC |
+| `STF-040` | Emergency access **MUST** name one procedure of the delivered list, one person and one cell, need two approvals of class `S3`, last at most `staff.emergencyLife`, and be recorded step by step. | S, E | High | WIP |
 | `STF-041` | Emergency access **MUST NOT** give a right to change data of a customer, a movement or a protection. Those stay with their own operations. | S | High | WIP |
-| `STF-042` | An emergency access that nobody has checked by the end of the next business day **MUST** be shown as open to the head of the unit and **MUST** block a new one for the same person. | I | Medium | SPEC |
+| `STF-042` | An emergency access that nobody has checked by the end of the next business day **MUST** be shown as open to the head of the unit and **MUST** block a new one for the same person. | I | Medium | WIP |
 
 ### 5.6 Other tools and assistants
 
@@ -403,6 +403,13 @@ None.
 | `GetLists` publishes assignments with their signatures and no key entries; the digest of a list entry has no form in the documents | No request of activation carries the signature of an administrator | Maintainer: form of the signed key list |
 | The delivered roles of [operations](operations.md) §14 are not seeded | A role is a signed change (STF-021) | — |
 | The database cannot check the signature of a security key; the module checks it when it is given, every acting part again (STF-020) | No library in the database | — |
+| A `ref` of a change holds no `/` and no `www.` | STF-037: a reference is no address | Decision record |
+| Every text of this module whose digest is signed is the text of a JSON array; a control character in a value is refused | Two different contents never give the same bytes | — |
+| The reason of an emergency access is sealed; its signed text holds a keyed hash of it, under a key derived from the key of the sealed values | The reason is in clear nowhere, also not in the content of the change | — |
+| A change names whom it concerns by the `pty_` IDs in `ref` and `to`; a person who is one of them does not prepare, sign, object, withdraw or see it | STF-015, the stricter reading of "open" | Decision record |
+| The module records the steps `requested`, `started`, `checked` and `ended`; the steps on a machine stand in its chains | No operation reports them ([§4.6](#46-emergency-access)) | — |
+| The head of a unit sees every emergency access of its persons, unchecked ones from the start | STF-042, more than after the next business day | — |
+| A use of a right takes its notice back | STF-023: each time without use has a notice of its own | — |
 
 
 ## 15. Actions of the classes `S3` and `S4`

@@ -37,12 +37,16 @@ CREATE TABLE staff.change (
     reason_sealed bytea NOT NULL,
     -- Whom an assignment or an emergency access concerns.
     subject_id uuid REFERENCES staff.person,
+    -- The parties that the reference and the receiver name, whose own records these are.
+    party_ids uuid[] NOT NULL,
     expires_at timestamptz NOT NULL,
     approved_at timestamptz,
     acts_at timestamptz,
     state text NOT NULL CHECK (state IN
         ('waiting', 'approved', 'applied', 'objected', 'withdrawn', 'expired')),
     objected_by uuid REFERENCES staff.person,
+    -- A reference is no address that somebody could follow (STF-037).
+    CHECK (ref !~* '(/|www[.])'),
     CHECK (expires_at > prepared_at AND expires_at <= prepared_at + interval '168 hours'),
     CHECK ((approved_at IS NULL) = (acts_at IS NULL)),
     CHECK (state NOT IN ('approved', 'applied') OR acts_at IS NOT NULL),
@@ -83,11 +87,19 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     FROM staff.action AS a WHERE a.op = c.op;
 $$;
 
+-- Whether one of these parties is the person as a customer (STF-015).
+CREATE FUNCTION staff.own_record(p_parties uuid[], p_person uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT EXISTS (SELECT FROM staff.person AS p
+        WHERE p.id = p_person AND p.party_id = ANY (p_parties));
+$$;
+
 -- Whether the person concerned by the change stands behind this signature.
 CREATE FUNCTION staff.concerned(c staff.change, p_person uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-    SELECT c.subject_id IS NOT NULL AND staff.same_human(c.subject_id, p_person)
-        AND (p_person <> c.prepared_by OR c.op = 'staff.AssignRole');
+    SELECT staff.own_record(c.party_ids, p_person)
+        OR (c.subject_id IS NOT NULL AND staff.same_human(c.subject_id, p_person)
+            AND (p_person <> c.prepared_by OR c.op = 'staff.AssignRole'));
 $$;
 
 -- Why this person may not sign this change now.
@@ -173,8 +185,8 @@ BEGIN
     END IF;
     -- A changed content loses its signatures and begins again (STF-032).
     IF (NEW.content, NEW.signed_content, NEW.digest, NEW.effect, NEW.amount_units, NEW.currency,
-            NEW.to_ref) IS DISTINCT FROM (OLD.content, OLD.signed_content, OLD.digest, OLD.effect,
-            OLD.amount_units, OLD.currency, OLD.to_ref) THEN
+            NEW.to_ref, NEW.party_ids) IS DISTINCT FROM (OLD.content, OLD.signed_content,
+            OLD.digest, OLD.effect, OLD.amount_units, OLD.currency, OLD.to_ref, OLD.party_ids) THEN
         IF NEW.state <> 'waiting' OR NEW.acts_at IS NOT NULL THEN
             RAISE EXCEPTION 'a changed content waits again' USING ERRCODE = 'WC003';
         END IF;
@@ -272,7 +284,7 @@ ALTER TABLE staff.person ENABLE ALWAYS TRIGGER after_person_signatures;
 -- `p_what` is the module, kind, operation and reference; the digest is made here.
 CREATE FUNCTION staff.prepare(p_id uuid, p_what text[], p_content bytea, p_signed bytea,
     p_effect text, p_class smallint, p_amount bigint, p_currency text, p_to text, p_by uuid, p_at timestamptz, p_expires timestamptz,
-    p_reason bytea, p_subject uuid, OUT word text, OUT change_id uuid
+    p_reason bytea, p_subject uuid, p_parties uuid[], OUT word text, OUT change_id uuid
 ) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     a staff.action;
@@ -293,8 +305,8 @@ BEGIN
         word := 'right';
         RETURN;
     END IF;
-    IF p_op = 'staff.AssignRole' AND p_subject IS NOT NULL
-        AND staff.same_human(p_subject, p_by) THEN
+    IF staff.own_record(p_parties, p_by) OR (p_op = 'staff.AssignRole'
+        AND p_subject IS NOT NULL AND staff.same_human(p_subject, p_by)) THEN
         word := 'own';
         RETURN;
     END IF;
@@ -308,10 +320,11 @@ BEGIN
     IF held.id IS NULL THEN
         INSERT INTO staff.change (id, module, kind, op, ref, digest, content, signed_content,
             effect, class, amount_units, currency, to_ref, prepared_by, prepared_at,
-            reason_sealed, subject_id, expires_at, state)
+            reason_sealed, subject_id, party_ids, expires_at, state)
         VALUES (p_id, p_module, p_kind, p_op, p_ref, p_digest, p_content, p_signed, p_effect,
             greatest(p_class, CASE p_effect WHEN 'loosens' THEN a.max_class ELSE a.min_class END),
-            p_amount, p_currency, p_to, p_by, p_at, p_reason, p_subject, p_expires, 'waiting');
+            p_amount, p_currency, p_to, p_by, p_at, p_reason, p_subject, p_parties,
+            p_expires, 'waiting');
         word := 'new';
         change_id := p_id;
         RETURN;
@@ -326,6 +339,7 @@ BEGIN
         -- The signed bytes name the times of this change, which stay.
         UPDATE staff.change SET digest = p_digest, content = p_content, signed_content = p_signed,
             effect = p_effect, amount_units = p_amount, currency = p_currency, to_ref = p_to,
+            party_ids = p_parties,
             class = greatest(class, p_class,
                 CASE p_effect WHEN 'loosens' THEN a.max_class ELSE a.min_class END),
             state = 'waiting', approved_at = NULL, acts_at = NULL
@@ -383,6 +397,9 @@ BEGIN
             AND p.state = 'active' AND p.person_group = 'safety') THEN
         RETURN 'right';
     END IF;
+    IF staff.own_record(c.party_ids, p_person) THEN
+        RETURN 'own';
+    END IF;
     IF c.state NOT IN ('waiting', 'approved')
         OR (c.state = 'approved' AND c.acts_at <= transaction_timestamp()) THEN
         RETURN 'over';
@@ -403,6 +420,9 @@ BEGIN
     END IF;
     IF c.prepared_by <> p_person THEN
         RETURN 'right';
+    END IF;
+    IF staff.own_record(c.party_ids, p_person) THEN
+        RETURN 'own';
     END IF;
     IF c.state <> 'waiting' THEN
         RETURN 'over';
@@ -536,11 +556,11 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION staff.signed_text(jsonb), staff.role_text(text, text[]),
+GRANT EXECUTE ON FUNCTION staff.own_record(uuid[], uuid), staff.signed_text(jsonb), staff.role_text(text, text[]),
     staff.assignment_text(uuid, text, text[], text[], bigint, text, date, date)
     TO staff_write, staff_read;
 GRANT EXECUTE ON FUNCTION
-    staff.prepare(uuid, text[], bytea, bytea, text, smallint, bigint, text, text, uuid, timestamptz, timestamptz, bytea, uuid),
+    staff.prepare(uuid, text[], bytea, bytea, text, smallint, bigint, text, text, uuid, timestamptz, timestamptz, bytea, uuid, uuid[]),
     staff.sign(uuid, uuid, uuid, bytea, text, bytea, bytea, bytea, bytea, interval),
     staff.object(uuid, uuid), staff.withdraw(uuid, uuid), staff.expire_changes(),
     staff.put_role(text, text[], text),

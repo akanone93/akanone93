@@ -181,7 +181,7 @@ kit_db::queries! {
     read OpenChange = "queries/open_change.sql": (&'a str, &'a str) -> (RowId, At, At, bool);
     write Prepare = "queries/prepare.sql":
         (RowId, &'a [&'a str], &'a [u8], &'a [u8], &'a str, i16, Option<i64>, Option<&'a str>,
-         Option<&'a str>, RowId, At, At, &'a [u8], Option<RowId>) -> (String, Option<RowId>);
+         Option<&'a str>, RowId, At, At, &'a [u8], Option<RowId>, &'a [RowId]) -> (String, Option<RowId>);
     read SignData = "queries/sign_data.sql": (RowId) -> (Vec<u8>, i16);
     read Change = "queries/change.sql": (RowId, Option<RowId>) ->
         (RowId, Vec<String>, Vec<u8>, i16, Option<i64>, Option<String>, Option<String>, RowId, At, Vec<u8>, At, Option<At>, Option<RowId>, Vec<String>, bool);
@@ -202,6 +202,8 @@ kit_db::queries! {
     write CheckOne = "queries/check_emergency.sql": (RowId, RowId, RowId, &'a str) -> (String);
     read Emergency = "queries/emergency.sql": (RowId) ->
         (RowId, RowId, RowId, String, Vec<u8>, Vec<RowId>, Option<At>, Option<At>, Option<String>, Option<RowId>, i64);
+    read EmergencySteps = "queries/emergency_steps.sql":
+        (&'a [RowId]) -> (RowId, String, String, At);
     read ListEmergenciesPage = "queries/list_emergencies.sql": (RowId, RowId, i64) ->
         (RowId, RowId, RowId, String, Vec<u8>, Vec<RowId>, Option<At>, Option<At>, Option<String>, Option<RowId>, i64);
     read Review = "queries/review.sql": (RowId) ->

@@ -38,6 +38,18 @@ CREATE INDEX emergency_requester ON staff.emergency (requested_by, id);
 CREATE INDEX emergency_over ON staff.emergency (until_at) WHERE NOT ended_told;
 SELECT kit.keep('staff.emergency', 'state');
 
+-- What this module records of an access, one row for each step, never changed (STF-040). The
+-- steps on a machine stand in the chains of the machine and of walletctl.
+CREATE TABLE staff.emergency_step (
+    cause_id uuid NOT NULL,
+    emergency_id uuid NOT NULL REFERENCES staff.emergency,
+    step text NOT NULL CHECK (step IN ('requested', 'started', 'checked', 'ended')),
+    outcome text NOT NULL CHECK (outcome IN ('ok', 'in_order', 'finding')),
+    at timestamptz NOT NULL,
+    PRIMARY KEY (emergency_id, step)
+);
+SELECT kit.keep('staff.emergency_step', 'history');
+
 CREATE TABLE staff.client (
     cause_id uuid NOT NULL,
     id uuid PRIMARY KEY,
@@ -51,7 +63,8 @@ CREATE TABLE staff.client (
 );
 SELECT kit.keep('staff.client', 'state');
 
-REVOKE INSERT, UPDATE ON staff.procedure, staff.emergency, staff.client FROM staff_write;
+REVOKE INSERT, UPDATE ON staff.procedure, staff.emergency, staff.emergency_step, staff.client
+    FROM staff_write;
 
 CREATE FUNCTION staff.guard_emergency() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -82,6 +95,33 @@ $$;
 CREATE TRIGGER guard_emergency BEFORE INSERT OR UPDATE ON staff.emergency
     FOR EACH ROW EXECUTE FUNCTION staff.guard_emergency();
 ALTER TABLE staff.emergency ENABLE ALWAYS TRIGGER guard_emergency;
+
+CREATE FUNCTION staff.note_emergency_step() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'requested', 'ok', transaction_timestamp());
+        RETURN NULL;
+    END IF;
+    IF OLD.from_at IS NULL AND NEW.from_at IS NOT NULL THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'started', 'ok', NEW.from_at);
+    END IF;
+    IF OLD.result IS NULL AND NEW.result IS NOT NULL THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'checked', NEW.result, transaction_timestamp());
+    END IF;
+    IF NEW.ended_told AND NOT OLD.ended_told THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'ended', 'ok', NEW.until_at);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note_emergency_step AFTER INSERT OR UPDATE ON staff.emergency
+    FOR EACH ROW EXECUTE FUNCTION staff.note_emergency_step();
+ALTER TABLE staff.emergency ENABLE ALWAYS TRIGGER note_emergency_step;
 
 -- The text whose digest the approvers sign.
 CREATE FUNCTION staff.emergency_text(p_person uuid, p_cell uuid, p_procedure text,

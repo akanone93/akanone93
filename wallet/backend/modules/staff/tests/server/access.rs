@@ -243,6 +243,23 @@ async fn an_unused_right_ends_after_a_notice_of_fourteen_days() {
     ));
     s.world.module.follow_time(&mut context).await.unwrap();
     assert!(!held(&s.world, s.engineers.0.id, REQUEST));
+    // A use takes a notice back: the next time without use is announced anew.
+    let other = row(s.engineers.1.id);
+    let unused = format!(
+        "UPDATE staff.assignment_right SET last_used_at = now() - interval '91 days' \
+         WHERE person_id = '{other}'"
+    );
+    s.world.arrange(&unused);
+    s.world.module.follow_time(&mut context).await.unwrap();
+    s.world.arrange(&format!(
+        "UPDATE staff.assignment_right SET noticed_at = now() - interval '15 days' \
+         WHERE person_id = '{other}'"
+    ));
+    s.world
+        .arrange(&format!("SELECT staff.act('{other}', ARRAY['{REQUEST}'])"));
+    s.world.arrange(&unused);
+    s.world.module.follow_time(&mut context).await.unwrap();
+    assert!(held(&s.world, s.engineers.1.id, REQUEST));
     let back =
         format!("UPDATE staff.assignment_right SET ended_at = NULL WHERE person_id = '{who}'");
     refused_with(as_owner(&s.world, &back), "WC003", "a right only is used");
@@ -339,4 +356,76 @@ async fn the_reason_of_an_access_is_stored_sealed_and_signed_as_a_keyed_hash() {
     let listed = listed.unwrap().emergencies;
     assert_eq!(listed[0].id, id);
     assert_eq!(listed[0].reason_code.as_str(), "day_not_closed");
+}
+
+impl Staffed {
+    /// What `ListEmergencies` shows to this person.
+    async fn listed(&self, who: StaffId) -> Vec<staff::StaffEmergency> {
+        use staff::StaffApi as _;
+        let request = staff::ListEmergenciesRequest {
+            page_size: None,
+            page_token: None,
+        };
+        let admitted = self.world.by::<op::ListEmergencies>(who, None);
+        let module = std::sync::Arc::new(self.world.module.clone());
+        let mut context = self.world.context();
+        let listed = module.list_emergencies(&mut context, &admitted, request);
+        listed.await.unwrap().emergencies
+    }
+}
+
+// Verifies: STF-040.
+#[tokio::test]
+async fn the_steps_of_an_access_are_added_rows_that_never_change() {
+    let s = staffed().await;
+    let id = s.approved().await;
+    let officers = (s.officers.0.id, s.officers.1.id);
+    assert_eq!(s.check(&id, officers, true).await, "done");
+    s.world.arrange(
+        "ALTER TABLE staff.emergency DISABLE TRIGGER guard_emergency; \
+         UPDATE staff.emergency SET from_at = from_at - interval '3 hours', \
+             until_at = until_at - interval '3 hours'; \
+         ALTER TABLE staff.emergency ENABLE ALWAYS TRIGGER guard_emergency",
+    );
+    let mut context = s.world.context();
+    s.world.module.follow_time(&mut context).await.unwrap();
+    let shown = s.listed(s.engineers.0.id).await;
+    let mut steps: Vec<_> = shown[0]
+        .steps
+        .iter()
+        .map(|step| format!("{}:{}", step.step.as_str(), step.outcome.as_str()))
+        .collect();
+    steps.sort();
+    let wanted = ["checked:finding", "ended:ok", "requested:ok", "started:ok"];
+    assert_eq!(steps, wanted);
+    let other = "UPDATE staff.emergency_step SET outcome = 'ok'";
+    let gone = "DELETE FROM staff.emergency_step";
+    let added = "INSERT INTO staff.emergency_step (emergency_id, step, outcome, at) \
+                 SELECT id, 'ended', 'ok', now() FROM staff.emergency";
+    for statement in [other, gone, added] {
+        refused_with(as_module(&s.world, statement), "42501", "emergency_step");
+    }
+    for statement in [other, gone] {
+        refused_with(as_owner(&s.world, statement), "WC0", "");
+    }
+}
+
+// Verifies: STF-042.
+#[tokio::test]
+async fn an_unchecked_access_is_shown_to_the_head_of_the_unit_and_to_no_other_head() {
+    let s = staffed().await;
+    let heads = (s.world.member("head"), s.world.member("elsewhere"));
+    for head in [&heads.0, &heads.1] {
+        s.world
+            .grant(head.id, "unit_head", &["wallet.staff.review"]);
+    }
+    s.world.arrange(&format!(
+        "UPDATE staff.person SET unit = 'v' WHERE id = '{}'",
+        row(heads.1.id)
+    ));
+    let id = s.approved().await;
+    let shown = s.listed(heads.0.id).await;
+    assert_eq!(shown[0].id, id);
+    assert!(shown[0].check_result.is_none());
+    assert_eq!(s.listed(heads.1.id).await.len(), 0);
 }

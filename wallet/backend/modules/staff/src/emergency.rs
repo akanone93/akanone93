@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Code, Duration};
-use kit_db::{Cause, Context, RowId, Tx};
+use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{CellId, StaffChangeId};
 
@@ -17,15 +17,15 @@ use crate::fault::Fault;
 use crate::module::{Core, id, staff_row, standing, two};
 use crate::persons::next_page;
 use crate::queries::{
-    AddEmergency, CheckOne, Emergency, EmergencyRow, EmergencyText, ListEmergenciesPage,
-    MayRequest, StartEmergency,
+    AddEmergency, CheckOne, Emergency, EmergencyRow, EmergencySteps, EmergencyText,
+    ListEmergenciesPage, MayRequest, StartEmergency,
 };
 use crate::rights::OwnDraft;
 use crate::{
     ApproveEmergencyRequest, ApproveEmergencyResponse, CheckEmergencyRequest,
     CheckEmergencyResponse, ListEmergenciesRequest, ListEmergenciesResponse, Outside,
     RequestEmergencyRequest, RequestEmergencyResponse, StaffCheckResult, StaffEmergency,
-    StaffEmergencyStarted, StaffError, StaffEvent, op,
+    StaffEmergencyStarted, StaffEmergencyStep, StaffError, StaffEvent, op,
 };
 
 /// Seconds of a duration of at least 15 minutes and at most the setting.
@@ -52,6 +52,22 @@ fn place(row: RowId) -> Vec<u8> {
     [row.as_bytes().as_slice(), b"emergency reason"].concat()
 }
 
+type Step = (RowId, String, String, At);
+
+/// The recorded steps of one access, out of those of a page.
+fn steps(all: &[Step], access: RowId) -> Result<Vec<StaffEmergencyStep>, Fault> {
+    let code = |word: &str| Code::parse(word).map_err(|_| Fault::Damaged);
+    let own = all.iter().filter(|step| step.0 == access);
+    own.map(|(_, step, outcome, at)| {
+        Ok(StaffEmergencyStep {
+            at: at.0,
+            step: code(step)?,
+            outcome: code(outcome)?,
+        })
+    })
+    .collect()
+}
+
 fn view(cell: CellId, reason: &str, row: EmergencyRow) -> Result<StaffEmergency, Fault> {
     let (entry, person, _, procedure, _, approvers, from, until, result, checked, version) = row;
     let code = |word: &str| Code::parse(word).map_err(|_| Fault::Damaged);
@@ -65,7 +81,7 @@ fn view(cell: CellId, reason: &str, row: EmergencyRow) -> Result<StaffEmergency,
         approver_ids: staff_ids(&approvers)?,
         from: from.map(|at| at.0),
         until: until.map(|at| at.0),
-        // The machine and walletctl write the steps into their chains; none arrive here yet.
+        // Filled from the recorded steps; those on a machine stand in its chains.
         steps: Vec::new(),
         check_result: result.transpose()?,
         checked_by: checked.map(staff_id).transpose()?,
@@ -74,15 +90,20 @@ fn view(cell: CellId, reason: &str, row: EmergencyRow) -> Result<StaffEmergency,
 }
 
 impl<O: Outside + 'static> Core<O> {
-    fn shown(&self, row: EmergencyRow) -> Result<StaffEmergency, Fault> {
+    fn shown(&self, row: EmergencyRow, all: &[Step]) -> Result<StaffEmergency, Fault> {
         let cell = id(row.2, CellId::from_bytes)?;
         let reason = self.secrets.open(&place(row.0), &row.4)?;
-        view(cell, &reason, row)
+        let recorded = steps(all, row.0)?;
+        let mut shown = view(cell, &reason, row)?;
+        shown.steps = recorded;
+        Ok(shown)
     }
 
     async fn emergency(&self, tx: &mut Tx<'_>, row: RowId) -> Result<StaffEmergency, Fault> {
         let found = tx.optional::<Emergency>((row,)).await?;
-        self.shown(found.ok_or(Fault::General(GeneralError::NotFound))?)
+        let found = found.ok_or(Fault::General(GeneralError::NotFound))?;
+        let steps = tx.all::<EmergencySteps>((&[row],)).await?;
+        self.shown(found, &steps)
     }
 
     pub(crate) async fn request_emergency(
@@ -206,7 +227,9 @@ impl<O: Outside + 'static> Core<O> {
                 let next = next_page(&mut rows, size, |row| {
                     id(row.0, StaffChangeId::from_bytes).map(|entry| entry.to_string())
                 })?;
-                let found = rows.into_iter().map(|row| core.shown(row));
+                let shown: Vec<RowId> = rows.iter().map(|row| row.0).collect();
+                let steps = tx.all::<EmergencySteps>((&shown,)).await?;
+                let found = rows.into_iter().map(|row| core.shown(row, &steps));
                 Ok::<_, Fault>(ListEmergenciesResponse {
                     emergencies: found.collect::<Result<_, _>>()?,
                     next_page_token: next,
