@@ -328,3 +328,21 @@ async fn a_closed_day_is_proven_and_the_cover_is_checked() {
         Err(Fault::General(GeneralError::FeatureDisabled))
     ));
 }
+
+// Verifies: WAL-071.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_role_of_the_module_cannot_write_an_estate_or_a_wallet_state() {
+    let world = World::new().await;
+    for statement in [
+        "UPDATE wallet.estate SET state = 'paid'",
+        "UPDATE wallet.estate_share SET receiver = gen_random_uuid()",
+        "DELETE FROM wallet.estate_release",
+        "UPDATE wallet.wallet SET state = 'closed'",
+    ] {
+        let refused = world.as_module(statement);
+        assert!(
+            matches!(&refused, Err(why) if why.contains("permission denied")),
+            "{statement}: {refused:?}"
+        );
+    }
+}
