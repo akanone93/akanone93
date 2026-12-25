@@ -7,6 +7,7 @@ mod assertion;
 mod b64;
 mod jose;
 mod keyset;
+mod protect;
 mod shared;
 pub use assertion::{
     ASSERTION_HEADER, ASSERTION_LIFE, ASSERTION_TYPE, Assertion, AssertionFault, CLOCK_DIFFERENCE,
@@ -14,4 +15,5 @@ pub use assertion::{
 };
 pub use b64::encode as base64url;
 pub use keyset::{ASK_GAP, KEPT, PublishedKeys};
+pub use protect::{Shown, demand, reachable};
 pub use shared::{Shared, Used};
