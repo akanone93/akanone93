@@ -5,9 +5,11 @@
 
 mod assertion;
 mod b64;
+pub mod hpke;
 mod jose;
 mod keyset;
 mod protect;
+pub mod sealed;
 mod shared;
 pub use assertion::{
     ASSERTION_HEADER, ASSERTION_LIFE, ASSERTION_TYPE, Assertion, AssertionFault, CLOCK_DIFFERENCE,
