@@ -2,18 +2,29 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The pass of a request: what is accepted and every way in which it is refused.
-#![allow(clippy::unwrap_used, clippy::arithmetic_side_effects)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::arithmetic_side_effects,
+    clippy::indexing_slicing
+)]
 
 mod support;
 
-use kit_contract::{Admitted, Call, Caller, Channel, Declared, Module, Operation};
+use kit_contract::{
+    Access, Admitted, Approval, Call, Caller, Channel, Declared, Effect, Module, Operation,
+};
 use kit_errors::GeneralError;
-use kit_request::{Checker, PassFault, Received, SessionState};
+use kit_request::{Checker, PassFault, Received, SessionState, staff_signatures};
 use proofs::{Channel as Line, SignInWay};
 use support::{
     BARE, CONTENT, END, Make, NOW, OPEN_ACCOUNT, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World,
-    at, b64,
+    at, b64, keyed_pass, op, staff_signature, thumbprint,
 };
+
+fn member(pass: &str, name: &str) -> String {
+    let after = pass.split(&format!("\"{name}\":\"")).nth(1).unwrap();
+    after.split('"').next().unwrap().to_owned()
+}
 
 fn refused(found: Result<kit_request::Passed, PassFault>) -> PassFault {
     found.err().unwrap()
@@ -26,7 +37,7 @@ fn a_pass_is_accepted_for_its_operation_and_content_and_carries_the_person() {
     let pass = world.pass(&Make::of("movement.Submit", &world.phone));
     let passed = world.check("engine", &pass, &SUBMIT, NOW).unwrap();
     assert_eq!(passed.party(), Some(world.party));
-    assert_eq!(passed.session(), world.session);
+    assert_eq!(passed.session(), Some(world.session));
     assert_eq!(passed.role(), Caller::Customer);
     assert_eq!(passed.way(), Some(SignInWay::Pin));
     assert!(passed.acting_for().is_none());
@@ -157,14 +168,51 @@ fn another_phone_person_cell_or_session_is_refused() {
     let forged = stolen.replace(signed, &b64(&thief.sign(b"anything")));
     let found = world.check("engine", forged.as_bytes(), &SUBMIT, NOW);
     assert_eq!(refused(found), PassFault::Signature);
-    // A phone whose key the part does not know.
-    let found = world.check(
-        "engine",
-        &world.pass(&Make::of("movement.Submit", &thief)),
-        &SUBMIT,
-        NOW,
-    );
+    // The key of another person beside a good pass, and a pass that the other signed with
+    // the own key beside the token of this person.
+    let other = thief.public();
+    let mut beside = Make::of("movement.Submit", &world.phone);
+    beside.shown = Some(&other);
+    let found = world.check("engine", &world.pass(&beside), &SUBMIT, NOW);
     assert_eq!(refused(found), PassFault::Signature);
+    let own = b64(&world.phone.public());
+    let swapped = stolen.replace(&own, &b64(&other));
+    let signed_bytes = kit_request::signed_bytes(
+        &member(&stolen, "token"),
+        "movement.Submit",
+        &member(&stolen, "bh"),
+        &member(&stolen, "iat"),
+        &member(&stolen, "nonce"),
+    )
+    .unwrap();
+    let swapped = swapped.replace(signed, &b64(&thief.sign(&signed_bytes)));
+    let found = world.check("engine", swapped.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    // Another curve or form: a point that is not on the curve, a compressed key, a longer one.
+    let mut off = world.phone.public();
+    off[64] ^= 1;
+    let mut compressed = world.phone.public()[..33].to_vec();
+    compressed[0] = 2;
+    for (shown, fault) in [
+        (off, PassFault::Signature),
+        (compressed, PassFault::Form),
+        ([4; 97].to_vec(), PassFault::Form),
+    ] {
+        let mut wrong = Make::of("movement.Submit", &world.phone);
+        wrong.shown = Some(&shown);
+        let found = world.check("engine", &world.pass(&wrong), &SUBMIT, NOW);
+        assert_eq!(refused(found), fault);
+    }
+    let without = stolen.replace(&format!(r#","key":"{own}""#), "");
+    let found = world.check("engine", without.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    // A key that has ended.
+    world
+        .ended
+        .insert(*thumbprint(&world.phone.public()).as_bytes());
+    let found = world.check("engine", &pass, &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    world.ended.clear();
     // A token of another cell.
     let mut elsewhere = Make::of("movement.Submit", &world.phone);
     elsewhere.cell = Some(World::new_cell());
@@ -266,6 +314,20 @@ fn on_ussd_the_assertion_of_the_platform_covers_the_pass() {
             "{assertion:?}"
         );
     }
+    // A key beside a pass of USSD has no place there.
+    let shown = format!(r#","key":"{}","nonce""#, b64(&world.phone.public()));
+    let with_key = text.replace(r#","nonce""#, &shown);
+    let received = Received {
+        pass: with_key.as_bytes(),
+        operation: &SUBMIT,
+        content: CONTENT,
+        edge: None,
+        assertion: Some(&good),
+    };
+    assert_eq!(
+        refused(checker.check(&received, at(NOW))),
+        PassFault::Assertion
+    );
     // A menu without PIN signs nobody in.
     make.way = SignInWay::None;
     let pass = world.pass(&make);
@@ -280,6 +342,131 @@ fn on_ussd_the_assertion_of_the_platform_covers_the_pass() {
         refused(checker.check(&received, at(NOW))),
         PassFault::Assertion
     );
+}
+
+const BY_STAFF: &[Access] = &[Access::new(Caller::Staff, &[Approval::Session])];
+static CONFIRM_PERSON: Operation = op("identity.ConfirmPerson", Effect::Acts, BY_STAFF);
+const OWN: &[Access] = &[Access::new(Caller::Customer, &[Approval::None])];
+static BLOCK: Operation = op("identity.BlockAccess", Effect::Acts, OWN);
+static SIGN_OUT: Operation = op("identity.SignOut", Effect::Acts, OWN);
+
+// Verifies: ARC-087.
+#[test]
+fn a_pass_without_a_token_is_taken_for_the_block_alone() {
+    let mut world = World::new();
+    let pass = |name: &str| keyed_pass("", name, CONTENT, NOW, 1, &world.phone).into_bytes();
+    let block = pass("identity.BlockAccess");
+    for part in ["api", "identity"] {
+        let passed = world.check(part, &block, &BLOCK, NOW).unwrap();
+        assert_eq!((passed.party(), passed.session()), (None, None));
+        let held = passed.person([], at(NOW)).unwrap();
+        assert_eq!(held.party(), None);
+        let print = passed.person([], at(NOW)).unwrap().blocking_key().cloned();
+        assert!(print.is_some() && held.browser_key().is_none());
+        assert_eq!(Some(held.name()), print.map(|key| key.as_str().to_owned()));
+        // No module brings it, and it is never a sign-in.
+        let module =
+            kit_contract::Principal::module(world.cell, Module::Trust, "identity.BlockAccess");
+        if let Some(module) = module {
+            assert!(passed.on_behalf(module, [], at(NOW)).is_err());
+        }
+    }
+    let found = world.check("identity", &pass("identity.SignOut"), &SIGN_OUT, NOW);
+    assert_eq!(refused(found), PassFault::Token);
+    let found = world.check("identity", &block, &SIGN_OUT, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+    let found = world.check("engine", &pass("movement.Submit"), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Token);
+    let found = world.check("identity", &block, &BLOCK, NOW + 61_000);
+    assert_eq!(refused(found), PassFault::Time);
+    world
+        .ended
+        .insert(*thumbprint(&world.phone.public()).as_bytes());
+    let found = world.check("identity", &block, &BLOCK, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+}
+
+// Verifies: ARC-087.
+#[test]
+fn the_pass_of_a_browser_is_told_and_that_of_a_phone_is_not() {
+    let world = World::new();
+    let phone = world.pass(&Make::of("movement.Submit", &world.phone));
+    let passed = world.check("engine", &phone, &SUBMIT, NOW).unwrap();
+    assert!(!passed.by_browser());
+    assert!(passed.person([], at(NOW)).unwrap().browser_key().is_none());
+    let mut company = Make::of("movement.Submit", &world.phone);
+    company.channel = Line::Business;
+    let passed = world
+        .check("engine", &world.pass(&company), &SUBMIT, NOW)
+        .unwrap();
+    assert!(passed.by_browser());
+    let person = passed.person([], at(NOW)).unwrap();
+    assert!(person.browser_key().is_some() && person.blocking_key().is_none());
+    assert_eq!(person.staff_signatures(), []);
+}
+
+// Verifies: ARC-087, ARC-004.
+#[test]
+fn a_pass_of_staff_leads_below_only_by_a_line_of_the_register() {
+    let world = World::new();
+    let browser = Signer::new();
+    let approve = world.staff_pass("ops.ApproveAction", &browser, NOW, 1);
+    let passed = world
+        .check("identity", approve.as_bytes(), &CONFIRM_PERSON, NOW)
+        .unwrap();
+    assert!(passed.by_browser());
+    let found = world.check("engine", approve.as_bytes(), &QUOTE, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+    let other = world.staff_pass("ops.Search", &browser, NOW, 2);
+    let found = world.check("identity", other.as_bytes(), &CONFIRM_PERSON, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+}
+
+// Verifies: PRF-008, ARC-087. Example: PRF-008/a.
+#[test]
+fn two_staff_signatures_are_of_two_keys_over_one_content() {
+    let later = NOW + 60_000;
+    let one = |credential, complete: &[u8]| {
+        staff_signature("identity.ConfirmPerson", complete, credential, later)
+    };
+    let read = |header: &str, operation| staff_signatures(header, operation, at(NOW));
+    let good = format!("{},{}", one(1, b"all"), one(2, b"all"));
+    let [first, second] = read(&good, &CONFIRM_PERSON).unwrap();
+    assert_eq!(first.digest, *proofs::Hash::of(b"all").as_bytes());
+    assert_eq!(first.content, second.content);
+    assert_ne!(first.credential, second.credential);
+    assert!(!format!("{first:?}").contains("all"));
+    let wrong = [
+        ("one alone", one(1, b"all")),
+        (
+            "one key twice",
+            format!("{},{}", one(1, b"all"), one(1, b"all")),
+        ),
+        (
+            "another digest",
+            format!("{},{}", one(1, b"all"), one(2, b"less")),
+        ),
+        ("three", format!("{good},{}", one(3, b"all"))),
+        (
+            "over",
+            format!(
+                "{},{}",
+                staff_signature("identity.ConfirmPerson", b"all", 1, NOW),
+                staff_signature("identity.ConfirmPerson", b"all", 2, NOW)
+            ),
+        ),
+    ];
+    for (case, header) in &wrong {
+        let found = read(header, &CONFIRM_PERSON).err();
+        assert_eq!(found, Some(PassFault::Signatures), "{case}");
+    }
+    // The challenge of one signature belongs to its content: it cannot be moved to another.
+    let mut moved: Vec<String> = one(2, b"all").split(';').map(str::to_owned).collect();
+    moved[4] = one(2, b"less").split(';').nth(4).unwrap().to_owned();
+    let header = format!("{},{}", one(1, b"all"), moved.join(";"));
+    assert!(read(&header, &CONFIRM_PERSON).is_err());
+    // Signed for another operation.
+    assert!(read(&good, &BLOCK).is_err());
 }
 
 struct Submit;

@@ -3,7 +3,7 @@
 
 //! A cell with one customer and one phone: session tokens, passes and the `api` in front.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -59,7 +59,8 @@ pub struct Make {
 struct Kept {
     session: Option<SessionId>,
     ended: Mutex<bool>,
-    phones: BTreeMap<[u8; 32], Vec<u8>>,
+    /// The thumbprints of the keys that stand.
+    phones: BTreeSet<[u8; 32]>,
 }
 
 impl Registers for Kept {
@@ -71,8 +72,8 @@ impl Registers for Kept {
         }
     }
 
-    fn key(&self, thumbprint: &proofs::Hash) -> Option<Vec<u8>> {
-        self.phones.get(thumbprint.as_bytes()).cloned()
+    fn key_ended(&self, thumbprint: &proofs::Hash) -> bool {
+        !self.phones.contains(thumbprint.as_bytes())
     }
 
     fn platform_covers(&self, assertion: &str, session: &str, _: &[u8]) -> bool {
@@ -115,7 +116,7 @@ impl Bank {
         let kept = Arc::new(Kept {
             session: Some(session),
             ended: Mutex::new(false),
-            phones: BTreeMap::from([(*thumbprint.as_bytes(), phone.public())]),
+            phones: BTreeSet::from([*thumbprint.as_bytes()]),
         });
         Self {
             cell,
@@ -288,13 +289,16 @@ impl Bank {
         }
         let token = self.token(make);
         let signed = signed_bytes(&token, op, &content, &iat, &nonce).sure();
-        let signature = if make.channel == Channel::Ussd {
-            String::new()
+        let (key, signature) = if make.channel == Channel::Ussd {
+            (String::new(), String::new())
         } else {
-            format!(r#","sig":"{}""#, b64(&self.phone.sign(&signed)))
+            (
+                format!(r#","key":"{}""#, b64(&self.phone.public())),
+                format!(r#","sig":"{}""#, b64(&self.phone.sign(&signed))),
+            )
         };
         format!(
-            r#"{{"bh":"{content}","iat":"{iat}","nonce":"{nonce}","op":"{op}"{signature},"token":"{token}"}}"#
+            r#"{{"bh":"{content}","iat":"{iat}"{key},"nonce":"{nonce}","op":"{op}"{signature},"token":"{token}"}}"#
         )
         .into_bytes()
     }

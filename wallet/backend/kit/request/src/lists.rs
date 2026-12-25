@@ -2,30 +2,24 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The signed lists from which a part fills its copies (`ARC-087`, `IDN-054`, `IDN-051`): keys
-//! of tokens, keys of phones and browsers, ended sessions and persons. The part checks the
-//! signature, the cell and the number itself and only then writes. Lists of the rights of staff
+//! of tokens, ended sessions, persons and thumbprints of keys. No list holds a key of a person.
+//! The part checks the signature, the cell and the number itself and only then writes. Lists of the rights of staff
 //! are not taken: the signatures of the access administrators cannot be checked from what
 //! `staff` publishes (`STF-020`), and the word of `staff` alone does not count.
 //!
-//! A list is a canonical object with `cell`, `env`, `owner`, `n`, `at`, `items` and `sig`. The
-//! key that signs it is installed in each part. An item is `kind;value` or `token;name;key`.
+//! A list is a canonical object with `cell`, `env`, `owner`, `n`, `at`, `items` and `sig`
+//! ([proofs](../../../../docs/contracts/proofs.md) §2.4). The key that signs it is installed
+//! in each part. An item is `kind;value` or `token;name;key`.
 
 use std::fmt::Write as _;
 
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
-use kit_db::{At, Context, DbError, Migration, Owner, RowId, Tx};
+use kit_db::{At, Context, DbError, Owner, RowId, Tx};
 use kit_ids::{Instant, PartyId, SessionId};
 use proofs::{Env, Object, PersonKey, Value, Word as _};
 
 use crate::b64;
 use crate::peer::Home;
-
-/// The tables of the lists in every module. It comes after the migrations of the kit.
-pub const LISTS_MIGRATION: Migration = Migration::new(
-    10,
-    "0010_lists",
-    include_str!("../migrations/0010_lists.sql"),
-);
 
 /// The longest accepted list, in bytes.
 pub const LONGEST_LIST: usize = 1 << 20;
@@ -148,43 +142,130 @@ fn unhex(text: &str) -> Option<Vec<u8>> {
         .collect()
 }
 
-/// One item as the database takes it. Names hold only letters, digits, `-` and `_`, so the text
-/// needs no escaping.
-fn item(text: &str) -> Option<String> {
-    let words: Vec<&str> = text.split(';').collect();
-    let row = |id: &[u8; 16]| RowId::new(*id).as_bytes().to_owned();
-    let uuid = |id: [u8; 16]| hex_of(&row(&id));
-    let plain = |name: &str| {
-        let ok = |b: u8| b.is_ascii_alphanumeric() || b == b'-' || b == b'_';
-        !name.is_empty() && name.len() <= 100 && name.bytes().all(ok)
-    };
-    let thumbprint = |public: &[u8]| {
-        let key = PersonKey::new(public).ok()?;
-        hex_of(key.thumbprint().as_bytes())
-    };
-    let (kind, id, public) = match words.as_slice() {
-        ["session", id] => (
-            "session",
-            uuid(SessionId::parse(id).ok()?.to_bytes())?,
-            None,
-        ),
-        [kind @ ("person" | "person_back"), id] => {
-            (*kind, uuid(PartyId::parse(id).ok()?.to_bytes())?, None)
-        }
-        ["key", public] => ("key", thumbprint(&unhex(public)?)?, Some(*public)),
-        ["key_end", print] => {
-            let print = unhex(print).filter(|print| print.len() == 32)?;
-            ("key_end", hex_of(&print)?, None)
-        }
-        ["token", name, public] if plain(name) => {
-            PersonKey::new(&unhex(public)?).ok()?;
-            ("token", (*name).to_owned(), Some(*public))
-        }
-        ["token_end", name] if plain(name) => ("token_end", (*name).to_owned(), None),
-        _ => return None,
-    };
-    let public = public.map_or_else(String::new, |key| format!(",\"public\":\"{key}\""));
-    Some(format!("{{\"kind\":\"{kind}\",\"id\":\"{id}\"{public}}}"))
+/// One entry of a list.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ListItem {
+    /// A session has ended.
+    Session(SessionId),
+    /// `identity` has ended a person.
+    Person(PartyId),
+    /// `identity` takes the end of a person back.
+    PersonBack(PartyId),
+    /// A key of a phone or browser has ended.
+    Thumbprint(proofs::Hash),
+    /// A key that signs session tokens: its name and the public key.
+    Token(String, Vec<u8>),
+    /// A key that signs session tokens has ended.
+    TokenEnd(String),
+}
+
+fn plain(name: &str) -> bool {
+    let ok = |b: u8| b.is_ascii_alphanumeric() || b == b'-' || b == b'_';
+    !name.is_empty() && name.len() <= 100 && name.bytes().all(ok)
+}
+
+impl ListItem {
+    /// The words of the item in a list; nothing for a name or key without a form.
+    fn words(&self) -> Option<String> {
+        Some(match self {
+            Self::Session(id) => format!("session;{id}"),
+            Self::Person(id) => format!("person;{id}"),
+            Self::PersonBack(id) => format!("person_back;{id}"),
+            Self::Thumbprint(hash) => format!("thumbprint;{}", b64::encode(hash.as_bytes())),
+            Self::Token(name, public) => {
+                PersonKey::new(public).ok()?;
+                format!("token;{};{}", plain(name).then_some(name)?, hex_of(public)?)
+            }
+            Self::TokenEnd(name) => format!("token_end;{}", plain(name).then_some(name)?),
+        })
+    }
+
+    fn read(text: &str) -> Option<Self> {
+        let words: Vec<&str> = text.split(';').collect();
+        Some(match words.as_slice() {
+            ["session", id] => Self::Session(SessionId::parse(id).ok()?),
+            ["person", id] => Self::Person(PartyId::parse(id).ok()?),
+            ["person_back", id] => Self::PersonBack(PartyId::parse(id).ok()?),
+            ["thumbprint", print] => Self::Thumbprint(proofs::Hash::read(print).ok()?),
+            ["token", name, public] if plain(name) => {
+                let public = unhex(public)?;
+                PersonKey::new(&public).ok()?;
+                Self::Token((*name).to_owned(), public)
+            }
+            ["token_end", name] if plain(name) => Self::TokenEnd((*name).to_owned()),
+            _ => return None,
+        })
+    }
+
+    /// The item as the database takes it. Names hold only letters, digits, `-` and `_`, so the
+    /// text needs no escaping.
+    fn row(&self) -> Option<String> {
+        let uuid = |id: [u8; 16]| hex_of(RowId::new(id).as_bytes());
+        let (kind, id, public) = match self {
+            Self::Session(id) => ("session", uuid(id.to_bytes())?, None),
+            Self::Person(id) => ("person", uuid(id.to_bytes())?, None),
+            Self::PersonBack(id) => ("person_back", uuid(id.to_bytes())?, None),
+            Self::Thumbprint(hash) => ("thumbprint", hex_of(hash.as_bytes())?, None),
+            Self::Token(name, public) => ("token", name.clone(), Some(hex_of(public)?)),
+            Self::TokenEnd(name) => ("token_end", name.clone(), None),
+        };
+        let public = public.map_or_else(String::new, |key| format!(",\"public\":\"{key}\""));
+        Some(format!("{{\"kind\":\"{kind}\",\"id\":\"{id}\"{public}}}"))
+    }
+}
+
+const fn env_name(env: Env) -> &'static str {
+    match env {
+        Env::Test => "test",
+        Env::Live => "live",
+    }
+}
+
+/// The list number `n` of an owner, complete up to `at`, as every part takes it. `sign` signs
+/// the bytes with the key of the lists of this owner.
+///
+/// # Errors
+/// `Form` for an item without a form, a number that is not positive or a list that is too long;
+/// `Signature` if `sign` gives no signature of 64 bytes.
+pub fn make_list(
+    owner: ListOwner,
+    home: Home,
+    n: i64,
+    at: Instant,
+    items: &[ListItem],
+    sign: &dyn Fn(&[u8]) -> Option<Vec<u8>>,
+) -> Result<Vec<u8>, ListFault> {
+    let at = u64::try_from(at.unix_millis()).ok();
+    let at = at.and_then(|millis| proofs::Instant::from_millis(millis).ok());
+    if n <= 0 {
+        return Err(ListFault::Form);
+    }
+    let mut object = Object::new();
+    let texts = [
+        ("at", at.ok_or(ListFault::Form)?.write()),
+        ("cell", home.cell.to_string()),
+        ("env", env_name(home.env).to_owned()),
+        ("n", n.to_string()),
+        ("owner", owner.name().to_owned()),
+    ];
+    for (name, value) in texts {
+        let value = Value::Text(value);
+        object.put(name, value).map_err(|_| ListFault::Form)?;
+    }
+    if !items.is_empty() {
+        let words: Option<Vec<String>> = items.iter().map(ListItem::words).collect();
+        let words = Value::List(words.ok_or(ListFault::Form)?);
+        object.put("items", words).map_err(|_| ListFault::Form)?;
+    }
+    let signature = sign(&list_bytes(&object.write()));
+    let signature = signature.filter(|signature| signature.len() == 64);
+    let signature = Value::Text(b64::encode(&signature.ok_or(ListFault::Signature)?));
+    object.put("sig", signature).map_err(|_| ListFault::Form)?;
+    let list = object.write().into_bytes();
+    if list.len() > LONGEST_LIST {
+        return Err(ListFault::Form);
+    }
+    Ok(list)
 }
 
 /// Checks form, scope and signature of a list of this owner. It writes nothing.
@@ -209,13 +290,9 @@ pub fn check_list(
     UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, key)
         .verify(&signed, &signature)
         .map_err(|_| ListFault::Signature)?;
-    let env = match home.env {
-        Env::Test => "test",
-        Env::Live => "live",
-    };
     if text(&mut object, "owner")? != owner.name()
         || text(&mut object, "cell")? != home.cell.to_string()
-        || text(&mut object, "env")? != env
+        || text(&mut object, "env")? != env_name(home.env)
     {
         return Err(ListFault::Scope);
     }
@@ -230,7 +307,8 @@ pub fn check_list(
         Some(Value::Text(_)) => return Err(ListFault::Form),
     };
     object.finish().map_err(form)?;
-    let items: Option<Vec<String>> = items.iter().map(|one| item(one)).collect();
+    let row = |one: &String| ListItem::read(one).and_then(|item| item.row());
+    let items: Option<Vec<String>> = items.iter().map(row).collect();
     Ok(CheckedList {
         owner,
         number: number.ok_or(ListFault::Form)?,

@@ -29,7 +29,11 @@ fn code(error: GeneralError) -> Code {
 }
 
 fn of_pass(passed: &Passed, record: Record) -> Record {
-    let session = passed.session().to_string();
+    // A pass without a token names nobody.
+    let Some(session) = passed.session() else {
+        return record;
+    };
+    let session = session.to_string();
     let person = passed
         .party()
         .map_or_else(|| session.clone(), |party| party.to_string());

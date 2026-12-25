@@ -286,3 +286,39 @@ async fn a_taken_over_api_cannot_use_a_pass_for_another_operation() {
         assert_eq!(checker.check(&received, at(NOW)).err(), expected);
     }
 }
+
+// Verifies: ARC-087.
+#[tokio::test(start_paused = true)]
+async fn the_block_alone_takes_a_pass_of_a_phone_key_without_a_token() {
+    let stage = Stage::new();
+    let call = |op: &str, nonce: u64, signed_for: &str| {
+        let make = stage.bank.make(op, nonce);
+        let mut inner = stage.bank.inner(&make);
+        let content = api::base64url(proofs::Hash::of(&make.content).as_bytes());
+        let iat = proofs::Instant::from_millis(u64::try_from(NOW).unwrap()).unwrap();
+        let iat = proofs::Word::write(&iat);
+        let nonce = api::base64url(&[u8::try_from(nonce).unwrap(); 16]);
+        let bytes = kit_request::signed_bytes("", signed_for, &content, &iat, &nonce).unwrap();
+        let key = api::base64url(&stage.bank.phone.public());
+        let signature = api::base64url(&stage.bank.phone.sign(&bytes));
+        inner.pass = format!(
+            r#"{{"bh":"{content}","iat":"{iat}","key":"{key}","nonce":"{nonce}","op":"{op}","sig":"{signature}"}}"#
+        )
+        .into_bytes();
+        let channel = stage.document.key(api::Purpose::Channel, at(NOW)).unwrap();
+        gateway_sim::seal(&channel.public, &stage.bank.cell.to_string(), &inner).0
+    };
+    let block = "identity.BlockAccess";
+    let found = stage.through(&call(block, 1, block), "AL2", NOW).await;
+    assert!(found.is_ok(), "{:?}", found.err());
+    let forged = stage.through(&call(block, 2, CHANGES), "AL2", NOW).await;
+    assert_eq!(
+        forged.err().map(|r| r.code),
+        Some(GeneralError::NotAuthenticated)
+    );
+    let other = stage.through(&call(CHANGES, 3, CHANGES), "AL2", NOW).await;
+    assert_eq!(
+        other.err().map(|r| r.code),
+        Some(GeneralError::NotAuthenticated)
+    );
+}

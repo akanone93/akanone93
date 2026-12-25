@@ -26,16 +26,18 @@ use proofs::{Algorithm, Env, Key, Keys, Session, StaffSession, Word as _};
 use tokio::net::TcpListener;
 
 use crate::applied::compare;
+use crate::client::Target;
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, PerCall, Persons};
 use crate::health::{self, Health, Probe};
-use crate::lists::{Copies, keep_lists};
+use crate::lists::{Copies, keep_if};
+use crate::rights::{PARTY_SERVICE, PartyRights};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
 use crate::tls::{CertificateSource, FolderSource};
 
 /// The settings that every such program knows.
-pub const COMMON: [&str; 11] = [
+pub const COMMON: [&str; 12] = [
     "cell.id",
     "cell.environment",
     "server.listen",
@@ -47,6 +49,7 @@ pub const COMMON: [&str; 11] = [
     "keys.folder",
     "database.user",
     "copies.folder",
+    "people.address",
 ];
 /// Connections to the database of one program.
 const CONNECTIONS: usize = 8;
@@ -70,6 +73,9 @@ pub struct Common {
     pub keys: PathBuf,
     /// Where the lists of the owners arrive; without it no call for a person passes.
     pub copies: Option<PathBuf>,
+    /// Where the part `people` listens; without it no call of a person who acts for somebody
+    /// else passes.
+    pub people: Option<SocketAddr>,
     build: [u8; 32],
 }
 
@@ -159,6 +165,10 @@ impl Common {
             certificates: settings.path("certificates.folder")?,
             keys: settings.path("keys.folder")?,
             copies: settings.path("copies.folder").ok(),
+            people: match settings.text("people.address") {
+                Ok(_) => Some(settings.address("people.address")?),
+                Err(_) => None,
+            },
             build,
         })
     }
@@ -173,7 +183,9 @@ impl Common {
             read,
             network: Some(Network {
                 listen: vec![self.listen.port(), self.health.port()],
-                connect: vec![self.database.port()],
+                connect: core::iter::once(self.database.port())
+                    .chain(self.people.map(|people| people.port()))
+                    .collect(),
             }),
             bounds: None,
         }
@@ -245,6 +257,30 @@ impl Common {
             }
         }
         Ok(Some(Copies { folder, keys }))
+    }
+
+    /// What checks passes, with `party.CheckRight` of the part `people` for who acts for
+    /// somebody else, where its address is set.
+    fn persons_with_rights(
+        &self,
+        source: Arc<FolderSource>,
+    ) -> Result<Option<Persons>, StartFault> {
+        let mut persons = self.persons()?;
+        let part = Part::home(Module::Parties);
+        if let (Some(persons), Some(address), Some(part)) = (persons.as_mut(), self.people, part) {
+            persons.rights = Some(Arc::new(PartyRights {
+                home: self.home,
+                people: Target {
+                    part,
+                    address,
+                    service: PARTY_SERVICE,
+                    boundaries: Boundaries::default(),
+                },
+                source,
+                time: Arc::new(SystemClock),
+            }));
+        }
+        Ok(persons)
     }
 
     fn issuer(&self, module: Module) -> Result<String, StartFault> {
@@ -386,9 +422,10 @@ impl Common {
         D: Door + 'static,
         F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
     {
-        let persons = self.persons()?;
         let copies = self.lists()?;
+        let purposes = self.purposes()?;
         let source = self.source()?;
+        let persons = self.persons_with_rights(source.clone())?;
         let journal = self.journal(random.as_ref())?;
         let bound = |_| StartFault::Serve("the address cannot be used");
         let listener = TcpListener::bind(self.listen).await.map_err(bound)?;
@@ -405,37 +442,31 @@ impl Common {
             boundaries: Boundaries::default(),
             persons,
         });
-        let (made, audit) = (offer.door, ground.clone());
-        let (home, kept, fill) = (self.home, ground.clone(), random.clone());
-        let lists = async move {
-            match copies {
-                Some(copies) => keep_lists(kept, home, copies, fill).await,
-                None => std::future::pending().await,
-            }
-        };
+        let lists = keep_if(ground.clone(), self.home, copies, random.clone());
         let served = Served {
             home: self.home,
             service: offer.service,
             operations: offer.operations,
+            audit: ground.clone(),
             door: move |asked: Asked| {
-                made(PerCall {
+                (offer.door)(PerCall {
                     ground: ground.clone(),
                     asked,
                 })
             },
-            audit,
             source,
             time: Arc::new(SystemClock),
             random,
             sink: Arc::new(Lines),
+            purposes,
         };
         let stop = async {
             stop_signal().await;
             stopping.store(true, Ordering::SeqCst);
         };
-        let cannot = |_| StartFault::Serve("TLS");
+        let served = serve(served, listener, stop, self.grace);
         tokio::select! {
-            ended = serve(served, listener, stop, self.grace) => ended.map(drop).map_err(cannot),
+            ended = served => ended.map(drop).map_err(|_| StartFault::Serve("TLS")),
             () = health::serve(health, probe) => Err(StartFault::Serve("health")),
             () = work => Err(StartFault::Serve("the work of the module has ended")),
             () = lists => Err(StartFault::Serve("the job of the lists has ended")),

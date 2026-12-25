@@ -13,6 +13,8 @@ pub mod ground;
 pub mod health;
 pub mod lists;
 pub mod part;
+mod purposed;
+pub mod rights;
 pub mod run;
 pub mod server;
 pub mod tls;

@@ -20,8 +20,11 @@ use crate::table::belongs;
 
 /// How long a pass is accepted after it was made.
 pub const LONGEST_AGE: Duration = Duration::from_secs(60);
-/// The longest pass: a token and five short members.
+/// The longest pass: a token and six short members.
 const LONGEST: usize = 8192;
+/// The one operation for which a pass without a token is taken: blocking the own access has to
+/// work without sign-in (W-0022).
+pub const WITHOUT_TOKEN: &str = "identity.BlockAccess";
 /// Keeps a signature for a pass from counting for anything else.
 const DOMAIN: &[u8] = b"wallet pass 1\0";
 
@@ -40,8 +43,8 @@ pub enum SessionState {
 pub trait Registers: Send + Sync {
     /// Whether the session stands, as `identity.WatchEnded` and `staff` tell.
     fn session(&self, id: SessionId) -> SessionState;
-    /// The public key, 65 bytes, with this thumbprint; nothing for an ended or unknown key.
-    fn key(&self, thumbprint: &proofs::Hash) -> Option<Vec<u8>>;
+    /// Whether the key with this thumbprint has ended. What cannot be told counts as ended.
+    fn key_ended(&self, thumbprint: &proofs::Hash) -> bool;
     /// Whether the assertion of the platform is genuine, for this session on USSD, and its
     /// request hash covers these bytes.
     fn platform_covers(&self, assertion: &str, ussd_session: &str, signed: &[u8]) -> bool;
@@ -96,6 +99,8 @@ pub enum PassFault {
     Signature,
     /// The platform does not vouch for this request on USSD.
     Assertion,
+    /// The staff signatures beside the pass.
+    Signatures,
 }
 
 impl From<PassFault> for GeneralError {
@@ -113,6 +118,9 @@ struct Members {
     iat: proofs::Instant,
     nonce: [u8; 16],
     signature: Option<[u8; 64]>,
+    /// The public key as the device shows it. No signature covers it: it counts only if its
+    /// thumbprint is the one in the signed token.
+    key: Option<[u8; 65]>,
     signed: Vec<u8>,
 }
 
@@ -128,14 +136,10 @@ pub fn signed_bytes(
     nonce: &str,
 ) -> Result<Vec<u8>, PassFault> {
     let mut object = Object::new();
-    let members = [
-        ("token", token),
-        ("op", op),
-        ("bh", content),
-        ("iat", iat),
-        ("nonce", nonce),
-    ];
-    for (name, value) in members {
+    let members = [("op", op), ("bh", content), ("iat", iat), ("nonce", nonce)];
+    // A member without a value is left out: a pass before sign-in has no token.
+    let token = (!token.is_empty()).then_some(("token", token));
+    for (name, value) in token.into_iter().chain(members) {
         let value = Value::Text(value.to_owned());
         object.put(name, value).map_err(|_| PassFault::Form)?;
     }
@@ -156,7 +160,11 @@ impl Members {
         if object.write().as_bytes() != pass {
             return Err(PassFault::Form);
         }
-        let token = text(&mut object, "token")?;
+        let token = match object.take("token") {
+            None => String::new(),
+            Some(Value::Text(text)) if !text.is_empty() => text,
+            Some(_) => return Err(PassFault::Form),
+        };
         let op = text(&mut object, "op")?;
         let content = text(&mut object, "bh")?;
         let iat = text(&mut object, "iat")?;
@@ -166,8 +174,14 @@ impl Members {
             Some(Value::Text(text)) => Some(b64::decode::<64>(&text).ok_or(PassFault::Form)?),
             Some(Value::List(_)) => return Err(PassFault::Form),
         };
+        let key = match object.take("key") {
+            None => None,
+            Some(Value::Text(text)) => Some(b64::decode::<65>(&text).ok_or(PassFault::Form)?),
+            Some(Value::List(_)) => return Err(PassFault::Form),
+        };
         object.finish().map_err(form)?;
         Ok(Self {
+            key,
             signed: signed_bytes(&token, &op, &content, &iat, &nonce)?,
             content: proofs::Hash::read(&content).map_err(form)?,
             iat: proofs::Instant::read(&iat).map_err(form)?,
@@ -186,7 +200,7 @@ pub struct Checker<'a> {
     pub setup: &'a Setup,
     /// The keys that sign session tokens.
     pub keys: &'a Keys,
-    /// Sessions, keys of phones and the platform.
+    /// Ended sessions and keys, and the platform.
     pub registers: &'a dyn Registers,
 }
 
@@ -203,6 +217,9 @@ impl Checker<'_> {
             return Err(PassFault::Operation);
         }
         let made = self.in_time(members.iat, now)?;
+        if members.token.is_empty() {
+            return self.without_token(received, &members, made);
+        }
         let own = members.op == operation.full_name;
         if own && proofs::Hash::of(received.content) != members.content {
             return Err(PassFault::Content);
@@ -212,7 +229,8 @@ impl Checker<'_> {
             .and_then(|millis| proofs::Instant::from_millis(millis).ok())
             .ok_or(PassFault::Time)?;
         let token = self.token(&members.token, now_proofs)?;
-        if self.registers.session(token.session) != SessionState::Live {
+        let live = |id| self.registers.session(id) == SessionState::Live;
+        if !token.session.is_some_and(live) {
             return Err(PassFault::Session);
         }
         if received.edge.is_some_and(|edge| edge != token.channel) {
@@ -228,6 +246,52 @@ impl Checker<'_> {
             members.nonce,
             made,
         ))
+    }
+
+    /// A pass signed by a phone key alone, which names no person.
+    fn without_token(
+        &self,
+        received: &Received<'_>,
+        members: &Members,
+        made: i64,
+    ) -> Result<Passed, PassFault> {
+        let elsewhere = received.edge.is_some_and(|edge| edge != Channel::App);
+        let block = members.op == WITHOUT_TOKEN && received.operation.full_name == WITHOUT_TOKEN;
+        if !block || elsewhere {
+            return Err(PassFault::Token);
+        }
+        if proofs::Hash::of(received.content) != members.content {
+            return Err(PassFault::Content);
+        }
+        let shown = members.key.ok_or(PassFault::Signature)?;
+        let shown = PersonKey::new(&shown).map_err(|_| PassFault::Signature)?;
+        let thumbprint = self.signed_with(members, shown.thumbprint())?;
+        Ok(Passed::without_token(
+            self.setup.home.cell,
+            hex(thumbprint)?,
+            members.op.clone(),
+            members.content,
+            members.nonce,
+            made,
+        ))
+    }
+
+    /// The signature of the key shown, which has to be the one with this thumbprint.
+    fn signed_with(
+        &self,
+        members: &Members,
+        thumbprint: proofs::Hash,
+    ) -> Result<proofs::Hash, PassFault> {
+        let signature = members.signature.ok_or(PassFault::Signature)?;
+        let public = members.key.ok_or(PassFault::Signature)?;
+        let key = PersonKey::new(&public).map_err(|_| PassFault::Signature)?;
+        if key.thumbprint() != thumbprint || self.registers.key_ended(&thumbprint) {
+            return Err(PassFault::Signature);
+        }
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public)
+            .verify(&members.signed, &signature)
+            .map_err(|_| PassFault::Signature)?;
+        Ok(thumbprint)
     }
 
     fn in_time(&self, iat: proofs::Instant, now: Instant) -> Result<i64, PassFault> {
@@ -279,6 +343,7 @@ impl Checker<'_> {
     ) -> Result<proofs::Hash, PassFault> {
         let Some(thumbprint) = token.key else {
             let covered = members.signature.is_none()
+                && members.key.is_none()
                 && assertion.is_some_and(|assertion| {
                     let session = &token.bound_to;
                     self.registers
@@ -290,16 +355,6 @@ impl Checker<'_> {
                 Err(PassFault::Assertion)
             };
         };
-        let signature = members.signature.ok_or(PassFault::Signature)?;
-        let public = self.registers.key(&thumbprint);
-        let public = public.ok_or(PassFault::Signature)?;
-        let key = PersonKey::new(&public).map_err(|_| PassFault::Signature)?;
-        if key.thumbprint() != thumbprint {
-            return Err(PassFault::Signature);
-        }
-        UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public)
-            .verify(&members.signed, &signature)
-            .map_err(|_| PassFault::Signature)?;
-        Ok(thumbprint)
+        self.signed_with(members, thumbprint)
     }
 }

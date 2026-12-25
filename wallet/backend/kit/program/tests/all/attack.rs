@@ -18,14 +18,14 @@ use kit_program::ground::{Asked, Ground, PerCall, Persons};
 use kit_program::server::{Served, serve};
 use kit_program::tls::FolderSource;
 use kit_record::{Journal, RECORD_MIGRATION};
-use kit_request::{COPIES_MIGRATION, EdgePart, Home, LISTS_MIGRATION, PASS_MIGRATION, Part};
+use kit_request::{COPIES_MIGRATION, EdgePart, Home, PASS_MIGRATION, Part, Purposes};
 use kit_telemetry::Buffer;
 use kit_testdb::{LIMITS, TestDb};
 use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::authority::{Authority, NOW};
-use crate::passes::{Make, Signer, World, thumbprint};
+use crate::passes::{Make, Signer, World, keyed_pass, staff_signature};
 use crate::permits::{DbDoor, Module_, OPERATIONS, Vouchers};
 
 /// Stops the program at the boundary with this flow and step, while it is armed.
@@ -81,20 +81,15 @@ async fn database() -> TestDb {
              cause_id uuid NOT NULL);
          SELECT kit.keep('permits.voucher', 'state');",
     );
-    TestDb::new(&[
-        PASS_MIGRATION,
-        RECORD_MIGRATION,
-        COPIES_MIGRATION,
-        LISTS_MIGRATION,
-        permits,
-    ])
-    .await
+    TestDb::new(&[PASS_MIGRATION, RECORD_MIGRATION, COPIES_MIGRATION, permits]).await
 }
 
 pub struct Cell {
     pub db: TestDb,
     pub world: World,
-    authority: Authority,
+    /// The registered purposes of the programs that start from now on.
+    purposes: Option<Arc<Purposes>>,
+    pub authority: Authority,
     pub folder: PathBuf,
     stop: Arc<Stop>,
     module: Arc<Module_>,
@@ -109,6 +104,8 @@ pub struct Sent<'a> {
     pub operation: &'a str,
     pub body: &'a str,
     pub pass: Option<&'a str>,
+    /// Staff signatures beside the pass.
+    pub signed: Option<&'a str>,
     pub key: u32,
     pub purpose: Option<&'a str>,
 }
@@ -121,6 +118,7 @@ impl Sent<'_> {
             operation: "Add",
             body: BODY,
             pass: Some(pass),
+            signed: None,
             key: 1,
             purpose: None,
         }
@@ -140,25 +138,15 @@ impl Cell {
             sent: AtomicU32::new(0),
             db,
             world: World::new(),
+            purposes: None,
         }
     }
 
     async fn new(name: &str) -> Self {
         let cell = Self::empty(name).await;
-        let (db, world) = (&cell.db, &cell.world);
-        let public = world.phone.public();
-        let print = hex(thumbprint(&public).as_bytes());
         run(
-            db,
+            &cell.db,
             "INSERT INTO permits.kit_copy_list (owner, n, as_of) VALUES ('identity', 1, now())",
-        );
-        run(
-            db,
-            &format!(
-                "INSERT INTO permits.kit_copy_keys (thumbprint, owner, public) \
-                 VALUES ('\\x{print}', 'identity', '\\x{}')",
-                hex(&public)
-            ),
         );
         cell
     }
@@ -209,6 +197,7 @@ impl Cell {
             time: Arc::new(SystemClock),
             random: Arc::new(SystemRandom),
             sink: Arc::new(Buffer::new(64)),
+            purposes: self.purposes.clone(),
         };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -262,6 +251,7 @@ impl Cell {
         let key = format!("00000000-0000-7000-8000-{:012}", sent.key);
         let mut headers = vec![("wallet-key", key.as_str())];
         headers.extend(sent.pass.map(|pass| ("wallet-pass", pass)));
+        headers.extend(sent.signed.map(|signed| ("wallet-signatures", signed)));
         let request = Request {
             operation: sent.operation,
             module: sent.module,
@@ -303,11 +293,13 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
     let cell = Cell::new("passes").await;
     let server = cell.instance(1).await;
     let other_phone = Signer::new();
+    let other_public = other_phone.public();
     let elsewhere = World::other_cell();
     let wrong = [
         ("operation", cell.pass(|m| m.op = "message.GetPreferences")),
         ("content", cell.pass(|m| m.content = br#"{"id":"two"}"#)),
-        ("person", cell.pass(|m| m.phone = Some(&other_phone))),
+        // The key of another person beside a good token.
+        ("person", cell.pass(|m| m.shown = Some(&other_public))),
         ("cell", cell.pass(|m| m.cell = Some(elsewhere))),
         ("old", cell.pass(|m| m.made -= 61_000)),
         ("future", cell.pass(|m| m.made += 5_000)),
@@ -362,6 +354,86 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
         ),
     );
     assert_eq!(cell.status(&server, Sent::add(&ended)).await, 401);
+}
+
+// Verifies: ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn staff_signatures_and_a_pass_without_a_token_open_nothing_elsewhere() {
+    let cell = Cell::new("handed-on").await;
+    let server = cell.instance(1).await;
+    let later = now() + 60_000;
+    let one = |credential| staff_signature("message.SetPreferences", b"all", credential, later);
+    let both = format!("{},{}", one(1), one(2));
+    let pass = cell.pass(|_| {});
+    let signed = Some(both.as_str());
+    let beside_a_person = Sent {
+        signed,
+        ..Sent::add(&pass)
+    };
+    assert_eq!(cell.status(&server, beside_a_person).await, 401);
+    let without_a_pass = Sent {
+        pass: None,
+        signed,
+        module: Some(Module::Cards),
+        from: CARDS,
+        ..Sent::add(&pass)
+    };
+    assert_eq!(cell.status(&server, without_a_pass).await, 401);
+    let bare = keyed_pass(
+        "",
+        "message.SetPreferences",
+        BODY.as_bytes(),
+        now(),
+        9,
+        &cell.world.phone,
+    );
+    assert_eq!(cell.status(&server, Sent::add(&bare)).await, 401);
+    assert_eq!(cell.permits(), "0");
+    assert_eq!(cell.status(&server, Sent::add(&pass)).await, 200);
+}
+
+// Verifies: ARC-088.
+// Example: ARC-087/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_without_a_person_is_held_to_its_purpose_and_rate() {
+    let mut cell = Cell::new("purposed").await;
+    let purpose = Module::Cards.purposes().first().copied().unwrap();
+    let file = format!(
+        "instances 1\n\
+         message.GetPreferences cards {purpose} 2 id\n\
+         message.SetPreferences cards {purpose} 1 id\n"
+    );
+    cell.purposes = Purposes::read(&file).map(Arc::new);
+    let server = cell.instance(1).await;
+    let read = Sent {
+        from: CARDS,
+        module: Some(Module::Cards),
+        operation: "Count",
+        pass: None,
+        ..Sent::add("")
+    };
+    let other = Sent {
+        purpose: Module::Cards.purposes().get(1).copied(),
+        ..read
+    };
+    assert_eq!(cell.status(&server, other).await, 403, "no rule");
+    assert_eq!(cell.records("read"), "0");
+    assert_eq!(cell.status(&server, read).await, 200);
+    assert_eq!(cell.status(&server, read).await, 200);
+    assert_eq!(cell.status(&server, read).await, 429, "above the rate");
+    assert_eq!(cell.records("read"), "2");
+    // Two connections at one moment, one record left.
+    let write = |key| Sent {
+        operation: "Add",
+        key,
+        ..read
+    };
+    let (first, second) = tokio::join!(
+        cell.status(&server, write(21)),
+        cell.status(&server, write(22))
+    );
+    assert_eq!((first.min(second), first.max(second)), (200, 429));
+    assert_eq!(cell.permits(), "1");
 }
 
 // Verifies: PRF-016.

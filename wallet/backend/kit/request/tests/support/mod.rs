@@ -15,7 +15,7 @@
     clippy::map_unwrap_or
 )]
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use aws_lc_rs::rand::SystemRandom;
@@ -26,7 +26,9 @@ use kit_request::{
     Checker, EdgePart, Home, Part, PassFault, Passed, Received, Registers, SessionState, Setup,
     signed_bytes,
 };
-use proofs::{Algorithm, Channel, Common, Draft, Env, Key, Keys, Role, Session, SignInWay, Word};
+use proofs::{
+    Algorithm, Channel, Common, Draft, Env, Key, Keys, Role, Session, SignInWay, StaffSession, Word,
+};
 
 pub const NOW: i64 = 1_900_000_000_000;
 pub const CONTENT: &[u8] = br#"{"quoteId":"q"}"#;
@@ -117,12 +119,14 @@ impl Signer {
 pub struct World {
     pub cell: CellId,
     pub token_key: Signer,
+    pub staff_key: Signer,
     pub phone: Signer,
     pub keys: Keys,
     pub party: PartyId,
     pub session: SessionId,
     pub state: SessionState,
-    pub phones: BTreeMap<[u8; 32], Vec<u8>>,
+    /// The thumbprints of keys that have ended.
+    pub ended: BTreeSet<[u8; 32]>,
 }
 
 /// What the phone puts into a pass.
@@ -133,6 +137,8 @@ pub struct Make<'a> {
     pub made: i64,
     pub nonce: u8,
     pub phone: Option<&'a Signer>,
+    /// The public key shown in the pass; that of `phone` if nothing.
+    pub shown: Option<&'a [u8]>,
     pub channel: Channel,
     pub way: SignInWay,
     pub cell: Option<CellId>,
@@ -146,6 +152,7 @@ impl<'a> Make<'a> {
             made: NOW,
             nonce: 1,
             phone: Some(phone),
+            shown: None,
             channel: Channel::App,
             way: SignInWay::Pin,
             cell: None,
@@ -172,18 +179,27 @@ impl World {
             &token_key.public(),
         )
         .unwrap();
+        let staff_key = Signer::new();
+        let of_staff = Key::new::<StaffSession>(
+            word("staff-1"),
+            Algorithm::Es256,
+            word(&format!("spiffe://{cell}.test/staff/staff")),
+            word(&cell.to_string()),
+            Env::Test,
+            &staff_key.public(),
+        )
+        .unwrap();
         let phone = Signer::new();
-        let public = phone.public();
-        let phones = BTreeMap::from([(*thumbprint(&public).as_bytes(), public)]);
         Self {
             cell,
-            keys: Keys::new(vec![key]).unwrap(),
+            keys: Keys::new(vec![key, of_staff]).unwrap(),
+            staff_key,
             token_key,
             phone,
             party: PartyId::new(&clock, &random),
             session: SessionId::new(&clock, &random),
             state: SessionState::Live,
-            phones,
+            ended: BTreeSet::new(),
         }
     }
 
@@ -261,11 +277,46 @@ impl World {
             .filter(|_| make.channel != Channel::Ussd)
             .map(|phone| format!(r#","sig":"{}""#, b64(&phone.sign(&signed))))
             .unwrap_or_default();
+        let key = make
+            .phone
+            .filter(|_| make.channel != Channel::Ussd)
+            .map(|phone| make.shown.map_or_else(|| phone.public(), <[u8]>::to_vec))
+            .map(|public| format!(r#","key":"{}""#, b64(&public)))
+            .unwrap_or_default();
         format!(
-            r#"{{"bh":"{content}","iat":"{iat}","nonce":"{nonce}","op":"{}"{signature},"token":"{token}"}}"#,
+            r#"{{"bh":"{content}","iat":"{iat}"{key},"nonce":"{nonce}","op":"{}"{signature},"token":"{token}"}}"#,
             make.op
         )
         .into_bytes()
+    }
+
+    /// The pass of a person of the staff, signed with the key of the browser.
+    pub fn staff_pass(&self, op: &str, browser: &Signer, made: i64, nonce: u8) -> String {
+        let cell = self.cell;
+        let iat = proofs::Instant::from_millis(u64::try_from(made).unwrap()).unwrap();
+        let common = Common {
+            iss: word(&format!("spiffe://{cell}.test/staff/staff")),
+            aud: Part::all()
+                .into_iter()
+                .filter(|part| *part != Part::Edge(EdgePart::Ussd))
+                .map(|part| word(&format!("spiffe://{cell}.test/{}", part.name())))
+                .collect(),
+            cell: word(&cell.to_string()),
+            env: Env::Test,
+            iat,
+            exp: proofs::Instant::from_millis(iat.as_millis() + 300_000).unwrap(),
+            jti: word("token-jti-3"),
+        };
+        let body = StaffSession {
+            subject: word("stf_01jv000000e00800000000000b"),
+            session: word(&self.session.to_string()),
+            key: thumbprint(&browser.public()),
+        };
+        let name = word("staff-1");
+        let draft = Draft::new::<StaffSession>(Algorithm::Es256, &name, &common, &body).unwrap();
+        let signature = self.staff_key.sign(draft.bytes());
+        let token = draft.sign(&signature).unwrap().as_str().to_owned();
+        keyed_pass(&token, op, CONTENT, made, nonce, browser)
     }
 
     pub fn check(
@@ -301,8 +352,8 @@ impl Registers for World {
         }
     }
 
-    fn key(&self, thumbprint: &proofs::Hash) -> Option<Vec<u8>> {
-        self.phones.get(thumbprint.as_bytes()).cloned()
+    fn key_ended(&self, thumbprint: &proofs::Hash) -> bool {
+        self.ended.contains(thumbprint.as_bytes())
     }
 
     fn platform_covers(&self, assertion: &str, session: &str, signed: &[u8]) -> bool {
@@ -310,3 +361,58 @@ impl Registers for World {
     }
 }
 pub static BALANCE_READ: Operation = op("wallet.GetBalance", Effect::Reads, PERSON);
+
+/// A pass signed with this key, which it shows; without a token if `token` is empty.
+pub fn keyed_pass(
+    token: &str,
+    op: &str,
+    content: &[u8],
+    made: i64,
+    nonce: u8,
+    key: &Signer,
+) -> String {
+    let content = b64(proofs::Hash::of(content).as_bytes());
+    let iat = proofs::Instant::from_millis(u64::try_from(made).unwrap()).unwrap();
+    let (iat, nonce) = (iat.write(), b64(&[nonce; 16]));
+    let signed = signed_bytes(token, op, &content, &iat, &nonce).unwrap();
+    let (public, signature) = (b64(&key.public()), b64(&key.sign(&signed)));
+    let token = if token.is_empty() {
+        String::new()
+    } else {
+        format!(r#","token":"{token}""#)
+    };
+    format!(
+        r#"{{"bh":"{content}","iat":"{iat}","key":"{public}","nonce":"{nonce}","op":"{op}","sig":"{signature}"{token}}}"#
+    )
+}
+
+/// One staff signature as it travels, over the content of this operation and digest. The
+/// request layer holds no key list, so the signature itself is not one of a real key.
+pub fn staff_signature(op: &str, complete: &[u8], credential: u8, expires: i64) -> String {
+    let at = |millis: i64| proofs::Instant::from_millis(u64::try_from(millis).unwrap()).unwrap();
+    let content = proofs::StaffContent {
+        kind: proofs::StaffKind::Access,
+        op: word(op),
+        reference: word("ref-1"),
+        digest: proofs::Hash::of(complete),
+        effect: proofs::Effect::Neutral,
+        amount: None,
+        currency: None,
+        to: None,
+        not_before: at(expires - 61_000),
+        expires: at(expires),
+    };
+    let nonce = [credential; 32];
+    let challenge = b64(content.challenge(&nonce).unwrap().as_bytes());
+    let client = format!(r#"{{"type":"webauthn.get","challenge":"{challenge}"}}"#);
+    [
+        content.write().unwrap().as_bytes(),
+        &nonce,
+        &[credential; 16],
+        &[1; 37],
+        client.as_bytes(),
+        &[credential; 70],
+    ]
+    .map(b64)
+    .join(";")
+}

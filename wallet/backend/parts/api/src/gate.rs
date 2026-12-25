@@ -9,7 +9,7 @@ use std::time::Duration;
 use kit_contract::{Assurance, Caller, Channel, Operation};
 use kit_errors::GeneralError;
 use kit_ids::Instant;
-use kit_request::{Checker, EdgePart, Part, Received, Reply};
+use kit_request::{Checker, EdgePart, Part, Received, Reply, WITHOUT_TOKEN};
 use proofs::{Env, Word as _};
 
 use crate::arrival::{Arrival, Config, Forward, Outer, Refused};
@@ -326,7 +326,8 @@ impl<K: PublishedKeys, S: Shared> Api<K, S> {
         if proofs::Hash::of(&seen.inner.content) != seen.peek.content {
             return Err(refused);
         }
-        if !seen.peek.token {
+        // Only the block of the own access takes a pass of a phone key without a token.
+        if !seen.peek.token && operation.full_name != WITHOUT_TOKEN {
             return Ok(None);
         }
         let mut setup = self.config.setup.clone();
@@ -347,10 +348,11 @@ impl<K: PublishedKeys, S: Shared> Api<K, S> {
             now,
         )?;
         let principal = passed.person([], now)?;
+        let phone = principal.phone_key().or_else(|| principal.blocking_key());
         Ok(Some(Person {
             role: passed.role(),
             signed_in: principal.party().is_some(),
-            phone: principal.phone_key().and_then(phone_hash),
+            phone: phone.and_then(phone_hash),
         }))
     }
 

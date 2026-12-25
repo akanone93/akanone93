@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The registers of a part over its database (`ARC-087`, `IDN-054`): its copy of the keys and
-//! of the sessions that have ended. What the copy does not tell is refused.
+//! The registers of a part over its database (`ARC-087`, `IDN-054`): its copy of the keys of
+//! tokens and of what has ended. No part keeps the keys of persons: the pass shows its key, and
+//! the signed token names its thumbprint. What the copy cannot tell is refused.
 
 use std::sync::{Mutex, PoisonError};
 
+use kit_contract::Caller;
 use kit_db::{Context, Migration, Owner, RowId};
 use kit_ids::{Instant, SessionId};
 use proofs::{Algorithm, Hash, Key, Keys, Session, StaffSession, Word as _};
@@ -23,7 +25,7 @@ pub const COPIES_MIGRATION: Migration = Migration::new(
 kit_db::shared_queries! {
     list = copy_checks;
     /// Reads the copy for one pass.
-    read FindCopy = "queries/find_copy.sql": (RowId, &'a [u8]) -> (bool, Option<Vec<u8>>, String);
+    read FindCopy = "queries/find_copy.sql": (RowId, &'a [u8]) -> (bool, bool, bool, bool);
     /// The keys of tokens.
     read FindTokens = "queries/find_tokens.sql": () -> (String, String, Option<Vec<u8>>, bool);
     /// Whether a person has been ended.
@@ -69,9 +71,9 @@ impl Registers for Asked {
         SessionState::Live
     }
 
-    fn key(&self, thumbprint: &Hash) -> Option<Vec<u8>> {
+    fn key_ended(&self, thumbprint: &Hash) -> bool {
         self.0.lock().unwrap_or_else(PoisonError::into_inner).1 = Some(*thumbprint);
-        None
+        true
     }
 
     fn platform_covers(&self, _: &str, _: &str, _: &[u8]) -> bool {
@@ -81,24 +83,23 @@ impl Registers for Asked {
 
 /// What the copy says about one session and one key.
 struct Copy {
-    session: SessionId,
+    session: Option<SessionId>,
     state: SessionState,
     thumbprint: Hash,
-    public: Option<Vec<u8>>,
+    ended: bool,
 }
 
 impl Registers for Copy {
     fn session(&self, id: SessionId) -> SessionState {
-        if id == self.session {
+        if Some(id) == self.session {
             self.state
         } else {
             SessionState::Unknown
         }
     }
 
-    fn key(&self, thumbprint: &Hash) -> Option<Vec<u8>> {
-        let asked = *thumbprint == self.thumbprint;
-        self.public.clone().filter(|_| asked)
+    fn key_ended(&self, thumbprint: &Hash) -> bool {
+        *thumbprint != self.thumbprint || self.ended
     }
 
     // No part holds the key of the platform yet: USSD is refused.
@@ -136,10 +137,11 @@ pub async fn check_with_copies<M: Owner>(
     };
     let first = probe.check(received, now).err();
     let found = *asked.0.lock().unwrap_or_else(PoisonError::into_inner);
-    let (Some(session), Some(thumbprint)) = found else {
+    // A pass without a token asks for no session.
+    let (session, Some(thumbprint)) = found else {
         return Err(first.unwrap_or(PassFault::Session));
     };
-    let row = RowId::new(session.to_bytes());
+    let row = RowId::new(session.map_or([0; 16], SessionId::to_bytes));
     let copy = context
         .read_boxed(move |rx| {
             Box::pin(async move {
@@ -149,16 +151,16 @@ pub async fn check_with_copies<M: Owner>(
         })
         .await
         .map_err(unread)?;
-    let (ended, public, owner) = copy.ok_or(PassFault::Session)?;
+    let (session_ended, key_ended, persons_told, staff_told) = copy.ok_or(PassFault::Session)?;
     let registers = Copy {
         session,
-        state: if ended {
-            SessionState::Ended
-        } else {
-            SessionState::Live
+        state: match (session_ended, persons_told || staff_told) {
+            (true, _) => SessionState::Ended,
+            (false, true) => SessionState::Live,
+            (false, false) => SessionState::Unknown,
         },
         thumbprint,
-        public,
+        ended: key_ended,
     };
     let checker = Checker {
         setup,
@@ -166,15 +168,16 @@ pub async fn check_with_copies<M: Owner>(
         registers: &registers,
     };
     let passed = checker.check(received, now)?;
-    // A token of persons counts only with a key that identity has told, one of staff likewise.
-    let Some(party) = passed.party() else {
-        return (owner == "staff")
-            .then_some(passed)
-            .ok_or(PassFault::Signature);
-    };
-    if owner != "identity" {
-        return Err(PassFault::Signature);
+    // The list of the owner of the token is the one that has to be fresh.
+    if passed.role() == Caller::Staff {
+        return staff_told.then_some(passed).ok_or(PassFault::Session);
     }
+    if !persons_told {
+        return Err(PassFault::Session);
+    }
+    let Some(party) = passed.party() else {
+        return Ok(passed);
+    };
     let party = RowId::new(party.to_bytes());
     let gone = context
         .read_boxed(move |rx| {

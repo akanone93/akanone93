@@ -40,7 +40,7 @@ use kit_program::applied::APPLIED_MIGRATION;
 use kit_program::client::{self, Answer, CallFault, Request, Target};
 use kit_program::tls::FolderSource;
 use kit_record::RECORD_MIGRATION;
-use kit_request::{COPIES_MIGRATION, Home, LISTS_MIGRATION, PASS_MIGRATION, Part};
+use kit_request::{COPIES_MIGRATION, Home, PASS_MIGRATION, Part};
 use kit_testdb::TestDb;
 use proofs::Env;
 
@@ -284,7 +284,6 @@ async fn staff_serves_configuration_to_the_parts_of_the_table_only() {
         PASS_MIGRATION,
         RECORD_MIGRATION,
         COPIES_MIGRATION,
-        LISTS_MIGRATION,
         APPLIED_MIGRATION,
     ];
     let migrations: Vec<_> = kit.into_iter().chain(MIGRATIONS.iter().copied()).collect();
