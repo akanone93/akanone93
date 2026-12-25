@@ -145,6 +145,21 @@ api! {
     reads list_changes / do_list_changes(ListChanges, ListChangesRequest) -> ListChangesResponse;
     writes set_account_status / do_set_account_status(SetAccountStatus, SetAccountStatusRequest) -> SetAccountStatusResponse;
     acts reset_administrator / do_reset_administrator(ResetAdministrator, ResetAdministratorRequest) -> ResetAdministratorResponse;
+    reads list_invoices / do_list_invoices(ListInvoices, ListInvoicesRequest) -> ListInvoicesResponse;
+    reads get_invoice / do_get_invoice(GetInvoice, GetInvoiceRequest) -> GetInvoiceResponse;
+    reads list_unmatched / do_list_unmatched(ListUnmatched, ListUnmatchedRequest) -> ListUnmatchedResponse;
+    writes create_invoice / do_create_invoice(CreateInvoice, CreateInvoiceRequest) -> CreateInvoiceResponse;
+    writes change_invoice / do_change_invoice(ChangeInvoice, ChangeInvoiceRequest) -> ChangeInvoiceResponse;
+    acts send_invoice / do_send_invoice(SendInvoice, SendInvoiceRequest) -> SendInvoiceResponse;
+    acts cancel_invoice / do_cancel_invoice(CancelInvoice, CancelInvoiceRequest) -> CancelInvoiceResponse;
+    acts create_credit_note / do_create_credit_note(CreateCreditNote, CreateCreditNoteRequest) -> CreateCreditNoteResponse;
+    writes match_payment / do_match_payment(MatchPayment, MatchPaymentRequest) -> MatchPaymentResponse;
+    reads open_invoice / do_open_invoice(OpenInvoice, OpenInvoiceRequest) -> OpenInvoiceResponse;
+    writes create_collection / do_create_collection(CreateCollection, CreateCollectionRequest) -> CreateCollectionResponse;
+    writes change_collection / do_change_collection(ChangeCollection, ChangeCollectionRequest) -> ChangeCollectionResponse;
+    writes close_collection / do_close_collection(CloseCollection, CloseCollectionRequest) -> CloseCollectionResponse;
+    reads list_collections / do_list_collections(ListCollections, ListCollectionsRequest) -> ListCollectionsResponse;
+    reads get_collection / do_get_collection(GetCollection, GetCollectionRequest) -> GetCollectionResponse;
     }
     later {
     // Approval rules and orders.
@@ -168,27 +183,12 @@ api! {
     writes repeat_failed_lines(RepeatFailedLines, RepeatFailedLinesRequest) -> RepeatFailedLinesResponse;
     reads list_files(ListFiles, ListFilesRequest) -> ListFilesResponse;
     reads get_file(GetFile, GetFileRequest) -> GetFileResponse;
-    // Suppliers, invoices and collections.
+    // Suppliers.
     reads list_suppliers(ListSuppliers, ListSuppliersRequest) -> ListSuppliersResponse;
     acts add_supplier(AddSupplier, AddSupplierRequest) -> AddSupplierResponse;
     acts change_supplier(ChangeSupplier, ChangeSupplierRequest) -> ChangeSupplierResponse;
     acts remove_supplier(RemoveSupplier, RemoveSupplierRequest) -> RemoveSupplierResponse;
     writes confirm_supplier(ConfirmSupplier, ConfirmSupplierRequest) -> ConfirmSupplierResponse;
-    reads list_invoices(ListInvoices, ListInvoicesRequest) -> ListInvoicesResponse;
-    reads get_invoice(GetInvoice, GetInvoiceRequest) -> GetInvoiceResponse;
-    reads list_unmatched(ListUnmatched, ListUnmatchedRequest) -> ListUnmatchedResponse;
-    writes create_invoice(CreateInvoice, CreateInvoiceRequest) -> CreateInvoiceResponse;
-    writes change_invoice(ChangeInvoice, ChangeInvoiceRequest) -> ChangeInvoiceResponse;
-    acts send_invoice(SendInvoice, SendInvoiceRequest) -> SendInvoiceResponse;
-    acts cancel_invoice(CancelInvoice, CancelInvoiceRequest) -> CancelInvoiceResponse;
-    acts create_credit_note(CreateCreditNote, CreateCreditNoteRequest) -> CreateCreditNoteResponse;
-    writes match_payment(MatchPayment, MatchPaymentRequest) -> MatchPaymentResponse;
-    reads open_invoice(OpenInvoice, OpenInvoiceRequest) -> OpenInvoiceResponse;
-    writes create_collection(CreateCollection, CreateCollectionRequest) -> CreateCollectionResponse;
-    writes change_collection(ChangeCollection, ChangeCollectionRequest) -> ChangeCollectionResponse;
-    writes close_collection(CloseCollection, CloseCollectionRequest) -> CloseCollectionResponse;
-    reads list_collections(ListCollections, ListCollectionsRequest) -> ListCollectionsResponse;
-    reads get_collection(GetCollection, GetCollectionRequest) -> GetCollectionResponse;
     // Exports, position, company software, security and closing.
     reads get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;
     reads list_sign_ins(ListSignIns, ListSignInsRequest) -> ListSignInsResponse;

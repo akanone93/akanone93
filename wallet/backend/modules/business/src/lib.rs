@@ -8,20 +8,27 @@
 
 mod access;
 mod account;
+mod billing;
+mod billing_ports;
 mod changes;
+mod collections;
 mod fault;
+mod incoming;
 mod interface;
+mod invoices;
 mod module;
 mod once;
 mod ports;
 mod queries;
 mod rights;
 mod seal;
+mod sending;
 mod server;
 mod settings;
 mod users;
 mod work;
 
+pub use billing_ports::{Authority, Billing, Incoming, Notice, TaxRule, UnjoinedBilling};
 pub use fault::Fault;
 pub use interface::*;
 pub use module::BusinessModule;
@@ -43,6 +50,16 @@ pub const MIGRATIONS: &[Migration] = &[
         341,
         "0341_business_functions",
         include_str!("../../../migrations/0341_business_functions.sql"),
+    ),
+    Migration::new(
+        346,
+        "0346_business_billing",
+        include_str!("../../../migrations/0346_business_billing.sql"),
+    ),
+    Migration::new(
+        347,
+        "0347_business_billing_functions",
+        include_str!("../../../migrations/0347_business_billing_functions.sql"),
     ),
 ];
 

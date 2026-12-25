@@ -15,6 +15,8 @@ pub struct Settings {
     pub invite_lifetime: Duration,
     /// `business.ownerChangeDelay`.
     pub owner_change_delay: Duration,
+    /// `business.reminderPlan`: days after the due date, at most five.
+    pub reminder_days: &'static [i32],
 }
 
 impl Default for Settings {
@@ -22,6 +24,7 @@ impl Default for Settings {
         Self {
             invite_lifetime: Duration::from_secs(7 * DAY),
             owner_change_delay: Duration::from_secs(DAY),
+            reminder_days: &[3, 10, 20],
         }
     }
 }
@@ -38,6 +41,11 @@ impl Settings {
         }
         if !within(self.owner_change_delay, DAY, 7 * DAY) {
             return Err("business.ownerChangeDelay");
+        }
+        let days = self.reminder_days;
+        let rising = days.windows(2).all(|pair| pair.first() < pair.last());
+        if days.len() > 5 || !rising || days.first().is_some_and(|day| *day < 1) {
+            return Err("business.reminderPlan");
         }
         Ok(())
     }

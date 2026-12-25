@@ -47,4 +47,45 @@ queries! {
     read OpenTasks = "queries/open_tasks.sql":
         () -> (String, String, String, String, Option<String>, Option<String>, Option<bool>);
     write TaskDone = "queries/task_done.sql": (&'a str,) -> (String,);
+    write CreateInvoiceRow = "queries/invoice_create.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    write ChangeInvoiceRow = "queries/invoice_change.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    write SendInvoiceRow = "queries/invoice_send.sql":
+        (&'a str, &'a str, &'a [u8], &'a str, &'a str, &'a str) -> (String,);
+    write CreditInvoiceRow = "queries/invoice_credit.sql":
+        (&'a str, &'a str, Option<i64>, Option<&'a str>, &'a str, bool, &'a str) -> (String,);
+    write MatchPaymentRow = "queries/invoice_match.sql":
+        (&'a str, &'a str, &'a str, &'a [&'a str], &'a str) -> (String,);
+    write OpenInvoiceRow = "queries/invoice_open.sql": (&'a [u8],) -> (Option<String>,);
+    read InvoiceHead = "queries/invoice_head.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read InvoiceGet = "queries/invoice_get.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read InvoiceList = "queries/invoice_list.sql":
+        (&'a str, &'a [&'a str], Option<&'a str>, Option<&'a str>) -> (String,);
+    read UnmatchedList = "queries/unmatched_list.sql":
+        (&'a str, &'a [&'a str], Option<&'a str>) -> (String,);
+    write PaymentBook = "queries/payment_book.sql":
+        (&'a str, &'a str, i64, &'a str, Option<&'a str>, kit_db::At) -> (String,);
+    write PaymentReturn = "queries/payment_return.sql": (&'a str, &'a str) -> (String,);
+    read RegistrationDue = "queries/registration_due.sql":
+        () -> (String, Option<i32>, String, String, String);
+    write RegistrationDone = "queries/registration_done.sql": (&'a str,) -> (String,);
+    write RemindersTake = "queries/reminders_take.sql": (&'a [i32],) -> (i32,);
+    read NoticesOpen = "queries/notices_open.sql":
+        () -> (String, String, String, String, String, i32, String, i64, String);
+    write NoticesDone = "queries/notices_done.sql": (&'a [&'a str],) -> (i32,);
+    write CollectionCreate = "queries/collection_create.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    write CollectionChange = "queries/collection_change.sql":
+        (&'a str, &'a str, &'a str, &'a str) -> (String,);
+    write CollectionClose = "queries/collection_close.sql":
+        (&'a str, &'a str, bool, &'a str) -> (String,);
+    read CollectionHead = "queries/collection_head.sql":
+        (&'a str, &'a [&'a str], &'a str) -> (String,);
+    read CollectionList = "queries/collection_list.sql":
+        (&'a str, &'a [&'a str], Option<&'a str>) -> (String,);
+    read CollectionGet = "queries/collection_get.sql":
+        (&'a str, &'a [&'a str], &'a str, Option<&'a str>) -> (String,);
 }
