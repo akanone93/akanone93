@@ -13,6 +13,7 @@ use kit_contract::{
     leave,
 };
 use kit_db::{Cause, Context, DbError};
+use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::{CellId, Clock, MigrationRunId, StaffId, SystemClock};
 use kit_ids::{FixedClock, SeededRandom};
 use kit_money::{Currency, Instant, Money};
@@ -29,6 +30,17 @@ pub(crate) const PREPARER: &str = "stf_01jv000000e00800000000000a";
 pub(crate) const APPROVER: &str = "stf_01jv000000e00800000000000b";
 pub(crate) const FINANCE: &str = "stf_01jv000000e00800000000000e";
 const HASH: [u8; 32] = [3; 32];
+/// Ends the program at the given step boundary, counted from 1, and once only.
+struct StopAt(AtomicU32);
+
+impl Watch for StopAt {
+    fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {
+        let left = self.0.load(Ordering::SeqCst);
+        self.0.store(left.saturating_sub(1), Ordering::SeqCst);
+        assert!(left != 1, "stopped before {}", boundary.step);
+    }
+}
+
 pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) module: MigrationModule,
@@ -139,6 +151,17 @@ impl World {
             Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
             Err(Halted::Unknown(unknown)) => Err(unknown.code().to_string()),
         }
+    }
+
+    /// The next call is a repeat: it carries the key of the last one.
+    pub(crate) fn repeat(&self) {
+        self.keys.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    /// The program ends at this step boundary from now on, as in a crash.
+    pub(crate) fn stop_at(&mut self, nth: u32) {
+        let watch = Arc::new(StopAt(AtomicU32::new(nth)));
+        self.module.watched_by(Boundaries::watched(watch));
     }
 
     pub(crate) async fn ok(&self, by: &str, name: &str, request: Value) -> Value {

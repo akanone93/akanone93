@@ -6,6 +6,7 @@
 
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{MigrationRunId, StaffId};
 use serde_json::{Value, json};
 
@@ -95,6 +96,11 @@ impl MigrationModule {
         fresh: RowId,
         pair: (String, String),
     ) -> Result<(String, RowId, Option<RowId>), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.mode",
+            "open_change",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let (first, second) = (&pair.0, &pair.1);
             Box::pin(async move {
@@ -129,6 +135,11 @@ impl MigrationModule {
         attempt: RowId,
         state: &'static str,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.mode",
+            "set_mode",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             Box::pin(async move {
                 locked(tx, run).await?;
@@ -156,6 +167,11 @@ impl MigrationModule {
         for side in [Side::Before, Side::After] {
             self.read_side(ctx, run, attempt, side).await?;
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.mode",
+            "compare_sides",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             Box::pin(async move {
                 locked(tx, run).await?;
@@ -199,6 +215,11 @@ impl MigrationModule {
                 }));
             }
             let rows = Value::from(rows).to_string();
+            self.boundaries.step_boundary(Boundary::new(
+                "migration.mode",
+                "read_side",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
                 let rows = &rows;
                 Box::pin(async move {

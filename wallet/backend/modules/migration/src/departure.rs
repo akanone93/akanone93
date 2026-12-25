@@ -61,7 +61,8 @@ pub trait Departure: Send + Sync {
     fn open_money(&self) -> Work<'_, bool>;
     /// The wallets of one side after this one, in order; none at the end.
     fn balances<'a>(&'a self, side: Side, after: &'a str) -> Work<'a, Vec<WalletBalance>>;
-    /// Makes the other provider answer (`wallet.mode`).
+    /// Makes the other provider answer (`wallet.mode`). It may come again after a stop, and then
+    /// changes nothing.
     fn take_effect(&self) -> Work<'_, ()>;
     /// What every file of an export must hold.
     fn export_controls<'a>(&'a self, export: &'a str) -> Work<'a, Vec<ExportControl>>;
@@ -75,6 +76,7 @@ pub trait Departure: Send + Sync {
     fn retention_ends(&self) -> Work<'_, Option<Instant>>;
     /// Whether money of a customer is open or moved since this time.
     fn still_moving(&self, since: Instant) -> Work<'_, bool>;
-    /// Erases the data of the institution and says how many objects.
+    /// Erases the data of the institution and says how many objects. It may come again after a
+    /// stop, and then gives the same number.
     fn erase<'a>(&'a self, export: &'a str) -> Work<'a, u64>;
 }

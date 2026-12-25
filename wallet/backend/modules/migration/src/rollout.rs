@@ -5,6 +5,7 @@
 //! of the customers, the invitations and the reports after the last wave.
 
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 use serde_json::{Value, json};
 
@@ -92,6 +93,11 @@ impl MigrationModule {
     async fn watch(&self, ctx: &mut Context) -> Result<(), Fault> {
         // Figures that are not answered are not written: the last ones grow old and close.
         if let Ok(figures) = self.ports.launch.figures().await {
+            self.boundaries.step_boundary(Boundary::new(
+                "migration.rollout",
+                "watch 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
                 Box::pin(async move {
                     let f = figures;
@@ -109,6 +115,11 @@ impl MigrationModule {
             })
             .await?;
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.rollout",
+            "watch 2",
+            Moment::BeforeChange,
+        ));
         let alert = ctx
             .transaction_boxed(Cause::operation(CAUSE), |tx| {
                 Box::pin(async move {
@@ -127,6 +138,11 @@ impl MigrationModule {
         };
         let number = u8::try_from(wave).map_err(|_| DAMAGED)?;
         if self.ports.launch.alert(number, &figure).await.is_ok() {
+            self.boundaries.step_boundary(Boundary::new(
+                "migration.rollout",
+                "watch 3",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
                 let figure = &figure;
                 Box::pin(async move {
@@ -166,6 +182,11 @@ impl MigrationModule {
             .filter(|member| parties.contains(&member.party))
             .collect();
         let rows = self.places(&asked);
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.rollout",
+            "place",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let rows = &rows;
             Box::pin(async move {
@@ -203,6 +224,11 @@ impl MigrationModule {
         }
         let parties: Vec<&str> = rows.iter().map(|row| row.0.as_str()).collect();
         let parties = json!(parties).to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.rollout",
+            "invite",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let parties = &parties;
             Box::pin(async move {
@@ -217,6 +243,11 @@ impl MigrationModule {
     async fn reports(&self, ctx: &mut Context) -> Result<(), Fault> {
         let days =
             i32::try_from(self.settings.hypercare_days().clamp(14, 90)).map_err(|_| DAMAGED)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.rollout",
+            "reports 1",
+            Moment::BeforeChange,
+        ));
         let rows = ctx
             .transaction_boxed(Cause::operation(CAUSE), |tx| {
                 Box::pin(async move {
@@ -239,6 +270,11 @@ impl MigrationModule {
             if self.ports.launch.report(&report).await.is_err() {
                 continue;
             }
+            self.boundaries.step_boundary(Boundary::new(
+                "migration.rollout",
+                "reports 2",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
                 let day = &day;
                 Box::pin(async move {

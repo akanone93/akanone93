@@ -67,9 +67,15 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - The extract for the warehouse takes a day once: an event of that day that arrives later is lost. It needs a second look at the day, or late events go into the next extract with their own day.
 - `RPT-041`, equal time of the refusal rests on the same way through the code only; measure it when the program runs.
 
-## Migration after part 2 (found 2026-12-25)
+## Migration after part 3 (found 2026-12-25)
 
-- Waves (`MIG-070..077`), change of mode and leaving (`MIG-080..082`) are not built; until then `Settings::switch_open` stays closed.
+- High: a change of mode (`MIG-080`) has no operation. The module's function `change_mode` believes the two staff IDs that the calling program names. No program calls it, and none may before an operation with `four-eyes+reason` exists for it; its access rule needs the maintainer.
+- The control sums of a full export come from the owner of the data alone; the module checks records and hashes. The ledger's own sums must be compared as a second source.
+- The manifest of a full export is sealed, not signed: the institution cannot prove later who made it.
+- `MIG-073`: no program calls `drive` yet. Without figures switching closes after 5 min in any case.
+- After a stop between the change of the provider and its record, `change_mode` calls `take_effect` again; deletion does the same with `erase`. The adapters must take a repeat without a second effect.
+- The steps of waves, reports, confirmation and deletion are marked, but no test stops them yet; change of mode and full export are tested at every step.
+- `ListWaves` and `GetWave` give no figures or limits; the interface has no field for them.
 - `MIG-050` and `MIG-052` are not proven under load, `MIG-063` (10 s) needs ports that bound their calls.
 
 ## Recovery after part 1 (found 2026-12-25)
@@ -82,6 +88,7 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 ## Entrance `api` after part 1 (found 2026-12-25)
 
 - Waits for the maintainer: the exporter of RFC 9180 §5.3 is written in `parts/api/src/hpke.rs` on the primitives of `aws-lc-rs`, because `rustls` has none; W-0013 says that sealing uses the HPKE of `rustls`. Read line by line against the RFC on 2026-12-25 and held by the vector A.3.1; an independent review is still needed before release.
+- The same point for the PIN service: `wallet/guard/pin/src/envelope/hpke.rs` derives the key of the receiving side itself, because the private key stays in the key service and no library takes the result of its agreement. It needs the same answer and the same review.
 - `PLT-082`: `api` can refuse a missing confirmation only where the declaration names the field (`PutMandate`, `ApproveOnlineCard`); every other operation with evidence needs that line in its declaration. The acting part refuses in any case.
 - The signature of a pass without a token is not checked by `api`; `identity` has to.
 - Reduced caps of the second address are only marked; the guard has to apply them.

@@ -4,10 +4,13 @@
 //! Change of mode and leaving, attacked: open money and one unit of difference, an export
 //! opened by the wrong receiver or with a missing part, a deletion before its time.
 
+use std::sync::Arc;
+
 use kit_ids::{Clock, MigrationRunId, StaffId};
 use kit_money::Instant;
 use migration::{MANIFEST, PortError, open_export, verify_export};
 use serde_json::json;
+use tokio::task::JoinSet;
 
 use crate::waves::drive;
 use crate::world::{APPROVER, FINANCE, INSTITUTION_KEY, PREPARER, World, money};
@@ -316,4 +319,73 @@ async fn the_mode_changes_only_when_every_wallet_holds_the_same_and_nothing_is_o
     drop(sides);
     let state = "SELECT state FROM migration.mode_change";
     assert_eq!(world.db.ask(state), "in_effect");
+}
+
+// Verifies: MIG-080, VER-050.
+#[tokio::test]
+async fn a_change_of_mode_that_stops_at_any_step_ends_with_the_repeat() {
+    let mut stopped = 0;
+    for nth in 1.. {
+        let mut world = World::new().await;
+        let run = mode_run(&world).await;
+        set(&world, |l| {
+            l.before = wallets(&[100, 200, 300]);
+            l.after = wallets(&[100, 200, 300]);
+        });
+        world.stop_at(nth);
+        let world = Arc::new(world);
+        let mut tasks = JoinSet::new();
+        let stopping = world.clone();
+        tasks.spawn(async move { change(&stopping, run).await });
+        let ended = tasks.join_next().await.unwrap();
+        if ended.is_ok() {
+            break;
+        }
+        stopped += 1;
+        // After its first step the change holds money still until it is done or given up.
+        let moving = world
+            .systems
+            .state
+            .lock()
+            .unwrap()
+            .leaving
+            .frozen
+            .is_empty();
+        assert_eq!(moving, nth == 1, "{nth}");
+        change(&world, run).await.unwrap();
+        let sides = world.systems.state.lock().unwrap();
+        assert!(sides.leaving.frozen.is_empty(), "{nth}");
+        assert!((1..=2).contains(&sides.leaving.took_effect), "{nth}");
+        drop(sides);
+        let state = "SELECT state FROM migration.mode_change";
+        assert_eq!(world.db.ask(state), "in_effect", "{nth}");
+    }
+    assert!(stopped >= 5, "{stopped}");
+}
+
+// Verifies: MIG-081, VER-050.
+#[tokio::test]
+async fn a_full_export_that_stops_at_any_step_is_whole_after_the_repeat() {
+    let mut stopped = 0;
+    for nth in 1.. {
+        let mut world = World::new().await;
+        world.stop_at(nth);
+        let world = Arc::new(world);
+        let mut tasks = JoinSet::new();
+        let stopping = world.clone();
+        tasks.spawn(async move { export(&stopping).await });
+        let ended = tasks.join_next().await.unwrap();
+        if ended.is_ok() {
+            break;
+        }
+        stopped += 1;
+        world.repeat();
+        let id = export(&world).await.unwrap();
+        assert_eq!(
+            verify_export(&INSTITUTION_KEY, &id, &handed(&world)),
+            Ok(())
+        );
+        assert_eq!(world.db.ask("SELECT count(*) FROM migration.export"), "1");
+    }
+    assert!(stopped >= 3, "{stopped}");
 }

@@ -16,6 +16,7 @@ use kit_contract::{
 use kit_db::Cause;
 use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::SeededRandom;
+use tokio::task::JoinSet;
 
 use crate::signer::{Payment, STRANGER};
 use crate::sim::Mode;
@@ -435,14 +436,16 @@ async fn a_direct_call_that_stops_at_its_key_leaves_only_once() {
         );
         let mut ctx = world.context();
         let request = direct(&world, number, "SendNotice", BODY);
-        let ended = tokio::spawn(async move {
+        let mut tasks = JoinSet::new();
+        tasks.spawn(async move {
             let caller = admitted::<op::CallDirect>(Module::Identity);
             stopping
                 .call_direct(&mut ctx, &caller, request)
                 .await
                 .map(drop)
         });
-        assert!(ended.await.unwrap_err().is_panic(), "{step}");
+        let ended = tasks.join_next().await.unwrap();
+        assert!(ended.unwrap_err().is_panic(), "{step}");
         let left = world.around.sim.received.lock().unwrap().len() - before;
         assert_eq!(left, sent, "{step}");
         // The repeat, once the key is no longer held, finds the call or makes it for the first time.

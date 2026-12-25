@@ -19,15 +19,18 @@ suite = ["kit-contract/suite"]
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 kit-events = { path = "../../kit/events" }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-flow = { path = "../../kit/flow" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 
 [dev-dependencies]
 migration = { path = ".", features = ["suite"] }
+kit-flow = { path = "../../kit/flow", features = ["crash"] }
 kit-testdb = { path = "../../kit/testdb" }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync"] }

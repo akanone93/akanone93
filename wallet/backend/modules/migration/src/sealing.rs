@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The full export is sealed for the institution: X25519, HKDF-SHA-256 and AES-256-GCM. The
-//! export and the name of a part are bound to it, so no part stands in another place.
+//! The full export is sealed for the institution with HPKE (RFC 9180) in base mode: DHKEM(X25519,
+//! HKDF-SHA256), HKDF-SHA256 and AES-256-GCM. The export and the name of a part are bound to it,
+//! so no part stands in another place.
 
-use aws_lc_rs::aead::{AES_256_GCM, Aad, NONCE_LEN, Nonce, RandomizedNonceKey};
-use aws_lc_rs::agreement::{PrivateKey, UnparsedPublicKey, X25519, agree};
-use aws_lc_rs::error::Unspecified;
-use aws_lc_rs::hkdf::{HKDF_SHA256, KeyType, Salt};
-use kit_ids::Random;
+use rustls::crypto::aws_lc_rs::hpke::DH_KEM_X25519_HKDF_SHA256_AES_256;
+use rustls::crypto::hpke::{EncapsulatedSecret, Hpke as _, HpkePrivateKey, HpkePublicKey};
 use serde_json::Value;
 
 use crate::secrets::sha256;
@@ -16,23 +14,10 @@ use crate::secrets::sha256;
 /// The name of the part that lists all others.
 pub const MANIFEST: &str = "manifest.json";
 
-const PUBLIC: usize = 32;
-
-struct Length;
-
-impl KeyType for Length {
-    fn len(&self) -> usize {
-        32
-    }
-}
-
-fn key(shared: &[u8], sender: &[u8], receiver: &[u8]) -> Result<RandomizedNonceKey, Unspecified> {
-    let extracted = Salt::new(HKDF_SHA256, b"plux-migration-export").extract(shared);
-    let info = [sender, receiver];
-    let mut bytes = [0; 32];
-    extracted.expand(&info, Length)?.fill(&mut bytes)?;
-    RandomizedNonceKey::new(&AES_256_GCM, &bytes)
-}
+/// What the seal is for, so that it opens as nothing else.
+const INFO: &[u8] = b"wallet full export";
+/// The length of the point of the exchange, which stands before the sealed text.
+const POINT: usize = 32;
 
 fn bound(export: &str, name: &str) -> String {
     format!("{export}\n{name}")
@@ -40,49 +25,29 @@ fn bound(export: &str, name: &str) -> String {
 
 /// Seals a part for the receiver with this public key, with a key of its own for each part.
 pub(crate) fn seal(
-    random: &dyn Random,
     receiver: &[u8; 32],
     export: &str,
     name: &str,
     content: &[u8],
 ) -> Option<Vec<u8>> {
-    let mut secret = [0; 32];
-    random.fill(&mut secret);
-    let own = PrivateKey::from_private_key(&X25519, &secret).ok()?;
-    let sender = own.compute_public_key().ok()?;
-    let peer = UnparsedPublicKey::new(&X25519, receiver);
-    let key = agree(&own, peer, Unspecified, |shared| {
-        key(shared, sender.as_ref(), receiver)
-    })
-    .ok()?;
-    let mut sealed = content.to_vec();
-    let aad = Aad::from(bound(export, name).into_bytes());
-    let nonce = key.seal_in_place_append_tag(aad, &mut sealed).ok()?;
-    let mut all = sender.as_ref().to_vec();
-    all.extend_from_slice(nonce.as_ref());
-    all.append(&mut sealed);
-    Some(all)
+    let public = HpkePublicKey(receiver.to_vec());
+    let (point, sealed) = DH_KEM_X25519_HKDF_SHA256_AES_256
+        .seal(INFO, bound(export, name).as_bytes(), content, &public)
+        .ok()?;
+    Some([point.0, sealed].concat())
 }
 
 /// Opens one part of an export with the private key of the institution; nothing for another
 /// key, export or name, or a changed part.
 #[must_use]
 pub fn open_export(private: &[u8; 32], export: &str, name: &str, sealed: &[u8]) -> Option<Vec<u8>> {
-    let own = PrivateKey::from_private_key(&X25519, private).ok()?;
-    let receiver = own.compute_public_key().ok()?;
-    let (sender, rest) = sealed.split_at_checked(PUBLIC)?;
-    let (nonce, text) = rest.split_at_checked(NONCE_LEN)?;
-    let peer = UnparsedPublicKey::new(&X25519, sender);
-    let key = agree(&own, peer, Unspecified, |shared| {
-        key(shared, sender, receiver.as_ref())
-    })
-    .ok()?;
-    let nonce = Nonce::try_assume_unique_for_key(nonce).ok()?;
-    let mut text = text.to_vec();
-    let aad = Aad::from(bound(export, name).into_bytes());
-    let length = key.open_in_place(nonce, aad, &mut text).ok()?.len();
-    text.truncate(length);
-    Some(text)
+    let (point, text) = sealed.split_at_checked(POINT)?;
+    let point = EncapsulatedSecret(point.to_vec());
+    let secret = HpkePrivateKey::from(private.to_vec());
+    let aad = bound(export, name);
+    DH_KEM_X25519_HKDF_SHA256_AES_256
+        .open(&point, INFO, aad.as_bytes(), text, &secret)
+        .ok()
 }
 
 /// Opens the manifest and checks that every part it lists is there, whole, and no other.

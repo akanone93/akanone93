@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Caller, Code};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 use kit_money::{Instant, Money};
 
@@ -216,6 +217,11 @@ impl MigrationModule {
             return Ok(());
         }
         let (rows, text) = (self.places(&members), party.to_string());
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.switch",
+            "seat",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("migration.StartSwitch"), |tx| {
             let (rows, text) = (&rows, &text);
             Box::pin(async move {

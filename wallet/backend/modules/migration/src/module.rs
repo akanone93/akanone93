@@ -5,6 +5,7 @@
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
+use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
 use std::sync::Arc;
@@ -40,6 +41,8 @@ pub struct MigrationModule {
     pub(crate) settings: Arc<dyn Settings>,
     pub(crate) environments: Environments,
     pub(crate) ports: Ports,
+    /// Where the program can stop; a test is told of each place (`VER-050`).
+    pub(crate) boundaries: Boundaries,
 }
 
 impl core::fmt::Debug for MigrationModule {
@@ -65,7 +68,13 @@ impl MigrationModule {
             settings,
             environments: environments.apart(),
             ports,
+            boundaries: Boundaries::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 }
 

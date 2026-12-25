@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Code, UuidText};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::MigrationRunId;
 use kit_money::{Instant, Money};
 use serde_json::{Value, json};
@@ -112,12 +113,18 @@ struct Start {
 
 /// Writes the export and its run of use `leaving`, once; the kept answer of a repeat.
 async fn begin(
+    boundaries: &Boundaries,
     ctx: &mut Context,
     once: &Once,
     start: Start,
 ) -> Result<Option<StartFullExportResponse>, Fault> {
     let mut refused = start.refused;
     let (id, run, by, days) = (start.id, start.run, start.by, start.days);
+    boundaries.step_boundary(Boundary::new(
+        "migration.leaving",
+        "begin",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
         let (once, by, refused) = (once.clone(), &by, refused.take());
         Box::pin(async move {
@@ -205,12 +212,17 @@ impl MigrationModule {
                 _ => None,
             },
         };
-        let first = begin(ctx, &once, start).await?;
+        let first = begin(&self.boundaries, ctx, &once, start).await?;
         if let Some(first) = first {
             return Ok(first);
         }
         self.deliver_export(ctx, id).await?;
         let answer = StartFullExportResponse { export_id };
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.leaving",
+            "start_export",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let (once, answer) = (once.clone(), answer.clone());
             Box::pin(async move {
@@ -247,18 +259,17 @@ impl MigrationModule {
         }
         let files = Value::from(listed);
         let manifest = json!({"export": export, "files": files}).to_string();
-        let sealed = seal(
-            &*self.random,
-            &receiver,
-            export,
-            MANIFEST,
-            manifest.as_bytes(),
-        );
+        let sealed = seal(&receiver, export, MANIFEST, manifest.as_bytes());
         let handed = port
             .hand_over(export, MANIFEST, &sealed.ok_or(DAMAGED)?)
             .await;
         handed.map_err(|_| Fault::down())?;
         let (hash, files) = (sha256(manifest.as_bytes()), files.to_string());
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.leaving",
+            "deliver_export",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let (hash, files) = (&hash, &files);
             Box::pin(async move {
@@ -288,7 +299,7 @@ impl MigrationModule {
             return Err(Fault::Own(MigrationError::BalanceMismatch));
         }
         let content = file.content.as_bytes();
-        let sealed = seal(&*self.random, receiver, export, name, content);
+        let sealed = seal(receiver, export, name, content);
         let handed = port.hand_over(export, name, &sealed.ok_or(DAMAGED)?).await;
         handed.map_err(|_| Fault::down())?;
         let sums: Vec<Value> = money(&control.sums)
@@ -309,6 +320,11 @@ impl MigrationModule {
     ) -> Result<ConfirmDeletionResponse, Fault> {
         let once = Once::of(&self.keys, admitted, &request, 0)?;
         let id = uuid(&request.export_id)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.leaving",
+            "confirm 1",
+            Moment::BeforeChange,
+        ));
         let kept = ctx
             .transaction_boxed(Cause::operation(CAUSE), |tx| {
                 let once = once.clone();
@@ -330,6 +346,11 @@ impl MigrationModule {
         self.erase(ctx, id).await?;
         let state = Code::parse("deleted").map_err(|_| DAMAGED)?;
         let answer = ConfirmDeletionResponse { state };
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.leaving",
+            "confirm 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let (once, answer) = (once.clone(), answer.clone());
             Box::pin(async move {
@@ -367,6 +388,11 @@ impl MigrationModule {
         let ends = ends.map_err(|_| Fault::down())?.ok_or(NOT_ALLOWED)?;
         self.at_rest(delivered).await?;
         let ends = ends.unix_millis();
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.leaving",
+            "confirmed",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let (letter, by, second) = (&letter, &by, &second);
             Box::pin(async move {
@@ -408,6 +434,11 @@ impl MigrationModule {
         let export = uuid_text(id)?;
         let erased = self.ports.departure.erase(export.as_str()).await;
         let erased = i64::try_from(erased.map_err(|_| Fault::down())?).map_err(|_| DAMAGED)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "migration.leaving",
+            "erase",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             Box::pin(async move {
                 tx.run::<Erased>((id, erased)).await?;
