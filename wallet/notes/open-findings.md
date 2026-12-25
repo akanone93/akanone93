@@ -60,3 +60,9 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - `SAF-037`: an own stop is lifted only by two staff; the way of the person needs an act of its own in proofs.md.
 - `security.md` §5 does not list `foreign_release` and `forbidden_ability`, which `watch.md` §15 names.
 - No run loop, adapters, console page or sign-in; `kit.set_record_limit` must be applied by the installation before a module works.
+
+## Reporting after part 3 (found 2026-12-25)
+
+- `RPT-041`: the audit views and exports of `operations` must hide everything about a report of suspicion; nothing there knows of it yet.
+- The extract for the warehouse takes a day once: an event of that day that arrives later is lost. It needs a second look at the day, or late events go into the next extract with their own day.
+- `RPT-041`, equal time of the refusal rests on the same way through the code only; measure it when the program runs.
