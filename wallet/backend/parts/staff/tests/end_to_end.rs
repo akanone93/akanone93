@@ -310,11 +310,18 @@ async fn staff_serves_configuration_to_the_parts_of_the_table_only() {
     let change = installation
         .ask(REPORTING, Module::Reporting, "Activate")
         .await;
-    assert_ne!(change.unwrap().status, 200);
+    assert_eq!(change.unwrap().status, 403);
+    let unknown = installation
+        .ask(REPORTING, Module::Reporting, "DropEverything")
+        .await;
+    assert_ne!(unknown.unwrap().status, 200);
     let records = db.ask(
         "SELECT string_agg(kind, ' ' ORDER BY seq) FROM config.kit_records WHERE kind <> 'start'",
     );
-    assert_eq!(records, "call signal denied signal", "{records}");
+    assert_eq!(
+        records, "call signal denied signal denied signal",
+        "{records}"
+    );
     assert!(installation.log().contains("config.ListVersions"));
     // A kill at any moment: the next start serves what was stored.
     child.0.kill().unwrap();

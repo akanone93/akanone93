@@ -8,6 +8,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use aws_lc_rs::digest::{SHA256, digest};
 use bytes::Bytes;
 use connectrpc::dispatcher::{
     Dispatcher, MethodDescriptor, RequestStream, StreamingResult, UnaryResult,
@@ -19,8 +20,9 @@ use connectrpc::{
 };
 use hyper::server::conn::http1;
 use hyper_util::rt::{TokioIo, TokioTimer};
-use kit_contract::{Call, Door, Module, Operation};
-use kit_errors::{Class, GeneralError};
+use kit_contract::{Call, Door, Module, Operation, UuidText};
+use kit_db::Deadline;
+use kit_errors::{Class, Failure, GeneralError};
 use kit_ids::{Instant, Random};
 use kit_request::{Home, Peer, deadline};
 use kit_telemetry::{Sink, Step, Trace};
@@ -31,6 +33,7 @@ use tokio::task::JoinSet;
 use tokio_rustls::TlsAcceptor;
 use tower::Service as _;
 
+use crate::ground::{Asked, Audit, Told};
 use crate::tls::{CertificateSource, Time, caller};
 
 /// The most bytes of one request.
@@ -41,31 +44,16 @@ const HANDSHAKE: Duration = Duration::from_secs(5);
 const HEADERS: Duration = Duration::from_secs(10);
 const DEFAULT_TIME: Duration = Duration::from_secs(10);
 
-/// One call as the records tell it.
-#[derive(Clone, Copy, Debug)]
-pub struct Told {
-    /// The operation; nothing for a refused connection.
-    pub operation: Option<&'static Operation>,
-    /// The module that called, once it is checked.
-    pub module: Option<Module>,
-    /// Why it was refused; nothing for an answer.
-    pub refused: Option<Class>,
-}
-
-/// Where the records of calls and refusals go (`PRF-012`).
-pub trait Audit: Send + Sync + 'static {
-    /// Writes the record; false if it could not be written.
-    fn record(&self, told: Told) -> impl Future<Output = bool> + Send;
-}
-
 /// What one program serves.
-pub struct Served<D, A> {
+pub struct Served<F, A> {
     /// The cell, environment and program.
     pub home: Home,
     /// The full name of the service, such as `wallet.v1.ConfigService`.
     pub service: &'static str,
-    /// The module.
-    pub door: D,
+    /// The declarations of the operations.
+    pub operations: &'static [Operation],
+    /// Makes the door of one call.
+    pub door: F,
     /// The records.
     pub audit: A,
     /// The certificates.
@@ -82,9 +70,9 @@ pub struct Served<D, A> {
 #[derive(Clone)]
 struct Other(Arc<Vec<CertificateDer<'static>>>);
 
-struct Rpc<D, A>(Arc<Served<D, A>>);
+struct Rpc<F, A>(Arc<Served<F, A>>);
 
-impl<D, A> Clone for Rpc<D, A> {
+impl<F, A> Clone for Rpc<F, A> {
     fn clone(&self) -> Self {
         Self(self.0.clone())
     }
@@ -99,10 +87,15 @@ fn refusal(class: Class) -> ConnectError {
     error(class.connect(), "")
 }
 
-impl<D: Door + 'static, A: Audit> Served<D, A> {
+impl<D, F, A> Served<F, A>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     fn operation(&self, path: &str) -> Option<&'static Operation> {
         let name = path.strip_prefix(self.service)?.strip_prefix('/')?;
-        let mut all = self.door.operations().iter();
+        let mut all = self.operations.iter();
         all.find(|operation| operation.name == name)
     }
 
@@ -126,7 +119,52 @@ impl<D: Door + 'static, A: Audit> Served<D, A> {
         let principal = peer.module(module, header("wallet-purpose").ok_or(refused)?)?;
         let asked = header("connect-timeout-ms").and_then(|v| v.parse().ok());
         let until = deadline(asked.map(Duration::from_millis), DEFAULT_TIME, now);
-        Ok((module, Call::new(principal, until)))
+        let mut call = Call::new(principal, until);
+        if let Some(key) = header("wallet-key") {
+            let invalid = GeneralError::InvalidRequest {
+                field: "idempotency_key",
+            };
+            call = call.with_key(UuidText::parse(key).map_err(|_| invalid)?);
+        }
+        Ok((module, call))
+    }
+
+    /// The request as causes, repeats and records know it. The content counts with who asks,
+    /// so that nobody gets the answer to the request of another under the same key.
+    fn asked(&self, call: Option<&Call>, request: &[u8], started: Instant) -> Asked {
+        let principal = call.map(Call::principal);
+        let name = principal.map_or_else(
+            || "program".to_owned(),
+            |p| {
+                let person = p.party().map(|id| id.to_string());
+                let person = person.or_else(|| p.staff_id().map(|id| id.to_string()));
+                person.unwrap_or_else(|| p.name())
+            },
+        );
+        let scope = principal.map_or_else(String::new, |p| {
+            format!(
+                "{} {} {:?}\0",
+                p.caller().word(),
+                p.name(),
+                p.calling_module()
+            )
+        });
+        let mut hash = [0; 32];
+        let content = [scope.as_bytes(), request].concat();
+        hash.copy_from_slice(digest(&SHA256, &content).as_ref());
+        let mut trace = [0; 16];
+        self.random.fill(&mut trace);
+        let left = call.map_or(DEFAULT_TIME, |call| {
+            let left = call.deadline().unix_millis();
+            let left = left.saturating_sub(started.unix_millis());
+            Duration::from_millis(u64::try_from(left).unwrap_or(0))
+        });
+        Asked {
+            principal: name,
+            hash,
+            trace,
+            deadline: Deadline::after(left),
+        }
     }
 
     async fn answer(
@@ -141,34 +179,35 @@ impl<D: Door + 'static, A: Audit> Served<D, A> {
             module,
             refused,
         };
-        let Ok((module, call)) = self.call(&ctx) else {
-            let denied = Some(Class::PermissionDenied);
-            self.audit.record(told(None, denied)).await;
-            return Err(refusal(Class::PermissionDenied));
+        let (module, call) = match self.call(&ctx) {
+            Ok(found) => found,
+            Err(refused) => {
+                let class = Failure::from(refused).class();
+                let asked = self.asked(None, &request, started);
+                self.audit.record(&asked, told(None, Some(class))).await;
+                return Err(refusal(class));
+            }
         };
         let header = ctx.headers().get("wallet-trace");
         let trace = self.trace(&ctx, header.and_then(|v| v.to_str().ok()), started);
         let span = trace.step(self.random.as_ref(), Step::Request(operation), started);
         let id = trace.id().text();
-        let door = kit_request::serve(
-            &self.door,
-            &call,
-            operation.name,
-            &request,
-            MOST_REQUEST,
-            &id,
-        );
+        let asked = self.asked(Some(&call), &request, started);
+        let door = (self.door)(asked.clone());
+        let work = kit_request::serve(&door, &call, operation.name, &request, MOST_REQUEST, &id);
         let left = call
             .deadline()
             .unix_millis()
             .saturating_sub(started.unix_millis());
         let left = Duration::from_millis(u64::try_from(left).unwrap_or(0));
-        let reply = tokio::time::timeout(left, door).await;
+        let reply = tokio::time::timeout(left, work).await;
         let class = reply
             .as_ref()
             .map_or(Some(Class::DeadlineExceeded), |reply| reply.class);
-        // Nothing is answered that no record holds.
-        if !self.audit.record(told(Some(module), class)).await {
+        // Nothing is answered that no record holds. The record of a change is in its
+        // transaction already.
+        let held = class.is_none() && door.records_itself(operation);
+        if !held && !self.audit.record(&asked, told(Some(module), class)).await {
             return Err(refusal(Class::Unavailable));
         }
         span.end(self.time.now(), None, self.sink.as_ref());
@@ -194,7 +233,12 @@ impl<D: Door + 'static, A: Audit> Served<D, A> {
     }
 }
 
-impl<D: Door + 'static, A: Audit> Dispatcher for Rpc<D, A> {
+impl<D, F, A> Dispatcher for Rpc<F, A>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     fn lookup(&self, path: &str) -> Option<MethodDescriptor> {
         self.0
             .operation(path)
@@ -256,12 +300,16 @@ pub struct Stopped {
     pub cut: usize,
 }
 
-async fn connection<D: Door + 'static, A: Audit>(
-    rpc: Rpc<D, A>,
+async fn connection<D, F, A>(
+    rpc: Rpc<F, A>,
     tls: TlsAcceptor,
     socket: TcpStream,
     mut stop: watch::Receiver<bool>,
-) {
+) where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     let Ok(accepted) = tokio::time::timeout(HANDSHAKE, tls.accept(socket)).await else {
         return;
     };
@@ -272,7 +320,8 @@ async fn connection<D: Door + 'static, A: Audit>(
             module: None,
             refused: Some(Class::Unauthenticated),
         };
-        served.audit.record(told).await;
+        let asked = served.asked(None, &[], served.time.now());
+        served.audit.record(&asked, told).await;
         return;
     };
     let chain = stream.get_ref().1.peer_certificates().unwrap_or(&[]);
@@ -305,12 +354,17 @@ async fn connection<D: Door + 'static, A: Audit>(
 ///
 /// # Errors
 /// If TLS cannot be set up.
-pub async fn serve<D: Door + 'static, A: Audit>(
-    served: Served<D, A>,
+pub async fn serve<D, F, A>(
+    served: Served<F, A>,
     listener: TcpListener,
     stop: impl Future<Output = ()>,
     grace: Duration,
-) -> Result<Stopped, rustls::Error> {
+) -> Result<Stopped, rustls::Error>
+where
+    D: Door + 'static,
+    F: Fn(Asked) -> D + Send + Sync + 'static,
+    A: Audit,
+{
     let config = crate::tls::server(served.source.clone(), served.home, served.time.clone())?;
     let tls = TlsAcceptor::from(Arc::new(config));
     let rpc = Rpc(Arc::new(served));
