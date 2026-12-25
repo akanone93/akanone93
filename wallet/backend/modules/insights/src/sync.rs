@@ -13,6 +13,7 @@ use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
+use crate::budget_data::refresh;
 use crate::gate::{Standing, hold};
 use crate::queries::{Advance, RulesDigest, UpsertEntries};
 use crate::rules::hex;
@@ -187,6 +188,7 @@ impl InsightModule {
         let columns = self.columns(&party.to_string(), &page.entries)?;
         let to = page.cursor.or_else(|| from.clone());
         let more = page.more;
+        let today = self.today()?;
         self.boundaries
             .step_boundary(Boundary::new("insight.Sync", "write", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation("insight.Sync"), |tx| {
@@ -195,6 +197,7 @@ impl InsightModule {
                 let id = party.to_string();
                 hold(tx, &id, number).await?;
                 add(tx, party, number, version, &columns).await?;
+                refresh(tx, party, number, today).await?;
                 let moved = (&*id, number, from.as_deref(), to.as_deref(), !more);
                 tx.optional::<Advance>(moved).await?;
                 Ok::<_, Fault>(())

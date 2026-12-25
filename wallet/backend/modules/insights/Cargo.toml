@@ -18,6 +18,7 @@ suite = ["kit-contract/suite"]
 
 [dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+jiff = { version = "~1.1", default-features = false, features = ["std"] }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }

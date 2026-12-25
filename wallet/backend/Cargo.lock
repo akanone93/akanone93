@@ -1460,6 +1460,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "insights",
+ "jiff",
  "kit-contract",
  "kit-db",
  "kit-errors",

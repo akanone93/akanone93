@@ -12,8 +12,8 @@ use crate::world::{World, a_result, no_consent, person};
 
 const KEY: &str = "00000000-0000-4000-8000-000000000001";
 
-fn record(text: &str) -> Option<ConsentId> {
-    Some(ConsentId::parse(text).unwrap())
+fn record(text: &str) -> ConsentId {
+    ConsentId::parse(text).unwrap()
 }
 
 const RESULTS: &str = "SELECT count(*) FROM insight.request";
@@ -60,7 +60,7 @@ async fn a_withdrawn_consent_deletes_every_result_and_says_so_once() {
     for _ in 0..2 {
         world
             .module
-            .consent_ended(&mut context, person(), record(RECORD))
+            .consent_ended(&mut context, person(), Some(record(RECORD)))
             .await
             .unwrap();
     }
@@ -86,7 +86,7 @@ async fn a_withdrawn_consent_deletes_every_result_and_says_so_once() {
     world.as_module(&a_result(PERSON, 1, KEY)).unwrap();
     world
         .module
-        .consent_ended(&mut context, person(), record(RECORD))
+        .consent_ended(&mut context, person(), Some(record(RECORD)))
         .await
         .unwrap();
     assert_eq!(world.state(PERSON), "building");
@@ -179,7 +179,7 @@ async fn a_failing_deletion_stays_due_alerts_staff_near_its_time_and_is_resumed(
     );
     let ended = world
         .module
-        .consent_ended(&mut context, person(), record(RECORD))
+        .consent_ended(&mut context, person(), Some(record(RECORD)))
         .await;
     assert!(ended.is_err());
     assert_eq!(world.state(PERSON), "erasing");

@@ -85,13 +85,9 @@ pub(crate) fn session_party<O: Declared>(admitted: &Admitted<O>) -> Result<Party
         .ok_or(Fault::General(GeneralError::NotAuthenticated))
 }
 
-/// A time of the database in the form of the interface.
+/// A time of the database, which the queries write in the form of the interface.
 pub(crate) fn instant(text: &str) -> Result<Instant, Fault> {
-    let text = text.replacen(' ', "T", 1);
-    let text = text
-        .strip_suffix("+00")
-        .map_or_else(|| text.clone(), |t| format!("{t}Z"));
-    Instant::parse(&text).map_err(|_| Fault::Damaged("time"))
+    Instant::parse(text).map_err(|_| Fault::Damaged("time"))
 }
 
 macro_rules! unbuilt {
@@ -157,12 +153,58 @@ impl InsightApi for InsightModule {
         self.quality(ctx).await.map_err(refusal)
     }
 
+    async fn get_spending(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetSpending>,
+        request: GetSpendingRequest,
+    ) -> Result<GetSpendingResponse, Refusal<InsightError>> {
+        self.spending(ctx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn export(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Export>,
+        request: ExportRequest,
+    ) -> Result<ExportResponse, Refusal<InsightError>> {
+        self.file(ctx, admitted, &request).await.map_err(refusal)
+    }
+
+    async fn set_budget(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetBudget>,
+        request: SetBudgetRequest,
+    ) -> Result<SetBudgetResponse, Refusal<InsightError>> {
+        self.put_budget(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn delete_budget(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::DeleteBudget>,
+        request: DeleteBudgetRequest,
+    ) -> Result<DeleteBudgetResponse, Refusal<InsightError>> {
+        self.end_budget(tx, admitted, &request)
+            .await
+            .map_err(refusal)
+    }
+
+    async fn list_budgets(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListBudgets>,
+        _: ListBudgetsRequest,
+    ) -> Result<ListBudgetsResponse, Refusal<InsightError>> {
+        self.budgets(ctx, admitted).await.map_err(refusal)
+    }
+
     // The one list of the operations that are not built.
-    unbuilt!(reads get_spending(op::GetSpending, GetSpendingRequest) -> GetSpendingResponse);
-    unbuilt!(reads export(op::Export, ExportRequest) -> ExportResponse);
-    unbuilt!(writes set_budget(op::SetBudget, SetBudgetRequest) -> SetBudgetResponse);
-    unbuilt!(writes delete_budget(op::DeleteBudget, DeleteBudgetRequest) -> DeleteBudgetResponse);
-    unbuilt!(reads list_budgets(op::ListBudgets, ListBudgetsRequest) -> ListBudgetsResponse);
     unbuilt!(reads list_recurring(op::ListRecurring, ListRecurringRequest) -> ListRecurringResponse);
     unbuilt!(writes set_recurring(op::SetRecurring, SetRecurringRequest) -> SetRecurringResponse);
     unbuilt!(reads get_forecast(op::GetForecast, GetForecastRequest) -> GetForecastResponse);

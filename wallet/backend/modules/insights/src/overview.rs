@@ -8,8 +8,12 @@ use kit_contract::{Admitted, Code};
 use kit_db::Context;
 use kit_money::{Currency, Money};
 
+use crate::InsightTotals;
+use crate::calendar::month_end;
 use crate::gate::Standing;
 use crate::module::session_party;
+use crate::queries::MonthSums;
+use crate::summary::totals;
 use crate::{Fault, GetOverviewResponse, InsightExample, InsightModule, InsightState, op};
 
 fn codes(words: &[&str]) -> Result<Vec<Code>, Fault> {
@@ -50,6 +54,24 @@ impl InsightModule {
         })
     }
 
+    async fn month_totals(
+        &self,
+        ctx: &mut Context,
+        party: &str,
+    ) -> Result<Vec<InsightTotals>, Fault> {
+        let first = self.today()?.first_of_month();
+        let (from, to) = (first.to_string(), month_end(first)?.to_string());
+        let rows = ctx
+            .read_boxed(|rx| {
+                let (party, from, to) = (party.to_owned(), from.clone(), to.clone());
+                Box::pin(
+                    async move { Ok::<_, Fault>(rx.all::<MonthSums>((&party, &from, &to)).await?) },
+                )
+            })
+            .await?;
+        totals(&rows, &from)
+    }
+
     pub(crate) async fn overview(
         &self,
         ctx: &mut Context,
@@ -77,13 +99,18 @@ impl InsightModule {
             .as_deref()
             .map(crate::module::instant)
             .transpose()?;
+        let totals = if state == InsightState::Ready {
+            self.month_totals(ctx, &party.to_string()).await?
+        } else {
+            Vec::new()
+        };
         Ok(GetOverviewResponse {
             state,
             calculated: Vec::new(),
             data_used: Vec::new(),
             consent_purpose: None,
             examples: Vec::new(),
-            totals: Vec::new(),
+            totals,
             as_of,
         })
     }

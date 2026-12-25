@@ -12,7 +12,9 @@ use kit_contract::testing::PERSON;
 use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::ConsentId;
 
-use crate::others::RECORD;
+use serde_json::{Value, json};
+
+use crate::others::{RECORD, entry, entry_id};
 use crate::world::{World, a_result, person};
 
 pub(crate) struct Dies {
@@ -84,4 +86,97 @@ async fn a_deletion_that_stops_at_any_step_is_finished_once() {
         died += 1;
     }
     assert!(died > 0, "the deletion has no boundary");
+}
+
+/// A history that brings one budget over both thresholds.
+async fn started() -> World {
+    let world = World::new().await;
+    world.synced(Vec::new()).await;
+    world
+        .ask("SetBudget", 1, crate::budgets::budget("total", 100))
+        .await
+        .unwrap();
+    world
+        .others
+        .said()
+        .history
+        .extend([entry(1, 60, "2026-12-02"), entry(2, 60, "2026-12-03")]);
+    world
+}
+
+// Verifies: INS-017, INS-031.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+async fn a_calculation_that_stops_at_any_step_counts_each_entry_and_warns_once() {
+    let mut died = 0;
+    for step in 0.. {
+        let world = started().await;
+        let watched = mortal(&world, step);
+        let first = tokio::spawn(async move {
+            let mut context = watched.context();
+            watched
+                .module
+                .sync(&mut context, person(), 5)
+                .await
+                .unwrap();
+        });
+        let lived = first.await.is_ok();
+        world.synced(Vec::new()).await;
+        assert_eq!(
+            world.one("SELECT count(*) FROM insight.entry"),
+            "2",
+            "step {step}"
+        );
+        assert_eq!(world.events("categoryAssigned"), "2", "step {step}");
+        assert_eq!(world.events("budgetReached"), "2", "step {step}");
+        if lived {
+            break;
+        }
+        died += 1;
+    }
+    assert!(died > 0, "the calculation has no boundary");
+}
+
+// Verifies: INS-013, INS-030.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+async fn a_change_that_stops_at_any_step_happens_once_under_its_key() {
+    let flows = [
+        (
+            "SetCategory",
+            json!({ "entryId": entry_id(1), "category": "food.drinks", "etag": "1" }),
+        ),
+        ("SetBudget", crate::budgets::budget("food", 500)),
+        ("DeleteBudget", Value::Null),
+    ];
+    for (name, request) in flows {
+        let mut died = 0;
+        for step in 0.. {
+            let world = started().await;
+            world.synced(Vec::new()).await;
+            let request = if request.is_null() {
+                let id = world.one("SELECT id FROM insight.budget");
+                json!({ "budgetId": id, "etag": "1" })
+            } else {
+                request.clone()
+            };
+            let watched = mortal(&world, step);
+            let body = request.clone();
+            let first = tokio::spawn(async move { watched.ask(name, 7, body).await.unwrap() });
+            let lived = first.await.is_ok();
+            let one = world.ask(name, 7, request.clone()).await.unwrap();
+            assert_eq!(world.ask(name, 7, request).await.unwrap(), one);
+            let versions = world.one(
+                "SELECT (SELECT coalesce(sum(etag), 0) FROM insight.entry)
+                    + (SELECT coalesce(sum(etag), 0) FROM insight.budget)",
+            );
+            // Two entries and one budget, and one change.
+            assert_eq!(versions, "4", "{name} at step {step}");
+            if lived {
+                break;
+            }
+            died += 1;
+        }
+        assert!(died > 0, "{name} has no boundary");
+    }
 }

@@ -6,21 +6,28 @@
 //! Other modules see [`InsightApi`], its types and [`InsightError`]. The operations stand in
 //! `docs/modules/insights.md`.
 
+mod budget_data;
+mod budgets;
+mod calendar;
 mod category;
 mod correct;
 mod entries;
+mod export;
 mod fault;
 mod gate;
 mod interface;
 mod module;
 mod once;
 mod overview;
+mod periods;
 mod ports;
 mod privacy;
 mod quality;
 mod queries;
 mod rules;
 mod settings;
+mod spending;
+mod summary;
 mod sync;
 
 pub use category::{CategoryRules, Sample, TREE};
@@ -54,6 +61,11 @@ pub const MIGRATIONS: &[Migration] = &[
         301,
         "0301_insights_categories",
         include_str!("../../../migrations/0301_insights_categories.sql"),
+    ),
+    Migration::new(
+        302,
+        "0302_insights_budgets",
+        include_str!("../../../migrations/0302_insights_budgets.sql"),
     ),
 ];
 

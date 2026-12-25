@@ -9,6 +9,7 @@ use kit_contract::Admitted;
 use kit_db::Tx;
 use kit_ids::PartyId;
 
+use crate::budget_data::refresh;
 use crate::category::{CASH, exists, fits};
 use crate::entries::{Row, view};
 use crate::module::session_party;
@@ -145,6 +146,7 @@ impl InsightModule {
         };
         let count = u32::try_from(changed.len()).map_err(|_| Fault::Damaged("count"))?;
         assigned(tx, held.party, changed).await?;
+        refresh(tx, held.party, number, self.today()?).await?;
         self.boundaries.step_boundary(kit_flow::Boundary::new(
             "insight.SetCategory",
             "store",
