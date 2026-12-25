@@ -18,9 +18,12 @@ fn settings() -> UssdSettings {
 async fn ask(world: &World, settings: Option<UssdSettings>) -> Result<u32, String> {
     let request = request::<op::CheckUssdAccess>(CASES, "ussd is allowed").unwrap();
     let allowed = admitted::<op::CheckUssdAccess>(Caller::System).unwrap();
-    let answer = module(Settings { ussd: settings })
-        .check_ussd_access(&mut world.context(), &allowed, request)
-        .await;
+    let answer = module(Settings {
+        ussd: settings,
+        ..Settings::usual()
+    })
+    .check_ussd_access(&mut world.context(), &allowed, request)
+    .await;
     match answer {
         Ok(answer) => Ok(answer.session_limit_seconds),
         Err(refusal) => Err(format!("{refusal:?}")),

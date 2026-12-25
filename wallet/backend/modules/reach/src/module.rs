@@ -16,8 +16,8 @@ use kit_contract::{Admitted, DbStore, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
 
-use crate::access::{Configuration, check};
-use crate::preferences;
+use crate::access::check;
+use crate::settings::Configuration;
 use crate::{
     CheckMerchantCategoryRequest, CheckMerchantCategoryResponse, CheckUssdAccessRequest,
     CheckUssdAccessResponse, GetAccessMeasuresRequest, GetAccessMeasuresResponse,
@@ -26,6 +26,7 @@ use crate::{
     LeaveWindowRequest, LeaveWindowResponse, ReachApi, ReachError, SetPreferencesRequest,
     SetPreferencesResponse, SwitchWindowRequest, SwitchWindowResponse, op,
 };
+use crate::{languages, preferences};
 
 /// The module over its database.
 pub struct ReachModule {
@@ -81,7 +82,15 @@ impl ReachApi for ReachModule {
         check(&self.configuration, ctx, admitted, request).await
     }
 
-    unbuilt!(reads get_languages(op::GetLanguages, GetLanguagesRequest) -> GetLanguagesResponse);
+    async fn get_languages(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::GetLanguages>,
+        _: GetLanguagesRequest,
+    ) -> Result<GetLanguagesResponse, Refusal<ReachError>> {
+        languages::answer(&self.configuration)
+    }
+
     async fn get_preferences(
         &self,
         ctx: &mut Context,

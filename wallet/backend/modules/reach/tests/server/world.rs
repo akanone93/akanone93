@@ -9,7 +9,10 @@ use kit_contract::testing::Ask;
 use kit_contract::{Admitted, Caller, Declared, UuidText};
 use kit_db::Context;
 use kit_testdb::TestDb;
-use reach::{Configuration, ReachModule, UssdSettings};
+use reach::format::Formats;
+use reach::{
+    Configuration, LanguageEntry, ReachCalendar, ReachDirection, ReachModule, UssdSettings,
+};
 
 pub(crate) const PERSON: &str = kit_contract::testing::PERSON;
 
@@ -17,6 +20,19 @@ pub(crate) const PERSON: &str = kit_contract::testing::PERSON;
 #[derive(Clone)]
 pub(crate) struct Settings {
     pub(crate) ussd: Option<UssdSettings>,
+    pub(crate) languages: Vec<LanguageEntry>,
+}
+
+pub(crate) fn language(code: &str) -> LanguageEntry {
+    LanguageEntry {
+        code: code.to_owned(),
+        script: "latn".to_owned(),
+        direction: ReachDirection::LeftToRight,
+        parent: None,
+        binding: true,
+        calendar: ReachCalendar::Gregorian,
+        formats: Formats::default(),
+    }
 }
 
 impl Settings {
@@ -28,6 +44,7 @@ impl Settings {
                 opt_in_required: false,
                 session_limit_seconds: 120,
             }),
+            languages: vec![language("en")],
         }
     }
 }
@@ -35,6 +52,10 @@ impl Settings {
 impl Configuration for Settings {
     fn ussd(&self) -> Option<UssdSettings> {
         self.ussd
+    }
+
+    fn languages(&self) -> Option<Vec<LanguageEntry>> {
+        Some(self.languages.clone())
     }
 }
 

@@ -8,17 +8,21 @@
 
 mod access;
 mod fault;
+pub mod format;
 mod interface;
+pub mod languages;
 mod module;
 mod once;
 mod preferences;
 mod queries;
+mod settings;
 mod tell;
+pub mod texts;
 pub mod ussd;
 
-pub use access::{Configuration, UssdSettings};
 pub use interface::*;
 pub use module::ReachModule;
+pub use settings::{Configuration, LanguageEntry, UssdSettings};
 
 use kit_db::Migration;
 use kit_errors::codes::reach::Reach as Codes;
@@ -45,10 +49,15 @@ pub const MIGRATIONS: &[Migration] = &[
         "0322_reach_preferences",
         include_str!("../../../migrations/0322_reach_preferences.sql"),
     ),
+    Migration::new(
+        323,
+        "0323_reach_texts",
+        include_str!("../../../migrations/0323_reach_texts.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+pub const QUERIES: &[&[kit_db::Checked]] = &[queries::ALL, queries::TEXT_QUERIES];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

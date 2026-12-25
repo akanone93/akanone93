@@ -25,3 +25,10 @@ kit_db::queries! {
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str)
         -> (String);
 }
+kit_db::queries! {
+    module = "reach", list = TEXT_QUERIES;
+    /// Notes a missing text; the day where it is the first time that day.
+    write NoteMissing = "queries/note_missing.sql": (&'a str, &'a str) -> (String);
+    /// Notes that a person was told of a language; no row where they were told before.
+    write NoteNotice = "queries/note_notice.sql": (RowId, &'a str) -> ();
+}

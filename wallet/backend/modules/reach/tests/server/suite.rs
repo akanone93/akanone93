@@ -13,9 +13,14 @@ use reach::{CASES, OPERATIONS, ReachApi, ReachError, ReachModule, op};
 
 use crate::world::{PERSON, Settings, World, module};
 
-const BUILT: [&str; 3] = ["GetPreferences", "SetPreferences", "CheckUssdAccess"];
+const BUILT: [&str; 4] = [
+    "GetLanguages",
+    "GetPreferences",
+    "SetPreferences",
+    "CheckUssdAccess",
+];
 /// Cases whose state no built operation can reach.
-const ELSEWHERE: [&str; 1] = ["WLT-2475"];
+const ELSEWHERE: [&str; 2] = ["WLT-2450", "WLT-2475"];
 
 fn built() -> &'static [Operation] {
     static OWN: std::sync::OnceLock<Vec<Operation>> = std::sync::OnceLock::new();
@@ -56,6 +61,10 @@ impl Door for Real {
     async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
         let ctx = &mut self.0.context();
         match name {
+            "GetLanguages" => {
+                let (admitted, request) = enter::<op::GetLanguages>(call, request)?;
+                Ok(leave(&self.1.get_languages(ctx, &admitted, request).await?))
+            }
             "GetPreferences" => {
                 let (admitted, request) = enter::<op::GetPreferences>(call, request)?;
                 Ok(leave(

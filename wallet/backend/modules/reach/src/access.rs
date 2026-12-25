@@ -12,26 +12,8 @@ use kit_db::{Context, DbError, RowId};
 use kit_errors::GeneralError;
 
 use crate::queries::UssdChoice;
+use crate::settings::{Configuration, UssdSettings};
 use crate::{CheckUssdAccessRequest, CheckUssdAccessResponse, ReachError, op};
-
-/// The settings of the cell that decide on USSD.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct UssdSettings {
-    /// `ussd.channelAllowed` of the country pack.
-    pub channel_allowed: bool,
-    /// `reach.ussdEnabled`.
-    pub enabled: bool,
-    /// `ussd.optInRequired` of the country pack.
-    pub opt_in_required: bool,
-    /// `reach.ussdSessionLimit` in seconds.
-    pub session_limit_seconds: u32,
-}
-
-/// Where the module reads its settings.
-pub trait Configuration: Send + Sync {
-    /// The present settings of USSD; `None` if they cannot be told.
-    fn ussd(&self) -> Option<UssdSettings>;
-}
 
 /// The longest life of a token for a customer with this choice.
 fn decide(
