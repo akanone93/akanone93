@@ -5,6 +5,7 @@
 //! of the end. Everything is saved before it is asked, so a stopped program asks again.
 
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, Instant};
 
 use crate::app::instant;
@@ -61,6 +62,11 @@ impl<P: Ports> OnboardingModule<P> {
         pack: &Pack,
         id: CaseId,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "advance_closure 1",
+            Moment::BeforeChange,
+        ));
         let closure = ctx
             .transaction_boxed(Cause::job(CAUSE), |tx| {
                 Box::pin(async move {
@@ -108,6 +114,11 @@ impl<P: Ports> OnboardingModule<P> {
             self.random.fill(&mut bytes);
             *key = RowId::new(bytes);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "waiting 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 let Some(mut closure) = lock_closure(tx, id).await? else {
@@ -135,6 +146,11 @@ impl<P: Ports> OnboardingModule<P> {
     /// Asks for the restriction, and says whether it is on and the closing still goes on.
     async fn restrict(&self, ctx: &mut Context, closure: &Closure) -> Result<bool, Fault> {
         let (id, row) = (closure.id, closure.row());
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "restrict 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 tx.run::<AskRestriction>((row,)).await?;
@@ -146,6 +162,11 @@ impl<P: Ports> OnboardingModule<P> {
         if done.is_none() {
             return Ok(false);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "restrict 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 let Some(mut closure) = lock_closure(tx, id).await? else {
@@ -176,6 +197,11 @@ impl<P: Ports> OnboardingModule<P> {
             return Ok(());
         }
         let id = closure.id;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "lift 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 if let Some(mut closure) = lock_closure(tx, id).await?
@@ -194,6 +220,11 @@ impl<P: Ports> OnboardingModule<P> {
     /// Something is open at the end: a customer's request is cancelled, the institution's
     /// waits and staff are alerted; both are told (`ONB-075`).
     async fn blocked(&self, ctx: &mut Context, pack: &Pack, id: CaseId) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "blocked 1",
+            Moment::BeforeChange,
+        ));
         let changed = ctx
             .transaction_boxed(Cause::job(CAUSE), |tx| {
                 Box::pin(async move {
@@ -239,6 +270,11 @@ impl<P: Ports> OnboardingModule<P> {
         ctx: &mut Context,
         id: CaseId,
     ) -> Result<Option<(Closure, EndStep, RowId)>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "steps_left 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 let Some(mut closure) = lock_closure(tx, id).await? else {
@@ -293,6 +329,11 @@ impl<P: Ports> OnboardingModule<P> {
         key: RowId,
     ) -> Result<bool, Fault> {
         let (row, word) = (closure.row(), step.word());
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "ask_end 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 tx.run::<AskStep>((row, word)).await?;
@@ -309,6 +350,11 @@ impl<P: Ports> OnboardingModule<P> {
         if answered.is_none() {
             return Ok(false);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "ask_end 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             Box::pin(async move {
                 tx.run::<DoneStep>((row, word)).await?;
@@ -320,6 +366,11 @@ impl<P: Ports> OnboardingModule<P> {
 
     /// Something appeared after the second check: nothing more is ended, staff are alerted.
     async fn stuck(&self, ctx: &mut Context, id: CaseId) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "stuck 1",
+            Moment::BeforeChange,
+        ));
         let first = ctx
             .transaction_boxed(Cause::job(CAUSE), |tx| {
                 Box::pin(async move {
@@ -343,6 +394,11 @@ impl<P: Ports> OnboardingModule<P> {
     /// Wallets, cards, sessions and party are done: `closed` and its event.
     async fn set_closed(&self, ctx: &mut Context, pack: &Pack, id: CaseId) -> Result<(), Fault> {
         let history = pack.settings.former_access;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing_run",
+            "set_closed 1",
+            Moment::BeforeChange,
+        ));
         let party = ctx
             .transaction_boxed(Cause::job(CAUSE), |tx| {
                 Box::pin(async move {

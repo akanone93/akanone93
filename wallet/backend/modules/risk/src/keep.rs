@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{CaseId, Instant};
 use kit_money::Money;
 
@@ -24,7 +25,6 @@ use crate::{
 };
 
 const REFUSED: Fault = Fault::Own(RiskError::AmountNotKept);
-
 /// The longest that `trust.keepTime` may be.
 const MOST_SECONDS: u32 = 72 * 3_600;
 
@@ -158,9 +158,19 @@ fn signers(
 }
 
 /// Only the case of this report, open or confirmed, and no person concerned.
-async fn check_signers(ctx: &mut Context, signers: &Signers, held: &Held) -> Result<(), Fault> {
+async fn check_signers(
+    bounds: &Boundaries,
+    ctx: &mut Context,
+    signers: &Signers,
+    held: &Held,
+) -> Result<(), Fault> {
     let parties = [held.reporter.clone(), held.receiver.clone()];
     let parties = &parties;
+    bounds.step_boundary(Boundary::new(
+        "risk.keep",
+        "check_signers 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("risk.CheckSigners"), |tx| {
         Box::pin(async move {
             let found = cases::lock_row(tx, signers.case).await?;
@@ -192,12 +202,14 @@ impl RiskModule {
             return Err(Fault::General(GeneralError::NotAllowed));
         }
         let once = Once::of(admitted, &request)?;
-        if let Some(first) = first_answer(ctx, &once, "risk.KeepAmount").await? {
+        if let Some(first) = first_answer(&self.boundaries, ctx, &once, "risk.KeepAmount").await? {
             return Ok(first);
         }
         let currency = request.amount.currency();
         let (wanted, id, limits) = self.wanted(&request).await?;
         let (wanted, held) = (&wanted, &once);
+        self.boundaries
+            .step_boundary(Boundary::new("risk.keep", "keep 1", Moment::BeforeChange));
         let (asked, ends, done) = ctx
             .transaction_boxed(Cause::operation("risk.KeepAmount"), |tx| {
                 Box::pin(async move {
@@ -214,6 +226,8 @@ impl RiskModule {
         };
         let response = kept(id, currency, found, ends)?;
         let (once, response) = (&once, &response);
+        self.boundaries
+            .step_boundary(Boundary::new("risk.keep", "keep 2", Moment::BeforeChange));
         let stored = ctx
             .transaction_boxed(Cause::operation("risk.AmountKept"), |tx| {
                 Box::pin(async move {
@@ -303,6 +317,8 @@ impl RiskModule {
 
     /// Frees one amount: noted as due first, so that the job repeats what fails here.
     async fn free(&self, ctx: &mut Context, id: RowId) -> Result<(), Fault> {
+        self.boundaries
+            .step_boundary(Boundary::new("risk.keep", "free 1", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation("risk.FreeDue"), |tx| {
             Box::pin(async move {
                 tx.run::<FreeDueNow>((id,)).await?;
@@ -313,6 +329,8 @@ impl RiskModule {
         if !self.ports.free_amount(&uuid(id)).await {
             return Err(away());
         }
+        self.boundaries
+            .step_boundary(Boundary::new("risk.keep", "free 2", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation("risk.AmountFreed"), |tx| {
             Box::pin(async move {
                 tx.run::<SetFree>((id,)).await?;
@@ -330,11 +348,18 @@ impl RiskModule {
         request: ReleaseAmountRequest,
     ) -> Result<ReleaseAmountResponse, Fault> {
         let once = Once::of(admitted, &request)?;
-        if let Some(first) = first_answer(ctx, &once, "risk.ReleaseAmount").await? {
+        if let Some(first) =
+            first_answer(&self.boundaries, ctx, &once, "risk.ReleaseAmount").await?
+        {
             return Ok(first);
         }
         let response = self.change_kept(ctx, admitted, &request, &once).await?;
         let (once, response) = (&once, &response);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.keep",
+            "release_kept 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.ReleaseAmount"), |tx| {
             Box::pin(async move {
                 if let Some(first) = once.first(tx).await? {
@@ -368,7 +393,7 @@ impl RiskModule {
             Some(signers(admitted, request)?)
         };
         if let Some(signers) = &signers {
-            check_signers(ctx, signers, &held).await?;
+            check_signers(&self.boundaries, ctx, signers, &held).await?;
         }
         let answer = |free, ends_at| ReleaseAmountResponse {
             restriction_id: request.restriction_id.clone(),
@@ -377,6 +402,11 @@ impl RiskModule {
         };
         if request.change == RiskKeepChange::Free {
             if held.state != "free" {
+                self.boundaries.step_boundary(Boundary::new(
+                    "risk.keep",
+                    "change_kept 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(Cause::operation("risk.FreeAsked"), |tx| {
                     Box::pin(once.start(tx))
                 })
@@ -405,6 +435,11 @@ impl RiskModule {
     ) -> Result<(), Fault> {
         let now = self.clock.now().unix_millis();
         let latest = now.saturating_add(i64::from(MOST_SECONDS).saturating_mul(1_000));
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.keep",
+            "prolong 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.ProlongAmount"), |tx| {
             Box::pin(async move {
                 once.start(tx).await?;

@@ -3,6 +3,7 @@
 
 //! The module and its operations.
 
+use kit_flow::Boundaries;
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
@@ -31,6 +32,7 @@ pub struct OnboardingModule<P> {
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) secrets: Arc<Secrets>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl<P> Clone for OnboardingModule<P> {
@@ -40,6 +42,7 @@ impl<P> Clone for OnboardingModule<P> {
             clock: Arc::clone(&self.clock),
             random: Arc::clone(&self.random),
             secrets: Arc::clone(&self.secrets),
+            boundaries: self.boundaries.clone(),
         }
     }
 }
@@ -63,7 +66,13 @@ impl<P: Ports> OnboardingModule<P> {
             clock,
             random,
             secrets: Arc::new(secrets),
+            boundaries: Boundaries::default(),
         }
+    }
+
+    /// Tells this register of each step boundary from now on (`VER-050`).
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 
     pub(crate) async fn pack(&self) -> Result<Pack, Fault> {

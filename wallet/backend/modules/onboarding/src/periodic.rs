@@ -7,6 +7,7 @@
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, PartyId};
 
 use crate::app::code;
@@ -106,6 +107,11 @@ impl<P: Ports> OnboardingModule<P> {
         let interval = rating.map_or_else(|| shortest(pack), |r| days(pack, r));
         let word = rating.map(ReviewRating::word);
         let holder = party.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.periodic",
+            "rate 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::event(CAUSE), |tx| {
             let holder = holder.as_str();
             Box::pin(async move {
@@ -165,6 +171,11 @@ impl<P: Ports> OnboardingModule<P> {
     async fn remind(&self, ctx: &mut Context, pack: &Pack, id: RowId) -> Result<(), Fault> {
         let today = pack.today.to_string();
         let before = pack.settings.review_reminder_days;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.periodic",
+            "remind 1",
+            Moment::BeforeChange,
+        ));
         let party = ctx
             .transaction_boxed(Cause::job(CAUSE), |tx| {
                 let today = today.as_str();
@@ -199,6 +210,11 @@ impl<P: Ports> OnboardingModule<P> {
         let lower = higher(&pack.levels, fallback, &have).then_some((have.as_str(), fallback));
         let today = pack.today.to_string();
         let grace = pack.settings.review_grace_days;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.periodic",
+            "overdue_one 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             let today = today.as_str();
             Box::pin(async move {
@@ -214,6 +230,11 @@ impl<P: Ports> OnboardingModule<P> {
     /// Only one caller at a time asks `parties`, so no late call lowers again after approval.
     async fn lower(&self, ctx: &mut Context, pack: &Pack, id: RowId) -> Result<(), Fault> {
         let interval = pack.settings.enquiry_interval;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.periodic",
+            "lower 1",
+            Moment::BeforeChange,
+        ));
         let claimed = ctx
             .transaction_boxed(Cause::job(CAUSE), |tx| {
                 Box::pin(async move {
@@ -229,6 +250,11 @@ impl<P: Ports> OnboardingModule<P> {
         if self.ports.set_level(party, &to).await.is_none() {
             return Err(Fault::unanswered());
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.periodic",
+            "lower 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(CAUSE), |tx| {
             let (before, to) = (before.as_str(), to.as_str());
             Box::pin(async move {
@@ -293,6 +319,11 @@ impl<P: Ports> OnboardingModule<P> {
         let today = pack.today.to_string();
         let interval = shortest(&pack);
         let (id, state) = (open.id, open.state.as_str());
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.periodic",
+            "approve_review 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(CAUSE), |tx| {
             let (holder, today) = (holder.as_str(), today.as_str());
             Box::pin(async move {

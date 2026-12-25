@@ -4,6 +4,7 @@
 //! Work that goes on and survives a stop of the program: notices, deadlines, parts and the
 //! sweep of what has passed.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_db::{At, Context, Reason, RowId, Tx};
@@ -106,6 +107,11 @@ impl Work {
         let until: i64 = until.parse().map_err(|_| Fault::Damaged("job"))?;
         let confirmed = self.outside.tell_receiver(receiver, record).await;
         let now = self.module.clock.now().unix_millis();
+        self.module.boundaries.step_boundary(Boundary::new(
+            "consent.jobs",
+            "notice 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.TellReceiver"), |tx| {
             Box::pin(async move {
                 let over = now >= until;
@@ -134,6 +140,11 @@ impl Work {
         let lifetime = self.module.ports.settings().export_lifetime.as_millis();
         let lifetime = i64::try_from(lifetime).unwrap_or(i64::MAX);
         let (module, file) = (&self.module, &file);
+        self.module.boundaries.step_boundary(Boundary::new(
+            "consent.jobs",
+            "copy 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.BuildCopy"), |tx| {
             Box::pin(async move {
                 tx.lock::<LockRequest>(&[row(id)?]).await?;
@@ -228,6 +239,11 @@ impl ConsentModule {
 
     async fn deadline(&self, ctx: &mut Context, task: &Task) -> Result<(), Fault> {
         let id = content(task)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.jobs",
+            "deadline 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Deadline"), |tx| {
             Box::pin(async move {
                 let state = self.stored(tx, id).await?.state;
@@ -244,6 +260,11 @@ impl ConsentModule {
     /// CNS-046: a part that did not come in time has failed, and the request waits.
     async fn part_timeout(&self, ctx: &mut Context, task: &Task) -> Result<(), Fault> {
         let id = content(task)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.jobs",
+            "part_timeout 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.PartTimeout"), |tx| {
             Box::pin(async move {
                 tx.lock::<LockRequest>(&[row(id)?]).await?;
@@ -262,6 +283,11 @@ impl ConsentModule {
 
     /// The references of the parts, if the request runs and every part is there.
     async fn delivered(&self, ctx: &mut Context, id: &str) -> Result<Option<Vec<String>>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.jobs",
+            "delivered 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.BuildCopy"), |tx| {
             Box::pin(async move {
                 if self.stored(tx, id).await?.state != "running" {
@@ -295,6 +321,11 @@ impl ConsentModule {
         outside: &dyn Outside,
     ) -> Result<(), kit_errors::GeneralError> {
         let swept = async {
+            self.boundaries.step_boundary(Boundary::new(
+                "consent.jobs",
+                "sweep 1",
+                Moment::BeforeChange,
+            ));
             let files = ctx
                 .transaction_boxed(cause("consent.Sweep"), |tx| {
                     Box::pin(async move { self.sweep_rows(tx).await })
@@ -304,6 +335,11 @@ impl ConsentModule {
                 let Some(file) = file else { continue };
                 if outside.delete_file(&file).await {
                     let id = &id;
+                    self.boundaries.step_boundary(Boundary::new(
+                        "consent.jobs",
+                        "sweep 2",
+                        Moment::BeforeChange,
+                    ));
                     ctx.transaction_boxed(cause("consent.Sweep"), |tx| {
                         Box::pin(async move {
                             tx.run::<FileDeleted>((id,)).await?;

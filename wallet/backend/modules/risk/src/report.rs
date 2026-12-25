@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Token, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, MovementId, PartyId, PrivateTextId, ReportId};
 
 use crate::cases::{self, Case, Derived, New, conflict, staff};
@@ -225,6 +226,11 @@ impl RiskModule {
             if !self.ports.tell_authorised(&uuid(id), high).await {
                 continue;
             }
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.report",
+                "follow_suspicions 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.TellAuthorised"), |tx| {
                 Box::pin(async move {
                     tx.run::<ReportTold>((id, high)).await?;
@@ -238,6 +244,11 @@ impl RiskModule {
                 continue;
             }
             let party = &*party;
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.report",
+                "follow_suspicions 2",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.RestrictParty"), |tx| {
                 Box::pin(async move {
                     tx.run::<RestrictDone>((party,)).await?;

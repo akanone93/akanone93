@@ -5,6 +5,7 @@
 //! then each module deletes what no law needs, and when the last period has ended the rest
 //! goes and a certificate is recorded. A hold, open money or an unknown answer stops it.
 
+use kit_flow::{Boundary, Moment};
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -159,6 +160,11 @@ impl ConsentModule {
     async fn erase_all(&self, ctx: &mut Context, holders: &dyn Holders) -> Result<(), Fault> {
         let lease = self.ports.settings().retention_lease.as_millis();
         let lease = i64::try_from(lease).unwrap_or(i64::MAX);
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.deletion",
+            "erase_all 1",
+            Moment::BeforeChange,
+        ));
         let taken = ctx
             .transaction_boxed(cause("consent.Erase"), |tx| {
                 Box::pin(
@@ -188,6 +194,11 @@ impl ConsentModule {
         if self.ports.open_matters(work.party) != Some(false) {
             return Ok(None);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.deletion",
+            "ready 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Erase"), |tx| {
             Box::pin(async move {
                 let party = work.party.to_string();
@@ -275,6 +286,11 @@ impl ConsentModule {
         module: &str,
         ok: bool,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.deletion",
+            "step_done 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Erase"), |tx| {
             Box::pin(async move {
                 let state = if ok { "done" } else { "failed" };
@@ -293,6 +309,11 @@ impl ConsentModule {
     /// Fixes what is kept, or records the certificate.
     async fn conclude(&self, ctx: &mut Context, work: &Work) -> Result<(), Fault> {
         let certificate = RowId::new(ConsentId::new(&*self.clock, &*self.random).to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.deletion",
+            "conclude 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Erase"), |tx| {
             Box::pin(async move {
                 let id = work.request.as_str();

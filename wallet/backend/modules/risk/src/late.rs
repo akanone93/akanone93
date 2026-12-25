@@ -6,6 +6,7 @@
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::fault::Fault;
 use crate::once::{Once, row, uuid};
@@ -111,6 +112,11 @@ impl RiskModule {
         for (party, cause) in due {
             self.one(ctx, &party, &cause).await?;
             let party = &*party;
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.late",
+                "screen_due 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
                 Box::pin(async move {
                     tx.run::<DueDone>((party,)).await?;
@@ -129,6 +135,11 @@ impl RiskModule {
             let done = parties.is_empty();
             let next = parties.last().cloned().unwrap_or(position);
             let (list, version, next) = (&*list, &*version, &*next);
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.late",
+                "screen_due 2",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
                 Box::pin(async move {
                     tx.run::<AdvanceRescreen>((list, version, next, done))
@@ -152,6 +163,11 @@ impl RiskModule {
                 continue;
             }
             let party = &*party;
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.late",
+                "restrict 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.RestrictParty"), |tx| {
                 Box::pin(async move {
                     tx.run::<Restricted>((party,)).await?;

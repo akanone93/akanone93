@@ -5,6 +5,7 @@
 //! answer is the same for every number.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Halt, PersonalText};
 use kit_db::{At, Cause, Context};
@@ -76,6 +77,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let hash = self.secrets.hash("code", &[id.as_bytes(), code.as_bytes()]);
         let tries = i16::from(self.settings.code_tries);
         let seconds = i32::try_from(self.settings.code_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "code_for 1",
+            Moment::BeforeChange,
+        ));
         let expires = ctx
             .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
                 Box::pin(async move {
@@ -115,6 +121,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let proof = self
             .secrets
             .hash("proof", &[b"number", id.as_bytes(), &hash]);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "enter_code 1",
+            Moment::BeforeChange,
+        ));
         let right = ctx
             .transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
                 Box::pin(async move {
@@ -177,6 +188,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         key: &[u8; 32],
         limit: i32,
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.codes",
+            "count 1",
+            Moment::BeforeChange,
+        ));
         let count = ctx
             .transaction_boxed(Cause::operation("identity.SendCode"), |tx| {
                 Box::pin(async move {

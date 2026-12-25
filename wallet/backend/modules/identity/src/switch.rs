@@ -5,6 +5,7 @@
 
 use kit_contract::{Base64, PersonalText};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId};
 use pin::{PinApi, PinPurpose};
 
@@ -109,6 +110,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .map(|kind| kind.code().to_owned())
             .chain(["pin".to_owned()])
             .collect();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.switch",
+            "switch_phone 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteRecovery"), |tx| {
             let (basis, platform) = (basis.clone(), platform.clone());
             Box::pin(async move {
@@ -169,6 +175,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .await;
         changed.ok_or_else(unanswered)?;
         let key = found.row();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.switch",
+            "after_completion 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteRecovery"), |tx| {
             Box::pin(async move {
                 tx.run::<ForgetNewPhone>((key,)).await?;

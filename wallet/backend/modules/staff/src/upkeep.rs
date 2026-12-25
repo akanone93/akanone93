@@ -4,6 +4,7 @@
 //! What time does without a request: idle persons are suspended, rights end unused or unconfirmed (STF-023, STF-024),
 //! changes expire (STF-036) and emergency accesses end. Each only takes away.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Code, Refusal};
@@ -87,6 +88,11 @@ impl<O: Outside + 'static> StaffModule<O> {
     pub async fn follow_time(&self, ctx: &mut Context) -> Result<(), Refusal<StaffError>> {
         let done = async {
             let core = Arc::clone(&self.0);
+            self.0.boundaries.step_boundary(Boundary::new(
+                "staff.upkeep",
+                "follow_time 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("staff.FollowTime"), move |tx| {
                 let core = Arc::clone(&core);
                 Box::pin(async move {

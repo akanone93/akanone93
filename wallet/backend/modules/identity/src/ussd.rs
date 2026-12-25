@@ -7,6 +7,7 @@
 
 use kit_contract::{Admitted, Base64, Call, Halt, Module, PersonalText, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, SessionId};
 use pin::{PinApi, PinEnvelope, PinMaker, PinPurpose};
 use proofs::{Binding, Channel, Content, Enrolled, Entry, Evidence, Known, Method, SignedBytes};
@@ -141,6 +142,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let number = crate::codes::digits(phone);
         let hash = self.secrets.hash("ussd-number", &[number.as_bytes()]);
         let limit = self.settings.number_attempts;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.ussd",
+            "pace_of 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartUssdSession"), |tx| {
             Box::pin(async move {
                 let counted = tx.optional::<CountAttempt>(("number", &hash[..])).await?;
@@ -160,6 +166,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<Option<Instant>, Fault> {
         let (id, person) = (row(session.to_bytes()), row(party.to_bytes()));
         let seconds = i32::try_from(self.settings.ussd_session_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.ussd",
+            "open_line 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.StartUssdSession"), |tx| {
             Box::pin(async move { replace_line(tx, (id, person), operator, seconds).await })
         })
@@ -198,6 +209,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub(crate) async fn leave_ussd(&self, ctx: &mut Context, asking: &Asking) -> Result<(), Fault> {
         let id = row(asking.session.to_bytes());
         let person = row(asking.party.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.ussd",
+            "leave_ussd 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.SignOut"), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccess>(&[person]).await?;
@@ -395,6 +411,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<(), Fault> {
         let (id, person) = (row(session.to_bytes()), row(line.party.to_bytes()));
         let used = self.secrets.hash("confirmed", &[content.as_bytes()]);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.ussd",
+            "open_pages 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.VerifyUssdPin"), |tx| {
             Box::pin(async move {
                 let access = tx.lock::<LockAccess>(&[person]).await?;

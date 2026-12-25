@@ -5,6 +5,7 @@
 
 use core::future::Future;
 use core::time::Duration;
+use kit_flow::Boundaries;
 use std::sync::Arc;
 
 use kit_contract::{Base64, EntityRef, Halt, Halted, PersonalText, Refusal};
@@ -353,9 +354,15 @@ pub struct SignIn<P, O> {
     pub(crate) settings: Settings,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl<P, O> SignIn<P, O> {
+    /// Tells this register of each step boundary from now on (`VER-050`).
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
+    }
+
     /// The sign-in with these parts.
     #[must_use]
     pub fn new(
@@ -373,6 +380,7 @@ impl<P, O> SignIn<P, O> {
             settings,
             clock,
             random,
+            boundaries: Boundaries::default(),
         }
     }
 }

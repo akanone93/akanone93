@@ -9,6 +9,7 @@
     reason = "the unbuilt operations await nothing"
 )]
 
+use kit_flow::Boundaries;
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Declared, Halt, Refusal};
@@ -45,6 +46,7 @@ pub(crate) struct Core<O> {
     pub(crate) trust: Trust,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) random: Arc<dyn Random>,
+    pub(crate) boundaries: Boundaries,
 }
 
 /// The module over its database and the parts around it.
@@ -77,7 +79,16 @@ impl<O: Outside> StaffModule<O> {
             trust,
             clock,
             random,
+            boundaries: Boundaries::default(),
         }))
+    }
+
+    /// Tells this register of each step boundary from now on (`VER-050`). Call it before the
+    /// module is cloned: a clone shares the register it was made with.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        if let Some(core) = Arc::get_mut(&mut self.0) {
+            core.boundaries = boundaries;
+        }
     }
 }
 

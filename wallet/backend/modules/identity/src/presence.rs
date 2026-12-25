@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Code, Evidence, Halt, PersonalText, Principal, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, OutletId, PartyId, SessionId};
 use pin::PinApi;
 
@@ -83,6 +84,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let (scanned, typed) = (hashed(&scan), hashed(&digits));
         let key = found.row();
         let seconds = i32::try_from(self.settings.confirmation_seconds).unwrap_or(i32::MAX);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.presence",
+            "person_code 1",
+            Moment::BeforeChange,
+        ));
         let until = ctx
             .transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
                 Box::pin(async move {
@@ -312,6 +318,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let session = found.session.map(|session| row(session.to_bytes()));
         let seconds = i32::try_from(self.settings.confirmation_seconds).unwrap_or(i32::MAX);
         let limit = i64::from(self.settings.agent_confirmations_a_day);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.presence",
+            "store_confirmation 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.ConfirmPerson"), |tx| {
             Box::pin(async move {
                 let party = row(person.to_bytes());

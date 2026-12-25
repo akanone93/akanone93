@@ -8,6 +8,7 @@ use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Call, Halt, Module, PersonalText, Principal, Token, UuidText};
 use kit_db::Cause;
 use kit_db::Context;
+use kit_flow::{Boundary, Moment};
 use kit_ids::Instant;
 use pin::{PinApi, PinEntries, PinEnvelope, PinMaker, PinPhone, SetPinRequest};
 use proofs::{SignedBytes, Word};
@@ -127,6 +128,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
 
     async fn after_pin(&self, ctx: &mut Context, asking: &Asking) -> Result<(), Fault> {
         let (person, own) = (row(asking.party.to_bytes()), row(asking.session.to_bytes()));
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.pinchange",
+            "after_pin 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.ChangePin"), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccessAlone>(&[person]).await?;

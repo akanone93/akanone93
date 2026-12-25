@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, Instant, MovementId, PartyId};
 
 use crate::cases::{self, restricted, staff};
@@ -233,6 +234,11 @@ impl RiskModule {
             })
             .await?;
         for (id, case) in due {
+            self.boundaries.step_boundary(Boundary::new(
+                "risk.info",
+                "end_requests 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation("risk.EndRequest"), |tx| {
                 Box::pin(async move {
                     cases::lock_row(tx, case).await?;

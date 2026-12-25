@@ -9,6 +9,7 @@ use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED, UnparsedPublicKey};
 use kit_contract::{Admitted, Base64, Halt};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, MovementId, PartyId};
 use pin::PinApi;
 use proofs::{Content, SignedBytes, Word};
@@ -105,6 +106,11 @@ impl<P, O> SignIn<P, O> {
     ) -> Result<GetEvidenceResponse, Fault> {
         let id = row(request.approval_id.to_bytes());
         let movement = row(request.movement_id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.evidence",
+            "read_evidence 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(Cause::operation("identity.GetEvidence"), |tx| {
                 Box::pin(async move {
@@ -136,6 +142,11 @@ impl<P, O> SignIn<P, O> {
         movement: MovementId,
     ) -> Result<(), Halt<IdentityError>> {
         let movement = row(movement.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.evidence",
+            "movement_closed 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.GetEvidence"), |tx| {
             Box::pin(async move {
                 tx.run::<CloseEvidence>((movement,)).await?;

@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Caller, Declared, Refusal, Wire};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, OutletId, PartyId};
 
 use crate::app::{App, application_of, code, instant, read_app, row};
@@ -184,6 +185,11 @@ impl<P: Ports> OnboardingModule<P> {
             phone,
         };
         let (capture, once) = (&capture, &once);
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.assisted",
+            "capture 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.StartAssisted"), |tx| {
             Box::pin(async move {
                 if let Some(first) = self.first_answer(tx, once).await? {
@@ -268,6 +274,11 @@ impl<P: Ports> OnboardingModule<P> {
         party: PartyId,
     ) -> Result<(), Refusal<OnboardingError>> {
         let holder = party.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.assisted",
+            "movement_completed 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::event("movement.completed"), |tx| {
                 let holder = holder.as_str();

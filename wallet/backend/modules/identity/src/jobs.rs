@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Call, Principal, Token};
 use kit_db::{At, Cause, Context, Database, DbError, Reason, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId};
 use kit_jobs::{Job, Plan, Ran, Runner, Running, Task, Trouble};
 use pin::{EndPhoneRequest, PinApi};
@@ -61,6 +62,11 @@ where
         if !confirmed {
             return Err(Fault::General(kit_errors::GeneralError::ChangedMeanwhile));
         }
+        self.0.boundaries.step_boundary(Boundary::new(
+            "identity.jobs",
+            "end 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(END_PHONE.name()), |tx| {
             Box::pin(async move { Ok::<_, Fault>(task.finish(tx, crate::Storage).await?) })
         })
@@ -125,7 +131,7 @@ where
         let job = EndPhone(self);
         let due = Due(self);
         let finish = Finish(self);
-        let jobs: [&dyn Job; 4] = [&job, &Half, &due, &finish];
+        let jobs: [&dyn Job; 4] = [&job, &Half(self.boundaries.clone()), &due, &finish];
         Runner::new(crate::Storage, database, &*self.clock, &jobs)
             .run_next()
             .await

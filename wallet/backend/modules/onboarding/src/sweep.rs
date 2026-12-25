@@ -6,6 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, DeviceId, PartyId, VerificationId};
 
 use crate::app::{application_of, lock_app, row};
@@ -139,6 +140,11 @@ impl<P: Ports> OnboardingModule<P> {
             return Ok(());
         };
         if app.has_run_out() {
+            self.boundaries.step_boundary(Boundary::new(
+                "onboarding.sweep",
+                "due_one 1",
+                Moment::BeforeChange,
+            ));
             return ctx
                 .transaction_boxed(Cause::job("onboarding.Sweep"), |tx| {
                     Box::pin(async move {
@@ -167,6 +173,11 @@ impl<P: Ports> OnboardingModule<P> {
     ) -> Result<(), Fault> {
         self.ports.overdue(id).await;
         let deadline = pack.settings.review_deadline;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.sweep",
+            "overdue 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("onboarding.Sweep"), |tx| {
             Box::pin(async move {
                 if let Some(mut app) = lock_app(tx, id).await?
@@ -193,6 +204,11 @@ impl<P: Ports> OnboardingModule<P> {
         for (document, _, _, _, reference) in documents {
             self.delete_image(ctx, document, &reference).await?;
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.sweep",
+            "purge 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("onboarding.Sweep"), |tx| {
             Box::pin(async move {
                 let Some(mut app) = lock_app(tx, id).await? else {
@@ -219,6 +235,11 @@ impl<P: Ports> OnboardingModule<P> {
         if self.ports.delete(reference).await.is_none() {
             return Err(Fault::unanswered());
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.sweep",
+            "delete_image 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("onboarding.Sweep"), |tx| {
             Box::pin(async move {
                 tx.run::<DropDocument>((document,)).await?;
@@ -259,6 +280,11 @@ impl<P: Ports> OnboardingModule<P> {
         } else {
             "identity.deviceRegistered"
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.sweep",
+            "told 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(Cause::event(event), |tx| {
                 let holder = holder.as_str();

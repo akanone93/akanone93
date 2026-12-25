@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Caller, Channel};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::Boundary;
 use kit_ids::ApplicationId;
 
 use crate::app::{App, application_of, instant, lock_app, row, steps, stored_journey, with_added};
@@ -102,6 +103,11 @@ impl<P: Ports> OnboardingModule<P> {
         ctx: &mut Context,
         beginning: &Beginning,
     ) -> Result<Result<(StartResponse, bool), OnboardingError>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.start",
+            "begin 1",
+            kit_flow::Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.Start"), |tx| {
             Box::pin(async move {
                 if let Some(first) = self.first_answer(tx, &beginning.once).await? {

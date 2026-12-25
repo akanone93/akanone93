@@ -6,6 +6,7 @@
 //! was long enough. A decision takes the rules once and keeps them to its end.
 
 use core::fmt::Write as _;
+use kit_flow::{Boundary, Moment};
 use std::sync::{Arc, PoisonError};
 
 use aws_lc_rs::digest;
@@ -173,6 +174,11 @@ impl RiskModule {
             self.urgent(reason, &set).map_err(refusal)?;
         }
         let release = &release;
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.release",
+            "adopt 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.AdoptRules"), |tx| {
             Box::pin(async move { store(tx, release).await })
         })

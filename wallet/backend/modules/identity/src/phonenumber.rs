@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Halt, Strength, Token};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::codes::digits;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
@@ -95,6 +96,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let hash = self
             .secrets
             .hash("code", &[id.as_bytes(), code.as_str().as_bytes()]);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.phonenumber",
+            "code_entered 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.ChangePhone"), |tx| {
             Box::pin(async move {
                 tx.lock::<LockSession>(&[id]).await?;
@@ -122,6 +128,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<String, Fault> {
         let person = row(asking.party.to_bytes());
         let most = i32::from(self.settings.phone_changes);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.phonenumber",
+            "note_change 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.ChangePhone"), |tx| {
             Box::pin(async move {
                 let values = (person, action, &number[..], most, proven);

@@ -28,6 +28,7 @@ use crate::{
 use kit_contract::{Admitted, Halt, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, PartyId, SessionId};
 use proofs::{Binding, Channel, Content, Entry, PersonKey, Reference, Word};
 
@@ -193,6 +194,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let lifetime = i32::try_from(self.settings.approval_seconds).unwrap_or(0);
         let hash = sha256(text.as_bytes());
         let id = row(approval.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web",
+            "scan 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             let (text, name, hash) = (text.as_str(), approval.to_string(), &hash);
             Box::pin(async move {
@@ -285,6 +291,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         } else {
             None
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web",
+            "answer_browser 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             let evidence = evidence.as_deref();
             Box::pin(async move {

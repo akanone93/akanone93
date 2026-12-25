@@ -6,6 +6,7 @@
 use core::future::poll_fn;
 use core::task::Poll;
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::Admitted;
 use kit_db::{Context, RowId, Tx};
@@ -135,6 +136,11 @@ impl ConsentModule {
     async fn nightly(&self, ctx: &mut Context, holders: &dyn Holders) -> Result<(), Fault> {
         let id = RowId::new(ConsentId::new(&*self.clock, &*self.random).to_bytes());
         let lease = self.lease_ms();
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.retention",
+            "nightly 1",
+            Moment::BeforeChange,
+        ));
         let (run, rules) = ctx
             .transaction_boxed(cause("consent.Retention"), |tx| {
                 Box::pin(async move {
@@ -172,6 +178,11 @@ impl ConsentModule {
             }
         }
         let run = &run;
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.retention",
+            "nightly 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Retention"), |tx| {
             Box::pin(async move {
                 let state = tx.optional::<CloseRun>((run, blocked)).await?;
@@ -264,6 +275,11 @@ impl ConsentModule {
         let lease = self.lease_ms();
         let limit = self.ports.settings().retention_claim.clamp(1, PAGE);
         let limit = i32::try_from(limit).unwrap_or(1);
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.retention",
+            "claim 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Retention"), |tx| {
             Box::pin(async move {
                 let params = (part.run, part.category, part.module, items, lease, limit);
@@ -281,6 +297,11 @@ impl ConsentModule {
         done: &[String],
         failed: &[String],
     ) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.retention",
+            "settle 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.Retention"), |tx| {
             Box::pin(async move {
                 for (ids, outcome) in [(done, "done"), (failed, "failed")] {

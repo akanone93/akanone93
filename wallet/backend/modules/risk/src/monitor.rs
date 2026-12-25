@@ -5,6 +5,7 @@
 //! one transaction: its movements are claimed, its alerts written and its end noted
 //! together, so a stopped run is repeated for its own period and nothing is there twice.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Code, UuidText};
@@ -178,6 +179,11 @@ impl RiskModule {
     ) -> Result<bool, Fault> {
         let settings = self.ports.settings();
         let (settings, set) = (&*settings, &**set);
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.monitor",
+            "period 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.Monitor"), |tx| {
             Box::pin(async move {
                 let key = [format!("monitor:{}", grain.word())];

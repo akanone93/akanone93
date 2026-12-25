@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Halt, PersonalText, Token};
 use kit_db::{At, Cause, Context};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, PartyId, SessionId};
 use proofs::{PersonKey, Word};
 
@@ -70,6 +71,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let pace = self.secrets.hash("challenge-pace", &[id.as_bytes()]);
         let limit = self.settings.phone_attempts;
         let seconds = i32::try_from(self.settings.challenge_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.passkey",
+            "number 1",
+            Moment::BeforeChange,
+        ));
         let At(expires_at) = ctx
             .transaction_boxed(Cause::operation("identity.GetChallenge"), |tx| {
                 Box::pin(async move {
@@ -169,6 +175,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let sealed = sealed.ok_or_else(Fault::damaged)?;
         let number = self.secrets.hash("challenge", &[number.as_bytes()]);
         let session = row(asking.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.passkey",
+            "enrol 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             let (public, thumbprint) = (&attested.public_key, thumbprint.as_str());
             let (sealed, count) = (&sealed, i64::from(said.counter));
@@ -227,6 +238,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .await?;
         let person = row(asking.party.to_bytes());
         let id = credential.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.passkey",
+            "withdraw 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 tx.lock::<LockAccess>(&[person]).await?;

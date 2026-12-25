@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Halt, Module};
 use kit_db::{Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, PartyId};
 
 use crate::codes::{digits, within};
@@ -175,6 +176,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .hash("receiver-phone", &[&request.receiver_device_id.to_bytes()]);
         let limits = (self.settings.phone_attempts, self.settings.number_attempts);
         let (presented, known) = (&presented, known.as_ref());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.redeem",
+            "redeem 1",
+            Moment::BeforeChange,
+        ));
         let used = ctx
             .transaction_boxed(Cause::operation("identity.RedeemPayerCode"), |tx| {
                 Box::pin(async move {

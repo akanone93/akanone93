@@ -4,6 +4,7 @@
 //! Roles and assignments (STF-020 to STF-027). Each part of this module asks its own lists; a
 //! right named by the caller counts for nothing.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Code, Declared};
@@ -376,6 +377,11 @@ impl<O: Outside + 'static> Core<O> {
         let after = after.unwrap_or_default();
         let (who, _) = asking(admitted)?;
         let core = Arc::clone(&self);
+        self.boundaries.step_boundary(Boundary::new(
+            "staff.rights",
+            "list_roles 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("staff.ListRoles"), move |tx| {
             let (core, after) = (Arc::clone(&core), after.clone());
             Box::pin(async move {

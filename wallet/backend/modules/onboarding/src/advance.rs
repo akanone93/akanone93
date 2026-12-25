@@ -5,6 +5,7 @@
 //! transaction and records under a lock, so a stopped program goes on where it was.
 
 use kit_db::{Cause, Context, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, PartyId};
 
 use crate::app::{App, Step, is_done, lock_app, row};
@@ -205,6 +206,11 @@ impl<P: Ports> OnboardingModule<P> {
     ) -> Result<(), Fault> {
         let id = seen.0;
         let lifetime = pack.settings.application_lifetime;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.advance",
+            "back_to_applicant 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             Box::pin(async move {
                 let Some(mut app) = checking(tx, seen).await? else {
@@ -233,6 +239,11 @@ impl<P: Ports> OnboardingModule<P> {
         reason: &'static str,
     ) -> Result<(), Fault> {
         let id = seen.0;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.advance",
+            "close 1",
+            Moment::BeforeChange,
+        ));
         let closed = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {
@@ -261,6 +272,11 @@ impl<P: Ports> OnboardingModule<P> {
     ) -> Result<(), Fault> {
         let id = seen.0;
         let deadline = pack.settings.review_deadline;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.advance",
+            "to_review 1",
+            Moment::BeforeChange,
+        ));
         let moved = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {
@@ -300,6 +316,11 @@ impl<P: Ports> OnboardingModule<P> {
         if self.ports.queue(id, app.party, due).await.is_none() {
             return Ok(());
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.advance",
+            "queue_review 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job("onboarding.Sweep"), |tx| {
             Box::pin(async move {
                 if let Some(mut app) = lock_app(tx, id).await? {
@@ -316,6 +337,11 @@ impl<P: Ports> OnboardingModule<P> {
 
     async fn approve(&self, ctx: &mut Context, seen: Seen) -> Result<(), Fault> {
         let id = seen.0;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.advance",
+            "approve 1",
+            Moment::BeforeChange,
+        ));
         let taken = ctx
             .transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
                 Box::pin(async move {

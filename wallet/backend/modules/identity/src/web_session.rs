@@ -26,6 +26,7 @@ use crate::{
 };
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
 use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{Instant, PartyId, SessionId};
 use proofs::Word;
 
@@ -206,6 +207,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         shown: Shown,
     ) -> Result<(Instant, Instant, Instant), Fault> {
         let seconds = i32::try_from(self.settings.web_session_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "enter 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             let shown = &shown;
             Box::pin(async move {
@@ -271,6 +277,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let who = (Some(asking.party), Some(asking.key.as_str()));
         self.may_give(ctx, who, Gives::Access).await?;
         let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "next_web_token 1",
+            Moment::BeforeChange,
+        ));
         let held = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
                 Box::pin(async move { own_browser(tx, asking, (Need::Token, idle)).await })
@@ -292,6 +303,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
         self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let id = row(asking.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "next_web_token 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 let held = own_browser(tx, asking, (Need::Token, idle)).await?;
@@ -311,6 +327,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub(crate) async fn leave_web(&self, ctx: &mut Context, asking: &Asking) -> Result<(), Fault> {
         let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
         let id = row(asking.session.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.web_session",
+            "leave_web 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.SignOut"), |tx| {
             Box::pin(async move {
                 let verdict = own_browser(tx, asking, (Need::Use, idle)).await?;

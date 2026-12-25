@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Halt};
 use kit_db::{At, Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{OutletId, PartyId};
 use pin::PinApi;
 
@@ -71,6 +72,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let party = row(request.party_id.to_bytes());
         let outlet = row(request.outlet_id.to_bytes());
         let state = request.state;
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.confirmers",
+            "entered 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(Cause::operation("identity.SetConfirmer"), |tx| {
                 Box::pin(async move {
@@ -136,6 +142,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             return Ok(());
         };
         let person = row(party.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.confirmers",
+            "guarded 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.ExpectPerson"), |tx| {
             Box::pin(async move {
                 tx.run::<AddGuardian>((person, guardian)).await?;

@@ -7,6 +7,7 @@ use kit_contract::shared::closure::Obligation;
 use kit_contract::{Admitted, Approval, Caller, Channel, Code, Declared, Token, Value};
 use kit_db::{Cause, Context, RowId, Rx, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, PartyId, StaffId};
 
 use crate::app::{code, instant, row_of};
@@ -235,6 +236,11 @@ impl<P: Ports> OnboardingModule<P> {
         ctx: &mut Context,
         once: &Once,
     ) -> Result<Option<A>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing",
+            "first_of 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.Repeat"), |tx| {
             Box::pin(async move { self.first_answer(tx, once).await })
         })
@@ -268,6 +274,11 @@ impl<P: Ports> OnboardingModule<P> {
         };
         let id = CaseId::new(&*self.clock, &*self.random);
         let (asking, once) = (&asking, &once);
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing",
+            "request_close 1",
+            Moment::BeforeChange,
+        ));
         let (answer, new) = ctx
             .transaction_boxed(Cause::operation("onboarding.RequestClosure"), |tx| {
                 Box::pin(async move {
@@ -364,6 +375,11 @@ impl<P: Ports> OnboardingModule<P> {
             _ => return Err(GeneralError::NotFound.into()),
         }
         let (request, once) = (&request, &once);
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.closing",
+            "undo_close 1",
+            Moment::BeforeChange,
+        ));
         let (answer, new) = ctx
             .transaction_boxed(Cause::operation("onboarding.CancelClosure"), |tx| {
                 Box::pin(async move {

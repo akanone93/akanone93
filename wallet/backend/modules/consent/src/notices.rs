@@ -6,6 +6,7 @@
 use kit_contract::Admitted;
 use kit_db::Context;
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 use kit_jobs::Task;
 
@@ -32,6 +33,11 @@ impl ConsentModule {
         let (Some(id), Some(what), Some(point)) = (words.next(), words.next(), words.next()) else {
             return Err(Fault::Damaged("job"));
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.notices",
+            "incident_due 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.IncidentDue"), |tx| {
             Box::pin(async move {
                 let row = tx.optional::<Incident>((id,)).await?;
@@ -87,6 +93,11 @@ impl ConsentModule {
         let sealed = self
             .secrets
             .seal(&format!("affected:{id}"), &list.join(" "))?;
+        self.boundaries.step_boundary(Boundary::new(
+            "consent.notices",
+            "find_affected 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause("consent.FindAffected"), |tx| {
             let sealed = &sealed;
             Box::pin(async move {

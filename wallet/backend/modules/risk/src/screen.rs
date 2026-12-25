@@ -5,6 +5,7 @@
 //! may be silent: what is not clearly clear is `unclear`, and the payment waits.
 
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use aws_lc_rs::hmac;
 use kit_contract::Admitted;
@@ -268,6 +269,8 @@ impl RiskModule {
     ) -> Result<(), Fault> {
         let asked = self.ask(subject).await;
         let asked = &asked;
+        self.boundaries
+            .step_boundary(Boundary::new("risk.screen", "one 1", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
             Box::pin(async move {
                 self.screened_one(tx, asked, (cause, None)).await?;
@@ -286,6 +289,11 @@ impl RiskModule {
     ) -> Result<ScreenResponse, Fault> {
         let once = Once::of(admitted, &request)?;
         let once = &once;
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.screen",
+            "screen_now 1",
+            Moment::BeforeChange,
+        ));
         let first: Option<ScreenResponse> = ctx
             .transaction_boxed(Cause::operation("risk.Screen"), |tx| {
                 Box::pin(async move { once.first(tx).await })
@@ -307,6 +315,11 @@ impl RiskModule {
             answers.push(self.ask(subject).await);
         }
         let (answers, about) = (&answers, (request.cause.code(), movement.as_deref()));
+        self.boundaries.step_boundary(Boundary::new(
+            "risk.screen",
+            "screen_now 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("risk.Screen"), |tx| {
             Box::pin(async move {
                 if let Some(first) = once.first::<ScreenResponse>(tx).await? {

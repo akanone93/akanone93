@@ -8,6 +8,7 @@
 use kit_contract::{Admitted, Approval, Assurance, Caller, Channel};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, PartyId, StaffId};
 
 use crate::app::{App, application_of, is_done, lock_app, row, steps, stored_journey};
@@ -136,6 +137,11 @@ impl<P: Ports> OnboardingModule<P> {
     ) -> Result<(), Fault> {
         let day = pack.today.to_string();
         let max = pack.settings.max_attempts;
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.linking",
+            "count_link 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.LinkCustomer"), |tx| {
             let day = day.as_str();
             Box::pin(async move {
@@ -235,6 +241,11 @@ impl<P: Ports> OnboardingModule<P> {
         keys: &[Vec<u8>],
     ) -> Result<(), Fault> {
         let day = pack.today.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.linking",
+            "pass_link 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.LinkCustomer"), |tx| {
             let day = day.as_str();
             Box::pin(async move {
@@ -293,6 +304,11 @@ impl<P: Ports> OnboardingModule<P> {
         matched: &Matched,
         once: &Once,
     ) -> Result<(LinkCustomerResponse, ApplicationId), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "onboarding.linking",
+            "linked 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("onboarding.LinkCustomer"), |tx| {
             Box::pin(async move {
                 // The key first: a second request at once waits here and changes nothing.

@@ -8,6 +8,7 @@
 use kit_class::Purpose;
 use kit_contract::{Admitted, Base64, Code, Halt, PersonalText};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DeviceId, Instant, PartyId, SessionId};
 use pin::{PinApi, PinProofKind, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, Word};
@@ -186,6 +187,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let device = DeviceId::new(&*self.clock, &*self.random);
         let (id, phone) = (row(session.to_bytes()), row(device.to_bytes()));
         let text = content.as_str();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.newphone",
+            "keep_phone 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.RegisterDevice"), |tx| {
             let (public, proof, approval) = (&public[..], &proof[..], approval.as_deref());
             Box::pin(async move {
@@ -261,6 +267,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let hash = self
             .secrets
             .hash("proof", &[b"face", id.as_bytes(), &statement]);
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.newphone",
+            "enter_face 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.AddProof"), |tx| {
             let (statement, hash) = (&statement[..], &hash[..]);
             Box::pin(async move {
@@ -324,7 +335,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let sent = match sent {
             Ok(sent) => sent,
             Err(fault) => {
-                failed(ctx, session, &phone, &fault).await?;
+                failed(&self.boundaries, ctx, session, &phone, &fault).await?;
                 return Err(fault);
             }
         };
@@ -390,7 +401,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 Err(IdentityError::MoreProofNeeded { kinds }.into())
             }
             Verdict::Hold => {
-                crate::held::for_review(ctx, session).await?;
+                crate::held::for_review(&self.boundaries, ctx, session).await?;
                 Err(IdentityError::UnderReview.into())
             }
             Verdict::Refuse => {
@@ -420,6 +431,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .map(|kind| kind.code().to_owned())
             .chain(["pin".to_owned()])
             .collect();
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.newphone",
+            "trust_phone 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
             let basis = basis.clone();
             let platform = platform.clone();

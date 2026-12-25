@@ -7,6 +7,7 @@
 use kit_contract::{Admitted, Caller, Halt, Module, Principal, Token};
 use kit_db::{At, Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{PartyId, SessionId};
 
 use crate::module::{Fault, Outside, SignIn, row};
@@ -65,7 +66,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let by = By::of(admitted.principal()).map_err(|f| Halt::from(f.refusal()))?;
         let done = match &by {
             By::Person(asking) => self.end_own(ctx, asking, &request.choice).await,
-            By::Other(reason) => end_of(ctx, reason, &request.choice).await,
+            By::Other(reason) => end_of(&self.boundaries, ctx, reason, &request.choice).await,
         };
         let ended = done.map_err(|fault| match &by {
             By::Person(asking) => fault.halt(asking.session),
@@ -97,6 +98,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         };
         let idle = self.idle();
         let person = row(asking.party.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.manage",
+            "end_own 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation("identity.EndSession"), |tx| {
                 Box::pin(async move {
@@ -240,6 +246,7 @@ fn chosen(live: &[(RowId,)], which: Which) -> Vec<RowId> {
 
 /// An end by staff or `trust`.
 async fn end_of(
+    bounds: &Boundaries,
     ctx: &mut Context,
     reason: &'static str,
     choice: &IdentitySessionChoice,
@@ -253,6 +260,11 @@ async fn end_of(
         }
         IdentitySessionChoice::Company(_) => return Err(Fault::invalid("acting_for")),
     };
+    bounds.step_boundary(Boundary::new(
+        "identity.manage",
+        "end_of 1",
+        Moment::BeforeChange,
+    ));
     let done = ctx
         .transaction_boxed(Cause::operation("identity.EndSession"), |tx| {
             Box::pin(async move {

@@ -5,6 +5,7 @@
 //! the recovery goes on (`IDN-101`).
 
 use kit_db::{At, Cause, Context, Tx};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{ApprovalId, Instant};
 use kit_jobs::{Job, Plan, Running, Task, Trouble};
 use pin::PinApi;
@@ -50,11 +51,16 @@ fn id_of(task: &Task) -> Result<ApprovalId, Fault> {
 }
 
 /// Tells again that the recovery waits, unless it has ended meanwhile.
-pub(crate) struct Half;
+pub(crate) struct Half(pub(crate) Boundaries);
 
 impl Half {
-    async fn tell_again(ctx: &mut Context, task: &Task) -> Result<(), Fault> {
+    async fn tell_again(bounds: &Boundaries, ctx: &mut Context, task: &Task) -> Result<(), Fault> {
         let id = id_of(task)?;
+        bounds.step_boundary(Boundary::new(
+            "identity.recovery_jobs",
+            "tell_again 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(HALF.name()), |tx| {
             Box::pin(async move {
                 let found = read(tx, id).await?;
@@ -84,7 +90,7 @@ impl Job for Half {
 
     fn run<'a>(&'a self, ctx: &'a mut Context, task: &'a Task) -> Running<'a> {
         Box::pin(async move {
-            let done = Self::tell_again(ctx, task).await;
+            let done = Self::tell_again(&self.0, ctx, task).await;
             done.map_err(|_| Trouble::Again(NOT_YET))
         })
     }
@@ -108,6 +114,11 @@ where
         if self.0.recovery(ctx, id).await?.state == State::Waiting {
             return Ok(false);
         }
+        self.0.boundaries.step_boundary(Boundary::new(
+            "identity.recovery_jobs",
+            "go_on 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(DUE.name()), |tx| {
             Box::pin(async move { Ok::<_, Fault>(task.finish(tx, crate::Storage).await?) })
         })
@@ -149,6 +160,11 @@ where
             .later(core::time::Duration::from_secs(30))
             .0;
         self.0.finish_recovery(ctx, id, deadline).await?;
+        self.0.boundaries.step_boundary(Boundary::new(
+            "identity.recovery_jobs",
+            "finish 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::job(FINISH.name()), |tx| {
             Box::pin(async move { Ok::<_, Fault>(task.finish(tx, crate::Storage).await?) })
         })

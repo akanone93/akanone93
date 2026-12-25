@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Halt, Signed};
 use kit_db::{Cause, Context, RowId};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use pin::PinApi;
 
 use crate::advance::hold;
@@ -98,6 +99,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             }
         }
         let person = row(party.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.decide",
+            "decided 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("identity.DecideRecovery"), |tx| {
             Box::pin(async move {
                 hold(tx, person, key).await?;
