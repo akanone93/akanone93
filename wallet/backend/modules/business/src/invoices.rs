@@ -31,6 +31,8 @@ pub(crate) struct Head {
     pub(crate) gross: Money,
     pub(crate) registration: String,
     pub(crate) invoice: Value,
+    /// What the authority gave, where it has.
+    pub(crate) authority: Value,
 }
 
 /// One outside them is answered like one that does not exist.
@@ -50,6 +52,7 @@ pub(crate) async fn head(
         gross: Money::new(currency, number_of(&value, "gross")?),
         registration: said(&value, "registration").to_owned(),
         invoice: value.get("invoice").cloned().unwrap_or_default(),
+        authority: value.get("authority").cloned().unwrap_or_default(),
     })
 }
 

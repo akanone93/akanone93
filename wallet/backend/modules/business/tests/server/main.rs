@@ -20,6 +20,7 @@ mod database;
 mod interface;
 mod others;
 mod payments;
+mod statements;
 mod users;
 mod world;
 

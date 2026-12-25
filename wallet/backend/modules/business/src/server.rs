@@ -160,6 +160,12 @@ api! {
     writes close_collection / do_close_collection(CloseCollection, CloseCollectionRequest) -> CloseCollectionResponse;
     reads list_collections / do_list_collections(ListCollections, ListCollectionsRequest) -> ListCollectionsResponse;
     reads get_collection / do_get_collection(GetCollection, GetCollectionRequest) -> GetCollectionResponse;
+    writes request_export / do_request_export(RequestExport, RequestExportRequest) -> RequestExportResponse;
+    reads get_export / do_get_export(GetExport, GetExportRequest) -> GetExportResponse;
+    writes set_delivery / do_set_delivery(SetDelivery, SetDeliveryRequest) -> SetDeliveryResponse;
+    reads list_deliveries / do_list_deliveries(ListDeliveries, ListDeliveriesRequest) -> ListDeliveriesResponse;
+    reads get_position / do_get_position(GetPosition, GetPositionRequest) -> GetPositionResponse;
+    writes set_alert_floor / do_set_alert_floor(SetAlertFloor, SetAlertFloorRequest) -> SetAlertFloorResponse;
     }
     later {
     // Approval rules and orders.
@@ -193,18 +199,12 @@ api! {
     reads get_audit(GetAudit, GetAuditRequest) -> GetAuditResponse;
     reads list_sign_ins(ListSignIns, ListSignInsRequest) -> ListSignInsResponse;
     writes confirm_users(ConfirmUsers, ConfirmUsersRequest) -> ConfirmUsersResponse;
-    writes request_export(RequestExport, RequestExportRequest) -> RequestExportResponse;
-    reads get_export(GetExport, GetExportRequest) -> GetExportResponse;
-    writes set_delivery(SetDelivery, SetDeliveryRequest) -> SetDeliveryResponse;
     writes create_technical_user(CreateTechnicalUser, CreateTechnicalUserRequest) -> CreateTechnicalUserResponse;
     writes revoke_technical_user(RevokeTechnicalUser, RevokeTechnicalUserRequest) -> RevokeTechnicalUserResponse;
-    reads list_deliveries(ListDeliveries, ListDeliveriesRequest) -> ListDeliveriesResponse;
     reads list_technical_users(ListTechnicalUsers, ListTechnicalUsersRequest) -> ListTechnicalUsersResponse;
     acts api_create_payment(ApiCreatePayment, ApiCreatePaymentRequest) -> ApiCreatePaymentResponse;
     acts api_upload_file(ApiUploadFile, ApiUploadFileRequest) -> ApiUploadFileResponse;
     reads api_get_status(ApiGetStatus, ApiGetStatusRequest) -> ApiGetStatusResponse;
-    reads get_position(GetPosition, GetPositionRequest) -> GetPositionResponse;
-    writes set_alert_floor(SetAlertFloor, SetAlertFloorRequest) -> SetAlertFloorResponse;
     acts request_closure(RequestClosure, RequestClosureRequest) -> RequestClosureResponse;
     }
 }

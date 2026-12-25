@@ -66,7 +66,6 @@ CREATE TABLE business.series (
     PRIMARY KEY (account_id, kind, series)
 );
 SELECT kit.keep('business.series', 'state');
-
 CREATE FUNCTION business.guard_series() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -93,7 +92,6 @@ CREATE TABLE business.credit_note (
 );
 CREATE INDEX credit_invoice ON business.credit_note (invoice_id);
 SELECT kit.keep('business.credit_note', 'state');
-
 CREATE TABLE business.collection (
     id uuid PRIMARY KEY,
     account_id text NOT NULL REFERENCES business.account (id),
@@ -108,7 +106,6 @@ CREATE TABLE business.collection (
 );
 CREATE INDEX collection_list ON business.collection (account_id, id);
 SELECT kit.keep('business.collection', 'state');
-
 CREATE TABLE business.line (
     collection_id uuid NOT NULL REFERENCES business.collection (id),
     line integer NOT NULL CHECK (line > 0),
@@ -125,7 +122,6 @@ CREATE TABLE business.line (
 );
 CREATE INDEX line_payer ON business.line (collection_id, payer_ref) WHERE NOT removed;
 SELECT kit.keep('business.line', 'state');
-
 -- One reference names one item of one company: what a payment can claim.
 CREATE TABLE business.reference (
     account_id text NOT NULL REFERENCES business.account (id),
@@ -166,7 +162,6 @@ CREATE INDEX payment_invoice ON business.payment (invoice_id);
 CREATE INDEX payment_line ON business.payment (collection_id, line);
 CREATE INDEX account_wallets ON business.account USING gin (wallet_ids);
 SELECT kit.keep('business.payment', 'state');
-
 CREATE FUNCTION business.guard_payment() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
@@ -308,7 +303,196 @@ CREATE UNIQUE INDEX notice_line_day ON business.notice (collection_id, line, day
     WHERE kind = 'reminder';
 CREATE INDEX notice_open ON business.notice (day, id) WHERE NOT done;
 SELECT kit.keep('business.notice', 'state');
-
 REVOKE INSERT, UPDATE, DELETE ON business.invoice, business.series, business.credit_note,
     business.collection, business.line, business.reference, business.payment, business.notice
     FROM business_write;
+
+-- Statements, their delivery and the cash position (BUS-090 to BUS-093).
+CREATE TABLE business.export (
+    id uuid PRIMARY KEY,
+    account_id text NOT NULL REFERENCES business.account (id),
+    wallet_id text NOT NULL,
+    from_date date NOT NULL,
+    to_date date NOT NULL CHECK (to_date >= from_date AND to_date - from_date <= 366),
+    format text NOT NULL CHECK (format IN ('camt053', 'mt940', 'csv', 'pdf')),
+    content bytea,
+    content_hash text CHECK (content_hash ~ '^[0-9a-f]{64}$'),
+    size_bytes bigint CHECK (size_bytes > 0),
+    created_by text NOT NULL CHECK (created_by ~ '^pty_'),
+    cause_id uuid NOT NULL,
+    CHECK ((content IS NULL) = (content_hash IS NULL) AND (content IS NULL) = (size_bytes IS NULL))
+);
+CREATE INDEX export_asked ON business.export (id) WHERE content IS NULL;
+SELECT kit.keep('business.export', 'state');
+-- Who fetched or received which statement (BUS-091).
+CREATE TABLE business.download (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id text NOT NULL REFERENCES business.account (id),
+    actor text NOT NULL CHECK (actor ~ '^(pty_|system$)'),
+    subject uuid NOT NULL,
+    from_date date NOT NULL, to_date date NOT NULL,
+    at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    cause_id uuid NOT NULL
+);
+CREATE INDEX download_account ON business.download (account_id, at);
+SELECT kit.keep('business.download', 'history');
+CREATE TABLE business.delivery (
+    account_id text NOT NULL REFERENCES business.account (id),
+    target text NOT NULL CHECK (target IN ('sftp', 'webhook')),
+    id uuid NOT NULL,
+    address_ref text NOT NULL CHECK (length(address_ref) BETWEEN 1 AND 100),
+    key_ref text NOT NULL CHECK (length(key_ref) BETWEEN 1 AND 100),
+    format text NOT NULL CHECK (format IN ('camt053', 'mt940', 'csv', 'pdf')),
+    daily boolean NOT NULL,
+    since date NOT NULL,
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (account_id, target)
+);
+SELECT kit.keep('business.delivery', 'state');
+CREATE TABLE business.delivery_run (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id text NOT NULL, target text NOT NULL,
+    wallet_id text NOT NULL, day date NOT NULL,
+    failing_since timestamptz, done_at timestamptz,
+    told boolean NOT NULL DEFAULT false,
+    cause_id uuid NOT NULL,
+    UNIQUE (account_id, target, wallet_id, day),
+    FOREIGN KEY (account_id, target) REFERENCES business.delivery (account_id, target)
+);
+CREATE INDEX run_open ON business.delivery_run (account_id, target, wallet_id, day)
+    WHERE done_at IS NULL;
+SELECT kit.keep('business.delivery_run', 'state');
+CREATE TABLE business.floor (
+    account_id text PRIMARY KEY REFERENCES business.account (id),
+    amount bigint CHECK (amount >= 0),
+    currency text,
+    set_by text NOT NULL CHECK (set_by ~ '^pty_'),
+    cause_id uuid NOT NULL,
+    CONSTRAINT floor_money CHECK ((amount IS NULL) = (currency IS NULL))
+);
+SELECT kit.keep('business.floor', 'state');
+-- One warning a day and account.
+CREATE TABLE business.warning (
+    account_id text NOT NULL REFERENCES business.account (id),
+    wallet_id text NOT NULL,
+    day date NOT NULL,
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (account_id, wallet_id, day)
+);
+SELECT kit.keep('business.warning', 'history');
+REVOKE INSERT, UPDATE, DELETE ON business.export, business.download, business.delivery,
+    business.delivery_run, business.floor, business.warning FROM business_write;
+-- A delivery target opens the statements to an outside system: it is a change that two agree
+-- on (BUS-015), and it starts only when that change is in force.
+ALTER FUNCTION business.fits(text, text, text, jsonb) RENAME TO fits_before_delivery;
+CREATE FUNCTION business.fits(p_account text, p_kind text, p_item text, p_payload jsonb)
+RETURNS text LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF p_kind = 'delivery' THEN
+        RETURN CASE WHEN EXISTS (SELECT 1 FROM business.account a
+            WHERE a.id = p_account AND a.party_id = p_item) THEN 'OK' ELSE 'NOT_FOUND' END;
+    END IF;
+    RETURN business.fits_before_delivery(p_account, p_kind, p_item, p_payload);
+END $$;
+DO $$ DECLARE old text;
+BEGIN
+    SELECT pg_get_expr(c.conbin, c.conrelid) INTO old FROM pg_constraint c
+    WHERE c.conrelid = 'business.change'::regclass AND c.conname = 'change_kind_check';
+    ALTER TABLE business.change DROP CONSTRAINT change_kind_check;
+    EXECUTE format('ALTER TABLE business.change ADD CONSTRAINT change_kind_check
+        CHECK ((%s) OR kind = ''delivery'')', old);
+END $$;
+CREATE FUNCTION business.apply_delivery() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO business.delivery AS d (account_id, target, id, address_ref, key_ref, format,
+        daily, since)
+    VALUES (NEW.account_id, NEW.payload ->> 'target', NEW.id, NEW.payload ->> 'address',
+        NEW.payload ->> 'key', NEW.payload ->> 'format', (NEW.payload ->> 'daily')::boolean,
+        (transaction_timestamp() AT TIME ZONE 'UTC')::date)
+    ON CONFLICT (account_id, target) DO UPDATE SET id = excluded.id,
+        address_ref = excluded.address_ref, key_ref = excluded.key_ref,
+        format = excluded.format, daily = excluded.daily;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER change_delivery AFTER UPDATE ON business.change FOR EACH ROW
+    WHEN (NEW.kind = 'delivery' AND NEW.state = 'applied' AND OLD.state = 'waiting')
+    EXECUTE FUNCTION business.apply_delivery();
+CREATE FUNCTION business.ask_export(p_id uuid, p_account text, p_wallet text, p_from date,
+    p_to date, p_format text, p_actor text) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH made AS (INSERT INTO business.export (id, account_id, wallet_id, from_date, to_date,
+            format, created_by)
+        SELECT p_id, p_account, p_wallet, p_from, p_to, p_format, p_actor
+        WHERE p_to - p_from BETWEEN 0 AND 366 RETURNING 1)
+    SELECT CASE WHEN EXISTS (SELECT 1 FROM made) THEN 'DONE' ELSE 'PERIOD' END;
+$$;
+CREATE FUNCTION business.export_made(p_id uuid, p_content bytea, p_hash text, p_size bigint)
+RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    UPDATE business.export SET content = p_content, content_hash = p_hash, size_bytes = p_size
+    WHERE id = p_id AND content IS NULL;
+    SELECT 'DONE';
+$$;
+CREATE FUNCTION business.fetched(p_id uuid, p_actor text) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    INSERT INTO business.download (account_id, actor, subject, from_date, to_date)
+    SELECT e.account_id, p_actor, e.id, e.from_date, e.to_date FROM business.export e
+    WHERE e.id = p_id;
+    SELECT 'DONE';
+$$;
+-- A run for every day after the start and every account, from the last one on: none is left out.
+CREATE FUNCTION business.plan_deliveries() RETURNS integer
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    WITH made AS (INSERT INTO business.delivery_run (account_id, target, wallet_id, day)
+        SELECT d.account_id, d.target, w.wallet, g.day::date
+        FROM business.delivery d
+        JOIN business.account a ON a.id = d.account_id AND a.state = 'active'
+        CROSS JOIN LATERAL unnest(a.wallet_ids) AS w(wallet)
+        CROSS JOIN LATERAL generate_series(coalesce((SELECT max(r.day) + 1
+                FROM business.delivery_run r WHERE r.account_id = d.account_id
+                    AND r.target = d.target AND r.wallet_id = w.wallet), d.since)::timestamp,
+            ((transaction_timestamp() AT TIME ZONE 'UTC')::date - 1)::timestamp,
+            interval '1 day') AS g(day)
+        WHERE d.daily
+        ON CONFLICT DO NOTHING RETURNING 1)
+    SELECT count(*)::integer FROM made;
+$$;
+-- What became of each attempt: done and recorded, or failing since the first failure.
+CREATE FUNCTION business.delivered(p jsonb) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    INSERT INTO business.download (account_id, actor, subject, from_date, to_date)
+    SELECT r.account_id, 'system', r.id, r.day, r.day FROM business.delivery_run r
+    JOIN jsonb_array_elements(p) AS e ON r.id = (e.value ->> 'id')::uuid
+    WHERE (e.value ->> 'done')::boolean AND r.done_at IS NULL;
+    UPDATE business.delivery_run r SET
+        done_at = CASE WHEN (e.value ->> 'done')::boolean THEN transaction_timestamp() END,
+        failing_since = coalesce(r.failing_since,
+            CASE WHEN NOT (e.value ->> 'done')::boolean THEN transaction_timestamp() END),
+        told = r.told OR (e.value ->> 'told')::boolean
+    FROM jsonb_array_elements(p) AS e
+    WHERE r.id = (e.value ->> 'id')::uuid AND r.done_at IS NULL;
+    SELECT 'DONE';
+$$;
+CREATE FUNCTION business.set_floor(p_account text, p_amount bigint, p_currency text,
+    p_actor text) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    INSERT INTO business.floor AS f (account_id, amount, currency, set_by)
+    VALUES (p_account, p_amount, p_currency, p_actor)
+    ON CONFLICT (account_id) DO UPDATE SET amount = excluded.amount,
+        currency = excluded.currency, set_by = excluded.set_by;
+    SELECT business.note(p_account, p_actor, 'floor.set', p_account, NULL);
+    SELECT 'DONE';
+$$;
+CREATE FUNCTION business.warn(p_account text, p_wallet text) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO business.warning (account_id, wallet_id, day)
+    VALUES (p_account, p_wallet, (transaction_timestamp() AT TIME ZONE 'UTC')::date)
+    ON CONFLICT DO NOTHING;
+    RETURN FOUND;
+END $$;
+GRANT EXECUTE ON FUNCTION business.ask_export(uuid, text, text, date, date, text, text),
+    business.export_made(uuid, bytea, text, bigint), business.fetched(uuid, text),
+    business.plan_deliveries(), business.delivered(jsonb),
+    business.set_floor(text, bigint, text, text), business.warn(text, text)
+    TO business_write;

@@ -17,6 +17,10 @@ pub struct Settings {
     pub owner_change_delay: Duration,
     /// `business.reminderPlan`: days after the due date, at most five.
     pub reminder_days: &'static [i32],
+    /// `business.deliveryRetry`: then the administrators are told.
+    pub delivery_retry: Duration,
+    /// `business.lateShift`.
+    pub late_shift: Duration,
 }
 
 impl Default for Settings {
@@ -25,6 +29,8 @@ impl Default for Settings {
             invite_lifetime: Duration::from_secs(7 * DAY),
             owner_change_delay: Duration::from_secs(DAY),
             reminder_days: &[3, 10, 20],
+            delivery_retry: Duration::from_secs(2 * DAY),
+            late_shift: Duration::from_secs(14 * DAY),
         }
     }
 }
@@ -41,6 +47,12 @@ impl Settings {
         }
         if !within(self.owner_change_delay, DAY, 7 * DAY) {
             return Err("business.ownerChangeDelay");
+        }
+        if !within(self.delivery_retry, HOUR, 7 * DAY) {
+            return Err("business.deliveryRetry");
+        }
+        if !within(self.late_shift, DAY, 90 * DAY) {
+            return Err("business.lateShift");
         }
         let days = self.reminder_days;
         let rising = days.windows(2).all(|pair| pair.first() < pair.last());

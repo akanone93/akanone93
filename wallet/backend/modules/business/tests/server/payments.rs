@@ -236,6 +236,7 @@ async fn collections_keep_to_the_right_the_accounts_and_the_ceiling() {
             ("ChangeCollection", change),
             ("CloseCollection", json!({ "collectionId": name })),
             ("GetCollection", json!({ "collectionId": name })),
+            ("ListCollections", json!({})),
         ]
     };
     let rights = |json: &str| {
@@ -251,7 +252,11 @@ async fn collections_keep_to_the_right_the_accounts_and_the_ceiling() {
     rights(&held.replace(r#""allAccounts":true"#, &scoped));
     for (key, (operation, request)) in (10..).zip(all()).skip(1) {
         let got = world.does(operation, key, request).await;
-        assert_eq!(got, Err("WLT-0004".to_owned()), "{operation}");
+        if operation == "ListCollections" {
+            assert!(!got.unwrap().to_string().contains(&name));
+        } else {
+            assert_eq!(got, Err("WLT-0004".to_owned()), "{operation}");
+        }
     }
     let low = r#""allAccounts":true,"maxAmount":{"currencyCode":"XAF","minorUnits":"9"}"#;
     rights(&held.replace(r#""allAccounts":true"#, low));
@@ -262,8 +267,8 @@ async fn collections_keep_to_the_right_the_accounts_and_the_ceiling() {
     assert_eq!(world.one("SELECT state FROM business.collection"), "open");
 }
 
-struct Dies {
-    left: AtomicU32,
+pub(crate) struct Dies {
+    pub(crate) left: AtomicU32,
 }
 
 impl Watch for Dies {

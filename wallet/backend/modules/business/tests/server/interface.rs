@@ -280,22 +280,16 @@ const SUPPLIERS_AND_INVOICES: [&str; 5] = [
     "ConfirmSupplier",
 ];
 // Exports, position, company software, security and closing.
-const THE_REST: [&str; 16] = [
+const THE_REST: [&str; 10] = [
     "GetAudit",
     "ListSignIns",
     "ConfirmUsers",
-    "RequestExport",
-    "GetExport",
-    "SetDelivery",
     "CreateTechnicalUser",
     "RevokeTechnicalUser",
-    "ListDeliveries",
     "ListTechnicalUsers",
     "ApiCreatePayment",
     "ApiUploadFile",
     "ApiGetStatus",
-    "GetPosition",
-    "SetAlertFloor",
     "RequestClosure",
 ];
 

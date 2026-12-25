@@ -88,4 +88,26 @@ queries! {
         (&'a str, &'a [&'a str], Option<&'a str>) -> (String,);
     read CollectionGet = "queries/collection_get.sql":
         (&'a str, &'a [&'a str], &'a str, Option<&'a str>) -> (String,);
+    write ExportAsk = "queries/export_ask.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a str, &'a str) -> (String,);
+    read ExportsAsked = "queries/exports_asked.sql":
+        () -> (String, String, String, String, String);
+    write ExportMade = "queries/export_made.sql": (&'a str, &'a [u8], &'a str, i64) -> (String,);
+    read ExportGet = "queries/export_get.sql":
+        (&'a str, &'a [&'a str], &'a str)
+        -> (String, Option<Vec<u8>>, Option<String>, String);
+    write ExportFetched = "queries/export_fetched.sql": (&'a str, &'a str) -> (String,);
+    read DeliveryList = "queries/delivery_list.sql": (&'a str,) -> (String,);
+    write DeliveryPlan = "queries/delivery_plan.sql": () -> (i32,);
+    read DeliveryOpen = "queries/delivery_open.sql":
+        (i64,) -> (String, String, String, String, String, String, String, String, bool);
+    write DeliveryDone = "queries/delivery_done.sql": (&'a str,) -> (String,);
+    read PositionIncome = "queries/position_income.sql":
+        (Option<&'a str>,) -> (String, String, String, i32, i64, String);
+    read PositionDays = "queries/position_days.sql": () -> (String,);
+    read PositionFloors = "queries/position_floors.sql":
+        (Option<&'a str>,) -> (String, i64, String, Vec<String>);
+    write FloorSet = "queries/floor_set.sql":
+        (&'a str, Option<i64>, Option<&'a str>, &'a str) -> (String,);
+    write PositionWarn = "queries/position_warn.sql": (&'a str, &'a str) -> (bool,);
 }

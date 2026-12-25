@@ -194,6 +194,8 @@ async fn a_document_that_must_be_registered_is_not_handed_out_before() {
     let sent = send(&world, 2, &invoice).await.unwrap();
     assert_eq!(sent["invoice"]["number"], 1);
     assert_eq!(world.billing.heard().registered, vec![invoice.clone()]);
+    let handed = world.billing.heard().last_document.clone();
+    assert!(handed.contains(r#""signature":"sig""#), "{handed}");
     assert_eq!(
         world.one("SELECT registration FROM business.invoice"),
         "done"

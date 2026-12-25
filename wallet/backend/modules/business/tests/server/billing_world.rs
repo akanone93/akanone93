@@ -8,14 +8,20 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::sync::{Mutex, MutexGuard};
 
-use business::{Authority, Billing, Incoming, Notice, Secrets, TaxRule, Unavailable};
+use business::{
+    Authority, Billing, Entry, Incoming, Notice, Parcel, Secrets, Statement, TaxRule, Unavailable,
+};
 use kit_db::Work;
-use kit_ids::{Instant, MovementId, PartyId, WalletId};
+use kit_ids::{CalendarDate, Instant, MovementId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 
 use crate::world::{World, id, uuid};
 
 #[derive(Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each switches one stand-in off"
+)]
 pub(crate) struct Heard {
     /// Nobody answers.
     pub(crate) down: bool,
@@ -25,7 +31,15 @@ pub(crate) struct Heard {
     pub(crate) payments: BTreeMap<String, Incoming>,
     pub(crate) registered: Vec<String>,
     pub(crate) handed_out: usize,
+    pub(crate) last_document: String,
     pub(crate) notices: Vec<Notice>,
+    /// The connector does not take a file.
+    pub(crate) refuses_files: bool,
+    pub(crate) delivered: BTreeMap<String, Vec<u8>>,
+    pub(crate) told: Vec<String>,
+    /// The statement does not add up.
+    pub(crate) wrong_sum: bool,
+    pub(crate) planned: Vec<(u16, i64)>,
 }
 
 #[derive(Default)]
@@ -78,18 +92,78 @@ impl Billing for Ledger {
             })
         })
     }
-    fn hand_out<'a>(&'a self, _: PartyId, _: &'a str, _: bool) -> Work<'a, (), Unavailable> {
+    fn hand_out<'a>(&'a self, _: PartyId, invoice: &'a str, _: bool) -> Work<'a, (), Unavailable> {
         self.answer(|heard| {
             if heard.no_documents {
                 return None;
             }
             heard.handed_out += 1;
+            invoice.clone_into(&mut heard.last_document);
             Some(())
         })
     }
     fn notify<'a>(&'a self, notice: &'a Notice) -> Work<'a, (), Unavailable> {
         self.answer(|heard| {
             heard.notices.push(notice.clone());
+            Some(())
+        })
+    }
+    fn statement(
+        &self,
+        _: WalletId,
+        from: CalendarDate,
+        _: CalendarDate,
+    ) -> Work<'_, Statement, Unavailable> {
+        self.answer(|heard| {
+            Some(Statement {
+                currency: Currency::parse("XAF").ok()?,
+                opening: 100,
+                closing: if heard.wrong_sum { 7 } else { 150 },
+                entries: vec![Entry {
+                    id: "entry".to_owned(),
+                    date: from,
+                    units: 50,
+                    reference: "000000000001".to_owned(),
+                    text: "=SUM(A1)".to_owned(),
+                }],
+            })
+        })
+    }
+    fn pdf<'a>(&'a self, _: &'a Statement) -> Work<'a, Vec<u8>, Unavailable> {
+        self.answer(|_| Some(b"%PDF".to_vec()))
+    }
+    fn balance(&self, _: WalletId) -> Work<'_, Money, Unavailable> {
+        self.answer(|_| Some(Money::new(Currency::parse("XAF").ok()?, 10_000)))
+    }
+    fn planned(&self, _: WalletId) -> Work<'_, Vec<(u16, i64)>, Unavailable> {
+        self.answer(|heard| Some(heard.planned.clone()))
+    }
+    fn target_allowed<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'static str,
+        address_ref: &'a str,
+    ) -> Work<'a, bool, Unavailable> {
+        self.answer(|_| Some(!address_ref.contains("internal")))
+    }
+    fn deliver<'a>(&'a self, parcel: &'a Parcel<'a>) -> Work<'a, (), Unavailable> {
+        self.answer(|heard| {
+            if heard.refuses_files {
+                return None;
+            }
+            heard
+                .delivered
+                .insert(parcel.id.to_owned(), parcel.content.to_vec());
+            Some(())
+        })
+    }
+    fn tell_administrators<'a>(
+        &'a self,
+        _: PartyId,
+        delivery: &'a str,
+    ) -> Work<'a, (), Unavailable> {
+        self.answer(|heard| {
+            heard.told.push(delivery.to_owned());
             Some(())
         })
     }
@@ -176,6 +250,27 @@ pub(crate) fn unmatched(end: &str, units: i64) -> String {
     )
 }
 
+/// A made file of company `a` with this number, and a delivery target.
+fn statements() -> String {
+    let (export, account, wallet) = (uuid(1), id("biz", "a"), id("wal", "a"));
+    let sealed = keys().seal(&export, b"date,entry").unwrap();
+    let halves = sealed.iter().flat_map(|byte| [byte >> 4, byte & 15]);
+    let content: String = halves
+        .filter_map(|half| char::from_digit(u32::from(half), 16))
+        .collect();
+    format!(
+        "INSERT INTO business.export (id, account_id, wallet_id, from_date, to_date, format,
+            content, content_hash, size_bytes, created_by, cause_id)
+         VALUES ('{export}', '{account}', '{wallet}', '2026-12-01', '2026-12-01', 'csv',
+            decode('{content}', 'hex'), repeat('a', 64), 10,
+            'pty_01jv000000e00800000000000a', gen_random_uuid());
+         INSERT INTO business.delivery (account_id, target, id, address_ref, key_ref, format,
+            daily, since, cause_id)
+         VALUES ('{account}', 'webhook', '{export}', 'ref.address', 'ref.key', 'camt053', true,
+            current_date - 3, gen_random_uuid());"
+    )
+}
+
 /// What the samples of invoices and collections name.
 pub(crate) fn samples(given: &str) -> String {
     let gross = match given {
@@ -204,6 +299,7 @@ pub(crate) fn samples(given: &str) -> String {
     rows.push_str(&collection(1, "a"));
     rows.push_str(&collection(2, "a"));
     rows.push_str(&unmatched("a", 100));
+    rows.push_str(&statements());
     if given == "the payer has paid" {
         write!(
             rows,

@@ -5,7 +5,7 @@
 //! `movement`, `tax_documents`, documents and messages. No answer is never a yes.
 
 use kit_db::Work;
-use kit_ids::{Instant, MovementId, PartyId, WalletId};
+use kit_ids::{CalendarDate, Instant, MovementId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 
 use crate::Unavailable;
@@ -68,7 +68,52 @@ pub struct Notice {
     pub open: Money,
 }
 
-/// The others of invoices and collections. Every call that changes something gives the same
+/// One booking of a statement.
+#[derive(Clone, Debug)]
+pub struct Entry {
+    /// The entry in the ledger.
+    pub id: String,
+    /// Business day.
+    pub date: CalendarDate,
+    /// Minor units; below zero where money left.
+    pub units: i64,
+    /// Reference of the movement.
+    pub reference: String,
+    /// What the statement of the account says.
+    pub text: String,
+}
+
+/// The bookings of an account in a period, as `wallet.ListEntries` shows them.
+#[derive(Clone, Debug)]
+pub struct Statement {
+    /// Currency of the account.
+    pub currency: Currency,
+    /// Balance before the first day.
+    pub opening: i64,
+    /// Balance after the last day.
+    pub closing: i64,
+    /// Every booking of the period.
+    pub entries: Vec<Entry>,
+}
+
+/// One delivery to the system of a company through the connector `file_delivery`.
+#[derive(Debug)]
+pub struct Parcel<'a> {
+    /// The same for every attempt.
+    pub id: &'a str,
+    /// The company.
+    pub organisation: PartyId,
+    /// `sftp` or `webhook`.
+    pub target: &'a str,
+    /// Secret reference of the address.
+    pub address_ref: &'a str,
+    /// Secret reference of the key with which the connector signs.
+    pub key_ref: &'a str,
+    /// The file.
+    pub content: &'a [u8],
+}
+
+/// The others of invoices, collections and statements. Every call that changes something gives the same
 /// result when it is repeated with the same ID.
 pub trait Billing: Send + Sync {
     /// Whether every one of these references is a customer or a private text of the company.
@@ -101,6 +146,34 @@ pub trait Billing: Send + Sync {
     ) -> Work<'a, (), Unavailable>;
     /// Sends a notice to its payer.
     fn notify<'a>(&'a self, notice: &'a Notice) -> Work<'a, (), Unavailable>;
+    /// The bookings of an account from the first to the last day.
+    fn statement(
+        &self,
+        wallet: WalletId,
+        from: CalendarDate,
+        to: CalendarDate,
+    ) -> Work<'_, Statement, Unavailable>;
+    /// The statement as PDF.
+    fn pdf<'a>(&'a self, statement: &'a Statement) -> Work<'a, Vec<u8>, Unavailable>;
+    /// The balance of an account now.
+    fn balance(&self, wallet: WalletId) -> Work<'_, Money, Unavailable>;
+    /// Planned payments of an account: days from today and minor units.
+    fn planned(&self, wallet: WalletId) -> Work<'_, Vec<(u16, i64)>, Unavailable>;
+    /// Whether the connector may deliver to this address: never to an internal one.
+    fn target_allowed<'a>(
+        &'a self,
+        organisation: PartyId,
+        target: &'static str,
+        address_ref: &'a str,
+    ) -> Work<'a, bool, Unavailable>;
+    /// Delivers a signed file.
+    fn deliver<'a>(&'a self, parcel: &'a Parcel<'a>) -> Work<'a, (), Unavailable>;
+    /// Tells the administrators that a delivery keeps failing.
+    fn tell_administrators<'a>(
+        &'a self,
+        organisation: PartyId,
+        delivery: &'a str,
+    ) -> Work<'a, (), Unavailable>;
 }
 
 /// The others before they are joined: every question stays without an answer.
@@ -136,6 +209,37 @@ impl Billing for UnjoinedBilling {
         silent()
     }
     fn notify<'a>(&'a self, _: &'a Notice) -> Work<'a, (), Unavailable> {
+        silent()
+    }
+    fn statement(
+        &self,
+        _: WalletId,
+        _: CalendarDate,
+        _: CalendarDate,
+    ) -> Work<'_, Statement, Unavailable> {
+        silent()
+    }
+    fn pdf<'a>(&'a self, _: &'a Statement) -> Work<'a, Vec<u8>, Unavailable> {
+        silent()
+    }
+    fn balance(&self, _: WalletId) -> Work<'_, Money, Unavailable> {
+        silent()
+    }
+    fn planned(&self, _: WalletId) -> Work<'_, Vec<(u16, i64)>, Unavailable> {
+        silent()
+    }
+    fn target_allowed<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'static str,
+        _: &'a str,
+    ) -> Work<'a, bool, Unavailable> {
+        silent()
+    }
+    fn deliver<'a>(&'a self, _: &'a Parcel<'a>) -> Work<'a, (), Unavailable> {
+        silent()
+    }
+    fn tell_administrators<'a>(&'a self, _: PartyId, _: &'a str) -> Work<'a, (), Unavailable> {
         silent()
     }
 }

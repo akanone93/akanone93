@@ -15,12 +15,12 @@ SELECT jsonb_strip_nulls(jsonb_build_object('changes', coalesce((SELECT jsonb_ag
             'askedAt', to_char(s.asked_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
             'effectiveAt', to_char(s.effective_at AT TIME ZONE 'UTC',
                 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-            'user', jsonb_build_object('partyId', s.item,
+            'user', CASE WHEN s.kind IN ('user_add', 'user_change', 'user_remove') THEN jsonb_build_object('partyId', s.item,
                 'state', 'BUSINESS_USER_STATE_' || upper(coalesce(m.state, 'invited')),
                 'group', 'BUSINESS_GROUP_' || upper(s.payload ->> 'group'),
                 'rights', coalesce(s.payload -> 'rights', m.rights, '[]'::jsonb),
                 'administer', coalesce((s.payload ->> 'administer')::boolean, m.administer, false),
-                'external', coalesce((s.payload ->> 'external')::boolean, m.external, false)))
+                'external', coalesce((s.payload ->> 'external')::boolean, m.external, false)) END)
         ORDER BY s.id::text)
         FROM shown s LEFT JOIN business.member m
             ON m.account_id = s.account_id AND m.party_id = s.item), '[]'::jsonb),

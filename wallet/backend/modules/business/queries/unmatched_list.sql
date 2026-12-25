@@ -10,7 +10,13 @@ shown AS (SELECT movement_id, amount, currency, reference, received_at FROM page
 -- Open invoices with the same amount, or a reference that differs in at most two places.
 open_items AS (SELECT i.id, i.currency, i.gross - i.paid - i.credited AS open, i.reference
     FROM business.invoice i WHERE i.account_id = $1 AND i.wallet_id = ANY ($2)
-        AND i.state IN ('sent', 'seen', 'partly_paid', 'overdue'))
+        AND i.state IN ('sent', 'seen', 'partly_paid', 'overdue')
+    -- A line of a collection is named by its payer.
+    UNION ALL
+    SELECT l.payer_ref, c.currency, l.amount - l.paid, l.reference FROM business.collection c
+    JOIN business.line l ON l.collection_id = c.id
+    WHERE c.account_id = $1 AND c.wallet_id = ANY ($2) AND c.state = 'open' AND NOT l.removed
+        AND l.paid < l.amount)
 SELECT jsonb_strip_nulls(jsonb_build_object('payments', coalesce((SELECT jsonb_agg(
         jsonb_build_object('movementId', s.movement_id,
             'amount', business.money(s.currency, s.amount),

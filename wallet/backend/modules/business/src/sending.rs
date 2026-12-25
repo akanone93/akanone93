@@ -25,6 +25,7 @@ use crate::{
 struct Numbered {
     invoice: Value,
     registration: String,
+    authority: Value,
 }
 
 /// The value that the tax rule gives a new document.
@@ -57,7 +58,7 @@ impl BusinessModule {
         invoice: &str,
         credit: Option<i64>,
         content: &str,
-    ) -> Result<(), Fault> {
+    ) -> Result<Value, Fault> {
         let id = credit.map_or_else(|| invoice.to_owned(), |n| format!("{invoice}/credit/{n}"));
         self.boundaries.step_boundary(Boundary::new(
             "business.Register",
@@ -68,9 +69,11 @@ impl BusinessModule {
             .billing
             .register(who.organisation, &id, content)
             .await?;
-        let done = json!([{ "invoice": invoice, "credit": credit, "authority": {
-            "number": given.number, "signature": given.signature, "code": given.code } }]);
-        self.record_registered(ctx, done.to_string()).await
+        let authority = json!({ "number": given.number, "signature": given.signature,
+            "code": given.code });
+        let done = json!([{ "invoice": invoice, "credit": credit, "authority": authority }]);
+        self.record_registered(ctx, done.to_string()).await?;
+        Ok(authority)
     }
 
     async fn record_registered(&self, ctx: &mut Context, done: String) -> Result<(), Fault> {
@@ -168,10 +171,18 @@ impl BusinessModule {
             }
             Err(numbered) => numbered,
         };
-        let content = numbered.invoice.to_string();
+        let mut content = numbered.invoice.clone();
+        let mut authority = numbered.authority;
         if numbered.registration == "waiting" {
-            self.register_one(ctx, who, &id, None, &content).await?;
+            authority = self
+                .register_one(ctx, who, &id, None, &content.to_string())
+                .await?;
         }
+        // The document that is handed out carries what the authority gave (BUS-086).
+        if let (false, Some(content)) = (authority.is_null(), content.as_object_mut()) {
+            content.insert("authority".to_owned(), authority);
+        }
+        let content = content.to_string();
         self.boundaries.step_boundary(Boundary::new(
             "business.SendInvoice",
             "send_invoice",
@@ -235,11 +246,13 @@ impl BusinessModule {
         let Head {
             invoice,
             registration,
+            authority,
             ..
         } = head(tx, &member.account, &wallets, id).await?;
         Ok(Err(Numbered {
             invoice,
             registration,
+            authority,
         }))
     }
 
@@ -268,6 +281,10 @@ impl BusinessModule {
             .await?;
         let id = request.invoice_id.to_string();
         let reason = request.reason_ref.map(|r| r.to_string());
+        if let Some(reason) = &reason {
+            self.owned(who.organisation, core::slice::from_ref(reason))
+                .await?;
+        }
         let credit = Credit {
             id: &id,
             amount: None,
@@ -381,6 +398,10 @@ impl BusinessModule {
             .await?;
         let id = request.invoice_id.to_string();
         let reason = request.reason_ref.map(|r| r.to_string());
+        if let Some(reason) = &reason {
+            self.owned(who.organisation, core::slice::from_ref(reason))
+                .await?;
+        }
         let credit = Credit {
             id: &id,
             amount: Some(request.amount.minor_units()),
