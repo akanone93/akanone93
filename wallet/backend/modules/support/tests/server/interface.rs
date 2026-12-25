@@ -18,7 +18,7 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 36] = [
+const BUILT: [&str; 39] = [
     "ReopenComplaint",
     "ListOwnCases",
     "OpenComplaint",
@@ -55,6 +55,9 @@ const BUILT: [&str; 36] = [
     "GetConversation",
     "ReplyConversation",
     "HandOver",
+    "GetDispute",
+    "OpenDispute",
+    "WithdrawDispute",
 ];
 
 struct Real {
@@ -145,6 +148,11 @@ impl Door for Real {
                 writes!(self, call, request, ReopenComplaint, reopen_complaint)
             }
             "ListOwnCases" => reads!(self, call, request, ListOwnCases, list_own_cases),
+            "GetDispute" => reads!(self, call, request, GetDispute, get_dispute),
+            "OpenDispute" => writes!(self, call, request, OpenDispute, open_dispute),
+            "WithdrawDispute" => {
+                writes!(self, call, request, WithdrawDispute, withdraw_dispute)
+            }
             "SearchHelp" => reads!(self, call, request, SearchHelp, search_help),
             "GetArticle" => reads!(self, call, request, GetArticle, get_article),
             "RateArticle" => writes!(self, call, request, RateArticle, rate_article),
@@ -227,6 +235,7 @@ impl Bench for Stage {
             ),
         );
         complaints(&world, given);
+        crate::disputes::stage(&world, given);
         calls(&world, given);
         notice(&world, '1');
         match given {
@@ -287,6 +296,7 @@ impl Real {
             return;
         }
         ready.push(operation.to_owned());
+        crate::disputes::before(&self.world, operation, &self.given);
         let state = match operation {
             "OpenComplaint" | "RegisterComplaint" | "OpenComplaintFor"
                 if self.given != "a complaint about this is open" =>
@@ -297,11 +307,11 @@ impl Real {
             "AnswerQuestion" => "state = 'waiting_customer', waiting_since = now()",
             "ReopenComplaint" if self.given == "the window has passed" => {
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
-                 answered_at = now() - interval '31 days'"
+                 answered_at = now() - interval '31 days', reopen_window = interval '30 days'"
             }
             "ReopenComplaint" => {
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
-                 answered_at = now()"
+                 answered_at = now(), reopen_window = interval '30 days'"
             }
             "ListCases" => {
                 // Staff see every open case; the sample shows one.
@@ -452,7 +462,8 @@ async fn the_built_operations_pass_the_suite() {
     let cases = json!(rows).to_string();
     let shown: Vec<&str> = [
         "WLT-2301", "WLT-2302", "WLT-2303", "WLT-2304", "WLT-2305", "WLT-2306", "WLT-2307",
-        "WLT-2330", "WLT-2310", "WLT-2311", "WLT-2312", "WLT-2313",
+        "WLT-2330", "WLT-2310", "WLT-2311", "WLT-2312", "WLT-2313", "WLT-2320", "WLT-2321",
+        "WLT-2322", "WLT-2323",
     ]
     .to_vec();
     let elsewhere: Vec<Code> = <SupportError as kit_contract::ContractError>::documented()

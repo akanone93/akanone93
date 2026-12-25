@@ -296,13 +296,13 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SUP-060` | `support.OpenDispute` **MUST** accept one movement of the customer and one kind of §15; a movement of another party **MUST** be answered with `WLT-0004`, and a kind that does not fit the movement type with `WLT-2320`. | U, S | High | SPEC |
-| `SUP-061` | If an open dispute exists for the movement, then a second **MUST** be refused with `WLT-2321`; two requests at the same moment **MUST** create one. | I | Medium | SPEC |
-| `SUP-062` | If the movement is older than `support.disputeWindow` of the kind, then the module **MUST** refuse with `WLT-2322` and offer a complaint. | U | High | SPEC |
-| `SUP-063` | When a dispute is opened, the module **MUST** collect the evidence of §15 itself, store it unchanged with source and time, and **MUST NOT** ask the customer for facts that it holds. | I | Medium | SPEC |
-| `SUP-064` | When a dispute is opened, the module **MUST** offer or carry out the protective steps of §15 at once; a step that fails **MUST** be repeated and put in the queue, without stopping the dispute. | E, F | High | SPEC |
-| `SUP-065` | Where `support.provisionalCredit` allows it for the kind and amount, staff **MUST** book it as an `adjustment` with a second person within `support.provisionalTime`; if the dispute is refused or the result pays the customer, then it **MUST** be taken back with `movement.Reverse` after a notice. | I, E | High | SPEC |
-| `SUP-091` | Where `liability.creditDays` of the place sets a period and a dispute of the kind `not_me` or an error of the institution is not decided at its end, the module **MUST** have the amount credited at once with a `dispute_credit` movement by rule, up to `liability.creditMax`; for the part above it, staff **MUST** be asked two business days before the end, and the watch **MUST** report a period that has passed. | F, I, E | High | SPEC |
+| `SUP-060` | `support.OpenDispute` **MUST** accept one movement of the customer and one kind of §15; a movement of another party **MUST** be answered with `WLT-0004`, and a kind that does not fit the movement type with `WLT-2320`. | U, S | High | WIP |
+| `SUP-061` | If an open dispute exists for the movement, then a second **MUST** be refused with `WLT-2321`; two requests at the same moment **MUST** create one. | I | Medium | WIP |
+| `SUP-062` | If the movement is older than `support.disputeWindow` of the kind, then the module **MUST** refuse with `WLT-2322` and offer a complaint. | U | High | WIP |
+| `SUP-063` | When a dispute is opened, the module **MUST** collect the evidence of §15 itself, store it unchanged with source and time, and **MUST NOT** ask the customer for facts that it holds. | I | Medium | WIP |
+| `SUP-064` | When a dispute is opened, the module **MUST** offer or carry out the protective steps of §15 at once; a step that fails **MUST** be repeated and put in the queue, without stopping the dispute. | E, F | High | WIP |
+| `SUP-065` | Where `support.provisionalCredit` allows it for the kind and amount, staff **MUST** book it as an `adjustment` with a second person within `support.provisionalTime`; if the dispute is refused or the result pays the customer, then it **MUST** be taken back with `movement.Reverse` after a notice. | I, E | High | WIP |
+| `SUP-091` | Where `liability.creditDays` of the place sets a period and a dispute of the kind `not_me` or an error of the institution is not decided at its end, the module **MUST** have the amount credited at once with a `dispute_credit` movement by rule, up to `liability.creditMax`; for the part above it, staff **MUST** be asked two business days before the end, and the watch **MUST** report a period that has passed. | F, I, E | High | WIP |
 | `SUP-092` | The part of an unauthorised payment that the customer bears **MUST NOT** be above `liability.customerMax` for the time of the report, and **MUST** be nothing for what happened after the report. The decision **MUST** show how it was worked out. | U, P | High | SPEC |
 | `SUP-066` | Where the kind has another side, the module **MUST** send that party the reference, amount, time and question, never more customer data than it already holds, and give it `support.otherSideTime`; silence **MUST** lead to a decision on the evidence. | E, S, F | High | SPEC |
 | `SUP-067` | A decision **MUST** have a result, amount, reason code and text, **MUST** be approved by a second person above `support.fourEyesAmount` and always for `not_me`, and **MUST NOT** be taken by a party to the movement. | U, S | High | SPEC |
@@ -519,6 +519,11 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | Closure lists open complaints (not answered) as `other` obligations, closes the own conversations and ends the watching of notices; complaints and answers stay | `SUP-087` | — |
 | A case is deleted only when closed, without unknown money and when the program answers that no hold covers it | The stricter reading of `SUP-086`; no answer counts as a hold | — |
 | Beyond `support.caseRate` in 24 hours every complaint is still taken and shares one queue item of the party and day | `SUP-090`; telling `risk` belongs to disputes (`support.disputeOpened` has only their content) | — |
+| `movement` says which kinds fit a movement; `not_delivered` is refused to a customer with `WLT-2320` | §15: the system opens it; the document maps no movement types to kinds | A table of kinds by movement type |
+| No dispute of any kind is opened while the outcome of the movement is unknown | The stricter reading of `SUP-071` and `WLT-2323` | — |
+| Offers of §15 (emergency stop, freeze, block) are shown by the app; the module carries out the report, the hold, the watch, the asking and the freeze of a kept card (answer `card_kept` = `yes`) | `SUP-064` says offer or carry out; only those are steps of other parts | — |
+| An error of the institution in `SUP-091` is the kind `failed_but_charged` | The only kind that names one; widening it needs a decision | Maintainer |
+| The period of `liability.creditDays` counts business days from the opening, and creditMax and customerMax are kept as they stood then | A setting changed later moves no date | — |
 
 ## 15. Dispute kinds
 

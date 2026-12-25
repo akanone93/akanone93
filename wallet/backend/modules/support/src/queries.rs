@@ -181,6 +181,39 @@ kit_db::queries! {
     write SolveAll = "queries/solve_all.sql": (&'a str) -> ();
     write CloseAll = "queries/close_all.sql": (&'a str) -> (RowId);
     write StopNotices = "queries/stop_notices.sql": (RowId) -> ();
+    lock(12) LockDispute = "queries/lock_dispute.sql": (&'a [RowId]) -> (RowId);
+    read DisputeOf = "queries/dispute.sql": (RowId) -> (String);
+    write OpenDisputeRow = "queries/open_dispute.sql":
+        (&'a str, i64) -> (String, Option<String>);
+    write AddDisputeStatement = "queries/add_dispute_statement.sql":
+        (RowId, RowId, &'a str, &'a str, &'a [u8], At) -> ();
+    read DisputeStatements = "queries/dispute_statements.sql":
+        (RowId) -> (RowId, String, Vec<u8>, At);
+    write QueueDispute = "queries/queue_dispute.sql": (RowId, &'a str, &'a str, &'a str) -> ();
+    write WithdrawDisputeRow = "queries/withdraw_dispute.sql": (RowId, &'a str) -> ();
+    read Collecting = "queries/collecting.sql": () -> (String);
+    write AddEvidence = "queries/add_evidence.sql": (RowId, &'a str) -> ();
+    write EndCollecting = "queries/end_collecting.sql": (RowId, &'a str) -> ();
+    read DisputeOutboxDue = "queries/dispute_outbox_due.sql":
+        () -> (i64, String, String, String, i32, String);
+    write DisputeDelivered = "queries/dispute_delivered.sql": (i64) -> ();
+    write StepFailed = "queries/step_failed.sql": (i64) -> ();
+    write TakeBack = "queries/take_back.sql": () -> ();
+    read MoneyOpen = "queries/money_open.sql":
+        () -> (String, i32, i64, Option<String>, Option<RowId>, bool, String);
+    write MoneyTold = "queries/money_told.sql": (RowId, &'a str, i32) -> ();
+    write MoneyDone = "queries/money_done.sql":
+        (RowId, &'a str, i32, RowId, Option<&'a str>, bool) -> ();
+    write MoneyRefused = "queries/money_refused.sql": (RowId, &'a str, i32) -> ();
+    write ConfirmMoney = "queries/confirm_money.sql": (RowId) -> ();
+    read MoneyOf = "queries/money_of.sql":
+        (RowId) -> (String, String, i64, Option<String>, Option<RowId>);
+    write AskMoney = "queries/ask_money.sql":
+        (RowId, &'a str, i32, i64, Option<&'a str>) -> ();
+    read CreditsDue = "queries/credits_due.sql": () -> (String);
+    write MarkCredit = "queries/mark_credit.sql": (RowId, bool) -> ();
+    write MarkProvisionalLate = "queries/mark_provisional_late.sql": () -> ();
+    write CloseDisputes = "queries/close_disputes.sql": () -> ();
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,
@@ -280,4 +313,17 @@ pub(crate) type WaitingCaseRow = (
     Option<Vec<u8>>,
     Option<String>,
     Option<RowId>,
+);
+
+/// One entry that still has to leave: ID, kind, word, priority, attempts and the dispute.
+pub(crate) type DisputeOutboxRow = (i64, String, String, String, i32, String);
+/// One act that is open: act, round, amount, who asked, the credit movement, told, dispute.
+pub(crate) type MoneyOpenRow = (
+    String,
+    i32,
+    i64,
+    Option<String>,
+    Option<RowId>,
+    bool,
+    String,
 );

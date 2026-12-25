@@ -77,6 +77,8 @@ pub struct Settings {
     pub compensation_max: Option<Money>,
     /// `support.caseRate`.
     pub case_rate: u32,
+    /// The settings of disputes.
+    pub disputes: crate::DisputeSettings,
 }
 
 /// The working days of a country and when such a day ends.
@@ -234,6 +236,12 @@ pub enum Alert {
     ComplaintsLate(usize),
     /// Complaints whose time has passed; for the head of complaints.
     ComplaintsOverdue(usize),
+    /// Disputes of which the amount above `liability.creditMax` waits for staff.
+    CreditAboveLimit(usize),
+    /// Disputes of which the period of `liability.creditDays` has passed.
+    CreditLate(usize),
+    /// Disputes without their provisional credit after `support.provisionalTime`.
+    ProvisionalLate(usize),
     /// Somebody who is complained about tried to handle the case.
     HandlerExcluded(StaffId),
 }
@@ -273,7 +281,7 @@ pub struct DeskMessage<'a> {
 
 /// Everything that the module needs from others. Every method answers "not known" until the
 /// program joins it.
-pub trait Ports: Send + Sync + 'static {
+pub trait Ports: crate::DisputePorts + Send + Sync + 'static {
     /// The released settings.
     fn settings(&self) -> impl Future<Output = Option<Settings>> + Send {
         ready(None)
@@ -452,5 +460,7 @@ pub trait Ports: Send + Sync + 'static {
 /// Nothing is joined: every operation that needs an answer is refused.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Unjoined;
+
+impl crate::DisputePorts for Unjoined {}
 
 impl Ports for Unjoined {}

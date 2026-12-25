@@ -372,6 +372,33 @@ macro_rules! operations {
         Ok(self.end_notice_now(tx, admitted, request).await?)
     }
 
+    async fn get_dispute(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetDispute>,
+        request: GetDisputeRequest,
+    ) -> Result<GetDisputeResponse, Refusal<SupportError>> {
+        Ok(self.get_dispute_now(ctx, admitted, request).await?)
+    }
+
+    async fn open_dispute(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::OpenDispute>,
+        request: OpenDisputeRequest,
+    ) -> Result<OpenDisputeResponse, Refusal<SupportError>> {
+        Ok(self.open_dispute_now(tx, admitted, request).await?)
+    }
+
+    async fn withdraw_dispute(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::WithdrawDispute>,
+        request: WithdrawDisputeRequest,
+    ) -> Result<WithdrawDisputeResponse, Refusal<SupportError>> {
+        Ok(self.withdraw_dispute_now(tx, admitted, request).await?)
+    }
+
     async fn open_complaint(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -486,10 +513,7 @@ macro_rules! operations {
 }
 
 operations! {
-    reads get_dispute(op::GetDispute, GetDisputeRequest) -> GetDisputeResponse;
-    writes open_dispute(op::OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse;
     writes appeal_dispute(op::AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse;
-    writes withdraw_dispute(op::WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse;
     writes answer_dispute(op::AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
 }

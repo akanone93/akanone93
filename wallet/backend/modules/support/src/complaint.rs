@@ -48,7 +48,7 @@ pub(crate) fn deadline<'a>(settings: &'a Settings, category: &str) -> Option<&'a
 }
 
 /// For whom a person complains: the party for which the person acts, or the own one.
-fn mine(principal: &Principal) -> Result<(String, PartyId), Fault> {
+pub(crate) fn mine(principal: &Principal) -> Result<(String, PartyId), Fault> {
     let (owner, person) = owner(principal)?;
     let party = PartyId::parse(&owner).unwrap_or(person);
     Ok((owner, party))

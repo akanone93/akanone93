@@ -101,8 +101,10 @@ CREATE TABLE support.case_statement (
     id uuid PRIMARY KEY,
     subject_id uuid NOT NULL,
     subject_kind text NOT NULL CHECK (subject_kind IN ('complaint', 'dispute')),
-    side text NOT NULL CHECK (side IN ('institution', 'customer')),
-    kind text NOT NULL CHECK (kind IN ('answer', 'question', 'reply', 'reopen')),
+    -- `other`: the other side of a dispute.
+    side text NOT NULL CHECK (side IN ('institution', 'customer', 'other')),
+    kind text NOT NULL CHECK (kind IN ('answer', 'question', 'reply', 'reopen', 'claim',
+        'appeal', 'decision')),
     body bytea NOT NULL,
     -- The body named in the country pack to which the customer may go (SUP-046).
     authority text CHECK (authority <> ''),

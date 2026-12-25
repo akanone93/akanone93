@@ -95,6 +95,14 @@ pub(crate) struct State {
     pub(crate) hold: Option<bool>,
     /// The queue items as they were handed over.
     pub(crate) items: Vec<QueueItem>,
+    /// What the other parts know of disputes.
+    pub(crate) dispute: crate::disputes::Parts,
+}
+
+/// A moment shortly before now as the database counts it.
+fn recently(db: &TestDb) -> Instant {
+    let ms = db.ask("SELECT floor(extract(epoch FROM now() - interval '1 day') * 1000)::bigint");
+    Instant::from_unix_millis(ms.trim().parse().unwrap()).unwrap()
 }
 
 pub(crate) struct Stub(Mutex<State>);
@@ -165,6 +173,7 @@ fn settings() -> Settings {
         reopen_days: None,
         compensation_max: None,
         case_rate: 5,
+        disputes: crate::disputes::dispute_settings(),
     }
 }
 
@@ -550,6 +559,7 @@ impl World {
             adjustments: Vec::new(),
             hold: Some(false),
             items: Vec::new(),
+            dispute: crate::disputes::Parts::new(recently(&db)),
         })));
         let now = Instant::parse(T).unwrap();
         let module = SupportModule::new(
