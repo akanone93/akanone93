@@ -52,6 +52,34 @@ pub(crate) fn customer<O: Declared>(admitted: &Admitted<O>) -> Result<String, Fa
     Ok(session.party().to_string())
 }
 
+const DAY: u64 = 86_400;
+
+fn bound_checks(rules: &mut Rules) {
+    let secs = core::time::Duration::from_secs;
+    rules.check_max_age = rules.check_max_age.clamp(secs(DAY), secs(730 * DAY));
+    rules.check_timeout = rules.check_timeout.clamp(secs(1), secs(15));
+    rules.lookups_per_hour = rules.lookups_per_hour.clamp(3, 100);
+    rules.lookups_per_day = rules.lookups_per_day.clamp(10, 500);
+}
+
+fn bound_schedules(rules: &mut Rules) {
+    let secs = core::time::Duration::from_secs;
+    rules.run_minute = rules.run_minute.min(1439);
+    rules.retry_minutes = rules.retry_minutes.map(|m| m.map(|m| m.min(1439)));
+    rules.pause_after = rules.pause_after.clamp(1, 10);
+    rules.preview_count = rules.preview_count.clamp(1, 24);
+    rules.run_lease = rules.run_lease.clamp(secs(30), secs(3600));
+}
+
+fn bound_requests(rules: &mut Rules) {
+    let secs = core::time::Duration::from_secs;
+    rules.request_lifetime = rules.request_lifetime.clamp(secs(DAY), secs(30 * DAY));
+    rules.requests_per_day = rules.requests_per_day.clamp(1, 200);
+    rules.requests_per_receiver = rules.requests_per_receiver.clamp(1, 20);
+    rules.recall_window = rules.recall_window.clamp(secs(DAY), secs(400 * DAY));
+    rules.recall_answer_time = rules.recall_answer_time.clamp(secs(DAY), secs(30 * DAY));
+}
+
 impl<O: Outside> TransferModule<O> {
     /// The module; `secret` is the key of its keyed hashes.
     pub fn new(
@@ -71,17 +99,9 @@ impl<O: Outside> TransferModule<O> {
     /// The settings, held inside the bounds of the document.
     pub(crate) fn rules(&self) -> Rules {
         let mut rules = self.outside.rules();
-        let day = 86_400;
-        rules.check_max_age = rules.check_max_age.clamp(
-            core::time::Duration::from_secs(day),
-            core::time::Duration::from_secs(730 * day),
-        );
-        rules.check_timeout = rules.check_timeout.clamp(
-            core::time::Duration::from_secs(1),
-            core::time::Duration::from_secs(15),
-        );
-        rules.lookups_per_hour = rules.lookups_per_hour.clamp(3, 100);
-        rules.lookups_per_day = rules.lookups_per_day.clamp(10, 500);
+        bound_checks(&mut rules);
+        bound_schedules(&mut rules);
+        bound_requests(&mut rules);
         rules
     }
 
@@ -226,15 +246,63 @@ impl<O: Outside> TransferApi for TransferModule<O> {
         Ok(self.evidence(ctx, admitted, request).await?)
     }
 
+    async fn create_schedule(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CreateSchedule>,
+        request: CreateScheduleRequest,
+    ) -> Result<CreateScheduleResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.create_schedule_of(ctx, admitted, request)).await?)
+    }
+
+    async fn change_schedule(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ChangeSchedule>,
+        request: ChangeScheduleRequest,
+    ) -> Result<ChangeScheduleResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.change_schedule_of(ctx, admitted, request)).await?)
+    }
+
+    async fn list_schedules(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListSchedules>,
+        request: ListSchedulesRequest,
+    ) -> Result<ListSchedulesResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.list_schedules_of(ctx, admitted, request)).await?)
+    }
+
+    async fn pause_schedule(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PauseSchedule>,
+        request: PauseScheduleRequest,
+    ) -> Result<PauseScheduleResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.pause_schedule_of(tx, admitted, request)).await?)
+    }
+
+    async fn resume_schedule(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ResumeSchedule>,
+        request: ResumeScheduleRequest,
+    ) -> Result<ResumeScheduleResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.resume_schedule_of(tx, admitted, request)).await?)
+    }
+
+    async fn cancel_schedule(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::CancelSchedule>,
+        request: CancelScheduleRequest,
+    ) -> Result<CancelScheduleResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.cancel_schedule_of(ctx, admitted, request)).await?)
+    }
+
     unbuilt!(reads list_corridors(ListCorridors, ListCorridorsRequest) -> ListCorridorsResponse);
     unbuilt!(reads get_remittance(GetRemittance, GetRemittanceRequest) -> GetRemittanceResponse);
     unbuilt!(acts cancel_remittance(CancelRemittance, CancelRemittanceRequest) -> CancelRemittanceResponse);
-    unbuilt!(acts create_schedule(CreateSchedule, CreateScheduleRequest) -> CreateScheduleResponse);
-    unbuilt!(acts change_schedule(ChangeSchedule, ChangeScheduleRequest) -> ChangeScheduleResponse);
-    unbuilt!(reads list_schedules(ListSchedules, ListSchedulesRequest) -> ListSchedulesResponse);
-    unbuilt!(writes pause_schedule(PauseSchedule, PauseScheduleRequest) -> PauseScheduleResponse);
-    unbuilt!(writes resume_schedule(ResumeSchedule, ResumeScheduleRequest) -> ResumeScheduleResponse);
-    unbuilt!(acts cancel_schedule(CancelSchedule, CancelScheduleRequest) -> CancelScheduleResponse);
     unbuilt!(writes create_request(CreateRequest, CreateRequestRequest) -> CreateRequestResponse);
     unbuilt!(reads list_requests(ListRequests, ListRequestsRequest) -> ListRequestsResponse);
     unbuilt!(acts answer_request(AnswerRequest, AnswerRequestRequest) -> AnswerRequestResponse);

@@ -18,11 +18,17 @@ mod prepare;
 mod queries;
 mod receiver;
 mod records;
+mod row;
+mod run;
+mod run_ports;
+mod schedule;
+mod schedule_manage;
 
 pub use interface::*;
 pub use module::TransferModule;
 pub use payee::Refusal as TransferRefusal;
 pub use ports::*;
+pub use run_ports::*;
 
 use kit_db::Migration;
 use kit_errors::codes::transfers::Transfers as Codes;
@@ -34,11 +40,18 @@ kit_db::module!(
 kit_events::published!(TransferEvent: source = "transfers", module = Storage, subscribers = []);
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    200,
-    "0200_transfers",
-    include_str!("../../../migrations/0200_transfers.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        200,
+        "0200_transfers",
+        include_str!("../../../migrations/0200_transfers.sql"),
+    ),
+    Migration::new(
+        201,
+        "0201_transfers_schedules",
+        include_str!("../../../migrations/0201_transfers_schedules.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

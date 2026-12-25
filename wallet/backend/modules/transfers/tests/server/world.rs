@@ -93,6 +93,10 @@ pub(crate) struct State {
     pub(crate) engine: Engine,
     pub(crate) rules: Rules,
     pub(crate) bank_name: String,
+    pub(crate) today: String,
+    pub(crate) minute: u32,
+    pub(crate) closed: Vec<String>,
+    pub(crate) engine_runs: crate::engine::Runs,
 }
 
 impl State {
@@ -137,7 +141,21 @@ impl State {
                 lookups_per_hour: 10,
                 lookups_per_day: 50,
                 findable_default: TransferFindable::Everyone,
+                run_minute: 360,
+                retry_minutes: [Some(720), Some(1080), None, None, None],
+                pause_after: 3,
+                preview_count: 3,
+                run_lease: Duration::from_secs(60),
+                request_lifetime: Duration::from_hours(168),
+                requests_per_day: 4,
+                requests_per_receiver: 2,
+                recall_window: Duration::from_hours(720),
+                recall_answer_time: Duration::from_hours(168),
             },
+            today: "2026-12-01".to_owned(),
+            minute: 540,
+            closed: Vec::new(),
+            engine_runs: crate::engine::Runs::default(),
             bank_name: "Abeba Bekele".to_owned(),
         }
     }

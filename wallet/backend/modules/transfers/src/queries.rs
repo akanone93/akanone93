@@ -53,4 +53,25 @@ queries! {
     write Complete = "queries/complete.sql": (&'a str, &'a str) -> ();
     write PayPayee = "queries/pay_payee.sql": (&'a str,) -> ();
     read Evidence = "queries/evidence.sql": (&'a str,) -> (String, String, String, String, Option<String>, Option<String>, String, String, bool, String, String);
+    write AddSchedule = "queries/add_schedule.sql": (&'a str,) -> (String);
+    write SetMandate = "queries/set_mandate.sql": (&'a str, &'a str, bool) -> ();
+    write Activate = "queries/activate.sql": (&'a str, &'a str) -> ();
+    read ScheduleRow = "queries/schedule.sql": (&'a str, Option<&'a str>) -> (String);
+    read ScheduleRows = "queries/schedules.sql": (&'a str, &'a str, i64) -> (String);
+    read DueDates = "queries/due_dates.sql": (&'a str, i32) -> (String);
+    read MoveDates = "queries/move_dates.sql": (&'a str, &'a str, &'a str) -> (String);
+    write SetSchedule = "queries/set_schedule.sql": (&'a str, Option<&'a str>, &'a str, Option<&'a str>, &'a str, i32) -> (String);
+    write ChangeSchedule = "queries/change_schedule.sql": (&'a str, &'a str, &'a str, i64, i64, &'a str, &'a str, bool, &'a str, i32) -> ();
+    read ApprovalUsed = "queries/approval_used.sql": (&'a str,) -> (bool);
+    read Waiting = "queries/waiting.sql": (i64,) -> (String, String);
+    write OpenRuns = "queries/open_runs.sql": (&'a str, i32, i32, &'a str, i32) -> (String);
+    write ClaimRuns = "queries/claim_runs.sql": (&'a str, i32, &'a str, i32, i32) -> (String);
+    read RunRow = "queries/run.sql": (&'a str, i32) -> (String);
+    write MarkRun = "queries/mark_run.sql": (&'a str, i32, i32, i32) -> ();
+    write RunQuoted = "queries/run_quote.sql": (&'a str, i32, &'a str, i32) -> ();
+    write RunMovement = "queries/run_movement.sql": (&'a str, i32, &'a str) -> ();
+    write EndRun = "queries/end_run.sql": (&'a str, i32, &'a str, Option<&'a str>, Option<&'a str>, i32, Option<&'a str>) -> (String);
+    write Finish = "queries/finish.sql": (i32,) -> (i32);
+    read Ending = "queries/ending.sql": (i64,) -> (String, String);
+    write Ended = "queries/ended.sql": (&'a str,) -> ();
 }

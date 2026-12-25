@@ -363,16 +363,16 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-040` | A schedule **MUST** be created only with an approval that fixes the source, payee, amount or upper limit, frequency and end; a change of amount, limit or payee **MUST** need a new approval, else `WLT-1820`. The module **MUST** hand it to the engine as a mandate with `movement.PutMandate`, start no run before it is `active`, and end it with `movement.EndMandate` when the schedule ends. | S, I | High | SPEC |
-| `TRF-041` | The module **MUST** support one future date and repetition daily, weekly, monthly on day 1 to 31 or the last day, and yearly, with an end by date, number or none, and **MUST** return the next `transfer.previewCount` dates. | U, P | Medium | SPEC |
-| `TRF-042` | A day that a month does not have **MUST** be taken as its last day, without changing the day of later months. | P | Medium | SPEC |
-| `TRF-043` | On a non-business day of `config.calendar` the run **MUST** be moved before or after as chosen, or kept for `same_day` on an instant route; a run moved across a month end **MUST** keep its `due_date`. | U, P | Medium | SPEC |
-| `TRF-044` | Run dates **MUST** be dates in the time zone of the institution, started at `transfer.scheduleRunTime`; a local time that does not exist **MUST** run at the next existing time and a repeated one only the first time. | P, F | High | SPEC |
-| `TRF-045` | For one schedule and due date at most one movement **MUST** complete, also with several tasks, a crash at any step and a change of the clock; each attempt **MUST** use an idempotency key derived from schedule, due date and attempt number stored before submission. | P, F | High | SPEC |
-| `TRF-046` | Every run **MUST** be a normal movement with the schedule's approval, fresh limits, risk decision and, where `transfer.checkMaxAge` has passed, a fresh name check. A result that is no longer `match` or `not_possible` **MUST** fail the run and pause the schedule. | I, S | High | SPEC |
-| `TRF-047` | If a run is refused for missing funds, then the module **MUST** try again at the times of `transfer.scheduleRetryTimes` on the same day and then fail it, publish `transfer.scheduleFailed` and keep the next date. | F, E | Medium | SPEC |
-| `TRF-048` | When `transfer.schedulePauseAfter` runs in a row have failed, the module **MUST** pause the schedule and publish `transfer.schedulePaused`; a completed run **MUST** reset the count. | I | Medium | SPEC |
-| `TRF-049` | If the outcome of a run is pending or unknown, then the module **MUST NOT** make another attempt for that due date. | F | High | SPEC |
-| `TRF-050` | The customer **MUST** be able to pause, resume, change and cancel. Cancelling **MUST** stop every run that is not yet submitted; a submitted one **MUST** be answered with `WLT-1821`. Dates that passed while paused **MUST NOT** be made up. | I, E, F | Medium | SPEC |
+| `TRF-041` | The module **MUST** support one future date and repetition daily, weekly, monthly on day 1 to 31 or the last day, and yearly, with an end by date, number or none, and **MUST** return the next `transfer.previewCount` dates. | U, P | Medium | WIP |
+| `TRF-042` | A day that a month does not have **MUST** be taken as its last day, without changing the day of later months. | P | Medium | WIP |
+| `TRF-043` | On a non-business day of `config.calendar` the run **MUST** be moved before or after as chosen, or kept for `same_day` on an instant route; a run moved across a month end **MUST** keep its `due_date`. | U, P | Medium | WIP |
+| `TRF-044` | Run dates **MUST** be dates in the time zone of the institution, started at `transfer.scheduleRunTime`; a local time that does not exist **MUST** run at the next existing time and a repeated one only the first time. | P, F | High | WIP |
+| `TRF-045` | For one schedule and due date at most one movement **MUST** complete, also with several tasks, a crash at any step and a change of the clock; each attempt **MUST** use an idempotency key derived from schedule, due date and attempt number stored before submission. | P, F | High | WIP |
+| `TRF-046` | Every run **MUST** be a normal movement with the schedule's approval, fresh limits, risk decision and, where `transfer.checkMaxAge` has passed, a fresh name check. A result that is no longer `match` or `not_possible` **MUST** fail the run and pause the schedule. | I, S | High | WIP |
+| `TRF-047` | If a run is refused for missing funds, then the module **MUST** try again at the times of `transfer.scheduleRetryTimes` on the same day and then fail it, publish `transfer.scheduleFailed` and keep the next date. | F, E | Medium | WIP |
+| `TRF-048` | When `transfer.schedulePauseAfter` runs in a row have failed, the module **MUST** pause the schedule and publish `transfer.schedulePaused`; a completed run **MUST** reset the count. | I | Medium | WIP |
+| `TRF-049` | If the outcome of a run is pending or unknown, then the module **MUST NOT** make another attempt for that due date. | F | High | WIP |
+| `TRF-050` | The customer **MUST** be able to pause, resume, change and cancel. Cancelling **MUST** stop every run that is not yet submitted; a submitted one **MUST** be answered with `WLT-1821`. Dates that passed while paused **MUST NOT** be made up. | I, E, F | Medium | WIP |
 
 ### 5.6 Requests and splits
 
@@ -569,5 +569,8 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A hidden customer and an unknown number give the same answer, and a claim transfer may be made to either | The answer must not reveal who is a customer | — |
 | The rate of a transfer abroad is that of the movement quote; the partner's quote gives availability, fields and arrival | One place calculates rates (`PRL-020`) | Change `pricing-limits` to take partner rates |
 | The default on a name-check time-out is to continue with a warning | A network outage would otherwise stop all first payments | `transfer.checkOnTimeout` |
+| A run is paid on its run date only; a date that passed, also for an outage, is skipped and told as `missed` | Money must not leave days later than the customer expects, nor several payments at once | Allow a catch-up time as a setting |
+| A schedule needs a payee whose current name check is `match` or `not_possible`; later runs pause on every other result, `timeout` included | No confirmation field exists for a schedule | Add `accepted_check_id` to `CreateSchedule` |
+| A task holds a run for a lease of 30 s to 1 h before another may take it over | Two tasks must not work on one attempt | A setting of the module |
 | Schedules keep dates, not instants | Daylight-saving changes and calendars then cannot create or lose a run | — |
 | Changing the frequency or end of a schedule needs a new approval as well | The approval fixes them | — |
