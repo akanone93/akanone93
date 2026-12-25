@@ -4,6 +4,7 @@
 //! Stored accrual and posting: once for each day and period, gaps, corrections, lost answers.
 
 use core::sync::atomic::Ordering;
+use std::sync::Arc;
 
 use jiff::civil::date;
 use kit_ids::SavingsId;
@@ -190,4 +191,31 @@ async fn closing_posts_what_has_accrued_before_the_pot_may_close() {
         world.module.outside().state().balance(wallet("01")),
         100_000
     );
+}
+
+// Verifies: SAV-022.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a stop is a task that ends by itself"
+)]
+async fn a_stop_at_any_step_of_accrual_and_posting_pays_once() {
+    for step in 1.. {
+        let world = Arc::new(World::new().await);
+        saving(&world).await;
+        let go = |world: Arc<World>| async move {
+            accrue(&world, 10).await;
+            post(&world, 10).await;
+        };
+        world.stop.0.store(step, Ordering::SeqCst);
+        let stopped = tokio::spawn(go(world.clone())).await.is_err();
+        world.stop.0.store(0, Ordering::SeqCst);
+        go(world.clone()).await;
+        assert_eq!(postings(&world), "20-1=19 done", "step {step}");
+        assert_eq!(world.module.outside().state().moved.len(), 1);
+        if !stopped {
+            assert!(step > 3, "the flow has boundaries");
+            break;
+        }
+    }
 }

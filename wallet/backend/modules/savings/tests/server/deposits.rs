@@ -4,6 +4,7 @@
 //! Term deposits: only what was shown is opened, one movement, one closing, one maturity.
 
 use core::sync::atomic::Ordering;
+use std::sync::Arc;
 
 use jiff::civil::date;
 use savings::ProviderState;
@@ -206,5 +207,45 @@ async fn the_database_keeps_the_states_and_the_fixed_terms() {
         let role = "SET LOCAL ROLE savings_write";
         let steps = ["BEGIN", cause, role, statement, "COMMIT"];
         assert!(world.db.psql("savings", &steps).is_err(), "{statement}");
+    }
+}
+
+// Verifies: SAV-032, SAV-037, SAV-038.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a stop is a task that ends by itself"
+)]
+async fn a_stop_at_any_step_of_a_deposit_pays_and_takes_once() {
+    for close_early in [true, false] {
+        for step in 1.. {
+            let world = Arc::new(World::new().await);
+            let go = move |world: Arc<World>| async move {
+                let request = opening(100_000, "PAY_OUT");
+                let made = world.approved("OpenDeposit", 1, request).await.unwrap();
+                if close_early {
+                    let whole = json!({"depositId": made["deposit"]["id"]});
+                    world.approved("CloseDeposit", 2, whole).await.unwrap();
+                } else {
+                    world.module.outside().state().today = date(2026, 12, 31);
+                    jobs(&world).await;
+                }
+            };
+            world.stop.0.store(step, Ordering::SeqCst);
+            let stopped = tokio::spawn(go(world.clone())).await.is_err();
+            world.stop.0.store(0, Ordering::SeqCst);
+            go(world.clone()).await;
+            jobs(&world).await;
+            let end = if close_early { "closed" } else { "paid_out" };
+            assert_eq!(
+                (states(&world).as_str(), moved(&world)),
+                (end, 2),
+                "step {step}"
+            );
+            if !stopped {
+                assert!(step > 3, "the flow has boundaries");
+                break;
+            }
+        }
     }
 }
