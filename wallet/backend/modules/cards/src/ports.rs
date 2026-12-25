@@ -134,6 +134,23 @@ pub trait CardProcessor: Send + Sync {
         card_ref: &'a str,
         controls: &'a ProcessorControls,
     ) -> Later<'a, Said<()>>;
+    /// Declines an online payment. An approval goes through `movement`, never here.
+    fn decline_online<'a>(&'a self, approval_ref: &'a str) -> Later<'a, Said<()>>;
+    /// Hands the approval over to the method of `card.onlineFallback`.
+    fn fall_back<'a>(&'a self, approval_ref: &'a str, method: &'a str) -> Later<'a, Said<()>>;
+    /// The data with which this phone takes a token of the card; handed on, kept nowhere. The
+    /// same key starts nothing anew and gives the same data.
+    fn start_provisioning<'a>(
+        &'a self,
+        key: &'a str,
+        card_ref: &'a str,
+        phone_wallet: &'a str,
+        device_data: &'a str,
+    ) -> Later<'a, Said<String>>;
+    /// Removes a token.
+    fn remove_token<'a>(&'a self, card_ref: &'a str, token_ref: &'a str) -> Later<'a, Said<()>>;
+    /// Moves a token to the card that replaces its card, where the scheme allows.
+    fn move_token<'a>(&'a self, token_ref: &'a str, card_ref: &'a str) -> Later<'a, Said<()>>;
     /// Starts a session for the card details, or with `pin` for the PIN.
     fn start_session<'a>(
         &'a self,
@@ -164,6 +181,8 @@ pub trait Parties: Send + Sync {
     fn is_guardian(&self, guardian: PartyId, child: PartyId) -> Later<'_, bool>;
     /// Whether this is a verified address of the person.
     fn verified_address<'a>(&'a self, party: PartyId, address: &'a str) -> Later<'a, bool>;
+    /// Whether the person has an app that can confirm a payment now.
+    fn has_app(&self, party: PartyId) -> Later<'_, bool>;
     /// Whether this is a branch of the institution.
     fn branch<'a>(&'a self, code: &'a str) -> Later<'a, bool>;
 }
@@ -271,6 +290,9 @@ pub trait Movements: Send + Sync {
     /// as the shortfall. It takes only the own money of the holder, never held money and never
     /// below zero (`MOV-104`).
     fn book<'a>(&'a self, booking: &'a Booking) -> Later<'a, Booked>;
+    /// `movement.ApproveOnlineCard`: the gate sends the approval to the processor, and only
+    /// with a permit.
+    fn approve_online<'a>(&'a self, order: &'a OnlineOrder) -> Later<'a, Said<()>>;
 }
 
 /// What staff must look at. The code holds no data.
@@ -280,6 +302,25 @@ pub trait Alerts: Send + Sync {
 }
 
 pub use crate::settings::{Configuration, Settings};
+
+/// An online payment that the holder has approved, with exactly what was shown.
+#[derive(Clone)]
+pub struct OnlineOrder {
+    /// The unique key: the ID of the approval.
+    pub key: String,
+    /// The card.
+    pub card: CardId,
+    /// Who approved.
+    pub holder: PartyId,
+    /// The reference of the approval at the processor.
+    pub approval_ref: String,
+    /// The amount that was shown.
+    pub amount: Money,
+    /// The shop that was shown.
+    pub merchant_ref: String,
+    /// The signed statement of the processor.
+    pub statement: String,
+}
 
 /// What a booking is, by its movement type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

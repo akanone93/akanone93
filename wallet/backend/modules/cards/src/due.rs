@@ -29,6 +29,7 @@ impl CardModule {
     /// That the database did not answer.
     pub async fn run_due(&self, ctx: &mut Context) -> Result<(), CardError> {
         // A fault leaves its work due for the next call.
+        let _ = self.send_online(ctx).await;
         let _ = self.book_stand_ins(ctx).await;
         let _ = self.book_clearings(ctx).await;
         let _ = self.recover_debts(ctx).await;
@@ -41,6 +42,8 @@ impl CardModule {
                 return Err(CardError::ProcessorUnavailable);
             };
             let Some(last) = ids.last() else {
+                // After the cards, so that a card that has just ended loses its tokens.
+                let _ = self.sweep_tokens(ctx).await;
                 return Ok(());
             };
             after.clone_from(last);

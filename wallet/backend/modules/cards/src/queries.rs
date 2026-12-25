@@ -42,6 +42,17 @@ queries! {
     read ReadAttempt = "queries/read_attempt.sql": (&'a str,) -> (i64, i64);
     write AttemptTaken = "queries/attempt_taken.sql": (&'a str, i32, i64) -> ();
     read PendingStandIns = "queries/pending_standins.sql": () -> (String,);
+    read FindOnline = "queries/find_online.sql": (&'a str, &'a str, &'a str) -> (String, bool);
+    read ReadOnline = "queries/read_online.sql": (&'a str,) -> (String,);
+    write InsertOnline = "queries/insert_online.sql": (&'a str, &'a str) -> ();
+    write SaveOnline = "queries/save_online.sql": (&'a str, &'a str, Option<i64>, bool) -> ();
+    read OpenOnline = "queries/open_online.sql": (i64,) -> (String,);
+    read FindToken = "queries/find_token.sql": (&'a str, &'a str) -> (String,);
+    read ListTokensOf = "queries/list_tokens.sql": (&'a str,) -> (String,);
+    write SaveToken = "queries/save_token.sql": (&'a str,) -> ();
+    read DeadTokens = "queries/dead_tokens.sql": () -> (String, Option<String>, String, Option<String>, Option<String>, Option<String>);
+    write HolderTokens = "queries/holder_tokens.sql": (&'a str,) -> ();
+    read Recurring = "queries/recurring.sql": (&'a str,) -> (String, Option<String>, String, String, String, i64, i64, i64);
     write InsertReversal = "queries/insert_reversal.sql": (&'a str, &'a str, &'a str, i64, bool) -> ();
     read UnsentReversals = "queries/unsent_reversals.sql": () -> (String, String, Option<String>, i64, String);
     write ReversalSent = "queries/reversal_sent.sql": (&'a str, &'a str) -> ();

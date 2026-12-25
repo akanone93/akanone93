@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cards::ports::{
     Alerts, Booked, Booking, CardProcessor, Configuration, Funding, Issue, Issued, Later,
-    Movements, NoMoney, Parties, Payment, Person, ProcessorControls, Product, Products, Proof,
-    Reserved, Said, Session, Settings,
+    Movements, NoMoney, OnlineOrder, Parties, Payment, Person, ProcessorControls, Product,
+    Products, Proof, Reserved, Said, Session, Settings,
 };
 use kit_ids::{CardId, Instant, PartyId};
 use kit_money::{Currency, Money};
@@ -50,6 +50,13 @@ pub(crate) struct Outside {
     /// Keys of the bookings in the order in which they were made or held.
     pub(crate) order: Vec<String>,
     pub(crate) stand_in_max: i64,
+    /// References of the approvals that the processor got as declined, and as approved.
+    pub(crate) declined: Vec<String>,
+    pub(crate) approved: Vec<(String, i64, String)>,
+    pub(crate) removed: Vec<String>,
+    pub(crate) no_app: bool,
+    pub(crate) provisioned: std::collections::BTreeSet<String>,
+    pub(crate) fallback: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -111,6 +118,45 @@ impl CardProcessor for Fakes {
         ready(self.said(()))
     }
 
+    fn decline_online<'a>(&'a self, reference: &'a str) -> Later<'a, Said<()>> {
+        if !self.get().down {
+            let mut out = self.get();
+            if !out.declined.iter().any(|d| d == reference) {
+                out.declined.push(reference.to_owned());
+            }
+        }
+        ready(self.said(()))
+    }
+
+    fn fall_back<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Said<()>> {
+        ready(self.said(()))
+    }
+
+    fn start_provisioning<'a>(
+        &'a self,
+        key: &'a str,
+        _: &'a str,
+        wallet: &'a str,
+        _: &'a str,
+    ) -> Later<'a, Said<String>> {
+        if wallet == "none" {
+            return ready(Said::Refused);
+        }
+        self.get().provisioned.insert(key.to_owned());
+        ready(self.said("ZGF0YQ==".to_owned()))
+    }
+
+    fn remove_token<'a>(&'a self, _: &'a str, token: &'a str) -> Later<'a, Said<()>> {
+        if !self.get().down {
+            self.get().removed.push(token.to_owned());
+        }
+        ready(self.said(()))
+    }
+
+    fn move_token<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Said<()>> {
+        ready(self.said(()))
+    }
+
     fn start_session<'a>(
         &'a self,
         _: &'a str,
@@ -148,6 +194,10 @@ impl Parties for Fakes {
 
     fn verified_address<'a>(&'a self, _: PartyId, address: &'a str) -> Later<'a, bool> {
         ready(address == "home" || address == "office")
+    }
+
+    fn has_app(&self, _: PartyId) -> Later<'_, bool> {
+        ready(!self.get().no_app)
     }
 
     fn branch<'a>(&'a self, code: &'a str) -> Later<'a, bool> {
@@ -278,6 +328,20 @@ impl Movements for Fakes {
         })
     }
 
+    fn approve_online<'a>(&'a self, order: &'a OnlineOrder) -> Later<'a, Said<()>> {
+        let down = self.get().down;
+        if !down {
+            let shown = (order.approval_ref.clone(), order.amount.minor_units());
+            // The same key sends once.
+            let shown = (shown.0, shown.1, order.merchant_ref.clone());
+            let mut out = self.get();
+            if !out.approved.contains(&shown) {
+                out.approved.push(shown);
+            }
+        }
+        ready(self.said(()))
+    }
+
     fn reserve_fee<'a>(&'a self, card: CardId, _: &'a str, _: Money) -> Later<'a, bool> {
         self.get().fees.push(format!("reserve {card}"));
         ready(!self.get().silent_money)
@@ -308,6 +372,9 @@ impl Configuration for Fakes {
         }
         if let Some(zone) = &self.get().time_zone {
             settings.time_zone.clone_from(zone);
+        }
+        if let Some(method) = &self.get().fallback {
+            settings.online_fallback.clone_from(method);
         }
         settings.stand_in_payment_max = self.get().stand_in_max;
         settings.stand_in_day_max = self.get().stand_in_max;

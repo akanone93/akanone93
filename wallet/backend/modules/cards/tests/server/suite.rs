@@ -14,19 +14,11 @@ use serde_json::Value;
 use crate::world::{OTHER, World, card};
 
 /// The operations of later steps.
-const LATER: [&str; 13] = [
-    "StartWalletProvisioning",
-    "ListTokens",
-    "RemoveToken",
-    "ListRecurring",
-    "BlockMerchant",
-    "AnswerOnlineApproval",
+const LATER: [&str; 5] = [
     "RaiseDispute",
     "AddDisputeEvidence",
     "WithdrawDispute",
     "PrepareTopUp",
-    "HandleOnlineApprovalRequest",
-    "HandleTokenChange",
     "HandleDisputeChange",
 ];
 
@@ -108,7 +100,7 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
-        dispatch(&self.0, call, name, request).await
+        Box::pin(dispatch(&self.0, call, name, request)).await
     }
 }
 
@@ -136,6 +128,9 @@ impl Bench for Stage {
             "a day limit is set" => world.by_the_owner(&format!(
                 "UPDATE cards.control SET limit_day = 5000 WHERE card_id = '{one}';"
             )),
+            "the approval has expired" => {
+                world.after(core::time::Duration::from_secs(3_600));
+            }
             other => panic!("no situation {other}"),
         }
         let before = stored(&world);
@@ -152,8 +147,14 @@ fn stored(world: &World) -> usize {
                     + (SELECT coalesce(sum(version), 0) FROM cards.control) \
                     + (SELECT count(*) FROM cards.authorisation) \
                     + (SELECT count(*) FROM cards.reversal) \
-                    + (SELECT count(*) FROM cards.clearing)";
-    world.db.ask(question).parse().unwrap()
+                    + (SELECT count(*) FROM cards.clearing) \
+                    + (SELECT count(*) FROM cards.online_approval) \
+                    + (SELECT count(*) FROM cards.token) \
+                    + (SELECT count(*) FROM cards.online_approval WHERE state <> 'waiting') \
+                    + (SELECT count(*) FROM cards.token WHERE state = 'removed') \
+                    + (SELECT coalesce(sum(position), 0) FROM cards.token)";
+    let provisioned = world.outside.get().provisioned.len();
+    world.db.ask(question).parse::<usize>().unwrap() + provisioned
 }
 
 // Verifies: CRD-028.
@@ -175,7 +176,11 @@ async fn the_module_passes_the_suite_for_what_is_built() {
         .collect();
     let later: Vec<_> = <CardError as kit_contract::ContractError>::codes()
         .iter()
-        .filter(|code| (1912..=1919).any(|n| code.to_string() == format!("WLT-{n}")))
+        .filter(|code| {
+            [1913, 1914, 1915, 1917, 1918, 1919]
+                .iter()
+                .any(|n| code.to_string() == format!("WLT-{n}"))
+        })
         .copied()
         .collect();
     let cases = serde_json::to_string(&cases).unwrap();

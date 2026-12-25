@@ -17,6 +17,7 @@ mod controls;
 mod fakes;
 mod holds;
 mod life;
+mod online;
 mod request;
 mod states;
 mod suite;

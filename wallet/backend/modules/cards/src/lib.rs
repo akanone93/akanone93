@@ -16,10 +16,12 @@ mod due;
 mod interface;
 mod life;
 mod module;
+mod online;
 mod policy;
 pub mod ports;
 mod queries;
 mod reads;
+mod recurring;
 mod replace;
 mod reports;
 mod request;
@@ -28,6 +30,7 @@ mod settings;
 mod standin;
 mod store;
 mod text;
+mod tokens;
 
 pub use interface::*;
 pub use module::{CardModule, Parts};
@@ -57,6 +60,11 @@ pub const MIGRATIONS: &[Migration] = &[
         242,
         "0242_cards_clearing",
         include_str!("../../../migrations/0242_cards_clearing.sql"),
+    ),
+    Migration::new(
+        243,
+        "0243_cards_online",
+        include_str!("../../../migrations/0243_cards_online.sql"),
     ),
 ];
 

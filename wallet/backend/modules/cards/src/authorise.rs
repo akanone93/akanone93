@@ -6,6 +6,7 @@
 
 use core::time::Duration;
 
+use kit_class::Purpose;
 use kit_contract::{Admitted, Wire};
 use kit_db::{Context, Deadline, Tx};
 use kit_errors::GeneralError;
@@ -85,6 +86,16 @@ impl Authorisation {
                 "reason": reason.as_deref().unwrap_or("system"),
             }),
         })
+    }
+}
+
+/// The one purpose for which the name of a shop leaves its wrapper: to show the holder the
+/// shops of the own payments (`CRD-067`).
+pub(crate) struct ShopShown;
+
+impl Purpose for ShopShown {
+    fn name(&self) -> &'static str {
+        "card.shop_shown"
     }
 }
 
@@ -346,7 +357,7 @@ impl CardModule {
             cleared_minor: 0,
             prebooked_minor: 0,
             merchant_ref: Some(request.merchant.merchant_ref.as_str().to_owned()),
-            merchant_label: None,
+            merchant_label: Some(request.merchant.name.reveal_for(&ShopShown).clone()),
         })
     }
 

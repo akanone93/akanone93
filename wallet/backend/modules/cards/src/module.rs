@@ -186,16 +186,14 @@ impl CardApi for CardModule {
         -> StartPinChangeResponse = pin_session);
     built!(reads start_details_view(StartDetailsView, StartDetailsViewRequest)
         -> StartDetailsViewResponse = details_session);
-    later!(acts start_wallet_provisioning(StartWalletProvisioning, StartWalletProvisioningRequest)
-        -> StartWalletProvisioningResponse);
-    later!(reads list_tokens(ListTokens, ListTokensRequest) -> ListTokensResponse);
+    built!(acts start_wallet_provisioning(StartWalletProvisioning, StartWalletProvisioningRequest) -> StartWalletProvisioningResponse = provision);
+    built!(reads list_tokens(ListTokens, ListTokensRequest) -> ListTokensResponse = tokens_of);
     built!(reads list_authorisations(ListAuthorisations, ListAuthorisationsRequest)
         -> ListAuthorisationsResponse = authorisations);
-    later!(acts remove_token(RemoveToken, RemoveTokenRequest) -> RemoveTokenResponse);
-    later!(reads list_recurring(ListRecurring, ListRecurringRequest) -> ListRecurringResponse);
-    later!(writes block_merchant(BlockMerchant, BlockMerchantRequest) -> BlockMerchantResponse);
-    later!(acts answer_online_approval(AnswerOnlineApproval, AnswerOnlineApprovalRequest)
-        -> AnswerOnlineApprovalResponse);
+    built!(acts remove_token(RemoveToken, RemoveTokenRequest) -> RemoveTokenResponse = remove_token_of);
+    built!(reads list_recurring(ListRecurring, ListRecurringRequest) -> ListRecurringResponse = recurring);
+    built!(writes block_merchant(BlockMerchant, BlockMerchantRequest) -> BlockMerchantResponse = block_shop);
+    built!(acts answer_online_approval(AnswerOnlineApproval, AnswerOnlineApprovalRequest) -> AnswerOnlineApprovalResponse = answer_online);
     later!(acts raise_dispute(RaiseDispute, RaiseDisputeRequest) -> RaiseDisputeResponse);
     later!(acts add_dispute_evidence(AddDisputeEvidence, AddDisputeEvidenceRequest)
         -> AddDisputeEvidenceResponse);
@@ -212,12 +210,10 @@ impl CardApi for CardModule {
         -> HandleReversalResponse = reverse);
     built!(acts handle_clearing(HandleClearing, HandleClearingRequest)
         -> HandleClearingResponse = clear);
-    later!(acts handle_online_approval_request(HandleOnlineApprovalRequest,
-        HandleOnlineApprovalRequestRequest) -> HandleOnlineApprovalRequestResponse);
+    built!(acts handle_online_approval_request(HandleOnlineApprovalRequest, HandleOnlineApprovalRequestRequest) -> HandleOnlineApprovalRequestResponse = online_request);
     built!(writes handle_state_change(HandleStateChange, HandleStateChangeRequest)
         -> HandleStateChangeResponse = state_report);
-    later!(acts handle_token_change(HandleTokenChange, HandleTokenChangeRequest)
-        -> HandleTokenChangeResponse);
+    built!(acts handle_token_change(HandleTokenChange, HandleTokenChangeRequest) -> HandleTokenChangeResponse = token_change);
     later!(acts handle_dispute_change(HandleDisputeChange, HandleDisputeChangeRequest)
         -> HandleDisputeChangeResponse);
 }

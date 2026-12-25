@@ -21,6 +21,7 @@ kit-events = { path = "../../kit/events" }
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-class = { path = "../../kit/class" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 serde = { version = "1.0.230", default-features = false, features = ["derive", "std"] }

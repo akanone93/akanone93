@@ -123,13 +123,31 @@ impl World {
              false, false, gen_random_uuid());",
             card(1)
         ));
+        for (n, of) in [(1, 1), (2, 2)] {
+            rows.push(format!(
+                "INSERT INTO cards.online_approval VALUES ('01920000-0000-7000-8000-00000000000{n}', \
+                 '{}', 'sample', 'seed-{n}', sha256('x'), 100, 'XAF', 'shop-1', 'c3RhdGVtZW50', \
+                 {}, NULL, 'waiting', NULL, false, gen_random_uuid());
+                 INSERT INTO cards.token VALUES ('sample', 'token-{n}', '{}', 'sample_wallet', \
+                 'phone', 'active', 0, false, gen_random_uuid());",
+                card(of),
+                NOW + 120_000,
+                card(1),
+            ));
+        }
         world.by_the_owner(&rows.join("\n"));
         world
     }
 
     /// Writes what no operation could write at once, to set up a situation.
     pub(crate) fn by_the_owner(&self, statements: &str) {
-        let tables = ["card", "control", "authorisation"];
+        let tables = [
+            "card",
+            "control",
+            "authorisation",
+            "online_approval",
+            "token",
+        ];
         let each = |to: &str| {
             tables
                 .map(|t| format!("ALTER TABLE cards.{t} {to} TRIGGER ALL;"))
@@ -137,7 +155,9 @@ impl World {
         };
         let _ = self.db.ask(&format!(
             "{} {statements} {} ALTER TABLE cards.card ENABLE ALWAYS TRIGGER guard_card;
-             ALTER TABLE cards.authorisation ENABLE ALWAYS TRIGGER guard_authorisation;",
+             ALTER TABLE cards.authorisation ENABLE ALWAYS TRIGGER guard_authorisation;
+             ALTER TABLE cards.online_approval ENABLE ALWAYS TRIGGER guard_online;
+             ALTER TABLE cards.token ENABLE ALWAYS TRIGGER guard_token;",
             each("DISABLE"),
             each("ENABLE")
         ));
@@ -203,7 +223,7 @@ impl World {
         };
         let key = UuidText::parse(&format!("00000000-0000-4000-8000-{key:012}")).unwrap();
         let call = ask.call().unwrap().with_key(key);
-        match dispatch(self, &call, name, Body::new(request)).await {
+        match Box::pin(dispatch(self, &call, name, Body::new(request))).await {
             Ok(body) => Ok(body.into_value()),
             Err(Halted::Refused(refused)) => Err(refused.failure.code().to_string()),
             Err(Halted::Unknown(unknown)) => Err(format!("unknown {}", unknown.code())),

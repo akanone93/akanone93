@@ -8,6 +8,12 @@ use core::time::Duration;
 /// The settings of §9 as they count now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    /// `card.onlineApprovalLifetime`.
+    pub online_approval_lifetime: Duration,
+    /// `card.onlineFallback`: `refuse`, `device_of_processor` or `sms_code`.
+    pub online_fallback: String,
+    /// Whether the country pack permits a code by SMS.
+    pub sms_permitted: bool,
     /// `card.clearingTolerance`, in percent.
     pub clearing_tolerance: u32,
     /// `card.standInPaymentMax`, in minor units.
@@ -58,6 +64,9 @@ impl Settings {
     #[must_use]
     pub fn defaults(home_country: &str) -> Self {
         Self {
+            online_approval_lifetime: Duration::from_secs(300),
+            online_fallback: "refuse".to_owned(),
+            sms_permitted: false,
             clearing_tolerance: 20,
             stand_in_payment_max: 0,
             stand_in_day_max: 0,

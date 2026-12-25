@@ -279,6 +279,10 @@ kit_contract::message! {
         category: kit_contract::Code,
         /// Country.
         country: kit_contract::Country,
+        /// In the list of stored shops: the next expected amount.
+        next_amount: Option<kit_money::Money>,
+        /// And its expected date.
+        next_date: Option<kit_contract::Code>,
     }
     /// One authorisation as staff see it.
     pub struct CardAuthorisation {
@@ -618,6 +622,10 @@ kit_contract::message! {
         approval_id: kit_contract::UuidText,
         /// Answer.
         decision: super::CardOnlineDecision,
+        /// To approve: the amount that was shown.
+        amount: Option<kit_money::Money>,
+        /// To approve: the shop that was shown.
+        merchant_ref: Option<kit_contract::Token>,
     }
     /// Answer of `card.AnswerOnlineApproval`.
     pub struct AnswerOnlineApprovalResponse {
@@ -840,6 +848,10 @@ kit_contract::message! {
         position: kit_contract::Code,
         /// State.
         state: kit_contract::Code,
+        /// Which phone wallet or shop.
+        wallet_kind: Option<kit_contract::Code>,
+        /// Which device.
+        device_label_code: Option<kit_contract::Code>,
     }
     /// Answer of `card.HandleTokenChange`.
     pub struct HandleTokenChangeResponse {
