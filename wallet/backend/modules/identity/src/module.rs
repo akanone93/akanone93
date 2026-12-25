@@ -227,6 +227,16 @@ pub trait Outside: Send + Sync {
         let _ = session;
         async { None }
     }
+    /// Whether the request layer has checked that this request to finish a sign-in is signed
+    /// with the browser key of this thumbprint (§4.8). Without a clear yes nothing opens.
+    fn signed_by_browser(
+        &self,
+        session: SessionId,
+        thumbprint: &str,
+    ) -> impl Future<Output = Option<bool>> + Send {
+        let _ = (session, thumbprint);
+        async { None }
+    }
     /// Reads the attestation object of a new passkey. Without a reader nothing is accepted.
     fn passkey_of(&self, attestation: &[u8]) -> impl Future<Output = Option<Attestation>> + Send {
         let _ = attestation;

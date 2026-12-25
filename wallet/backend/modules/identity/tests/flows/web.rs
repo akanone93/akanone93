@@ -93,6 +93,15 @@ async fn renew(world: &World, session: SessionId, key: &PhoneKey) -> Result<(), 
     answer.map(drop).map_err(|halt| format!("{halt:?}"))
 }
 
+/// The request layer has checked the signature of the key that began this sign-in.
+fn sign_as_browser(world: &World, session: SessionId) {
+    let key = world.db.ask(&format!(
+        "SELECT thumbprint FROM identity.web_sign_in WHERE session_id = '{}'",
+        uuid::of(session)
+    ));
+    *world.answers.browser_key.lock().unwrap() = Some(key);
+}
+
 fn state(world: &World, session: SessionId) -> String {
     world.db.ask(&format!(
         "SELECT state || ' ' || coalesce(end_reason, '') FROM identity.session
@@ -362,6 +371,14 @@ async fn a_scanned_code_needs_the_number_of_the_page_and_the_signature_of_the_ph
     allow(&portal, &question, own, (session, phone))
         .await
         .unwrap();
+    // Without the signature of the browser key nothing opens, nor with that of another key.
+    for checked in [None, Some("another key".to_owned())] {
+        *world.answers.browser_key.lock().unwrap() = checked;
+        let unsigned = finish(world, with(session, None)).await.unwrap_err();
+        assert!(unsigned.contains("WEB_SIGN_IN_FAILED"), "{unsigned}");
+        assert_eq!(state(world, session), "starting");
+    }
+    sign_as_browser(world, session);
     let answer = finish(world, with(session, None)).await.unwrap();
     assert_eq!(answer.session.way, Some(IdentityWay::Code));
     finish(world, with(session, None)).await.unwrap_err();

@@ -91,6 +91,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             Some(answer) => self.by_passkey(ctx, answer).await?,
             None => match (scanner, approval, evidence) {
                 (Some(party), Some(approval), Some(evidence)) => {
+                    let signed = self.outside.signed_by_browser(session, &thumbprint).await;
+                    if signed != Some(true) {
+                        return Err(FAILED);
+                    }
                     let uses = self.copies(party, approval, &evidence)?;
                     Shown {
                         party,

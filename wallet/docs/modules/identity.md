@@ -1023,7 +1023,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A passkey whose counter does not go up is refused, also one that always answers 0 | A counter that stands still cannot be told from a copy | Allow 0 after 0 for authenticators without a counter |
 | A session of a browser has `way` `key` after a passkey and `code` after the scanned code | The token names how the person signed in | Say it in §4.8 |
 | A child gets no passkey, no session in the portal and none on USSD | No rule gives a child these channels without the guardian | Say in §4.8 and §4.10 what a child may do |
-| `CompleteSignIn` of a browser checks no signature of the browser key; the session and its tokens are bound to the key of the start | A public operation carries no proof to the module | The request layer hands the proof of the key to the operation |
+| `CompleteSignIn` after a scanned code is refused with `WLT-1410` until the request layer says that the request is signed with the browser key of the start | A public operation carries no proof to the module, and an unknown answer is no yes (§4.8) | The request layer hands the proof of the key to the operation |
 | A code is not scanned while `Outside` cannot name browser and place | A person is never asked about a browser that cannot be shown (`IDN-091`) | None |
 | The removal of a passkey ends every session that a passkey opened | A step to more protection | Keep the passkey with its session and end only those |
 | A sign-out on USSD ends the session of the same person without a key to compare | A session on USSD has the ID of the operator's session and no key | Name in `proofs` what such a request carries |

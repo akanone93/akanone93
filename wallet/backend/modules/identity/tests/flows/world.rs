@@ -65,6 +65,8 @@ pub(crate) struct Answers {
     pub(crate) gateway: std::sync::OnceLock<PhoneKey>,
     /// While set, no browser can be named.
     pub(crate) no_browser: Mutex<bool>,
+    /// The thumbprint of the browser key whose signature the request layer has checked.
+    pub(crate) browser_key: Mutex<Option<String>>,
     /// While set, the attestation of a passkey cannot be read.
     pub(crate) no_reader: Mutex<bool>,
     /// While set, a token waits between these two signals.
@@ -90,6 +92,11 @@ impl Outside for Double {
             name: PersonalText::new("A browser".to_owned()),
             place: PersonalText::new("A town".to_owned()),
         })
+    }
+
+    async fn signed_by_browser(&self, _: SessionId, thumbprint: &str) -> Option<bool> {
+        let checked = self.0.browser_key.lock().unwrap().clone();
+        checked.map(|key| key == thumbprint)
     }
 
     /// The double of the reader: the point of 65 bytes, then the data of the authenticator.
