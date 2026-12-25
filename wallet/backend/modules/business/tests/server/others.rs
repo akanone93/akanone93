@@ -25,6 +25,8 @@ pub(crate) struct Said {
     pub(crate) ended: Vec<RelationId>,
     pub(crate) sessions_ended: Vec<PartyId>,
     pub(crate) asked_codes: Vec<&'static str>,
+    /// What `movement`, `guard` and `parties` know and were told.
+    pub(crate) engine: crate::engine::Known,
 }
 
 #[derive(Default)]

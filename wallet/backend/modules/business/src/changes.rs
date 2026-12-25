@@ -63,16 +63,17 @@ pub(crate) async fn tell_applied(tx: &mut Tx<'_>, told: &Value) -> Result<(), Fa
     let account = said(told, "account");
     let company_id = account_id(account)?;
     let kind = kind_of(said(told, "kind"))?;
-    let party = PartyId::parse(said(told, "item")).map_err(|_| Fault::Damaged("item"))?;
+    let party = || PartyId::parse(said(told, "item")).map_err(|_| Fault::Damaged("item"));
     match kind {
         BusinessChangeKind::UserAdd => {
+            let party = party()?;
             let event = BusinessUserInvited {
                 company_id,
                 party_id: party,
             };
             tell(tx, account, BusinessEvent::UserInvited(event)).await?;
         }
-        BusinessChangeKind::UserRemove => tell_removed(tx, account, party, "removed").await?,
+        BusinessChangeKind::UserRemove => tell_removed(tx, account, party()?, "removed").await?,
         _ => {}
     }
     let effective = match time_of(told, "effective_at")? {
@@ -95,7 +96,7 @@ impl BusinessModule {
         who: Acting,
         account: &str,
         kind: &'static str,
-        item: PartyId,
+        item: impl core::fmt::Display + Send,
         payload: &Value,
     ) -> Result<Asked, Fault> {
         let (id, payload) = (self.new_uuid(), payload.to_string());
@@ -201,6 +202,10 @@ impl BusinessModule {
                 .map_err(Fault::General)?;
         }
         let once = Once::of(admitted, &request)?;
+        if approve {
+            self.register_decided(ctx, admitted, who, &once, &request)
+                .await?;
+        }
         self.boundaries.step_boundary(Boundary::new(
             "business.DecideChange",
             "record_decision",

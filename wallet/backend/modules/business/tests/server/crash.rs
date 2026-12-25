@@ -8,13 +8,14 @@ use core::panic::Location;
 use core::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
-use business::Application;
+use business::{Application, BusinessNameCheck, OutsideAccount};
 use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
-use kit_contract::{Approval, Caller};
+use kit_contract::{Approval, Caller, Masked};
 use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::PartyId;
 use serde_json::json;
 
+use crate::orders::{decides, vote};
 use crate::world::{World, caller, company, id, member, of_kind, uuid, waiting};
 
 struct Dies {
@@ -36,6 +37,7 @@ enum Flow {
     Reset,
     Writes,
     Work,
+    Orders,
 }
 
 async fn start(flow: Flow) -> World {
@@ -96,6 +98,7 @@ async fn run(world: World, flow: Flow) {
             world.does("ResetAdministrator", 1, request).await.unwrap();
         }
         Flow::Writes => writes(&world, &account).await,
+        Flow::Orders => orders(&world).await,
         Flow::Work => {
             let request = json!({ "partyId": id("pty", "k") });
             world.does("SuspendUser", 1, request).await.unwrap();
@@ -103,6 +106,51 @@ async fn run(world: World, flow: Flow) {
             world.module.run_due(&mut context).await.unwrap();
         }
     }
+}
+
+/// Two orders: one approved by two and released, one withdrawn; a supplier and a payment.
+async fn orders(world: &World) {
+    let creator = id("pty", "k");
+    let order = world.awaits("a", &creator).await.unwrap();
+    let other = world.awaits("c", &creator).await.unwrap();
+    decides(world, false, 1, vote(&order, "APPROVE"))
+        .await
+        .unwrap();
+    decides(world, true, 2, vote(&order, "APPROVE"))
+        .await
+        .unwrap();
+    let request = json!({ "orderId": other });
+    let ask = caller("WithdrawOrder").another();
+    let done = world.ask(&ask, "WithdrawOrder", 3, request.clone()).await;
+    // The second administrator takes back what somebody else prepared.
+    done.unwrap();
+    let comment = json!({ "orderId": order, "commentRef": id("nte", "a") });
+    world.does("AddComment", 4, comment).await.unwrap();
+    let account = OutsideAccount {
+        masked: Masked::parse("****1234").unwrap(),
+        hash: [1; 32],
+        name_check: BusinessNameCheck::Match,
+    };
+    world
+        .others
+        .said()
+        .engine
+        .accounts
+        .insert(id("xac", "a"), account);
+    let request = json!({ "externalRef": id("xac", "a") });
+    let supplier = world.does("AddSupplier", 5, request).await.unwrap();
+    let request = json!({ "supplierId": supplier["supplier"]["supplierId"] });
+    world
+        .second("ConfirmSupplier", 6, request.clone())
+        .await
+        .unwrap();
+    let payment = json!({ "sourceWallet": id("wal", "a"), "targetId": id("xac", "h"),
+        "amount": { "currencyCode": "XAF", "minorUnits": "1000" } });
+    world.does("PreparePayment", 7, payment).await.unwrap();
+    world.does("RemoveSupplier", 8, request).await.unwrap();
+    let mut context = world.context();
+    world.module.run_orders(&mut context).await.unwrap();
+    world.module.run_suppliers(&mut context).await.unwrap();
 }
 
 /// The flows of one transaction each.
@@ -155,6 +203,13 @@ fn once(flow: Flow) -> (&'static str, &'static str) {
         Flow::Writes => (
             "SELECT string_agg(action, ' ' ORDER BY action) FROM business.audit",
             "account.suspended change.asked change.asked change.asked change.withdrawn",
+        ),
+        Flow::Orders => (
+            "SELECT concat_ws(' ',
+             (SELECT string_agg(state, ',' ORDER BY content_id) FROM business.orders),
+             (SELECT count(*) FROM business.vote), (SELECT count(*) FROM business.comment),
+             (SELECT string_agg(state, ',') FROM business.supplier))",
+            "executing,withdrawn 2 1 removed",
         ),
         Flow::Work => (
             "SELECT concat_ws(' ', count(*), count(*) FILTER (WHERE done)) FROM business.task",
@@ -210,4 +265,10 @@ async fn a_decision_survives_a_stop_at_every_step() {
 async fn changes_and_the_work_after_them_survive_a_stop_at_every_step() {
     survives(Flow::Writes).await;
     survives(Flow::Work).await;
+}
+
+// Verifies: BUS-022, BUS-029.
+#[tokio::test(flavor = "multi_thread")]
+async fn orders_and_suppliers_survive_a_stop_at_every_step() {
+    survives(Flow::Orders).await;
 }
