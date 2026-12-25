@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "staff-part"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "staff-configuration"
+path = "src/main.rs"
+
+[dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+configuration = { path = "../../modules/configuration" }
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
+kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids" }
+kit-program = { path = "../../kit/program" }
+kit-record = { path = "../../kit/record" }
+kit-request = { path = "../../kit/request" }
+kit-sandbox = { path = "../../kit/sandbox" }
+kit-telemetry = { path = "../../kit/telemetry" }
+proofs = { path = "../../../proofs" }
+tokio = { version = "~1.54", default-features = false, features = ["net", "rt-multi-thread", "sync", "time"] }
+tokio-postgres = { version = "0.7", default-features = false, features = ["runtime"] }
+
+[dev-dependencies]
+rustix = { version = "1.1", default-features = false, features = ["std", "process"] }
+kit-testdb = { path = "../../kit/testdb" }
+tokio = { version = "~1.54", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "time"] }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }

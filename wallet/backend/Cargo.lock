@@ -2227,6 +2227,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "staff-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-sandbox",
+ "kit-telemetry",
+ "kit-testdb",
+ "proofs",
+ "rustix",
+ "rustls",
+ "tokio",
+ "tokio-postgres",
+]
+
+[[package]]
 name = "stringprep"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
