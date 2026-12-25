@@ -19,7 +19,7 @@ mod queries;
 mod tell;
 mod terms;
 
-pub use goal_money::GoalMovement;
+pub use goal_money::{AtSubmission, GoalMovement};
 pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, year_days};
 pub use interface::*;
 pub use module::SavingsModule;
@@ -38,11 +38,18 @@ use kit_db::Migration;
 use kit_errors::codes::savings::Savings as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    260,
-    "0260_savings",
-    include_str!("../../../migrations/0260_savings.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        260,
+        "0260_savings",
+        include_str!("../../../migrations/0260_savings.sql"),
+    ),
+    Migration::new(
+        261,
+        "0261_savings_repairs",
+        include_str!("../../../migrations/0261_savings_repairs.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

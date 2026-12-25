@@ -14,13 +14,12 @@ use kit_money::Money;
 
 use crate::common::{Once, person, rid};
 use crate::fault::{Fault, NOT_FOUND};
-use crate::goals::{Goal, load};
+use crate::goals::load;
 use crate::ports::{MoveKind, Outside, Transfer, WalletRole};
-use crate::queries::{CancelExit, NetSaved, NoteEntry, ReachGoal, RequestExit};
+use crate::queries::{NetSaved, NoteEntry, ReachGoal};
 use crate::tell::{SavingsEvent, tell};
 use crate::{
-    PrepareContributionResponse, PrepareWithdrawalResponse, SavingsExitRequested, SavingsGoal,
-    SavingsGoalReached, SavingsModule,
+    PrepareContributionResponse, PrepareWithdrawalResponse, SavingsGoalReached, SavingsModule,
 };
 
 /// A completed movement that put money into a goal or took it out.
@@ -32,6 +31,21 @@ pub struct GoalMovement {
     pub goal: SavingsId,
     /// The amount: positive into the goal, negative out of it.
     pub amount: Money,
+}
+
+/// A contribution or withdrawal that is about to be submitted.
+#[derive(Clone, Copy, Debug)]
+pub struct AtSubmission {
+    /// The goal.
+    pub goal: SavingsId,
+    /// The person who submits.
+    pub actor: PartyId,
+    /// The wallet that pays a contribution or receives a withdrawal.
+    pub wallet: WalletId,
+    /// The amount.
+    pub amount: Money,
+    /// Money leaves the goal.
+    pub out: bool,
 }
 
 /// What a person asks to have quoted.
@@ -52,6 +66,35 @@ impl<O: Outside> SavingsModule<O> {
         party: PartyId,
         wanted: Wanted,
     ) -> Result<(QuoteId, Money), Fault> {
+        let (kind, from, to) = self.wanted(ctx, party, wanted).await?;
+        let amount = wanted.amount;
+        let zero = Money::new(amount.currency(), 0);
+        let transfer = Transfer {
+            key: once.request_key(),
+            kind,
+            from: Some(from),
+            to: Some(to),
+            object: wanted.goal,
+            amount,
+            interest: zero,
+            tax: zero,
+        };
+        self.boundaries.step_boundary(Boundary::new(
+            "PrepareGoalMovement",
+            "quote",
+            Moment::BeforeSending,
+        ));
+        let quote = self.outside.quote(&transfer).await?;
+        Ok((quote.ok_or(GeneralError::NotAllowed)?, amount))
+    }
+
+    /// What a movement of money into or out of a goal would be, checked as things stand.
+    async fn wanted(
+        &self,
+        ctx: &mut Context,
+        party: PartyId,
+        wanted: Wanted,
+    ) -> Result<(MoveKind, WalletId, WalletId), Fault> {
         let goal = self.mine(ctx, wanted.goal, party).await?;
         if goal.state == "closed" {
             return Err(NOT_FOUND);
@@ -73,29 +116,39 @@ impl<O: Outside> SavingsModule<O> {
             return Err(GeneralError::NotAllowed.into());
         }
         let pot = goal.pot()?;
-        let (kind, from, to) = if wanted.out {
+        Ok(if wanted.out {
             (MoveKind::Withdrawal, pot, wanted.wallet)
         } else {
             (MoveKind::Contribution, wanted.wallet, pot)
+        })
+    }
+
+    /// Whether a quoted contribution or withdrawal still holds. `movement` asks at the
+    /// submission: the goal is open and not locked, the person may still change it, and the
+    /// amount is there. A quote made before a new lock or a handover does not pass.
+    ///
+    /// # Errors
+    /// `WLT-0004` for a goal or wallet that is not the person's, `WLT-2001` for a lock,
+    /// otherwise the general refusal; never a yes without an answer.
+    pub async fn goal_movement_holds(
+        &self,
+        ctx: &mut Context,
+        ask: AtSubmission,
+    ) -> Result<(), kit_contract::Refusal<crate::SavingsError>> {
+        let check = async {
+            let wanted = Wanted {
+                goal: ask.goal,
+                wallet: ask.wallet,
+                amount: ask.amount,
+                out: ask.out,
+            };
+            let (_, from, _) = self.wanted(ctx, ask.actor, wanted).await?;
+            if self.facts(from).await?.available.minor_units() < ask.amount.minor_units() {
+                return Err(GeneralError::NotAllowed.into());
+            }
+            Ok::<_, Fault>(())
         };
-        let zero = Money::new(amount.currency(), 0);
-        let transfer = Transfer {
-            key: once.request_key(),
-            kind,
-            from: Some(from),
-            to: Some(to),
-            object: wanted.goal,
-            amount,
-            interest: zero,
-            tax: zero,
-        };
-        self.boundaries.step_boundary(Boundary::new(
-            "PrepareGoalMovement",
-            "quote",
-            Moment::BeforeSending,
-        ));
-        let quote = self.outside.quote(&transfer).await?;
-        Ok((quote.ok_or(GeneralError::NotAllowed)?, amount))
+        check.await.map_err(crate::fault::refusal)
     }
 
     /// Keeps the answer of a quote under its key; a second call returns the first one.
@@ -201,59 +254,6 @@ impl<O: Outside> SavingsModule<O> {
             })
             .await?;
         found.map(|(net,)| net).ok_or(Fault::Damaged)
-    }
-
-    /// Asks for the emergency way out; a request that stands is not moved (`SAV-011`).
-    pub(crate) async fn request_exit_flow(
-        &self,
-        tx: &mut Tx<'_>,
-        party: PartyId,
-        goal: SavingsId,
-    ) -> Result<SavingsGoal, Fault> {
-        self.changeable(tx, party, goal).await?;
-        let hours = i64::from(self.outside.settings().exit_delay_hours);
-        let fresh = tx.run::<RequestExit>((rid!(goal), hours)).await?;
-        let row = load(tx, rid!(goal)).await?;
-        let pot = self.facts(row.pot()?).await?;
-        let shown = self.shown_with(&row, pot.booked)?;
-        if fresh > 0 {
-            let asked = SavingsExitRequested {
-                goal_id: goal,
-                time: shown.exit_available_at.ok_or(Fault::Damaged)?,
-            };
-            tell(tx, goal, SavingsEvent::ExitRequested(asked)).await?;
-        }
-        Ok(shown)
-    }
-
-    pub(crate) async fn cancel_exit_flow(
-        &self,
-        tx: &mut Tx<'_>,
-        party: PartyId,
-        goal: SavingsId,
-    ) -> Result<SavingsGoal, Fault> {
-        self.changeable(tx, party, goal).await?;
-        tx.run::<CancelExit>((rid!(goal),)).await?;
-        let row = load(tx, rid!(goal)).await?;
-        let pot = self.facts(row.pot()?).await?;
-        self.shown_with(&row, pot.booked)
-    }
-
-    async fn changeable(
-        &self,
-        tx: &mut Tx<'_>,
-        party: PartyId,
-        goal: SavingsId,
-    ) -> Result<Goal, Fault> {
-        let found = load(tx, rid!(goal)).await?;
-        let guardian = found.controller()?;
-        if guardian.unwrap_or(found.owner()?) != party || found.state == "closed" {
-            return Err(NOT_FOUND);
-        }
-        if guardian.is_some() && !self.outside.may_act(party, found.owner()?).await? {
-            return Err(NOT_FOUND);
-        }
-        Ok(found)
     }
 }
 

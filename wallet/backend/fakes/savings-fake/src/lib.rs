@@ -10,7 +10,7 @@ kit_contract::fake! {
     /// Answers for `savings::SavingsApi` as its script says.
     pub struct SavingsFake for savings: SavingsApi(SavingsError);
         acts CreateGoal fn create_goal(CreateGoalRequest) -> CreateGoalResponse;
-        writes UpdateGoal fn update_goal(UpdateGoalRequest) -> UpdateGoalResponse;
+        acts UpdateGoal fn update_goal(UpdateGoalRequest) -> UpdateGoalResponse;
         acts CloseGoal fn close_goal(CloseGoalRequest) -> CloseGoalResponse;
         reads GetGoal fn get_goal(GetGoalRequest) -> GetGoalResponse;
         reads ListGoals fn list_goals(ListGoalsRequest) -> ListGoalsResponse;
@@ -18,8 +18,8 @@ kit_contract::fake! {
         acts EndRule fn end_rule(EndRuleRequest) -> EndRuleResponse;
         acts PrepareContribution fn prepare_contribution(PrepareContributionRequest) -> PrepareContributionResponse;
         acts PrepareWithdrawal fn prepare_withdrawal(PrepareWithdrawalRequest) -> PrepareWithdrawalResponse;
-        writes RequestEmergencyExit fn request_emergency_exit(RequestEmergencyExitRequest) -> RequestEmergencyExitResponse;
-        writes CancelEmergencyExit fn cancel_emergency_exit(CancelEmergencyExitRequest) -> CancelEmergencyExitResponse;
+        acts RequestEmergencyExit fn request_emergency_exit(RequestEmergencyExitRequest) -> RequestEmergencyExitResponse;
+        acts CancelEmergencyExit fn cancel_emergency_exit(CancelEmergencyExitRequest) -> CancelEmergencyExitResponse;
         reads GetInterestStatement fn get_interest_statement(GetInterestStatementRequest) -> GetInterestStatementResponse;
         reads ListDepositTerms fn list_deposit_terms(ListDepositTermsRequest) -> ListDepositTermsResponse;
         reads GetDeposit fn get_deposit(GetDepositRequest) -> GetDepositResponse;

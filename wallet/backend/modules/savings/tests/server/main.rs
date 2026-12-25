@@ -20,6 +20,7 @@ mod goals;
 mod interest;
 mod interface;
 mod outside;
+mod repairs;
 mod stage;
 mod world;
 

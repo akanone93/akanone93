@@ -22,8 +22,10 @@ kit_db::queries! {
     write ChangeGoal = "queries/change_goal.sql":
         (RowId, Option<RowId>, Text<'a>, Option<i64>, Option<i64>, Text<'a>, Text<'a>, Option<bool>) -> (String);
     write CloseGoal = "queries/close_goal.sql": (RowId) -> ();
-    write RequestExit = "queries/request_exit.sql": (RowId, i64) -> ();
-    write CancelExit = "queries/cancel_exit.sql": (RowId) -> ();
+    write AskExit = "queries/ask_exit.sql": (RowId, RowId, i64) -> (String);
+    write TakeBackExit = "queries/take_back_exit.sql": (RowId, RowId) -> (String);
+    write HandOver = "queries/hand_over.sql": (RowId) -> (i64);
+    write HoldsGoal = "queries/holds_goal.sql": (RowId, RowId) -> (bool);
     write NoteEntry = "queries/note_entry.sql": (RowId, RowId, i64, &'a str) -> (RowId);
     write ReachGoal = "queries/reach_goal.sql": (RowId, i64) -> (i64);
     read NetSaved = "queries/net_saved.sql": (RowId, &'a str) -> (i64);

@@ -12,7 +12,7 @@ use kit_errors::GeneralError;
 use kit_flow::Boundaries;
 use kit_ids::{Clock, PartyId, Random};
 
-use crate::common::{Once, person};
+use crate::common::person;
 use crate::fault::{Fault, NOT_FOUND, halt, refusal};
 use crate::goal_money::{Wanted, asker, contribution, withdrawal};
 use crate::ports::Outside;
@@ -95,23 +95,6 @@ fn listed<T: kit_contract::Declared>(
     }
 }
 
-/// An operation whose change stands in the transaction of the caller: one answer for each key.
-macro_rules! once {
-    ($tx:ident, $admitted:ident, $request:ident, $work:block) => {
-        async {
-            let once = Once::of($admitted, &$request)?;
-            if let Some(first) = once.first($tx).await? {
-                return Ok(first);
-            }
-            let answer = $work;
-            once.keep($tx, &answer).await?;
-            Ok::<_, Fault>(answer)
-        }
-        .await
-        .map_err(refusal)
-    };
-}
-
 macro_rules! unbuilt {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
         async fn $method(
@@ -164,14 +147,17 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     }
     async fn update_goal(
         &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::UpdateGoal>,
         request: UpdateGoalRequest,
-    ) -> Result<UpdateGoalResponse, Refusal<SavingsError>> {
-        once!(tx, admitted, request, {
-            let goal = self.update_goal_flow(tx, admitted, request.clone()).await?;
-            UpdateGoalResponse { goal }
-        })
+    ) -> Result<UpdateGoalResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.update_goal_flow(ctx, &once, party, request)
+            .await
+            .map_err(halt)
     }
     async fn close_goal(
         &self,
@@ -257,26 +243,36 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     }
     async fn request_emergency_exit(
         &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::RequestEmergencyExit>,
         request: RequestEmergencyExitRequest,
-    ) -> Result<RequestEmergencyExitResponse, Refusal<SavingsError>> {
-        once!(tx, admitted, request, {
-            let party = person(admitted)?;
-            let goal = self.request_exit_flow(tx, party, request.goal_id).await?;
-            RequestEmergencyExitResponse { goal }
+    ) -> Result<RequestEmergencyExitResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let goal = self
+            .request_exit_flow(ctx, &once, party, request.goal_id)
+            .await;
+        Ok(RequestEmergencyExitResponse {
+            goal: goal.map_err(halt)?,
         })
     }
     async fn cancel_emergency_exit(
         &self,
-        tx: &mut <DbStore as Store>::Transaction<'_>,
+        ctx: &mut Context,
         admitted: &Admitted<op::CancelEmergencyExit>,
         request: CancelEmergencyExitRequest,
-    ) -> Result<CancelEmergencyExitResponse, Refusal<SavingsError>> {
-        once!(tx, admitted, request, {
-            let party = person(admitted)?;
-            let goal = self.cancel_exit_flow(tx, party, request.goal_id).await?;
-            CancelEmergencyExitResponse { goal }
+    ) -> Result<CancelEmergencyExitResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let goal = self
+            .cancel_exit_flow(ctx, &once, party, request.goal_id)
+            .await;
+        Ok(CancelEmergencyExitResponse {
+            goal: goal.map_err(halt)?,
         })
     }
 

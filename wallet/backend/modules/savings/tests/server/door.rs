@@ -74,7 +74,7 @@ impl Door for World {
     async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
         match name {
             "CreateGoal" => acts!(self, call, request, CreateGoal, create_goal),
-            "UpdateGoal" => writes!(self, call, request, UpdateGoal, update_goal),
+            "UpdateGoal" => acts!(self, call, request, UpdateGoal, update_goal),
             "CloseGoal" => acts!(self, call, request, CloseGoal, close_goal),
             "GetGoal" => reads!(self, call, request, GetGoal, get_goal),
             "ListGoals" => reads!(self, call, request, ListGoals, list_goals),
@@ -90,14 +90,14 @@ impl Door for World {
             "PrepareWithdrawal" => {
                 acts!(self, call, request, PrepareWithdrawal, prepare_withdrawal)
             }
-            "RequestEmergencyExit" => writes!(
+            "RequestEmergencyExit" => acts!(
                 self,
                 call,
                 request,
                 RequestEmergencyExit,
                 request_emergency_exit
             ),
-            "CancelEmergencyExit" => writes!(
+            "CancelEmergencyExit" => acts!(
                 self,
                 call,
                 request,

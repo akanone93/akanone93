@@ -18,7 +18,7 @@ kit_contract::interface! {
         /// Opens a goal with a pot of its own.
         acts CreateGoal(operations::CREATE_GOAL) fn create_goal(CreateGoalRequest) -> CreateGoalResponse;
         /// Changes a goal; a lock is only extended.
-        writes UpdateGoal(operations::UPDATE_GOAL) fn update_goal(UpdateGoalRequest) -> UpdateGoalResponse;
+        acts UpdateGoal(operations::UPDATE_GOAL) fn update_goal(UpdateGoalRequest) -> UpdateGoalResponse;
         /// Closes an empty goal.
         acts CloseGoal(operations::CLOSE_GOAL) fn close_goal(CloseGoalRequest) -> CloseGoalResponse;
         /// One goal with its rules.
@@ -34,9 +34,9 @@ kit_contract::interface! {
         /// Quotes money taken out of a goal.
         acts PrepareWithdrawal(operations::PREPARE_WITHDRAWAL) fn prepare_withdrawal(PrepareWithdrawalRequest) -> PrepareWithdrawalResponse;
         /// Asks for the emergency way out of a locked goal.
-        writes RequestEmergencyExit(operations::REQUEST_EMERGENCY_EXIT) fn request_emergency_exit(RequestEmergencyExitRequest) -> RequestEmergencyExitResponse;
+        acts RequestEmergencyExit(operations::REQUEST_EMERGENCY_EXIT) fn request_emergency_exit(RequestEmergencyExitRequest) -> RequestEmergencyExitResponse;
         /// Takes the request back.
-        writes CancelEmergencyExit(operations::CANCEL_EMERGENCY_EXIT) fn cancel_emergency_exit(CancelEmergencyExitRequest) -> CancelEmergencyExitResponse;
+        acts CancelEmergencyExit(operations::CANCEL_EMERGENCY_EXIT) fn cancel_emergency_exit(CancelEmergencyExitRequest) -> CancelEmergencyExitResponse;
         /// The calculation line by line.
         reads GetInterestStatement(operations::GET_INTEREST_STATEMENT) fn get_interest_statement(GetInterestStatementRequest) -> GetInterestStatementResponse;
         /// Offered terms, with what an amount would give.
