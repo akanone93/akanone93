@@ -8,7 +8,7 @@ package wallet.v1;
 
 import "wallet/v1/types.proto";
 
-// ops.customerOpened.
+// ops.customerOpened: a customer view was opened.
 message OpsCustomerOpened {
   // View id. Type: uuid.
   string view_id = 1;
@@ -22,7 +22,7 @@ message OpsCustomerOpened {
   bool customer_visible = 5;
 }
 
-// ops.itemDecided.
+// ops.itemDecided: an item of a queue was decided or withdrawn.
 message OpsItemDecided {
   // Item id. Type: code.
   string item_id = 1;
@@ -34,7 +34,7 @@ message OpsItemDecided {
   string decision_code = 4;
 }
 
-// ops.itemOverdue.
+// ops.itemOverdue: the deadline of an item passed.
 message OpsItemOverdue {
   // Item id. Type: code.
   string item_id = 1;
@@ -44,7 +44,7 @@ message OpsItemOverdue {
   string subject_id = 3;
 }
 
-// ops.adjustmentPosted.
+// ops.adjustmentPosted: the movement of an adjustment is completed.
 message OpsAdjustmentPosted {
   // Adjustment id. Type: uuid.
   string adjustment_id = 1;
@@ -56,7 +56,7 @@ message OpsAdjustmentPosted {
   string reason_code = 4;
 }
 
-// ops.accessRefused.
+// ops.accessRefused: a protected or own record was asked for.
 message OpsAccessRefused {
   // Staff id. Type: stf_.
   string staff_id = 1;
@@ -66,7 +66,7 @@ message OpsAccessRefused {
   string error_code = 3;
 }
 
-// ops.exportProduced.
+// ops.exportProduced: the file of an export is ready.
 message OpsExportProduced {
   // Export id. Type: uuid.
   string export_id = 1;

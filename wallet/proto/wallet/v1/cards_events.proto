@@ -10,7 +10,7 @@ package wallet.v1;
 import "wallet/v1/cards.proto";
 import "wallet/v1/types.proto";
 
-// card.issued.
+// card.issued: a card was issued.
 message CardIssued {
   // The card. Type: crd_.
   string card_id = 1;
@@ -22,13 +22,13 @@ message CardIssued {
   string masked_card = 4;
 }
 
-// card.activated.
+// card.activated: a card was activated.
 message CardActivated {
   // The card. Type: crd_.
   string card_id = 1;
 }
 
-// card.frozen.
+// card.frozen: a card was frozen.
 message CardFrozen {
   // The card. Type: crd_.
   string card_id = 1;
@@ -36,7 +36,7 @@ message CardFrozen {
   string reason = 2;
 }
 
-// card.unfrozen.
+// card.unfrozen: the freeze of a card was lifted.
 message CardUnfrozen {
   // The card. Type: crd_.
   string card_id = 1;
@@ -44,7 +44,7 @@ message CardUnfrozen {
   string reason = 2;
 }
 
-// card.blocked.
+// card.blocked: a card was blocked or unblocked.
 message CardBlocked {
   // The card. Type: crd_.
   string card_id = 1;
@@ -54,7 +54,7 @@ message CardBlocked {
   CardState state = 3;
 }
 
-// card.replaced.
+// card.replaced: a new card took the place of the card.
 message CardReplaced {
   // The card. Type: crd_.
   string card_id = 1;
@@ -64,7 +64,7 @@ message CardReplaced {
   string reason = 3;
 }
 
-// card.cancelled.
+// card.cancelled: a card has ended.
 message CardCancelled {
   // The card. Type: crd_.
   string card_id = 1;
@@ -74,7 +74,7 @@ message CardCancelled {
   string reason = 3;
 }
 
-// card.deliveryChanged.
+// card.deliveryChanged: the delivery of a card moved on.
 message CardDeliveryChanged {
   // The card. Type: crd_.
   string card_id = 1;
@@ -82,7 +82,7 @@ message CardDeliveryChanged {
   string tracking_state = 2;
 }
 
-// card.activationDue.
+// card.activationDue: a card that is not activated ends soon.
 message CardActivationDue {
   // The card. Type: crd_.
   string card_id = 1;
@@ -90,7 +90,7 @@ message CardActivationDue {
   string last_date = 2;
 }
 
-// card.expiring.
+// card.expiring: the renewal of a card has started.
 message CardExpiring {
   // The card. Type: crd_.
   string card_id = 1;
@@ -98,7 +98,7 @@ message CardExpiring {
   string month = 2;
 }
 
-// card.controlsChanged.
+// card.controlsChanged: controls or limits of a card changed.
 message CardControlsChanged {
   // The card. Type: crd_.
   string card_id = 1;
@@ -108,7 +108,7 @@ message CardControlsChanged {
   string who = 3;
 }
 
-// card.tokenChanged.
+// card.tokenChanged: a phone wallet or shop got or lost its own number for the card.
 message CardTokenChanged {
   // The card. Type: crd_.
   string card_id = 1;
@@ -120,7 +120,7 @@ message CardTokenChanged {
   string state = 4;
 }
 
-// card.paymentRefused.
+// card.paymentRefused: a payment with a card was refused.
 message CardPaymentRefused {
   // The card. Type: crd_.
   string card_id = 1;
@@ -130,7 +130,7 @@ message CardPaymentRefused {
   string reason_code = 3;
 }
 
-// card.debtBooked.
+// card.debtBooked: a missing part of a card payment was booked as a debt.
 message CardDebtBooked {
   // The card. Type: crd_.
   string card_id = 1;
@@ -138,7 +138,7 @@ message CardDebtBooked {
   Money amount = 2;
 }
 
-// card.onlineApprovalRequested.
+// card.onlineApprovalRequested: an online payment waits for the approval of the customer.
 message CardOnlineApprovalRequested {
   // Approval. Type: uuid.
   string approval_id = 1;
@@ -150,7 +150,7 @@ message CardOnlineApprovalRequested {
   string deadline = 4;
 }
 
-// card.fraudSuspected.
+// card.fraudSuspected: the customer says that a payment is not theirs.
 message CardFraudSuspected {
   // The card. Type: crd_.
   string card_id = 1;
@@ -158,7 +158,7 @@ message CardFraudSuspected {
   string approval_id = 2;
 }
 
-// card.disputeRaised.
+// card.disputeRaised: a dispute was raised.
 message CardDisputeRaised {
   // Request. Type: uuid.
   string request_id = 1;
@@ -170,7 +170,7 @@ message CardDisputeRaised {
   string state = 4;
 }
 
-// card.disputeChanged.
+// card.disputeChanged: the state of a dispute changed.
 message CardDisputeChanged {
   // Request. Type: uuid.
   string request_id = 1;

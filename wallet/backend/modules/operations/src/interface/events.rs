@@ -6,7 +6,7 @@
 //! The events of `operations`.
 
 kit_contract::message! {
-    /// `ops.customerOpened`.
+    /// `ops.customerOpened`: a customer view was opened.
     pub struct OpsCustomerOpened {
         /// View id.
         view_id: kit_contract::UuidText,
@@ -19,7 +19,7 @@ kit_contract::message! {
         /// Customer visible.
         customer_visible: bool,
     }
-    /// `ops.itemDecided`.
+    /// `ops.itemDecided`: an item of a queue was decided or withdrawn.
     pub struct OpsItemDecided {
         /// Item id.
         item_id: kit_contract::Code,
@@ -30,7 +30,7 @@ kit_contract::message! {
         /// Decision code.
         decision_code: kit_contract::Code,
     }
-    /// `ops.itemOverdue`.
+    /// `ops.itemOverdue`: the deadline of an item passed.
     pub struct OpsItemOverdue {
         /// Item id.
         item_id: kit_contract::Code,
@@ -39,7 +39,7 @@ kit_contract::message! {
         /// Subject id.
         subject_id: kit_contract::EntityRef,
     }
-    /// `ops.adjustmentPosted`.
+    /// `ops.adjustmentPosted`: the movement of an adjustment is completed.
     pub struct OpsAdjustmentPosted {
         /// Adjustment id.
         adjustment_id: kit_contract::UuidText,
@@ -50,7 +50,7 @@ kit_contract::message! {
         /// Reason code.
         reason_code: kit_contract::Code,
     }
-    /// `ops.accessRefused`.
+    /// `ops.accessRefused`: a protected or own record was asked for.
     pub struct OpsAccessRefused {
         /// Staff id.
         staff_id: kit_ids::StaffId,
@@ -59,7 +59,7 @@ kit_contract::message! {
         /// Error code.
         error_code: kit_contract::Code,
     }
-    /// `ops.exportProduced`.
+    /// `ops.exportProduced`: the file of an export is ready.
     pub struct OpsExportProduced {
         /// Export id.
         export_id: kit_contract::UuidText,

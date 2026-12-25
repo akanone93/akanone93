@@ -45,3 +45,11 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 ## Guard: size (found 2026-12-24)
 
 - The guard has 7,822 of 8,000 lines (`GRD-044`). Company rules, `GRD-061` and the learning after a restore (`GRD-053`) are missing and need more; a larger program needs a decision record.
+
+## Content of events that the check refuses (found 2026-12-25)
+
+`kit/events/tests/schemas.rs` (`ARC-071`) is red for six fields and stays as strict as it is until each is settled:
+
+- `card.issued.masked_card`, `consent.privacyRequestFinished.file_ref`: named by the tables of `cards.md` and `consent.md`, but personal or a way to a file. Proposal, for the maintainer: take them out of the events and the tables; `messages` asks the owner (`card.Get`, `consent.GetPrivacyRequest`).
+- `card.activationDue.last_date`, `risk.partyRatingChanged.review_date`: deadlines of the institution, not dates of a person: type `business date`.
+- `guard.keyRegistered.thumbprint`, `guard.keyEnded.thumbprint`: the SHA-256 of a public key: type `hash`.

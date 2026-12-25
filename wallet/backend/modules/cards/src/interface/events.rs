@@ -6,7 +6,7 @@
 //! The events of `cards`.
 
 kit_contract::message! {
-    /// card.issued.
+    /// card.issued: a card was issued.
     pub struct CardIssued {
         /// The card.
         card_id: kit_ids::CardId,
@@ -17,26 +17,26 @@ kit_contract::message! {
         /// The card with all but the last four digits hidden.
         masked_card: kit_contract::Masked,
     }
-    /// card.activated.
+    /// card.activated: a card was activated.
     pub struct CardActivated {
         /// The card.
         card_id: kit_ids::CardId,
     }
-    /// card.frozen.
+    /// card.frozen: a card was frozen.
     pub struct CardFrozen {
         /// The card.
         card_id: kit_ids::CardId,
         /// Reason.
         reason: kit_contract::Code,
     }
-    /// card.unfrozen.
+    /// card.unfrozen: the freeze of a card was lifted.
     pub struct CardUnfrozen {
         /// The card.
         card_id: kit_ids::CardId,
         /// Reason.
         reason: kit_contract::Code,
     }
-    /// card.blocked.
+    /// card.blocked: a card was blocked or unblocked.
     pub struct CardBlocked {
         /// The card.
         card_id: kit_ids::CardId,
@@ -45,7 +45,7 @@ kit_contract::message! {
         /// State now.
         state: super::CardState,
     }
-    /// card.replaced.
+    /// card.replaced: a new card took the place of the card.
     pub struct CardReplaced {
         /// The card.
         card_id: kit_ids::CardId,
@@ -54,7 +54,7 @@ kit_contract::message! {
         /// Reason.
         reason: kit_contract::Code,
     }
-    /// card.cancelled.
+    /// card.cancelled: a card has ended.
     pub struct CardCancelled {
         /// The card.
         card_id: kit_ids::CardId,
@@ -63,28 +63,28 @@ kit_contract::message! {
         /// Reason.
         reason: kit_contract::Code,
     }
-    /// `card.deliveryChanged`.
+    /// `card.deliveryChanged`: the delivery of a card moved on.
     pub struct CardDeliveryChanged {
         /// The card.
         card_id: kit_ids::CardId,
         /// Tracking state.
         tracking_state: kit_contract::Code,
     }
-    /// `card.activationDue`.
+    /// `card.activationDue`: a card that is not activated ends soon.
     pub struct CardActivationDue {
         /// The card.
         card_id: kit_ids::CardId,
         /// Last date to activate.
         last_date: kit_ids::CalendarDate,
     }
-    /// card.expiring.
+    /// card.expiring: the renewal of a card has started.
     pub struct CardExpiring {
         /// The card.
         card_id: kit_ids::CardId,
         /// Month, as 2029-12.
         month: kit_contract::Code,
     }
-    /// `card.controlsChanged`.
+    /// `card.controlsChanged`: controls or limits of a card changed.
     pub struct CardControlsChanged {
         /// The card.
         card_id: kit_ids::CardId,
@@ -93,7 +93,7 @@ kit_contract::message! {
         /// Holder, guardian or staff.
         who: kit_contract::Code,
     }
-    /// `card.tokenChanged`.
+    /// `card.tokenChanged`: a phone wallet or shop got or lost its own number for the card.
     pub struct CardTokenChanged {
         /// The card.
         card_id: kit_ids::CardId,
@@ -104,7 +104,7 @@ kit_contract::message! {
         /// State.
         state: kit_contract::Code,
     }
-    /// `card.paymentRefused`.
+    /// `card.paymentRefused`: a payment with a card was refused.
     pub struct CardPaymentRefused {
         /// The card.
         card_id: kit_ids::CardId,
@@ -113,14 +113,14 @@ kit_contract::message! {
         /// Reason.
         reason_code: kit_contract::Code,
     }
-    /// `card.debtBooked`.
+    /// `card.debtBooked`: a missing part of a card payment was booked as a debt.
     pub struct CardDebtBooked {
         /// The card.
         card_id: kit_ids::CardId,
         /// Amount.
         amount: kit_money::Money,
     }
-    /// `card.onlineApprovalRequested`.
+    /// `card.onlineApprovalRequested`: an online payment waits for the approval of the customer.
     pub struct CardOnlineApprovalRequested {
         /// Approval.
         approval_id: kit_contract::UuidText,
@@ -131,14 +131,14 @@ kit_contract::message! {
         /// Deadline.
         deadline: kit_ids::Instant,
     }
-    /// `card.fraudSuspected`.
+    /// `card.fraudSuspected`: the customer says that a payment is not theirs.
     pub struct CardFraudSuspected {
         /// The card.
         card_id: kit_ids::CardId,
         /// Approval.
         approval_id: kit_contract::UuidText,
     }
-    /// `card.disputeRaised`.
+    /// `card.disputeRaised`: a dispute was raised.
     pub struct CardDisputeRaised {
         /// Request.
         request_id: kit_contract::UuidText,
@@ -149,7 +149,7 @@ kit_contract::message! {
         /// State.
         state: kit_contract::Code,
     }
-    /// `card.disputeChanged`.
+    /// `card.disputeChanged`: the state of a dispute changed.
     pub struct CardDisputeChanged {
         /// Request.
         request_id: kit_contract::UuidText,

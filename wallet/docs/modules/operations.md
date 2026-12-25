@@ -690,7 +690,7 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | A repeated search, section or reveal is audited again; the interface checks count such an entry once per actor, action, subjects and result | No answer with data is kept | Change the count in the module's checks |
 | A call without an answer waits in memory with the person's pass (at most 1000), is asked again, and is told after 60 s; a restart drops it | No job calls an owner without a person (`OPS-001`, `OPS-035`) | Give the module a kept, revocable pass |
 | The limit of an adjustment counts the last 24 hours of the same preparer, case or customer (accounts where no customer); an unknown limit asks the third signature, an unknown money step class `S3` | Splitting must not lower the approvals | The window in the migration |
-| `WLT-2514` does not name the operation that fits | The error carries no value | Add a value to the error |
+| The refusal of a kind that does not fit does not name the operation that fits | The error carries no value | Add a value to the error |
 | Entries of other modules arrive by a module call, not by an operation; the action begins with the module's name | No operation stands in the document | Declare the operation |
 | An unsigned checklist is told once; a note is acknowledged once, by a member of the team who did not write it | Stricter reading | The daily work |
 | Announcements are shown for their time; acknowledging a required one and holding back the next claim are not built (`OPS-092`) | No operation for it stands in the document | Declare the operation |
