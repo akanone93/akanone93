@@ -1,0 +1,140 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of business banking.
+package wallet.v1;
+
+import "wallet/v1/business.proto";
+import "wallet/v1/types.proto";
+
+// business.userInvited: a person was invited.
+message BusinessUserInvited {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+}
+
+// business.userRemoved: a user was removed or suspended.
+message BusinessUserRemoved {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Person. Type: pty_.
+  string party_id = 2;
+  // Why. Type: code.
+  string reason_code = 3;
+}
+
+// business.changeRequested: a change of rules or users was asked for.
+message BusinessChangeRequested {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Change. Type: uuid.
+  string change_id = 2;
+  // Kind.
+  BusinessChangeKind kind = 3;
+  // Effective time. Type: instant.
+  optional string effective_at = 4;
+}
+
+// business.changeApplied: a change is in force.
+message BusinessChangeApplied {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Change. Type: uuid.
+  string change_id = 2;
+  // Kind.
+  BusinessChangeKind kind = 3;
+  // Effective time. Type: instant.
+  string effective_at = 4;
+}
+
+// business.approvalNeeded: an order waits for persons.
+message BusinessApprovalNeeded {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Order. Type: uuid.
+  string order_id = 2;
+  // Who can decide. Type: pty_.
+  repeated string eligible_party_ids = 3;
+  // Total.
+  optional Money total = 4;
+  // Number of payments.
+  uint32 number = 5;
+  // Deadline. Type: instant.
+  string deadline = 6;
+  // Urgent.
+  bool urgent = 7;
+}
+
+// business.orderDecided: approved, declined, expired or withdrawn.
+message BusinessOrderDecided {
+  // Order. Type: uuid.
+  string order_id = 1;
+  // Outcome.
+  BusinessOrderState outcome = 2;
+}
+
+// business.bulkChecked: the lines of a file have results.
+message BusinessBulkChecked {
+  // File. Type: blk_.
+  string file_id = 1;
+  // Good lines.
+  uint32 good_count = 2;
+  // Lines with warning.
+  uint32 warning_count = 3;
+  // Faulty lines.
+  uint32 faulty_count = 4;
+}
+
+// business.bulkFinished: a file is finished or stopped.
+message BusinessBulkFinished {
+  // File. Type: blk_.
+  string file_id = 1;
+  // Counts and sums per state.
+  repeated BusinessStateSum sums = 2;
+}
+
+// business.supplierChanged: added, confirmed, changed or removed.
+message BusinessSupplierChanged {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Supplier. Type: uuid.
+  string supplier_id = 2;
+  // State.
+  BusinessSupplierState state = 3;
+}
+
+// business.invoicePaid: a payment matched an invoice or collection line.
+message BusinessInvoicePaid {
+  // Invoice. Type: inv_.
+  optional string invoice_id = 1;
+  // Collection. Type: uuid.
+  optional string collection_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Open amount.
+  Money open_amount = 4;
+  // Movement. Type: mov_.
+  string movement_id = 5;
+}
+
+// business.positionWarning: a scenario falls below the floor.
+message BusinessPositionWarning {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Wallet. Type: wal_.
+  string wallet_id = 2;
+  // Date. Type: calendar date.
+  string date = 3;
+  // Scenario.
+  BusinessScenario scenario = 4;
+}
+
+// business.accountClosed: the company account is closed.
+message BusinessAccountClosed {
+  // Company. Type: biz_.
+  string company_id = 1;
+}
