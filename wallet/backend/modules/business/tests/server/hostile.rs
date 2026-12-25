@@ -4,6 +4,8 @@
 //! The functions of the module called as its role with hostile values: what the database can
 //! decide, it decides.
 
+use std::fmt::Write as _;
+
 use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 
 use crate::world::{TWO, World, company, id, member, order, supplier, uuid, waiting};
@@ -264,7 +266,8 @@ async fn approved_by_substitute(to_date: &str) -> World {
     let mut rows = member("a", &absent, "active", false) + &member("a", &creator, "active", false);
     rows += &order(1, &creator, "approved", TWO);
     for (voter, seat, end) in [(PERSON, PERSON, "a"), (OTHER_PERSON, &*absent, "b")] {
-        rows += &format!(
+        let _ = write!(
+            rows,
             "INSERT INTO business.vote (order_id, content_version, party_id, seat, decision,
                 approval_id, content_hash, cause_id)
              VALUES ('{order_id}', 1, '{voter}', '{seat}', 'approved', '{}', '{}',
@@ -273,7 +276,8 @@ async fn approved_by_substitute(to_date: &str) -> World {
             "ab".repeat(32)
         );
     }
-    rows += &format!(
+    let _ = write!(
+        rows,
         "INSERT INTO business.substitution (account_id, from_party, to_party, from_date,
             to_date, cause_id)
          VALUES ('{account}', '{absent}', '{OTHER_PERSON}', '2020-01-01', '{to_date}',
