@@ -121,6 +121,13 @@ pub(crate) fn to_base64(bytes: &[u8]) -> Option<Base64> {
 }
 
 /// Reads Base64 with padding in its one right spelling; nothing for every other text.
+/// Base64 for web addresses, without padding.
+pub(crate) fn url64(bytes: &[u8]) -> Option<String> {
+    let text = to_base64(bytes)?;
+    let text = text.as_str().trim_end_matches('=');
+    Some(text.replace('+', "-").replace('/', "_"))
+}
+
 pub(crate) fn base64(text: &str) -> Option<Vec<u8>> {
     let bytes = text.as_bytes();
     if !bytes.len().is_multiple_of(4) {

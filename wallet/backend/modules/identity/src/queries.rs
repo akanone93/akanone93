@@ -299,6 +299,21 @@ kit_db::queries! {
     read EnrolmentWaiting = "queries/enrolment_waiting.sql": (RowId) -> (RowId, Vec<u8>);
     /// Starts the cooling-off of a completed recovery.
     write StartRecoveryCooling = "queries/start_recovery_cooling.sql": (RowId, i32) -> ();
+    /// A one-time number for a passkey.
+    write AddChallenge = "queries/add_challenge.sql": (&'a [u8], RowId, i32) -> (At);
+    /// Uses a one-time number of this session, once.
+    write TakeChallenge = "queries/take_challenge.sql": (&'a [u8], RowId) -> (bool,);
+    /// Adds a passkey.
+    write AddPasskeyRow = "queries/add_passkey.sql":
+        (&'a str, RowId, &'a [u8], &'a str, &'a [u8], i64, RowId) -> (String,);
+    /// The passkey that an approval has added.
+    read PasskeyOfApproval = "queries/passkey_of_approval.sql": (RowId) -> (String, RowId);
+    /// Whether this person has this passkey.
+    read PasskeyState = "queries/passkey_state.sql": (&'a str, RowId) -> (String,);
+    /// Ends a passkey.
+    write EndPasskey = "queries/remove_passkey.sql": (&'a str, RowId) -> ();
+    /// The passkeys of a person.
+    read ListPasskeys = "queries/list_passkeys.sql": (RowId) -> (String, Vec<u8>, RowId);
 }
 
 /// A recovery as it is stored.

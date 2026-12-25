@@ -19,6 +19,8 @@ use pin_fake::PinFake;
 use proofs::{PersonKey, Release, Shown, Word};
 use tokio::sync::Notify;
 
+pub(crate) const ORIGIN: &str = "https://portal.example";
+pub(crate) const SITE: &str = "portal.example";
 pub(crate) const PARTY: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
 pub(crate) const FACE: &[u8] = b"face-statement";
@@ -57,6 +59,8 @@ pub(crate) struct Answers {
     pub(crate) pin_silent: Mutex<bool>,
     /// The evidence that is stored with an approval.
     pub(crate) evidence: Mutex<Option<Vec<u8>>>,
+    /// While set, the attestation of a passkey cannot be read.
+    pub(crate) no_reader: Mutex<bool>,
     /// While set, a token waits between these two signals.
     pub(crate) held: Mutex<Option<Arc<Held>>>,
 }
@@ -71,6 +75,15 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    /// The double of the reader: the point of 65 bytes, then the data of the authenticator.
+    async fn passkey_of(&self, attestation: &[u8]) -> Option<identity::Attestation> {
+        let (public_key, data) = attestation.split_at_checked(65)?;
+        (!*self.0.no_reader.lock().unwrap()).then(|| identity::Attestation {
+            authenticator_data: data.to_vec(),
+            public_key: public_key.to_vec(),
+        })
+    }
+
     async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
         self.0.lookups.fetch_add(1, Ordering::SeqCst);
         let person = self.0.person.lock().unwrap().clone();
@@ -219,6 +232,10 @@ fn build<P>(
         pin_keys,
         releases: vec![release],
         watch_key: watch_public(),
+        web: Some(identity::Web {
+            origin: ORIGIN.to_owned(),
+            site: SITE.to_owned(),
+        }),
     };
     SignIn::new(
         (pin, Double(answers.clone())),

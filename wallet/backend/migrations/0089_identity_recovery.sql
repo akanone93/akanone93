@@ -468,3 +468,132 @@ CREATE TRIGGER guard_child BEFORE UPDATE OF state ON identity.device
     FOR EACH ROW WHEN (NEW.state = 'trusted' AND OLD.state = 'registered')
     EXECUTE FUNCTION identity.guard_child();
 ALTER TABLE identity.device ENABLE ALWAYS TRIGGER guard_child;
+
+-- Passkeys of the business portal and the one-time numbers that they sign (identity.md §2.8,
+-- IDN-025). A passkey is added once by one approval, its counter only goes up, and a removed one
+-- stays removed.
+CREATE TABLE identity.passkey (
+    id text PRIMARY KEY CHECK (id ~ '^[A-Za-z0-9_-]{1,64}$'),
+    party_id uuid NOT NULL REFERENCES identity.access (party_id),
+    public_key bytea NOT NULL CHECK (octet_length(public_key) = 65),
+    thumbprint text NOT NULL CHECK (thumbprint ~ '^[A-Za-z0-9_-]{43}$'),
+    -- Sealed by the program.
+    name bytea NOT NULL CHECK (octet_length(name) <= 256),
+    sign_count bigint NOT NULL CHECK (sign_count BETWEEN 0 AND 4294967295),
+    approval_id uuid NOT NULL UNIQUE,
+    state text NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'removed')),
+    added_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    used_at timestamptz,
+    removed_at timestamptz,
+    cause_id uuid NOT NULL,
+    CHECK ((state = 'removed') = (removed_at IS NOT NULL))
+);
+COMMENT ON TABLE identity.passkey IS 'Passkeys, which only open sessions of the portal.';
+CREATE INDEX passkey_by_party ON identity.passkey (party_id, added_at, id)
+    WHERE state = 'active';
+SELECT kit.keep('identity.passkey', 'state');
+
+CREATE FUNCTION identity.guard_passkey() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'active' OR NEW.used_at IS NOT NULL THEN
+            RAISE EXCEPTION 'passkey begins unused' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.added_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF OLD.state = 'removed'
+        OR (NEW.id, NEW.party_id, NEW.public_key, NEW.thumbprint, NEW.name, NEW.approval_id,
+            NEW.added_at) IS DISTINCT FROM (OLD.id, OLD.party_id, OLD.public_key,
+            OLD.thumbprint, OLD.name, OLD.approval_id, OLD.added_at) THEN
+        RAISE EXCEPTION 'passkey is fixed' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.state = 'removed' THEN
+        IF (NEW.sign_count, NEW.used_at) IS DISTINCT FROM (OLD.sign_count, OLD.used_at) THEN
+            RAISE EXCEPTION 'passkey is fixed' USING ERRCODE = 'WC003';
+        END IF;
+    ELSIF NEW.sign_count <= OLD.sign_count THEN
+        RAISE EXCEPTION 'counter of a passkey did not go up' USING ERRCODE = 'WC003';
+    ELSE
+        NEW.used_at := transaction_timestamp();
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.passkey
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_passkey();
+ALTER TABLE identity.passkey ENABLE ALWAYS TRIGGER guard;
+CREATE TRIGGER guard_child BEFORE INSERT ON identity.passkey
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_child();
+ALTER TABLE identity.passkey ENABLE ALWAYS TRIGGER guard_child;
+
+-- A change of a passkey is noted; a removal ends the sessions that a passkey opened.
+CREATE FUNCTION identity.after_passkey() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR (NEW.state = 'removed' AND OLD.state = 'active') THEN
+        INSERT INTO identity.signal (kind, party_id, key)
+        VALUES ('key_changed', NEW.party_id, NEW.thumbprint);
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.state = 'removed' AND OLD.state = 'active' THEN
+        UPDATE identity.session SET state = 'ended', end_reason = 'device_removed',
+            ended_at = transaction_timestamp(), phone = NULL
+        WHERE party_id = NEW.party_id AND path = 'web' AND way = 'key' AND state <> 'ended';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER after_change AFTER INSERT OR UPDATE ON identity.passkey
+    FOR EACH ROW EXECUTE FUNCTION identity.after_passkey();
+ALTER TABLE identity.passkey ENABLE ALWAYS TRIGGER after_change;
+
+CREATE FUNCTION identity.after_closed_passkeys() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    UPDATE identity.passkey SET state = 'removed', removed_at = transaction_timestamp()
+    WHERE party_id = NEW.party_id AND state = 'active';
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER after_closed AFTER UPDATE OF state ON identity.access
+    FOR EACH ROW WHEN (NEW.state = 'closed' AND NEW.state <> OLD.state)
+    EXECUTE FUNCTION identity.after_closed_passkeys();
+ALTER TABLE identity.access ENABLE ALWAYS TRIGGER after_closed;
+
+CREATE TABLE identity.challenge (
+    -- A keyed hash of the one-time number.
+    number_hash bytea PRIMARY KEY CHECK (octet_length(number_hash) = 32),
+    session_id uuid NOT NULL REFERENCES identity.session (id),
+    created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    expires_at timestamptz NOT NULL,
+    used_at timestamptz,
+    cause_id uuid NOT NULL,
+    CHECK (expires_at <= created_at + interval '5 minutes')
+);
+COMMENT ON TABLE identity.challenge IS 'One-time numbers for passkeys, as keyed hashes.';
+SELECT kit.keep('identity.challenge', 'state');
+
+CREATE FUNCTION identity.guard_challenge() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.used_at IS NOT NULL THEN
+            RAISE EXCEPTION 'number begins unused' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.created_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF OLD.used_at IS NOT NULL OR NEW.used_at IS NULL
+        OR transaction_timestamp() >= OLD.expires_at
+        OR (NEW.number_hash, NEW.session_id, NEW.created_at, NEW.expires_at)
+            IS DISTINCT FROM (OLD.number_hash, OLD.session_id, OLD.created_at, OLD.expires_at) THEN
+        RAISE EXCEPTION 'number is used up' USING ERRCODE = 'WC003';
+    END IF;
+    NEW.used_at := transaction_timestamp();
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.challenge
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_challenge();
+ALTER TABLE identity.challenge ENABLE ALWAYS TRIGGER guard;

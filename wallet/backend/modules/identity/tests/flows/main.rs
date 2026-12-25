@@ -19,6 +19,7 @@ mod codes;
 mod events;
 mod measure;
 mod newphone;
+mod passkeys;
 mod payer;
 mod phone;
 mod pin;

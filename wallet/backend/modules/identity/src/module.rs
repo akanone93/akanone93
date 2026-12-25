@@ -62,6 +62,10 @@ pub struct Settings {
     pub agents_confirm: bool,
     /// `identity.agentConfirmationsPerDay`.
     pub agent_confirmations_a_day: u8,
+    /// `identity.passkeys` is `portal`.
+    pub passkeys: bool,
+    /// `identity.challengeLifetime`.
+    pub challenge_seconds: u32,
 }
 
 impl Default for Settings {
@@ -89,6 +93,8 @@ impl Default for Settings {
             confirmation_seconds: 30 * 60,
             agents_confirm: false,
             agent_confirmations_a_day: 5,
+            passkeys: true,
+            challenge_seconds: 2 * 60,
         }
     }
 }
@@ -103,6 +109,24 @@ impl Settings {
         })?;
         i32::try_from(wait).ok()
     }
+}
+
+/// The web origin of the institution, to which its passkeys belong.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Web {
+    /// The origin as the browser names it, `https://` and the host.
+    pub origin: String,
+    /// The site of the passkeys: the host of the origin or a parent of it.
+    pub site: String,
+}
+
+/// What the attestation object of a new passkey holds.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Attestation {
+    /// The data of the authenticator, as it is signed.
+    pub authenticator_data: Vec<u8>,
+    /// The public key as an uncompressed point of 65 bytes.
+    pub public_key: Vec<u8>,
 }
 
 /// What the sign-in trusts when it checks a confirmation itself.
@@ -121,6 +145,9 @@ pub struct Trust {
     pub releases: Vec<proofs::Release>,
     /// The public proof key of the watch, to which evidence is sealed: a point on P-256.
     pub watch_key: Vec<u8>,
+    /// The web origin of the business portal; without it there is no passkey and no sign-in
+    /// in a browser.
+    pub web: Option<Web>,
 }
 
 /// What the SIM check of the operator said.
@@ -153,6 +180,11 @@ pub struct TokenClaims {
 
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
 pub trait Outside: Send + Sync {
+    /// Reads the attestation object of a new passkey. Without a reader nothing is accepted.
+    fn passkey_of(&self, attestation: &[u8]) -> impl Future<Output = Option<Attestation>> + Send {
+        let _ = attestation;
+        async { None }
+    }
     /// The person who uses this number, as `party` knows it.
     fn person_of(&self, phone: &PersonalText) -> impl Future<Output = Option<PartyId>> + Send;
     /// Whether the statement of the secure hardware holds for this key.
