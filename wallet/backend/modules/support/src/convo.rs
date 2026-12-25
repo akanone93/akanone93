@@ -472,6 +472,13 @@ fn token_of(row: RowId) -> Result<Token, Fault> {
     Token::parse(&id.to_string()).map_err(|_| damaged())
 }
 
+/// The row that a page token names.
+pub(crate) fn row_of_token(token: &Token) -> Result<RowId, Fault> {
+    let number = u128::from_str_radix(token.as_str(), 16);
+    let number = number.map_err(|_| Fault::invalid("pageToken"))?;
+    Ok(RowId::new(number.to_be_bytes()))
+}
+
 pub(crate) fn note(text: &str) -> Result<PersonalNote, Fault> {
     PersonalNote::parse(text.to_owned()).map_err(|_| Fault::invalid("text"))
 }

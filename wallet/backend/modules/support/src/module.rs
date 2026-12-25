@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One of a later part (complaints and disputes) answers
+//! The module and its operations. One of a later part (disputes) answers
 //! `FeatureDisabled`: its line leaves the list when its function is written.
 
 #![allow(
@@ -344,28 +344,124 @@ macro_rules! operations {
         Ok(self.end_notice_now(tx, admitted, request).await?)
     }
 
+    async fn open_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::OpenComplaint>,
+        request: OpenComplaintRequest,
+    ) -> Result<OpenComplaintResponse, Refusal<SupportError>> {
+        Ok(self.open_complaint_now(tx, admitted, request).await?)
+    }
+
+    async fn open_complaint_for(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::OpenComplaintFor>,
+        request: OpenComplaintForRequest,
+    ) -> Result<OpenComplaintForResponse, Refusal<SupportError>> {
+        Ok(self.open_complaint_for_now(tx, admitted, request).await?)
+    }
+
+    async fn register_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RegisterComplaint>,
+        request: RegisterComplaintRequest,
+    ) -> Result<RegisterComplaintResponse, Refusal<SupportError>> {
+        Ok(self.register_complaint_now(tx, admitted, request).await?)
+    }
+
+    async fn withdraw_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::WithdrawComplaint>,
+        request: WithdrawComplaintRequest,
+    ) -> Result<WithdrawComplaintResponse, Refusal<SupportError>> {
+        Ok(self.withdraw_complaint_now(tx, admitted, request).await?)
+    }
+
+    async fn answer_question(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AnswerQuestion>,
+        request: AnswerQuestionRequest,
+    ) -> Result<AnswerQuestionResponse, Refusal<SupportError>> {
+        Ok(self.answer_question_now(tx, admitted, request).await?)
+    }
+
+    async fn get_complaint(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetComplaint>,
+        request: GetComplaintRequest,
+    ) -> Result<GetComplaintResponse, Refusal<SupportError>> {
+        Ok(self.get_complaint_now(ctx, admitted, request).await?)
+    }
+
+    async fn answer_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AnswerComplaint>,
+        request: AnswerComplaintRequest,
+    ) -> Result<AnswerComplaintResponse, Refusal<SupportError>> {
+        Ok(self.answer_complaint_now(tx, admitted, request).await?)
+    }
+
+    async fn escalate(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Escalate>,
+        request: EscalateRequest,
+    ) -> Result<EscalateResponse, Refusal<SupportError>> {
+        Ok(self.escalate_now(tx, admitted, request).await?)
+    }
+
+    async fn record_root_cause(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RecordRootCause>,
+        request: RecordRootCauseRequest,
+    ) -> Result<RecordRootCauseResponse, Refusal<SupportError>> {
+        Ok(self.record_root_cause_now(tx, admitted, request).await?)
+    }
+
+    async fn list_cases(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListCases>,
+        request: ListCasesRequest,
+    ) -> Result<ListCasesResponse, Refusal<SupportError>> {
+        Ok(self.list_cases_now(ctx, admitted, request).await?)
+    }
+
+    async fn reopen_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReopenComplaint>,
+        request: ReopenComplaintRequest,
+    ) -> Result<ReopenComplaintResponse, Refusal<SupportError>> {
+        Ok(self.reopen_complaint_now(tx, admitted, request).await?)
+    }
+
+    async fn list_own_cases(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListOwnCases>,
+        request: ListOwnCasesRequest,
+    ) -> Result<ListOwnCasesResponse, Refusal<SupportError>> {
+        Ok(self.list_own_cases_now(ctx, admitted, request).await?)
+    }
+
             $(unbuilt!($effect $method($op, $request) -> $answer);)+
         }
     };
 }
 
 operations! {
-    writes open_complaint(op::OpenComplaint, OpenComplaintRequest) -> OpenComplaintResponse;
-    writes reopen_complaint(op::ReopenComplaint, ReopenComplaintRequest) -> ReopenComplaintResponse;
-    writes withdraw_complaint(op::WithdrawComplaint, WithdrawComplaintRequest) -> WithdrawComplaintResponse;
-    writes answer_question(op::AnswerQuestion, AnswerQuestionRequest) -> AnswerQuestionResponse;
-    reads list_own_cases(op::ListOwnCases, ListOwnCasesRequest) -> ListOwnCasesResponse;
-    reads get_complaint(op::GetComplaint, GetComplaintRequest) -> GetComplaintResponse;
-    reads list_cases(op::ListCases, ListCasesRequest) -> ListCasesResponse;
     reads get_dispute(op::GetDispute, GetDisputeRequest) -> GetDisputeResponse;
     writes open_dispute(op::OpenDispute, OpenDisputeRequest) -> OpenDisputeResponse;
     writes appeal_dispute(op::AppealDispute, AppealDisputeRequest) -> AppealDisputeResponse;
     writes withdraw_dispute(op::WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse;
     writes answer_dispute(op::AnswerDispute, AnswerDisputeRequest) -> AnswerDisputeResponse;
-    writes open_complaint_for(op::OpenComplaintFor, OpenComplaintForRequest) -> OpenComplaintForResponse;
-    writes register_complaint(op::RegisterComplaint, RegisterComplaintRequest) -> RegisterComplaintResponse;
-    writes answer_complaint(op::AnswerComplaint, AnswerComplaintRequest) -> AnswerComplaintResponse;
-    writes escalate(op::Escalate, EscalateRequest) -> EscalateResponse;
-    writes record_root_cause(op::RecordRootCause, RecordRootCauseRequest) -> RecordRootCauseResponse;
     writes decide_dispute(op::DecideDispute, DecideDisputeRequest) -> DecideDisputeResponse;
 }

@@ -15,11 +15,14 @@
     reason = "a test may stop at a broken answer and counts in small numbers"
 )]
 
+mod after;
 mod assistant;
 mod calls;
+mod complaints;
 mod interface;
 mod notices;
 mod phone;
+mod records;
 mod staff;
 mod tables;
 mod talk;

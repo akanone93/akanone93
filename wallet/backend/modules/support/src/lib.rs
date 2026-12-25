@@ -8,8 +8,13 @@
 
 mod assistant;
 mod calls;
+mod case_view;
+mod cases;
+mod compensation;
+mod complaint;
 mod content;
 mod convo;
+mod dates;
 mod desk;
 mod fault;
 mod help;
@@ -17,8 +22,10 @@ mod hours;
 mod interface;
 mod module;
 mod once;
+mod own;
 mod ports;
 mod queries;
+mod records;
 mod seal;
 mod search;
 mod secrets;
@@ -28,15 +35,19 @@ mod sweeps;
 mod tell;
 mod upload;
 mod view;
+mod watch;
 
 pub use assistant::{AssistantAnswer, AssistantQuestion, Assisted, Confidence, Source};
+pub use compensation::{Adjustment, AdjustmentAnswer, Compensation};
 pub use desk::DeskUpdate;
 pub use interface::*;
 pub use module::{SupportModule, SweepFailed};
+pub use own::ReportRow;
 pub use ports::{
-    Alert, Article, CallbackWanted, DeskMessage, Finding, Ports, Settings, StaffView, Team,
-    Unjoined, Verdict,
+    About, Alert, AnswerDocument, Article, Calendar, CallbackWanted, Deadline, DeskMessage,
+    Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
 };
+pub use records::ExpiredCase;
 pub use seal::Keys;
 pub use secrets::SecretWords;
 
@@ -45,6 +56,7 @@ kit_db::module!(
     pub Storage = "support"
 );
 
+use kit_contract::Token;
 use kit_db::Migration;
 use kit_errors::codes::support::Support as Codes;
 
@@ -69,6 +81,21 @@ pub const MIGRATIONS: &[Migration] = &[
         273,
         "0273_support_state",
         include_str!("../../../migrations/0273_support_state.sql"),
+    ),
+    Migration::new(
+        274,
+        "0274_support_complaint",
+        include_str!("../../../migrations/0274_support_complaint.sql"),
+    ),
+    Migration::new(
+        275,
+        "0275_support_compensation",
+        include_str!("../../../migrations/0275_support_compensation.sql"),
+    ),
+    Migration::new(
+        276,
+        "0276_support_records",
+        include_str!("../../../migrations/0276_support_records.sql"),
     ),
 ];
 
@@ -96,7 +123,7 @@ kit_contract::module_errors! {
         /// Call back asked outside opening hours.
         OutsideHours = OUTSIDE_HOURS, FailedPrecondition, No;
         /// Same movement and category.
-        ComplaintAlreadyOpen = COMPLAINT_ALREADY_OPEN, AlreadyExists, No;
+        ComplaintAlreadyOpen { number: Token } = COMPLAINT_ALREADY_OPEN, AlreadyExists, No;
         /// Reason or root cause missing.
         AnswerIncomplete = ANSWER_INCOMPLETE, InvalidArgument, No;
         /// After the window.

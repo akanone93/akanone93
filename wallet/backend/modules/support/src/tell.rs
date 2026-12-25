@@ -4,7 +4,7 @@
 //! The events of support that the built operations publish.
 
 use kit_db::{RowId, Tx};
-use kit_ids::{ConversationId, PartyId};
+use kit_ids::{ComplaintId, ConversationId, PartyId};
 
 use crate::fault::Fault;
 use crate::{SupportConversationReplied, SupportEvent};
@@ -22,5 +22,15 @@ pub(crate) async fn replied(
         party_id: PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::Damaged("party"))?,
     });
     kit_events::write(tx, conversation, &event).await?;
+    Ok(())
+}
+
+/// An event of a complaint, in the transaction of its change.
+pub(crate) async fn complaint(
+    tx: &mut Tx<'_>,
+    complaint: ComplaintId,
+    event: SupportEvent,
+) -> Result<(), Fault> {
+    kit_events::write(tx, complaint, &event).await?;
     Ok(())
 }

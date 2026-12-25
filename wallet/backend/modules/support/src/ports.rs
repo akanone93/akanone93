@@ -7,10 +7,14 @@
 use core::future::{Future, ready};
 use core::time::Duration;
 
-use kit_contract::{Caller, Code, Language, Token, UuidText};
-use kit_ids::{Instant, MovementId, PartyId, ServiceNoticeId, StaffId};
+use kit_contract::shared::queue::QueueItem;
+use kit_contract::{Caller, Code, Language, PersonalNote, Token, UuidText};
+use kit_ids::{ComplaintId, Instant, MovementId, PartyId, ServiceNoticeId, StaffId};
+use kit_money::Money;
 
-use crate::{AssistantAnswer, AssistantQuestion, SecretWords, SupportNotice};
+use crate::{
+    Adjustment, AdjustmentAnswer, AssistantAnswer, AssistantQuestion, SecretWords, SupportNotice,
+};
 
 /// The released settings of the module (support.md §9).
 #[derive(Clone, Debug)]
@@ -53,6 +57,79 @@ pub struct Settings {
     pub offline_articles: u32,
     /// `support.waitSample`.
     pub wait_sample: u32,
+    /// The calendar of the country; without one no date of an answer is counted.
+    pub calendar: Option<Calendar>,
+    /// `support.complaintDeadline`, one for each category that exists.
+    pub complaint_deadlines: Vec<Deadline>,
+    /// The root causes of the category tree.
+    pub root_causes: Vec<Code>,
+    /// The body named in the country pack to which a customer may go.
+    pub authority: Option<String>,
+    /// `support.noticeBefore`.
+    pub notice_before: Duration,
+    /// `support.customerReplyTime`.
+    pub customer_reply_time: Duration,
+    /// `support.reopenWindow`.
+    pub reopen_window: Duration,
+    /// `support.reopenTime`; half the deadline of the category where none is set.
+    pub reopen_days: Option<u32>,
+    /// `support.compensationMax`; nothing: none is allowed.
+    pub compensation_max: Option<Money>,
+    /// `support.caseRate`.
+    pub case_rate: u32,
+}
+
+/// The working days of a country and when such a day ends.
+#[derive(Clone, Debug)]
+pub struct Calendar {
+    /// Offset of the local time from UTC in minutes.
+    pub utc_offset: i32,
+    /// The days of the week that are not worked, 1 for Monday to 7 for Sunday.
+    pub weekend: Vec<u8>,
+    /// Holidays, as days since 1970-01-01 in local time.
+    pub holidays: Vec<i64>,
+    /// The minute of the day at which a day ends.
+    pub closes: u16,
+}
+
+/// The time in which a complaint of one category is answered.
+#[derive(Clone, Debug)]
+pub struct Deadline {
+    /// The category.
+    pub category: Code,
+    /// How many days.
+    pub days: u32,
+    /// Business days; else calendar days.
+    pub business_days: bool,
+}
+
+/// Who a complaint is about.
+#[derive(Clone, Debug, Default)]
+pub struct About {
+    /// A member of staff.
+    pub staff: Option<StaffId>,
+    /// A team.
+    pub team: Option<Code>,
+}
+
+/// A written answer to be released as a document and an inbox entry (SUP-046).
+pub struct AnswerDocument {
+    /// The complaint.
+    pub complaint: ComplaintId,
+    /// Its number.
+    pub number: String,
+    /// Who complained.
+    pub party: PartyId,
+    /// One release for each answer: a repeat releases nothing new.
+    pub answer: UuidText,
+    /// The finding: `upheld`, `partly` or `rejected`.
+    pub outcome: String,
+    /// The reason.
+    pub reason_code: String,
+    /// The words of the answer.
+    pub text: PersonalNote,
+    /// The body to which the customer may go.
+    pub authority: String,
 }
 
 /// A team with its opening hours (`support.openingHours`).
@@ -151,6 +228,14 @@ pub enum Alert {
     CallbacksMissed(usize),
     /// Messages wait longer than `support.deskDelayAlert` for the external desk.
     DeskDelayed(usize),
+    /// Complaints without a claim at half of their time; for the team lead.
+    ComplaintsUnclaimed(usize),
+    /// Complaints without an answer at four fifths of their time; for the lead.
+    ComplaintsLate(usize),
+    /// Complaints whose time has passed; for the head of complaints.
+    ComplaintsOverdue(usize),
+    /// Somebody who is complained about tried to handle the case.
+    HandlerExcluded(StaffId),
 }
 
 /// A call back that staff are to make.
@@ -311,6 +396,51 @@ pub trait Ports: Send + Sync + 'static {
         _ticket: &str,
         _message: DeskMessage<'_>,
     ) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+    /// Who a new complaint is about; nothing where nobody is named.
+    fn complained_about(
+        &self,
+        _party: PartyId,
+        _movement: Option<MovementId>,
+        _category: &Code,
+    ) -> impl Future<Output = Option<About>> + Send {
+        ready(None)
+    }
+    /// Whether this customer confirmed on the own phone that this agent may complain for them.
+    fn customer_confirmed(
+        &self,
+        _confirmation: &UuidText,
+        _party: PartyId,
+        _agent: PartyId,
+    ) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// `StaffQueue.Put`; a repeat with the same item adds nothing.
+    fn queue_case(&self, _item: QueueItem) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+    /// `StaffQueue.Withdraw`.
+    fn withdraw_case(&self, _item: Code) -> impl Future<Output = Option<()>> + Send {
+        ready(None)
+    }
+    /// Releases an answer and gives the reference of the document.
+    fn release_answer(
+        &self,
+        _document: AnswerDocument,
+    ) -> impl Future<Output = Option<Token>> + Send {
+        ready(None)
+    }
+    /// Asks the owner of the money for an adjustment (`ops.PrepareAdjustment` and its second
+    /// person). A repeat with the same complaint never pays twice.
+    fn adjustment(
+        &self,
+        _adjustment: Adjustment,
+    ) -> impl Future<Output = Option<AdjustmentAnswer>> + Send {
+        ready(None)
+    }
+    /// Whether a hold keeps the records of this party from deletion.
+    fn under_hold(&self, _party: PartyId) -> impl Future<Output = Option<bool>> + Send {
         ready(None)
     }
     /// `support_desk.CloseTicket`.
