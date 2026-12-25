@@ -28,6 +28,9 @@ pub struct DisputeSettings {
     pub credit_days: Option<u32>,
     /// `liability.creditMax`.
     pub credit_max: Option<Money>,
+    /// The kinds that the country pack counts as errors of the institution for
+    /// `liability.creditDays`, besides `failed_but_charged`.
+    pub institution_errors: Vec<Code>,
     /// `liability.customerMax`: the most the customer bears when the report came within the
     /// time after the payment.
     pub customer_max: Vec<(Duration, Money)>,
@@ -163,10 +166,13 @@ pub enum Act {
     TakeBackProvisional,
     /// `movement.Reverse` of the credit by rule.
     TakeBackCredit,
+    /// A second movement by rule that takes back what an appeal no longer grants; the first
+    /// is never changed.
+    TakeBackResult,
 }
 
 impl Act {
-    const ALL: [(Self, &str); 9] = [
+    const ALL: [(Self, &str); 10] = [
         (Self::Reversal, "reversal"),
         (Self::Refund, "refund"),
         (Self::Return, "return"),
@@ -176,6 +182,7 @@ impl Act {
         (Self::DisputeCredit, "dispute_credit"),
         (Self::TakeBackProvisional, "take_back_provisional"),
         (Self::TakeBackCredit, "take_back_credit"),
+        (Self::TakeBackResult, "take_back_result"),
     ];
 
     /// The word of the act.
@@ -199,7 +206,8 @@ pub struct Remedy {
     pub act: Act,
     /// The number of the decision; 0 for a credit and its taking back.
     pub round: u32,
-    /// The disputed movement; the credit movement for a taking back.
+    /// The disputed movement; the credit movement for a taking back, and the last movement of
+    /// the result where an appeal takes it back.
     pub movement: MovementId,
     /// Whose money.
     pub party: PartyId,

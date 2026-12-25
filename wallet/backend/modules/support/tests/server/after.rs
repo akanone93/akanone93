@@ -45,24 +45,12 @@ impl World {
     }
 
     /// A complaint that was answered and upheld.
-    async fn answered(&self) -> ComplaintId {
+    pub(crate) async fn answered(&self) -> ComplaintId {
         let id = self.complaint().await;
         self.decide(CLERK, 91, id, "Paid back", "tariff")
             .await
             .unwrap();
         id
-    }
-
-    async fn compensate(
-        &self,
-        id: ComplaintId,
-        who: (Caller, bool),
-        minor: i64,
-    ) -> core::result::Result<Compensation, Refusal<SupportError>> {
-        let mut context = self.context();
-        let by = staff(who);
-        let asked = self.module.compensate(&mut context, id, by, money(minor));
-        asked.await
     }
 }
 

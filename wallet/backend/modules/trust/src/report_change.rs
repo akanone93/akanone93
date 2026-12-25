@@ -3,6 +3,7 @@
 
 //! Later facts and the withdrawal of a report.
 
+use kit_flow::{Boundary, Moment};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Evidence};
@@ -164,6 +165,11 @@ impl<P: Ports> TrustModule<P> {
                 facts.payments = self.payments_of(ctx, party, &named).await?;
             }
             let keys = Arc::clone(&self.keys);
+            self.boundaries.step_boundary(Boundary::new(
+                "trust.report_change",
+                "add_facts 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(ADD), |tx| {
                 let (keys, facts) = (&keys, &facts);
                 Box::pin(async move { add(tx, keys, facts).await })
@@ -201,6 +207,11 @@ impl<P: Ports> TrustModule<P> {
                 Evidence::Approval(..) => Some(self.confirmation(admitted, &request).await?),
                 _ => None,
             };
+            self.boundaries.step_boundary(Boundary::new(
+                "trust.report_change",
+                "withdraw 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(WITHDRAW), |tx| {
                 let (name, given) = (&name, given.as_ref());
                 Box::pin(async move { take_back(tx, id, name, given).await })

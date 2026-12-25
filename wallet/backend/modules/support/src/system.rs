@@ -6,6 +6,7 @@
 
 use kit_contract::{Code, Refusal, Token};
 use kit_db::{At, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::MovementId;
 
 use crate::dispute::{Opening, rule_of};
@@ -59,6 +60,11 @@ impl<P: Ports> SupportModule<P> {
         movement: MovementId,
     ) -> Result<(), SweepFailed> {
         let row = RowId::new(movement.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "support.system",
+            "token_ready 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             Box::pin(async move {
                 tx.run::<TokenDelivered>((row,)).await?;
@@ -96,6 +102,11 @@ impl<P: Ports> SupportModule<P> {
         reference: &Token,
         state: &Code,
     ) -> Result<(), SweepFailed> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.system",
+            "card_dispute_changed 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             Box::pin(async move {
                 tx.run::<CardChanged>((reference.as_str(), state.as_str()))
@@ -127,6 +138,11 @@ impl<P: Ports> SupportModule<P> {
         let rule = rule_of(&settings.disputes, kind)?;
         let owner = found.party.to_string();
         let by = if source == "card" { "cards" } else { "system" };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.system",
+            "open_by_event 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             let opening = Opening {
                 owner: &owner,
@@ -173,6 +189,11 @@ impl<P: Ports> SupportModule<P> {
             let new =
                 crate::dates::due(calendar, from, days, business).ok_or_else(Fault::unanswered)?;
             let id = row.row()?;
+            self.boundaries.step_boundary(Boundary::new(
+                "support.system",
+                "raise_overdue 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(work(), |tx| {
                 Box::pin(async move {
                     if tx.run::<MarkOverdueDispute>((id, At(new))).await? == 1 {

@@ -493,3 +493,21 @@ async fn staff_who_are_concerned_or_decided_before_do_not_answer() {
         .await
         .unwrap();
 }
+
+// Verifies: SUP-089.
+#[tokio::test]
+async fn an_agent_needs_the_confirmation_of_the_customer_and_sees_only_the_number() {
+    let world = World::new().await;
+    let refused = world.for_customer(1, OTHER).await;
+    assert!(refused.is_err(), "not confirmed on the own phone");
+    let count = "SELECT count(*) FROM support.complaint";
+    assert_eq!(world.db.ask(count), "0");
+    let number = world.for_customer(2, PERSON).await.unwrap();
+    let id = world.column("replace(id::text, '-', '')");
+    let id = u128::from_str_radix(&id, 16).unwrap();
+    let id = ComplaintId::from_bytes(id.to_be_bytes()).unwrap();
+    let at_outlet = (Caller::Agent, true);
+    assert!(world.read_complaint(at_outlet, id).await.is_err());
+    let own = world.read_complaint(CUSTOMER, id).await.unwrap();
+    assert_eq!(own.number.as_str(), number);
+}

@@ -4,10 +4,11 @@
 //! Attacks on reports: the receiver who asks, staff without proof, joined cases and writes
 //! past the module.
 
-use kit_contract::{Code, PersonalNote};
+use kit_contract::testing::Ask;
+use kit_contract::{Admitted, Approval, Caller, Code, Declared, PersonalNote};
 use trust::{
-    GetReportRequest, ListReportsRequest, TrustAnswer, TrustApi, TrustReportKind, TrustReportState,
-    op,
+    GetReportNoteRequest, GetReportRequest, ListReportsRequest, TrustAnswer, TrustApi,
+    TrustReportKind, TrustReportState, op,
 };
 
 use crate::database::assert_refused;
@@ -83,6 +84,56 @@ impl kit_class::Purpose for Reading {
     fn name(&self) -> &'static str {
         "check_case_text"
     }
+}
+
+// Verifies: STF-015, TRS-057.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_note_is_read_with_a_right_of_its_own_and_every_reading_is_kept() {
+    let world = World::new().await;
+    world.pays(1, payment(PERSON, inside(OTHER)));
+    let mut asked = request(TrustReportKind::Tricked, &[1]);
+    asked.note = Some(PersonalNote::parse("a caller asked for it".to_owned()).unwrap());
+    let report_id = world.report(OWNER, asked).await.unwrap().report_id;
+    // The right to see reports is not the right to read what was written.
+    assert!(staff::<op::GetReportNote>("wallet.trust.view", false).is_err());
+    let asked = Ask::new(op::GetReportNote::OPERATION, Caller::Staff).unwrap();
+    let call = asked
+        .showing(&[Approval::Permission])
+        .call()
+        .unwrap()
+        .with_key(key());
+    let unreasoned = Admitted::<op::GetReportNote>::check(&call);
+    assert!(unreasoned.is_err(), "no reading without a reason");
+    let admitted = staff::<op::GetReportNote>("wallet.trust.note", false).unwrap();
+    let read = |related| {
+        world.stub.state().reports.related = related;
+        let (world, admitted) = (&world, &admitted);
+        async move {
+            let request = GetReportNoteRequest { report_id };
+            let mut ctx = world.context();
+            let done = world
+                .module
+                .get_report_note(&mut ctx, admitted, request)
+                .await;
+            done.map(|d| d.notes)
+                .map_err(|r| crate::world::halted(r.pass().into()))
+        }
+    };
+    let records = || world.ask("SELECT count(*) FROM trust.note_read");
+    let receiver = [party(OTHER)].into();
+    assert_eq!(read(Some(receiver)).await.unwrap_err(), "WLT-0004");
+    let own = [party(PERSON)].into();
+    assert_eq!(read(Some(own)).await.unwrap_err(), "WLT-0004");
+    assert_eq!(read(None).await.unwrap_err(), "WLT-0010");
+    assert_eq!(records(), "0", "a refused reading shows and keeps nothing");
+    for expected in ["1", "2"] {
+        let notes = read(Some([].into())).await.unwrap();
+        assert!(notes[0].text().reveal_for(&Reading).contains("caller"));
+        assert_eq!(records(), expected, "each reading is recorded");
+    }
+    let kept = world
+        .ask("SELECT count(*) FROM trust.note_read WHERE position('asked'::bytea IN reason) > 0");
+    assert_eq!(kept, "0", "the reason is sealed");
 }
 
 // Verifies: TRS-053.

@@ -6,6 +6,7 @@
 use kit_class::Purpose;
 use kit_contract::Admitted;
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::fault::Fault;
@@ -89,6 +90,11 @@ impl<P: Ports> TrustModule<P> {
     }
 
     pub(crate) async fn report(&self, source: &str) {
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.helper",
+            "report 1",
+            Moment::BeforeSending,
+        ));
         let report = self.ports.report_flood(source);
         // A report that does not arrive changes nothing: the request is refused either way.
         tokio::time::timeout(self.timing.question, report)
@@ -143,6 +149,11 @@ impl<P: Ports> TrustModule<P> {
             session: None,
             undo: None,
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.helper",
+            "helper_attempt 1",
+            Moment::BeforeChange,
+        ));
         let done = ctx
             .transaction_boxed(Cause::operation(SET), |tx| {
                 let (once, mac, given, stop) = (&once, &mac, &given, &stop);

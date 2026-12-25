@@ -79,3 +79,21 @@ impl core::fmt::Display for Damaged {
 }
 
 impl core::error::Error for Damaged {}
+
+/// Why work of the program did not get done; it is tried again.
+#[derive(Debug)]
+pub struct SweepFailed(Refusal<SupportError>);
+
+impl core::fmt::Display for SweepFailed {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "support work failed: {:?}", self.0)
+    }
+}
+
+impl core::error::Error for SweepFailed {}
+
+impl From<Fault> for SweepFailed {
+    fn from(fault: Fault) -> Self {
+        Self(fault.into())
+    }
+}

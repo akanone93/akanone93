@@ -164,7 +164,7 @@ fn reports(operation: &str, given: &str, owner: &str) -> String {
     let mut rows = report(2, OTHER);
     let needs_own = matches!(
         operation,
-        "AddToReport" | "WithdrawReport" | "GetReport" | "ListReports"
+        "AddToReport" | "WithdrawReport" | "GetReport" | "GetReportNote" | "ListReports"
     ) || matches!(given, "an open report" | "others report");
     if needs_own {
         rows += &report(1, owner);

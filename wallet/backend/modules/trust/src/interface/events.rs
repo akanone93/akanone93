@@ -6,7 +6,7 @@
 //! The events of `trust`.
 
 kit_contract::message! {
-    /// `trust.emergencyStopSet`.
+    /// `trust.emergencyStopSet`: A stop started.
     pub struct TrustEmergencyStopSet {
         /// The party.
         party_id: kit_ids::PartyId,
@@ -19,7 +19,7 @@ kit_contract::message! {
         /// Stop order, once the watch has given it.
         order_id: Option<kit_ids::StopOrderId>,
     }
-    /// `trust.stopLiftRequested`.
+    /// `trust.stopLiftRequested`: A lift was confirmed.
     pub struct TrustStopLiftRequested {
         /// The party.
         party_id: kit_ids::PartyId,
@@ -28,14 +28,14 @@ kit_contract::message! {
         /// When it acts.
         acts_at: kit_ids::Instant,
     }
-    /// `trust.emergencyStopLifted`.
+    /// `trust.emergencyStopLifted`: A stop ended.
     pub struct TrustEmergencyStopLifted {
         /// The party.
         party_id: kit_ids::PartyId,
         /// Way.
         way: super::TrustLiftWay,
     }
-    /// `trust.protectionChanged`.
+    /// `trust.protectionChanged`: A choice acts or waits.
     pub struct TrustProtectionChanged {
         /// The party.
         party_id: kit_ids::PartyId,
@@ -46,7 +46,7 @@ kit_contract::message! {
         /// From when.
         start: kit_ids::Instant,
     }
-    /// `trust.trustedPersonChanged`.
+    /// `trust.trustedPersonChanged`: A state of §3.2 changed.
     pub struct TrustTrustedPersonChanged {
         /// The relation.
         relation_id: kit_ids::RelationId,
@@ -57,7 +57,7 @@ kit_contract::message! {
         /// State.
         state: super::TrustRelationState,
     }
-    /// `trust.warningShown`.
+    /// `trust.warningShown`: A warning was answered or left.
     pub struct TrustWarningShown {
         /// The quote.
         quote_id: kit_ids::QuoteId,
@@ -68,7 +68,7 @@ kit_contract::message! {
         /// Answer.
         answer: Option<super::TrustWarningAnswer>,
     }
-    /// `trust.fraudReported`.
+    /// `trust.fraudReported`: A report was opened.
     pub struct TrustFraudReported {
         /// The report.
         report_id: kit_ids::FraudReportId,
@@ -81,7 +81,7 @@ kit_contract::message! {
         /// Party of the payee, where inside.
         payee_party_id: Option<kit_ids::PartyId>,
     }
-    /// `trust.fraudReportDecided`.
+    /// `trust.fraudReportDecided`: The case was decided.
     pub struct TrustFraudReportDecided {
         /// The report.
         report_id: kit_ids::FraudReportId,
@@ -90,7 +90,7 @@ kit_contract::message! {
         /// Result.
         result: super::TrustReportResult,
     }
-    /// `trust.amountKept`.
+    /// `trust.amountKept`: An amount at a receiver was kept, or is free.
     pub struct TrustAmountKept {
         /// The report.
         report_id: kit_ids::FraudReportId,
@@ -101,7 +101,7 @@ kit_contract::message! {
         /// End.
         ends_at: kit_ids::Instant,
     }
-    /// `trust.amountReleased`.
+    /// `trust.amountReleased`: An amount at a receiver was kept, or is free.
     pub struct TrustAmountReleased {
         /// The report.
         report_id: kit_ids::FraudReportId,

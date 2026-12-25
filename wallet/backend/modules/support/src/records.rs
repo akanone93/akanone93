@@ -10,6 +10,7 @@ use kit_contract::shared::closure::{
 };
 use kit_contract::{Admitted, Code, DbStore, Halt, NoError, Refusal};
 use kit_db::{At, Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ComplaintId, DisputeId, Instant, MovementId, PartyId};
 
 use crate::case_view::{case_row, complaint_id, entity, party_of};
@@ -91,6 +92,11 @@ impl<P: Ports> SupportModule<P> {
         if self.ports.under_hold(party_of(party)?).await != Some(false) {
             return Ok(false);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "support.records",
+            "delete_complaint 1",
+            Moment::BeforeChange,
+        ));
         let gone = ctx
             .transaction_boxed(Cause::operation("support.Delete"), |tx| {
                 Box::pin(async move {
@@ -201,6 +207,11 @@ impl<P: Ports> SupportModule<P> {
         if self.ports.under_hold(party_of(party)?).await != Some(false) {
             return Ok(false);
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "support.records",
+            "delete_dispute 1",
+            Moment::BeforeChange,
+        ));
         let gone = ctx
             .transaction_boxed(Cause::operation("support.Delete"), |tx| {
                 Box::pin(async move {
@@ -240,6 +251,11 @@ impl<P: Ports> SupportModule<P> {
         let owner = party.to_string();
         let row = RowId::new(party.to_bytes());
         let external = settings.external_desk;
+        self.boundaries.step_boundary(Boundary::new(
+            "support.records",
+            "close_party 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("support.Close"), |tx| {
             let owner = owner.clone();
             Box::pin(async move {

@@ -4,6 +4,7 @@
 //! The decision on a report, the end of kept amounts and the closing of reports.
 
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, FraudReportId};
 
 use crate::fault::Fault;
@@ -78,6 +79,11 @@ impl<P: Ports> TrustModule<P> {
         result: TrustReportResult,
     ) -> Result<(), SweepFailed> {
         let id = row(report.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.report_end",
+            "case_closed 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(DECIDE), |tx| {
             Box::pin(async move { decide(tx, id, case, result).await })
         })
@@ -92,6 +98,11 @@ impl<P: Ports> TrustModule<P> {
     /// Notes what is to be freed because its time is over, and closes the decided reports
     /// whose money, disputes and recalls have an end.
     pub(crate) async fn run_report_ends(&self, ctx: &mut Context) -> Result<usize, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.report_end",
+            "run_report_ends 1",
+            Moment::BeforeChange,
+        ));
         let closing: Vec<RowId> = ctx
             .transaction_boxed(Cause::operation(ENDS), |tx| {
                 Box::pin(async move {
@@ -109,6 +120,11 @@ impl<P: Ports> TrustModule<P> {
             if self.ask(self.ports.ended(report_id(id)?)).await != Some(true) {
                 continue;
             }
+            self.boundaries.step_boundary(Boundary::new(
+                "trust.report_end",
+                "run_report_ends 2",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(Cause::operation(ENDS), |tx| {
                 Box::pin(async move {
                     tx.lock::<LockReports>(&[id]).await?;

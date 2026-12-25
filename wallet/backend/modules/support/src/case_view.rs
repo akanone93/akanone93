@@ -5,7 +5,7 @@
 
 use kit_contract::{Code, EntityRef, Token};
 use kit_db::{At, RowId};
-use kit_ids::{ComplaintId, MovementId, PartyId};
+use kit_ids::{ComplaintId, MovementId, MovementReference, PartyId};
 
 use crate::fault::Fault;
 use crate::queries::ComplaintRow;
@@ -48,6 +48,11 @@ pub(crate) fn party_of(row: RowId) -> Result<PartyId, Fault> {
 
 pub(crate) fn number_of(text: &str) -> Result<Token, Fault> {
     Token::parse(text).map_err(|_| Fault::Damaged("number"))
+}
+
+/// A stored number as events hold it.
+pub(crate) fn reference_of(text: &str) -> Result<MovementReference, Fault> {
+    MovementReference::parse(text).map_err(|_| Fault::Damaged("number"))
 }
 
 /// An entity ID as a reference of the queue and of lists.
@@ -96,7 +101,7 @@ pub(crate) fn case_of_row(row: ComplaintRow) -> CaseRow {
 
 /// The state as the interface knows it: a case that was raised before anybody took it still
 /// stands as received.
-fn state_of(row: &CaseRow) -> Result<SupportComplaintState, Fault> {
+pub(crate) fn state_of(row: &CaseRow) -> Result<SupportComplaintState, Fault> {
     Ok(match row.state.as_str() {
         "received" => SupportComplaintState::Received,
         "escalated" if !row.assigned => SupportComplaintState::Received,

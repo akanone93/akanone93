@@ -7,6 +7,7 @@
 
 use kit_contract::{Code, Language, Wire};
 use kit_db::{Cause, Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ConversationId, PartyId};
 
 use crate::convo::{Written, seconds};
@@ -177,6 +178,11 @@ impl<P: Ports> SupportModule<P> {
 
     async fn assist_one(&self, ctx: &mut Context) -> Result<Assisted, Fault> {
         let settings = self.settings().await?;
+        self.boundaries.step_boundary(Boundary::new(
+            "support.assistant",
+            "assist_one 1",
+            Moment::BeforeChange,
+        ));
         let taken = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.take::<TakeTurn>(()).await?.pop()) })
@@ -198,6 +204,11 @@ impl<P: Ports> SupportModule<P> {
             return self.say(ctx, &settings, &turn, &text).await;
         }
         let (id, seq) = (turn.conversation, turn.seq);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.assistant",
+            "assist_one 2",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(cause(), |tx| {
             Box::pin(async move {
                 tx.run::<LeaveAssistant>((id, Some(seq))).await?;
@@ -268,6 +279,11 @@ impl<P: Ports> SupportModule<P> {
             movement_state: state.as_ref(),
             language: &language,
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.assistant",
+            "ask 1",
+            Moment::BeforeSending,
+        ));
         let Some(answer) = self.ports.assistant_answer(asked).await else {
             return Ok(None);
         };
@@ -287,6 +303,11 @@ impl<P: Ports> SupportModule<P> {
         let id = ConversationId::from_bytes(*turn.conversation.as_bytes())
             .map_err(|_| Fault::Damaged("id"))?;
         let timeout = seconds(settings.assistant_timeout);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.assistant",
+            "say 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction(cause(), async |tx| {
             self.locked(tx, id, None, settings).await?;
             let params = (turn.conversation, turn.seq, timeout);

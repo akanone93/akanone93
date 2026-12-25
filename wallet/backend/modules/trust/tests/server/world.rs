@@ -182,14 +182,21 @@ pub(crate) struct World {
     pub(crate) db: TestDb,
     pub(crate) stub: Arc<Stub>,
     pub(crate) module: TrustModule<Stub>,
+    pub(crate) watch: Arc<crate::stops::Watching>,
 }
 
 impl World {
     pub(crate) async fn new() -> Self {
         let db = TestDb::new(trust::MIGRATIONS).await;
         let stub = Arc::new(Stub::new());
-        let module = module(&stub);
-        Self { db, stub, module }
+        let mut module = module(&stub);
+        let watch = crate::stops::Watching::attach(&mut module);
+        Self {
+            db,
+            stub,
+            module,
+            watch,
+        }
     }
 
     /// Connections that sign in as the module does.
@@ -211,7 +218,10 @@ impl World {
 
     /// Every table of the module as it was at the start.
     pub(crate) fn reset(&self) {
-        const TABLES: [&str; 21] = [
+        const TABLES: [&str; 24] = [
+            "note_read",
+            "payment_wait",
+            "notice_read",
             "kept_amount",
             "fraud_report",
             "report_payment",

@@ -51,4 +51,12 @@ kit_contract::fake! {
         writes DecideDispute fn decide_dispute(DecideDisputeRequest) -> DecideDisputeResponse;
         writes PublishNotice fn publish_notice(PublishNoticeRequest) -> PublishNoticeResponse;
         writes EndNotice fn end_notice(EndNoticeRequest) -> EndNoticeResponse;
+        writes ReleaseCallCheck fn release_call_check(ReleaseCallCheckRequest) -> ReleaseCallCheckResponse;
+        acts BookProvisionalCredit fn book_provisional_credit(BookProvisionalCreditRequest) -> BookProvisionalCreditResponse;
+        acts Compensate fn compensate(CompensateRequest) -> CompensateResponse;
+        reads GetDisputeEvidence fn get_dispute_evidence(GetDisputeEvidenceRequest) -> GetDisputeEvidenceResponse;
+        writes ClaimComplaint fn claim_complaint(ClaimComplaintRequest) -> ClaimComplaintResponse;
+        writes AskComplaintQuestion fn ask_complaint_question(AskComplaintQuestionRequest) -> AskComplaintQuestionResponse;
+        writes NameConcernedStaff fn name_concerned_staff(NameConcernedStaffRequest) -> NameConcernedStaffResponse;
+        reads ReleaseFile fn release_file(ReleaseFileRequest) -> ReleaseFileResponse;
 }

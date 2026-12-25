@@ -7,6 +7,7 @@
 use kit_contract::Code;
 use kit_contract::shared::queue::{QueueItem, QueueKind, QueuePriority};
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::dispute_row::{DisputeRow, subject};
@@ -75,6 +76,11 @@ impl<P: Ports> SupportModule<P> {
                 "deciding"
             };
             let items = written(&found);
+            self.boundaries.step_boundary(Boundary::new(
+                "support.dispute_sweep",
+                "collect_evidence 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(work(), |tx| {
                 let items = items.clone();
                 Box::pin(async move {
@@ -112,6 +118,11 @@ impl<P: Ports> SupportModule<P> {
             let amount = row.number_at("amount")?;
             let most = row.number_at("credit_max")?.min(amount);
             let id = row.row()?;
+            self.boundaries.step_boundary(Boundary::new(
+                "support.dispute_sweep",
+                "watch_credits 1",
+                Moment::BeforeChange,
+            ));
             let marked = ctx
                 .transaction_boxed(work(), |tx| {
                     Box::pin(async move {
@@ -139,6 +150,11 @@ impl<P: Ports> SupportModule<P> {
             above = above.saturating_add(usize::from(amount > most && !passed));
             late = late.saturating_add(usize::from(passed));
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_sweep",
+            "watch_credits 2",
+            Moment::BeforeChange,
+        ));
         let provisional = ctx
             .transaction_boxed(work(), |tx| {
                 Box::pin(async move { Ok::<_, Fault>(tx.run::<MarkProvisionalLate>(()).await?) })
@@ -151,6 +167,11 @@ impl<P: Ports> SupportModule<P> {
             (provisional, Alert::ProvisionalLate(provisional)),
         ] {
             if count > 0 {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_sweep",
+                    "watch_credits 3",
+                    Moment::BeforeSending,
+                ));
                 let _ = self.ports.alert(alert).await;
             }
         }
@@ -172,6 +193,11 @@ impl<P: Ports> SupportModule<P> {
             if !delivered && !failed_step {
                 continue;
             }
+            self.boundaries.step_boundary(Boundary::new(
+                "support.dispute_sweep",
+                "deliver_disputes 1",
+                Moment::BeforeChange,
+            ));
             ctx.transaction_boxed(work(), |tx| {
                 Box::pin(async move {
                     if failed_step {
@@ -212,6 +238,11 @@ impl<P: Ports> SupportModule<P> {
                     deadline_at: Some(due),
                     reason_code: code(word)?,
                 };
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_sweep",
+                    "deliver_entry 1",
+                    Moment::BeforeSending,
+                ));
                 self.ports.queue_case(item).await
             }
             "withdraw" => return self.withdraw_item(ctx, &dispute).await,
@@ -222,6 +253,11 @@ impl<P: Ports> SupportModule<P> {
                     party: dispute.party()?,
                     movement: dispute.movement()?,
                 };
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_sweep",
+                    "deliver_entry 2",
+                    Moment::BeforeSending,
+                ));
                 self.ports.protect(step).await
             }
             "other_side" => {
@@ -234,6 +270,11 @@ impl<P: Ports> SupportModule<P> {
                     kind: dispute.kind()?,
                     due_at: dispute.moment("other_due_ms")?,
                 };
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_sweep",
+                    "deliver_entry 3",
+                    Moment::BeforeSending,
+                ));
                 self.ports.ask_other_side(question).await
             }
             "tell" => {
@@ -246,6 +287,11 @@ impl<P: Ports> SupportModule<P> {
                     due_at: dispute.moment("due_ms")?,
                     authority: settings.authority,
                 };
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_sweep",
+                    "deliver_entry 4",
+                    Moment::BeforeSending,
+                ));
                 self.ports.tell_party(notice).await
             }
             _ => return Err(Fault::Damaged("kind")),
@@ -269,11 +315,21 @@ impl<P: Ports> SupportModule<P> {
                 return Ok(true);
             }
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_sweep",
+            "withdraw_item 1",
+            Moment::BeforeSending,
+        ));
         Ok(self.ports.withdraw_case(code(&group)?).await.is_some())
     }
 
     /// SUP-066 and SUP-068: silence of the other side, and a result that is not carried out.
     async fn watch_dates(&self, ctx: &mut Context) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_sweep",
+            "watch_dates 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             Box::pin(async move {
                 tx.run::<Silence>(()).await?;
@@ -285,6 +341,11 @@ impl<P: Ports> SupportModule<P> {
     }
 
     async fn close_disputes(&self, ctx: &mut Context) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_sweep",
+            "close_disputes 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             Box::pin(async move {
                 tx.run::<CloseDisputes>(()).await?;

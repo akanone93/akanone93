@@ -6,6 +6,7 @@
 use kit_contract::{Admitted, Token};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::fault::Fault;
@@ -73,6 +74,11 @@ impl<P: Ports> TrustModule<P> {
         let once = Once::of(&self.keys, admitted, &request, &party.to_string())?;
         let code = stop_code(&*self.random);
         let mac = self.keys.mac("code", &[&party.to_bytes(), code.as_bytes()]);
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.code",
+            "make_code 1",
+            Moment::BeforeChange,
+        ));
         let made = ctx
             .transaction_boxed(Cause::operation("trust.CreateStopCode"), |tx| {
                 let (once, mac) = (&once, &mac);
@@ -111,6 +117,11 @@ impl<P: Ports> TrustModule<P> {
     ) -> Result<EndStopCodeResponse, Fault> {
         let party = self.standing_owner(ctx, admitted.principal()).await?;
         let once = Once::of(&self.keys, admitted, &request, &party.to_string())?;
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.code",
+            "end_code 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation("trust.EndStopCode"), |tx| {
             let once = &once;
             Box::pin(async move {

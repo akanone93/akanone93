@@ -6,6 +6,8 @@
 
 use kit_contract::{Admitted, Halt, Token, UuidText};
 use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 use kit_ids::{PartyId, StaffId};
 
 use crate::convo::{row_from, seconds, uuid};
@@ -13,16 +15,18 @@ use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
     AnswerConfirmation, AskConfirmation, Asked, CallbacksQueued, Calling, CodesAlerted,
-    ConfirmationOf, ExpireConfirmations, MissCallbacks, NoteAttempt, OpenCall, RegisterCall,
-    RequestCallback, ServeCallback, StartCall, UnqueuedCallbacks, UseCode, WrongCodes,
+    ConfirmationOf, ExpireConfirmations, GuessesBlocked, LookAtBlock, MissCallbacks, NoteAttempt,
+    OpenCall, RegisterCall, RequestCallback, ServeCallback, StartCall, UnqueuedCallbacks, UseCode,
+    WrongCodes,
 };
 use crate::{
     Alert, AnswerCallConfirmationRequest, AnswerCallConfirmationResponse,
     AskCallConfirmationRequest, AskCallConfirmationResponse, CallbackWanted, CheckCallCodeRequest,
     CheckCallCodeResponse, GetCallStateRequest, GetCallStateResponse, Ports,
-    RequestCallbackRequest, RequestCallbackResponse, StartCallRequest, StartCallResponse,
-    SupportCallbackMissed, SupportCallbackState, SupportConfirmationState, SupportError,
-    SupportEvent, SupportModule, VerifyCallerRequest, VerifyCallerResponse, hours, op,
+    ReleaseCallCheckRequest, ReleaseCallCheckResponse, RequestCallbackRequest,
+    RequestCallbackResponse, StartCallRequest, StartCallResponse, SupportCallbackMissed,
+    SupportCallbackState, SupportConfirmationState, SupportError, SupportEvent, SupportModule,
+    VerifyCallerRequest, VerifyCallerResponse, hours, op,
 };
 
 /// How often a new code is drawn when another call has the same one.
@@ -110,6 +114,11 @@ impl<P: Ports> SupportModule<P> {
         let open = seconds(settings.outgoing_call_lifetime);
         let hash = self.code_hash(request.call_code.as_str());
         let (this, once, hash) = (self, &once, &hash);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.CheckCallCode",
+            "check_call_code_now 1",
+            Moment::BeforeChange,
+        ));
         let found = ctx
             .transaction_boxed(cause(), |tx| {
                 Box::pin(async move { this.use_code(tx, once, staff, hash, open).await })
@@ -135,6 +144,11 @@ impl<P: Ports> SupportModule<P> {
             return Ok(Some(first));
         }
         let by = staff.to_string();
+        // The lock and the question come first: guesses on two connections are counted.
+        let blocked = tx.optional::<GuessesBlocked>((&*by,)).await?;
+        if blocked.and_then(|b| b.0) != Some(false) {
+            return Err(Fault::General(GeneralError::NotAllowed));
+        }
         let used = tx.optional::<UseCode>((hash, &*by, open)).await?;
         let Some((call, party)) = used else {
             tx.run::<NoteAttempt>((self.new_row(), &*by)).await?;
@@ -161,7 +175,17 @@ impl<P: Ports> SupportModule<P> {
             let staff = StaffId::parse(&by).map_err(|_| Fault::Damaged("staff"))?;
             let count = u32::try_from(count).unwrap_or(u32::MAX);
             let alert = Alert::WrongCallCodes(staff, count);
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "alert_wrong_codes 1",
+                Moment::BeforeSending,
+            ));
             if self.ports.alert(alert).await.is_some() {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.calls",
+                    "alert_wrong_codes 2",
+                    Moment::BeforeStoring,
+                ));
                 ctx.transaction_boxed(cause(), |tx| {
                     let by = by.clone();
                     Box::pin(async move {
@@ -173,6 +197,36 @@ impl<P: Ports> SupportModule<P> {
             }
         }
         Ok(())
+    }
+
+    /// A team lead has looked: the member of staff may check codes again. Never the own.
+    pub(crate) async fn release_call_check_now(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::ReleaseCallCheck>,
+        request: ReleaseCallCheckRequest,
+    ) -> Result<ReleaseCallCheckResponse, Fault> {
+        let once = Once::of(&self.keys, admitted, &request, 0)?;
+        if let Some(first) = once.first(&self.keys, tx).await? {
+            return Ok(first);
+        }
+        let lead = staff_of(admitted.principal())?;
+        if lead == request.staff_id {
+            return Err(Fault::General(GeneralError::NotAllowed));
+        }
+        if request.reason_code.as_str().is_empty() {
+            return Err(Fault::invalid("reasonCode"));
+        }
+        let (staff, lead) = (request.staff_id.to_string(), lead.to_string());
+        let params = (&*staff, &*lead, request.reason_code.as_str());
+        if tx.run::<LookAtBlock>(params).await? != 1 {
+            return Err(Fault::not_found());
+        }
+        let answer = ReleaseCallCheckResponse {
+            staff_id: request.staff_id,
+        };
+        once.keep(&self.keys, tx, &answer).await?;
+        Ok(answer)
     }
 
     pub(crate) async fn verify_caller_now(
@@ -344,6 +398,11 @@ impl<P: Ports> SupportModule<P> {
     /// The ends of confirmations and calls back that time brings, and what staff must get.
     pub(crate) async fn sweep_calls(&self, ctx: &mut Context) -> Result<(), Fault> {
         let now = At(self.clock.now());
+        self.boundaries.step_boundary(Boundary::new(
+            "support.calls",
+            "sweep_calls 1",
+            Moment::BeforeChange,
+        ));
         let missed = ctx
             .transaction(cause(), async |tx| {
                 tx.run::<ExpireConfirmations>(()).await?;
@@ -360,6 +419,11 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         if missed > 0 {
             // The event is stored; the alert is a hint beside it.
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "sweep_calls 2",
+                Moment::BeforeSending,
+            ));
             let _ = self.ports.alert(Alert::CallbacksMissed(missed)).await;
         }
         self.queue_callbacks(ctx).await?;
@@ -381,11 +445,21 @@ impl<P: Ports> SupportModule<P> {
                 to: to.0,
                 topic,
             };
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "queue_callbacks 1",
+                Moment::BeforeSending,
+            ));
             if self.ports.queue_callback(callback).await.is_some() {
                 queued.push(id);
             }
         }
         if !queued.is_empty() {
+            self.boundaries.step_boundary(Boundary::new(
+                "support.calls",
+                "queue_callbacks 2",
+                Moment::BeforeStoring,
+            ));
             ctx.transaction(cause(), async |tx| {
                 tx.run::<CallbacksQueued>((&queued,)).await?;
                 Ok::<_, Fault>(())

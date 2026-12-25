@@ -185,3 +185,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `savings.EndRule` stays switched off. savings.md §6 reads "`session`, `approve` to create or raise", so ending needs a session only; the interface declares the approval as dependent on the content, and the shared suite then demands an approval that ending never asks. Maintainer: may the owner end a rule with a session alone?
 - Only stand-ins stand for `movement`, `ledger`, `parties`, the provider and the part `worker`; nothing calls the typed function for withdrawals yet. A lock that is set between that question and the booking holds from the next submission on.
 - Tests are missing for: the handover at full age ends the rules of the guardian (`SAV-067`); posting waits for a pot that cannot receive.
+
+## Support and security centre, second part (found 2026-12-25)
+
+- A provisional credit and a compensation are refused until the program gives `support` the limit of a role (`role_limit`).
+- `TRS-020` waits for the module of schedules.
+- The request layer hands `trust` the signers of a lift, not their signatures; `risk` and `watch` cannot check them themselves yet (W-0022, P2 no. 2).
+- No program asks `trust` before a payment yet (trusted person, first payment), nor for the notices of the start page.

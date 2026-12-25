@@ -18,7 +18,15 @@ use crate::world::{
     CLERK, OTHER, PERSON, Stop, T, Verdicts, World, admit, cnv, cnv_uuid, hex, party, uuid_of,
 };
 
-const BUILT: [&str; 42] = [
+const BUILT: [&str; 50] = [
+    "ReleaseFile",
+    "BookProvisionalCredit",
+    "Compensate",
+    "GetDisputeEvidence",
+    "ClaimComplaint",
+    "AskComplaintQuestion",
+    "NameConcernedStaff",
+    "ReleaseCallCheck",
     "ReopenComplaint",
     "ListOwnCases",
     "OpenComplaint",
@@ -84,9 +92,21 @@ fn counted(world: &World) -> usize {
             + (SELECT count(*) FROM support.complaint)
             + (SELECT count(*) FROM support.case_step)
             + (SELECT count(*) FROM support.case_statement)
-            + (SELECT count(*) FROM support.case_outbox)",
+            + (SELECT count(*) FROM support.case_outbox)
+            + (SELECT count(*) FROM support.ability_record)",
     );
     count.trim().parse().unwrap()
+}
+
+macro_rules! acts {
+    ($door:expr, $call:expr, $request:expr, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let mut context = $door.world.context();
+        let answer = SupportApi::$method(&$door.world.module, &mut context, &admitted, request)
+            .await
+            .map_err(Halted::from)?;
+        Ok(leave(&answer))
+    }};
 }
 
 macro_rules! reads {
@@ -215,8 +235,51 @@ impl Door for Real {
             "WatchNotice" => writes!(self, call, request, WatchNotice, watch_notice),
             "GetMeasures" => reads!(self, call, request, GetMeasures, get_measures),
             "MarkQuality" => writes!(self, call, request, MarkQuality, mark_quality),
+            "ReleaseCallCheck" => {
+                writes!(self, call, request, ReleaseCallCheck, release_call_check)
+            }
             "PublishNotice" => writes!(self, call, request, PublishNotice, publish_notice),
             "EndNotice" => writes!(self, call, request, EndNotice, end_notice),
+            other => self.ability(other, call, request).await,
+        }
+    }
+}
+
+impl Real {
+    /// The operations that the abilities of staff added.
+    async fn ability(&self, operation: &str, call: &Call, request: Body) -> Result<Body, Halted> {
+        match operation {
+            "GetDisputeEvidence" => reads!(
+                self,
+                call,
+                request,
+                GetDisputeEvidence,
+                get_dispute_evidence
+            ),
+            "ReleaseFile" => reads!(self, call, request, ReleaseFile, release_file),
+            "ClaimComplaint" => writes!(self, call, request, ClaimComplaint, claim_complaint),
+            "AskComplaintQuestion" => writes!(
+                self,
+                call,
+                request,
+                AskComplaintQuestion,
+                ask_complaint_question
+            ),
+            "NameConcernedStaff" => writes!(
+                self,
+                call,
+                request,
+                NameConcernedStaff,
+                name_concerned_staff
+            ),
+            "BookProvisionalCredit" => acts!(
+                self,
+                call,
+                request,
+                BookProvisionalCredit,
+                book_provisional_credit
+            ),
+            "Compensate" => acts!(self, call, request, Compensate, compensate),
             other => panic!("no operation {other}"),
         }
     }
@@ -267,6 +330,11 @@ impl Bench for Stage {
         match given {
             "a second request" => notice(&world, '3'),
             "a language is missing" => world.stub.state().languages = vec!["en", "am"],
+            "a member of staff is blocked" => world.set(
+                "code_block",
+                "INSERT INTO support.code_block (staff, cause_id)
+                 VALUES ('stf_01jv000000e00800000000000h', gen_random_uuid())",
+            ),
             "the conversation is solved" => world.set(
                 "conversation",
                 &format!(
@@ -300,6 +368,11 @@ impl Bench for Stage {
             }
             _ => {}
         }
+        if given == "a checked file" {
+            world
+                .photo_as("00000000-0000-4000-8000-000000000001", "clean")
+                .await;
+        }
         let before = counted(&world);
         Real {
             world,
@@ -331,6 +404,16 @@ impl Real {
                  closed_at = now()"
             }
             "AnswerQuestion" => "state = 'waiting_customer', waiting_since = now()",
+            "AskComplaintQuestion" => {
+                "state = 'checking', assignee = 'stf_01jv000000e00800000000000b'"
+            }
+            "Compensate" => {
+                let limit = kit_money::Currency::parse("USD").unwrap();
+                let limit = kit_money::Money::new(limit, 500);
+                self.world.stub.state().settings.compensation_max = Some(limit);
+                "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
+                 answered_at = now(), reopen_window = interval '30 days'"
+            }
             "ReopenComplaint" if self.given == "the window has passed" => {
                 "state = 'answered', outcome = 'upheld', reason_code = 'x', root_cause = 'tariff',
                  answered_at = now() - interval '31 days', reopen_window = interval '30 days'"
@@ -370,11 +453,11 @@ fn complaint_uuid(n: char) -> String {
 /// request, another of the customer.
 fn complaints(world: &World, given: &str) {
     let mut seeded = vec![
-        ('1', PERSON, "K7F3Q9M2XAB", "fees"),
-        ('2', OTHER, "K7F3Q9M2XAD", "fees"),
+        ('1', PERSON, "K7F3Q9M2XAD", "fees"),
+        ('2', OTHER, "K7F3Q9M2XBF", "fees"),
     ];
     if given == "a second request" {
-        seeded.push(('3', PERSON, "K7F3Q9M2XAC", "cards"));
+        seeded.push(('3', PERSON, "K7F3Q9M2XC1", "cards"));
     }
     let staff = admit::<op::Escalate>(CLERK, 1);
     let staff = staff.principal().staff_id().unwrap().to_string();

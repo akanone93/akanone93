@@ -6,9 +6,10 @@
 
 use kit_contract::{Admitted, Caller, Channel, Code, Principal, UuidText};
 use kit_db::{At, Context, RowId, Tx};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{ComplaintId, Instant, MovementId, MovementReference, PartyId, StaffId};
 
-use crate::case_view::{CaseRow, case_of_row, case_row, number_of, view};
+use crate::case_view::{CaseRow, case_of_row, case_row, number_of, reference_of, view};
 use crate::convo::{note, owner};
 use crate::fault::Fault;
 use crate::once::Once;
@@ -189,7 +190,7 @@ impl<P: Ports> SupportModule<P> {
         let event = SupportEvent::ComplaintReceived(SupportComplaintReceived {
             complaint_id: id,
             party_id: entry.party,
-            number: number_of(&number)?,
+            number: reference_of(&number)?,
             category: entry.category.clone(),
             due_at: due,
         });
@@ -431,6 +432,11 @@ impl<P: Ports> SupportModule<P> {
     ) -> Result<GetComplaintResponse, Fault> {
         let principal = admitted.principal();
         let id = case_row(request.complaint_id);
+        self.boundaries.step_boundary(Boundary::new(
+            "support.GetComplaint",
+            "get_complaint_now 1",
+            Moment::BeforeChange,
+        ));
         let (row, answers) = ctx
             .transaction_boxed(kit_db::Cause::operation("support.GetComplaint"), |tx| {
                 Box::pin(async move {

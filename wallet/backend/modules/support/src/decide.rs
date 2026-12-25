@@ -269,21 +269,25 @@ impl<P: Ports> SupportModule<P> {
     ) -> Result<(), Fault> {
         let (id, request) = (row.row()?, ruling.request);
         let money = tx.all::<MoneyOf>((id,)).await?;
-        let results = money
-            .iter()
-            .filter(|m| Act::of(&m.0).is_some_and(|a| a <= Act::Adjustment));
         let mut paid = 0_i64;
-        for (_, state, amount, _, _) in results {
+        for (act, state, amount, _, _) in &money {
+            let sign = match Act::of(act) {
+                Some(a) if a <= Act::Adjustment => 1,
+                Some(Act::TakeBackResult) => -1,
+                _ => continue,
+            };
             // While the owner has not answered, no second route is started.
             if state == "asked" {
                 return Err(changed());
             }
             if state == "done" {
-                paid = paid.saturating_add(*amount);
+                paid = paid.saturating_add(amount.saturating_mul(sign));
             }
         }
         let back = request.amount.minor_units();
-        if back < paid {
+        // Only a decision after an appeal grants less than was paid.
+        let appealed = row.number_at("round")? > 0;
+        if back < paid && !appealed {
             return Err(Fault::invalid("amount"));
         }
         let (one, two) = (
@@ -304,12 +308,16 @@ impl<P: Ports> SupportModule<P> {
         if tx.run::<Decide>(params).await? == 0 {
             return Err(changed());
         }
-        if back > paid {
+        if back != paid {
             let round = i32::try_from(row.number_at("round")?.saturating_add(1))
                 .map_err(|_| Fault::Damaged("round"))?;
-            let owed = back.saturating_sub(paid);
-            let ask = (id, request.result.code(), round, owed, None);
-            tx.run::<AskMoney>(ask).await?;
+            // More is paid by the owner of the result; less is taken back by a second movement.
+            let (act, owed) = if back > paid {
+                (request.result.code(), back.saturating_sub(paid))
+            } else {
+                (Act::TakeBackResult.code(), paid.saturating_sub(back))
+            };
+            tx.run::<AskMoney>((id, act, round, owed, None)).await?;
         }
         let mut text = note_text(&request.text).to_owned();
         if row.word("kind")? == "not_me" {

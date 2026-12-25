@@ -6,6 +6,7 @@
 
 use kit_contract::Refusal;
 use kit_db::{Context, RowId};
+use kit_flow::{Boundary, Moment};
 use kit_ids::{DisputeId, MovementId, StaffId};
 use kit_money::Money;
 
@@ -33,7 +34,7 @@ impl<P: Ports> SupportModule<P> {
     /// # Errors
     /// General refusals for a person who is concerned, another amount than asked before, an
     /// amount that `support.provisionalCredit` does not allow and a dispute that was decided.
-    pub async fn provisional_credit(
+    pub(crate) async fn provisional_credit(
         &self,
         ctx: &mut Context,
         dispute: DisputeId,
@@ -42,6 +43,11 @@ impl<P: Ports> SupportModule<P> {
     ) -> Result<Compensation, Refusal<SupportError>> {
         let id = dispute_row(dispute);
         let by = staff.to_string();
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_money",
+            "provisional_credit 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             let by = &by;
             Box::pin(async move {
@@ -102,6 +108,11 @@ impl<P: Ports> SupportModule<P> {
         movement: MovementId,
     ) -> Result<(), SweepFailed> {
         let row = RowId::new(movement.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_money",
+            "movement_completed 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             Box::pin(async move {
                 tx.run::<ConfirmMoney>((row,)).await?;
@@ -115,6 +126,11 @@ impl<P: Ports> SupportModule<P> {
     /// Takes back what was credited once there is a result, and asks the owners for all
     /// that is open.
     pub(crate) async fn move_money(&self, ctx: &mut Context) -> Result<(), Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_money",
+            "move_money 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(work(), |tx| {
             Box::pin(async move {
                 tx.run::<TakeBack>(()).await?;
@@ -141,21 +157,38 @@ impl<P: Ports> SupportModule<P> {
         let dispute = DisputeRow::read(document)?;
         let act = Act::of(act).ok_or(Fault::Damaged("act"))?;
         let (id, round) = (dispute.row()?, *round);
-        let back = matches!(act, Act::TakeBackProvisional | Act::TakeBackCredit);
+        let back = matches!(
+            act,
+            Act::TakeBackProvisional | Act::TakeBackCredit | Act::TakeBackResult
+        );
         // A credit is taken back only after the customer was told (SUP-065).
         if back && !told {
             let notice = DisputeNotice {
                 dispute: dispute.id()?,
                 party: dispute.party()?,
-                code: kit_contract::Code::parse("credit_taken_back")
-                    .map_err(|_| Fault::Damaged("code"))?,
+                code: kit_contract::Code::parse(if act == Act::TakeBackResult {
+                    "result_taken_back"
+                } else {
+                    "credit_taken_back"
+                })
+                .map_err(|_| Fault::Damaged("code"))?,
                 number: dispute.word("number")?.to_owned(),
                 due_at: dispute.moment("due_ms")?,
                 authority: None,
             };
+            self.boundaries.step_boundary(Boundary::new(
+                "support.dispute_money",
+                "move_one 1",
+                Moment::BeforeSending,
+            ));
             if self.ports.tell_party(notice).await.is_none() {
                 return Ok(());
             }
+            self.boundaries.step_boundary(Boundary::new(
+                "support.dispute_money",
+                "move_one 2",
+                Moment::BeforeStoring,
+            ));
             ctx.transaction_boxed(work(), |tx| {
                 Box::pin(async move {
                     tx.run::<MoneyTold>((id, act.code(), round)).await?;
@@ -182,6 +215,11 @@ impl<P: Ports> SupportModule<P> {
             amount: dispute.money(*amount)?,
             asked_by,
         };
+        self.boundaries.step_boundary(Boundary::new(
+            "support.dispute_money",
+            "move_one 3",
+            Moment::BeforeSending,
+        ));
         let answer = self.ports.carry_out(remedy).await;
         self.keep_money_answer(ctx, id, round, &remedy, answer)
             .await
@@ -199,6 +237,11 @@ impl<P: Ports> SupportModule<P> {
         match answer {
             None | Some(RemedyAnswer::Waiting) => Ok(()),
             Some(RemedyAnswer::Refused) => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_money",
+                    "keep_money_answer 1",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(work(), |tx| {
                     Box::pin(async move {
                         tx.run::<MoneyRefused>((id, act.code(), round)).await?;
@@ -219,6 +262,11 @@ impl<P: Ports> SupportModule<P> {
                 }
                 let row = RowId::new(movement.to_bytes());
                 let by = second.map(|s| s.to_string());
+                self.boundaries.step_boundary(Boundary::new(
+                    "support.dispute_money",
+                    "keep_money_answer 2",
+                    Moment::BeforeChange,
+                ));
                 ctx.transaction_boxed(work(), |tx| {
                     let by = by.as_deref();
                     Box::pin(async move {

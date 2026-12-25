@@ -29,6 +29,7 @@ kit_contract::fake! {
         acts AddToReport fn add_to_report(AddToReportRequest) -> AddToReportResponse;
         acts WithdrawReport fn withdraw_report(WithdrawReportRequest) -> WithdrawReportResponse;
         reads GetReport fn get_report(GetReportRequest) -> GetReportResponse;
+        reads GetReportNote fn get_report_note(GetReportNoteRequest) -> GetReportNoteResponse;
         reads ListReports fn list_reports(ListReportsRequest) -> ListReportsResponse;
         acts ReportFor fn report_for(ReportForRequest) -> ReportForResponse;
         writes PublishFraudNotice fn publish_fraud_notice(PublishFraudNoticeRequest) -> PublishFraudNoticeResponse;

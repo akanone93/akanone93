@@ -180,7 +180,7 @@ The answer to a way without proof is always "The request was received", so that 
 
 | Way | Needed | Acts |
 |---|---|---|
-| Undo | The phone that set the stop, `approve` | At once, within `trust.undoTime` |
+| Undo | The phone that set the stop, `approve+` | At once, within `trust.undoTime` |
 | Own phone | `approve+` on a phone that was registered before the stop and is not in its cooling-off | After `trust.liftWait` |
 | Own phone with face | As before, and a face check of `identity` | At once |
 | Branch or agent of the class for identity checks | Check in person, then two staff signatures (`S2`) | At once |
@@ -276,12 +276,12 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 |---|---|---|---|---|
 | `TRS-030` | A stricter choice **MUST** act at once with `session`. A looser one **MUST** need `approve+`, act after `trust.loosenWait`, be told to every known address and to the trusted person, and be withdrawable until then. | U, I, E | High | WIP |
 | `TRS-031` | A person **MUST** be able to name up to two trusted persons. Each **MUST** be another verified person of at least the level `trust.trustedMinLevel`, accept on the own phone, and serve at most `trust.trustedFor` persons; otherwise `WLT-2410`. | I, S | High | WIP |
-| `TRS-032` | Where a payment needs a trusted person, `movement` **MUST** wait for the confirmation of one of them for at most `trust.trustedAnswerTime` and then let it expire. The person who pays **MUST NOT** be able to confirm in this role, also not after a change of role. | I, S, F | High | SPEC |
-| `TRS-033` | The trusted person **MUST** see the name of the person who pays, amount, payee, warnings and time, and nothing else: no balance, no history, no other payment. | S, E | High | SPEC |
-| `TRS-034` | When the trusted person declines, the person **MUST** read "declined by the trusted person" and the note, and a payment with the same payee within 24 h **MUST** need the confirmation again. | E | Medium | SPEC |
-| `TRS-035` | A trusted person **MUST** be able to resign at any time. The person **MUST** be told, and **MUST** decide within 7 d on another one; until then the scope stays and payments in it need `approve+` and `trust.liftWait`. | I, E | Medium | SPEC |
-| `TRS-036` | The institution **MUST** be able to set a waiting time for first payments for groups of customers by age or level, never for all without a release of `configuration`. The person **MUST** be able to choose a longer one and, after `trust.loosenWait`, a shorter one down to that of the country pack. | U, I | Medium | SPEC |
-| `TRS-037` | With `first_payment` `wait`, the review page **MUST** name the time at which the money leaves and offer to cancel until then. With `off`, a new payee **MUST** be refused with `WLT-2412` and the way to change the choice. | E | Medium | SPEC |
+| `TRS-032` | Where a payment needs a trusted person, `movement` **MUST** wait for the confirmation of one of them for at most `trust.trustedAnswerTime` and then let it expire. The person who pays **MUST NOT** be able to confirm in this role, also not after a change of role. | I, S, F | High | WIP |
+| `TRS-033` | The trusted person **MUST** see the name of the person who pays, amount, payee, warnings and time, and nothing else: no balance, no history, no other payment. | S, E | High | WIP |
+| `TRS-034` | When the trusted person declines, the person **MUST** read "declined by the trusted person" and the note, and a payment with the same payee within 24 h **MUST** need the confirmation again. | E | Medium | WIP |
+| `TRS-035` | A trusted person **MUST** be able to resign at any time. The person **MUST** be told, and **MUST** decide within 7 d on another one; until then the scope stays and payments in it need `approve+` and `trust.liftWait`. | I, E | Medium | WIP |
+| `TRS-036` | The institution **MUST** be able to set a waiting time for first payments for groups of customers by age or level, never for all without a release of `configuration`. The person **MUST** be able to choose a longer one and, after `trust.loosenWait`, a shorter one down to that of the country pack. | U, I | Medium | WIP |
+| `TRS-037` | With `first_payment` `wait`, the review page **MUST** name the time at which the money leaves and offer to cancel until then. With `off`, a new payee **MUST** be refused with `WLT-2412` and the way to change the choice. | E | Medium | WIP |
 
 ### 5.4 Warnings
 
@@ -291,9 +291,9 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-041` | The page of a warning **MUST** cover the whole screen and name what may be happening in the first line. "Stop this payment" **MUST** be the main button; the way on **MUST** be a plain button that works only after `trust.warningPause` and after the question is answered. | E, A | High | SPEC |
 | `TRS-042` | An answer **MUST** count only when it arrives as a request with a pass of the person's phone for this quote and this warning, or from the person's USSD session. `risk` **MUST** check this itself; an answer that only the app or this module states **MUST NOT** count. | S, P | High | WIP |
 | `TRS-043` | An answer **MUST** be valid for one quote. A new quote **MUST** ask again, also for the same payee and amount. | P | Medium | WIP |
-| `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | SPEC |
-| `TRS-045` | The module **MUST** report per warning and week: shown, stopped, told by someone, gone on, later reported as fraud. If more than `trust.warningShare` of all payments of a day carry a warning, then staff **MUST** be told, because a warning that is seen often is not read. | I, U | Medium | SPEC |
-| `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the first language of the institution, never none. | U, E, A | High | SPEC |
+| `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | WIP |
+| `TRS-045` | The module **MUST** report per warning and week: shown, stopped, told by someone, gone on, later reported as fraud. If more than `trust.warningShare` of all payments of a day carry a warning, then staff **MUST** be told, because a warning that is seen often is not read. | I, U | Medium | WIP |
+| `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the first language of the institution, never none. | U, E, A | High | WIP |
 | `TRS-047` | On USSD the question of the warning **MUST** be a step of its own before the PIN, with "Stop" as choice 1. | E | High | SPEC |
 
 ### 5.5 Reports
@@ -304,7 +304,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-051` | The steps "at once" of §17 **MUST** start within 2 s after the kind and the payments were chosen, before any other question. Each result **MUST** be shown; a step that fails **MUST** be repeated and shown as not yet done. | E, F, L | High | WIP |
 | `TRS-052` | For each reported payment to another institution, the recall with the reason `fraud` **MUST** leave within 60 s, and the notice to the receiving institution within `complaints.fraudNotifyMinutes`. | E, C, L | High | WIP |
 | `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | WIP |
-| `TRS-054` | The person **MUST** receive a number, the time of the next answer and what is being done, at once in the app and as a message. Every step and the result **MUST** be told. | E | High | SPEC |
+| `TRS-054` | The person **MUST** receive a number, the time of the next answer and what is being done, at once in the app and as a message. Every step and the result **MUST** be told. | E | High | WIP |
 | `TRS-055` | The page **MUST** state that the return of the money is not certain and **MUST NOT** ask for a PIN, code or payment in connection with a report. | E, R | High | SPEC |
 | `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | WIP |
 | `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | WIP |
@@ -318,8 +318,8 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRS-070` | Staff with the right **MUST** be able to publish a notice about a current fraud, with a second person, in every active language, for at most `trust.noticeLife`. At most `trust.noticeMax` **MUST** be active at a time. | E, S | Medium | WIP |
-| `TRS-071` | An active notice **MUST** appear on the start page once per person until it is read, and inside the warnings it names. | E | Low | SPEC |
-| `TRS-075` | The app **MUST** send the hints of §15 with every preparation of a payment and every confirmation as `yes`, `no` or `unknown` with their time. A hint older than `trust.hintMaxAge` **MUST** count as `unknown`. | U, E | High | SPEC |
+| `TRS-071` | An active notice **MUST** appear on the start page once per person until it is read, and inside the warnings it names. | E | Low | WIP |
+| `TRS-075` | The app **MUST** send the hints of §15 with every preparation of a payment and every confirmation as `yes`, `no` or `unknown` with their time. A hint older than `trust.hintMaxAge` **MUST** count as `unknown`. | U, E | High | WIP |
 | `TRS-076` | A hint **MUST** be used only to make a decision stricter. A missing, false or contradicting hint **MUST NOT** lower what is asked. | P, S | High | WIP |
 | `TRS-077` | The app **MUST NOT** ask for a permission of the phone for a hint, read the names of other apps out of it, or send more than the values of §15. The privacy notice **MUST** name them. | S, R | High | SPEC |
 | `TRS-078` | While `remote_control` or `screen_shared` is `yes`, the pages for PIN, codes and payer codes **MUST NOT** open, and the page **MUST** say why and how to end the sharing. | E | High | SPEC |
@@ -342,7 +342,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.GetSecurityOverview`, `PutOffPoint` | `customer`, `business` | Points that need attention; put one off | `session` |
 | `trust.SetEmergencyStop` | `customer`, `business`, `agent`, `staff` | Start a stop | `none`, `permission+reason` |
 | `trust.GetEmergencyStop` | `customer`, `business`, `staff` | State, steps, signed order | `session`, `permission` |
-| `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve` for the undo |
+| `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve+` for the undo |
 | `trust.LiftEmergencyStop` | `customer`, `business`, `staff` | Lift | `approve+`, `four-eyes+reason` |
 | `trust.CreateStopCode` | `customer` | New stop code, shown once | `approve` |
 | `trust.EndStopCode` | `customer` | End the stop code | `session` |
@@ -354,6 +354,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business` | Codes and notices for a quote; answer | `session` |
 | `trust.ReportFraud`, `AddToReport`, `WithdrawReport` | `customer`, `business`, `agent`, `merchant` | Report, later facts, withdrawal | `session`, `approve` to keep an amount |
 | `trust.GetReport`, `ListReports` | `customer`, `business`, `agent`, `merchant`, `staff` | State with steps | `session`, `permission` |
+| `trust.GetReportNote` | `staff` | The sealed note of one fraud report; each reading recorded | `permission+reason` |
 | `trust.ReportFor` | `staff` | Report for a caller or visitor | `permission+reason` |
 | `trust.PublishFraudNotice` | `staff` | Notice about a current fraud | `four-eyes` |
 | `trust.EndFraudNotice` | `staff` | End the notice | `permission+reason` |
@@ -431,6 +432,7 @@ Staff decide the case of a report with `risk.DecideCase`.
 | `wallet.trust.view` | Read protection, stops, reports and answers to warnings of a customer | `trust.GetEmergencyStop`, `GetProtection`, `GetReport`, `ListReports`, `GetWarningReport` |
 | `wallet.trust.stop` | Set an emergency stop for a customer | `trust.SetEmergencyStop` |
 | `wallet.trust.lift` | Sign a lift after a check in person | `trust.LiftEmergencyStop` |
+| `wallet.trust.note` | Read the note of a fraud report | `trust.GetReportNote` |
 | `wallet.trust.report` | Enter a report for a caller or visitor | `trust.ReportFor` |
 | `wallet.trust.notice` | Prepare, sign or end a notice about a fraud | `trust.PublishFraudNotice`, `EndFraudNotice` |
 
@@ -503,7 +505,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Hints only make things stricter | A phone under foreign control can lie | `TRS-076` |
 | Every lift passes through `lifting`, the immediate ones too, and ends only with the yes of `risk` and of `watch`; a refusal returns to `active` and sends `payments` and `exits` again | One way to `none`, checked by the database | `TRS-017` |
 | While a call of a lift may still arrive (twice the step limit), no `payments` or `exits` counts as done | A late lift must not undo a new stop | `TRS-012` |
-| The phone that set a stop can take it back also when it set it without sign-in; the undo asks for `approve` | `TRS-014` lets it stop without sign-in | `TRS-019` |
+| The phone that set a stop can take it back also when it set it without sign-in; the undo asks for `approve+` | `TRS-014` lets it stop without sign-in | `TRS-019` |
 | `keep` never ends a stop; only `undo` does | Keeping must work without sign-in | `TRS-018` |
 | A guardian does not lift with an own phone | The document does not say so: refused | `trust.LiftEmergencyStop` |
 | Without settings a stop uses the defaults and a lift is refused; at an unknown service level a lift is refused | Unknown is never a yes | `TRS-084` |
@@ -516,7 +518,16 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | One looser choice for first payments waits at a time (`WLT-2413`); choosing the present or a stricter one withdraws it | A second request must not move the first | `trust.SetProtection` |
 | The scope of a trusted person who resigned stays until a new one asks no less, or the person releases it with `approve+` and `trust.loosenWait` | `TRS-035`: the scope stays | `TRS-035` |
 | Every confirmation of a change is checked by `identity` over the request and used once | The list of change subjects in proofs has no `trust_*` | proofs §10 |
-| A guardian chooses no protection and names no trusted person for a ward | The document does not say so: refused | `trust.SetProtection` |
+| `movement` also asks `trust` what a trusted person is shown, hands over the refusal of one, and asks what a first payment to a new payee does | `TRS-033`, `TRS-034`, `TRS-037`; ADR W-0022 (typed function) | `trusted_view`, `decline_payment`, `first_payment_rule` |
+| After a refusal, every payment of this payer to that payee needs the confirmation for 24 hours, whatever the amount; the note is kept sealed | `TRS-034` | — |
+| The start page asks `trust` for the unread notices and says which was read | `TRS-071`; §6 has no operation for it | `start_page_notices`, `note_notice_read` |
+| The texts of warnings are checked before a release against words for each language from the text pack; a language without them releases nothing, and every text needs a recording | `TRS-044`, `TRS-046`; what is not known is refused | `check_warning_texts`, `warning_language` |
+| A hint without a time, older than `trust.hintMaxAge` or dated later counts as `unknown` | `TRS-075` | `counted_hint` |
+| The report of warnings counts for each week of the range; "later reported as fraud" comes from the quotes that the program names for the reported payments, and the report is refused while it does not | `TRS-045`; `trust` keeps movements, not quotes | `quotes_of` |
+| A guardian chooses for a ward only what is as strict or stricter for first payments, and names no trusted person | ADR W-0022: stricter protections yes; a confirmation by the guardian shows no wish of the ward to be looser | `trust.SetProtection` |
+| The signed evidence of staff stands with the request layer; `trust` hands on who signed, and the program adds the signatures for `risk` and the watch to check | A module is given no signatures | `LiftProof` |
+| `movement` asks `trust` whether a payment waits, is held or is free, and records the confirmation of the trusted person there, once, over the same amount, payee and kinds, within `trust.trustedAnswerTime` | ADR W-0022 (typed function); `TRS-032` | `trusted_rule`, `confirm_payment` |
+| Amounts in another currency than that of the scope need the confirmation, and a confirmation counts only while its relation lives and the trusted person has no stop | Unknown is never less strict | `trusted_rule` |
 | A warning that the module does not know refuses the whole answer of `GetWarning` | It could not be shown, and leaving it out would hide it | `trust.GetWarning` |
 | Where `trust.warningPause` is not known it is 60 s; an answer in a language that is not active is refused | Unknown never makes the way shorter; a text that does not exist was not read | `TRS-041`, `TRS-046` |
 | An answer is final; the same answer is handed to `risk` again until it has taken it, and counts only then | `TRS-042`, `TRS-043` | `trust.AnswerWarning` |
@@ -536,6 +547,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | Closing ends relations on both sides and the stop code, and leaves reports and kept amounts as they are; a receiver's kept amount is an obligation without a reference | Work on a fraud goes on; the receiver never learns who reported | `TRS-085` |
 | An addition to an open report with nothing new answers with the report and changes nothing | The sample of the interface asks it; a phone that sends again after a lost answer gets no refusal | `trust.AddToReport` |
 | The key of `ReportFor` belongs to the staff member, so the same key for another caller is `WLT-0007` | One key is one intention of one caller of the operation | `trust.ReportFor` |
+| The note of a report (ADR W-0022) is read one report at a time, with a reason; each reading writes a record that nobody changes before the words leave; not by the party, a receiver or a declared relative of one of them | ADR W-0022, `STF-015`: a receiver must not learn who reported | `trust.note_read` |
 
 ## 15. Hints of the phone
 

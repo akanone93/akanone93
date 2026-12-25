@@ -7,11 +7,12 @@ use kit_contract::{Channel, Hash, Language};
 use kit_ids::{Instant, QuoteId};
 use trust::{
     AnswerWarningRequest, GetProtectionRequest, GetWarningReportRequest, GetWarningRequest,
-    QuoteFacts, TrustApi, TrustWarningAnswer, TrustWarningCode, op,
+    QuoteFacts, TrustApi, TrustReportKind, TrustWarningAnswer, TrustWarningCode, op,
 };
 
 use crate::database::assert_refused;
 use crate::people::of;
+use crate::report::{outside, payment, request as request_of_report};
 use crate::world::{OTHER, OWNER, PERSON, Who, World, halt, halted, key, party, person, staff};
 
 const QUOTE: &str = "qte_01m8qedc00e008000000000001";
@@ -248,6 +249,25 @@ async fn staff_see_the_effect_and_hear_of_warnings_that_are_too_common() {
         (row.shown, row.stopped, row.goes_on, row.told_by_someone),
         (2, 1, 0, 0)
     );
+    // Later reported as fraud: what the program does not answer is not counted as none.
+    assert_eq!(row.reported_as_fraud, 0);
+    world.pays(1, payment(PERSON, outside()));
+    let reported = request_of_report(TrustReportKind::NotMe, &[1]);
+    world.report(OWNER, reported).await.unwrap();
+    let asking = staff::<op::GetWarningReport>("wallet.trust.view", false).unwrap();
+    let all = GetWarningReportRequest {
+        from: None,
+        until: None,
+    };
+    let unsaid = world
+        .module
+        .get_warning_report(&mut ctx, &asking, all.clone());
+    assert!(unsaid.await.is_err());
+    let quote = kit_ids::QuoteId::parse(QUOTE).unwrap();
+    world.stub.state().reported_quotes = Some(vec![quote]);
+    let done = world.module.get_warning_report(&mut ctx, &asking, all);
+    let rows = done.await.map_err(|_| "refused").unwrap().rows;
+    assert_eq!(rows[0].reported_as_fraud, 1);
     let admitted = staff::<op::GetProtection>("wallet.trust.view", false).unwrap();
     let request = GetProtectionRequest {
         party_id: Some(party(PERSON)),

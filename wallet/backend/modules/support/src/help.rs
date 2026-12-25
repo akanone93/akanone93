@@ -6,6 +6,7 @@
 
 use kit_contract::{Admitted, Language, PersonalNote, PersonalText, Principal};
 use kit_db::{Cause, Context, RowId, Tx};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::PartyId;
 
 use crate::fault::Fault;
@@ -111,7 +112,7 @@ impl<P: Ports> SupportModule<P> {
             && !wanted.is_empty()
             && let Some(kept) = scrubbed(query)
         {
-            note_miss(ctx, language, &kept).await?;
+            note_miss(&self.boundaries, ctx, language, &kept).await?;
         }
         let articles = found.iter().map(|a| shown(a, false));
         let notices = ctx
@@ -176,8 +177,18 @@ impl<P: Ports> SupportModule<P> {
     }
 }
 
-async fn note_miss(ctx: &mut Context, language: &Language, query: &str) -> Result<(), Fault> {
+async fn note_miss(
+    boundaries: &Boundaries,
+    ctx: &mut Context,
+    language: &Language,
+    query: &str,
+) -> Result<(), Fault> {
     let (language, query) = (language.as_str().to_owned(), query.to_owned());
+    boundaries.step_boundary(Boundary::new(
+        "support.SearchHelp",
+        "note_miss 1",
+        Moment::BeforeChange,
+    ));
     ctx.transaction_boxed(Cause::operation("support.SearchHelp"), |tx| {
         let (language, query) = (language.clone(), query.clone());
         Box::pin(async move {

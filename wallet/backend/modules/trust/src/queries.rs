@@ -11,6 +11,8 @@ kit_db::queries! {
         (&'a str, &'a str, RowId, &'a [u8]) -> (String, Option<Vec<u8>>);
     write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a [u8]) -> ();
     write ReleaseKey = "queries/release_key.sql": (&'a str, &'a str, RowId) -> ();
+    read LiftBegun = "queries/lift_begun.sql": (&'a str, &'a str, RowId) -> (bool);
+    write NoteLiftBegun = "queries/note_lift_begun.sql": (&'a str, &'a str, RowId) -> ();
     write EnsureProtection = "queries/ensure_protection.sql": (RowId) -> ();
     lock(10) LockProtection = "queries/lock_protection.sql": (&'a [RowId]) -> (RowId);
     read StopRow = "queries/stop_row.sql": (RowId) ->
@@ -113,6 +115,15 @@ kit_db::queries! {
     take DueReleases = "queries/due_releases.sql": (i64) -> (RowId, RowId, RowId);
     take DueInvitations = "queries/due_invitations.sql": (i64) -> (RowId, RowId, RowId);
     write ExpireOwn = "queries/expire_own.sql": (RowId) -> (RowId, RowId, RowId);
+    read PaymentWait = "queries/payment_wait.sql": (RowId) ->
+        (RowId, Vec<u8>, At, bool, Option<RowId>, Option<RowId>, Option<RowId>, Option<RowId>,
+        Option<Vec<u8>>);
+    write BeginWait = "queries/begin_wait.sql": (RowId, RowId, &'a [u8], i64, &'a [u8]) -> (At);
+    read DeclinedLately = "queries/declined_lately.sql": (RowId, &'a [u8]) -> (bool);
+    write DeclineWait = "queries/decline_wait.sql": (RowId, RowId, Option<&'a [u8]>) -> ();
+    read UnreadNotices = "queries/unread_notices.sql": (RowId) -> (RowId, String, String, String);
+    write NoteRead = "queries/note_read.sql": (RowId, RowId) -> ();
+    write ConfirmWait = "queries/confirm_wait.sql": (RowId, RowId, RowId, RowId) -> ();
     read Now = "queries/now.sql": () -> (At);
 }
 
@@ -128,8 +139,10 @@ kit_db::queries! {
     write ResendAnswer = "queries/resend_answer.sql": (RowId, &'a str, &'a [u8]) -> ();
     write RecordedAnswer = "queries/record_answer.sql": (RowId, &'a str) -> ();
     read AnswersOf = "queries/answers_of.sql": (RowId) -> (RowId, String, Option<String>, At);
-    read WarningEffects = "queries/warning_effects.sql": (Option<&'a str>, Option<&'a str>) ->
-        (String, i64, i64, i64, i64);
+    read ReportedMovements = "queries/reported_movements.sql": (Option<&'a str>) -> (RowId);
+    read WarningEffects = "queries/warning_effects.sql":
+        (Option<&'a str>, Option<&'a str>, &'a [RowId]) ->
+        (String, String, i64, i64, i64, i64, i64);
     read WarnedToday = "queries/warned_today.sql": () -> (i64, bool);
     write NoteTold = "queries/note_told.sql": () -> ();
 }
@@ -168,6 +181,7 @@ kit_db::queries! {
         (&'a str, RowId, RowId, &'a str, bool, &'a str, i64) -> (RowId);
     write InsertPayments = "queries/insert_payments.sql": (RowId, RowId, &'a str) -> ();
     write LockReceiver = "queries/lock_receiver.sql": (&'a str) -> (i64);
+    write RecordNoteRead = "queries/record_note_read.sql": (RowId, &'a str, RowId, &'a [u8]) -> ();
     write InsertFact = "queries/insert_fact.sql": (RowId, &'a str, &'a [u8]) -> (RowId);
     write InsertReportSteps = "queries/insert_report_steps.sql": (RowId, &'a str) -> ();
     write JoinReports = "queries/join_reports.sql": (RowId) -> ();

@@ -5,6 +5,7 @@
 
 use kit_contract::Wire;
 use kit_db::{Cause, Context};
+use kit_flow::{Boundary, Moment};
 
 use crate::fault::Fault;
 use crate::module::TrustModule;
@@ -36,6 +37,11 @@ impl<P: Ports> TrustModule<P> {
         once: &Once,
         operation: &'static str,
     ) -> Result<Option<A>, Fault> {
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.sweep",
+            "claim 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move { once.first(tx).await })
         })
@@ -51,6 +57,11 @@ impl<P: Ports> TrustModule<P> {
         done: Result<A, Fault>,
     ) -> Result<A, Fault> {
         let answer = done.as_ref().ok();
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.sweep",
+            "finish 1",
+            Moment::BeforeChange,
+        ));
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             Box::pin(async move {
                 match answer {

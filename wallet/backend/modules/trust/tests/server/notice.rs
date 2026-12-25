@@ -173,6 +173,18 @@ async fn an_active_notice_stands_inside_the_warnings_it_names() {
     let shown = world.notices().await;
     assert_eq!(shown.len(), 1);
     assert_eq!(shown[0].notice_id, id);
+    // Once per person until read, on the start page.
+    let owner = person::<op::Resign>(OWNER, key()).unwrap();
+    let owner = owner.principal();
+    let mut ctx = world.context();
+    let api = &world.module;
+    let page = api.start_page_notices(&mut ctx, owner).await.unwrap();
+    assert_eq!(page.len(), 1);
+    for _ in 0..2 {
+        api.note_notice_read(&mut ctx, owner, &id).await.unwrap();
+    }
+    let page = api.start_page_notices(&mut ctx, owner).await.unwrap();
+    assert_eq!(page.len(), 0);
     assert_eq!(shown[0].texts.len(), 2);
     world.end_notice(&id).await.unwrap();
     assert_eq!(world.notices().await, []);

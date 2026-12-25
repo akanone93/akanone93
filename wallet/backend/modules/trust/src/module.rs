@@ -11,6 +11,7 @@ use kit_contract::shared::closure::{self, ClosureParticipant};
 use kit_contract::{Admitted, Caller, DbStore, Halt, NoError, Principal, Refusal, Store};
 use kit_db::{Context, RowId};
 use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
+use kit_flow::Boundaries;
 use kit_ids::{PartyId, Random};
 use tokio::time::timeout;
 
@@ -22,11 +23,12 @@ use crate::{
     AnswerWarningRequest, AnswerWarningResponse, CreateStopCodeRequest, CreateStopCodeResponse,
     EndFraudNoticeRequest, EndFraudNoticeResponse, EndStopCodeRequest, EndStopCodeResponse,
     GetEmergencyStopRequest, GetEmergencyStopResponse, GetProtectionRequest, GetProtectionResponse,
-    GetReportRequest, GetReportResponse, GetSecurityOverviewRequest, GetSecurityOverviewResponse,
-    GetWarningReportRequest, GetWarningReportResponse, GetWarningRequest, GetWarningResponse,
-    InviteTrustedPersonRequest, InviteTrustedPersonResponse, KeepStopRequest, KeepStopResponse,
-    LiftEmergencyStopRequest, LiftEmergencyStopResponse, ListReportsRequest, ListReportsResponse,
-    PublishFraudNoticeRequest, PublishFraudNoticeResponse, PutOffPointRequest, PutOffPointResponse,
+    GetReportNoteRequest, GetReportNoteResponse, GetReportRequest, GetReportResponse,
+    GetSecurityOverviewRequest, GetSecurityOverviewResponse, GetWarningReportRequest,
+    GetWarningReportResponse, GetWarningRequest, GetWarningResponse, InviteTrustedPersonRequest,
+    InviteTrustedPersonResponse, KeepStopRequest, KeepStopResponse, LiftEmergencyStopRequest,
+    LiftEmergencyStopResponse, ListReportsRequest, ListReportsResponse, PublishFraudNoticeRequest,
+    PublishFraudNoticeResponse, PutOffPointRequest, PutOffPointResponse,
     RemoveTrustedPersonRequest, RemoveTrustedPersonResponse, ReportForRequest, ReportForResponse,
     ReportFraudRequest, ReportFraudResponse, ResignRequest, ResignResponse,
     SetEmergencyStopRequest, SetEmergencyStopResponse, SetProtectionRequest, SetProtectionResponse,
@@ -60,6 +62,7 @@ impl Default for Timing {
 /// The module over its database.
 pub struct TrustModule<P> {
     pub(crate) ports: Arc<P>,
+    pub(crate) boundaries: Boundaries,
     pub(crate) random: Arc<dyn Random>,
     pub(crate) keys: Arc<Keys>,
     pub(crate) timing: Timing,
@@ -70,11 +73,17 @@ impl<P: Ports> TrustModule<P> {
     #[must_use]
     pub fn new(ports: Arc<P>, random: Arc<dyn Random>, keys: Keys, timing: Timing) -> Self {
         Self {
+            boundaries: Boundaries::default(),
             ports,
             random,
             keys: Arc::new(keys),
             timing,
         }
+    }
+
+    /// Has the step boundaries told to this watch, as the tests that stop the program do.
+    pub fn watched_by(&mut self, boundaries: Boundaries) {
+        self.boundaries = boundaries;
     }
 
     /// The answer of another part, or nothing where none came in time.
@@ -300,6 +309,15 @@ impl<P: Ports> TrustApi for TrustModule<P> {
         request: GetReportRequest,
     ) -> Result<GetReportResponse, Refusal<TrustError>> {
         Ok(self.one_report(ctx, admitted, request).await?)
+    }
+
+    async fn get_report_note(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetReportNote>,
+        request: GetReportNoteRequest,
+    ) -> Result<GetReportNoteResponse, Refusal<TrustError>> {
+        Ok(self.report_note(ctx, admitted, request).await?)
     }
 
     async fn list_reports(

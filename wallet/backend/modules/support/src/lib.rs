@@ -6,7 +6,10 @@
 //! Other modules see [`SupportApi`], its types and [`SupportError`]. The operations stand in
 //! `docs/modules/support.md`.
 
+mod abilities;
+mod abilities_money;
 mod assistant;
+mod base;
 mod calls;
 mod case_view;
 mod cases;
@@ -22,6 +25,7 @@ mod dispute_money;
 mod dispute_ports;
 mod dispute_row;
 mod dispute_sweep;
+mod editors;
 mod fault;
 mod help;
 mod hours;
@@ -51,8 +55,10 @@ pub use dispute_ports::{
     Act, DisputeNotice, DisputePorts, DisputeSettings, DisputedMovement, Evidence, KindRule,
     OtherSideQuestion, Protection, Remedy, RemedyAnswer, SystemMovement,
 };
+pub use editors::{Closed, HelpReport, check_articles};
+pub use fault::SweepFailed;
 pub use interface::*;
-pub use module::{SupportModule, SweepFailed};
+pub use module::SupportModule;
 pub use own::ReportRow;
 pub use ports::{
     About, Alert, AnswerDocument, Article, Calendar, CallbackWanted, Deadline, DeskMessage,
@@ -117,6 +123,26 @@ pub const MIGRATIONS: &[Migration] = &[
         278,
         "0278_support_dispute_records",
         include_str!("../../../migrations/0278_support_dispute_records.sql"),
+    ),
+    Migration::new(
+        393,
+        "0393_support_code_block",
+        include_str!("../../../migrations/0393_support_code_block.sql"),
+    ),
+    Migration::new(
+        394,
+        "0394_support_take_back",
+        include_str!("../../../migrations/0394_support_take_back.sql"),
+    ),
+    Migration::new(
+        396,
+        "0396_support_satisfaction",
+        include_str!("../../../migrations/0396_support_satisfaction.sql"),
+    ),
+    Migration::new(
+        397,
+        "0397_support_abilities",
+        include_str!("../../../migrations/0397_support_abilities.sql"),
     ),
 ];
 

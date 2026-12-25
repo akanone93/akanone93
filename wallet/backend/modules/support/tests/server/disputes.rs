@@ -8,6 +8,7 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 
 use kit_contract::{Caller, Code};
+use kit_errors::GeneralError;
 use kit_ids::{DisputeId, Instant, MovementId, PartyId};
 use kit_money::{Currency, Money};
 use serde_json::json;
@@ -17,11 +18,11 @@ use support::{
     SupportDisputeState, SupportError, SystemMovement, op,
 };
 
-use crate::calls::{not_found, own};
+use crate::calls::{general, not_found, own, refused};
 use crate::complaints::staff;
 use crate::world::{
     CLERK, CUSTOMER, OTHER, PERSON, Result, STRANGER, Stub, T, World, admit, code, party, request,
-    uuid_of,
+    uuid_of, write,
 };
 
 pub(crate) const KINDS: [&str; 12] = [
@@ -54,6 +55,7 @@ pub(crate) fn dispute_settings() -> DisputeSettings {
         provisional_max: matches!(*kind, "not_me" | "failed_but_charged").then(|| xaf(100_000)),
     });
     DisputeSettings {
+        institution_errors: Vec::new(),
         rules: rules.collect(),
         four_eyes_amount: Some(xaf(100_000)),
         execution_days: 2,
@@ -376,23 +378,14 @@ async fn a_provisional_credit_needs_two_persons_and_is_booked_once() {
         "dispute",
         "UPDATE support.dispute SET credit_ask_at = NULL, credit_due_at = NULL",
     );
-    let mut context = world.context();
-    let by = staff(CLERK);
-    let module = &world.module;
-    let above = module
-        .provisional_credit(&mut context, id, by, xaf(5001))
-        .await;
+    let above = world.book(CLERK, id, 5001).await;
     assert!(above.is_err());
     world.stub.state().dispute.owner = None;
-    let asked = module
-        .provisional_credit(&mut context, id, by, xaf(5000))
-        .await;
+    let asked = world.book(CLERK, id, 5000).await;
     assert!(matches!(asked, Ok(Compensation::Waiting)), "{asked:?}");
     world.stub.state().dispute.owner = Some(true);
     for _ in 0..2 {
-        let paid = module
-            .provisional_credit(&mut context, id, by, xaf(5000))
-            .await;
+        let paid = world.book(CLERK, id, 5000).await;
         assert!(matches!(paid, Ok(Compensation::Paid(_))), "{paid:?}");
     }
     world.work().await;
@@ -441,7 +434,7 @@ fn row_of_dispute(n: u8) -> String {
 /// A dispute that is collecting evidence, with the dates of the samples.
 fn seed(world: &World, n: u8, movement: u8, owner: &str, other: Option<&str>) {
     let number = if n == 1 {
-        "K7F3Q9M2XAC".to_owned()
+        "K7F3Q9M2XC1".to_owned()
     } else {
         format!("K7F3Q9M2XA{n}")
     };
@@ -525,6 +518,36 @@ fn ready_for(operation: &str, given: &str) -> Option<String> {
             "state = 'deciding', amount = 500000000".to_owned()
         }
         "DecideDispute" => "state = 'deciding'".to_owned(),
+        "BookProvisionalCredit" => "provisional_max = 100000".to_owned(),
         _ => return None,
     })
+}
+
+// Verifies: SUP-091, SUP-060.
+#[tokio::test]
+async fn the_country_pack_names_errors_and_only_trust_names_a_person() {
+    let world = World::new().await;
+    let listed = vec![code("twice")];
+    world.stub.state().settings.disputes.institution_errors = listed;
+    world.open(CUSTOMER, 1, 1, "twice").await.unwrap();
+    let credit = "SELECT count(*) FROM support.dispute WHERE credit_due_at IS NOT NULL";
+    assert_eq!(world.number(credit), "1");
+
+    let by_trust = (Caller::System, false);
+    let ask = |party: Option<&str>| {
+        let mut body = serde_json::json!({ "movementId": mov(3).to_string(), "kind": "twice" });
+        if let Some(party) = party {
+            body["partyId"] = party.into();
+        }
+        request::<op::OpenDispute>(&body)
+    };
+    let invalid = general(GeneralError::InvalidRequest { field: "partyId" });
+    for (who, party, key) in [(CUSTOMER, Some(PERSON), 2), (by_trust, None, 3)] {
+        let asked = ask(party);
+        let done = write!(world, OpenDispute, open_dispute, who, key, asked);
+        refused(done.map(drop), &invalid);
+    }
+    let asked = ask(Some(PERSON));
+    let made = write!(world, OpenDispute, open_dispute, by_trust, 4, asked);
+    assert_eq!(made.unwrap().dispute.party_id.to_string(), PERSON);
 }

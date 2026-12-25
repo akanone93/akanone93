@@ -644,5 +644,7 @@ INSERT INTO staff.action (op, min_class, max_class, preparers, signers, approver
     ('staff.PutClient', 4, 4, '{wallet.staff.clients}', '{wallet.staff.clients}', 1),
     ('staff.PutRole', 4, 4, '{wallet.staff.rights}', '{wallet.staff.rights}', 1),
     ('support.AnswerComplaint', 1, 1, '{wallet.support.complaints}', '{wallet.support.complaints}', 1),
+    ('support.BookProvisionalCredit', 1, 2, '{wallet.support.credit}', '{wallet.support.credit}', 1),
+    ('support.Compensate', 1, 2, '{wallet.support.compensate}', '{wallet.support.compensate}', 1),
     ('support.DecideDispute', 1, 2, '{wallet.support.disputes}', '{wallet.support.approve}', 1),
     ('trust.LiftEmergencyStop', 2, 2, '{wallet.trust.lift}', '{wallet.trust.lift}', 1);

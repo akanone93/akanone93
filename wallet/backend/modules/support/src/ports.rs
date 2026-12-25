@@ -313,6 +313,11 @@ pub trait Ports: crate::DisputePorts + Send + Sync + 'static {
     fn staff_view(&self, _staff: StaffId) -> impl Future<Output = Option<StaffView>> + Send {
         ready(None)
     }
+    /// The most that the role of this member of staff may sign with the ability
+    /// `book_credit` or `compensate`; nothing where it is not known.
+    fn role_limit(&self, _: StaffId, _: &str) -> impl Future<Output = Option<Money>> + Send {
+        ready(None)
+    }
     /// Whether the party is the member of staff or somebody related.
     fn conflicted(
         &self,

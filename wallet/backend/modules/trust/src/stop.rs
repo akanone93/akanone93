@@ -5,6 +5,7 @@
 
 use core::fmt::Write as _;
 use core::time::Duration;
+use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Channel, Code, Evidence, Principal};
 use kit_db::{Cause, Context, RowId, Tx};
@@ -196,6 +197,11 @@ impl<P: Ports> TrustModule<P> {
         let mac = source
             .as_ref()
             .map(|source| self.keys.mac("source", &[source.as_bytes()]));
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.stop",
+            "stop_own 1",
+            Moment::BeforeChange,
+        ));
         let saved = ctx
             .transaction_boxed(Cause::operation(SET), |tx| {
                 let (new, mac) = (&new, &mac);

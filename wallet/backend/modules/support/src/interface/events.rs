@@ -6,44 +6,44 @@
 //! The events of `support`.
 
 kit_contract::message! {
-    /// `support.complaintReceived`.
+    /// `support.complaintReceived`: Registered.
     pub struct SupportComplaintReceived {
         /// The complaint.
         complaint_id: kit_ids::ComplaintId,
         /// The party.
         party_id: kit_ids::PartyId,
         /// Its number.
-        number: kit_contract::Token,
+        number: kit_ids::MovementReference,
         /// Category.
         category: kit_contract::Code,
         /// Date of answer.
         due_at: kit_ids::Instant,
     }
-    /// `support.complaintDelayed`.
+    /// `support.complaintDelayed`: Intermediate notice due.
     pub struct SupportComplaintDelayed {
         /// The complaint.
         complaint_id: kit_ids::ComplaintId,
         /// The party.
         party_id: kit_ids::PartyId,
         /// Its number.
-        number: kit_contract::Token,
+        number: kit_ids::MovementReference,
         /// Date of answer.
         due_at: kit_ids::Instant,
         /// Reason.
         reason_code: kit_contract::Code,
     }
-    /// `support.complaintAnswered`.
+    /// `support.complaintAnswered`: Answer released.
     pub struct SupportComplaintAnswered {
         /// The complaint.
         complaint_id: kit_ids::ComplaintId,
         /// The party.
         party_id: kit_ids::PartyId,
         /// Its number.
-        number: kit_contract::Token,
+        number: kit_ids::MovementReference,
         /// Outcome.
         outcome: super::SupportOutcome,
     }
-    /// `support.complaintEscalated`.
+    /// `support.complaintEscalated`: Time passed or raised.
     pub struct SupportComplaintEscalated {
         /// The complaint.
         complaint_id: kit_ids::ComplaintId,
@@ -52,7 +52,7 @@ kit_contract::message! {
         /// Reason.
         reason_code: kit_contract::Code,
     }
-    /// `support.disputeOpened`.
+    /// `support.disputeOpened`: Dispute created.
     pub struct SupportDisputeOpened {
         /// The dispute.
         dispute_id: kit_ids::DisputeId,
@@ -65,7 +65,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
     }
-    /// `support.disputeDecided`.
+    /// `support.disputeDecided`: Result approved.
     pub struct SupportDisputeDecided {
         /// The dispute.
         dispute_id: kit_ids::DisputeId,
@@ -78,28 +78,28 @@ kit_contract::message! {
         /// Reason.
         reason_code: kit_contract::Code,
     }
-    /// `support.conversationReplied`.
+    /// `support.conversationReplied`: Staff or assistant answered.
     pub struct SupportConversationReplied {
         /// The conversation.
         conversation_id: kit_ids::ConversationId,
         /// The party.
         party_id: kit_ids::PartyId,
     }
-    /// `support.callbackMissed`.
+    /// `support.callbackMissed`: A call back was not made.
     pub struct SupportCallbackMissed {
         /// The party.
         party_id: kit_ids::PartyId,
         /// The request.
         request_id: kit_contract::UuidText,
     }
-    /// `support.noticePublished`.
+    /// `support.noticePublished`: State page changed.
     pub struct SupportNoticePublished {
         /// The notice.
         notice_id: kit_ids::ServiceNoticeId,
         /// Services.
         services: Vec<kit_contract::Code>,
     }
-    /// `support.noticeOver`.
+    /// `support.noticeOver`: State page changed.
     pub struct SupportNoticeOver {
         /// The notice.
         notice_id: kit_ids::ServiceNoticeId,

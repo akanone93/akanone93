@@ -78,6 +78,21 @@ kit_db::queries! {
     write AdvanceDesk = "queries/advance_desk.sql": (RowId, i64) -> ();
     write StartCall = "queries/start_call.sql": (RowId, RowId, &'a str, &'a [u8], i64) -> (Option<At>);
     write UseCode = "queries/use_code.sql": (&'a [u8], &'a str, i64) -> (RowId, RowId);
+    write GuessesBlocked = "queries/guesses_blocked.sql": (&'a str) -> (Option<bool>,);
+    write LookAtBlock = "queries/look_at_block.sql": (&'a str, &'a str, &'a str) -> ();
+    write RecordAbility = "queries/record_ability.sql":
+        (RowId, &'a str, &'a str, Option<&'a str>, RowId, RowId, &'a [u8]) -> ();
+    write ClaimComplaint = "queries/claim_complaint.sql": (RowId, &'a str) -> ();
+    write AskComplaint = "queries/ask_complaint.sql": (RowId, &'a str) -> ();
+    write NameConcerned = "queries/name_concerned.sql": (RowId, &'a str, &'a str) -> ();
+    read DisputeEvidence = "queries/dispute_evidence.sql": (RowId) -> (String, String, At, String);
+    read ReleasedFile = "queries/released_file.sql": (RowId) ->
+        (RowId, String, Option<String>, i64);
+    read ReleasedPart = "queries/released_part.sql": (RowId, i32) -> (RowId, Vec<u8>);
+    write AskSatisfaction = "queries/ask_satisfaction.sql": (RowId, &'a str) -> ();
+    write AnswerSatisfaction = "queries/answer_satisfaction.sql": (RowId, &'a str, i32) -> ();
+    read SearchMisses = "queries/search_misses.sql": () -> (String, String, i64);
+    read ArticleShares = "queries/article_shares.sql": () -> (String, i32, i64, i64);
     write NoteAttempt = "queries/note_attempt.sql": (RowId, &'a str) -> ();
     read WrongCodes = "queries/wrong_codes.sql": () -> (String, i64);
     write CodesAlerted = "queries/codes_alerted.sql": (&'a str,) -> ();

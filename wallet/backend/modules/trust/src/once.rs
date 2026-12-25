@@ -4,11 +4,11 @@
 //! One answer for each key of a caller and an operation.
 
 use kit_contract::{Admitted, Declared, Wire};
-use kit_db::{RowId, Tx};
+use kit_db::{Context, RowId, Tx};
 use kit_errors::GeneralError;
 
 use crate::fault::Fault;
-use crate::queries::{KeepAnswer, ReleaseKey, TakeKey};
+use crate::queries::{KeepAnswer, LiftBegun, NoteLiftBegun, ReleaseKey, TakeKey};
 use crate::secrets::Keys;
 
 /// A change that was asked for under a key.
@@ -67,6 +67,25 @@ impl Once {
             })),
             _ => Err(Fault::Damaged("outcome")),
         }
+    }
+
+    /// Notes, in the transaction that begins it, that this request has begun a lift.
+    pub(crate) async fn begins_lift(&self, tx: &mut Tx<'_>) -> Result<(), Fault> {
+        let params = (&*self.caller, self.operation, self.key);
+        tx.run::<NoteLiftBegun>(params).await?;
+        Ok(())
+    }
+
+    /// Whether an earlier run of this request began a lift: it begins no second one.
+    pub(crate) async fn has_begun_lift(&self, ctx: &mut Context) -> Result<bool, Fault> {
+        ctx.read_boxed(|rx| {
+            Box::pin(async move {
+                let params = (&*self.caller, self.operation, self.key);
+                let found = rx.optional::<LiftBegun>(params).await?;
+                Ok::<_, Fault>(found.is_some_and(|row| row.0))
+            })
+        })
+        .await
     }
 
     pub(crate) async fn keep(&self, tx: &mut Tx<'_>, answer: &impl Wire) -> Result<(), Fault> {

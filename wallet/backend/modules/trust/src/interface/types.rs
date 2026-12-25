@@ -380,6 +380,10 @@ kit_contract::message! {
         told_by_someone: u64,
         /// Went on.
         goes_on: u64,
+        /// The first day of the week.
+        week: kit_ids::BusinessDate,
+        /// Of those shown, the payment was later reported as fraud.
+        reported_as_fraud: u64,
     }
     /// Request of `GetSecurityOverview`.
     pub struct GetSecurityOverviewRequest {
@@ -720,7 +724,17 @@ kit_contract::message! {
     }
     /// Answer of `GetWarningReport`.
     pub struct GetWarningReportResponse {
-        /// One for each warning. At most 20.
-        rows: Vec<super::TrustWarningEffect> [20],
+        /// One for each warning and week. At most 100.
+        rows: Vec<super::TrustWarningEffect> [100],
+    }
+    /// Request of `GetReportNote`.
+    pub struct GetReportNoteRequest {
+        /// The report.
+        report_id: kit_ids::FraudReportId,
+    }
+    /// Answer of `GetReportNote`.
+    pub struct GetReportNoteResponse {
+        /// What the person wrote, the oldest first.
+        notes: Vec<kit_contract::PersonalNote>,
     }
 }

@@ -23,7 +23,7 @@ async fn started() -> (World, String) {
     (world, id)
 }
 
-fn good() -> Said {
+pub(crate) fn good() -> Said {
     Said {
         text: "Limits depend on your level.".to_owned(),
         source: "transfer_limits".to_owned(),
@@ -32,7 +32,7 @@ fn good() -> Said {
 }
 
 impl World {
-    async fn assist(&self) -> Assisted {
+    pub(crate) async fn assist(&self) -> Assisted {
         self.module.assist_next(&mut self.context()).await.unwrap()
     }
 

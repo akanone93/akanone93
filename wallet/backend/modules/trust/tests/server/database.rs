@@ -48,6 +48,12 @@ async fn a_stop_ends_only_through_a_lift_after_its_time_with_both_answers() {
     let undo = "UPDATE trust.protection SET stop_state = 'lifting', lift_no = lift_no + 1,
                 lift_way = 'branch', lift_at = now(), lift_staff = gen_random_uuid()";
     assert_refused(&world, undo, "23514", "violates check constraint");
+    // A finger on the phone lifts nothing (ADR W-0022).
+    let weak = "UPDATE trust.protection SET stop_state = 'lifting', lift_no = lift_no + 1,
+                lift_way = 'own_phone', lift_at = now(), lift_person = party_id,
+                lift_device = gen_random_uuid(), lift_approval = gen_random_uuid(),
+                lift_strength = 'approve', lift_content = 'x', lift_session = gen_random_uuid()";
+    assert_refused(&world, weak, "23514", "own_lift_is_strong");
     let same = "UPDATE trust.protection SET stop_state = 'lifting', lift_no = lift_no + 1,
                 lift_way = 'branch', lift_at = now(),
                 lift_staff = '00000000-0000-4000-8000-000000000001',

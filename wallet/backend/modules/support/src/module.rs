@@ -1,130 +1,46 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations.
+//! The operations of the module.
 
 #![allow(
     clippy::unused_async_trait_impl,
     reason = "the unbuilt operations await nothing"
 )]
 
-use core::fmt;
-use core::time::Duration;
-use std::sync::Arc;
-
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
-use kit_db::{Context, Database, Deadline, Digest, Principal, Request, RowId, Trace};
-use kit_ids::{Clock, Random};
+use kit_db::Context;
 
-use crate::fault::Fault;
-use crate::seal::Keys;
+pub use crate::base::SupportModule;
 use crate::{
     AnswerCallConfirmationRequest, AnswerCallConfirmationResponse, AnswerComplaintRequest,
     AnswerComplaintResponse, AnswerDisputeRequest, AnswerDisputeResponse, AnswerQuestionRequest,
     AnswerQuestionResponse, AppealDisputeRequest, AppealDisputeResponse,
-    AskCallConfirmationRequest, AskCallConfirmationResponse, CheckCallCodeRequest,
-    CheckCallCodeResponse, DecideDisputeRequest, DecideDisputeResponse, EndNoticeRequest,
-    EndNoticeResponse, EscalateRequest, EscalateResponse, GetArticleRequest, GetArticleResponse,
-    GetCallStateRequest, GetCallStateResponse, GetComplaintRequest, GetComplaintResponse,
-    GetConversationRequest, GetConversationResponse, GetDisputeRequest, GetDisputeResponse,
+    AskCallConfirmationRequest, AskCallConfirmationResponse, AskComplaintQuestionRequest,
+    AskComplaintQuestionResponse, BookProvisionalCreditRequest, BookProvisionalCreditResponse,
+    CheckCallCodeRequest, CheckCallCodeResponse, ClaimComplaintRequest, ClaimComplaintResponse,
+    CompensateRequest, CompensateResponse, DecideDisputeRequest, DecideDisputeResponse,
+    EndNoticeRequest, EndNoticeResponse, EscalateRequest, EscalateResponse, GetArticleRequest,
+    GetArticleResponse, GetCallStateRequest, GetCallStateResponse, GetComplaintRequest,
+    GetComplaintResponse, GetConversationRequest, GetConversationResponse,
+    GetDisputeEvidenceRequest, GetDisputeEvidenceResponse, GetDisputeRequest, GetDisputeResponse,
     GetMeasuresRequest, GetMeasuresResponse, GetServiceStateRequest, GetServiceStateResponse,
     HandOverRequest, HandOverResponse, ListCasesRequest, ListCasesResponse,
     ListConversationsRequest, ListConversationsResponse, ListOwnCasesRequest, ListOwnCasesResponse,
-    MarkQualityRequest, MarkQualityResponse, OpenComplaintForRequest, OpenComplaintForResponse,
-    OpenComplaintRequest, OpenComplaintResponse, OpenDisputeRequest, OpenDisputeResponse, Ports,
-    PublishNoticeRequest, PublishNoticeResponse, RateArticleRequest, RateArticleResponse,
-    RecordRootCauseRequest, RecordRootCauseResponse, RegisterComplaintRequest,
-    RegisterComplaintResponse, ReopenComplaintRequest, ReopenComplaintResponse,
-    ReplyConversationRequest, ReplyConversationResponse, RequestCallbackRequest,
-    RequestCallbackResponse, SearchHelpRequest, SearchHelpResponse, SendMessageRequest,
-    SendMessageResponse, SolveConversationRequest, SolveConversationResponse, StartCallRequest,
-    StartCallResponse, StartConversationRequest, StartConversationResponse, SupportApi,
-    SupportError, UploadFileRequest, UploadFileResponse, VerifyCallerRequest, VerifyCallerResponse,
-    WatchNoticeRequest, WatchNoticeResponse, WithdrawComplaintRequest, WithdrawComplaintResponse,
-    WithdrawDisputeRequest, WithdrawDisputeResponse, op,
+    MarkQualityRequest, MarkQualityResponse, NameConcernedStaffRequest, NameConcernedStaffResponse,
+    OpenComplaintForRequest, OpenComplaintForResponse, OpenComplaintRequest, OpenComplaintResponse,
+    OpenDisputeRequest, OpenDisputeResponse, Ports, PublishNoticeRequest, PublishNoticeResponse,
+    RateArticleRequest, RateArticleResponse, RecordRootCauseRequest, RecordRootCauseResponse,
+    RegisterComplaintRequest, RegisterComplaintResponse, ReleaseCallCheckRequest,
+    ReleaseCallCheckResponse, ReleaseFileRequest, ReleaseFileResponse, ReopenComplaintRequest,
+    ReopenComplaintResponse, ReplyConversationRequest, ReplyConversationResponse,
+    RequestCallbackRequest, RequestCallbackResponse, SearchHelpRequest, SearchHelpResponse,
+    SendMessageRequest, SendMessageResponse, SolveConversationRequest, SolveConversationResponse,
+    StartCallRequest, StartCallResponse, StartConversationRequest, StartConversationResponse,
+    SupportApi, SupportError, UploadFileRequest, UploadFileResponse, VerifyCallerRequest,
+    VerifyCallerResponse, WatchNoticeRequest, WatchNoticeResponse, WithdrawComplaintRequest,
+    WithdrawComplaintResponse, WithdrawDisputeRequest, WithdrawDisputeResponse, op,
 };
-
-/// How long a change that the module makes on its own may take.
-const OWN_CHANGE: Duration = Duration::from_secs(10);
-
-/// The module over its database.
-pub struct SupportModule<P> {
-    pub(crate) ports: Arc<P>,
-    pub(crate) keys: Keys,
-    pub(crate) clock: Arc<dyn Clock>,
-    pub(crate) random: Arc<dyn Random>,
-    database: Database,
-}
-
-impl<P> fmt::Debug for SupportModule<P> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("SupportModule")
-    }
-}
-
-/// Why work of the program did not get done; it is tried again.
-#[derive(Debug)]
-pub struct SweepFailed(Refusal<SupportError>);
-
-impl fmt::Display for SweepFailed {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "support work failed: {:?}", self.0)
-    }
-}
-
-impl core::error::Error for SweepFailed {}
-
-impl From<Fault> for SweepFailed {
-    fn from(fault: Fault) -> Self {
-        Self(fault.into())
-    }
-}
-
-impl<P: Ports> SupportModule<P> {
-    /// The module with what it needs from other parts.
-    #[must_use]
-    ///
-    /// `database` signs in as the module does; it keeps what must stay when a request is
-    /// refused.
-    pub fn new(
-        ports: Arc<P>,
-        keys: Keys,
-        clock: Arc<dyn Clock>,
-        random: Arc<dyn Random>,
-        database: Database,
-    ) -> Self {
-        Self {
-            ports,
-            keys,
-            clock,
-            random,
-            database,
-        }
-    }
-
-    /// Connections of the module for a change of its own, apart from that of the caller.
-    pub(crate) fn own_context(&self, principal: &str, about: RowId) -> Result<Context, Fault> {
-        let hash =
-            <[u8; 32]>::try_from(self.keys.hash(principal)).map_err(|_| Fault::Damaged("hash"))?;
-        let request = Request {
-            trace: Trace::new(*about.as_bytes()),
-            hash: Digest::new(hash),
-            principal: Principal::parse(principal).map_err(|_| Fault::Damaged("principal"))?,
-        };
-        let deadline = Deadline::after(OWN_CHANGE);
-        Ok(Context::new(&self.database, deadline, request))
-    }
-
-    /// A random ID of a row in the form of a UUID of version 4.
-    pub(crate) fn new_row(&self) -> RowId {
-        let mut bytes = [0_u8; 16];
-        self.random.fill(&mut bytes);
-        let number = u128::from_be_bytes(bytes);
-        let number = number & !(0xf << 76) | (0x4 << 76);
-        let number = number & !(0x3 << 62) | (0x2 << 62);
-        RowId::new(number.to_be_bytes())
-    }
-}
 
 macro_rules! disputes {
     ($(reads $read:ident($read_op:ident, $read_request:ty) -> $read_answer:ty = $read_now:ident;)+
@@ -306,6 +222,42 @@ impl<P: Ports> SupportApi for SupportModule<P> {
         self.check_call_code_now(ctx, admitted, request).await
     }
 
+    async fn book_provisional_credit(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::BookProvisionalCredit>,
+        request: BookProvisionalCreditRequest,
+    ) -> Result<BookProvisionalCreditResponse, Halt<SupportError>> {
+        self.book_credit_now(ctx, admitted, request).await
+    }
+
+    async fn compensate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Compensate>,
+        request: CompensateRequest,
+    ) -> Result<CompensateResponse, Halt<SupportError>> {
+        self.compensate_now(ctx, admitted, request).await
+    }
+
+    async fn get_dispute_evidence(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetDisputeEvidence>,
+        request: GetDisputeEvidenceRequest,
+    ) -> Result<GetDisputeEvidenceResponse, Refusal<SupportError>> {
+        Ok(self.dispute_evidence_now(ctx, admitted, request).await?)
+    }
+
+    async fn release_file(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ReleaseFile>,
+        request: ReleaseFileRequest,
+    ) -> Result<ReleaseFileResponse, Refusal<SupportError>> {
+        Ok(self.release_file_now(ctx, admitted, request).await?)
+    }
+
     async fn ask_call_confirmation(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
@@ -369,6 +321,42 @@ impl<P: Ports> SupportApi for SupportModule<P> {
         request: EndNoticeRequest,
     ) -> Result<EndNoticeResponse, Refusal<SupportError>> {
         Ok(self.end_notice_now(tx, admitted, request).await?)
+    }
+
+    async fn claim_complaint(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ClaimComplaint>,
+        request: ClaimComplaintRequest,
+    ) -> Result<ClaimComplaintResponse, Refusal<SupportError>> {
+        Ok(self.claim_now(tx, admitted, request).await?)
+    }
+
+    async fn ask_complaint_question(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::AskComplaintQuestion>,
+        request: AskComplaintQuestionRequest,
+    ) -> Result<AskComplaintQuestionResponse, Refusal<SupportError>> {
+        Ok(self.ask_question_now(tx, admitted, request).await?)
+    }
+
+    async fn name_concerned_staff(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::NameConcernedStaff>,
+        request: NameConcernedStaffRequest,
+    ) -> Result<NameConcernedStaffResponse, Refusal<SupportError>> {
+        Ok(self.name_concerned_now(tx, admitted, request).await?)
+    }
+
+    async fn release_call_check(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::ReleaseCallCheck>,
+        request: ReleaseCallCheckRequest,
+    ) -> Result<ReleaseCallCheckResponse, Refusal<SupportError>> {
+        Ok(self.release_call_check_now(tx, admitted, request).await?)
     }
 
     async fn open_complaint(

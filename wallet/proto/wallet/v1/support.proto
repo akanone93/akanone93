@@ -411,7 +411,10 @@ service SupportService {
   // Sets the result; above the limit and for not_me a second person approves.
   rpc DecideDispute(SupportServiceDecideDisputeRequest) returns (SupportServiceDecideDisputeResponse) {
     option (declaration) = {
-      permission: ["wallet.support.disputes", "wallet.support.approve"]
+      permission: [
+        "wallet.support.disputes",
+        "wallet.support.approve"
+      ]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
@@ -439,6 +442,92 @@ service SupportService {
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_WRITES
       steps: ["end_notice"]
+    };
+  }
+  // A team lead has looked: the member of staff may check call codes again.
+  rpc ReleaseCallCheck(SupportServiceReleaseCallCheckRequest) returns (SupportServiceReleaseCallCheckResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.lead"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["release_call_check"]
+    };
+  }
+  // Books a provisional credit, signed by two members of staff.
+  rpc BookProvisionalCredit(SupportServiceBookProvisionalCreditRequest) returns (SupportServiceBookProvisionalCreditResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.credit"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["book_provisional_credit"]
+    };
+  }
+  // Pays compensation for a complaint, signed by two members of staff.
+  rpc Compensate(SupportServiceCompensateRequest) returns (SupportServiceCompensateResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.compensate"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["compensate"]
+    };
+  }
+  // Shows the evidence of one dispute; every reading is recorded.
+  rpc GetDisputeEvidence(SupportServiceGetDisputeEvidenceRequest) returns (SupportServiceGetDisputeEvidenceResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.evidence"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Claims a complaint.
+  rpc ClaimComplaint(SupportServiceClaimComplaintRequest) returns (SupportServiceClaimComplaintResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.claim"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["claim_complaint"]
+    };
+  }
+  // Asks the customer a question about a claimed complaint.
+  rpc AskComplaintQuestion(SupportServiceAskComplaintQuestionRequest) returns (SupportServiceAskComplaintQuestionResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.question"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["ask_complaint_question"]
+    };
+  }
+  // Names the member of staff whom a complaint concerns.
+  rpc NameConcernedStaff(SupportServiceNameConcernedStaffRequest) returns (SupportServiceNameConcernedStaffResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.concerned"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["name_concerned_staff"]
+    };
+  }
+  // Gives out one part of a file that has passed the check.
+  rpc ReleaseFile(SupportServiceReleaseFileRequest) returns (SupportServiceReleaseFileResponse) {
+    option (declaration) = {
+      permission: ["wallet.support.files"]
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
 }
@@ -954,8 +1043,7 @@ message SupportServiceRateArticleRequest {
 }
 
 // Answer of RateArticle.
-message SupportServiceRateArticleResponse {
-}
+message SupportServiceRateArticleResponse {}
 
 // Request of WatchNotice.
 message SupportServiceWatchNoticeRequest {
@@ -964,8 +1052,7 @@ message SupportServiceWatchNoticeRequest {
 }
 
 // Answer of WatchNotice.
-message SupportServiceWatchNoticeResponse {
-}
+message SupportServiceWatchNoticeResponse {}
 
 // Request of StartConversation.
 message SupportServiceStartConversationRequest {
@@ -1114,8 +1201,7 @@ message SupportServiceRequestCallbackResponse {
 }
 
 // Request of GetCallState.
-message SupportServiceGetCallStateRequest {
-}
+message SupportServiceGetCallStateRequest {}
 
 // Answer of GetCallState.
 message SupportServiceGetCallStateResponse {
@@ -1291,6 +1377,8 @@ message SupportServiceOpenDisputeRequest {
   repeated SupportDisputeAnswer answers = 3;
   // The own words. Type: personal text.
   optional string note = 4;
+  // The person, for `trust` alone. Type: pty_.
+  optional string party_id = 5;
 }
 
 // Answer of OpenDispute.
@@ -1577,4 +1665,132 @@ message SupportServiceEndNoticeRequest {
 message SupportServiceEndNoticeResponse {
   // Over.
   SupportNoticeState state = 1;
+}
+
+// Request of ReleaseCallCheck.
+message SupportServiceReleaseCallCheckRequest {
+  // The member of staff. Type: stf_.
+  string staff_id = 1;
+  // Why. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of ReleaseCallCheck.
+message SupportServiceReleaseCallCheckResponse {
+  // The member of staff, who may check codes again. Type: stf_.
+  string staff_id = 1;
+}
+
+// Request of BookProvisionalCredit.
+message SupportServiceBookProvisionalCreditRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+  // How much.
+  Money amount = 2;
+}
+
+// Answer of BookProvisionalCredit.
+message SupportServiceBookProvisionalCreditResponse {
+  // paid, waiting or refused. Type: code.
+  string state = 1;
+  // The movement, where paid. Type: mov_.
+  optional string movement_id = 2;
+}
+
+// Request of Compensate.
+message SupportServiceCompensateRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // How much.
+  Money amount = 2;
+}
+
+// Answer of Compensate.
+message SupportServiceCompensateResponse {
+  // paid, waiting or refused. Type: code.
+  string state = 1;
+  // The movement, where paid. Type: mov_.
+  optional string movement_id = 2;
+}
+
+// Request of GetDisputeEvidence.
+message SupportServiceGetDisputeEvidenceRequest {
+  // The dispute. Type: dsp_.
+  string dispute_id = 1;
+}
+
+// Answer of GetDisputeEvidence.
+message SupportServiceGetDisputeEvidenceResponse {
+  // At most 100.
+  repeated SupportEvidence evidence = 1;
+}
+
+// Request of ClaimComplaint.
+message SupportServiceClaimComplaintRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+}
+
+// Answer of ClaimComplaint.
+message SupportServiceClaimComplaintResponse {
+  // Where it stands.
+  SupportComplaintState state = 1;
+}
+
+// Request of AskComplaintQuestion.
+message SupportServiceAskComplaintQuestionRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // The question. Type: personal text.
+  string question = 2;
+}
+
+// Answer of AskComplaintQuestion.
+message SupportServiceAskComplaintQuestionResponse {
+  // Where it stands.
+  SupportComplaintState state = 1;
+}
+
+// Request of NameConcernedStaff.
+message SupportServiceNameConcernedStaffRequest {
+  // The complaint. Type: cmp_.
+  string complaint_id = 1;
+  // The member of staff it concerns. Type: stf_.
+  string staff_id = 2;
+}
+
+// Answer of NameConcernedStaff.
+message SupportServiceNameConcernedStaffResponse {
+  // Where it stands.
+  SupportComplaintState state = 1;
+}
+
+// Request of ReleaseFile.
+message SupportServiceReleaseFileRequest {
+  // The file. Type: uuid.
+  string attachment_id = 1;
+  // Which part, beginning with 0.
+  uint32 position = 2;
+}
+
+// Answer of ReleaseFile.
+message SupportServiceReleaseFileResponse {
+  // The part.
+  FilePart part = 1;
+  // How many parts the file has.
+  uint32 parts = 2;
+  // What it is.
+  SupportMediaType media_type = 3;
+}
+
+// One piece of evidence of a dispute.
+message SupportEvidence {
+  // What it is. Type: code.
+  string kind = 1;
+  // Where it comes from. Type: code.
+  string source = 2;
+  // When. Type: instant.
+  string at = 3;
+  // How to find it. Type: token.
+  string reference = 4;
 }
