@@ -8,6 +8,7 @@ syntax = "proto3";
 package wallet.v1;
 
 import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
 
 // Makes the product usable by everyone it is meant for.
 service ReachService {
@@ -236,6 +237,24 @@ message ReachWindowProduct {
   ReachContractType contract_type = 2;
   // Approval document. Type: code.
   string approval_ref = 3;
+  // Window. Type: code.
+  string window_code = 4;
+  // Version of the terms of the window, which a switch approves. Type: code.
+  string terms = 5;
+}
+
+// Profit of a sharing product in a period.
+message ReachProfitLine {
+  // Product. Type: code.
+  string product_code = 1;
+  // First day. Type: calendar date.
+  string from = 2;
+  // Last day. Type: calendar date.
+  string to = 3;
+  // Expected, not guaranteed.
+  Money expected = 4;
+  // Actual, once known.
+  optional Money actual = 5;
 }
 
 // Counts of one group and task.
@@ -336,6 +355,8 @@ message ReachServiceGetWindowOfferResponse {
 message ReachServiceSwitchWindowRequest {
   // Window. Type: code.
   string window_code = 1;
+  // Version of the terms that are approved. Type: code.
+  string terms = 2;
 }
 
 // Answer of SwitchWindow.
@@ -360,6 +381,10 @@ message ReachServiceLeaveWindowResponse {
 message ReachServiceGetBoardReportRequest {
   // Window. Type: code.
   string window_code = 1;
+  // First day. Type: calendar date.
+  string from = 2;
+  // Last day. Type: calendar date.
+  string to = 3;
 }
 
 // Answer of GetBoardReport.
@@ -368,6 +393,16 @@ message ReachServiceGetBoardReportResponse {
   uint32 products = 1;
   // Refused sales.
   uint32 refused_sales = 2;
+  // Attempts at a blocked merchant category.
+  uint32 blocked_attempts = 3;
+  // Late amounts for charity, one for each currency.
+  repeated Money charity = 4;
+  // Profit expected and actual.
+  repeated ReachProfitLine profit = 5;
+  // Balances of the window products, one for each currency.
+  repeated Money balances = 6;
+  // Whether the balances could be told; an empty list otherwise means nothing.
+  bool balances_known = 7;
 }
 
 // Request of GetAccessMeasures.

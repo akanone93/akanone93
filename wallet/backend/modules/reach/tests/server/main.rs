@@ -30,6 +30,7 @@ mod state;
 mod suite;
 mod texts;
 mod tree;
+mod window;
 mod words;
 mod world;
 

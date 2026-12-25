@@ -3,14 +3,20 @@
 
 //! A database of its own for each test, made from the template, and the module over it.
 
+use core::future::Future;
+use core::pin::Pin;
 use std::sync::Arc;
 
 use kit_contract::testing::Ask;
-use kit_contract::{Admitted, Caller, Declared, UuidText};
+use kit_contract::{Admitted, Caller, Code, Declared, UuidText};
 use kit_db::Context;
+use kit_db::Tx;
 use kit_ids::CalendarDate;
+use kit_ids::PartyId;
+use kit_money::Money;
 use kit_testdb::TestDb;
 use reach::format::Formats;
+use reach::window::{Asked, Portfolio};
 use reach::{
     BoardApproval, Configuration, LanguageEntry, Offering, ReachCalendar, ReachContractType,
     ReachDirection, ReachModule, UssdSettings, WindowProduct, WindowSettings,
@@ -87,8 +93,54 @@ impl Configuration for Settings {
     }
 }
 
+/// The products of the person, as savings and lending would tell them.
+#[derive(Clone)]
+pub(crate) struct Products {
+    pub(crate) bearing: Option<Vec<&'static str>>,
+    pub(crate) in_window: Option<Vec<&'static str>>,
+}
+
+impl Default for Products {
+    fn default() -> Self {
+        Self {
+            bearing: Some(Vec::new()),
+            in_window: Some(Vec::new()),
+        }
+    }
+}
+
+fn codes(list: Option<&Vec<&'static str>>) -> Option<Vec<Code>> {
+    list.map(|l| l.iter().map(|c| Code::parse(c).unwrap()).collect())
+}
+
+impl Portfolio for Products {
+    fn interest_bearing<'a>(&'a self, _: &'a mut Tx<'_>, _: PartyId) -> Asked<'a, Vec<Code>> {
+        Box::pin(async move { Ok(codes(self.bearing.as_ref())) })
+    }
+
+    fn window_products<'a>(
+        &'a self,
+        _: &'a mut Tx<'_>,
+        _: PartyId,
+        _: &'a str,
+    ) -> Asked<'a, Vec<Code>> {
+        Box::pin(async move { Ok(codes(self.in_window.as_ref())) })
+    }
+
+    fn balances<'a>(
+        &'a self,
+        _: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Option<Vec<Money>>> + Send + 'a>> {
+        Box::pin(async { None })
+    }
+}
+
+pub(crate) fn module_with(settings: Settings, products: Products) -> ReachModule {
+    ReachModule::new(Arc::new(settings), Arc::new(products))
+}
+
 pub(crate) fn module(settings: Settings) -> ReachModule {
-    ReachModule::new(Arc::new(settings))
+    ReachModule::new(Arc::new(settings), Arc::new(Products::default()))
 }
 
 /// A call of this caller with its own key.
@@ -137,6 +189,16 @@ impl World {
         let statement = format!(
             "INSERT INTO reach.preference AS p (party_id, ussd) VALUES ('{id}', {choice}) \
              ON CONFLICT (party_id) DO UPDATE SET ussd = excluded.ussd, version = p.version + 1"
+        );
+        self.as_module(&statement).unwrap();
+    }
+
+    /// A person who is in a window.
+    pub(crate) fn join(&self, party: &str, window: &str) {
+        let id = row_text(party);
+        let statement = format!(
+            "INSERT INTO reach.membership (party_id, window_code, state) \
+             VALUES ('{id}', '{window}', 'member')"
         );
         self.as_module(&statement).unwrap();
     }

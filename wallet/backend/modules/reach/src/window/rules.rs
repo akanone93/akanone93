@@ -8,7 +8,10 @@ use std::collections::BTreeSet;
 
 use kit_contract::Code;
 use kit_errors::GeneralError;
+use kit_ids::CalendarDate;
 
+use super::books::approved;
+use crate::ReachError;
 use crate::names::fold;
 use crate::settings::WindowProduct;
 use crate::texts::TextPack;
@@ -34,6 +37,15 @@ pub fn check_products(products: &[WindowProduct]) -> Result<(), GeneralError> {
         .iter()
         .all(|p| sound(&p.code) && sound(&p.window) && seen.insert(p.code.as_str()));
     good.then_some(()).ok_or(GeneralError::StoppedForSafety)
+}
+
+/// Every product of a release has an approval of the board that holds today.
+///
+/// # Errors
+/// `ContractApprovalMissing`: `config.Validate` refuses the release (`RCH-074`).
+pub fn check_approvals(products: &[WindowProduct], today: CalendarDate) -> Result<(), ReachError> {
+    let all = products.iter().all(|p| approved(p, today));
+    all.then_some(()).ok_or(ReachError::ContractApprovalMissing)
 }
 
 /// What the terms and fees of a release of a window product do.

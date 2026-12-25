@@ -51,3 +51,23 @@ kit_db::queries! {
     read ReadProfit = "queries/read_profit.sql":
         (&'a str, &'a str, &'a str, &'a str) -> (i64, Option<i64>);
 }
+kit_db::queries! {
+    module = "reach", list = WINDOW_QUERIES;
+    /// The window of a person and the state in it.
+    read ReadMember = "queries/read_member.sql": (RowId) -> (String, String);
+    /// Joins a window.
+    write JoinWindow = "queries/join_window.sql": (RowId, &'a str, &'a str) -> ();
+    /// Changes the state in the window.
+    write SetMember = "queries/set_member.sql": (RowId, &'a str) -> ();
+    /// Holds the window of one person until the transaction ends.
+    write LockParty = "queries/lock_party.sql": (RowId) -> (RowId);
+    /// Counts one refusal of a window.
+    write CountRefusal = "queries/count_refusal.sql": (&'a str, &'a str, &'a str) -> ();
+    /// Refused sales and refused categories of a period.
+    read SumRefusals = "queries/sum_refusals.sql": (&'a str, &'a str, &'a str) -> (i64, i64);
+    /// Late amounts for charity of a period, by currency.
+    read SumCharity = "queries/sum_charity.sql": (&'a str, &'a str, &'a str) -> (String, i64);
+    /// Profit of the periods that touch a period.
+    read ListProfit = "queries/list_profit.sql": (&'a str, &'a str, &'a str)
+        -> (String, String, String, String, i64, Option<i64>);
+}

@@ -67,6 +67,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0324_reach_contracts",
         include_str!("../../../migrations/0324_reach_contracts.sql"),
     ),
+    Migration::new(
+        325,
+        "0325_reach_window",
+        include_str!("../../../migrations/0325_reach_window.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -74,10 +79,13 @@ pub const QUERIES: &[&[kit_db::Checked]] = &[
     queries::ALL,
     queries::TEXT_QUERIES,
     queries::CONTRACT_QUERIES,
+    queries::WINDOW_QUERIES,
 ];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
+
+use kit_contract::Code;
 
 kit_contract::module_errors! {
     /// Why the module refuses. A refused request changes nothing.
@@ -91,7 +99,7 @@ kit_contract::module_errors! {
         /// Merchant category blocked in the window.
         CategoryNotPermitted = CATEGORY_NOT_PERMITTED, FailedPrecondition, No;
         /// Open interest-bearing products.
-        WindowSwitchBlocked = WINDOW_SWITCH_BLOCKED, FailedPrecondition, No;
+        WindowSwitchBlocked { products: Vec<Code> } = WINDOW_SWITCH_BLOCKED, FailedPrecondition, No;
         /// A page breaks a length or choice rule.
         MenuTooLong = MENU_TOO_LONG, FailedPrecondition, No;
         /// Not allowed or no opt-in.

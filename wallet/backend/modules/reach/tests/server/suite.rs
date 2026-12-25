@@ -9,18 +9,23 @@ use kit_contract::suite::{Bench, run};
 use kit_contract::{Body, Call, Door, Halted, Operation, enter, leave, unknown_operation};
 use kit_db::{Cause, DbError};
 use kit_errors::codes::reach::Reach;
-use reach::{CASES, OPERATIONS, ReachApi, ReachError, ReachModule, op};
+use reach::{CASES, OPERATIONS, ReachApi, ReachContractType, ReachError, ReachModule, op};
 
-use crate::world::{PERSON, Settings, World, module};
+use crate::world::{PERSON, Products, Settings, World, module_with, product};
 
-const BUILT: [&str; 4] = [
+const BUILT: [&str; 9] = [
     "GetLanguages",
     "GetPreferences",
     "SetPreferences",
     "CheckUssdAccess",
+    "CheckMerchantCategory",
+    "GetWindowOffer",
+    "SwitchWindow",
+    "LeaveWindow",
+    "GetBoardReport",
 ];
 /// Cases whose state no built operation can reach.
-const ELSEWHERE: [&str; 2] = ["WLT-2450", "WLT-2475"];
+const ELSEWHERE: [&str; 4] = ["WLT-2450", "WLT-2451", "WLT-2470", "WLT-2475"];
 
 fn built() -> &'static [Operation] {
     static OWN: std::sync::OnceLock<Vec<Operation>> = std::sync::OnceLock::new();
@@ -74,6 +79,28 @@ impl Door for Real {
             "SetPreferences" => {
                 writes!(self, call, request, op::SetPreferences, set_preferences)
             }
+            "SwitchWindow" => writes!(self, call, request, op::SwitchWindow, switch_window),
+            "LeaveWindow" => writes!(self, call, request, op::LeaveWindow, leave_window),
+            "CheckMerchantCategory" => {
+                let (admitted, request) = enter::<op::CheckMerchantCategory>(call, request)?;
+                let answer = self
+                    .1
+                    .check_merchant_category(ctx, &admitted, request)
+                    .await;
+                Ok(leave(&answer?))
+            }
+            "GetWindowOffer" => {
+                let (admitted, request) = enter::<op::GetWindowOffer>(call, request)?;
+                Ok(leave(
+                    &self.1.get_window_offer(ctx, &admitted, request).await?,
+                ))
+            }
+            "GetBoardReport" => {
+                let (admitted, request) = enter::<op::GetBoardReport>(call, request)?;
+                Ok(leave(
+                    &self.1.get_board_report(ctx, &admitted, request).await?,
+                ))
+            }
             "CheckUssdAccess" => {
                 let (admitted, request) = enter::<op::CheckUssdAccess>(call, request)?;
                 let answer = self.1.check_ussd_access(ctx, &admitted, request).await;
@@ -99,7 +126,23 @@ impl Bench for Stage {
                 ussd
             });
         }
-        Real(world, module(settings))
+        let mut second = product("other", ReachContractType::Lease);
+        "second".clone_into(&mut second.window);
+        settings.window.products.push(second);
+        let mut products = Products::default();
+        match given {
+            "no approval document" => {
+                settings
+                    .window
+                    .products
+                    .iter_mut()
+                    .for_each(|p| p.approval = None);
+            }
+            "interest-bearing products are open" => products.bearing = Some(vec!["deposit"]),
+            "a blocked category" => world.join(PERSON, "islamic"),
+            _ => {}
+        }
+        Real(world, module_with(settings, products))
     }
 
     fn effects(&self, door: &Real) -> impl Future<Output = usize> + Send {

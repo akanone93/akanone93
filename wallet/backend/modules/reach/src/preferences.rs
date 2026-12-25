@@ -12,8 +12,9 @@ use kit_ids::PartyId;
 
 use crate::fault::{Fault, refusal};
 use crate::once::Once;
-use crate::queries::{PreferenceRow, ReadPreference, SavePreference};
+use crate::queries::{PreferenceRow, ReadMember, ReadPreference, SavePreference};
 use crate::tell::tell;
+use crate::window::window_of;
 use crate::{
     GetPreferencesResponse, ReachCalendar, ReachError, ReachEvent, ReachLight, ReachMode,
     ReachPreference, ReachPreferenceChanged, ReachUssd, SetPreferencesRequest,
@@ -69,11 +70,12 @@ pub(crate) async fn get(
     admitted: &Admitted<op::GetPreferences>,
 ) -> Result<GetPreferencesResponse, Refusal<ReachError>> {
     let party = row_of(own(admitted).map_err(refusal)?);
+    let window = window_of(ctx, party).await.map_err(refusal)?;
     let row = ctx
         .read_boxed(|rx| Box::pin(async move { rx.optional::<ReadPreference>((party,)).await }))
         .await
         .map_err(|error| refusal(Fault::Database(error)))?;
-    let preference = shown(&row.unwrap_or_else(untouched), None).map_err(refusal)?;
+    let preference = shown(&row.unwrap_or_else(untouched), window).map_err(refusal)?;
     Ok(GetPreferencesResponse { preference })
 }
 
@@ -150,7 +152,10 @@ async fn change(
     for (field, value) in changes(&old, &new) {
         announce(tx, party, field, &value).await?;
     }
-    let preference = shown(&new, None)?;
+    let member = tx.optional::<ReadMember>((row,)).await?;
+    let member = member.filter(|(_, state)| state != "none");
+    let window = member.and_then(|(window, _)| Code::parse(&window).ok());
+    let preference = shown(&new, window)?;
     Ok(SetPreferencesResponse { preference })
 }
 
