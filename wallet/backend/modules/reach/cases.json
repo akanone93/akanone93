@@ -1,6 +1,6 @@
 [
   {"name": "the languages of the institution", "operation": "GetLanguages", "request": {}, "answer": {"languages": [{"code": "en", "script": "latn", "direction": "REACH_DIRECTION_LEFT_TO_RIGHT", "calendar": "REACH_CALENDAR_GREGORIAN", "binding": true}]}},
-  {"name": "the own preferences", "operation": "GetPreferences", "request": {}, "answer": {"preference": {"mode": "REACH_MODE_STANDARD", "light": "REACH_LIGHT_AUTO", "calendar": "REACH_CALENDAR_LOCAL", "ussd": "REACH_USSD_ON", "etag": "2"}}},
+  {"name": "the own preferences", "operation": "GetPreferences", "request": {}, "answer": {"preference": {"mode": "REACH_MODE_STANDARD", "light": "REACH_LIGHT_AUTO", "calendar": "REACH_CALENDAR_LOCAL", "ussd": "REACH_USSD_ON", "etag": "1"}}},
   {"name": "ussd is switched on", "operation": "SetPreferences", "request": {"etag": "1", "ussd": "REACH_USSD_ON"}, "answer": {"preference": {"mode": "REACH_MODE_STANDARD", "light": "REACH_LIGHT_AUTO", "calendar": "REACH_CALENDAR_LOCAL", "ussd": "REACH_USSD_ON", "etag": "2"}}},
   {"name": "simple mode is chosen", "operation": "SetPreferences", "request": {"etag": "1", "mode": "REACH_MODE_SIMPLE"}, "answer": {"preference": {"mode": "REACH_MODE_SIMPLE", "light": "REACH_LIGHT_AUTO", "calendar": "REACH_CALENDAR_LOCAL", "ussd": "REACH_USSD_ON", "etag": "2"}}},
   {"name": "ussd is allowed", "operation": "CheckUssdAccess", "request": {"partyId": "pty_01jv000000e00800000000000a"}, "answer": {"sessionLimitSeconds": 120}},

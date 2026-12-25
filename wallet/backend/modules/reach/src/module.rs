@@ -17,6 +17,7 @@ use kit_db::Context;
 use kit_errors::GeneralError;
 
 use crate::access::{Configuration, check};
+use crate::preferences;
 use crate::{
     CheckMerchantCategoryRequest, CheckMerchantCategoryResponse, CheckUssdAccessRequest,
     CheckUssdAccessResponse, GetAccessMeasuresRequest, GetAccessMeasuresResponse,
@@ -81,10 +82,24 @@ impl ReachApi for ReachModule {
     }
 
     unbuilt!(reads get_languages(op::GetLanguages, GetLanguagesRequest) -> GetLanguagesResponse);
-    unbuilt!(reads get_preferences(op::GetPreferences, GetPreferencesRequest)
-        -> GetPreferencesResponse);
-    unbuilt!(writes set_preferences(op::SetPreferences, SetPreferencesRequest)
-        -> SetPreferencesResponse);
+    async fn get_preferences(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetPreferences>,
+        _: GetPreferencesRequest,
+    ) -> Result<GetPreferencesResponse, Refusal<ReachError>> {
+        preferences::get(ctx, admitted).await
+    }
+
+    async fn set_preferences(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::SetPreferences>,
+        request: SetPreferencesRequest,
+    ) -> Result<SetPreferencesResponse, Refusal<ReachError>> {
+        preferences::set(tx, admitted, request).await
+    }
+
     unbuilt!(reads check_merchant_category(op::CheckMerchantCategory, CheckMerchantCategoryRequest)
         -> CheckMerchantCategoryResponse);
     unbuilt!(reads get_window_offer(op::GetWindowOffer, GetWindowOfferRequest)

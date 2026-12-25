@@ -7,9 +7,13 @@
 //! `docs/modules/reach.md`.
 
 mod access;
+mod fault;
 mod interface;
 mod module;
+mod once;
+mod preferences;
 mod queries;
+mod tell;
 pub mod ussd;
 
 pub use access::{Configuration, UssdSettings};
@@ -18,6 +22,11 @@ pub use module::ReachModule;
 
 use kit_db::Migration;
 use kit_errors::codes::reach::Reach as Codes;
+
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "reach"
+);
 
 /// The migrations of the module.
 pub const MIGRATIONS: &[Migration] = &[
@@ -30,6 +39,11 @@ pub const MIGRATIONS: &[Migration] = &[
         321,
         "0321_reach_preference",
         include_str!("../../../migrations/0321_reach_preference.sql"),
+    ),
+    Migration::new(
+        322,
+        "0322_reach_preferences",
+        include_str!("../../../migrations/0322_reach_preferences.sql"),
     ),
 ];
 

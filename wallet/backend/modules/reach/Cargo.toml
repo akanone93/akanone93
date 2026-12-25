@@ -20,9 +20,11 @@ suite = ["kit-contract/suite"]
 kit-contract = { path = "../../kit/contract", features = ["database"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
+kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 proofs = { path = "../../../proofs" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
