@@ -5,15 +5,21 @@
 //! every active language, with an end.
 
 use kit_class::Purpose;
-use kit_contract::{Admitted, Evidence, PersonalNote, PersonalText, Principal, Signed, UuidText};
-use kit_db::{At, Context, RowId, Tx};
+use kit_contract::{
+    Admitted, Evidence, PersonalNote, PersonalText, Principal, Refusal, Signed, UuidText,
+};
+use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_flow::{Boundary, Moment};
 
 use crate::fault::Fault;
 use crate::module::{TrustModule, row};
 use crate::once::Once;
 use crate::ports::{NoticeLimits, Ports};
-use crate::queries::{EndNotice, InsertNotice, InsertTexts, LockNotices, NoticesFor, OpenNotices};
+use crate::queries::{
+    EndNotice, InsertNotice, InsertTexts, LockNotices, NoteRead, NoticesFor, OpenNotices,
+    UnreadNotices,
+};
 use crate::{
     EndFraudNoticeRequest, EndFraudNoticeResponse, PublishFraudNoticeRequest,
     PublishFraudNoticeResponse, TrustError, TrustNotice, TrustNoticeText, op,
@@ -200,23 +206,75 @@ impl<P: Ports> TrustModule<P> {
                 })
             })
             .await?;
-        let mut notices: Vec<TrustNotice> = Vec::new();
-        for (id, language, title, body) in rows {
-            let damaged = |_| Fault::Damaged("notice");
-            let text = TrustNoticeText {
-                language: kit_contract::Language::parse(&language).map_err(damaged)?,
-                title: PersonalText::new(title),
-                text: PersonalNote::parse(body).map_err(damaged)?,
-            };
-            let notice_id = uuid_of(id)?;
-            match notices.last_mut() {
-                Some(last) if last.notice_id == notice_id => last.texts.push(text),
-                _ => notices.push(TrustNotice {
-                    notice_id,
-                    texts: vec![text],
-                }),
-            }
-        }
-        Ok(notices)
+        grouped(rows)
     }
+
+    /// The active notices that this person has not read, for the start page (`TRS-071`).
+    ///
+    /// # Errors
+    /// `NotFound` for a caller that is no signed-in person, and without the database.
+    pub async fn start_page_notices(
+        &self,
+        ctx: &mut Context,
+        principal: &Principal,
+    ) -> Result<Vec<TrustNotice>, Refusal<TrustError>> {
+        let party = row(principal.party().ok_or_else(Fault::not_found)?.to_bytes());
+        let rows = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let rows = rx.all::<UnreadNotices>((party,)).await;
+                    rows.map_err(Fault::from)
+                })
+            })
+            .await?;
+        Ok(grouped(rows)?)
+    }
+
+    /// The person has read the notice; it leaves the start page of this person.
+    ///
+    /// # Errors
+    /// `NotFound` for a caller that is no signed-in person, and without the database.
+    pub async fn note_notice_read(
+        &self,
+        ctx: &mut Context,
+        principal: &Principal,
+        notice: &UuidText,
+    ) -> Result<(), Refusal<TrustError>> {
+        let party = row(principal.party().ok_or_else(Fault::not_found)?.to_bytes());
+        let notice = id_of(notice)?;
+        self.boundaries.step_boundary(Boundary::new(
+            "trust.NoteNoticeRead",
+            "note_notice_read 1",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("trust.NoteNoticeRead"), |tx| {
+            Box::pin(async move {
+                tx.run::<NoteRead>((party, notice)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await?;
+        Ok(())
+    }
+}
+
+fn grouped(rows: Vec<(RowId, String, String, String)>) -> Result<Vec<TrustNotice>, Fault> {
+    let mut notices: Vec<TrustNotice> = Vec::new();
+    for (id, language, title, body) in rows {
+        let damaged = |_| Fault::Damaged("notice");
+        let text = TrustNoticeText {
+            language: kit_contract::Language::parse(&language).map_err(damaged)?,
+            title: PersonalText::new(title),
+            text: PersonalNote::parse(body).map_err(damaged)?,
+        };
+        let notice_id = uuid_of(id)?;
+        match notices.last_mut() {
+            Some(last) if last.notice_id == notice_id => last.texts.push(text),
+            _ => notices.push(TrustNotice {
+                notice_id,
+                texts: vec![text],
+            }),
+        }
+    }
+    Ok(notices)
 }

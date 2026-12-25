@@ -9,18 +9,22 @@
 use core::fmt;
 use core::time::Duration;
 
-use kit_contract::{Principal, Refusal};
+use kit_contract::{PersonalNote, Principal, Refusal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, Instant, MovementId, PartyId};
 use kit_money::Money;
 
+use crate::asked::note_name;
 use crate::fault::Fault;
 use crate::lift::confirmed;
 use crate::module::{TrustModule, party_of, row};
 use crate::ports::Ports;
-use crate::queries::{BeginWait, ConfirmWait, PaymentWait, Relations, StopRow, UseApproval};
+use crate::queries::{
+    BeginWait, ConfirmWait, DeclinedLately, PaymentWait, Relations, StopRow, UseApproval,
+};
+use crate::secrets::Keys;
 use crate::stop::hold;
 use crate::view::stop;
 use crate::{TrustAlso, TrustError, TrustStopState};
@@ -78,22 +82,37 @@ pub enum TrustedRule {
     },
     /// Nobody confirmed in time.
     Expired,
+    /// A trusted person said no: the payer reads who and the note (`TRS-034`).
+    Declined {
+        /// Who.
+        by: PartyId,
+        /// What the trusted person wrote.
+        note: Option<PersonalNote>,
+    },
 }
 
 /// A relation of the payer that concerns this payment.
-struct Concerned {
+pub(crate) struct Concerned {
     relation: RowId,
-    trusted: RowId,
-    live: bool,
+    pub(crate) trusted: RowId,
+    pub(crate) live: bool,
 }
 
 /// The relations whose scope the payment is in. An amount in another currency is in it.
-async fn concerned(tx: &mut Tx<'_>, payment: &Payment) -> Result<Vec<Concerned>, Fault> {
+pub(crate) async fn concerned(
+    tx: &mut Tx<'_>,
+    payment: &Payment,
+    hashed: &[u8],
+) -> Result<Vec<Concerned>, Fault> {
     let payer = row(payment.payer.to_bytes());
+    // A refusal within a day: the next payment to this payee is confirmed again.
+    let lately = tx.optional::<DeclinedLately>((payer, hashed)).await?;
+    let again = lately.is_some_and(|d| d.0);
     let rows = tx.all::<Relations>((payer,)).await?;
     let found = rows.into_iter().filter_map(|found| {
         let (relation, _, trusted, above, currency, also, state, _, held, ..) = found;
-        let inside = currency != payment.amount.currency().code()
+        let inside = again
+            || currency != payment.amount.currency().code()
             || payment.amount.minor_units() >= above
             || payment
                 .also
@@ -110,14 +129,15 @@ async fn concerned(tx: &mut Tx<'_>, payment: &Payment) -> Result<Vec<Concerned>,
 }
 
 /// What is stored of a payment that waits.
-struct Waiting {
+pub(crate) struct Waiting {
+    pub(crate) declined: Option<(RowId, Option<Vec<u8>>)>,
     until: At,
     in_time: bool,
     confirmed: Option<(RowId, RowId, RowId)>,
 }
 
 /// The stored wait of this movement; another payer, amount, payee or kind is refused.
-async fn waiting(
+pub(crate) async fn waiting(
     tx: &mut Tx<'_>,
     payment: &Payment,
     content: &[u8],
@@ -126,11 +146,12 @@ async fn waiting(
     let Some(found) = tx.optional::<PaymentWait>((movement,)).await? else {
         return Ok(None);
     };
-    let (party, stored, until, in_time, by, relation, approval) = found;
+    let (party, stored, until, in_time, by, relation, approval, declined, note) = found;
     if party != row(payment.payer.to_bytes()) || stored != content {
         return Err(Fault::General(GeneralError::ChangedMeanwhile));
     }
     Ok(Some(Waiting {
+        declined: declined.map(|by| (by, note)),
         until,
         in_time,
         confirmed: by.zip(relation).zip(approval).map(|((b, r), a)| (b, r, a)),
@@ -141,12 +162,27 @@ async fn waiting(
 async fn rule(
     tx: &mut Tx<'_>,
     payment: &Payment,
-    content: &[u8],
+    (content, payee): (&[u8], &[u8]),
     (answer_time, held_wait): (Duration, Duration),
+    keys: &Keys,
 ) -> Result<TrustedRule, Fault> {
     hold(tx, row(payment.payer.to_bytes())).await?;
     let found = waiting(tx, payment, content).await?;
-    let relations = concerned(tx, payment).await?;
+    if let Some((by, note)) = found.as_ref().and_then(|f| f.declined.as_ref()) {
+        let about = note_name(payment.movement);
+        let note = note
+            .as_ref()
+            .map(|sealed| {
+                let text = keys.open(&about, sealed).ok_or(Fault::Damaged("note"))?;
+                PersonalNote::parse(text).map_err(|_| Fault::Damaged("note"))
+            })
+            .transpose()?;
+        return Ok(TrustedRule::Declined {
+            by: party_of(*by)?,
+            note,
+        });
+    }
+    let relations = concerned(tx, payment, payee).await?;
     let held = TrustedRule::Held { wait: held_wait };
     match found.as_ref().map(|f| (f.confirmed, f.in_time)) {
         Some((Some((by, relation, _)), _)) => {
@@ -181,6 +217,7 @@ async fn rule(
             row(payment.payer.to_bytes()),
             content,
             seconds,
+            payee,
         );
         let begun = tx.optional::<BeginWait>(params).await?;
         begun.ok_or(Fault::Damaged("wait"))?.0
@@ -195,7 +232,7 @@ async fn rule(
 async fn confirm(
     tx: &mut Tx<'_>,
     payment: &Payment,
-    content: &[u8],
+    (content, payee): (&[u8], &[u8]),
     confirmer: PartyId,
     approval: ApprovalId,
 ) -> Result<(), Fault> {
@@ -203,7 +240,10 @@ async fn confirm(
     let found = waiting(tx, payment, content).await?;
     let found = found.ok_or_else(Fault::not_found)?;
     let by = row(confirmer.to_bytes());
-    let relations = concerned(tx, payment).await?;
+    if found.declined.is_some() {
+        return Err(Fault::General(GeneralError::ChangedMeanwhile));
+    }
+    let relations = concerned(tx, payment, payee).await?;
     let own = relations.iter().find(|r| r.live && r.trusted == by);
     let relation = own.ok_or_else(Fault::not_found)?.relation;
     // A stopped person confirms nothing for others (`trust.md` §4.1).
@@ -232,7 +272,12 @@ async fn confirm(
 
 impl<P: Ports> TrustModule<P> {
     /// The hash of what the trusted person confirms.
-    fn payment_content(&self, payment: &Payment) -> Vec<u8> {
+    pub(crate) fn payee_hash(&self, payment: &Payment) -> Vec<u8> {
+        self.keys.mac("payee", &[payment.payee.as_bytes()])
+    }
+
+    /// The hash of the whole of what is confirmed.
+    pub(crate) fn payment_content(&self, payment: &Payment) -> Vec<u8> {
         let mut kinds: Vec<&str> = payment.also.iter().map(|k| k.code()).collect();
         kinds.sort_unstable();
         kinds.dedup();
@@ -262,7 +307,8 @@ impl<P: Ports> TrustModule<P> {
         let settings = self.settings().await.ok_or_else(Fault::unanswered)?;
         let waits = (settings.trusted_answer_time, settings.lift_wait);
         let content = self.payment_content(payment);
-        let content = &content[..];
+        let (content, payee) = (&content[..], self.payee_hash(payment));
+        let (payee, keys) = (&payee[..], &self.keys);
         self.boundaries.step_boundary(Boundary::new(
             "trust.TrustedRule",
             "trusted_rule 1",
@@ -270,7 +316,7 @@ impl<P: Ports> TrustModule<P> {
         ));
         let found = ctx
             .transaction_boxed(Cause::operation(RULE), |tx| {
-                Box::pin(async move { rule(tx, payment, content, waits).await })
+                Box::pin(async move { rule(tx, payment, (content, payee), waits, keys).await })
             })
             .await?;
         Ok(found)
@@ -298,14 +344,17 @@ impl<P: Ports> TrustModule<P> {
         }
         let approval = approved.id();
         let content = self.payment_content(payment);
-        let content = &content[..];
+        let (content, payee) = (&content[..], self.payee_hash(payment));
+        let payee = &payee[..];
         self.boundaries.step_boundary(Boundary::new(
             "trust.ConfirmPayment",
             "confirm_payment 1",
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::operation(CONFIRM), |tx| {
-            Box::pin(async move { confirm(tx, payment, content, confirmer, approval).await })
+            Box::pin(
+                async move { confirm(tx, payment, (content, payee), confirmer, approval).await },
+            )
         })
         .await?;
         Ok(())

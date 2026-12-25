@@ -56,6 +56,8 @@ pub(crate) struct State {
     pub(crate) protected: Option<bool>,
     pub(crate) protections: Vec<ProtectionOrder>,
     pub(crate) quotes: Option<BTreeMap<QuoteId, QuoteFacts>>,
+    /// The quotes of the reported payments; nothing while the program does not say.
+    pub(crate) reported_quotes: Option<Vec<QuoteId>>,
     pub(crate) pass: Option<Token>,
     pub(crate) recorded: Option<bool>,
     pub(crate) records: Vec<WarningRecord>,
@@ -122,6 +124,7 @@ impl Stub {
             protected: Some(true),
             protections: Vec::new(),
             quotes: Some(BTreeMap::new()),
+            reported_quotes: None,
             pass: Some(Token::parse("pass-of-the-phone").unwrap()),
             recorded: Some(true),
             records: Vec::new(),
@@ -267,6 +270,9 @@ impl Ports for Stub {
             state.records.push(record.clone());
             state.recorded
         })
+    }
+    fn quotes_of(&self, _: &[MovementId]) -> impl Future<Output = Option<Vec<QuoteId>>> + Send {
+        ready(self.state().reported_quotes.clone())
     }
     fn warning_pause(&self, _: TrustWarningCode) -> impl Future<Output = Option<Duration>> + Send {
         ready(self.state().warning_pause)

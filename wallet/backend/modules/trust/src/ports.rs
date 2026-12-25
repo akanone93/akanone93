@@ -8,7 +8,9 @@ use core::future::{Future, ready};
 use core::time::Duration;
 
 use kit_contract::{Approval, Base64, EntityRef, Language, Principal, Strength, Token};
-use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, QuoteId, SessionId, StaffId, StopOrderId};
+use kit_ids::{
+    ApprovalId, DeviceId, Instant, MovementId, PartyId, QuoteId, SessionId, StaffId, StopOrderId,
+};
 use kit_money::{Currency, Money};
 
 use crate::report_ports::ReportPorts;
@@ -32,6 +34,8 @@ pub struct Settings {
     pub stops_per_network: u32,
     /// `trust.trustedAnswerTime`, at most 72 h.
     pub trusted_answer_time: Duration,
+    /// `trust.hintMaxAge`.
+    pub hint_max_age: Duration,
 }
 
 impl Default for Settings {
@@ -44,6 +48,7 @@ impl Default for Settings {
             stop_code_tries: 5,
             stops_per_network: 5,
             trusted_answer_time: Duration::from_hours(24),
+            hint_max_age: Duration::from_secs(60),
         }
     }
 }
@@ -388,6 +393,10 @@ pub trait Ports: ReportPorts {
     }
     /// Hands an answer to `risk`: true when it took it, false when it refuses the proof.
     fn record_answer(&self, _: &WarningRecord) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
+    /// The quotes by which these payments were made, for the report of `TRS-045`.
+    fn quotes_of(&self, _: &[MovementId]) -> impl Future<Output = Option<Vec<QuoteId>>> + Send {
         ready(None)
     }
     /// `trust.warningPause` of a warning.

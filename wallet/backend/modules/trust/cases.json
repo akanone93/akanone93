@@ -111,5 +111,5 @@
   {"name": "too many notices", "operation": "PublishFraudNotice", "given": "the limit of notices is reached", "request": {"texts": [{"language": "en", "title": "Calls in our name", "text": "We never call to ask for a payment."}], "from": "2099-12-01T09:15:04.120Z", "until": "2099-12-02T09:15:04.120Z"}, "refusal": {"code": "WLT-2440"}},
   {"name": "EndFraudNotice answers", "operation": "EndFraudNotice", "request": {"noticeId": "00000000-0000-4000-8000-000000000001"}, "answer": {}},
   {"name": "EndFraudNotice, another request", "operation": "EndFraudNotice", "given": "a second request", "request": {"noticeId": "00000000-0000-4000-8000-000000000002"}, "answer": {}},
-  {"name": "GetWarningReport answers", "operation": "GetWarningReport", "request": {}, "answer": {"rows": [{"warning": "TRUST_WARNING_CODE_FAKE_POLICE", "shown": "3", "stopped": "1"}]}}
+  {"name": "GetWarningReport answers", "operation": "GetWarningReport", "request": {}, "varies": ["rows.*.week"], "answer": {"rows": [{"warning": "TRUST_WARNING_CODE_FAKE_POLICE", "shown": "3", "stopped": "1", "week": "2026-11-30"}]}}
 ]

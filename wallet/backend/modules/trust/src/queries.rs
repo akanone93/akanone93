@@ -116,8 +116,13 @@ kit_db::queries! {
     take DueInvitations = "queries/due_invitations.sql": (i64) -> (RowId, RowId, RowId);
     write ExpireOwn = "queries/expire_own.sql": (RowId) -> (RowId, RowId, RowId);
     read PaymentWait = "queries/payment_wait.sql": (RowId) ->
-        (RowId, Vec<u8>, At, bool, Option<RowId>, Option<RowId>, Option<RowId>);
-    write BeginWait = "queries/begin_wait.sql": (RowId, RowId, &'a [u8], i64) -> (At);
+        (RowId, Vec<u8>, At, bool, Option<RowId>, Option<RowId>, Option<RowId>, Option<RowId>,
+        Option<Vec<u8>>);
+    write BeginWait = "queries/begin_wait.sql": (RowId, RowId, &'a [u8], i64, &'a [u8]) -> (At);
+    read DeclinedLately = "queries/declined_lately.sql": (RowId, &'a [u8]) -> (bool);
+    write DeclineWait = "queries/decline_wait.sql": (RowId, RowId, Option<&'a [u8]>) -> ();
+    read UnreadNotices = "queries/unread_notices.sql": (RowId) -> (RowId, String, String, String);
+    write NoteRead = "queries/note_read.sql": (RowId, RowId) -> ();
     write ConfirmWait = "queries/confirm_wait.sql": (RowId, RowId, RowId, RowId) -> ();
     read Now = "queries/now.sql": () -> (At);
 }
@@ -134,8 +139,10 @@ kit_db::queries! {
     write ResendAnswer = "queries/resend_answer.sql": (RowId, &'a str, &'a [u8]) -> ();
     write RecordedAnswer = "queries/record_answer.sql": (RowId, &'a str) -> ();
     read AnswersOf = "queries/answers_of.sql": (RowId) -> (RowId, String, Option<String>, At);
-    read WarningEffects = "queries/warning_effects.sql": (Option<&'a str>, Option<&'a str>) ->
-        (String, i64, i64, i64, i64);
+    read ReportedMovements = "queries/reported_movements.sql": (Option<&'a str>) -> (RowId);
+    read WarningEffects = "queries/warning_effects.sql":
+        (Option<&'a str>, Option<&'a str>, &'a [RowId]) ->
+        (String, String, i64, i64, i64, i64, i64);
     read WarnedToday = "queries/warned_today.sql": () -> (i64, bool);
     write NoteTold = "queries/note_told.sql": () -> ();
 }

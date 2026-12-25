@@ -9,7 +9,7 @@ use kit_flow::{Boundary, Moment};
 
 use kit_contract::{Admitted, Channel, Language, Principal, Token};
 use kit_db::{At, Cause, Context, RowId, Tx};
-use kit_ids::{PartyId, QuoteId, SessionId};
+use kit_ids::{BusinessDate, MovementId, PartyId, QuoteId, SessionId};
 use tokio::time::timeout;
 
 use crate::fault::Fault;
@@ -17,8 +17,8 @@ use crate::module::{TrustModule, row};
 use crate::once::Once;
 use crate::ports::{Ports, QuoteFacts, WarningRecord};
 use crate::queries::{
-    AnswerRow, AnswersOf, LeaveWarning, NoteTold, RecordedAnswer, ResendAnswer, ShowWarnings,
-    WarnedToday, WarningEffects, WarningRow,
+    AnswerRow, AnswersOf, LeaveWarning, NoteTold, RecordedAnswer, ReportedMovements, ResendAnswer,
+    ShowWarnings, WarnedToday, WarningEffects, WarningRow,
 };
 use crate::stop::{channel, hold};
 use crate::sweep::SweepFailed;
@@ -37,6 +37,9 @@ const PAUSE: (u64, u64) = (3, 60);
 
 /// The lowest `trust.warningShare`, used where it is not known.
 const LEAST_SHARE: u32 = 50;
+
+/// More reported payments than this in one range are not counted: the range is too wide.
+const REPORTED_MOST: usize = 5000;
 
 fn code_of(word: &str) -> Result<TrustWarningCode, Fault> {
     coded(TrustWarningCode::ALL, TrustWarningCode::code, word)
@@ -355,11 +358,12 @@ impl<P: Ports> TrustModule<P> {
         let from = request.from.map(|d| d.to_string());
         let until = request.until.map(|d| d.to_string());
         let range = (from, until);
-        let range = &range;
+        let reported = self.reported_quotes(ctx, range.0.as_deref()).await?;
+        let (range, reported) = (&range, &reported[..]);
         let rows = ctx
             .read_boxed(|rx| {
                 Box::pin(async move {
-                    let range = (range.0.as_deref(), range.1.as_deref());
+                    let range = (range.0.as_deref(), range.1.as_deref(), reported);
                     let rows = rx.all::<WarningEffects>(range).await;
                     rows.map_err(Fault::from)
                 })
@@ -368,8 +372,10 @@ impl<P: Ports> TrustModule<P> {
         let count = |n: i64| u64::try_from(n).map_err(|_| Fault::Damaged("count"));
         let rows = rows
             .into_iter()
-            .map(|(warning, shown, stopped, told, goes_on)| {
+            .map(|(warning, week, shown, stopped, told, goes_on, fraud)| {
                 Ok(TrustWarningEffect {
+                    week: BusinessDate::parse(&week).map_err(|_| Fault::Damaged("week"))?,
+                    reported_as_fraud: count(fraud)?,
                     warning: code_of(&warning)?,
                     shown: count(shown)?,
                     stopped: count(stopped)?,
@@ -382,6 +388,37 @@ impl<P: Ports> TrustModule<P> {
     }
 
     /// `TRS-045`: staff are told once a day when warnings are seen too often to be read.
+    /// The quotes of the payments that were reported as fraud since the start of the range.
+    /// Trust keeps movements; whose quote each was, the program knows.
+    async fn reported_quotes(
+        &self,
+        ctx: &mut Context,
+        from: Option<&str>,
+    ) -> Result<Vec<RowId>, Fault> {
+        let rows = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let rows = rx.all::<ReportedMovements>((from,)).await;
+                    rows.map_err(Fault::from)
+                })
+            })
+            .await?;
+        if rows.len() > REPORTED_MOST {
+            return Err(Fault::unanswered());
+        }
+        if rows.is_empty() {
+            return Ok(Vec::new());
+        }
+        let movements: Result<Vec<_>, _> = rows
+            .iter()
+            .map(|(m,)| MovementId::from_bytes(*m.as_bytes()))
+            .collect();
+        let movements = movements.map_err(|_| Fault::Damaged("movement"))?;
+        let quotes = self.ask(self.ports.quotes_of(&movements)).await;
+        let quotes = quotes.ok_or_else(Fault::unanswered)?;
+        Ok(quotes.iter().map(|q| row(q.to_bytes())).collect())
+    }
+
     pub(crate) async fn watch_warnings(&self, ctx: &mut Context) -> Result<(), SweepFailed> {
         let found = ctx
             .read_boxed(|rx| {

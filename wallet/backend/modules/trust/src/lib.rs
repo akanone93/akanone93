@@ -6,12 +6,14 @@
 //! Other modules see [`TrustApi`], its types and [`TrustError`]. The operations stand in
 //! `docs/modules/trust.md`.
 
+mod asked;
 mod change;
 mod closing;
 mod code;
 mod confirm;
 mod fault;
 mod helper;
+mod hints;
 mod interface;
 mod lift;
 mod lift_run;
@@ -40,8 +42,11 @@ mod tell;
 mod trusted;
 mod view;
 mod warning;
+mod wording;
 
+pub use asked::{FirstPaymentRule, TrustedView};
 pub use confirm::{Payment, TrustedRule};
+pub use hints::counted_hint;
 pub use interface::*;
 pub use module::{Timing, TrustModule};
 pub use ports::{
@@ -55,6 +60,9 @@ pub use report_ports::{
 };
 pub use secrets::Keys;
 pub use sweep::SweepFailed;
+pub use wording::{
+    ForbiddenWords, WarningWording, WordingFault, check_warning_texts, warning_language,
+};
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -118,6 +126,11 @@ pub const MIGRATIONS: &[Migration] = &[
         392,
         "0392_trust_payment_wait",
         include_str!("../../../migrations/0392_trust_payment_wait.sql"),
+    ),
+    Migration::new(
+        395,
+        "0395_trust_notice_read",
+        include_str!("../../../migrations/0395_trust_notice_read.sql"),
     ),
 ];
 

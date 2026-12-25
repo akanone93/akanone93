@@ -39,7 +39,14 @@ service TrustService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["save_stop", "stop_payments", "stop_exits", "end_sessions", "freeze_cards", "cancel_waiting"]
+      steps: [
+        "save_stop",
+        "stop_payments",
+        "stop_exits",
+        "end_sessions",
+        "freeze_cards",
+        "cancel_waiting"
+      ]
     };
   }
   // State, steps and signed order of a stop.
@@ -59,7 +66,11 @@ service TrustService {
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
       effect: EFFECT_ACTS
-      steps: ["save_keep", "lift_payments", "lift_exits"]
+      steps: [
+        "save_keep",
+        "lift_payments",
+        "lift_exits"
+      ]
       act: ["change:trust_stop_undo:code"]
     };
   }
@@ -71,7 +82,11 @@ service TrustService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_ACTS
-      steps: ["save_lift", "lift_payments", "lift_exits"]
+      steps: [
+        "save_lift",
+        "lift_payments",
+        "lift_exits"
+      ]
       act: ["change:trust_stop_lift:code"]
     };
   }
@@ -709,6 +724,10 @@ message TrustWarningEffect {
   uint64 told_by_someone = 4;
   // Went on.
   uint64 goes_on = 5;
+  // The first day of the week. Type: business date.
+  string week = 6;
+  // Of those shown, the payment was later reported as fraud.
+  uint64 reported_as_fraud = 7;
 }
 
 // Request of GetSecurityOverview.
@@ -826,8 +845,7 @@ message TrustServiceEndStopCodeRequest {
 }
 
 // Answer of EndStopCode.
-message TrustServiceEndStopCodeResponse {
-}
+message TrustServiceEndStopCodeResponse {}
 
 // Request of GetProtection.
 message TrustServiceGetProtectionRequest {
@@ -958,8 +976,7 @@ message TrustServiceAnswerWarningRequest {
 }
 
 // Answer of AnswerWarning.
-message TrustServiceAnswerWarningResponse {
-}
+message TrustServiceAnswerWarningResponse {}
 
 // Request of ReportFraud.
 message TrustServiceReportFraudRequest {
@@ -1086,8 +1103,7 @@ message TrustServiceEndFraudNoticeRequest {
 }
 
 // Answer of EndFraudNotice.
-message TrustServiceEndFraudNoticeResponse {
-}
+message TrustServiceEndFraudNoticeResponse {}
 
 // Request of GetWarningReport.
 message TrustServiceGetWarningReportRequest {
@@ -1099,6 +1115,6 @@ message TrustServiceGetWarningReportRequest {
 
 // Answer of GetWarningReport.
 message TrustServiceGetWarningReportResponse {
-  // One for each warning. At most 20.
+  // One for each warning and week. At most 100.
   repeated TrustWarningEffect rows = 1;
 }
