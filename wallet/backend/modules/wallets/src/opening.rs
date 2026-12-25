@@ -139,7 +139,7 @@ fn holders(opening: &Opening) -> Result<Holders, Fault> {
 }
 
 /// The code of the account and whether the kind is offered here.
-fn account_code(kind: WalletKind) -> Result<&'static str, Fault> {
+pub(crate) fn account_code(kind: WalletKind) -> Result<&'static str, Fault> {
     match kind {
         WalletKind::Customer => Ok("2000"),
         WalletKind::Group => Ok("2020"),
@@ -244,13 +244,13 @@ impl Wallets {
 
     /// The account of a wallet is owned by the wallet itself: the ledger gives one account for
     /// each owner, code and currency, and a person can have several wallets.
-    async fn open_account(
+    pub(crate) async fn open_account(
         &self,
         tx: &mut Tx<'_>,
         code: &str,
         wallet: WalletId,
         currency: Currency,
-    ) -> Result<(), Fault> {
+    ) -> Result<LedgerAccountId, Fault> {
         let owner = EntityRef::parse(&wallet.to_string()).map_err(|_| Fault::Damaged("id"))?;
         let request = OpenAccountRequest {
             code: Code::parse(code).map_err(|_| Fault::Damaged("code"))?,
@@ -266,7 +266,7 @@ impl Wallets {
             RowId::new(account.id.to_bytes()),
         );
         tx.optional::<SetAccount>(ids).await?;
-        Ok(())
+        Ok(account.id)
     }
 
     async fn tell_opened(&self, tx: &mut Tx<'_>, wallet: WalletId) -> Result<(), Fault> {

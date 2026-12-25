@@ -211,4 +211,20 @@ kit_db::queries! {
     /// Money that came back for a closed wallet.
     write ReturnedToClosed = "queries/returned_to_closed.sql":
         (RowId, RowId, RowId) -> (Option<String>, Option<RowId>);
+    /// Fixes the terms of a replacement.
+    write FixReplacement = "queries/fix_replacement.sql":
+        (&'a str, &'a str, i64, i64, &'a str, &'a str) -> (Option<String>);
+    /// Finds or makes the successor of a wallet.
+    write Succeed = "queries/succeed.sql": (RowId, RowId, &'a str) -> (
+        Option<String>, Option<RowId>, Option<String>, Option<String>, Option<String>,
+        Option<i64>, Option<i64>, Option<RowId>
+    );
+    /// Records a carried wallet and closes it.
+    write Carried = "queries/carried.sql": (RowId, RowId, Option<RowId>) -> (Option<bool>);
+    /// The next open wallets of a currency.
+    read ToCarry = "queries/to_carry.sql": (&'a str, RowId, i64) -> (RowId,);
+    /// The sums of a replacement.
+    read ReplacementProof = "queries/replacement_proof.sql": (&'a str) -> (
+        Option<i64>, Option<String>, Option<String>, Option<String>, Option<i64>
+    );
 }
