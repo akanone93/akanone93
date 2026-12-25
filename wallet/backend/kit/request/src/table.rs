@@ -265,7 +265,9 @@ fn reaches(from: Module, to: Module) -> bool {
 
 /// Whether the register of calls names `called` for the operation of a pass
 /// (`registers/calls`, proofs §2.4).
-fn leads_to(pass: &str, called: &str) -> bool {
+/// Whether the register of calls has the line that lets `pass` lead to `called`.
+#[must_use]
+pub fn registered(pass: &str, called: &str) -> bool {
     let row = CALLS.binary_search_by(|(operation, _)| (*operation).cmp(pass));
     let found = row.ok().and_then(|place| CALLS.get(place));
     found.is_some_and(|(_, names)| names.binary_search(&called).is_ok())
@@ -304,7 +306,7 @@ pub fn belongs(pass: &str, operation: &Operation, here: Part) -> bool {
         return own || operation.named_passes().any(|name| name == pass);
     }
     let right_to_act = operation.full_name == "party.CheckRight";
-    let registered = !operation.changes() || leads_to(pass, operation.full_name);
+    let registered = !operation.changes() || registered(pass, operation.full_name);
     let below = reaches(asked, owner) && registered;
     pass == operation.full_name || right_to_act || below
 }

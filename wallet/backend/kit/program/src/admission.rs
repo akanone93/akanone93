@@ -7,10 +7,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::{Call, Module, Operation, Principal, UuidText};
+use kit_contract::{Call, Caller, Code, Module, Operation, Principal, UuidText};
 use kit_errors::GeneralError;
 use kit_ids::Instant;
-use kit_request::{PassFault, Passed, Peer, Received, deadline};
+use kit_request::{PassFault, Passed, Peer, Received, deadline, registered, staff_signatures};
 
 use crate::ground::{Asked, Audit};
 
@@ -23,6 +23,7 @@ pub(crate) struct Headers<'a> {
     pub(crate) module: Option<&'a str>,
     pub(crate) purpose: Option<&'a str>,
     pub(crate) pass: Option<&'a str>,
+    pub(crate) signatures: Option<&'a str>,
     pub(crate) assertion: Option<&'a str>,
     pub(crate) key: Option<&'a str>,
     pub(crate) timeout: Option<&'a str>,
@@ -65,6 +66,42 @@ fn named(peer: &Peer, headers: Headers<'_>) -> Result<Option<(Module, Principal)
     Ok(Some((module, peer.module(module, purpose)?)))
 }
 
+/// The principal of a checked pass, with what the request layer hands on beside it.
+fn principal_of(
+    passed: &Passed,
+    operation: &'static Operation,
+    caller: Option<(Module, Principal)>,
+    rights: Vec<Code>,
+    headers: Headers<'_>,
+    now: Instant,
+) -> Result<Principal, Denied> {
+    let staff = passed.role() == Caller::Staff;
+    let signed = match headers.signatures {
+        None => None,
+        Some(header) if staff => Some(staff_signatures(header, operation, now)?),
+        Some(_) => return Err(PassFault::Signatures.into()),
+    };
+    let principal = match caller {
+        // Below the pass of a person of the staff a module acts only by a line of the register
+        // and with both signatures, which the module that is called checks itself. No signed
+        // list of the rights of staff can be checked yet, so such a person holds none
+        // (`STF-020`).
+        Some(_) if staff => {
+            if signed.is_none() || !registered(passed.operation(), operation.full_name) {
+                return Err(GeneralError::NotAllowed.into());
+            }
+            passed.staff([], now)?
+        }
+        None if staff => passed.staff([], now)?,
+        Some((_, module)) => passed.on_behalf(module, rights, now)?,
+        None => passed.person(rights, now)?,
+    };
+    Ok(match signed {
+        Some(both) => principal.with_staff_signatures(both),
+        None => principal,
+    })
+}
+
 pub(crate) async fn admit<A: Audit>(
     audit: &A,
     asked: &Asked,
@@ -78,6 +115,8 @@ pub(crate) async fn admit<A: Audit>(
     let caller = named(&peer, headers)?;
     let module = caller.as_ref().map(|(module, _)| *module);
     let (principal, passed) = match headers.pass {
+        // Staff signatures count only beside the pass of a person of the staff.
+        None if headers.signatures.is_some() => return Err(PassFault::Signatures.into()),
         None => (caller.ok_or(refused)?.1, None),
         Some(pass) => {
             // Without a module, only a program of the edge brings a person.
@@ -109,13 +148,7 @@ pub(crate) async fn admit<A: Audit>(
                     return Err(refused.into());
                 }
             }
-            let principal = match caller {
-                Some((_, module)) => passed.on_behalf(module, rights, now)?,
-                // No signed list of the rights of staff can be checked yet, so a person of the
-                // staff holds none (`STF-020`).
-                None if passed.party().is_none() => passed.staff([], now)?,
-                None => passed.person(rights, now)?,
-            };
+            let principal = principal_of(&passed, operation, caller, rights, headers, now)?;
             (principal, Some(Arc::new(passed)))
         }
     };
@@ -132,4 +165,78 @@ pub(crate) async fn admit<A: Audit>(
         call,
         passed,
     })
+}
+
+#[cfg(test)]
+#[path = "../../request/tests/support/mod.rs"]
+mod support;
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::support::{CONTENT, NOW, Signer, World, at, op, staff_signature};
+    use super::*;
+    use kit_contract::{Access, Approval, Caller, Effect};
+
+    const BY_STAFF: &[Access] = &[Access::new(Caller::Staff, &[Approval::Session])];
+    static CONFIRM: Operation = op("identity.ConfirmPerson", Effect::Acts, BY_STAFF);
+    static REVIEW: Operation = op("identity.GetEvidence", Effect::Reads, BY_STAFF);
+
+    // Verifies: ARC-087, PRF-008.
+    #[test]
+    fn a_module_acts_below_a_pass_of_staff_only_with_both_signatures_and_a_line() {
+        let world = World::new();
+        let browser = Signer::new();
+        let pass = world.staff_pass("ops.ApproveAction", &browser, NOW, 1);
+        let checked = |operation: &'static Operation| {
+            let setup = world.setup("identity");
+            let checker = kit_request::Checker {
+                setup: &setup,
+                keys: &world.keys,
+                registers: &world,
+            };
+            let received = Received {
+                pass: pass.as_bytes(),
+                operation,
+                content: CONTENT,
+                edge: None,
+                assertion: None,
+            };
+            checker.check(&received, at(NOW))
+        };
+        let module = || {
+            let purpose = "ops.ApproveAction";
+            let principal = Principal::module(world.cell, Module::Operations, purpose);
+            Some((Module::Operations, principal.unwrap()))
+        };
+        let later = NOW + 60_000;
+        let one = |credential| staff_signature("identity.ConfirmPerson", b"all", credential, later);
+        let both = format!("{},{}", one(1), one(2));
+        let headers = |signatures| Headers {
+            signatures,
+            ..Headers::default()
+        };
+        let passed = checked(&CONFIRM).unwrap();
+        let of = |caller, signatures| {
+            let signatures = headers(signatures);
+            principal_of(&passed, &CONFIRM, caller, Vec::new(), signatures, at(NOW))
+        };
+        let below = of(module(), Some(&both)).ok().unwrap();
+        assert_eq!(below.caller(), Caller::Staff);
+        assert_eq!(below.staff_signatures().len(), 2);
+        assert!(below.browser_key().is_some());
+        let direct = of(None, Some(&both)).ok().unwrap();
+        assert_eq!(direct.staff_signatures().len(), 2);
+        let alone = one(1);
+        for signatures in [None, Some(alone.as_str())] {
+            assert!(of(module(), signatures).is_err(), "{signatures:?}");
+        }
+        // A read without a line of the register: the pass belongs to it, the module does not.
+        if let Ok(read) = checked(&REVIEW) {
+            let signed = headers(None);
+            let found = principal_of(&read, &REVIEW, module(), Vec::new(), signed, at(NOW));
+            assert!(found.is_err());
+        }
+    }
 }

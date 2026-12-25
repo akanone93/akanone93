@@ -19,6 +19,7 @@ mod b64;
 mod copies;
 mod count;
 mod edge;
+mod handed;
 mod handler;
 mod input;
 mod limits;
@@ -36,6 +37,7 @@ mod table;
 pub use copies::{COPIES_MIGRATION, check_with_copies, copy_checks};
 pub use count::{Counter, SharedCount, Window};
 pub use edge::{Edge, EdgeLimits, SLOWEST_REQUEST};
+pub use handed::staff_signatures;
 pub use handler::{Reply, serve};
 pub use input::{Holder, MAX_PAGE, Visible, deadline, found, page, page_size, read_body};
 pub use limits::{Asker, Expensive, Floods, RequestLimits};
@@ -44,7 +46,8 @@ pub use lists::{
     list_bytes, list_checks, make_list, write_list,
 };
 pub use pass::{
-    Checker, LONGEST_AGE, PassFault, Received, Registers, SessionState, Setup, signed_bytes,
+    Checker, LONGEST_AGE, PassFault, Received, Registers, SessionState, Setup, WITHOUT_TOKEN,
+    signed_bytes,
 };
 pub use passed::Passed;
 pub use peer::{Certificate, Home, LONGEST_CERTIFICATE, Peer, admit};
@@ -52,4 +55,4 @@ pub use pool::{Outside, OutsideFault, Pool, Slot, Work};
 pub use purpose::{Granted, PurposeRefusal, Purposes, Rule};
 pub use recorded::{Refused, record_refusal, use_pass, use_purpose};
 pub use register::{PASS_MIGRATION, UseFault, forget_passes, pass_checks, record};
-pub use table::{Edge as EdgePart, Part, belongs, may_call, passes_on, permits};
+pub use table::{Edge as EdgePart, Part, belongs, may_call, passes_on, permits, registered};

@@ -71,7 +71,7 @@ pub async fn record<M: Owner>(
     if !operation.changes() {
         return Ok(());
     }
-    let session = RowId::new(passed.session().to_bytes());
+    let session = RowId::new(passed.row());
     let nonce = RowId::new(passed.nonce());
     let name = operation.full_name;
     let until = Instant::from_unix_millis(passed.until()).map_err(|_| UseFault::Used)?;

@@ -24,6 +24,7 @@ mod door;
 mod event;
 mod evidence;
 mod halt;
+mod handed;
 mod macros;
 mod modules;
 mod operation;
@@ -58,6 +59,7 @@ pub use door::{Body, Door, enter, leave};
 pub use event::EventSet;
 pub use evidence::{ActingFor, Approved, Evidence, KeptApproval, Session, Signed, Strength};
 pub use halt::{Halt, Halted, settle};
+pub use handed::StaffSigned;
 pub use modules::Module;
 pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};
 #[doc(hidden)]

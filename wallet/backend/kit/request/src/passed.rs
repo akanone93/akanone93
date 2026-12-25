@@ -16,6 +16,8 @@ use crate::pass::{LONGEST_AGE, PassFault};
 pub(crate) enum Who {
     Party(PartyId),
     Staff(StaffId),
+    /// A phone key without a token, which names nobody.
+    Key,
 }
 
 /// What a session token says, after its check.
@@ -23,7 +25,7 @@ pub(crate) struct Token {
     who: Who,
     role: Caller,
     whom: Option<EntityRef>,
-    pub(crate) session: SessionId,
+    pub(crate) session: Option<SessionId>,
     way: Option<SignInWay>,
     pub(crate) channel: Channel,
     pub(crate) key: Option<proofs::Hash>,
@@ -52,7 +54,7 @@ impl Token {
             who: Who::Party(PartyId::parse(&token.subject.write()).map_err(refused)?),
             role,
             whom: whom.transpose().map_err(|_| PassFault::Token)?,
-            session: SessionId::parse(&token.session.write()).map_err(refused)?,
+            session: Some(SessionId::parse(&token.session.write()).map_err(refused)?),
             way: Some(token.way),
             channel,
             key: token.key(),
@@ -66,7 +68,7 @@ impl Token {
             who: Who::Staff(StaffId::parse(&token.subject.write()).map_err(refused)?),
             role: Caller::Staff,
             whom: None,
-            session: SessionId::parse(&token.session.write()).map_err(refused)?,
+            session: Some(SessionId::parse(&token.session.write()).map_err(refused)?),
             way: None,
             channel: Channel::Ops,
             key: Some(token.key),
@@ -117,6 +119,55 @@ impl Passed {
         }
     }
 
+    pub(crate) fn without_token(
+        cell: CellId,
+        key: Hash,
+        op: String,
+        content: proofs::Hash,
+        nonce: [u8; 16],
+        made: i64,
+    ) -> Self {
+        let token = Token {
+            who: Who::Key,
+            role: Caller::Customer,
+            whom: None,
+            session: None,
+            way: None,
+            channel: Channel::App,
+            key: None,
+            bound_to: String::new(),
+        };
+        Self::new(cell, token, key, op, content, nonce, made)
+    }
+
+    /// Whether a key that a browser keeps signed the pass: a company user or a person of the
+    /// staff.
+    #[must_use]
+    pub const fn by_browser(&self) -> bool {
+        matches!(self.token.channel, Channel::Business | Channel::Ops)
+    }
+
+    fn handed(&self, principal: Principal) -> Principal {
+        if self.by_browser() {
+            principal.signed_by_browser(self.key.clone())
+        } else {
+            principal
+        }
+    }
+
+    /// Under which the nonce of the pass counts once: the session, or the key without one.
+    pub(crate) fn row(&self) -> [u8; 16] {
+        if let Some(session) = self.token.session {
+            return session.to_bytes();
+        }
+        let mut row = [0; 16];
+        for (to, pair) in row.iter_mut().zip(self.key.as_str().as_bytes().chunks(2)) {
+            let pair = core::str::from_utf8(pair).unwrap_or_default();
+            *to = u8::from_str_radix(pair, 16).unwrap_or_default();
+        }
+        row
+    }
+
     /// The operation that the device has signed.
     #[must_use]
     pub fn operation(&self) -> &str {
@@ -135,7 +186,7 @@ impl Passed {
     pub const fn party(&self) -> Option<PartyId> {
         match self.token.who {
             Who::Party(party) => Some(party),
-            Who::Staff(_) => None,
+            Who::Staff(_) | Who::Key => None,
         }
     }
 
@@ -151,9 +202,9 @@ impl Passed {
         self.token.whom.as_ref()
     }
 
-    /// The session.
+    /// The session; nothing for a pass without a token.
     #[must_use]
-    pub const fn session(&self) -> SessionId {
+    pub const fn session(&self) -> Option<SessionId> {
         self.token.session
     }
 
@@ -188,15 +239,16 @@ impl Passed {
             return Err(PassFault::Token);
         };
         let signed_in = self.token.way.is_some_and(|way| way != SignInWay::None);
-        Ok(signed_in.then(|| self.proven(party)))
+        let session = self.token.session.filter(|_| signed_in);
+        Ok(session.map(|session| self.proven(session, party)))
     }
 
     #[expect(
         clippy::disallowed_methods,
         reason = "the request layer, after the check of token and pass"
     )]
-    fn proven(&self, party: PartyId) -> Session {
-        Session::proven(self.token.session, party, self.key.clone())
+    fn proven(&self, session: SessionId, party: PartyId) -> Session {
+        Session::proven(session, party, self.key.clone())
     }
 
     fn whom(&self, rights: impl IntoIterator<Item = Code>) -> Option<ActingFor> {
@@ -221,6 +273,12 @@ impl Passed {
         rights: impl IntoIterator<Item = Code>,
         now: Instant,
     ) -> Result<Principal, PassFault> {
+        if matches!(self.token.who, Who::Key) {
+            self.fresh(now)?;
+            let nobody = Principal::nobody(self.cell, Channel::App, Caller::Customer);
+            let nobody = nobody.ok_or(PassFault::Token)?;
+            return Ok(nobody.holding_phone_key(self.key.clone()));
+        }
         let principal = match self.signed_in(now)? {
             Some(session) => Principal::person(
                 self.cell,
@@ -231,7 +289,7 @@ impl Passed {
             ),
             None => Principal::nobody(self.cell, self.token.channel, self.token.role),
         };
-        let principal = principal.ok_or(PassFault::Token)?;
+        let principal = self.handed(principal.ok_or(PassFault::Token)?);
         Ok(match self.whom(rights) {
             Some(whom) => principal.acting(whom),
             None => principal,
@@ -254,6 +312,7 @@ impl Passed {
         module
             .for_person(session, self.token.role, self.whom(rights))
             .and_then(|principal| principal.under(&self.op))
+            .map(|principal| self.handed(principal))
             .ok_or(PassFault::Token)
     }
 
@@ -275,7 +334,7 @@ impl Passed {
             reason = "the request layer, after the check of token and pass"
         )]
         let signed = Signed::proven(staff, permissions);
-        Ok(Principal::staff(self.cell, signed))
+        Ok(self.handed(Principal::staff(self.cell, signed)))
     }
 }
 

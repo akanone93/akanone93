@@ -25,7 +25,7 @@ use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::authority::{Authority, NOW};
-use crate::passes::{Make, Signer, World};
+use crate::passes::{Make, Signer, World, keyed_pass, staff_signature};
 use crate::permits::{DbDoor, Module_, OPERATIONS, Vouchers};
 
 /// Stops the program at the boundary with this flow and step, while it is armed.
@@ -102,6 +102,8 @@ pub struct Sent<'a> {
     pub operation: &'a str,
     pub body: &'a str,
     pub pass: Option<&'a str>,
+    /// Staff signatures beside the pass.
+    pub signed: Option<&'a str>,
     pub key: u32,
     pub purpose: Option<&'a str>,
 }
@@ -114,6 +116,7 @@ impl Sent<'_> {
             operation: "Add",
             body: BODY,
             pass: Some(pass),
+            signed: None,
             key: 1,
             purpose: None,
         }
@@ -244,6 +247,7 @@ impl Cell {
         let key = format!("00000000-0000-7000-8000-{:012}", sent.key);
         let mut headers = vec![("wallet-key", key.as_str())];
         headers.extend(sent.pass.map(|pass| ("wallet-pass", pass)));
+        headers.extend(sent.signed.map(|signed| ("wallet-signatures", signed)));
         let request = Request {
             operation: sent.operation,
             module: sent.module,
@@ -346,6 +350,42 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
         ),
     );
     assert_eq!(cell.status(&server, Sent::add(&ended)).await, 401);
+}
+
+// Verifies: ARC-087.
+#[tokio::test(flavor = "multi_thread")]
+async fn staff_signatures_and_a_pass_without_a_token_open_nothing_elsewhere() {
+    let cell = Cell::new("handed-on").await;
+    let server = cell.instance(1).await;
+    let later = now() + 60_000;
+    let one = |credential| staff_signature("message.SetPreferences", b"all", credential, later);
+    let both = format!("{},{}", one(1), one(2));
+    let pass = cell.pass(|_| {});
+    let signed = Some(both.as_str());
+    let beside_a_person = Sent {
+        signed,
+        ..Sent::add(&pass)
+    };
+    assert_eq!(cell.status(&server, beside_a_person).await, 401);
+    let without_a_pass = Sent {
+        pass: None,
+        signed,
+        module: Some(Module::Cards),
+        from: CARDS,
+        ..Sent::add(&pass)
+    };
+    assert_eq!(cell.status(&server, without_a_pass).await, 401);
+    let bare = keyed_pass(
+        "",
+        "message.SetPreferences",
+        BODY.as_bytes(),
+        now(),
+        9,
+        &cell.world.phone,
+    );
+    assert_eq!(cell.status(&server, Sent::add(&bare)).await, 401);
+    assert_eq!(cell.permits(), "0");
+    assert_eq!(cell.status(&server, Sent::add(&pass)).await, 200);
 }
 
 // Verifies: PRF-016.

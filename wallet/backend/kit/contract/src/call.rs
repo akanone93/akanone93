@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use kit_ids::{CellId, DeviceId, Instant, PartyId, StaffId};
 
 use crate::evidence::{KeptApproval, Signed, distinct_of_one_content};
+use crate::handed::Handed;
 use crate::{
     ActingFor, Approved, Assurance, Caller, Channel, Evidence, Hash, Module, Session, UuidText,
 };
@@ -29,6 +30,8 @@ pub struct Principal {
     cell: CellId,
     channel: Channel,
     who: Who,
+    /// What the request layer hands on beside the call.
+    pub(crate) handed: Handed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,6 +83,7 @@ impl Principal {
 
     fn shown(cell: CellId, channel: Channel, role: Caller, evidence: Evidence) -> Option<Self> {
         role.is_person().then_some(Self {
+            handed: Handed::NOTHING,
             cell,
             channel,
             who: Who::Person {
@@ -95,6 +99,7 @@ impl Principal {
     #[must_use]
     pub const fn staff(cell: CellId, signed: Signed) -> Self {
         Self {
+            handed: Handed::NOTHING,
             cell,
             channel: Channel::Ops,
             who: Who::Staff(Evidence::Staff(signed)),
@@ -108,6 +113,7 @@ impl Principal {
         let purposes = module.purposes().iter();
         let purpose = purposes.copied().find(|known| *known == purpose)?;
         Some(Self {
+            handed: Handed::NOTHING,
             cell,
             channel: Channel::System,
             who: Who::Module {
@@ -226,6 +232,7 @@ impl Principal {
     #[must_use]
     pub const fn public(cell: CellId, channel: Channel) -> Self {
         Self {
+            handed: Handed::NOTHING,
             cell,
             channel,
             who: Who::Public,
@@ -236,6 +243,7 @@ impl Principal {
     #[must_use]
     pub fn connector(cell: CellId, name: &str) -> Self {
         Self {
+            handed: Handed::NOTHING,
             cell,
             channel: Channel::System,
             who: Who::Connector(name.to_owned()),
@@ -360,7 +368,9 @@ impl Principal {
         match &self.who {
             Who::Person { evidence, .. } => {
                 let party = evidence.session().map(|s| s.party().to_string());
-                party.unwrap_or_default()
+                // Without a sign-in, a phone key keeps the answers of one phone apart.
+                let key = || self.blocking_key().map(|key| key.as_str().to_owned());
+                party.or_else(key).unwrap_or_default()
             }
             Who::Staff(_) => self.staff_id().map_or_else(String::new, |s| s.to_string()),
             Who::Module { module, .. } => module.name().to_owned(),

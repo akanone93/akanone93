@@ -7,6 +7,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use kit_contract::Caller;
 use kit_db::{Context, Migration, Owner, RowId};
 use kit_ids::{Instant, SessionId};
 use proofs::{Algorithm, Hash, Key, Keys, Session, StaffSession, Word as _};
@@ -82,7 +83,7 @@ impl Registers for Asked {
 
 /// What the copy says about one session and one key.
 struct Copy {
-    session: SessionId,
+    session: Option<SessionId>,
     state: SessionState,
     thumbprint: Hash,
     ended: bool,
@@ -90,7 +91,7 @@ struct Copy {
 
 impl Registers for Copy {
     fn session(&self, id: SessionId) -> SessionState {
-        if id == self.session {
+        if Some(id) == self.session {
             self.state
         } else {
             SessionState::Unknown
@@ -136,10 +137,11 @@ pub async fn check_with_copies<M: Owner>(
     };
     let first = probe.check(received, now).err();
     let found = *asked.0.lock().unwrap_or_else(PoisonError::into_inner);
-    let (Some(session), Some(thumbprint)) = found else {
+    // A pass without a token asks for no session.
+    let (session, Some(thumbprint)) = found else {
         return Err(first.unwrap_or(PassFault::Session));
     };
-    let row = RowId::new(session.to_bytes());
+    let row = RowId::new(session.map_or([0; 16], SessionId::to_bytes));
     let copy = context
         .read_boxed(move |rx| {
             Box::pin(async move {
@@ -167,12 +169,15 @@ pub async fn check_with_copies<M: Owner>(
     };
     let passed = checker.check(received, now)?;
     // The list of the owner of the token is the one that has to be fresh.
-    let Some(party) = passed.party() else {
+    if passed.role() == Caller::Staff {
         return staff_told.then_some(passed).ok_or(PassFault::Session);
-    };
+    }
     if !persons_told {
         return Err(PassFault::Session);
     }
+    let Some(party) = passed.party() else {
+        return Ok(passed);
+    };
     let party = RowId::new(party.to_bytes());
     let gone = context
         .read_boxed(move |rx| {

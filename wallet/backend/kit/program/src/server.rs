@@ -198,6 +198,7 @@ where
             module: header("wallet-module"),
             purpose: header("wallet-purpose"),
             pass: header("wallet-pass"),
+            signatures: header("wallet-signatures"),
             assertion: header("wallet-assertion"),
             key: header("wallet-key"),
             timeout: header("connect-timeout-ms"),
