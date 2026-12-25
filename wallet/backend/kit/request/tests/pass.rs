@@ -10,7 +10,9 @@ use kit_contract::{Admitted, Call, Caller, Channel, Declared, Module, Operation}
 use kit_errors::GeneralError;
 use kit_request::{Checker, PassFault, Received, SessionState};
 use proofs::{Channel as Line, SignInWay};
-use support::{CONTENT, Make, NOW, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World, at, b64};
+use support::{
+    BARE, CONTENT, END, Make, NOW, PARTY, PAYEES, POST, QUOTE, SUBMIT, Signer, World, at, b64,
+};
 
 fn refused(found: Result<kit_request::Passed, PassFault>) -> PassFault {
     found.err().unwrap()
@@ -72,6 +74,29 @@ fn the_parts_below_and_the_service_on_the_way_take_the_same_pass() {
     for (part, operation) in [("service/cards", &SUBMIT), ("people", &SUBMIT)] {
         let found = world.check(part, &submit, operation, NOW);
         assert_eq!(refused(found), PassFault::Operation, "{part}");
+    }
+}
+
+// Verifies: ARC-087.
+#[test]
+fn a_change_below_a_pass_needs_the_words_of_its_document_or_an_approval_of_its_own() {
+    let world = World::new();
+    let submit = world.pass(&Make::of("movement.Submit", &world.phone));
+    let found = world.check("engine", &submit, &BARE, NOW);
+    assert_eq!(refused(found), PassFault::Operation);
+    let own = world.pass(&Make::of("merchant.EndPayoutAccount", &world.phone));
+    assert!(world.check("engine", &own, &END, NOW).is_ok());
+    // Another operation of the same module, another module, and its own name.
+    for name in [
+        "merchant.SetPayoutAccount",
+        "agent.EndPayoutAccount",
+        "movement.Submit",
+        "settlement.EndPayoutAccount",
+        "settlement.ListBatches",
+    ] {
+        let other = world.pass(&Make::of(name, &world.phone));
+        let found = world.check("engine", &other, &END, NOW);
+        assert_eq!(refused(found), PassFault::Operation, "{name}");
     }
 }
 

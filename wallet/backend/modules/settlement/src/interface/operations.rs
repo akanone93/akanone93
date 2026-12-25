@@ -148,7 +148,7 @@ pub(super) const END_PAYOUT_ACCOUNT: Operation = Operation {
     full_name: "settlement.EndPayoutAccount",
     effect: Effect::Acts,
     access: &[
-        Access::modules(&[Module::Agents, Module::Merchants], &[Approval::Session]),
+        Access::modules(&[Module::Agents, Module::Merchants], &[Approval::Session]).passes(&["merchant.EndPayoutAccount", "agent.EndPayoutAccount"]),
     ],
     permissions: &[],
     feature: "",

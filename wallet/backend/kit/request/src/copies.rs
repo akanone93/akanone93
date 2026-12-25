@@ -8,7 +8,7 @@ use std::sync::{Mutex, PoisonError};
 
 use kit_db::{Context, Migration, Owner, RowId};
 use kit_ids::{Instant, SessionId};
-use proofs::{Hash, Keys};
+use proofs::{Algorithm, Hash, Key, Keys, Session, StaffSession, Word as _};
 
 use crate::pass::{Checker, PassFault, Received, Registers, SessionState, Setup};
 use crate::passed::Passed;
@@ -23,7 +23,40 @@ pub const COPIES_MIGRATION: Migration = Migration::new(
 kit_db::shared_queries! {
     list = copy_checks;
     /// Reads the copy for one pass.
-    read FindCopy = "queries/find_copy.sql": (RowId, &'a [u8]) -> (bool, Option<Vec<u8>>);
+    read FindCopy = "queries/find_copy.sql": (RowId, &'a [u8]) -> (bool, Option<Vec<u8>>, String);
+    /// The keys of tokens.
+    read FindTokens = "queries/find_tokens.sql": () -> (String, String, Option<Vec<u8>>, bool);
+    /// Whether a person has been ended.
+    read PersonEnded = "queries/person_ended.sql": (RowId) -> (bool);
+}
+
+/// One key of tokens as the copy holds it.
+type TokenKey = (String, String, Option<Vec<u8>>, bool);
+
+/// The keys of tokens: those of the lists, as soon as a list has told any, so that a key that an
+/// owner has ended does not count from the installation either; those of the installation
+/// before. Nothing if a key of the lists cannot be read.
+fn token_keys(setup: &Setup, installed: &Keys, told: &[TokenKey]) -> Option<Keys> {
+    if told.is_empty() {
+        return Some(installed.clone());
+    }
+    let cell = proofs::CellId::read(&setup.home.cell.to_string()).ok()?;
+    let env = setup.home.env;
+    let live = told.iter().filter(|(.., ended)| !ended);
+    let keys = live.map(|(owner, name, public, _)| {
+        let name = proofs::Text::read(name).ok()?;
+        let public = public.as_deref()?;
+        let issuer = |text: &str| proofs::Text::read(text).ok();
+        let algorithm = Algorithm::Es256;
+        if owner == "identity" {
+            let issuer = issuer(&setup.identity_issuer)?;
+            Key::new::<Session>(name, algorithm, issuer, cell.clone(), env, public).ok()
+        } else {
+            let issuer = issuer(&setup.staff_issuer)?;
+            Key::new::<StaffSession>(name, algorithm, issuer, cell.clone(), env, public).ok()
+        }
+    });
+    Keys::new(keys.collect::<Option<Vec<_>>>()?).ok()
 }
 
 /// Notes what a token asks for. It decides nothing: with no key, no pass passes it.
@@ -75,22 +108,30 @@ impl Registers for Copy {
 }
 
 /// Checks a pass with the copy of this module, as [`Checker::check`] does. The database is
-/// asked only for a token whose signature and times have passed.
+/// asked for the keys of tokens, and for session and key only once signature and times of the
+/// token have passed. `installed` are the keys of tokens that came with the installation.
 ///
 /// # Errors
-/// The first check that was not passed; `Session` without a copy that is complete.
+/// The first check that was not passed; `Session` without a list of the owner that is at most
+/// 5 s old, for an ended session, key or person.
 pub async fn check_with_copies<M: Owner>(
     setup: &Setup,
-    keys: &Keys,
+    installed: &Keys,
     context: &mut Context,
     _: M,
     received: &Received<'_>,
     now: Instant,
 ) -> Result<Passed, PassFault> {
+    let unread = |_| PassFault::Session;
+    let told = context
+        .read_boxed(|rx| Box::pin(async move { rx.all::<FindTokens<M>>(()).await }))
+        .await
+        .map_err(unread)?;
+    let keys = token_keys(setup, installed, &told).ok_or(PassFault::Token)?;
     let asked = Asked::default();
     let probe = Checker {
         setup,
-        keys,
+        keys: &keys,
         registers: &asked,
     };
     let first = probe.check(received, now).err();
@@ -107,8 +148,8 @@ pub async fn check_with_copies<M: Owner>(
             })
         })
         .await
-        .map_err(|_| PassFault::Session)?;
-    let (ended, public) = copy.ok_or(PassFault::Session)?;
+        .map_err(unread)?;
+    let (ended, public, owner) = copy.ok_or(PassFault::Session)?;
     let registers = Copy {
         session,
         state: if ended {
@@ -121,8 +162,28 @@ pub async fn check_with_copies<M: Owner>(
     };
     let checker = Checker {
         setup,
-        keys,
+        keys: &keys,
         registers: &registers,
     };
-    checker.check(received, now)
+    let passed = checker.check(received, now)?;
+    // A token of persons counts only with a key that identity has told, one of staff likewise.
+    let Some(party) = passed.party() else {
+        return (owner == "staff")
+            .then_some(passed)
+            .ok_or(PassFault::Signature);
+    };
+    if owner != "identity" {
+        return Err(PassFault::Signature);
+    }
+    let party = RowId::new(party.to_bytes());
+    let gone = context
+        .read_boxed(move |rx| {
+            Box::pin(async move { rx.optional::<PersonEnded<M>>((party,)).await })
+        })
+        .await
+        .map_err(unread)?;
+    match gone {
+        Some((false,)) => Ok(passed),
+        _ => Err(PassFault::Session),
+    }
 }

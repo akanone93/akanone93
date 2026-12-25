@@ -114,6 +114,9 @@ fn tables_of_calls(out: &mut String, map: &Map, changing: &[(String, String)]) -
     let about = "The parts in which it runs, the first being its home.";
     let signature = "parts(self) -> &'static [&'static str]";
     table(out, about, signature, map, |m| format!("&{:?}", m.parts()))?;
+    let about = "The operations of others that it reads without calling their module.";
+    let signature = "reads_beside(self) -> &'static [&'static str]";
+    table(out, about, signature, map, |m| format!("&{:?}", m.reads()))?;
     let about = "Its operations that change something. What is not known to change is not listed.";
     let signature = "changing(self) -> &'static [&'static str]";
     table(out, about, signature, map, |m| {

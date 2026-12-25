@@ -77,6 +77,9 @@ fn access(one: &Access, effect: Effect, widens: &[String]) -> String {
             .collect();
         out = format!("{out}.heavier(&[{}])", all.join(", "));
     }
+    if !one.passes.is_empty() {
+        out = format!("{out}.passes(&{:?})", one.passes);
+    }
     let widens = widening(one, widens);
     if !widens.is_empty() {
         out = format!("{out}.widening(&{widens:?})");

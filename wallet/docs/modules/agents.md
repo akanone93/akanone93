@@ -460,6 +460,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `agent.PrintBalance`, `RecordCardHandout` | `agent` | Assisted services with the customer's code | `approve` |
 | `agent.FindOutlets`, `CheckOutlet` | `customer`, `system` | Finder and genuine check | `none` |
 | `agent.ReportOutlet` | `customer` | Report a closed outlet | `none` |
+| `agent.EndPayoutAccount` | `agent` | End the payout account, with the right of the owner; no PIN and no second person (W-0021, `GRD-014`) | `session` |
 
 Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote of a `Prepare…` operation. For `agent.PrintBalance` and `agent.RecordCardHandout` the approval is the customer's payer code.
 

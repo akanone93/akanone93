@@ -74,6 +74,10 @@ fn interfaces(root: &Path, image: &Path, check: bool) -> Result<String, String> 
             None => document::read(&interface.module, &file, &text, &map)?,
         };
         agree::check(root, &document, interface)?;
+        for own in &document.operations {
+            let name = format!("{}.{}", document.package, own.name);
+            access::check_passes(&name, &own.access, &map, &purposes)?;
+        }
         for method in &interface.methods {
             if method.effect != kit_contract::Effect::Reads {
                 let name = format!("{}.{}", document.package, method.name);

@@ -17,6 +17,7 @@ mod carried;
 mod crash;
 mod database;
 mod delay;
+mod end;
 mod faults;
 mod floats;
 mod interface;

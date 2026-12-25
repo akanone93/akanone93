@@ -30,6 +30,8 @@ kit_db::shared_queries! {
 
 const ACCESS: &[Access] = &[
     Access::new(Caller::Customer, &[Approval::Session]),
+    Access::new(Caller::Business, &[Approval::Session]),
+    Access::new(Caller::Staff, &[Approval::Session]),
     Access::modules(&[Module::Cards], &[Approval::None]),
 ];
 

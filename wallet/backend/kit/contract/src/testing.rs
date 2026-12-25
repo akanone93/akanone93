@@ -57,6 +57,7 @@ pub struct Ask {
     caller: Caller,
     approval: Vec<Approval>,
     module: Option<Module>,
+    passes: &'static [&'static str],
     connector: String,
     another: bool,
     only: Option<&'static str>,
@@ -82,6 +83,7 @@ impl Ask {
             caller: access.caller,
             approval: access.needs.to_vec(),
             module: access.modules.first().copied(),
+            passes: access.passes,
             connector: connector.to_owned(),
             another: false,
             only: None,
@@ -103,6 +105,7 @@ impl Ask {
             caller,
             approval,
             module: Module::ALL.first().copied(),
+            passes: &[],
             connector: "sample".to_owned(),
             another: false,
             only: None,
@@ -188,16 +191,38 @@ impl Ask {
                 let module = self.module?;
                 let purpose = module.purposes().first()?;
                 let principal = Principal::module(cell, module, purpose)?;
-                Some(match self.approved() {
+                let principal = match self.approved() {
                     Some(approved) => principal.handing_on(PartyId::parse(PERSON).ok()?, approved),
                     None => principal,
-                })
+                };
+                self.with_pass(principal, module)
             }
             Caller::Connector if self.another => Some(Principal::connector(cell, "another")),
             Caller::Connector => Some(Principal::connector(cell, &self.connector)),
             Caller::Public => Some(Principal::public(cell, Channel::App)),
             Caller::Staff => Some(Principal::staff(cell, self.signed()?)),
             role => self.person(cell, role),
+        }
+    }
+
+    /// A module that is called with the session of a person, with the pass of its own
+    /// operation where the declaration names passes.
+    fn with_pass(&self, principal: Principal, module: Module) -> Option<Principal> {
+        if self.approval != [Approval::Session] || self.less == Some(Less::SignIn) {
+            return Some(principal);
+        }
+        let role = match module {
+            Module::Merchants => Caller::Merchant,
+            Module::Agents => Caller::Agent,
+            _ => Caller::Customer,
+        };
+        let principal = principal.for_person(self.session()?, role, None)?;
+        let own = |name: &&&str| {
+            name.split_once('.').map(|(package, _)| package) == Some(module.package())
+        };
+        match self.passes.iter().find(own) {
+            Some(name) => principal.under(name),
+            None => Some(principal),
         }
     }
 

@@ -289,3 +289,27 @@ fn a_read_beside_the_calls_opens_its_operation_only_and_is_no_call() {
     let bare = bare.first().unwrap();
     assert!(!bare.modules.contains(&"pay-outs".to_owned()));
 }
+
+// Verifies: ARC-087.
+#[test]
+fn session_of_names_the_passes_of_the_caller_system_and_of_nobody_else() {
+    let written = "`session` of `merchant.EndPayoutAccount`, `agent.EndPayoutAccount` for `system`";
+    let found = super::columns(written);
+    assert_eq!(found.len(), 1);
+    let items = super::items(found.first().map_or("", String::as_str)).unwrap();
+    let item = items.first().unwrap();
+    assert_eq!(
+        item.passes,
+        ["merchant.EndPayoutAccount", "agent.EndPayoutAccount"]
+    );
+    assert_eq!(item.only_for, Some(kit_contract::Caller::System));
+    let two = super::columns("`session` of `a.B`, `permission`");
+    assert_eq!(two.len(), 2);
+    for wrong in [
+        "`approve` of `a.B`",
+        "`session` of `a`",
+        "`session` of `a.B` for `customer`",
+    ] {
+        assert!(super::items(wrong).is_err(), "{wrong}");
+    }
+}

@@ -6,6 +6,7 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 
 use aws_lc_rs::digest::{SHA256, digest};
@@ -42,6 +43,8 @@ pub const MOST_REQUEST: usize = 1 << 20;
 /// The most connections at a time.
 const MOST_CONNECTIONS: usize = 256;
 const HANDSHAKE: Duration = Duration::from_secs(5);
+/// The span of which failed handshakes are recorded once, in milliseconds.
+const FAILED_SPAN: i64 = 1_000;
 const HEADERS: Duration = Duration::from_secs(10);
 
 /// What one program serves.
@@ -337,6 +340,7 @@ pub struct Stopped {
 async fn connection<D, F, A>(
     rpc: Rpc<F, A>,
     tls: TlsAcceptor,
+    failed: Arc<AtomicI64>,
     socket: TcpStream,
     mut stop: watch::Receiver<bool>,
 ) where
@@ -349,6 +353,15 @@ async fn connection<D, F, A>(
     };
     let served = rpc.0.clone();
     let Ok(stream) = accepted else {
+        // A flood of failed handshakes writes one record for each span of time.
+        let now = served.time.now().unix_millis();
+        let due = |last: i64| (now.saturating_sub(last) >= FAILED_SPAN).then_some(now);
+        if failed
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, due)
+            .is_err()
+        {
+            return;
+        }
         let told = Told {
             operation: None,
             module: None,
@@ -406,6 +419,7 @@ where
     let places = Arc::new(Semaphore::new(MOST_CONNECTIONS));
     let mut running = JoinSet::new();
     let mut stop = std::pin::pin!(stop);
+    let told = Arc::new(AtomicI64::new(0));
     loop {
         let accepted = tokio::select! {
             () = stop.as_mut() => break,
@@ -420,7 +434,8 @@ where
         let Ok(place) = places.clone().try_acquire_owned() else {
             continue;
         };
-        let work = connection(rpc.clone(), tls.clone(), socket, stopped.clone());
+        let (rpc, tls, told) = (rpc.clone(), tls.clone(), told.clone());
+        let work = connection(rpc, tls, told, socket, stopped.clone());
         running.spawn(async move {
             work.await;
             drop(place);

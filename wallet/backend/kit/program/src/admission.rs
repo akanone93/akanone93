@@ -92,14 +92,29 @@ pub(crate) async fn admit<A: Audit>(
                 assertion: headers.assertion,
             };
             let passed = audit.pass(asked, &received, now).await?;
-            // The lists of the rights of staff and of the rights to act for another do not
-            // exist yet.
-            if passed.party().is_none() || passed.acting_for().is_some() {
-                return Err(refused.into());
+            let rights = match passed.acting_for() {
+                None => Vec::new(),
+                Some(_) => audit.rights(&passed, operation).await.ok_or(refused)?,
+            };
+            // A named pass is brought by the module of its operation and by nobody else.
+            let named = operation.named_passes().next().is_some();
+            if let Some((module, _)) = &caller
+                && named
+            {
+                let package = passed
+                    .operation()
+                    .split_once('.')
+                    .map(|(package, _)| package);
+                if package != Some(module.package()) {
+                    return Err(refused.into());
+                }
             }
             let principal = match caller {
-                Some((_, module)) => passed.on_behalf(module, [], now)?,
-                None => passed.person([], now)?,
+                Some((_, module)) => passed.on_behalf(module, rights, now)?,
+                // No signed list of the rights of staff can be checked yet, so a person of the
+                // staff holds none (`STF-020`).
+                None if passed.party().is_none() => passed.staff([], now)?,
+                None => passed.person(rights, now)?,
             };
             (principal, Some(Arc::new(passed)))
         }

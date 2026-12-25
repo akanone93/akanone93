@@ -56,6 +56,13 @@ queries! {
     write KeepAccount = "queries/keep_account.sql": (&'a str, &'a str, &'a str) -> ();
     write HoldSuspended = "queries/hold_suspended.sql": (&'a str,) -> (String);
     read Accounts = "queries/accounts.sql": (&'a str,) -> (String, String);
+    read AccountOwner = "queries/account_owner.sql": (&'a str, &'a str) -> (String, bool);
+    write EndByOwner = "queries/end_by_owner.sql": (&'a str, &'a str) -> ();
+    write OlderWait = "queries/older_wait.sql": (&'a str, &'a str) -> ();
+    write HoldToAccount = "queries/hold_to_account.sql": (&'a str,) -> (String,);
+    read Currencies = "queries/currencies.sql": (&'a str,) -> (String,);
+    write GuardDone = "queries/guard_done.sql": (&'a str, &'a str) -> ();
+    read PendingEnds = "queries/pending_ends.sql": () -> (String, String);
     write EndAccount = "queries/end_account.sql": (&'a str, &'a str) -> ();
     write RetryFailed = "queries/retry_failed.sql": (&'a str,) -> ();
     write Suspend = "queries/suspend.sql": (&'a str, bool) -> ();
