@@ -439,6 +439,8 @@ message InsightServiceGetSpendingResponse {
   repeated InsightEntry entries = 4;
   // Token of the next page; absent at the end. Type: token.
   optional string next_page_token = 5;
+  // Time to which the history is processed. Type: instant.
+  optional string as_of = 6;
 }
 
 // Request of SetCategory.

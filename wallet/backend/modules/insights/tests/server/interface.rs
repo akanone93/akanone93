@@ -7,7 +7,7 @@
 use core::future::{Future, ready};
 
 use insights::{
-    CASES, Consented, Counterparty, Entry, EntryKind, InsightApi, InsightError, OPERATIONS, op,
+    Consented, Counterparty, Entry, EntryKind, InsightApi, InsightError, OPERATIONS, op,
 };
 use kit_contract::suite::Bench;
 use kit_contract::testing::{Ask, OTHER_PERSON, PERSON};
@@ -122,9 +122,6 @@ impl World {
     }
 }
 
-/// Operations of the later order; the list only gets shorter.
-const LATER: [&str; 1] = ["Recalculate"];
-
 /// Entry `e1`, a payment of 1000, and `e2`, cash of 500; budgets `b1` and `b2`; and an entry
 /// and a budget of another person.
 async fn situation(given: &str) -> World {
@@ -223,7 +220,9 @@ fn changes(world: &World) -> usize {
         "SELECT (SELECT coalesce(sum(etag), 0) FROM insight.entry)
             + (SELECT coalesce(sum(etag), 0) FROM insight.budget)
             + (SELECT count(*) FROM insight.recurring WHERE state <> 'detected')
-            + (SELECT count(*) FROM insight.score_view WHERE state = 'shown')",
+            + (SELECT count(*) FROM insight.score_view WHERE state = 'shown')
+            + 1000 * (SELECT count(*) FROM insight.status WHERE state = 'building')
+            + (SELECT count(*) FROM insight.request WHERE operation = 'Recalculate')",
     );
     sum.trim().parse().unwrap()
 }
@@ -264,28 +263,9 @@ impl Bench for Real {
 
 // Verifies: DLV-004, DLV-006, INS-007.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_module_passes_the_suite_and_the_later_operations_are_off() {
-    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    let later: Vec<String> = cases
-        .iter()
-        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
-        .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
-        .chain(LATER.iter().map(|name| format!("insight.{name}: ")))
-        .collect();
-    let mut findings = Box::pin(insights::suite::run(&Real)).await;
-    findings.retain(|finding| !later.iter().any(|name| finding.starts_with(name)));
+async fn the_module_passes_the_suite() {
+    let findings = Box::pin(insights::suite::run(&Real)).await;
     assert!(findings.is_empty(), "{}", findings.join("\n"));
-    let world = World::new().await;
-    for name in LATER {
-        let case = cases
-            .iter()
-            .find(|c| c["operation"] == name && c.get("answer").is_some())
-            .unwrap();
-        let operation = Operation::find(OPERATIONS, name).unwrap();
-        let ask = Ask::by(operation, operation.access.first().unwrap());
-        let done = world.call_as(&ask, name, 1, case["request"].clone()).await;
-        assert_eq!(done, Err("WLT-0013".to_owned()), "{name}");
-    }
 }
 
 pub(crate) fn caller(name: &str, kind: Caller) -> Ask {

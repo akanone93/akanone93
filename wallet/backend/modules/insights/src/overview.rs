@@ -83,6 +83,7 @@ impl InsightModule {
         admitted: &Admitted<op::GetOverview>,
     ) -> Result<GetOverviewResponse, Fault> {
         let party = session_party(admitted)?;
+        self.freshen(ctx, party).await?;
         let found = self.analysis(ctx, &party.to_string()).await?;
         if found.state == InsightState::Erasing {
             return self.explanation(InsightState::Erasing);

@@ -267,6 +267,8 @@ kit_contract::message! {
         entries: Vec<super::InsightEntry> [100],
         /// Token of the next page; absent at the end.
         next_page_token: Option<kit_contract::Token>,
+        /// Time to which the history is processed.
+        as_of: Option<kit_ids::Instant>,
     }
     /// Request of `SetCategory`.
     pub struct SetCategoryRequest {

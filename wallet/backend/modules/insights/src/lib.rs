@@ -20,6 +20,7 @@ mod gate;
 mod interface;
 mod module;
 mod once;
+mod operation;
 mod outlook;
 mod overview;
 mod periods;
@@ -43,6 +44,7 @@ pub use category::{CategoryRules, Sample, TREE};
 pub use fault::Fault;
 pub use interface::*;
 pub use module::InsightModule;
+pub use operation::Passed;
 pub use ports::{
     Answer, Balance, BureauReport, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage,
     EntryState, Holding, Others, OwnAccount, Source, Unavailable, Unjoined, Upcoming,
@@ -97,6 +99,11 @@ pub const MIGRATIONS: &[Migration] = &[
         308,
         "0308_insights_tips",
         include_str!("../../../migrations/0308_insights_tips.sql"),
+    ),
+    Migration::new(
+        309,
+        "0309_insights_operation",
+        include_str!("../../../migrations/0309_insights_operation.sql"),
     ),
 ];
 

@@ -19,6 +19,8 @@ pub(crate) const EXPORT_ROWS: u32 = 500_000;
 pub struct Settings {
     /// `insight.eraseWithin`, in seconds: 1 to 24 hours.
     pub erase_within_seconds: u32,
+    /// `insight.syncInterval`, in seconds: 1 minute to 24 hours.
+    pub sync_interval_seconds: u32,
     /// `insight.maxBudgets`: 1 to 50.
     pub max_budgets: u32,
     /// Minutes by which the time of the institution is ahead of UTC, for days and months.
@@ -57,6 +59,7 @@ impl Settings {
     pub fn new(currency: Currency) -> Self {
         Self {
             erase_within_seconds: 86_400,
+            sync_interval_seconds: 900,
             max_budgets: 20,
             utc_offset_minutes: 0,
             page_size: 100,
@@ -82,6 +85,9 @@ impl Settings {
     pub fn check(&self) -> Result<(), &'static str> {
         if !(3_600..=86_400).contains(&self.erase_within_seconds) {
             return Err("insight.eraseWithin");
+        }
+        if !(60..=86_400).contains(&self.sync_interval_seconds) {
+            return Err("insight.syncInterval");
         }
         if !(1..=50).contains(&self.max_budgets) {
             return Err("insight.maxBudgets");

@@ -89,6 +89,7 @@ impl InsightModule {
     ) -> Result<GetSpendingResponse, Fault> {
         let party = session_party(admitted)?;
         let person = party.to_string();
+        self.freshen(ctx, party).await?;
         let standing = self.standing("insight.GetSpending", party).await;
         let found = self.analysis(ctx, &person).await?;
         require(&found, standing)?;
@@ -115,7 +116,9 @@ impl InsightModule {
             .take(size)
             .map(|row| view(row, &divided))
             .collect::<Result<Vec<InsightEntry>, _>>()?;
+        let as_of = found.synced_to.as_deref().map(crate::module::instant);
         Ok(GetSpendingResponse {
+            as_of: as_of.transpose()?,
             month: day(&asked.month)?,
             currencies: views(&whole(sums, asked.rows)?, &asked.month, compare)?,
             comparable_from: (!compare).then(|| day(&from.to_string())).transpose()?,

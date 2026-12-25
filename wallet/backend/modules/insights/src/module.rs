@@ -1,12 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One that is not built answers `FeatureDisabled`.
-
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
+//! The module and its operations.
 
 use std::sync::Arc;
 
@@ -106,39 +101,6 @@ pub(crate) fn session_party<O: Declared>(admitted: &Admitted<O>) -> Result<Party
 /// A time of the database, which the queries write in the form of the interface.
 pub(crate) fn instant(text: &str) -> Result<Instant, Fault> {
     Instant::parse(text).map_err(|_| Fault::Damaged("time"))
-}
-
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<InsightError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<InsightError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<InsightError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
 }
 
 impl InsightApi for InsightModule {
@@ -270,6 +232,12 @@ impl InsightApi for InsightModule {
         self.year(ctx, admitted, &request).await.map_err(refusal)
     }
 
-    // The one list of the operations that are not built.
-    unbuilt!(writes recalculate(op::Recalculate, RecalculateRequest) -> RecalculateResponse);
+    async fn recalculate(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::Recalculate>,
+        request: RecalculateRequest,
+    ) -> Result<RecalculateResponse, Refusal<InsightError>> {
+        self.rebuild(tx, admitted, &request).await.map_err(refusal)
+    }
 }

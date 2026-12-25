@@ -118,4 +118,8 @@ queries! {
     write ScoreFailed = "queries/score_failed.sql": (&'a str, &'a str) -> ();
     read Tips = "queries/tips.sql": (&'a str, &'a str) -> (String, bool);
     write AddTip = "queries/add_tip.sql": (&'a str, &'a str, i64, &'a str) -> ();
+    write Rebuild = "queries/rebuild.sql": (&'a str, i64) -> (bool,);
+    read Stale = "queries/stale.sql": (&'a str, i32) -> (bool,);
+    read Due = "queries/due.sql": (&'a str, i32, i64) -> (String,);
+    read Analysed = "queries/analysed.sql": (&'a str, i64) -> (String,);
 }

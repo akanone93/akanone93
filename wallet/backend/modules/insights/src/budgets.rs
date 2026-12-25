@@ -18,7 +18,7 @@ use crate::queries::{
 };
 use crate::{
     DeleteBudgetRequest, DeleteBudgetResponse, Fault, InsightBudget, InsightError, InsightModule,
-    InsightPeriod, ListBudgetsResponse, SetBudgetRequest, SetBudgetResponse, op,
+    InsightPeriod, InsightState, ListBudgetsResponse, SetBudgetRequest, SetBudgetResponse, op,
 };
 
 /// What a request asks a budget to be, checked.
@@ -296,7 +296,8 @@ impl InsightModule {
         let party = session_party(admitted)?;
         let person = party.to_string();
         let standing = self.standing("insight.ListBudgets", party).await;
-        require(&self.analysis(ctx, &person).await?, standing)?;
+        let found = self.analysis(ctx, &person).await?;
+        require(&found, standing)?;
         let today = self.today()?;
         let (from, to) = window(today)?;
         let bound = self.settings.sum_rows;
@@ -313,6 +314,10 @@ impl InsightModule {
                 })
             })
             .await?;
+        // While the history is read, what was spent is not yet whole.
+        if !rows.is_empty() && found.state != InsightState::Ready {
+            return Err(InsightError::NotReady.into());
+        }
         let spent = whole(spent, bound)?;
         let budgets = rows
             .iter()

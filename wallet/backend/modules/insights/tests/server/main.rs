@@ -16,6 +16,8 @@ mod budgets;
 mod categories;
 mod forecast;
 mod interface;
+mod life;
+mod operation;
 mod others;
 mod privacy;
 mod score;

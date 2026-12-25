@@ -172,9 +172,9 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-070` | The module **MUST** update results from new entries within `insight.syncInterval` and when a page is opened with older data, and **MUST** allow a complete recalculation that keeps customer corrections and budgets. | I, P | Medium | SPEC |
+| `INS-070` | The module **MUST** update results from new entries within `insight.syncInterval` and when a page is opened with older data, and **MUST** allow a complete recalculation that keeps customer corrections and budgets. | I, P | Medium | WIP |
 | `INS-071` | Pages **MUST** answer within 300 ms at the 95th percentile on the reference installation. | L | Medium | SPEC |
-| `INS-072` | If history cannot be read, then the module **MUST** show the last results with their time and retry. | F | Low | SPEC |
+| `INS-072` | If history cannot be read, then the module **MUST** show the last results with their time and retry. | F | Low | WIP |
 
 ## 6. Operations
 
@@ -334,3 +334,5 @@ A code is written as main and sub with a point, for example `food.groceries`. `i
 | A tip rule is one of two kinds, both about the person's own budgets and recurring payments; categories of `finance` and `income` have none | `INS-061`: no advice on investments or products | Add a kind |
 | Months of expenses saved are given for the institution's currency only, and left out where six full months or one balance is missing | A part of the figures gives a wrong number | — |
 | No tip can be dismissed: §6 has no operation for it (open) | Who may call what stands in the document | Add `insight.DismissTip` to §6 |
+| A recalculation is asked under the person's consent and only drops the entries that the customer did not correct; views answer `WLT-2351` until the history is read again | Corrections and budgets stay (`INS-070`); a part of the history gives no sum | — |
+| An opened overview or spending page reads at most two pages of older history, the job the rest; a person never read is left to the job | The page answers in time (`INS-071`) | — |
