@@ -10,7 +10,7 @@ use std::sync::Arc;
 use kit_contract::shared::closure::{self, ClosureParticipant};
 use kit_contract::{Admitted, Caller, DbStore, Halt, NoError, Principal, Refusal, Store};
 use kit_db::{Context, RowId};
-use kit_errors::GeneralError;
+use kit_errors::{GeneralError, RecordId, ToRead, UnknownCode, Unresolved};
 use kit_ids::{PartyId, Random};
 use tokio::time::timeout;
 
@@ -243,25 +243,96 @@ impl<P: Ports> TrustApi for TrustModule<P> {
         Ok(self.end_code(ctx, admitted, request).await?)
     }
 
+    async fn get_protection(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetProtection>,
+        request: GetProtectionRequest,
+    ) -> Result<GetProtectionResponse, Refusal<TrustError>> {
+        Ok(self.get_protections(ctx, admitted, request).await?)
+    }
+
+    async fn set_protection(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::SetProtection>,
+        request: SetProtectionRequest,
+    ) -> Result<SetProtectionResponse, Halt<TrustError>> {
+        unsettled(self.set_choice(ctx, admitted, request).await?)
+    }
+
+    async fn invite_trusted_person(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::InviteTrustedPerson>,
+        request: InviteTrustedPersonRequest,
+    ) -> Result<InviteTrustedPersonResponse, Halt<TrustError>> {
+        unsettled(self.invite_trusted(ctx, admitted, request).await?)
+    }
+
+    async fn remove_trusted_person(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::RemoveTrustedPerson>,
+        request: RemoveTrustedPersonRequest,
+    ) -> Result<RemoveTrustedPersonResponse, Halt<TrustError>> {
+        Ok(self.remove_trusted(ctx, admitted, request).await?)
+    }
+
+    async fn answer_invitation(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerInvitation>,
+        request: AnswerInvitationRequest,
+    ) -> Result<AnswerInvitationResponse, Halt<TrustError>> {
+        Ok(self.answer_invite(ctx, admitted, request).await?)
+    }
+
+    async fn resign(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::Resign>,
+        request: ResignRequest,
+    ) -> Result<ResignResponse, Halt<TrustError>> {
+        Ok(self.resign_trusted(ctx, admitted, request).await?)
+    }
+
+    async fn get_warning(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetWarning>,
+        request: GetWarningRequest,
+    ) -> Result<GetWarningResponse, Refusal<TrustError>> {
+        Ok(self.warnings_of(ctx, admitted, request).await?)
+    }
+
+    async fn answer_warning(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerWarning>,
+        request: AnswerWarningRequest,
+    ) -> Result<AnswerWarningResponse, Halt<TrustError>> {
+        match self.answer_to(ctx, admitted, request).await? {
+            (answer, None) => Ok(answer),
+            (_, Some(quote)) => Err(unknown(&quote.to_string())?),
+        }
+    }
+
+    async fn get_warning_report(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetWarningReport>,
+        request: GetWarningReportRequest,
+    ) -> Result<GetWarningReportResponse, Refusal<TrustError>> {
+        Ok(self.warning_report(ctx, admitted, request).await?)
+    }
+
     unbuilt_reads! {
-        get_protection(op::GetProtection, GetProtectionRequest) -> GetProtectionResponse;
-        get_warning(op::GetWarning, GetWarningRequest) -> GetWarningResponse;
         get_report(op::GetReport, GetReportRequest) -> GetReportResponse;
         list_reports(op::ListReports, ListReportsRequest) -> ListReportsResponse;
-        get_warning_report(op::GetWarningReport, GetWarningReportRequest)
-            -> GetWarningReportResponse;
     }
 
     unbuilt! {
-        set_protection(op::SetProtection, SetProtectionRequest) -> SetProtectionResponse;
-        invite_trusted_person(op::InviteTrustedPerson, InviteTrustedPersonRequest)
-            -> InviteTrustedPersonResponse;
-        remove_trusted_person(op::RemoveTrustedPerson, RemoveTrustedPersonRequest)
-            -> RemoveTrustedPersonResponse;
-        answer_invitation(op::AnswerInvitation, AnswerInvitationRequest)
-            -> AnswerInvitationResponse;
-        resign(op::Resign, ResignRequest) -> ResignResponse;
-        answer_warning(op::AnswerWarning, AnswerWarningRequest) -> AnswerWarningResponse;
         report_fraud(op::ReportFraud, ReportFraudRequest) -> ReportFraudResponse;
         add_to_report(op::AddToReport, AddToReportRequest) -> AddToReportResponse;
         withdraw_report(op::WithdrawReport, WithdrawReportRequest) -> WithdrawReportResponse;
@@ -270,20 +341,35 @@ impl<P: Ports> TrustApi for TrustModule<P> {
 
     async fn publish_fraud_notice(
         &self,
-        _: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::PublishFraudNotice>,
-        _: PublishFraudNoticeRequest,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::PublishFraudNotice>,
+        request: PublishFraudNoticeRequest,
     ) -> Result<PublishFraudNoticeResponse, Refusal<TrustError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled))
+        Ok(self.publish(tx, admitted, request).await?)
     }
 
     async fn end_fraud_notice(
         &self,
-        _: &mut <DbStore as Store>::Transaction<'_>,
-        _: &Admitted<op::EndFraudNotice>,
-        _: EndFraudNoticeRequest,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::EndFraudNotice>,
+        request: EndFraudNoticeRequest,
     ) -> Result<EndFraudNoticeResponse, Refusal<TrustError>> {
-        Err(Refusal::from(GeneralError::FeatureDisabled))
+        Ok(self.end_notice(tx, admitted, request).await?)
+    }
+}
+
+/// Nobody knows whether `risk` has it; the record to look at.
+fn unknown(record: &str) -> Result<Halt<TrustError>, Fault> {
+    let read = RecordId::parse(record).ok_or(Fault::Damaged("record"))?;
+    let unknown = Unresolved::new(UnknownCode::DEADLINE_EXCEEDED, ToRead::from(read));
+    Ok(Halt::Unknown(unknown))
+}
+
+/// A change that `risk` has not taken yet is unknown: it is kept and repeated.
+fn unsettled<A>((answer, party): (A, Option<PartyId>)) -> Result<A, Halt<TrustError>> {
+    match party {
+        None => Ok(answer),
+        Some(party) => Err(unknown(&party.to_string())?),
     }
 }
 

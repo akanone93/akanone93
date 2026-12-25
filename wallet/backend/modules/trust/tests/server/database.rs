@@ -16,7 +16,7 @@ fn refused(world: &World, statement: &str) -> String {
     done.unwrap_err()
 }
 
-fn assert_refused(world: &World, statement: &str, code: &str, text: &str) {
+pub(crate) fn assert_refused(world: &World, statement: &str, code: &str, text: &str) {
     let error = refused(world, statement);
     assert!(
         error.contains(code) && error.contains(text),

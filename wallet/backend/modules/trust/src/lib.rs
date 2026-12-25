@@ -6,28 +6,36 @@
 //! Other modules see [`TrustApi`], its types and [`TrustError`]. The operations stand in
 //! `docs/modules/trust.md`.
 
+mod change;
 mod code;
 mod fault;
 mod helper;
 mod interface;
 mod lift;
 mod module;
+mod notice;
 mod once;
 mod overview;
 mod ports;
+mod protect;
+mod push;
 mod queries;
+mod relations;
 mod secrets;
 mod steps;
 mod stop;
 mod sweep;
 mod tell;
+mod trusted;
 mod view;
+mod warning;
 
 pub use interface::*;
 pub use module::{Timing, TrustModule};
 pub use ports::{
-    Attention, Enforcer, LiftContent, LiftProof, PhoneStanding, Ports, ServiceLevel, Settings,
-    SignedOrder, StepDone, StepOrder, Unjoined,
+    Attention, ChangeContent, ChangeProof, Enforcer, LiftContent, LiftProof, NoticeLimits,
+    PartyStanding, PhoneStanding, Ports, ProtectionOrder, Protective, QuoteFacts, ServiceLevel,
+    Settings, SignedOrder, StepDone, StepOrder, Unjoined, WarningRecord,
 };
 pub use secrets::Keys;
 pub use sweep::SweepFailed;
@@ -44,14 +52,36 @@ use kit_errors::codes::trust::Trust as Codes;
 pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    290,
-    "0290_trust",
-    include_str!("../../../migrations/0290_trust.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        290,
+        "0290_trust",
+        include_str!("../../../migrations/0290_trust.sql"),
+    ),
+    Migration::new(
+        291,
+        "0291_trust_protections",
+        include_str!("../../../migrations/0291_trust_protections.sql"),
+    ),
+    Migration::new(
+        292,
+        "0292_trust_warnings",
+        include_str!("../../../migrations/0292_trust_warnings.sql"),
+    ),
+    Migration::new(
+        293,
+        "0293_trust_notices",
+        include_str!("../../../migrations/0293_trust_notices.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
-pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+pub const QUERIES: &[&[kit_db::Checked]] = &[
+    queries::ALL,
+    queries::PROTECTIONS,
+    queries::WARNINGS,
+    queries::NOTICES,
+];
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");

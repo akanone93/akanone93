@@ -274,8 +274,8 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-030` | A stricter choice **MUST** act at once with `session`. A looser one **MUST** need `approve+`, act after `trust.loosenWait`, be told to every known address and to the trusted person, and be withdrawable until then. | U, I, E | High | SPEC |
-| `TRS-031` | A person **MUST** be able to name up to two trusted persons. Each **MUST** be another verified person of at least the level `trust.trustedMinLevel`, accept on the own phone, and serve at most `trust.trustedFor` persons; otherwise `WLT-2410`. | I, S | High | SPEC |
+| `TRS-030` | A stricter choice **MUST** act at once with `session`. A looser one **MUST** need `approve+`, act after `trust.loosenWait`, be told to every known address and to the trusted person, and be withdrawable until then. | U, I, E | High | WIP |
+| `TRS-031` | A person **MUST** be able to name up to two trusted persons. Each **MUST** be another verified person of at least the level `trust.trustedMinLevel`, accept on the own phone, and serve at most `trust.trustedFor` persons; otherwise `WLT-2410`. | I, S | High | WIP |
 | `TRS-032` | Where a payment needs a trusted person, `movement` **MUST** wait for the confirmation of one of them for at most `trust.trustedAnswerTime` and then let it expire. The person who pays **MUST NOT** be able to confirm in this role, also not after a change of role. | I, S, F | High | SPEC |
 | `TRS-033` | The trusted person **MUST** see the name of the person who pays, amount, payee, warnings and time, and nothing else: no balance, no history, no other payment. | S, E | High | SPEC |
 | `TRS-034` | When the trusted person declines, the person **MUST** read "declined by the trusted person" and the note, and a payment with the same payee within 24 h **MUST** need the confirmation again. | E | Medium | SPEC |
@@ -287,10 +287,10 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-040` | When a quote carries a warning, the module **MUST** return for this quote the codes of the warning and of its question (§16) and the active notices that belong to it. The page **MUST** show their texts in the language of the person, on USSD in a form of at most 140 characters. | U, C, E | High | SPEC |
+| `TRS-040` | When a quote carries a warning, the module **MUST** return for this quote the codes of the warning and of its question (§16) and the active notices that belong to it. The page **MUST** show their texts in the language of the person, on USSD in a form of at most 140 characters. | U, C, E | High | WIP |
 | `TRS-041` | The page of a warning **MUST** cover the whole screen and name what may be happening in the first line. "Stop this payment" **MUST** be the main button; the way on **MUST** be a plain button that works only after `trust.warningPause` and after the question is answered. | E, A | High | SPEC |
-| `TRS-042` | An answer **MUST** count only when it arrives as a request with a pass of the person's phone for this quote and this warning, or from the person's USSD session. `risk` **MUST** check this itself; an answer that only the app or this module states **MUST NOT** count. | S, P | High | SPEC |
-| `TRS-043` | An answer **MUST** be valid for one quote. A new quote **MUST** ask again, also for the same payee and amount. | P | Medium | SPEC |
+| `TRS-042` | An answer **MUST** count only when it arrives as a request with a pass of the person's phone for this quote and this warning, or from the person's USSD session. `risk` **MUST** check this itself; an answer that only the app or this module states **MUST NOT** count. | S, P | High | WIP |
+| `TRS-043` | An answer **MUST** be valid for one quote. A new quote **MUST** ask again, also for the same payee and amount. | P | Medium | WIP |
 | `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | SPEC |
 | `TRS-045` | The module **MUST** report per warning and week: shown, stopped, told by someone, gone on, later reported as fraud. If more than `trust.warningShare` of all payments of a day carry a warning, then staff **MUST** be told, because a warning that is seen often is not read. | I, U | Medium | SPEC |
 | `TRS-046` | Texts of warnings **MUST** exist in every active language and be readable aloud. A quote in a language without the text **MUST** use the first language of the institution, never none. | U, E, A | High | SPEC |
@@ -317,10 +317,10 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRS-070` | Staff with the right **MUST** be able to publish a notice about a current fraud, with a second person, in every active language, for at most `trust.noticeLife`. At most `trust.noticeMax` **MUST** be active at a time. | E, S | Medium | SPEC |
+| `TRS-070` | Staff with the right **MUST** be able to publish a notice about a current fraud, with a second person, in every active language, for at most `trust.noticeLife`. At most `trust.noticeMax` **MUST** be active at a time. | E, S | Medium | WIP |
 | `TRS-071` | An active notice **MUST** appear on the start page once per person until it is read, and inside the warnings it names. | E | Low | SPEC |
 | `TRS-075` | The app **MUST** send the hints of §15 with every preparation of a payment and every confirmation as `yes`, `no` or `unknown` with their time. A hint older than `trust.hintMaxAge` **MUST** count as `unknown`. | U, E | High | SPEC |
-| `TRS-076` | A hint **MUST** be used only to make a decision stricter. A missing, false or contradicting hint **MUST NOT** lower what is asked. | P, S | High | SPEC |
+| `TRS-076` | A hint **MUST** be used only to make a decision stricter. A missing, false or contradicting hint **MUST NOT** lower what is asked. | P, S | High | WIP |
 | `TRS-077` | The app **MUST NOT** ask for a permission of the phone for a hint, read the names of other apps out of it, or send more than the values of §15. The privacy notice **MUST** name them. | S, R | High | SPEC |
 | `TRS-078` | While `remote_control` or `screen_shared` is `yes`, the pages for PIN, codes and payer codes **MUST NOT** open, and the page **MUST** say why and how to end the sharing. | E | High | SPEC |
 
@@ -511,6 +511,16 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | A repeat of `CreateStopCode` answers without the code | The code is shown once | `TRS-016` |
 | A phone that may not lift may neither make nor end a stop code | Both remove a protection | `TRS-019` |
 | Steps are not sent any more after the stop has ended | A late step would stop a person who was let go | `TRS-011` |
+| A trusted person is a person of the level, of age and not restricted; no answer of the register is a refusal | `TRS-031` names the level; the stricter reading for minors | `TRS-031` |
+| Invitations count to the two of a person; only accepted ones count to `trust.trustedFor` | Else anybody could use up the places of another | `trust.trustedFor` |
+| One looser choice for first payments waits at a time (`WLT-2413`); choosing the present or a stricter one withdraws it | A second request must not move the first | `trust.SetProtection` |
+| The scope of a trusted person who resigned stays until a new one asks no less, or the person releases it with `approve+` and `trust.loosenWait` | `TRS-035`: the scope stays | `TRS-035` |
+| Every confirmation of a change is checked by `identity` over the request and used once | The list of change subjects in proofs has no `trust_*` | proofs §10 |
+| A guardian chooses no protection and names no trusted person for a ward | The document does not say so: refused | `trust.SetProtection` |
+| A warning that the module does not know refuses the whole answer of `GetWarning` | It could not be shown, and leaving it out would hide it | `trust.GetWarning` |
+| Where `trust.warningPause` is not known it is 60 s; an answer in a language that is not active is refused | Unknown never makes the way shorter; a text that does not exist was not read | `TRS-041`, `TRS-046` |
+| An answer is final; the same answer is handed to `risk` again until it has taken it, and counts only then | `TRS-042`, `TRS-043` | `trust.AnswerWarning` |
+| A notice counts against `trust.noticeMax` from its publishing until its end, also before it begins; its texts cannot be added to later | The second person signed what stands there | `trust.PublishFraudNotice` |
 
 ## 15. Hints of the phone
 
