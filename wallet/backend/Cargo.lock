@@ -3,6 +3,60 @@
 version = 4
 
 [[package]]
+name = "api"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "cards",
+ "cards-fake",
+ "configuration",
+ "configuration-fake",
+ "connectors",
+ "connectors-fake",
+ "consent",
+ "consent-fake",
+ "gateway-sim",
+ "guard",
+ "guard-fake",
+ "identity",
+ "identity-fake",
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-request",
+ "ledger",
+ "ledger-fake",
+ "messages",
+ "messages-fake",
+ "migration",
+ "migration-fake",
+ "movement",
+ "movement-fake",
+ "operations",
+ "operations-fake",
+ "parties",
+ "parties-fake",
+ "pin",
+ "pin-fake",
+ "proofs",
+ "reach",
+ "reach-fake",
+ "reporting",
+ "reporting-fake",
+ "risk",
+ "risk-fake",
+ "rustls",
+ "rustls-webpki",
+ "serde_json",
+ "staff",
+ "staff-fake",
+ "tokio",
+ "wallets",
+ "wallets-fake",
+ "zeroize",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -519,6 +573,21 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "gateway-sim"
+version = "0.0.0"
+dependencies = [
+ "api",
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-request",
+ "proofs",
+ "serde_json",
+ "zeroize",
 ]
 
 [[package]]

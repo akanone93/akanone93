@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# A simulator of the platform, of its gateway and of the runtime on the phone. For tests only:
+# no program may depend on it (PLT-062).
+
+[package]
+name = "gateway-sim"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+api = { path = "../../parts/api" }
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-contract = { path = "../../kit/contract" }
+kit-errors = { path = "../../kit/errors" }
+kit-ids = { path = "../../kit/ids" }
+kit-request = { path = "../../kit/request" }
+proofs = { path = "../../../proofs" }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
