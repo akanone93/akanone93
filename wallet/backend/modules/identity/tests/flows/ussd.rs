@@ -383,3 +383,22 @@ async fn a_word_of_the_pin_service_for_another_use_or_none_opens_nothing() {
         assert_eq!(state(&world, "way = 'pin'"), "0");
     }
 }
+
+// Verifies: IDN-122.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_private_pages_open_only_on_a_clear_allow() {
+    let world = World::new().await;
+    trusted(&world);
+    let session = line(&world, LINE).await;
+    let right = page(&world, session, LINE);
+    let world = answering(world, &right, (PinPurpose::View, PinChannel::Ussd));
+    for word in [None, Some("maybe"), Some("challenge"), Some("hold")] {
+        *world.answers.risk.lock().unwrap() = word;
+        let refused = verify(&world, session, right.clone()).await.unwrap_err();
+        assert!(refused.contains("REFUSED_BY_CHECK"), "{word:?} {refused}");
+        assert_eq!(state(&world, "way = 'pin'"), "0");
+        // A hold is not offered for a sign-in and ends it, as a refusal does.
+        let over = if word == Some("hold") { "1" } else { "0" };
+        assert_eq!(state(&world, "end_reason = 'risk'"), over);
+    }
+}

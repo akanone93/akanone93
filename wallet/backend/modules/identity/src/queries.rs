@@ -352,6 +352,15 @@ kit_db::queries! {
     read UssdSessions = "queries/ussd_sessions.sql": (RowId) -> (RowId,);
     /// Opens the private pages of a session on USSD, once.
     write OpenUssdPages = "queries/open_ussd_pages.sql": (RowId, &'a [u8]) -> (bool,);
+    /// What `risk` is told about phone and person.
+    read RiskFacts = "queries/risk_facts.sql":
+        (RowId, Option<RowId>) -> (Option<i16>, Option<At>, Option<String>);
+    /// The proof with which a challenged sign-in began.
+    read FindRiskChallenge = "queries/find_risk_challenge.sql": (RowId) -> (String);
+    /// Notes that a sign-in needs a second proof.
+    write AddRiskChallenge = "queries/add_risk_challenge.sql": (RowId, &'a str) -> ();
+    /// Sends a running recovery to the two members of staff.
+    write HoldRecovery = "queries/hold_recovery.sql": (RowId) -> ();
 }
 
 /// A recovery as it is stored.

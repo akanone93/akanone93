@@ -13,9 +13,11 @@ use pin::{OpenRecoveryRequest, PinApi};
 
 use crate::complete::uuid;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
+use crate::queries::HoldRecovery;
 use crate::queries::{BindRecovery, ExpireRecoveries, FindAccess, FindSession, GuardianOf};
 use crate::queries::{LockAccessAlone, LockRecovery, MoveRecovery, OpenRecoveryOf, StartWaiting};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
+use crate::risk::{About, Judged, RiskMoment, Verdict};
 use crate::tell::tell;
 use crate::{IdentityError, IdentityEvent, IdentityProofKind, IdentityRecoveryCase as Case};
 use crate::{IdentityRecoveryStarted, IdentityRecoveryState as State, IdentityRecoveryWaiting};
@@ -144,16 +146,24 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         id: ApprovalId,
         deadline: Instant,
     ) -> Result<(), Fault> {
-        let found = self.recovery(ctx, id).await?;
+        let mut found = self.recovery(ctx, id).await?;
         let waits = matches!(found.state, State::Proving | State::Waiting);
         let Some(person) = found.party.filter(|_| waits && found.open()) else {
             return Ok(());
         };
         // Asked at the start and before `ready` (identity.md §4.9).
-        match self.outside.allows(person, asked_as(&found)?).await {
-            Some(true) => {}
-            Some(false) => return self.refuse(ctx, &found, "risk").await,
-            None => return Err(unanswered()),
+        let judged = self.recovery_judged(ctx, &found, person).await?;
+        match judged.verdict {
+            Verdict::Allow => {}
+            // The one proof beyond the set that can be had is the review.
+            Verdict::Challenge | Verdict::Hold => {
+                self.hold_recovery(ctx, &found, person).await?;
+                found.needs_review = true;
+            }
+            Verdict::Refuse => {
+                self.refuse(ctx, &found, "risk").await?;
+                return Err(IdentityError::RefusedByCheck.into());
+            }
         }
         let sets = self.sets(ctx, id).await?;
         if let Some(set) = sets.iter().find(|set| set.missing.is_empty()) {
@@ -172,6 +182,40 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             self.begin_wait(ctx, &found, person, deadline).await?;
         }
         Ok(())
+    }
+
+    /// `recovery` (§4.9).
+    pub(crate) async fn recovery_judged(
+        &self,
+        ctx: &mut Context,
+        found: &Recovery,
+        person: PartyId,
+    ) -> Result<Judged, Fault> {
+        let about = About {
+            subject: asked_as(found)?.to_string(),
+            device: None,
+            channel: crate::IdentityChannel::App,
+            methods: Vec::new(),
+        };
+        let moment = RiskMoment::Recovery;
+        self.ask_risk(ctx, moment, person, about).await
+    }
+
+    async fn hold_recovery(
+        &self,
+        ctx: &mut Context,
+        found: &Recovery,
+        person: PartyId,
+    ) -> Result<(), Fault> {
+        let (key, person) = (found.row(), row(person.to_bytes()));
+        ctx.transaction_boxed(Cause::operation("identity.StartRecovery"), |tx| {
+            Box::pin(async move {
+                hold(tx, person, key).await?;
+                tx.run::<HoldRecovery>((key,)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     /// `number` counts only while the SIM has not changed (`IDN-023`).

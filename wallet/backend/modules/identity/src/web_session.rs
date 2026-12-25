@@ -13,6 +13,7 @@ use crate::queries::{
     GuardianOf, LockAccess, LockDevice, LockSession, NoteToken, OwnSession, TakeChallenge,
     UsePasskey, WebBySession,
 };
+use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
 use crate::session::{Asking, Need, ended};
 use crate::tell::tell;
@@ -107,9 +108,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             },
         };
         let party = PartyId::from_bytes(*shown.party.as_bytes()).map_err(|_| Fault::damaged())?;
-        if self.outside.allows(party, session).await != Some(true) {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        let signing = SigningIn {
+            session,
+            party,
+            device: None,
+            channel: IdentityChannel::Business,
+            way: shown.way,
+        };
+        self.sign_in_allowed(ctx, signing).await?;
         let at = self.clock.now();
         let claims = TokenClaims {
             session,

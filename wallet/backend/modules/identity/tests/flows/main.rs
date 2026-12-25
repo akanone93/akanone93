@@ -33,6 +33,7 @@ mod recovery_review;
 mod recovery_set;
 mod recovery_wait;
 mod removal;
+mod risk;
 mod roles;
 mod sealed;
 mod sessions;

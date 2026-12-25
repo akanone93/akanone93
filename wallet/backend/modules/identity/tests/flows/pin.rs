@@ -86,7 +86,7 @@ pub(crate) fn sealed(
 }
 
 /// A script of the PIN service that answers this one request with a proof.
-fn script(
+pub(crate) fn script(
     phone: &Phone,
     service: &PhoneKey,
     (session, until): (SessionId, Instant),

@@ -766,3 +766,29 @@ CREATE TRIGGER note_limit AFTER UPDATE OF state ON identity.device
 ALTER TABLE identity.device ENABLE ALWAYS TRIGGER note_limit;
 
 CREATE INDEX confirmer_by_state ON identity.confirmer (state, party_id);
+
+-- A sign-in that `risk` has challenged (identity.md §4.9, IDN-122): it opens only with a proof
+-- other than the one that was shown first.
+CREATE TABLE identity.risk_challenge (
+    session_id uuid PRIMARY KEY REFERENCES identity.session (id),
+    way text NOT NULL CHECK (way IN ('pin', 'device')),
+    at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    cause_id uuid NOT NULL
+);
+COMMENT ON TABLE identity.risk_challenge IS 'Sign-ins that need a second proof.';
+SELECT kit.keep('identity.risk_challenge', 'history');
+
+CREATE FUNCTION identity.guard_challenged() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state = 'active' AND OLD.state = 'starting' AND EXISTS (
+            SELECT FROM identity.risk_challenge AS c
+            WHERE c.session_id = NEW.id AND c.way = NEW.way) THEN
+        RAISE EXCEPTION 'another proof is needed' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_challenged BEFORE UPDATE OF state ON identity.session
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_challenged();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_challenged;

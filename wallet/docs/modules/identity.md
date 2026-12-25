@@ -712,7 +712,7 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|---|---|---|
 | `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | SPEC |
 | `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | WIP |
-| `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | SPEC |
+| `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | WIP |
 | `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | SPEC |
 | `IDN-124` | Each event of §4.11 **MUST** have the effect of its row within its time. Blocking, removing and stopping **MUST NOT** be refused because of a level, a limit or a missing part. | F, S, E | High | SPEC |
 | `IDN-125` | If `identity`, the PIN service or the guard is missing, then no part **MUST** accept a confirmation that `identity` has not checked, or check a PIN in another way. | F, S | High | WIP |
@@ -1018,7 +1018,11 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | Staff start only `forgotten_pin` and `blocked_access`; the own number confirms only a person without a registered phone and a recovery without a new one | `IDN-100`, `IDN-106` | — |
 | A recovery collects its evidence in its own tables, not in `approval` | An approval ends after 5 min, a recovery after days | — |
 | A child with a guardian is refused a recovery | The evidence of the guardian of `IDN-130` cannot be given yet | Build the guardian's evidence |
-| `risk` answers yes or no: a no ends the recovery as `refused` | The interface carries no `hold` | Let `Outside` carry `hold` and lead to `review` |
+| A word of `risk` other than `allow`, `challenge`, `hold` and `refuse`, and an answer after `risk.decisionDeadline`, are no answer and take `risk.missingAnswer` | `IDN-122`: silence is never `allow` | — |
+| A challenge that cannot be met is not met: a new phone is not trusted (`MORE_PROOF_NEEDED`), a recovery goes to review, a sign-in on USSD or in the portal gets `WLT-1351` | No further proof is accepted there, so the next stricter outcome holds (risk.md §4.1) | Accept a further proof on these ways |
+| A challenged sign-in of the app is kept, and the database opens it only with the other proof, also when `risk` allows later | §4.9: one more proof that this sign-in did not use | — |
+| A held new phone is a job `identity.RecoveryReview`, a held change an approval in `review`; no operation decides them yet, so nothing comes of them | No operation of §6 decides an item that is no recovery | Add it to `identity.DecideRecovery` |
+| `risk` is not told city, country or the times of the SIM | The module stores none; unknown stays unknown | Keep the answer of `sim_status` with the session |
 | Where no phone waits, `content` of a recovery names the recovery | The field is required; no signature check accepts it | Make the field optional |
 | A passkey whose counter does not go up is refused, also one that always answers 0 | A counter that stands still cannot be told from a copy | Allow 0 after 0 for authenticators without a counter |
 | A session of a browser has `way` `key` after a passkey and `code` after the scanned code | The token names how the person signed in | Say it in §4.8 |

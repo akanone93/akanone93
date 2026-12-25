@@ -19,6 +19,7 @@ use crate::op;
 use crate::queries::{AddSignal, AddUssdSession, CountAttempt, EndSessions, FindAccess};
 use crate::queries::{FindSession, GuardianOf, LockAccess, LockAccessAlone, LockSession};
 use crate::queries::{OpenUssdPages, OwnSession, UseConfirmation, UssdSessions};
+use crate::risk::SigningIn;
 use crate::secrets::base64;
 use crate::session::Asking;
 use crate::tell::tell;
@@ -278,6 +279,14 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         self.release(&shown).map_err(|_| WRONG)?;
         let proof = self.ask_pin(deadline, &line, sealed).await?;
         let evidence = self.seen_pin(&line, &binding, (&content, &shown), &proof)?;
+        let signing = SigningIn {
+            session,
+            party: line.party,
+            device: None,
+            channel: crate::IdentityChannel::Ussd,
+            way: IdentityWay::Pin,
+        };
+        self.sign_in_allowed(ctx, signing).await?;
         self.open_pages(ctx, session, &line, (&content, &evidence))
             .await?;
         let token = self.line_token(session, &line, IdentityWay::Pin).await?;

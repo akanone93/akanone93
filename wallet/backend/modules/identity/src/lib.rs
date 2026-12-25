@@ -20,6 +20,7 @@ mod decide;
 mod devices;
 mod errors;
 mod evidence;
+mod held;
 mod history;
 mod interface;
 mod jobs;
@@ -39,6 +40,7 @@ mod recovery;
 mod recovery_jobs;
 mod recovery_view;
 mod redeem;
+mod risk;
 mod roles;
 mod secrets;
 mod session;
@@ -55,8 +57,10 @@ mod webauthn;
 pub use errors::IdentityError;
 pub use interface::*;
 pub use module::{
-    Attestation, Browser, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
+    Attestation, Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust,
+    Web,
 };
+pub use risk::{RiskFallback, RiskFallbacks, RiskMoment, RiskQuestion};
 pub use secrets::Secrets;
 
 use kit_db::Migration;

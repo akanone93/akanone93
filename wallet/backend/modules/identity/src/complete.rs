@@ -17,6 +17,7 @@ use crate::confirm::{Sent, enrolled};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::{ActivateSession, AddSignal, EndedKey, FindDevice, LockAccess};
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
+use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
 use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
@@ -99,9 +100,14 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 return Err(fault);
             }
         };
-        if self.outside.allows(confirmed.party, session).await != Some(true) {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        let signing = SigningIn {
+            session,
+            party: confirmed.party,
+            device: Some(confirmed.device),
+            channel: IdentityChannel::App,
+            way: confirmed.way,
+        };
+        self.sign_in_allowed(ctx, signing).await?;
         let claims = TokenClaims {
             session,
             party: confirmed.party,

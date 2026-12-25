@@ -10,13 +10,14 @@ use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId};
 use proofs::{Binding, Reference, Word};
 
-use crate::module::{Fault, Outside, SignIn, row, unanswered};
+use crate::module::{Declaration, Fault, Outside, SignIn, row};
 use crate::op;
 use crate::queries::TrustedPhones;
 use crate::queries::{
     AddApproval, AddQuestion, AddState, ApprovalById, ApprovalRow, CloseAccess, FreshPhone,
 };
 use crate::queries::{FindQuestion, ListQuestions, LockAccessAlone, ProofsOf, QuestionRow};
+use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
 use crate::session::{Asking, Need};
 use crate::tell::tell;
@@ -184,7 +185,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         };
         let subject = change.operation.as_str();
         let asked = base64(change.request.as_str()).ok_or(Fault::invalid("request"))?;
-        let (content, level) = self
+        let Declaration {
+            content,
+            level,
+            question,
+        } = self
             .outside
             .declared(subject, &asked, &binding)
             .await
@@ -196,10 +201,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             return Err(Fault::damaged());
         }
         let session = holder.asking.session;
-        let allowed = self.outside.allows(holder.asking.party, session).await;
-        if !allowed.ok_or_else(unanswered)? {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        let asked_of = (&holder, id, principal.channel());
+        let (level, held) = self
+            .judged(ctx, asked_of, (subject, question), level)
+            .await?;
         let text = content.write().map_err(|_| Fault::damaged())?;
         let browser = principal.channel() != Channel::App;
         let lifetime = i32::try_from(lifetime).map_err(|_| Fault::damaged())?;
@@ -226,8 +231,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     );
                     let added = tx.optional::<AddApproval>(values).await?;
                     added.ok_or_else(Fault::damaged)?;
-                    tx.run::<AddState>((approval, "open")).await?;
-                    if browser {
+                    let state = if held { "review" } else { "open" };
+                    tx.run::<AddState>((approval, state)).await?;
+                    if browser && !held {
                         tx.run::<AddQuestion>((approval, None, "browser")).await?;
                     }
                     let found = tx.optional::<ApprovalById>((approval,)).await?;
@@ -235,6 +241,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 })
             })
             .await?;
+        if held {
+            return Err(IdentityError::UnderReview.into());
+        }
         Ok(PrepareApprovalResponse {
             approval_id: id,
             content: to_base64(text.as_bytes()).ok_or_else(Fault::damaged)?,
@@ -243,6 +252,49 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             state: IdentityApprovalState::Open,
             expires_at: expires.0,
         })
+    }
+
+    /// The effect of `new_payee`, `card_online`, `phone_change` and `limit_change` (§4.9): the
+    /// level of the approval, and whether it waits in review. A change of the number and a
+    /// higher own limit are asked about whatever their declaration says.
+    async fn judged(
+        &self,
+        ctx: &mut Context,
+        (holder, id, channel): (&Holder, ApprovalId, Channel),
+        (subject, question): (&str, Option<RiskMoment>),
+        level: IdentityLevel,
+    ) -> Result<(IdentityLevel, bool), Fault> {
+        let moment = match subject {
+            RAISES_LIMIT => Some(RiskMoment::LimitChange),
+            "identity.ChangePhone" => Some(RiskMoment::PhoneChange),
+            _ => question,
+        };
+        let Some(moment) = moment else {
+            return Ok((level, false));
+        };
+        if matches!(
+            moment,
+            RiskMoment::SignIn | RiskMoment::NewDevice | RiskMoment::Recovery
+        ) {
+            return Err(Fault::damaged());
+        }
+        let about = About {
+            subject: id.to_string(),
+            device: DeviceId::from_bytes(*holder.phone.as_bytes()).ok(),
+            channel: if channel == Channel::App {
+                IdentityChannel::App
+            } else {
+                IdentityChannel::Business
+            },
+            methods: Vec::new(),
+        };
+        let party = holder.asking.party;
+        match self.ask_risk(ctx, moment, party, about).await?.verdict {
+            Verdict::Allow => Ok((level, false)),
+            Verdict::Challenge => Ok((IdentityLevel::ApprovePlus, false)),
+            Verdict::Hold => Ok((level, true)),
+            Verdict::Refuse => Err(IdentityError::RefusedByCheck.into()),
+        }
     }
 
     /// `identity.GetApproval`: the state of a question that this session has asked, and nothing

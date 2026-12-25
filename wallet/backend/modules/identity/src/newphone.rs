@@ -18,6 +18,7 @@ use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, Count
 use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
 use crate::queries::{LockDeviceAlone, LockSession, RemovePhone, SetFaceProof, StartCoolingOff};
+use crate::risk::{About, RiskMoment, Verdict};
 use crate::secrets::{base64, to_base64};
 use crate::sets::missing_kinds;
 use crate::sign_in::{Found, given};
@@ -323,9 +324,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             }
         };
         sent.check(facts, &of, (&phone.person, &self.trust, self.now()?))?;
-        if self.outside.allows(party, session).await != Some(true) {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        self.new_phone_allowed(ctx, (session, party), (phone.device, &given))
+            .await?;
         let confirmed = Confirmed {
             party,
             device: phone.device,
@@ -355,6 +355,43 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             .await?;
         let path = IdentityPath::NewDevice;
         answer((session, path), &confirmed, token, (claims.at, times))
+    }
+
+    /// The effect of `new_device` (§4.9). No proof beyond the set is accepted on this way yet,
+    /// so a challenge is not met and nothing is trusted.
+    async fn new_phone_allowed(
+        &self,
+        ctx: &mut Context,
+        (session, party): (SessionId, PartyId),
+        (device, given): (DeviceId, &[IdentityProofKind]),
+    ) -> Result<(), Fault> {
+        let about = About {
+            subject: session.to_string(),
+            device: Some(device),
+            channel: crate::IdentityChannel::App,
+            methods: given
+                .iter()
+                .map(|kind| kind.code())
+                .chain(["pin"])
+                .collect(),
+        };
+        let moment = RiskMoment::NewDevice;
+        match self.ask_risk(ctx, moment, party, about).await?.verdict {
+            Verdict::Allow => Ok(()),
+            Verdict::Challenge => {
+                let kinds = ["old_phone", "branch", "agent"].into_iter();
+                let kinds = kinds.filter_map(|kind| Code::parse(kind).ok()).collect();
+                Err(IdentityError::MoreProofNeeded { kinds }.into())
+            }
+            Verdict::Hold => {
+                crate::held::for_review(ctx, session).await?;
+                Err(IdentityError::UnderReview.into())
+            }
+            Verdict::Refuse => {
+                self.end_refused(ctx, session, party).await?;
+                Err(IdentityError::RefusedByCheck.into())
+            }
+        }
     }
 
     /// Phone, keys, limit, cooling-off and session in one change, with the access held alone.
