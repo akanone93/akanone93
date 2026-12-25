@@ -116,6 +116,7 @@ impl Wallets {
         reason: &Code,
     ) -> Result<(), Fault> {
         let id = RowId::new(wallet.to_bytes());
+        self.not_reduced(tx).await?;
         self.wallet_not_stopped(tx, wallet).await?;
         match tx.optional::<CloseCheck>((id, etag)).await? {
             Some((word,)) if word == "done" => {}

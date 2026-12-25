@@ -116,6 +116,18 @@ BEGIN
         FROM stated AS s CROSS JOIN LATERAL jsonb_array_elements(
             coalesce(s.content -> 'items', '[]'::jsonb)) WITH ORDINALITY AS i(value, place)
         WHERE NOT s.gone
+    ), seen AS (
+        -- A proof with present balances has no items of its day. What the latest statement
+        -- has shown of the money on its way in is still not counted again.
+        SELECT coalesce(sum((i.value -> 'amount' ->> 'minorUnits')::bigint), 0) AS amount
+        FROM listed AS l
+        CROSS JOIN LATERAL (SELECT t.content FROM wallet.statement AS t
+            WHERE p_kind <> 'daily' AND t.account_id = l.id AND t.business_date <= d
+            ORDER BY t.business_date DESC, t.version DESC LIMIT 1) AS s
+        CROSS JOIN LATERAL jsonb_array_elements(
+            coalesce(s.content::jsonb -> 'items', '[]'::jsonb)) AS i(value)
+        WHERE i.value ->> 'side' = 'WALLET_PROOF_SIDE_STATEMENT'
+            AND (i.value -> 'amount' ->> 'minorUnits')::bigint > 0
     ), balance AS (
         -- Booked balances on the normal side, per account. A balance below zero counts for
         -- nothing: what one customer owes never lowers what is owed to the others.
@@ -178,7 +190,8 @@ BEGIN
     ), total AS (
         SELECT (SELECT coalesce(sum(b.held) FILTER (WHERE NOT b.gone), 0) FROM bank AS b)
                 AS statements,
-            greatest((SELECT t.amount FROM transit AS t) - f.shown_in, 0) AS way_in,
+            greatest((SELECT t.amount FROM transit AS t) - f.shown_in
+                - (SELECT x.amount FROM seen AS x), 0) AS way_in,
             (SELECT coalesce(sum(b.booked), 0) FROM balance AS b
                 WHERE b.code IN ('2400', '2410', '2420', '2500', '2510', '2900'))
                 + f.not_shown_out AS way_out,

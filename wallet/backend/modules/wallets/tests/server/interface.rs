@@ -388,7 +388,8 @@ impl Bench for Database {
     }
 }
 
-/// The operations of later steps; they answer `FeatureDisabled`.
+/// Operations whose samples name a receiver outside the wallets, which nothing can check yet;
+/// `estates.rs` proves them.
 pub(crate) const LATER: [&str; 2] = ["ReleaseEstate", "GetEstate"];
 
 /// Samples whose figures the situations do not stage; `safeguarding.rs` proves these

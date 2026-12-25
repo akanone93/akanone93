@@ -13,9 +13,10 @@ use ledger::Ledger;
 
 use crate::dormancy::NoIdentities;
 use crate::endings::NoUses;
+use crate::levels::NoLevels;
 use crate::queries::Find;
 use crate::safeguarding::{NoAlarm, NoBanks};
-use crate::{Alarm, Banks, Identities, Stops, Uses, WalletError, WalletEvent};
+use crate::{Alarm, Banks, Identities, Levels, Stops, Uses, WalletError, WalletEvent};
 
 /// The settings of wallets.md §9 that the built operations use.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,6 +35,8 @@ pub struct Settings {
     pub minimum: Vec<Money>,
     /// `wallet.protectedAmount`, the same way.
     pub protected: Vec<Money>,
+    /// The most shares that one estate may name.
+    pub estate_shares: u16,
     /// `wallet.jointOnDeath` is `survivor`; else `block`.
     pub joint_survivor: bool,
     /// `wallet.dormantAfter`, in months, 3 to 36.
@@ -88,6 +91,7 @@ impl Settings {
             currencies,
             minimum: Vec::new(),
             protected: Vec::new(),
+            estate_shares: 50,
             joint_survivor: false,
             dormant_after_months: 12,
             dormancy_notice_days: vec![60, 30, 7],
@@ -171,6 +175,7 @@ pub struct Wallets {
     pub(crate) identities: Arc<dyn Identities>,
     pub(crate) banks: Arc<dyn Banks>,
     pub(crate) alarm: Arc<dyn Alarm>,
+    pub(crate) levels: Arc<dyn Levels>,
 }
 
 impl Wallets {
@@ -195,6 +200,7 @@ impl Wallets {
             identities: Arc::new(NoIdentities),
             banks: Arc::new(NoBanks),
             alarm: Arc::new(NoAlarm),
+            levels: Arc::new(NoLevels),
         }
     }
 
@@ -202,6 +208,14 @@ impl Wallets {
     #[must_use]
     pub fn with_identities(mut self, identities: Arc<dyn Identities>) -> Self {
         self.identities = identities;
+        self
+    }
+
+    /// The same wallets that ask here for the level of the cell. Until they can, every
+    /// opening, lifting, reactivating and closing is refused (`WAL-090`).
+    #[must_use]
+    pub fn with_levels(mut self, levels: Arc<dyn Levels>) -> Self {
+        self.levels = levels;
         self
     }
 

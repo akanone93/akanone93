@@ -17,8 +17,8 @@ use ledger::{
     Chart, Intent, Ledger, LedgerEvent, LedgerPosting, LedgerSide, ModuleName, OpenAccountRequest,
 };
 use wallets::{
-    About, Evidence, Fault, Line, Opened, Opening, Outbox, Place, Proposed, Settings, Stops,
-    WalletEvent, WalletKind, WalletPurpose, WalletSigning, Wallets,
+    About, CellLevel, Evidence, Fault, Line, Opened, Opening, Outbox, Place, Proposed, Settings,
+    Stops, WalletEvent, WalletKind, WalletPurpose, WalletSigning, Wallets,
 };
 
 struct Silent;
@@ -154,7 +154,8 @@ impl World {
             Arc::new(settings),
             heard.clone(),
             orders.clone(),
-        );
+        )
+        .with_levels(Arc::new(CellLevel::Normal));
         let world = Self {
             db,
             database,
@@ -187,7 +188,8 @@ impl World {
             Arc::new(settings),
             self.heard.clone(),
             self.orders.clone(),
-        );
+        )
+        .with_levels(Arc::new(CellLevel::Normal));
     }
 
     /// Moves the ledger to `next` and closes every day before it.
