@@ -342,7 +342,11 @@ async fn a_file_stopped_while_its_results_arrive() {
         "ALTER TABLE business.file_line DISABLE TRIGGER USER; {rows}
          ALTER TABLE business.file_line ENABLE TRIGGER USER;"
     ));
-    let stop = format!("SELECT business.stop_file('{account}', '{file}', '{{1,2}}')");
+    // As `StopFile` does it, in one transaction.
+    let stop = format!(
+        "SELECT business.stop_file('{account}', '{file}', '{{1,2}}');
+         SELECT business.finish_file('{file}')"
+    );
     let result = format!(
         "SELECT business.line_result('{file}', 1, 'completed', '{}', NULL)",
         id("mov", "a")
