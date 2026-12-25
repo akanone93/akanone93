@@ -40,7 +40,11 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["count_check", "ask_biller", "store_lookup"]
+      steps: [
+        "count_check",
+        "ask_biller",
+        "store_lookup"
+      ]
     };
   }
   // Reports a wrong name or amount.
@@ -60,7 +64,11 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["ask_biller", "quote", "store_purchase"]
+      steps: [
+        "ask_biller",
+        "quote",
+        "store_purchase"
+      ]
     };
   }
   // The quote of an airtime or data purchase. Submits nothing.
@@ -70,7 +78,11 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["ask_operator", "quote", "store_purchase"]
+      steps: [
+        "ask_operator",
+        "quote",
+        "store_purchase"
+      ]
     };
   }
   // Resolves a merchant code and quotes.
@@ -80,7 +92,11 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["resolve", "quote", "store_purchase"]
+      steps: [
+        "resolve",
+        "quote",
+        "store_purchase"
+      ]
     };
   }
   // Token, units and deductions of a prepaid purchase.
@@ -101,7 +117,10 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["count_resend", "send_message"]
+      steps: [
+        "count_resend",
+        "send_message"
+      ]
     };
   }
   // Own purchases with receipt numbers.
@@ -121,7 +140,10 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["store_reference", "store_entry"]
+      steps: [
+        "store_reference",
+        "store_entry"
+      ]
     };
   }
   // Saved billers and favourite numbers.
@@ -150,7 +172,10 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["store_number", "store_entry"]
+      steps: [
+        "store_number",
+        "store_entry"
+      ]
     };
   }
   // Removes a favourite number.
@@ -171,7 +196,10 @@ service PaymentService {
       approval: APPROVAL_REQUIREMENT_REQUIRED
       act: ["mandate"]
       effect: EFFECT_ACTS
-      steps: ["store_auto_pay", "put_mandate"]
+      steps: [
+        "store_auto_pay",
+        "put_mandate"
+      ]
     };
   }
   // Skips an announced run.
@@ -215,7 +243,10 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["cancel", "end_mandate"]
+      steps: [
+        "cancel",
+        "end_mandate"
+      ]
     };
   }
   // Payees that may charge the account, and debits.
@@ -236,7 +267,10 @@ service PaymentService {
       approval: APPROVAL_REQUIREMENT_BY_CONTENT
       act: ["mandate"]
       effect: EFFECT_ACTS
-      steps: ["store_answer", "put_mandate"]
+      steps: [
+        "store_answer",
+        "put_mandate"
+      ]
     };
   }
   // Blocks a payee, allows only named ones or switches debits off.
@@ -267,7 +301,10 @@ service PaymentService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
       effect: EFFECT_ACTS
-      steps: ["store_claim", "return_money"]
+      steps: [
+        "store_claim",
+        "return_money"
+      ]
     };
   }
   // Marks a biller disturbed, stops or restores it.
@@ -1007,8 +1044,7 @@ message PaymentServiceSaveBillerResponse {
 }
 
 // Request of ListSavedBillers.
-message PaymentServiceListSavedBillersRequest {
-}
+message PaymentServiceListSavedBillersRequest {}
 
 // Answer of ListSavedBillers.
 message PaymentServiceListSavedBillersResponse {

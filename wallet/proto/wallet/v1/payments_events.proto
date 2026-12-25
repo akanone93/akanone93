@@ -6,7 +6,6 @@ syntax = "proto3";
 // The `data` of the events of payments. No event holds a token, a number or a reference.
 package wallet.v1;
 
-import "wallet/v1/payments.proto";
 import "wallet/v1/types.proto";
 
 // payment.billPaid: a payment to a biller completed.
