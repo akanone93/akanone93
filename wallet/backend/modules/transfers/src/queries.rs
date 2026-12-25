@@ -98,5 +98,9 @@ queries! {
     read RecallView = "queries/recall_view.sql": (&'a str, &'a str) -> (String);
     read RecallsOf = "queries/recalls_of.sql": (&'a str, &'a str, &'a str, i64) -> (String);
     write Unblock = "queries/unblock.sql": (&'a str, &'a str) -> ();
+    write ClaimQuote = "queries/claim_quote.sql": (&'a str, &'a str, Digest) -> ();
+    write ClaimMoved = "queries/claim_moved.sql": (&'a str, &'a str, &'a str, i32) -> (String);
+    write MatchClaim = "queries/match_claim.sql": (&'a str, &'a str, &'a str, &'a str) -> (String);
+    read ClaimOffers = "queries/claim_offers.sql": (&'a str, &'a str, &'a str) -> (String);
     write SetFindableOf = "queries/set_findable.sql": (&'a str, &'a str) -> ();
 }

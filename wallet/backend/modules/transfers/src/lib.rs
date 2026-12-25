@@ -8,6 +8,7 @@
 
 mod answers;
 mod check;
+mod claims;
 mod fault;
 mod interface;
 mod load;
@@ -17,6 +18,7 @@ mod payee;
 mod ports;
 mod prepare;
 mod queries;
+mod quoted;
 mod recalls;
 mod receiver;
 mod records;
@@ -29,6 +31,7 @@ mod schedule;
 mod schedule_manage;
 mod splits;
 
+pub use claims::ClaimOffer;
 pub use interface::*;
 pub use module::TransferModule;
 pub use payee::Refusal as TransferRefusal;
@@ -65,6 +68,11 @@ pub const MIGRATIONS: &[Migration] = &[
         203,
         "0203_transfers_recalls",
         include_str!("../../../migrations/0203_transfers_recalls.sql"),
+    ),
+    Migration::new(
+        204,
+        "0204_transfers_claims",
+        include_str!("../../../migrations/0204_transfers_claims.sql"),
     ),
 ];
 

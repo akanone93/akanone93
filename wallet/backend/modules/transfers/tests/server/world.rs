@@ -153,6 +153,7 @@ impl State {
                 requests_per_receiver: 2,
                 recall_window: Duration::from_hours(720),
                 recall_answer_time: Duration::from_hours(168),
+                claim_lifetime: Duration::from_hours(168),
             },
             today: "2026-12-01".to_owned(),
             minute: 540,

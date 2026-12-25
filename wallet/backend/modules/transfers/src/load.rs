@@ -304,7 +304,7 @@ struct NewPayee {
 }
 
 /// A hash in the form that the database gives it.
-fn hex_of(hash: [u8; 32]) -> String {
+pub(crate) fn hex_of(hash: [u8; 32]) -> String {
     hash.iter()
         .fold(String::with_capacity(64), |mut text, byte| {
             // Writing to a text cannot fail.

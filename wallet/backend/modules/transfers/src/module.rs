@@ -76,6 +76,7 @@ fn bound_requests(rules: &mut Rules) {
     rules.request_lifetime = rules.request_lifetime.clamp(secs(DAY), secs(30 * DAY));
     rules.requests_per_day = rules.requests_per_day.clamp(1, 200);
     rules.requests_per_receiver = rules.requests_per_receiver.clamp(1, 20);
+    rules.claim_lifetime = rules.claim_lifetime.clamp(secs(DAY), secs(30 * DAY));
     rules.recall_window = rules.recall_window.clamp(secs(DAY), secs(400 * DAY));
     rules.recall_answer_time = rules.recall_answer_time.clamp(secs(DAY), secs(30 * DAY));
 }

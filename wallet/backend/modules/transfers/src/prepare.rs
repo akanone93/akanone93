@@ -5,11 +5,11 @@
 //! Nothing is submitted, approved or booked here. What movement does not carry yet, it
 //! refuses, and the refusal is passed on.
 
-use kit_contract::{Admitted, Code};
+use kit_contract::Admitted;
 use kit_db::{Cause, Context, RowId};
 use kit_ids::{Instant, QuoteId};
 use kit_money::{Currency, Money};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::check::{Stored, needs_confirmation, typed};
 use crate::fault::{Fault, invalid, not_found, unbuilt};
@@ -17,11 +17,12 @@ use crate::module::{TransferModule, customer};
 use crate::once::Once;
 use crate::ports::{Endpoint, Outside, QuoteAsk, Quoted, Wallet};
 use crate::queries::{InsertPrepared, Instant as InstantPayments, PreparedOf};
-use crate::receiver::{Details, Found, Target};
+use crate::quoted::{marker, verify, warnings};
+use crate::receiver::{Details, Found, Looking, Target};
 use crate::records::{bytes, code};
 use crate::{
-    PrepareRequest, PrepareResponse, TransferError, TransferNameResult, TransferQuote,
-    TransferReceiver, TransferRoute, TransferSource, op,
+    PrepareRequest, PrepareResponse, TransferError, TransferQuote, TransferReceiver, TransferRoute,
+    TransferSource, op,
 };
 
 const NAME: &str = "transfer.Prepare";
@@ -39,6 +40,8 @@ pub(crate) struct Plan {
     pub(crate) payee: Option<String>,
     pub(crate) check: Option<Stored>,
     pub(crate) next_batch: Option<String>,
+    /// For a claim: the reference and keyed hash of the number.
+    pub(crate) claim: Option<(String, [u8; 32])>,
 }
 
 pub(crate) fn wallet_end(wallet: &str) -> Endpoint {
@@ -72,67 +75,8 @@ fn own(source: Source, wallet: &Wallet, amount: Money) -> Result<Plan, Fault> {
         payee: None,
         check: None,
         next_batch: None,
+        claim: None,
     })
-}
-
-/// Whether the quote of movement is the one that was asked for.
-pub(crate) fn verify(quoted: &Quoted, plan: &Plan) -> Result<(), Fault> {
-    let (ask, quote) = (&plan.ask, &quoted.quote);
-    let act = match ask.movement_type.as_str() {
-        "own_transfer" | "fx_conversion" => "payment_own",
-        _ => "payment_send",
-    };
-    let currency = ask.amount.currency();
-    let same = quoted.source == ask.source
-        && quoted.destination == ask.destination
-        && quote.movement_type.as_str() == ask.movement_type
-        && quote.amount == ask.amount;
-    let total =
-        quote.total.currency() == currency && quote.total.minor_units() >= ask.amount.minor_units();
-    let received = quote.received.currency() == plan.received
-        && quote.received.minor_units() > 0
-        && (plan.received != currency || quote.received.minor_units() <= ask.amount.minor_units());
-    let charges = quote
-        .charges
-        .iter()
-        .all(|charge| charge.amount.currency() == currency && charge.amount.minor_units() >= 0);
-    let shown = quote.content.as_ref().is_some_and(|content| {
-        content.act.as_str() == act && content.r#ref.as_str() == quote.quote_id.to_string()
-    });
-    if same && total && received && charges && shown {
-        Ok(())
-    } else {
-        Err(Fault::Damaged("quote"))
-    }
-}
-
-fn warnings(check: Option<&Stored>, batch: bool) -> Result<Vec<Code>, Fault> {
-    let named = check.and_then(|check| match check.result {
-        TransferNameResult::Match => None,
-        TransferNameResult::NotPossible => Some("name_not_checked"),
-        TransferNameResult::Timeout => Some("name_check_timeout"),
-        TransferNameResult::CloseMatch | TransferNameResult::NoMatch => Some("name_differs"),
-    });
-    let batch = batch.then_some("next_batch");
-    named.into_iter().chain(batch).map(code).collect()
-}
-
-/// What is kept with the key: enough to ask movement for the same quote again, and no name.
-fn marker(plan: &Plan, quote: &str) -> String {
-    let ask = &plan.ask;
-    json!({
-        "quote": quote,
-        "type": ask.movement_type,
-        "from": [ask.source.kind, ask.source.reference],
-        "to": [ask.destination.kind, ask.destination.reference],
-        "amount": ask.amount.minor_units(),
-        "currency": ask.amount.currency().code(),
-        "received": plan.received.code(),
-        "payee": plan.payee,
-        "check": plan.check.as_ref().map(|c| c.id.clone()),
-        "batch": plan.next_batch,
-    })
-    .to_string()
 }
 
 impl<O: Outside> TransferModule<O> {
@@ -168,6 +112,10 @@ impl<O: Outside> TransferModule<O> {
         }
         let quoted = self.ask_movement(admitted, &once, &plan).await?;
         self.record(ctx, &party, &plan, &quoted.quote).await?;
+        if let Some(claim) = &plan.claim {
+            let quote = quoted.quote.quote_id.to_string();
+            self.record_claim(ctx, &quote, claim).await?;
+        }
         if let Some(asked) = &asked {
             self.hold(ctx, asked, &quoted.quote).await?;
         }
@@ -235,9 +183,18 @@ impl<O: Outside> TransferModule<O> {
         let name = typed(request.name.as_ref())?;
         let target = match receiver {
             TransferReceiver::PayeeId(id) => self.load(ctx, party, &id.to_string()).await?,
-            receiver => match self.find(ctx, party, receiver).await? {
-                Found::Own(wallet) => return own(source, &wallet, request.amount),
-                found => self.payee_of(ctx, party, once, found, false).await?,
+            receiver => match self.find(ctx, party, receiver).await {
+                Ok(Found::Own(wallet)) => return own(source, &wallet, request.amount),
+                Ok(found) => self.payee_of(ctx, party, once, found, false).await?,
+                Err(Fault::Own(TransferError::ReceiverNotReachable)) => {
+                    let TransferReceiver::Phone(phone) = receiver else {
+                        return Err(TransferError::ReceiverNotReachable.into());
+                    };
+                    let phone = phone.reveal_for(&Looking);
+                    let claim = self.claim_plan(party, once, source, phone, request.amount);
+                    return claim.await;
+                }
+                Err(fault) => return Err(fault),
             },
         };
         if !target.payee.usable() {
@@ -313,6 +270,7 @@ impl<O: Outside> TransferModule<O> {
             payee: Some(target.payee.id.clone()),
             check: None,
             next_batch,
+            claim: None,
         })
     }
 
@@ -424,7 +382,11 @@ impl<O: Outside> TransferModule<O> {
         };
         let payee_id = plan.payee.as_deref().map(kit_ids::PayeeId::parse);
         Ok(PrepareResponse {
-            warnings: warnings(plan.check.as_ref(), plan.next_batch.is_some())?,
+            warnings: if plan.ask.movement_type == "claim_transfer" {
+                vec![code("name_not_checked")?]
+            } else {
+                warnings(plan.check.as_ref(), plan.next_batch.is_some())?
+            },
             payee_id: payee_id.transpose().map_err(|_| Fault::Damaged("payee"))?,
             check,
             next_batch_date: plan
@@ -479,6 +441,7 @@ impl<O: Outside> TransferModule<O> {
             payee: text("payee").map(str::to_owned),
             check,
             next_batch: text("batch").map(str::to_owned),
+            claim: None,
         };
         let quoted = self.ask_movement(admitted, once, &plan).await?;
         if quoted.quote.quote_id

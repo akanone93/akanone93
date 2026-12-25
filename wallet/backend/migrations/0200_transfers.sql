@@ -87,7 +87,7 @@ CREATE TABLE transfer.prepared (
     currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     -- Only between own wallets and accounts is there no payee and no name check.
-    CHECK ((payee_id IS NULL) = (movement_type IN ('own_transfer', 'fx_conversion'))),
+    CHECK ((payee_id IS NULL) = (movement_type IN ('own_transfer', 'fx_conversion', 'claim_transfer'))),
     CHECK ((payee_id IS NULL) = (check_id IS NULL))
 );
 SELECT kit.keep('transfer.prepared', 'history');

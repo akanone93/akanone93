@@ -117,6 +117,13 @@ pub trait Parties: Send + Sync {
         account: &BankAccount,
         key: [u8; 16],
     ) -> impl Future<Output = Answered<String>> + Send;
+    /// Keeps a phone number that has no wallet; the `xac_` reference.
+    fn put_phone(
+        &self,
+        owner: &str,
+        phone: &str,
+        key: [u8; 16],
+    ) -> impl Future<Output = Answered<String>> + Send;
     /// The account behind a reference.
     fn external_account(
         &self,
@@ -263,6 +270,8 @@ pub struct Rules {
     pub recall_window: Duration,
     /// `transfer.recallAnswerTime`.
     pub recall_answer_time: Duration,
+    /// `transfer.claimLifetime`.
+    pub claim_lifetime: Duration,
 }
 
 /// `configuration`.

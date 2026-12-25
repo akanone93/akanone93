@@ -160,6 +160,7 @@ impl<O: Outside> TransferModule<O> {
             payee: Some(target.payee.id.clone()),
             check: Some(check),
             next_batch: None,
+            claim: None,
         })
     }
 

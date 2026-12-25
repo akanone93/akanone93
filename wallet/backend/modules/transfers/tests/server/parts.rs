@@ -71,6 +71,10 @@ impl Parties for Around {
         Ok(reference)
     }
 
+    async fn put_phone(&self, _: &str, _: &str, key: [u8; 16]) -> Answered<String> {
+        Ok(self.reference("xac", key))
+    }
+
     async fn external_account(&self, reference: &str) -> Answered<Option<BankAccount>> {
         Ok(self.state().accounts.get(reference).cloned())
     }
