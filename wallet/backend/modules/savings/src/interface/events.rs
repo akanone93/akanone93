@@ -6,42 +6,42 @@
 //! The events of `savings`.
 
 kit_contract::message! {
-    /// `savings.goalCreated`.
+    /// `savings.goalCreated`: Goal made, target reached.
     pub struct SavingsGoalCreated {
         /// Goal id.
         goal_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
     }
-    /// `savings.goalReached`.
+    /// `savings.goalReached`: Goal made, target reached.
     pub struct SavingsGoalReached {
         /// Goal id.
         goal_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
     }
-    /// `savings.ruleSkipped`.
+    /// `savings.ruleSkipped`: Run skipped, rule paused.
     pub struct SavingsRuleSkipped {
         /// Rule id.
         rule_id: kit_contract::UuidText,
         /// Reason.
         reason: kit_contract::Code,
     }
-    /// `savings.rulePaused`.
+    /// `savings.rulePaused`: Run skipped, rule paused.
     pub struct SavingsRulePaused {
         /// Rule id.
         rule_id: kit_contract::UuidText,
         /// Reason.
         reason: kit_contract::Code,
     }
-    /// `savings.exitRequested`.
+    /// `savings.exitRequested`: Emergency way out asked.
     pub struct SavingsExitRequested {
         /// Goal id.
         goal_id: kit_ids::SavingsId,
         /// Time.
         time: kit_ids::Instant,
     }
-    /// `savings.interestPosted`.
+    /// `savings.interestPosted`: Interest posted.
     pub struct SavingsInterestPosted {
         /// Subject id.
         subject_id: kit_contract::EntityRef,
@@ -52,59 +52,59 @@ kit_contract::message! {
         /// Net.
         net: kit_money::Money,
     }
-    /// `savings.rateChanged`.
+    /// `savings.rateChanged`: A rate change is announced.
     pub struct SavingsRateChanged {
         /// Product code.
         product_code: kit_contract::Code,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
         /// Rate.
         rate: kit_money::Ppm,
     }
-    /// `savings.depositOpened`.
+    /// `savings.depositOpened`: Deposit life.
     pub struct SavingsDepositOpened {
         /// Deposit id.
         deposit_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
     }
-    /// `savings.depositMaturing`.
+    /// `savings.depositMaturing`: Deposit life.
     pub struct SavingsDepositMaturing {
         /// Deposit id.
         deposit_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
     }
-    /// `savings.depositMatured`.
+    /// `savings.depositMatured`: Deposit life.
     pub struct SavingsDepositMatured {
         /// Deposit id.
         deposit_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
     }
-    /// `savings.depositClosed`.
+    /// `savings.depositClosed`: Deposit life.
     pub struct SavingsDepositClosed {
         /// Deposit id.
         deposit_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
     }
-    /// `savings.groupInvited`.
+    /// `savings.groupInvited`: Member invited.
     pub struct SavingsGroupInvited {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
         /// Party id.
         party_id: kit_ids::PartyId,
     }
-    /// `savings.groupChanged`.
+    /// `savings.groupChanged`: Group or member state changed.
     pub struct SavingsGroupChanged {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
@@ -113,7 +113,7 @@ kit_contract::message! {
         /// Party id.
         party_id: Option<kit_ids::PartyId>,
     }
-    /// `savings.groupContributionDue`.
+    /// `savings.groupContributionDue`: Due or unpaid.
     pub struct SavingsGroupContributionDue {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
@@ -122,7 +122,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
     }
-    /// `savings.groupContributionMissed`.
+    /// `savings.groupContributionMissed`: Due or unpaid.
     pub struct SavingsGroupContributionMissed {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
@@ -131,7 +131,7 @@ kit_contract::message! {
         /// Amount.
         amount: kit_money::Money,
     }
-    /// `savings.groupVoteOpened`.
+    /// `savings.groupVoteOpened`: A vote starts.
     pub struct SavingsGroupVoteOpened {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
@@ -140,7 +140,7 @@ kit_contract::message! {
         /// Deadline.
         deadline: kit_ids::Instant,
     }
-    /// `savings.groupWithdrawalRequested`.
+    /// `savings.groupWithdrawalRequested`: Payout asked, decided or paid.
     pub struct SavingsGroupWithdrawalRequested {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
@@ -151,7 +151,7 @@ kit_contract::message! {
         /// State.
         state: kit_contract::Code,
     }
-    /// `savings.groupPayoutDecided`.
+    /// `savings.groupPayoutDecided`: Payout asked, decided or paid.
     pub struct SavingsGroupPayoutDecided {
         /// Group id.
         group_id: kit_ids::SavingsGroupId,
@@ -162,30 +162,30 @@ kit_contract::message! {
         /// State.
         state: kit_contract::Code,
     }
-    /// `savings.policyBought`.
+    /// `savings.policyBought`: Policy life.
     pub struct SavingsPolicyBought {
         /// Policy id.
         policy_id: kit_ids::SavingsId,
         /// State.
         state: kit_contract::Code,
     }
-    /// `savings.policyChanged`.
+    /// `savings.policyChanged`: Policy life.
     pub struct SavingsPolicyChanged {
         /// Policy id.
         policy_id: kit_ids::SavingsId,
         /// State.
         state: kit_contract::Code,
     }
-    /// `savings.premiumFailed`.
+    /// `savings.premiumFailed`: Premium not paid.
     pub struct SavingsPremiumFailed {
         /// Policy id.
         policy_id: kit_ids::SavingsId,
         /// Amount.
         amount: kit_money::Money,
         /// Last date.
-        last_date: kit_ids::CalendarDate,
+        last_date: kit_ids::BusinessDate,
     }
-    /// `savings.claimChanged`.
+    /// `savings.claimChanged`: Claim state.
     pub struct SavingsClaimChanged {
         /// Claim id.
         claim_id: kit_contract::UuidText,

@@ -9,7 +9,7 @@ package wallet.v1;
 
 import "wallet/v1/types.proto";
 
-// savings.goalCreated.
+// savings.goalCreated: Goal made, target reached.
 message SavingsGoalCreated {
   // Goal id. Type: sav_.
   string goal_id = 1;
@@ -17,7 +17,7 @@ message SavingsGoalCreated {
   Money amount = 2;
 }
 
-// savings.goalReached.
+// savings.goalReached: Goal made, target reached.
 message SavingsGoalReached {
   // Goal id. Type: sav_.
   string goal_id = 1;
@@ -25,7 +25,7 @@ message SavingsGoalReached {
   Money amount = 2;
 }
 
-// savings.ruleSkipped.
+// savings.ruleSkipped: Run skipped, rule paused.
 message SavingsRuleSkipped {
   // Rule id. Type: uuid.
   string rule_id = 1;
@@ -33,7 +33,7 @@ message SavingsRuleSkipped {
   string reason = 2;
 }
 
-// savings.rulePaused.
+// savings.rulePaused: Run skipped, rule paused.
 message SavingsRulePaused {
   // Rule id. Type: uuid.
   string rule_id = 1;
@@ -41,7 +41,7 @@ message SavingsRulePaused {
   string reason = 2;
 }
 
-// savings.exitRequested.
+// savings.exitRequested: Emergency way out asked.
 message SavingsExitRequested {
   // Goal id. Type: sav_.
   string goal_id = 1;
@@ -49,7 +49,7 @@ message SavingsExitRequested {
   string time = 2;
 }
 
-// savings.interestPosted.
+// savings.interestPosted: Interest posted.
 message SavingsInterestPosted {
   // Subject id. Type: entity.
   string subject_id = 1;
@@ -61,57 +61,57 @@ message SavingsInterestPosted {
   Money net = 4;
 }
 
-// savings.rateChanged.
+// savings.rateChanged: A rate change is announced.
 message SavingsRateChanged {
   // Product code. Type: code.
   string product_code = 1;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 2;
   // Rate.
   Ppm rate = 3;
 }
 
-// savings.depositOpened.
+// savings.depositOpened: Deposit life.
 message SavingsDepositOpened {
   // Deposit id. Type: sav_.
   string deposit_id = 1;
   // Amount.
   Money amount = 2;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 3;
 }
 
-// savings.depositMaturing.
+// savings.depositMaturing: Deposit life.
 message SavingsDepositMaturing {
   // Deposit id. Type: sav_.
   string deposit_id = 1;
   // Amount.
   Money amount = 2;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 3;
 }
 
-// savings.depositMatured.
+// savings.depositMatured: Deposit life.
 message SavingsDepositMatured {
   // Deposit id. Type: sav_.
   string deposit_id = 1;
   // Amount.
   Money amount = 2;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 3;
 }
 
-// savings.depositClosed.
+// savings.depositClosed: Deposit life.
 message SavingsDepositClosed {
   // Deposit id. Type: sav_.
   string deposit_id = 1;
   // Amount.
   Money amount = 2;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 3;
 }
 
-// savings.groupInvited.
+// savings.groupInvited: Member invited.
 message SavingsGroupInvited {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -119,7 +119,7 @@ message SavingsGroupInvited {
   string party_id = 2;
 }
 
-// savings.groupChanged.
+// savings.groupChanged: Group or member state changed.
 message SavingsGroupChanged {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -129,7 +129,7 @@ message SavingsGroupChanged {
   optional string party_id = 3;
 }
 
-// savings.groupContributionDue.
+// savings.groupContributionDue: Due or unpaid.
 message SavingsGroupContributionDue {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -139,7 +139,7 @@ message SavingsGroupContributionDue {
   Money amount = 3;
 }
 
-// savings.groupContributionMissed.
+// savings.groupContributionMissed: Due or unpaid.
 message SavingsGroupContributionMissed {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -149,7 +149,7 @@ message SavingsGroupContributionMissed {
   Money amount = 3;
 }
 
-// savings.groupVoteOpened.
+// savings.groupVoteOpened: A vote starts.
 message SavingsGroupVoteOpened {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -159,7 +159,7 @@ message SavingsGroupVoteOpened {
   string deadline = 3;
 }
 
-// savings.groupWithdrawalRequested.
+// savings.groupWithdrawalRequested: Payout asked, decided or paid.
 message SavingsGroupWithdrawalRequested {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -171,7 +171,7 @@ message SavingsGroupWithdrawalRequested {
   string state = 4;
 }
 
-// savings.groupPayoutDecided.
+// savings.groupPayoutDecided: Payout asked, decided or paid.
 message SavingsGroupPayoutDecided {
   // Group id. Type: grp_.
   string group_id = 1;
@@ -183,7 +183,7 @@ message SavingsGroupPayoutDecided {
   string state = 4;
 }
 
-// savings.policyBought.
+// savings.policyBought: Policy life.
 message SavingsPolicyBought {
   // Policy id. Type: sav_.
   string policy_id = 1;
@@ -191,7 +191,7 @@ message SavingsPolicyBought {
   string state = 2;
 }
 
-// savings.policyChanged.
+// savings.policyChanged: Policy life.
 message SavingsPolicyChanged {
   // Policy id. Type: sav_.
   string policy_id = 1;
@@ -199,17 +199,17 @@ message SavingsPolicyChanged {
   string state = 2;
 }
 
-// savings.premiumFailed.
+// savings.premiumFailed: Premium not paid.
 message SavingsPremiumFailed {
   // Policy id. Type: sav_.
   string policy_id = 1;
   // Amount.
   Money amount = 2;
-  // Last date. Type: calendar date.
+  // Last date. Type: business date.
   string last_date = 3;
 }
 
-// savings.claimChanged.
+// savings.claimChanged: Claim state.
 message SavingsClaimChanged {
   // Claim id. Type: uuid.
   string claim_id = 1;

@@ -3,7 +3,7 @@
   "id": "evt_01m8qedc00e008000000000007",
   "type": "savings.rateChanged.v1",
   "source": "cel_01m8qedc00e008000000000001/savings",
-  "subject": "sample",
+  "subject": "rate:1796116504120",
   "time": "2026-12-01T09:15:04.120Z",
   "sequence": "1",
   "cause": "cau_01m8qedc00e008000000000007",
