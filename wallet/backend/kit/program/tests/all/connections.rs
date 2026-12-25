@@ -220,7 +220,8 @@ async fn only_a_valid_certificate_of_a_named_part_connects() {
     }
     let told = world.told();
     let refused = told.iter().filter(|t| t.operation.is_none()).count();
-    assert_eq!(refused, wrong.len());
+    // A flood writes one record for each span of time, not one for each handshake.
+    assert!(refused >= 1 && refused < wrong.len(), "{refused}");
     assert_eq!(world.ended.load(Ordering::SeqCst), 1);
     // The receiver shows a certificate of another part: the caller refuses it.
     let mut elsewhere = world.target.clone();

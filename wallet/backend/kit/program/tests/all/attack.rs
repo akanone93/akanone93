@@ -18,7 +18,7 @@ use kit_program::ground::{Asked, Ground, PerCall, Persons};
 use kit_program::server::{Served, serve};
 use kit_program::tls::FolderSource;
 use kit_record::{Journal, RECORD_MIGRATION};
-use kit_request::{COPIES_MIGRATION, EdgePart, Home, PASS_MIGRATION, Part};
+use kit_request::{COPIES_MIGRATION, EdgePart, Home, LISTS_MIGRATION, PASS_MIGRATION, Part};
 use kit_telemetry::Buffer;
 use kit_testdb::{LIMITS, TestDb};
 use proofs::Env;
@@ -30,7 +30,13 @@ use crate::permits::{DbDoor, Module_, OPERATIONS, Vouchers};
 
 /// Stops the program at the boundary with this flow and step, while it is armed.
 #[derive(Default)]
-struct Stop(Mutex<Option<(&'static str, &'static str)>>);
+pub struct Stop(Mutex<Option<(&'static str, &'static str)>>);
+
+impl Stop {
+    pub fn at(flow: &'static str, step: &'static str) -> Self {
+        Self(Mutex::new(Some((flow, step))))
+    }
+}
 
 impl Watch for Stop {
     fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {
@@ -43,14 +49,14 @@ impl Watch for Stop {
 }
 
 const SERVICE: &str = "wallet.v1.VoucherService";
-const SERVER: Part = Part::Own("service", Module::Messages);
+pub const SERVER: Part = Part::Own("service", Module::Messages);
 const CARDS: Part = Part::Own("service", Module::Cards);
 const API: Part = Part::Edge(EdgePart::Api);
 const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
-const BODY: &str = r#"{"id":"one"}"#;
+pub const BODY: &str = r#"{"id":"one"}"#;
 
-fn now() -> i64 {
+pub fn now() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
     i64::try_from(since.as_millis()).unwrap()
 }
@@ -59,7 +65,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn run(db: &TestDb, statement: &str) {
+pub fn run(db: &TestDb, statement: &str) {
     db.psql("postgres", &["BEGIN", CAUSE, statement, "COMMIT"])
         .unwrap();
 }
@@ -75,14 +81,21 @@ async fn database() -> TestDb {
              cause_id uuid NOT NULL);
          SELECT kit.keep('permits.voucher', 'state');",
     );
-    TestDb::new(&[PASS_MIGRATION, RECORD_MIGRATION, COPIES_MIGRATION, permits]).await
+    TestDb::new(&[
+        PASS_MIGRATION,
+        RECORD_MIGRATION,
+        COPIES_MIGRATION,
+        LISTS_MIGRATION,
+        permits,
+    ])
+    .await
 }
 
-struct Cell {
-    db: TestDb,
-    world: World,
+pub struct Cell {
+    pub db: TestDb,
+    pub world: World,
     authority: Authority,
-    folder: PathBuf,
+    pub folder: PathBuf,
     stop: Arc<Stop>,
     module: Arc<Module_>,
     sent: AtomicU32,
@@ -90,18 +103,18 @@ struct Cell {
 
 /// One request as a caller makes it.
 #[derive(Clone, Copy)]
-struct Sent<'a> {
-    from: Part,
-    module: Option<Module>,
-    operation: &'a str,
-    body: &'a str,
-    pass: Option<&'a str>,
-    key: u32,
-    purpose: Option<&'a str>,
+pub struct Sent<'a> {
+    pub from: Part,
+    pub module: Option<Module>,
+    pub operation: &'a str,
+    pub body: &'a str,
+    pub pass: Option<&'a str>,
+    pub key: u32,
+    pub purpose: Option<&'a str>,
 }
 
 impl Sent<'_> {
-    fn add(pass: &str) -> Sent<'_> {
+    pub fn add(pass: &str) -> Sent<'_> {
         Sent {
             from: API,
             module: None,
@@ -115,23 +128,10 @@ impl Sent<'_> {
 }
 
 impl Cell {
-    async fn new(name: &str) -> Self {
+    /// A cell whose copies are empty.
+    pub async fn empty(name: &str) -> Self {
         let db = database().await;
         run(&db, "SELECT kit.set_record_limit('permits', 1000, 2000)");
-        let world = World::new();
-        let public = world.phone.public();
-        let print = hex(thumbprint(&public).as_bytes());
-        run(
-            &db,
-            "INSERT INTO permits.kit_copy_state (one, as_of) VALUES (true, now())",
-        );
-        run(
-            &db,
-            &format!(
-                "INSERT INTO permits.kit_copy_keys (thumbprint, public) VALUES ('\\x{print}', '\\x{}')",
-                hex(&public)
-            ),
-        );
         Self {
             folder: Path::new(env!("CARGO_TARGET_TMPDIR")).join(name),
             authority: Authority::new(),
@@ -139,11 +139,31 @@ impl Cell {
             module: Arc::default(),
             sent: AtomicU32::new(0),
             db,
-            world,
+            world: World::new(),
         }
     }
 
-    fn home(&self, part: Part) -> Home {
+    async fn new(name: &str) -> Self {
+        let cell = Self::empty(name).await;
+        let (db, world) = (&cell.db, &cell.world);
+        let public = world.phone.public();
+        let print = hex(thumbprint(&public).as_bytes());
+        run(
+            db,
+            "INSERT INTO permits.kit_copy_list (owner, n, as_of) VALUES ('identity', 1, now())",
+        );
+        run(
+            db,
+            &format!(
+                "INSERT INTO permits.kit_copy_keys (thumbprint, owner, public) \
+                 VALUES ('\\x{print}', 'identity', '\\x{}')",
+                hex(&public)
+            ),
+        );
+        cell
+    }
+
+    pub fn home(&self, part: Part) -> Home {
         Home {
             cell: self.world.cell,
             env: Env::Test,
@@ -153,6 +173,15 @@ impl Cell {
 
     /// One instance of the program; its address.
     async fn instance(&self, number: u8) -> Target {
+        let persons = Persons {
+            setup: self.world.setup("service/messages"),
+            keys: self.world.keys.clone(),
+            rights: None,
+        };
+        self.program(number, persons).await
+    }
+
+    pub async fn program(&self, number: u8, persons: Persons) -> Target {
         let database: Database = self.db.open("message", LIMITS);
         let own = self
             .authority
@@ -164,10 +193,7 @@ impl Cell {
             database,
             journal: Journal::new("service", [number; 16], kit_db::Digest::new([9; 32])).unwrap(),
             boundaries: Boundaries::watched(self.stop.clone()),
-            persons: Some(Persons {
-                setup: self.world.setup("service/messages"),
-                keys: self.world.keys.clone(),
-            }),
+            persons: Some(persons),
         });
         let (module, made) = (self.module.clone(), ground.clone());
         let served = Served {
@@ -200,7 +226,7 @@ impl Cell {
         }
     }
 
-    fn pass<'a>(&'a self, change: impl FnOnce(&mut Make<'a>)) -> String {
+    pub fn pass<'a>(&'a self, change: impl FnOnce(&mut Make<'a>)) -> String {
         let number = self.sent.fetch_add(1, Ordering::SeqCst);
         let mut make = Make::of("message.SetPreferences", &self.world.phone);
         make.content = BODY.as_bytes();
@@ -211,7 +237,7 @@ impl Cell {
     }
 
     fn fresh(&self) {
-        run(&self.db, "UPDATE permits.kit_copy_state SET as_of = now()");
+        run(&self.db, "UPDATE permits.kit_copy_list SET as_of = now()");
     }
 
     async fn send(&self, to: &Target, sent: Sent<'_>) -> Result<(u16, String), CallFault> {
@@ -219,7 +245,11 @@ impl Cell {
         self.send_stale(to, sent).await
     }
 
-    async fn send_stale(&self, to: &Target, sent: Sent<'_>) -> Result<(u16, String), CallFault> {
+    pub async fn send_stale(
+        &self,
+        to: &Target,
+        sent: Sent<'_>,
+    ) -> Result<(u16, String), CallFault> {
         let identity = self
             .authority
             .issue(&[&self.home(sent.from).identity(sent.from)], NOW);
@@ -259,7 +289,7 @@ impl Cell {
         self.db.ask("SELECT count(*) FROM permits.voucher")
     }
 
-    fn records(&self, kind: &str) -> String {
+    pub fn records(&self, kind: &str) -> String {
         self.db.ask(&format!(
             "SELECT count(*) FROM permits.kit_records WHERE kind = '{kind}'"
         ))
@@ -292,7 +322,7 @@ async fn a_pass_counts_once_for_its_person_operation_content_cell_and_time() {
     // A copy that is not complete, and a caller that may not bring a person by itself.
     run(
         &cell.db,
-        "UPDATE permits.kit_copy_state SET as_of = now() - interval '6 seconds'",
+        "UPDATE permits.kit_copy_list SET as_of = now() - interval '6 seconds'",
     );
     let stale = cell.send_stale(&server, Sent::add(&pass)).await;
     assert_eq!(stale.unwrap().0, 401);

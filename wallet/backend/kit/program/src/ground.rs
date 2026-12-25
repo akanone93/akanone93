@@ -5,10 +5,11 @@
 //! (`PRF-012`). A module without a record limit in its database cannot write a record, so
 //! nothing of it is answered or changed.
 
+use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use kit_contract::{Call, Effect, Host, Module, Operation, Undone};
+use kit_contract::{Call, Code, Effect, EntityRef, Host, Module, Operation, Undone};
 use kit_db::{
     Cause, Context, Database, Deadline, Digest, IdempotencyKey, Owner, Principal, Request, Trace,
     Tx,
@@ -16,7 +17,7 @@ use kit_db::{
 use kit_errors::Class;
 use kit_errors::GeneralError;
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_ids::Instant;
+use kit_ids::{Instant, PartyId};
 use kit_record::{Journal, Kind, Op, Peer, Record, Signal};
 use kit_request::{
     PassFault, Passed, Received, Refused, Setup, UseFault, check_with_copies, record_refusal,
@@ -42,8 +43,23 @@ pub struct Ground<M> {
 pub struct Persons {
     /// Cell, program and the signers of tokens.
     pub setup: Setup,
-    /// The keys that sign tokens.
+    /// The keys that sign tokens, as they came with the installation.
     pub keys: Keys,
+    /// Who tells the rights of a person who acts for somebody else; without it every such call
+    /// is refused.
+    pub rights: Option<Arc<dyn RightsSource>>,
+}
+
+/// The rights of a person for a party, as `party.CheckRight` tells them.
+pub trait RightsSource: Send + Sync + 'static {
+    /// Which of the asked rights the person holds; nothing if nobody can tell or the person may
+    /// not act for this party.
+    fn rights<'a>(
+        &'a self,
+        person: PartyId,
+        whom: &'a EntityRef,
+        asked: &'static [&'static str],
+    ) -> Pin<Box<dyn Future<Output = Option<Vec<Code>>> + Send + 'a>>;
 }
 
 /// One call as the records tell it.
@@ -70,6 +86,15 @@ pub trait Audit: Send + Sync + 'static {
         _: Instant,
     ) -> impl Future<Output = Result<Passed, PassFault>> + Send {
         std::future::ready(Err(PassFault::Session))
+    }
+
+    /// The rights of a person who acts for somebody else; nothing refuses the call.
+    fn rights(
+        &self,
+        _: &Passed,
+        _: &'static Operation,
+    ) -> impl Future<Output = Option<Vec<Code>>> + Send {
+        std::future::ready(None)
     }
 
     /// Writes the records of a refused pass; false if they could not be written.
@@ -172,6 +197,12 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
         let mut context = self.context(asked).ok_or(PassFault::Session)?;
         let (setup, keys) = (&persons.setup, &persons.keys);
         check_with_copies(setup, keys, &mut context, self.module, received, now).await
+    }
+
+    async fn rights(&self, passed: &Passed, operation: &'static Operation) -> Option<Vec<Code>> {
+        let source = self.persons.as_ref()?.rights.as_ref()?;
+        let (person, whom) = (passed.party()?, passed.acting_for()?);
+        source.rights(person, whom, operation.permissions).await
     }
 
     async fn refused(

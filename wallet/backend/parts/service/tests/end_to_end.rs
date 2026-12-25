@@ -35,7 +35,7 @@ use kit_program::applied::APPLIED_MIGRATION;
 use kit_program::client::{self, Answer, CallFault, Request, Target};
 use kit_program::tls::FolderSource;
 use kit_record::RECORD_MIGRATION;
-use kit_request::{COPIES_MIGRATION, EdgePart, Home, PASS_MIGRATION, Part};
+use kit_request::{COPIES_MIGRATION, EdgePart, Home, LISTS_MIGRATION, PASS_MIGRATION, Part};
 use kit_testdb::TestDb;
 use proofs::Env;
 
@@ -197,6 +197,7 @@ async fn database(module: Module, schema: &str) -> TestDb {
         PASS_MIGRATION,
         RECORD_MIGRATION,
         COPIES_MIGRATION,
+        LISTS_MIGRATION,
         APPLIED_MIGRATION,
     ];
     let all: Vec<_> = kit.into_iter().chain(own.iter().copied()).collect();

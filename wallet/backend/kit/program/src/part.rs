@@ -19,7 +19,7 @@ use kit_db::{
 use kit_flow::Boundaries;
 use kit_ids::{CellId, Random, SystemClock};
 use kit_record::Journal;
-use kit_request::{Home, Part, Setup};
+use kit_request::{Home, ListKeys, Part, Setup};
 use kit_sandbox::{Network, Rules};
 use kit_telemetry::Sink;
 use proofs::{Algorithm, Env, Key, Keys, Session, StaffSession, Word as _};
@@ -29,12 +29,13 @@ use crate::applied::compare;
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, PerCall, Persons};
 use crate::health::{self, Health, Probe};
+use crate::lists::{Copies, keep_lists};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
 use crate::tls::{CertificateSource, FolderSource};
 
 /// The settings that every such program knows.
-pub const COMMON: [&str; 10] = [
+pub const COMMON: [&str; 11] = [
     "cell.id",
     "cell.environment",
     "server.listen",
@@ -45,6 +46,7 @@ pub const COMMON: [&str; 10] = [
     "certificates.folder",
     "keys.folder",
     "database.user",
+    "copies.folder",
 ];
 /// Connections to the database of one program.
 const CONNECTIONS: usize = 8;
@@ -66,6 +68,8 @@ pub struct Common {
     pub certificates: PathBuf,
     /// The folder of its keys.
     pub keys: PathBuf,
+    /// Where the lists of the owners arrive; without it no call for a person passes.
+    pub copies: Option<PathBuf>,
     build: [u8; 32],
 }
 
@@ -154,6 +158,7 @@ impl Common {
             user: user.to_owned(),
             certificates: settings.path("certificates.folder")?,
             keys: settings.path("keys.folder")?,
+            copies: settings.path("copies.folder").ok(),
             build,
         })
     }
@@ -163,6 +168,7 @@ impl Common {
     pub fn rules(&self, files: &[PathBuf]) -> Rules {
         let mut read = vec![self.certificates.clone(), self.keys.clone()];
         read.extend_from_slice(files);
+        read.extend(self.copies.clone());
         Rules {
             read,
             network: Some(Network {
@@ -186,26 +192,59 @@ impl Common {
     }
 
     /// What checks passes: the file `tokens` in the folder of keys, with lines
-    /// `identity <name> <hex of the public key>` and `staff <name> <hex>`. Without the file
-    /// every call for a person is refused.
+    /// `identity <name> <hex of the public key>` and `staff <name> <hex>`; the lists may tell
+    /// the keys instead. Without the file and without lists every call for a person is refused.
     ///
     /// # Errors
     /// For a file that cannot be read completely.
     pub fn persons(&self) -> Result<Option<Persons>, StartFault> {
-        let Ok(text) = std::fs::read_to_string(self.keys.join("tokens")) else {
+        let text = std::fs::read_to_string(self.keys.join("tokens")).ok();
+        if text.is_none() && self.copies.is_none() {
             return Ok(None);
-        };
+        }
         let setup = Setup {
             identity_issuer: self.issuer(Module::Identity)?,
             staff_issuer: self.issuer(Module::Staff)?,
             tolerance: Duration::from_secs(1),
             home: self.home,
         };
+        let text = text.unwrap_or_default();
         let lines = text.lines().filter(|line| !line.is_empty());
         let keys: Option<Vec<Key>> = lines.map(|line| self.token_key(&setup, line)).collect();
         let keys = keys.and_then(|keys| Keys::new(keys).ok());
         let keys = keys.ok_or(StartFault::Keys("the keys of tokens"))?;
-        Ok(Some(Persons { setup, keys }))
+        let rights = None;
+        Ok(Some(Persons {
+            setup,
+            keys,
+            rights,
+        }))
+    }
+
+    /// The job of the lists: the folder of the settings and the keys of the file `lists` in the
+    /// folder of keys, with lines `identity <hex>` and `staff <hex>`.
+    ///
+    /// # Errors
+    /// For a folder without a file that can be read completely.
+    pub fn lists(&self) -> Result<Option<Copies>, StartFault> {
+        let Some(folder) = self.copies.clone() else {
+            return Ok(None);
+        };
+        let unread = StartFault::Keys("the keys of lists");
+        let Ok(text) = std::fs::read_to_string(self.keys.join("lists")) else {
+            return Err(unread);
+        };
+        let mut keys = ListKeys::default();
+        for line in text.lines().filter(|line| !line.is_empty()) {
+            let (owner, public) = line.split_once(' ').unwrap_or((line, ""));
+            let public = hex(public).filter(|public| public.len() == 65);
+            match (owner, public) {
+                ("identity", Some(public)) => keys.identity = Some(public),
+                ("staff", Some(public)) => keys.staff = Some(public),
+                _ => return Err(unread),
+            }
+        }
+        Ok(Some(Copies { folder, keys }))
     }
 
     fn issuer(&self, module: Module) -> Result<String, StartFault> {
@@ -348,6 +387,7 @@ impl Common {
         F: Fn(PerCall<M>) -> D + Send + Sync + 'static,
     {
         let persons = self.persons()?;
+        let copies = self.lists()?;
         let source = self.source()?;
         let journal = self.journal(random.as_ref())?;
         let bound = |_| StartFault::Serve("the address cannot be used");
@@ -366,6 +406,13 @@ impl Common {
             persons,
         });
         let (made, audit) = (offer.door, ground.clone());
+        let (home, kept, fill) = (self.home, ground.clone(), random.clone());
+        let lists = async move {
+            match copies {
+                Some(copies) => keep_lists(kept, home, copies, fill).await,
+                None => std::future::pending().await,
+            }
+        };
         let served = Served {
             home: self.home,
             service: offer.service,
@@ -391,6 +438,7 @@ impl Common {
             ended = serve(served, listener, stop, self.grace) => ended.map(drop).map_err(cannot),
             () = health::serve(health, probe) => Err(StartFault::Serve("health")),
             () = work => Err(StartFault::Serve("the work of the module has ended")),
+            () = lists => Err(StartFault::Serve("the job of the lists has ended")),
         }
     }
 }
