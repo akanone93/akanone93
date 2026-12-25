@@ -36,6 +36,7 @@ END;
 $$;
 CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON lending.exposure
     FOR EACH ROW EXECUTE FUNCTION lending.guard_exposure();
+ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;
 
 -- Orders everything that counts what one borrower owes or has open.
 CREATE FUNCTION lending.lock_borrower(p_borrower text) RETURNS void

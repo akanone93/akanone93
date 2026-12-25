@@ -1804,9 +1804,11 @@ name = "lending"
 version = "0.0.0"
 dependencies = [
  "jiff",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-flow",
  "kit-ids",
  "kit-money",

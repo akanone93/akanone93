@@ -280,15 +280,15 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-010` | Before the first question, the module **MUST** return which data it will use, from where and why, and **MUST** refuse submission with `WLT-0002` until the customer confirms it. | E | High | SPEC |
-| `LND-011` | The module **MUST** save every completed step, so that an application can be resumed on another device until `lending.applicationLifetime` after the last action; a second start for the same product **MUST** return `WLT-1954` with the open application. | I, E | Medium | SPEC |
-| `LND-013` | The module **MUST** ask `credit_bureau` `RequestReport` only after `consent.Check` answers yes for `bureau_request`; otherwise it **MUST** refuse with `WLT-1955` and keep the application in `submitted`. | S, I | High | SPEC |
-| `LND-014` | The module **MUST NOT** ask for, receive or use contacts, call lists, message lists, photographs or files of the phone; no operation or rule field may carry them. | S, R | High | SPEC |
-| `LND-015` | The module **MUST** use movements of the party for income and spending only after the customer's consent to assessment of the account history, and **MUST** otherwise send the application to `review` or ask for documents. | S, I | High | SPEC |
-| `LND-016` | If a required document is missing or unreadable, then the module **MUST** set `waiting_documents`, name each document and send one message; after `lending.applicationLifetime` without the document the application **MUST** become `expired`. | E, F | Medium | SPEC |
-| `LND-017` | While the party is not `active`, below the age of the product or of `party.majorityAge`, below the level or outside the segment, the module **MUST** refuse the start with `WLT-1951` and the step that would remove the obstacle. | U, I | High | SPEC |
-| `LND-018` | When a principal acts for a company or shop, the module **MUST** call `party.CheckRight` at start and at acceptance and **MUST** pass its refusal unchanged. | S | High | SPEC |
-| `LND-019` | If `risk.Decide` answers `refuse`, then the application **MUST** become `refused` with the reason code `safety`; if it answers `hold`, `challenge` or gives no answer in time, the application **MUST** go to `review`. | I, F | High | SPEC |
+| `LND-010` | Before the first question, the module **MUST** return which data it will use, from where and why, and **MUST** refuse submission with `WLT-0002` until the customer confirms it. | E | High | WIP |
+| `LND-011` | The module **MUST** save every completed step, so that an application can be resumed on another device until `lending.applicationLifetime` after the last action; a second start for the same product **MUST** return `WLT-1954` with the open application. | I, E | Medium | WIP |
+| `LND-013` | The module **MUST** ask `credit_bureau` `RequestReport` only after `consent.Check` answers yes for `bureau_request`; otherwise it **MUST** refuse with `WLT-1955` and keep the application in `submitted`. | S, I | High | WIP |
+| `LND-014` | The module **MUST NOT** ask for, receive or use contacts, call lists, message lists, photographs or files of the phone; no operation or rule field may carry them. | S, R | High | WIP |
+| `LND-015` | The module **MUST** use movements of the party for income and spending only after the customer's consent to assessment of the account history, and **MUST** otherwise send the application to `review` or ask for documents. | S, I | High | WIP |
+| `LND-016` | If a required document is missing or unreadable, then the module **MUST** set `waiting_documents`, name each document and send one message; after `lending.applicationLifetime` without the document the application **MUST** become `expired`. | E, F | Medium | WIP |
+| `LND-017` | While the party is not `active`, below the age of the product or of `party.majorityAge`, below the level or outside the segment, the module **MUST** refuse the start with `WLT-1951` and the step that would remove the obstacle. | U, I | High | WIP |
+| `LND-018` | When a principal acts for a company or shop, the module **MUST** call `party.CheckRight` at start and at acceptance and **MUST** pass its refusal unchanged. | S | High | WIP |
+| `LND-019` | If `risk.Decide` answers `refuse`, then the application **MUST** become `refused` with the reason code `safety`; if it answers `hold`, `challenge` or gives no answer in time, the application **MUST** go to `review`. | I, F | High | WIP |
 
 ### 5.3 Decision
 
@@ -609,3 +609,6 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | A product needs levels and segments; an empty list admits nobody. A person needs a known age | What is not known is refused | Product |
 | A company or shop borrows under its own limits and level; the person who asks has to be active and of age | The borrower owes, the person decides | — |
 | The rights asked of `party.CheckRight` are `company.loans.view`, `company.loans.create` and `shop.owner` | The names of the tables of `business` and `merchants` | — |
+| An application goes to `review` with `risk_review`, `bureau_unanswered`, `history_unanswered` or `no_history_consent`; a bureau report is asked only where risk did not refuse | No answer is never a yes, and nothing is bought for a refusal | — |
+| Without bureau consent the application stays `submitted` and does not expire; a later submission goes on, or the customer withdraws it | The state the text names; it is the open application of its product | — |
+| A step is saved only in `started`, documents also in `waiting_documents`; the database holds this and the states of §3.1 | Nothing changes after the submission | — |

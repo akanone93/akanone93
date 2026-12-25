@@ -20,7 +20,16 @@ use serde_json::Value;
 use crate::world::World;
 
 /// The operations that are built.
-const BUILT: &[&str] = &["ListProducts", "CheckEligibility"];
+const BUILT: &[&str] = &[
+    "ListProducts",
+    "CheckEligibility",
+    "StartApplication",
+    "SaveStep",
+    "SubmitApplication",
+    "WithdrawApplication",
+    "GetApplication",
+    "ListApplications",
+];
 
 macro_rules! doors {
     ($world:ident, $call:ident, $name:ident, $request:ident;

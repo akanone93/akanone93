@@ -7,10 +7,13 @@ use core::future::ready;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use kit_ids::{DeviceId, PartyId};
+use kit_ids::{ApplicationId, DeviceId, PartyId};
 use kit_money::{Currency, Ppm};
 use lending::cost::CostMethod;
-use lending::ports::{Catalogue, Facts, Later, Parties, Right, Stores};
+use lending::ports::{
+    Bureau, Catalogue, Consent, Facts, History, Later, Notices, Parties, Right, Risk, RiskAnswer,
+    RiskAsk, Stores,
+};
 use lending::product::{Caps, Product, StoreRule, Terms};
 use lending::schedule::DayCount;
 use lending::{LendingInterestMethod, LendingProductKind, LendingRhythm, LendingTermUnit};
@@ -18,6 +21,8 @@ use lending::{LendingInterestMethod, LendingProductKind, LendingRhythm, LendingT
 pub(crate) const PERSON: &str = "pty_01jv000000e00800000000000a";
 pub(crate) const OTHER: &str = "pty_01jv000000e00800000000000g";
 pub(crate) const COMPANY: &str = "pty_01jv000000e00800000000000j";
+
+pub(crate) const WALLET: &str = "wal_01m8qedc00e008000000000001";
 
 pub(crate) fn xaf() -> Currency {
     Currency::parse("XAF").unwrap()
@@ -105,6 +110,18 @@ pub(crate) struct State {
     /// The persons who may act for the company.
     pub(crate) mandated: Vec<String>,
     pub(crate) store: Option<String>,
+    /// Consent by purpose; a purpose without an entry gets no answer.
+    pub(crate) consents: BTreeMap<&'static str, bool>,
+    pub(crate) owns_target: Option<bool>,
+    pub(crate) missing: Option<Vec<String>>,
+    pub(crate) risk: Option<RiskAnswer>,
+    pub(crate) bureau: Option<()>,
+    pub(crate) history: Option<()>,
+    pub(crate) takes_messages: bool,
+    /// What was asked of the bureau and of the movements, and the messages sent.
+    pub(crate) reports: Vec<ApplicationId>,
+    pub(crate) reads: usize,
+    pub(crate) messages: Vec<(ApplicationId, i32, Vec<String>)>,
 }
 
 #[derive(Clone)]
@@ -120,6 +137,16 @@ impl Default for Fakes {
                 .into(),
             mandated: vec![PERSON.to_owned()],
             store: Some("android".to_owned()),
+            consents: [("bureau_request", true), ("credit_assessment", true)].into(),
+            owns_target: Some(true),
+            missing: Some(Vec::new()),
+            risk: Some(RiskAnswer::Allow),
+            bureau: Some(()),
+            history: Some(()),
+            takes_messages: true,
+            reports: Vec::new(),
+            reads: 0,
+            messages: Vec::new(),
         })))
     }
 }
@@ -159,6 +186,67 @@ impl Parties for Fakes {
             Right::Refused(parties::PartyError::NoRightToAct)
         };
         Box::pin(ready(right))
+    }
+
+    fn owns_target<'a>(&'a self, _: PartyId, _: &'a str) -> Later<'a, Option<bool>> {
+        Box::pin(ready(self.get().owns_target))
+    }
+
+    fn missing_documents<'a>(
+        &'a self,
+        _: PartyId,
+        _: &'a str,
+        _: &'a [String],
+    ) -> Later<'a, Option<Vec<String>>> {
+        Box::pin(ready(self.get().missing.clone()))
+    }
+}
+
+impl Consent for Fakes {
+    fn given(&self, _: PartyId, purpose: &'static str) -> Later<'_, Option<bool>> {
+        let given = self.get().consents.get(purpose).copied();
+        Box::pin(ready(given))
+    }
+}
+
+impl Risk for Fakes {
+    fn decide(&self, _: RiskAsk) -> Later<'_, Option<RiskAnswer>> {
+        Box::pin(ready(self.get().risk))
+    }
+}
+
+impl Bureau for Fakes {
+    fn request_report(&self, application: ApplicationId, _: PartyId) -> Later<'_, Option<()>> {
+        let mut state = self.get();
+        state.reports.push(application);
+        Box::pin(ready(state.bureau))
+    }
+}
+
+impl History for Fakes {
+    fn read(&self, _: PartyId) -> Later<'_, Option<()>> {
+        let mut state = self.get();
+        state.reads = state.reads.saturating_add(1);
+        Box::pin(ready(state.history))
+    }
+}
+
+impl Notices for Fakes {
+    fn documents_missing<'a>(
+        &'a self,
+        application: ApplicationId,
+        _: PartyId,
+        number: i32,
+        documents: &'a [String],
+    ) -> Later<'a, bool> {
+        let mut state = self.get();
+        let taken = state.takes_messages;
+        if taken {
+            state
+                .messages
+                .push((application, number, documents.to_vec()));
+        }
+        Box::pin(ready(taken))
     }
 }
 

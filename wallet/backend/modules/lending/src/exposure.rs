@@ -10,7 +10,7 @@ use kit_money::Money;
 
 use crate::fault::{Fault, refusal};
 use crate::product::{Product, Terms};
-use crate::queries::Reserve;
+use crate::queries::{Release, Reserve, Used};
 use crate::{LendingError, LendingModule};
 
 /// A reservation that is asked for. Amounts are in the currency of the product.
@@ -41,6 +41,23 @@ pub(crate) fn rest(
     Ok(group_rest.min(total_rest).max(0))
 }
 
+/// What is free, read in the transaction of a change.
+pub(crate) async fn free(
+    tx: &mut Tx<'_>,
+    terms: &Terms,
+    product: &Product,
+    borrower: PartyId,
+) -> Result<i64, Fault> {
+    let borrower = borrower.to_string();
+    let params = (
+        &*borrower,
+        product.currency.code(),
+        &*product.exposure_group,
+    );
+    let used = tx.optional::<Used>(params).await?;
+    rest(terms, product, used)
+}
+
 /// Refuses where the product minimum does not fit any more.
 pub(crate) fn enough(product: &Product, free: i64) -> Result<(), LendingError> {
     if free >= product.amount_min {
@@ -49,6 +66,12 @@ pub(crate) fn enough(product: &Product, free: i64) -> Result<(), LendingError> {
     Err(LendingError::ExposureLimit {
         possible: Money::new(product.currency, free),
     })
+}
+
+/// Frees what an application has reserved.
+pub(crate) async fn release(tx: &mut Tx<'_>, application: &str) -> Result<(), Fault> {
+    tx.optional::<Release>((application,)).await?;
+    Ok(())
 }
 
 impl LendingModule {

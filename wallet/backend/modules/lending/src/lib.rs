@@ -7,17 +7,23 @@
 //! `docs/modules/lending.md`.
 
 mod access;
+mod application;
 pub mod cost;
 mod exposure;
 mod fault;
 mod interface;
 pub mod modes;
 mod module;
+mod once;
 pub mod ports;
 pub mod product;
 mod products;
 mod queries;
+mod reading;
+mod row;
 pub mod schedule;
+mod submit;
+mod upkeep;
 mod wide;
 
 pub use exposure::Reservation;
@@ -28,6 +34,8 @@ kit_db::module!(
     /// The storage of the module, to which its events belong.
     pub Storage = "lending"
 );
+
+kit_events::published!(LendingEvent: source = "lending", module = crate::Storage, subscribers = []);
 
 use kit_contract::Code;
 use kit_db::Migration;
@@ -46,6 +54,11 @@ pub const MIGRATIONS: &[Migration] = &[
         251,
         "0251_lending_exposure",
         include_str!("../../../migrations/0251_lending_exposure.sql"),
+    ),
+    Migration::new(
+        252,
+        "0252_lending_application",
+        include_str!("../../../migrations/0252_lending_application.sql"),
     ),
 ];
 

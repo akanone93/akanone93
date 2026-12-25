@@ -15,10 +15,10 @@ use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_errors::GeneralError;
 use kit_flow::Boundaries;
-use kit_ids::Clock;
+use kit_ids::{Clock, Random};
 
-use crate::fault::refusal;
-use crate::ports::{Catalogue, Parties, Stores};
+use crate::fault::{halt, refusal};
+use crate::ports::{Bureau, Catalogue, Consent, History, Notices, Parties, Risk, Stores};
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
     AcceptOfferResponse, AnswerGuaranteeRequest, AnswerGuaranteeResponse, CancelLoanRequest,
@@ -47,6 +47,18 @@ pub struct Parts {
     pub parties: Arc<dyn Parties>,
     /// The app stores of devices.
     pub stores: Arc<dyn Stores>,
+    /// Consents.
+    pub consent: Arc<dyn Consent>,
+    /// The risk decision.
+    pub risk: Arc<dyn Risk>,
+    /// The credit bureau.
+    pub bureau: Arc<dyn Bureau>,
+    /// Movements of a party.
+    pub history: Arc<dyn History>,
+    /// Messages.
+    pub notices: Arc<dyn Notices>,
+    /// Random values for IDs.
+    pub random: Arc<dyn Random>,
     /// The time.
     pub clock: Arc<dyn Clock>,
 }
@@ -139,14 +151,97 @@ operations! {
             let found = self.eligibility(ctx, admitted.principal(), &request).await;
             found.map_err(refusal)
         }
+
+        async fn start_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::StartApplication>,
+            request: StartApplicationRequest,
+        ) -> Result<StartApplicationResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.start(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
+        async fn save_step(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::SaveStep>,
+            request: SaveStepRequest,
+        ) -> Result<SaveStepResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.save_step_of(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, Some(request.application_id)))
+        }
+
+        async fn submit_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::SubmitApplication>,
+            request: SubmitApplicationRequest,
+        ) -> Result<SubmitApplicationResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.submit(ctx, principal, asked, once).await
+                })
+                .await;
+            let done: Result<SubmitApplicationResponse, _> = done;
+            let answer = done.map_err(|fault| halt(fault, Some(request.application_id)))?;
+            // The message is owed by the database; here it is only sent without waiting for
+            // the upkeep.
+            if !answer.application.missing_documents.is_empty() {
+                let id = request.application_id.to_string();
+                drop(self.send_notices(ctx, &id).await);
+            }
+            Ok(answer)
+        }
+
+        async fn withdraw_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::WithdrawApplication>,
+            request: WithdrawApplicationRequest,
+        ) -> Result<WithdrawApplicationResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.withdraw(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, Some(request.application_id)))
+        }
+
+        async fn get_application(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetApplication>,
+            request: GetApplicationRequest,
+        ) -> Result<GetApplicationResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            let found = self.application(ctx, admitted.principal(), &request, now);
+            found.await.map_err(refusal)
+        }
+
+        async fn list_applications(
+            &self,
+            ctx: &mut Context,
+            _: &Admitted<op::ListApplications>,
+            request: ListApplicationsRequest,
+        ) -> Result<ListApplicationsResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            self.applications(ctx, &request, now).await.map_err(refusal)
+        }
     }
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
-    acts start_application(op::StartApplication, StartApplicationRequest) -> StartApplicationResponse;
-    acts save_step(op::SaveStep, SaveStepRequest) -> SaveStepResponse;
-    acts submit_application(op::SubmitApplication, SubmitApplicationRequest) -> SubmitApplicationResponse;
-    acts withdraw_application(op::WithdrawApplication, WithdrawApplicationRequest) -> WithdrawApplicationResponse;
-    reads get_application(op::GetApplication, GetApplicationRequest) -> GetApplicationResponse;
-    reads list_applications(op::ListApplications, ListApplicationsRequest) -> ListApplicationsResponse;
     writes open_offer(op::OpenOffer, OpenOfferRequest) -> OpenOfferResponse;
     acts accept_offer(op::AcceptOffer, AcceptOfferRequest) -> AcceptOfferResponse;
     writes request_review(op::RequestReview, RequestReviewRequest) -> RequestReviewResponse;

@@ -17,6 +17,8 @@ workspace = true
 suite = ["kit-contract/suite"]
 
 [dependencies]
+kit-class = { path = "../../kit/class" }
+kit-events = { path = "../../kit/events" }
 kit-flow = { path = "../../kit/flow" }
 serde = { version = "1.0.230", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

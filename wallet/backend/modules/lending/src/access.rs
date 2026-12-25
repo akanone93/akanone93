@@ -26,6 +26,8 @@ pub(crate) struct Borrower {
 pub(crate) enum Wish {
     /// Read products, applications and loans.
     Read,
+    /// Prepare an application.
+    Change,
 }
 
 impl Borrower {
@@ -61,6 +63,7 @@ impl Borrower {
         match (self.caller, wish) {
             (Caller::Merchant, _) => "shop.owner",
             (_, Wish::Read) => "company.loans.view",
+            (_, Wish::Change) => "company.loans.create",
         }
     }
 }

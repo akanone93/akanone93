@@ -4,23 +4,38 @@
 //! A database of its own for each test, made from the template.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use kit_contract::testing::Ask;
-use kit_contract::{Body, Caller, Halted, Operation};
+use kit_contract::{Body, Call, Caller, Halted, Operation, UuidText};
 use kit_db::Context;
-use kit_ids::{FixedClock, Instant};
+use kit_ids::{FixedClock, Instant, SeededRandom};
 use kit_testdb::TestDb;
 use lending::{LendingModule, OPERATIONS, Parts};
 use serde_json::{Value, json};
 
-use crate::fakes::Fakes;
+use crate::fakes::{Fakes, OTHER, PERSON, WALLET};
 use crate::suite::dispatch;
 
 /// 2026-12-01T09:00:00.000Z.
 const NOW: i64 = 1_796_115_600_000;
 
+pub(crate) fn app(number: u8) -> String {
+    format!("app_01m8qedc00e00800000000000{number}")
+}
+
+pub(crate) fn customer(name: &str) -> Ask {
+    Ask::new(operation(name), Caller::Customer).unwrap()
+}
+
+fn keyed(call: Call, number: u32) -> Call {
+    let key = format!("01890000-0000-7000-8000-{number:012x}");
+    call.with_key(UuidText::parse(&key).unwrap())
+}
+
 pub(crate) struct World {
-    pub(crate) db: TestDb,
+    keys: AtomicU32,
+    pub(crate) db: Arc<TestDb>,
     pub(crate) outside: Fakes,
     pub(crate) module: LendingModule,
 }
@@ -48,22 +63,95 @@ impl World {
             catalogue: Arc::new(outside.clone()),
             parties: Arc::new(outside.clone()),
             stores: Arc::new(outside.clone()),
+            consent: Arc::new(outside.clone()),
+            risk: Arc::new(outside.clone()),
+            bureau: Arc::new(outside.clone()),
+            history: Arc::new(outside.clone()),
+            notices: Arc::new(outside.clone()),
+            random: Arc::new(SeededRandom::new(7)),
             clock,
         });
         Self {
-            db,
+            keys: AtomicU32::new(1000),
+            db: Arc::new(db),
             outside,
             module,
         }
     }
 
+    /// The situations of the sample cases. Each begins with a started application of the
+    /// person of the samples and one of somebody else.
     pub(crate) async fn staged(given: &str) -> Self {
         let world = Self::empty().await;
-        if given == "the person is not active" {
-            let person = crate::fakes::PERSON;
-            world.outside.change_facts(person, |f| f.active = false);
+        world.seed(1, PERSON);
+        world.seed(2, OTHER);
+        match given {
+            "the person is not active" => {
+                world.outside.change_facts(PERSON, |f| f.active = false);
+            }
+            "no consent for the bureau" => {
+                world.outside.get().consents.insert("bureau_request", false);
+            }
+            "the limit is used up" => world.by_the_owner(&format!(
+                "INSERT INTO lending.exposure VALUES ('lon_01m8qedc00e008000000000009', \
+                 '{PERSON}', 'personal', 'XAF', 5000000, 'loan', gen_random_uuid())"
+            )),
+            _ => {}
         }
         world
+    }
+
+    /// Writes rows as they would stand after earlier work, past the guards.
+    pub(crate) fn by_the_owner(&self, statement: &str) {
+        let tables = ["application", "exposure", "notice"];
+        let each = |to: &str| {
+            tables
+                .map(|t| format!("ALTER TABLE lending.{t} {to} TRIGGER ALL;"))
+                .join(" ")
+        };
+        let _ = self.db.ask(&format!(
+            "{} {statement}; {} \
+             ALTER TABLE lending.application ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",
+            each("DISABLE"),
+            each("ENABLE")
+        ));
+    }
+
+    /// An application with every step saved, not yet submitted.
+    pub(crate) fn seed(&self, number: u8, party: &str) {
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.application (id, borrower, party_id, product_code, \
+             product_version, currency, amount_minor, term, purpose_code, payout_target, \
+             answers, document_refs, channel, language, saved_steps, state, lifetime_days, \
+             expires_at, cause_id) VALUES ('{}', '{party}', '{party}', 'classic', 1, 'XAF', \
+             100000, 6, 'stock', '{WALLET}', '[[\"household\",\"two\"]]', '[\"doc-1\"]', \
+             'app', 'en', 7, 'started', 30, now() + interval '30 days', gen_random_uuid())",
+            app(number)
+        ));
+    }
+
+    /// One column of the row of an application.
+    pub(crate) fn column(&self, number: u8, column: &str) -> String {
+        self.db.ask(&format!(
+            "SELECT {column} FROM lending.application WHERE id = '{}'",
+            app(number)
+        ))
+    }
+
+    pub(crate) fn count(&self, what: &str) -> usize {
+        let count = self.db.ask(&format!("SELECT count(*) FROM {what}"));
+        count.parse().unwrap()
+    }
+
+    /// The same database and the same other parts with another build of the module.
+    pub(crate) fn with(world: &Self, module: LendingModule) -> Self {
+        Self {
+            keys: AtomicU32::new(5000),
+            db: Arc::clone(&world.db),
+            outside: world.outside.clone(),
+            module,
+        }
     }
 
     /// Connections that sign in as the module does.
@@ -71,9 +159,12 @@ impl World {
         self.db.context("lending", "stf_1")
     }
 
-    /// What the database holds: kept answers.
+    /// What the database holds: kept answers and the changes of applications.
     pub(crate) fn stored(&self) -> usize {
-        let count = self.db.ask("SELECT count(*) FROM lending.request");
+        let count = self.db.ask(
+            "SELECT (SELECT count(*) FROM lending.request) \
+             + (SELECT coalesce(sum(version), 0) FROM lending.application)",
+        );
         count.parse().unwrap()
     }
 
@@ -82,13 +173,27 @@ impl World {
         self.db.ask(
             "SELECT (SELECT count(*) FROM lending.request)::text || '/' || \
              (SELECT coalesce(string_agg(e::text, ';' ORDER BY e.reference), '') \
-              FROM lending.exposure AS e)",
+              FROM lending.exposure AS e) || '/' || \
+             (SELECT coalesce(string_agg(a::text, ';' ORDER BY a.id), '') \
+              FROM lending.application AS a) || '/' || \
+             (SELECT count(*) FROM lending.notice WHERE sent)::text",
         )
     }
 
-    /// One call of the person of the samples, or of somebody else, with a key of its own.
+    /// One call of somebody with a key of its own.
     pub(crate) async fn call_as(&self, ask: Ask, name: &str, request: Value) -> Answer {
-        let call = ask.call().unwrap();
+        let key = self.keys.fetch_add(1, Ordering::SeqCst);
+        self.run(keyed(ask.call().unwrap(), key), name, request)
+            .await
+    }
+
+    /// One call under the key of this number: the same number is the same intention.
+    pub(crate) async fn keyed(&self, key: u32, name: &str, request: Value) -> Answer {
+        let call = keyed(customer(name).call().unwrap(), key);
+        self.run(call, name, request).await
+    }
+
+    async fn run(&self, call: Call, name: &str, request: Value) -> Answer {
         let outcome = dispatch(self, &call, name, Body::new(request)).await;
         match outcome {
             Ok(body) => Ok(body.into_value()),
@@ -97,8 +202,7 @@ impl World {
     }
 
     pub(crate) async fn call(&self, name: &str, request: Value) -> Answer {
-        let ask = Ask::new(operation(name), Caller::Customer).unwrap();
-        self.call_as(ask, name, request).await
+        self.call_as(customer(name), name, request).await
     }
 
     /// The codes of the products that are listed.

@@ -10,8 +10,10 @@
     reason = "a test reads samples that it knows"
 )]
 
+mod applications;
 mod fakes;
 mod products;
+mod stops;
 mod suite;
 mod world;
 

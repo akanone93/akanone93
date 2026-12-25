@@ -3,10 +3,24 @@
 
 //! Every query of the module.
 
-use kit_db::queries;
+use kit_db::{RowId, queries};
 
 queries! {
     module = "lending", list = ALL;
+    write TakeKey = "queries/take_key.sql": (&'a str, &'a str, RowId, &'a str) -> (String, Option<String>);
+    write KeepAnswer = "queries/keep_answer.sql": (&'a str, &'a str, RowId, &'a str, &'a str) -> ();
     read Used = "queries/used.sql": (&'a str, &'a str, &'a str) -> (i64, i64);
     write Reserve = "queries/reserve.sql": (&'a str, &'a str, &'a str, &'a str, i64, i64, i64, i64) -> (Option<i64>, i64);
+    write Release = "queries/release.sql": (&'a str,) -> (bool,);
+    write LockBorrower = "queries/lock_borrower.sql": (&'a str,) -> (bool,);
+    read ReadApplication = "queries/read_application.sql": (&'a str,) -> (String, bool);
+    read ListApplicationsOf = "queries/list_applications.sql": (&'a str, &'a str, &'a str, &'a str, i64) -> (String, bool);
+    read OpenApplication = "queries/open_application.sql": (&'a str, &'a str) -> (String,);
+    write InsertApplication = "queries/insert_application.sql": (&'a str,) -> ();
+    write SaveApplication = "queries/save_application.sql": (&'a str,) -> ();
+    write ExpireLapsed = "queries/expire_lapsed.sql": (&'a str, &'a str) -> (bool,);
+    write SweepExpired = "queries/sweep_expired.sql": (i64,) -> (bool,);
+    write InsertNotice = "queries/insert_notice.sql": (&'a str, i32, &'a str) -> ();
+    read OpenNotices = "queries/open_notices.sql": (&'a str, i64) -> (String, i32, String, String);
+    write NoticeSent = "queries/notice_sent.sql": (&'a str, i32) -> ();
 }
