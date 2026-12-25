@@ -1028,6 +1028,7 @@ dependencies = [
  "kit-db",
  "kit-errors",
  "kit-ids",
+ "kit-record",
  "kit-testdb",
  "proofs",
  "serde_json",

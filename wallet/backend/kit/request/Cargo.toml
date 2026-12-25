@@ -18,6 +18,7 @@ kit-contract = { path = "../contract" }
 kit-db = { path = "../db" }
 kit-errors = { path = "../errors", features = ["json"] }
 kit-ids = { path = "../ids" }
+kit-record = { path = "../record" }
 proofs = { path = "../../../proofs" }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["sync", "time"] }

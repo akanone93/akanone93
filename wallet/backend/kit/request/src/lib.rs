@@ -7,6 +7,7 @@
 //! - [`admit`]: a caller is what its certificate names;
 //! - [`Checker`] and [`Passed`]: the pass of a request, which every part checks itself;
 //! - [`record`]: the nonce of a pass counts once, in the database of the part that changes;
+//! - [`use_pass`], [`use_purpose`], [`record_refusal`]: the records of the watch for them;
 //! - [`Purposes`]: what a call without a person may read, and how much of it;
 //! - [`Floods`], [`Pool`], [`Outside`], [`Edge`]: what is refused under load;
 //! - [`read_body`], [`deadline`], [`page`], [`output`]: input and output;
@@ -26,6 +27,7 @@ mod passed;
 mod peer;
 mod pool;
 mod purpose;
+mod recorded;
 mod register;
 mod table;
 
@@ -41,5 +43,6 @@ pub use passed::Passed;
 pub use peer::{Certificate, Home, LONGEST_CERTIFICATE, Peer, admit};
 pub use pool::{Outside, OutsideFault, Pool, Slot, Work};
 pub use purpose::{Granted, PurposeRefusal, Purposes, Rule};
+pub use recorded::{Refused, record_refusal, use_pass, use_purpose};
 pub use register::{PASS_MIGRATION, UseFault, forget_passes, pass_checks, record};
 pub use table::{Edge as EdgePart, Part, belongs, may_call, passes_on, permits};
