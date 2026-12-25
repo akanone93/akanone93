@@ -478,7 +478,7 @@ A message on a connection that the gate holds is stored by the gate and takes st
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-057` | A file from outside **MUST** be read only in a process of the connector program that is started for this file, has no network, key or other file, and ends afterwards. Messages **MUST** be read in such a process too, which may serve several. | S, F | High | SPEC |
+| `CNX-057` | A file from outside **MUST** be read only in a process of the connector program that is started for this file, has no network, key or other file, and ends afterwards. Messages **MUST** be read in such a process too, which may serve several. | S, F | High | WIP |
 | `CNX-058` | Size, depth, number of elements and unpacked size **MUST** be checked against the contract §8.4 before content is read. If one is exceeded, or reading takes too long, then the process **MUST** be ended and the message or file refused as a whole, without effect on others. | S, F, P | High | WIP |
 | `CNX-059` | Text from outside **MUST** be carried only as the text of its field and **MUST NOT** be treated as an instruction, query, path, format or link. A log, trace, error or record **MUST NOT** contain it, nor a name or the number of an account, phone, card or document. | S, U | High | WIP |
 
@@ -510,9 +510,9 @@ A message on a connection that the gate holds is stored by the gate and takes st
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | SPEC |
+| `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | WIP |
 | `CNX-092` | If a program or address belongs to a simulator, then its registration in `live` **MUST** be refused with `WLT-1614`, and `wallet-sim` **MUST** refuse every request marked `live`. | S, C | High | WIP |
-| `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | SPEC |
+| `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | WIP |
 | `CNX-100` | One conformance suite (contract §12) **MUST** run against any connector with its gate and write a signed report. One failed or missing case **MUST** make it `failed`. Every delivered connector **MUST** pass it against its simulator in CI in less than 30 min. | C, E, L | High | SPEC |
 | `CNX-101` | In `live`, a connector **MUST** become `active` only when every check of §15.2 passed and a passed report for exactly its types, version, build and behaviour settings exists that is not older than `connector.reportMaxAge`; otherwise it is refused with the code named there. | S, I, E | High | WIP |
 | `CNX-103` | The suite **MUST** try to send money through every operation registered without money, and messages whose amount, currency, destination or reference differ from the permit. If one reaches the simulator, then the connector **MUST** fail. | C, S | High | SPEC |

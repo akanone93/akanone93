@@ -733,7 +733,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `VER-030` | Clock, random values and IDs **MUST** be given into every crate that uses them. A direct call outside the start of a program **MUST** fail the build. | U | Medium | WIP |
-| `VER-031` | All programs, simulators and databases of a test installation **MUST** follow one simulated clock. When it is set forward, everything that falls due in between **MUST** happen in its order. | I, E | Medium | SPEC |
+| `VER-031` | All programs, simulators and databases of a test installation **MUST** follow one simulated clock. When it is set forward, everything that falls due in between **MUST** happen in its order. | I, E | Medium | WIP |
 | `VER-032` | A failed test **MUST** print its seed and simulated time, and **MUST** fail again when both are given to it. | U | Medium | SPEC |
 
 ### 16.5 Money model
