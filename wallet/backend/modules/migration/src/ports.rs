@@ -10,7 +10,9 @@ use core::pin::Pin;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::departure::Departure;
 use kit_contract::shared::queue::QueueItem;
+use kit_ids::CellId;
 use kit_ids::{MigrationRunId, PartyId};
 use kit_money::{Instant, Money};
 
@@ -165,6 +167,10 @@ pub struct Ports {
     pub old: Arc<dyn OldSystem>,
     /// The new system, for one customer.
     pub new: Arc<dyn NewSystem>,
+    /// What the launch in waves reads and sends.
+    pub launch: Arc<dyn Launch>,
+    /// What the change of mode and leaving need.
+    pub departure: Arc<dyn Departure>,
 }
 
 impl fmt::Debug for Ports {
@@ -229,12 +235,39 @@ pub trait Settings: Send + Sync {
     fn end_notice_days(&self) -> u32;
     /// The end date of the old app, when the institution has set one.
     fn old_app_end(&self) -> Option<Instant>;
+    /// `migration.exportDeadline` in days.
+    fn export_deadline_days(&self) -> u32 {
+        30
+    }
+    /// The X25519 public key of the institution, for which a full export is sealed. Without
+    /// one nothing is exported.
+    fn export_recipient(&self) -> Option<[u8; 32]> {
+        None
+    }
     /// `migration.historyMonths`.
     fn history_months(&self) -> u32;
-    /// Whether customers may switch at all. Closed until somebody opens it: nothing here knows yet
-    /// whose wave is open (MIG-070).
-    fn switch_open(&self) -> bool {
-        false
+    /// The institution that this module serves. Unknown means nobody decides on waves.
+    fn institution(&self) -> Option<CellId> {
+        None
+    }
+    /// The roles of this member of staff, as `staff` gives them; unknown is none.
+    fn roles(&self, _staff: &str) -> Vec<String> {
+        Vec::new()
+    }
+    /// `migration.waves`: shortest days of a wave; never below half of the table of §15.
+    fn wave_days(&self, wave: u8) -> u32 {
+        [14, 14, 7, 7, 14, 14, 30]
+            .get(usize::from(wave.saturating_sub(1)))
+            .copied()
+            .unwrap_or(30)
+    }
+    /// `migration.stopLimits`: never weaker than the table of §15.
+    fn stop_limits(&self) -> Limits {
+        Limits::default()
+    }
+    /// `migration.hypercarePeriod` in days.
+    fn hypercare_days(&self) -> u32 {
+        30
     }
 }
 
@@ -286,4 +319,102 @@ impl Environments {
             _ => None,
         }
     }
+}
+
+/// The stop limits of the watched figures, in parts of a million.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    /// Lowest success rate.
+    pub success_min_ppm: u32,
+    /// Highest crash rate, from wave 2.
+    pub crash_max_ppm: u32,
+    /// Most complaints of a customer in 7 days, from wave 3.
+    pub complaints_max_ppm: u32,
+    /// Most support cases of an active customer in a day, from wave 4.
+    pub support_max_ppm: u32,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            success_min_ppm: 970_000,
+            crash_max_ppm: 10_000,
+            complaints_max_ppm: 5_000,
+            support_max_ppm: 80_000,
+        }
+    }
+}
+
+/// The watched figures of `reporting` as they are now; `None` is not known.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Figures {
+    /// Open money differences.
+    pub money_differences: Option<u32>,
+    /// Open incidents of high severity.
+    pub high_incidents: Option<u32>,
+    /// Success rate of payments.
+    pub success_ppm: Option<u32>,
+    /// Crash rate of the app.
+    pub crash_ppm: Option<u32>,
+    /// Complaints for each customer in 7 days.
+    pub complaints_ppm: Option<u32>,
+    /// Support cases for each active customer in a day.
+    pub support_ppm: Option<u32>,
+}
+
+/// The named group of a party for the first two waves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cohort {
+    /// Staff of the institution.
+    Staff,
+    /// A friend whom staff invited.
+    Friend,
+    /// Everybody else.
+    Other,
+}
+
+/// What `party` knows about one customer of the waves.
+#[derive(Debug, Clone)]
+pub struct Member {
+    /// The customer.
+    pub party: PartyId,
+    /// Code of the region.
+    pub region: String,
+    /// The named group.
+    pub cohort: Cohort,
+}
+
+/// The notice about the move (MIG-076). It has no field for a text or a link: the words are a
+/// template of `messages` that asks for no PIN, password or code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Notice {
+    /// The customer.
+    pub party: PartyId,
+    /// The wave.
+    pub wave: u8,
+    /// Shows in the app of the institution that the notice is its own.
+    pub check_code: String,
+}
+
+/// The daily report after the last wave (MIG-075), for the deciding roles.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    /// The day, as `YYYY-MM-DD`.
+    pub day: String,
+    /// The figures of that day.
+    pub figures: Figures,
+}
+
+/// What the launch in waves needs from other parts. A repeat of a call has one effect.
+pub trait Launch: Send + Sync {
+    /// The watched figures now.
+    fn figures(&self) -> Work<'_, Figures>;
+    /// Region and group of these parties; one that is not known is left out.
+    fn members<'a>(&'a self, parties: &'a [PartyId]) -> Work<'a, Vec<Member>>;
+    /// Sends the notices by the plan.
+    fn invite<'a>(&'a self, notices: &'a [Notice]) -> Work<'a, ()>;
+    /// Tells the deciding roles that a stop limit was passed.
+    fn alert<'a>(&'a self, wave: u8, figure: &'a str) -> Work<'a, ()>;
+    /// Shows the deciding roles the report of a day.
+    fn report<'a>(&'a self, report: &'a Report) -> Work<'a, ()>;
 }

@@ -17,7 +17,7 @@ use crate::once::Once;
 use crate::ports::{PortError, Standing};
 use crate::queries::{
     AddNotice, AddSwitch, BeginSwitch, CloseOld, CommitReturn, CommitSwitch, Eligible, FailSwitch,
-    LockSwitch, NoticeAt, OpenSwitches, SetReturning, SetTold, ViewSwitch,
+    LockSwitch, MaySwitch, NoticeAt, OpenSwitches, PlaceMembers, SetReturning, SetTold, ViewSwitch,
 };
 use crate::{
     GoBackRequest, GoBackResponse, MigrationCustomerReturned, MigrationCustomerSwitched,
@@ -124,7 +124,9 @@ impl MigrationModule {
             .keys
             .mark("attempt", &[key.as_bytes(), &party.to_bytes()]);
         let attempt = RowId::new(*mark.first_chunk::<16>().ok_or(DAMAGED)?);
-        let open = self.settings.switch_open();
+        if proven && own(caller, asker, party).is_ok() {
+            self.seat(ctx, party).await?;
+        }
         let started = self.now_ms();
         let text = party.to_string();
         let cause = || Cause::operation("migration.StartSwitch");
@@ -139,11 +141,12 @@ impl MigrationModule {
                     if !proven {
                         return Err(Fault::General(GeneralError::NotAllowed));
                     }
-                    if !open {
-                        return Err(Fault::General(GeneralError::FeatureDisabled));
-                    }
                     if tx.optional::<Eligible>((text,)).await? != Some((true,)) {
                         return Err(Fault::General(GeneralError::NotFound));
+                    }
+                    // MIG-070: not before the wave, whoever asks.
+                    if tx.optional::<MaySwitch>((text,)).await? != Some((true,)) {
+                        return Err(Fault::General(GeneralError::FeatureDisabled));
                     }
                     tx.run::<AddSwitch>((text, started, party_row(party)))
                         .await?;
@@ -199,6 +202,30 @@ impl MigrationModule {
         self.give_up(ctx, &text, attempt).await?;
         self.settle_switch(ctx, party).await?;
         Err(FAILED)
+    }
+
+    /// Gives a customer of the old system its place in the waves, if it has none. It stands
+    /// also when the switch is refused: a region that changes later moves nobody (MIG-071).
+    async fn seat(&self, ctx: &mut Context, party: PartyId) -> Result<(), Fault> {
+        let Ok(mut members) = self.ports.launch.members(&[party]).await else {
+            return Ok(());
+        };
+        members.retain(|member| member.party == party);
+        members.truncate(1);
+        if members.is_empty() {
+            return Ok(());
+        }
+        let (rows, text) = (self.places(&members), party.to_string());
+        ctx.transaction_boxed(Cause::operation("migration.StartSwitch"), |tx| {
+            let (rows, text) = (&rows, &text);
+            Box::pin(async move {
+                if tx.optional::<Eligible>((text,)).await? == Some((true,)) {
+                    tx.run::<PlaceMembers>((rows,)).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     /// Stops the old system, compares the money and holds what is pending there (MIG-064).

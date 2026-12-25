@@ -13,14 +13,17 @@
 )]
 
 mod attacks;
+mod defaults;
 mod driven;
 mod flow;
 mod interface;
+mod leaving;
 mod owners;
 mod refusals;
 mod rollback;
 mod switching;
 mod systems;
+mod waves;
 mod world;
 
 use kit_db::{check_queries, unused_files};

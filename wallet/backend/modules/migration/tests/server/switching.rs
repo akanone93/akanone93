@@ -3,14 +3,13 @@
 
 //! Sign-in and parallel use: never two leading systems.
 
-use std::sync::atomic::Ordering;
-
 use kit_ids::PartyId;
 use kit_money::Instant;
 use migration::{Leading, Movement, Progress, Standing};
 use serde_json::{Value, json};
 
 use crate::flow::{FILES, PEOPLE, totals};
+use crate::waves::open_to_all;
 use crate::world::{APPROVER, PREPARER, World, money};
 
 /// A world with customers taken over, and the party of the first one.
@@ -19,6 +18,7 @@ pub(crate) async fn taken_over() -> (World, String, String) {
     let run = world.approved(&FILES, &totals()).await;
     world.live.state.lock().unwrap().safeguarded = totals().to_vec();
     assert_eq!(world.execute(&run).await, Ok(Progress::Compared));
+    open_to_all(&world);
     let party = world.db.ask(
         "SELECT target FROM migration.imported WHERE object_type = 'person' ORDER BY line LIMIT 1",
     );
@@ -35,18 +35,6 @@ async fn switch(world: &World, party: &str) -> Result<Value, String> {
     world
         .ask(PREPARER, "StartSwitch", json!({"partyId": party}))
         .await
-}
-
-// Until the waves decide who may move (MIG-070), nobody switches unless it is opened.
-#[tokio::test]
-async fn nobody_switches_while_switching_is_closed() {
-    let (world, _, party) = taken_over().await;
-    world.settings.switching.store(false, Ordering::SeqCst);
-    let refused = switch(&world, &party).await.unwrap_err();
-    assert!(refused.contains("WLT-0013"), "{refused}");
-    assert_eq!(leading(&world, &party).await, Leading::Old);
-    world.settings.switching.store(true, Ordering::SeqCst);
-    switch(&world, &party).await.unwrap();
 }
 
 // Verifies: MIG-060, MIG-062, MIG-063, MIG-064, MIG-065.

@@ -11,33 +11,43 @@ mod apply;
 mod check;
 mod common;
 mod decisions;
+mod departure;
 mod drive;
 mod exceptions;
 mod execute;
 mod fault;
 mod interface;
+mod leaving;
 mod matching;
+mod mode;
 mod module;
 mod once;
 mod ports;
 mod queries;
 mod rollback;
+mod rollout;
 mod runs;
+mod sealing;
 mod secrets;
 mod sheet;
 mod switch;
 mod templates;
 mod upload;
+mod waves;
 
+pub use departure::{Departure, ExportControl, ExportFile, Side, WalletBalance};
 pub use drive::Driven;
 pub use execute::Progress;
 pub use interface::*;
 pub use kit_contract::Refusal;
+pub use leaving::{EXPORT_FILES, ExportRecord};
 pub use module::MigrationModule;
 pub use ports::{
-    Candidate, Desk, Environments, Movement, NewSystem, Object, OldSystem, Opening, Owners, Person,
-    PortError, Ports, Settings, Standing, Work,
+    Candidate, Cohort, Desk, Environments, Figures, Launch, Limits, Member, Movement, NewSystem,
+    Notice, Object, OldSystem, Opening, Owners, Person, PortError, Ports, Report, Settings,
+    Standing, Work,
 };
+pub use sealing::{MANIFEST, open_export, verify_export};
 pub use secrets::Keys;
 pub use switch::Leading;
 
@@ -81,6 +91,21 @@ pub const MIGRATIONS: &[Migration] = &[
         355,
         "0355_migration_switch",
         include_str!("../../../migrations/0355_migration_switch.sql"),
+    ),
+    Migration::new(
+        356,
+        "0356_migration_waves",
+        include_str!("../../../migrations/0356_migration_waves.sql"),
+    ),
+    Migration::new(
+        357,
+        "0357_migration_switch_gate",
+        include_str!("../../../migrations/0357_migration_switch_gate.sql"),
+    ),
+    Migration::new(
+        358,
+        "0358_migration_leaving",
+        include_str!("../../../migrations/0358_migration_leaving.sql"),
     ),
 ];
 
@@ -135,8 +160,10 @@ pub mod suite {
     use crate::{CASES, MigrationError, OPERATIONS};
 
     /// Codes that no operation gives: a second run is refused where a run is started, by the
-    /// job; the other two stand in the lines of the error file.
-    const ELSEWHERE: [Migration; 3] = [
+    /// job; the change of mode is no operation of the interface; the other two stand in the
+    /// lines of the error file.
+    const ELSEWHERE: [Migration; 4] = [
+        Migration::MODE_CHANGE_DIFFERS,
         Migration::RUN_ALREADY_ACTIVE,
         Migration::REFERENCE_INVALID,
         Migration::SOURCE_CHANGED,

@@ -21,6 +21,8 @@ use crate::{MigrationError, Refusal};
 pub struct Driven {
     /// Accepted runs with what account 1200 still holds of them (MIG-044).
     pub rests: Vec<(MigrationRunId, Vec<Money>)>,
+    /// Full exports that are not delivered and past their deadline (MIG-081).
+    pub overdue: Vec<String>,
 }
 
 /// Another instance may have moved a run on since it was listed.
@@ -71,7 +73,9 @@ impl MigrationModule {
                 driven.rests.push((id, rest));
             }
         }
+        failures.note(self.roll(ctx).await.map_err(refusal));
         failures.note(self.switches(ctx).await.map_err(refusal));
+        driven.overdue = failures.note(self.leavings(ctx).await.map_err(refusal));
         failures.note(self.purge(ctx).await);
         failures.note(self.deliver_items(ctx).await.map_err(refusal));
         failures.0.map_or(Ok(driven), Err)
