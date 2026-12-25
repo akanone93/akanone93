@@ -40,7 +40,7 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 
 ## Permissions that only widen an answer (found 2026-12-24)
 
-- `wallet.ops.view.protected`, `wallet.report.confidential` and `wallet.report.secret` stand in the documents, but no declaration can name a permission that only widens the answer of an operation. The modules read them from the signed rights; if the frame signs only declared permissions, these records and reports stay refused. Teach the declaration such a permission (frame, next order).
+- The way is built (`widens` in a declaration, `Access::widening`). Still missing are the lines in `operations.proto` (`wallet.ops.view.protected`, every operation of `wallet.ops.view`) and `reporting.proto` (`wallet.report.confidential`, `wallet.report.secret`, the five of `wallet.report.view`): the next orders of these modules.
 
 ## Guard: size (found 2026-12-24)
 

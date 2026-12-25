@@ -12,15 +12,15 @@ use kit_request::{PASS_MIGRATION, Passed, UseFault, forget_passes, pass_checks, 
 use kit_testdb::TestDb;
 use support::{BALANCE_READ, Make, NOW, POST, SUBMIT, World, at};
 
-kit_db::module!(Tickets = "tickets");
+kit_db::module!(Vouchers = "vouchers");
 
 const MIGRATIONS: &[Migration] = &[
     PASS_MIGRATION,
     Migration::new(
         10,
         "0010_things",
-        "SELECT kit.add_module('tickets');
-         SELECT kit.add_part('maker', '{tickets}', '{}');",
+        "SELECT kit.add_module('vouchers');
+         SELECT kit.add_part('maker', '{vouchers}', '{}');",
     ),
 ];
 
@@ -34,9 +34,9 @@ async fn use_it(
     operation: &'static Operation,
     key: IdempotencyKey,
 ) -> Result<(), UseFault> {
-    let cause = Cause::operation("tickets.Use");
+    let cause = Cause::operation("vouchers.Use");
     ctx.transaction_boxed(cause, |tx| {
-        Box::pin(record(tx, Tickets, passed, operation, key))
+        Box::pin(record(tx, Vouchers, passed, operation, key))
     })
     .await
 }
@@ -46,8 +46,8 @@ async fn use_it(
 async fn a_nonce_counts_once() {
     let db = TestDb::new(MIGRATIONS).await;
     let world = World::new();
-    let context = || db.context("maker", "tickets");
-    let found = check_queries(&mut context(), &pass_checks::<Tickets>()).await;
+    let context = || db.context("maker", "vouchers");
+    let found = check_queries(&mut context(), &pass_checks::<Vouchers>()).await;
     assert_eq!(found, Ok(vec![]));
     let pass = |nonce| {
         let mut make = Make::of("movement.Submit", &world.phone);
@@ -80,13 +80,13 @@ async fn a_nonce_counts_once() {
         use_it(context(), &read, &BALANCE_READ, key(4)).await,
         Ok(())
     );
-    assert_eq!(db.ask("SELECT count(*) FROM tickets.kit_passes"), "2");
+    assert_eq!(db.ask("SELECT count(*) FROM vouchers.kit_passes"), "2");
 
     // The database keeps a used pass, whoever asks.
     for statement in [
-        "DELETE FROM tickets.kit_passes",
-        "UPDATE tickets.kit_passes SET nonce = gen_random_uuid()",
-        "TRUNCATE tickets.kit_passes",
+        "DELETE FROM vouchers.kit_passes",
+        "UPDATE vouchers.kit_passes SET nonce = gen_random_uuid()",
+        "TRUNCATE vouchers.kit_passes",
     ] {
         let refused = db.psql("maker", &["SET ROLE things_write", statement]);
         assert!(refused.is_err(), "{statement}");
@@ -95,17 +95,17 @@ async fn a_nonce_counts_once() {
         "maker",
         &[
             "SET ROLE things_write",
-            "INSERT INTO tickets.kit_passes VALUES (gen_random_uuid(), gen_random_uuid(), \
+            "INSERT INTO vouchers.kit_passes VALUES (gen_random_uuid(), gen_random_uuid(), \
              'movement.Submit', gen_random_uuid(), transaction_timestamp(), gen_random_uuid())",
         ],
     );
     assert!(short.is_err());
     let mut ctx = context();
     let removed = ctx
-        .transaction_boxed(Cause::operation("tickets.Forget"), |tx| {
-            Box::pin(async move { forget_passes(tx, Tickets, at(NOW)).await })
+        .transaction_boxed(Cause::operation("vouchers.Forget"), |tx| {
+            Box::pin(async move { forget_passes(tx, Vouchers, at(NOW)).await })
         })
         .await;
     assert_eq!(removed, Ok::<_, DbError>(0));
-    assert_eq!(Tickets::MODULE.name(), "tickets");
+    assert_eq!(Vouchers::MODULE.name(), "vouchers");
 }

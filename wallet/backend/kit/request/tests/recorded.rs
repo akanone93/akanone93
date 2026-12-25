@@ -12,7 +12,7 @@ use kit_request::{PASS_MIGRATION, PassFault, Refused, UseFault, record_refusal, 
 use kit_testdb::TestDb;
 use support::{Make, NOW, SUBMIT, World};
 
-kit_db::module!(Tickets = "tickets");
+kit_db::module!(Vouchers = "vouchers");
 
 const MIGRATIONS: &[Migration] = &[
     PASS_MIGRATION,
@@ -20,8 +20,8 @@ const MIGRATIONS: &[Migration] = &[
     Migration::new(
         10,
         "0010_things",
-        "SELECT kit.add_module('tickets');
-         SELECT kit.add_part('maker', '{tickets}', '{}');",
+        "SELECT kit.add_module('vouchers');
+         SELECT kit.add_part('maker', '{vouchers}', '{}');",
     ),
 ];
 
@@ -37,24 +37,24 @@ async fn a_used_and_a_refused_pass_are_told() {
         .check("engine", &world.pass(&make), &SUBMIT, NOW)
         .unwrap();
     let key = IdempotencyKey::parse("018f2c6e-0000-7000-8000-000000000001").unwrap();
-    let mut ctx = db.context("maker", "tickets");
+    let mut ctx = db.context("maker", "vouchers");
     let mut results = Vec::new();
     for _ in 0..2 {
         let used: Result<(), UseFault> = ctx
             .transaction_boxed(Cause::operation("movement.Submit"), |tx| {
-                Box::pin(use_pass(tx, Tickets, &journal, &passed, &SUBMIT, key))
+                Box::pin(use_pass(tx, Vouchers, &journal, &passed, &SUBMIT, key))
             })
             .await;
         results.push(used);
     }
     assert_eq!(results, [Ok(()), Err(UseFault::Used)]);
     for refused in [Refused::Used(&passed), Refused::Pass(PassFault::Signature)] {
-        let told = record_refusal(&mut ctx, Tickets, &journal, &SUBMIT, refused).await;
+        let told = record_refusal(&mut ctx, Vouchers, &journal, &SUBMIT, refused).await;
         assert_eq!(told, Ok::<_, DbError>(()));
     }
     let kinds = db.ask(
         "SELECT string_agg(concat_ws(' ', kind, b ->> 'op', b ->> 'result'), ', ' ORDER BY seq)
-         FROM (SELECT kind, seq, (entry::jsonb ->> 'body')::jsonb AS b FROM tickets.kit_records) r",
+         FROM (SELECT kind, seq, (entry::jsonb ->> 'body')::jsonb AS b FROM vouchers.kit_records) r",
     );
     assert_eq!(
         kinds,
@@ -63,7 +63,7 @@ async fn a_used_and_a_refused_pass_are_told() {
          denied movement.Submit WLT-0003, signal call_refused WLT-0003"
     );
     let named = db.ask(
-        "SELECT count(*) FROM tickets.kit_records
+        "SELECT count(*) FROM vouchers.kit_records
          WHERE (entry::jsonb ->> 'body')::jsonb ->> 'principal' LIKE 'pty\\_%'
            AND (entry::jsonb ->> 'body')::jsonb ->> 'subjects' LIKE '%ses\\_%'
            AND (entry::jsonb ->> 'body')::jsonb ->> 'trace' IS NOT NULL",
