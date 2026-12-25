@@ -1803,6 +1803,7 @@ dependencies = [
 name = "lending"
 version = "0.0.0"
 dependencies = [
+ "jiff",
  "kit-contract",
  "kit-db",
  "kit-errors",

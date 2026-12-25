@@ -6,9 +6,12 @@
 //! Other modules see [`LendingApi`], its types and [`LendingError`]. The operations stand in
 //! `docs/modules/lending.md`.
 
+pub mod cost;
 mod interface;
 mod module;
 mod queries;
+pub mod schedule;
+mod wide;
 
 pub use interface::*;
 pub use module::LendingModule;

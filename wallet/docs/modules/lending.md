@@ -273,7 +273,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-004` | The module **MUST NOT** list or accept, on a channel named by a condition of `lending.appStoreRules`, a product whose yearly cost can exceed the condition's cost or whose whole amount can fall due within its days; it **MUST** offer the product on the other channels and answer `WLT-1971` to a direct call. | U, S, E | High | SPEC |
 | `LND-005` | A loan **MUST** keep the product version of its offer to the end, also when a newer version becomes active; withdrawing a product **MUST** stop new applications only. | I | High | SPEC |
 | `LND-006` | If an application, offer or loan would take a party's outstanding principal of an exposure group, or of all products, above the limit, then the module **MUST** reduce the offered amount to the rest, or refuse with `WLT-1953` when the rest is below the product minimum. | P, I | High | SPEC |
-| `LND-009` | The yearly cost **MUST** be worked out by the method that the pack names (`loans.yearlyCostMethod`: `effective` of §4.2, or `nominal`, the periodic rate times the periods of a year), and offer, contract and advertisement **MUST** name the method. | U, P | High | SPEC |
+| `LND-009` | The yearly cost **MUST** be worked out by the method that the pack names (`loans.yearlyCostMethod`: `effective` of §4.2, or `nominal`, the periodic rate times the periods of a year), and offer, contract and advertisement **MUST** name the method. | U, P | High | WIP |
 | `LND-007` | When several offers or payouts of one party run at the same time, the module **MUST** reserve exposure under a lock of the party, so that the limits of `LND-006` are never exceeded. | P, I, F | High | SPEC |
 
 ### 5.2 Application
@@ -328,9 +328,9 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-050` | The schedule **MUST** be computed as §4.1; the sum of principal of all instalments **MUST** equal the principal for every amount, rate, term and currency. | U, P | High | SPEC |
-| `LND-051` | Interest **MUST** be computed per calendar day on the outstanding principal with 12 decimals, and posted as movement `interest` in whole smallest units at each due date and at month end, the posted total equal to the rounded accrued total; interest of late principal is collected with the next payment, and the share of a `flat`, `murabaha` or fixed-fee loan is posted at its due date and never grows with lateness. | P, I | High | SPEC |
-| `LND-052` | The module **MUST NOT** charge interest on interest or on penalties, unless the country pack allows it and `interest_on_penalty` is true. | P | High | SPEC |
+| `LND-050` | The schedule **MUST** be computed as §4.1; the sum of principal of all instalments **MUST** equal the principal for every amount, rate, term and currency. | U, P | High | WIP |
+| `LND-051` | Interest **MUST** be computed per calendar day on the outstanding principal with 12 decimals, and posted as movement `interest` in whole smallest units at each due date and at month end, the posted total equal to the rounded accrued total; interest of late principal is collected with the next payment, and the share of a `flat`, `murabaha` or fixed-fee loan is posted at its due date and never grows with lateness. | P, I | High | WIP |
+| `LND-052` | The module **MUST NOT** charge interest on interest or on penalties, unless the country pack allows it and `interest_on_penalty` is true. | P | High | WIP |
 
 ### 5.7 Repayment
 
@@ -598,3 +598,9 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | In connected mode money passes through `2420` to the provider | The provider keeps the loan; the bank keeps only the payment | Movement definitions of the institution |
 | A guarantor is invited by a code | No look-up of another person by phone number | — |
 | Penalties are computed per day on the overdue instalment and capped | Simple to explain and bounded | Product `penalty`, `lending.penaltyCap` |
+| The principal of an instalment before the last is never below zero nor above what is owed | Tiny amounts and long first periods would make `A − interest` negative or more than the debt | — |
+| Equal shares of a fee, mark-up or flat interest are rounded half to even, and down where the last share would be below zero | The last instalment takes a difference that is never negative | — |
+| With `30/360` the last day of a month and the 31st count as the 30th; a regular month is 30 days | Every month counts as 30 days, also February | Product `day_count` |
+| A yearly cost beyond the largest rate that can be written, or without a payout, refuses the loan | A figure that cannot be shown is not replaced by another one | — |
+| `nominal` is the periodic rate of the effective rate times the periods of a year; for a single payment the cost divided by the amount, times 365 over the days | One method for schedules with a first period of odd length | `loans.yearlyCostMethod` |
+| A schedule has at most 1,000 instalments | What one list of an answer holds | — |
