@@ -7,6 +7,10 @@
 CREATE INDEX complaint_closed ON support.complaint (closed_at, id) WHERE state = 'closed';
 CREATE INDEX notice_watch_party ON support.notice_watch (party_id) WHERE told_at IS NULL;
 
+-- The kept answers of keys lose their words with the case.
+CREATE TRIGGER forget_answers AFTER DELETE ON support.complaint
+    FOR EACH ROW EXECUTE FUNCTION support.forget_answers();
+
 -- True when the case is gone, also when it was before; false while it must be kept.
 CREATE FUNCTION support.delete_complaint(p_id uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$

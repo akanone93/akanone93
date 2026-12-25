@@ -5,12 +5,12 @@
 //! the list. Who is complained about neither sees nor handles the case.
 
 use kit_contract::{Admitted, Code, EntityRef, Token};
-use kit_db::{At, Context, RowId, Tx};
+use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_ids::StaffId;
 
 use crate::case_view::{CaseRow, complaint_id, entity, number_of, party_of};
 use crate::complaint::changed;
-use crate::convo::row_of_token;
+use crate::convo::{row_of_token, seconds};
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
@@ -64,12 +64,35 @@ impl<P: Ports> SupportModule<P> {
         Ok(view.teams.iter().any(|t| t.as_str() == team))
     }
 
-    /// Refuses who must not handle the case; the try is told so that it is recorded.
+    /// The refusal of who is excluded from a case. The refused change is rolled back, so the
+    /// record of the try stands in a transaction of its own (SUP-049); without it the answer
+    /// is the fault of the database, which refuses as well.
+    pub(crate) async fn refused_handler(&self, staff: StaffId, case: RowId) -> Fault {
+        let _ = self.ports.alert(Alert::HandlerExcluded(staff)).await;
+        match self.record_refusal(staff, case).await {
+            Ok(()) => SupportError::HandlerExcluded.into(),
+            Err(fault) => fault,
+        }
+    }
+
+    async fn record_refusal(&self, staff: StaffId, case: RowId) -> Result<(), Fault> {
+        let by = staff.to_string();
+        let mut own = self.own_context(&by, case)?;
+        own.transaction_boxed(Cause::operation("support.Refused"), |tx| {
+            let by = &by;
+            Box::pin(async move {
+                tx.run::<AddStep>((case, "handling_refused", by, None))
+                    .await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
+    /// Refuses who must not handle the case; the try is recorded.
     async fn may_handle(&self, staff: StaffId, row: &CaseRow) -> Result<(), Fault> {
         if self.excluded(staff, row).await? {
-            // The refused change is rolled back, so the program keeps the record.
-            let _ = self.ports.alert(Alert::HandlerExcluded(staff)).await;
-            return Err(SupportError::HandlerExcluded.into());
+            return Err(self.refused_handler(staff, row.id).await);
         }
         self.not_conflicted(staff, row.party).await
     }
@@ -115,8 +138,7 @@ impl<P: Ports> SupportModule<P> {
         let by = staff.to_string();
         let before = tx.optional::<AnsweredBefore>((row.id, &by)).await?;
         if before.is_none_or(|b| b.0) {
-            let _ = self.ports.alert(Alert::HandlerExcluded(staff)).await;
-            return Err(SupportError::HandlerExcluded.into());
+            return Err(self.refused_handler(staff, row.id).await);
         }
         match row.state.as_str() {
             "received" | "checking" | "escalated" => {}
@@ -132,6 +154,7 @@ impl<P: Ports> SupportModule<P> {
             reason,
             request.root_cause.as_str(),
             &*by,
+            seconds(settings.reopen_window),
         );
         tx.run::<AnswerCase>(params).await?;
         let statement = self
@@ -151,7 +174,7 @@ impl<P: Ports> SupportModule<P> {
         tell::complaint(tx, id, event).await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = AnswerComplaintResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 
@@ -183,7 +206,7 @@ impl<P: Ports> SupportModule<P> {
         tell::complaint(tx, id, event).await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = EscalateResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 
@@ -212,7 +235,7 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = RecordRootCauseResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 

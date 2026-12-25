@@ -314,7 +314,7 @@ impl<P: Ports> SupportModule<P> {
         let answer = MarkQualityResponse {
             conversation: view(&row, true)?,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 

@@ -3,4 +3,4 @@
 UPDATE support.complaint SET state = 'closed', step_by = 'system',
     step_reason = 'window'
 WHERE state = 'answered'
-    AND answered_at <= transaction_timestamp() - make_interval(secs => $1::bigint)
+    AND answered_at <= transaction_timestamp() - reopen_window

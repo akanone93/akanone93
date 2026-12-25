@@ -11,7 +11,7 @@ use kit_ids::{ComplaintId, Instant, StaffId};
 use crate::case_view::{complaint_id, entity, number_of};
 use crate::cases::opener;
 use crate::complaint::{changed, deadline};
-use crate::convo::{owner, seconds};
+use crate::convo::owner;
 use crate::fault::Fault;
 use crate::once::Once;
 use crate::queries::{
@@ -104,8 +104,7 @@ impl<P: Ports> SupportModule<P> {
         let due = crate::dates::due(calendar, now, days, category.business_days)
             .ok_or_else(Fault::unanswered)?;
         let by = principal.name();
-        let window = seconds(settings.reopen_window);
-        if tx.run::<ReopenCase>((row.id, At(due), &by, window)).await? == 0 {
+        if tx.run::<ReopenCase>((row.id, At(due), &by)).await? == 0 {
             return Err(SupportError::ReopenTooLate.into());
         }
         let reason = masked(note_text(&request.reason), None);
@@ -115,7 +114,7 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let complaint = self.view_of_case(tx, row.id).await?;
         let answer = ReopenComplaintResponse { complaint };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row.id, &answer).await?;
         Ok(answer)
     }
 

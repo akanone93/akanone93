@@ -557,6 +557,7 @@ impl World {
             Keys::new(&[1; 32], &[2; 32]).unwrap(),
             Arc::new(FixedClock::new(now)),
             Arc::new(SeededRandom::new(7)),
+            db.open("support", kit_testdb::LIMITS),
         );
         Self { db, stub, module }
     }

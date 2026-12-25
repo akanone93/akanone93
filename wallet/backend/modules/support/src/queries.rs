@@ -10,7 +10,7 @@ kit_db::queries! {
     write TakeKey = "queries/take_key.sql":
         (&'a str, &'a str, RowId, i32, &'a [u8]) -> (String, Option<Vec<u8>>);
     write KeepAnswer = "queries/keep_answer.sql":
-        (&'a str, &'a str, RowId, i32, &'a [u8], &'a [u8]) -> ();
+        (&'a str, &'a str, RowId, i32, &'a [u8], &'a [u8], Option<RowId>) -> ();
     write RateArticle = "queries/rate_article.sql": (&'a str, i32, RowId, &'a str, bool) -> ();
     write NoteMiss = "queries/note_miss.sql": (&'a str, &'a str) -> ();
     write Start = "queries/start.sql":
@@ -138,7 +138,8 @@ kit_db::queries! {
     write ClaimCase = "queries/claim_case.sql": (RowId, &'a str) -> ();
     write AssignCase = "queries/assign_case.sql": (RowId, &'a str) -> ();
     write AddStep = "queries/add_step.sql": (RowId, &'a str, &'a str, Option<&'a str>) -> ();
-    write AnswerCase = "queries/answer_case.sql": (RowId, &'a str, &'a str, &'a str, &'a str) -> ();
+    write AnswerCase = "queries/answer_case.sql":
+        (RowId, &'a str, &'a str, &'a str, &'a str, i64) -> ();
     read AnsweredBefore = "queries/answered_before.sql": (RowId, &'a str) -> (bool);
     write EscalateCase = "queries/escalate_case.sql": (RowId, &'a str, &'a str) -> ();
     write SetRootCause = "queries/set_root_cause.sql": (RowId, &'a str) -> ();
@@ -155,13 +156,13 @@ kit_db::queries! {
     take PassTime = "queries/pass_time.sql": () -> (RowId);
     take DelayNotices = "queries/delay_notices.sql": (i64) -> (RowId, RowId, String, At, String);
     write EndWaiting = "queries/end_waiting.sql": (i64) -> ();
-    write CloseAnswered = "queries/close_answered.sql": (i64) -> ();
+    write CloseAnswered = "queries/close_answered.sql": () -> ();
     read WaitingCases = "queries/waiting_cases.sql": () ->
         (i64, String, RowId, String, RowId, Option<String>, String, String, At, Option<String>,
          Option<String>, Option<Vec<u8>>, Option<String>, Option<RowId>);
     write CaseDelivered = "queries/case_delivered.sql": (i64, Option<&'a str>) -> ();
     read GroupOpen = "queries/group_open.sql": (&'a str) -> (bool);
-    write ReopenCase = "queries/reopen_case.sql": (RowId, At, &'a str, i64) -> ();
+    write ReopenCase = "queries/reopen_case.sql": (RowId, At, &'a str) -> ();
     read OpenSame = "queries/open_same.sql": (RowId) -> (String);
     read ListOwnCaseRows = "queries/list_own_cases.sql": (&'a str, bool, RowId) ->
         (RowId, String, String, i32, At, bool, Option<String>);

@@ -146,7 +146,7 @@ impl<P: Ports> SupportModule<P> {
             conversation: view(&row, true)?,
             message,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 
@@ -191,7 +191,7 @@ impl<P: Ports> SupportModule<P> {
         let answer = HandOverResponse {
             conversation: view(&row, true)?,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 

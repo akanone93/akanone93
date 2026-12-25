@@ -251,7 +251,7 @@ impl<P: Ports> SupportModule<P> {
             hours: self.hours_with(team, median)?,
             notices: self.notices_in(tx, &request.language).await?,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 
@@ -289,7 +289,7 @@ impl<P: Ports> SupportModule<P> {
             message,
             state: SupportConversationState::WaitingStaff,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 
@@ -318,7 +318,7 @@ impl<P: Ports> SupportModule<P> {
         let answer = SolveConversationResponse {
             conversation: view(&row, false)?,
         };
-        once.keep(&self.keys, tx, &answer).await?;
+        once.keep_about(&self.keys, tx, row_of(id), &answer).await?;
         Ok(answer)
     }
 

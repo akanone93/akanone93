@@ -67,6 +67,9 @@ impl Once {
                     .map(Some)
                     .map_err(|_| Fault::Damaged("answer"))
             }
+            // The case that the answer was about is deleted, and its words with it: the change
+            // was made, and is not made again.
+            ("SAME", None) => Err(Fault::not_found()),
             ("KEY_REUSED", None) => Err(Fault::General(GeneralError::KeyReused)),
             _ => Err(Fault::Damaged("outcome")),
         }
@@ -78,6 +81,27 @@ impl Once {
         tx: &mut Tx<'_>,
         answer: &impl Wire,
     ) -> Result<(), Fault> {
+        self.store(keys, tx, None, answer).await
+    }
+
+    /// Keeps an answer that holds words of a case or conversation: they go when it is deleted.
+    pub(crate) async fn keep_about(
+        &self,
+        keys: &Keys,
+        tx: &mut Tx<'_>,
+        subject: RowId,
+        answer: &impl Wire,
+    ) -> Result<(), Fault> {
+        self.store(keys, tx, Some(subject), answer).await
+    }
+
+    async fn store(
+        &self,
+        keys: &Keys,
+        tx: &mut Tx<'_>,
+        subject: Option<RowId>,
+        answer: &impl Wire,
+    ) -> Result<(), Fault> {
         let sealed = keys.seal(self.key, answer.write().to_string().as_bytes())?;
         let params = (
             &*self.caller,
@@ -86,6 +110,7 @@ impl Once {
             self.part,
             &*self.content,
             &*sealed,
+            subject,
         );
         tx.run::<KeepAnswer>(params).await?;
         Ok(())

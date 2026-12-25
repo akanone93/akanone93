@@ -36,6 +36,8 @@ CREATE TABLE support.complaint (
     answered_by text,
     answered_at timestamptz,
     answer_document text,
+    -- `support.reopenWindow` as it stood when the complaint was answered (SUP-047).
+    reopen_window interval CHECK (reopen_window BETWEEN interval '30 days' AND interval '90 days'),
     reopened_at timestamptz,
     reopen_due_at timestamptz,
     closed_at timestamptz,
@@ -59,7 +61,7 @@ CREATE TABLE support.complaint (
         AND answered_by IS DISTINCT FROM about_staff)),
     CHECK (about_team IS NULL OR team <> about_team),
     CHECK (state <> 'answered' OR (outcome IS NOT NULL AND reason_code IS NOT NULL
-        AND root_cause IS NOT NULL AND answered_at IS NOT NULL)),
+        AND root_cause IS NOT NULL AND answered_at IS NOT NULL AND reopen_window IS NOT NULL)),
     CHECK (state <> 'closed' OR (outcome IS NOT NULL AND root_cause IS NOT NULL
         AND closed_at IS NOT NULL)),
     CHECK ((reopen_due_at IS NULL) = (reopened_at IS NULL)));
@@ -171,8 +173,8 @@ BEGIN
         END IF;
     END IF;
     IF NEW.state <> 'answered' OR OLD.state = 'answered' THEN
-        IF (NEW.answered_at, NEW.answered_by)
-            IS DISTINCT FROM (OLD.answered_at, OLD.answered_by) THEN
+        IF (NEW.answered_at, NEW.answered_by, NEW.reopen_window)
+            IS DISTINCT FROM (OLD.answered_at, OLD.answered_by, OLD.reopen_window) THEN
             RAISE EXCEPTION 'who answered and when stay' USING ERRCODE = 'WC003';
         END IF;
     END IF;
@@ -202,9 +204,8 @@ BEGIN
         END IF;
         NEW.answered_at := transaction_timestamp();
     ELSIF NEW.state = 'reopened' THEN
-        -- The longest window a setting can have is 90 days.
         IF OLD.reopened_at IS NOT NULL OR NEW.reopen_due_at IS NULL
-            OR OLD.answered_at < transaction_timestamp() - interval '90 days' THEN
+            OR (OLD.answered_at > transaction_timestamp() - OLD.reopen_window) IS NOT TRUE THEN
             RAISE EXCEPTION 'a complaint is reopened once and in time' USING ERRCODE = 'WC003';
         END IF;
         NEW.reopened_at := transaction_timestamp();
