@@ -597,3 +597,101 @@ $$;
 CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.challenge
     FOR EACH ROW EXECUTE FUNCTION identity.guard_challenge();
 ALTER TABLE identity.challenge ENABLE ALWAYS TRIGGER guard;
+
+-- The sign-in to the business portal (identity.md §4.8, IDN-090..092): the key that the browser
+-- made, one code that is good for one scan, the number to choose and the yes of the phone.
+CREATE TABLE identity.web_sign_in (
+    session_id uuid PRIMARY KEY REFERENCES identity.session (id),
+    public_key bytea NOT NULL CHECK (octet_length(public_key) = 65),
+    thumbprint text NOT NULL CHECK (thumbprint ~ '^[A-Za-z0-9_-]{43}$'),
+    code_hash bytea NOT NULL UNIQUE CHECK (octet_length(code_hash) = 32),
+    created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    code_expires_at timestamptz NOT NULL,
+    party_id uuid REFERENCES identity.access (party_id),
+    device_id uuid REFERENCES identity.device (id),
+    approval_id uuid UNIQUE REFERENCES identity.approval (id),
+    number smallint CHECK (number BETWEEN 10 AND 99),
+    evidence bytea CHECK (octet_length(evidence) <= 16384),
+    cause_id uuid NOT NULL,
+    CHECK (code_expires_at <= created_at + interval '120 seconds'),
+    CHECK (num_nulls(party_id, device_id, approval_id, number) IN (0, 4)),
+    CHECK (evidence IS NULL OR party_id IS NOT NULL)
+);
+COMMENT ON TABLE identity.web_sign_in IS 'Sign-ins of a browser.';
+SELECT kit.keep('identity.web_sign_in', 'state');
+
+CREATE FUNCTION identity.guard_web_sign_in() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.party_id IS NOT NULL OR NEW.evidence IS NOT NULL THEN
+            RAISE EXCEPTION 'code begins unscanned' USING ERRCODE = 'WC003';
+        END IF;
+        NEW.created_at := transaction_timestamp();
+        RETURN NEW;
+    END IF;
+    IF (NEW.session_id, NEW.public_key, NEW.thumbprint, NEW.code_hash, NEW.created_at,
+            NEW.code_expires_at) IS DISTINCT FROM (OLD.session_id, OLD.public_key,
+            OLD.thumbprint, OLD.code_hash, OLD.created_at, OLD.code_expires_at) THEN
+        RAISE EXCEPTION 'sign-in of a browser is fixed' USING ERRCODE = 'WC003';
+    END IF;
+    IF (NEW.party_id, NEW.device_id, NEW.approval_id, NEW.number) IS DISTINCT FROM
+            (OLD.party_id, OLD.device_id, OLD.approval_id, OLD.number)
+        AND (OLD.party_id IS NOT NULL OR transaction_timestamp() >= OLD.code_expires_at) THEN
+        RAISE EXCEPTION 'code is good for one scan' USING ERRCODE = 'WC003';
+    END IF;
+    IF NEW.evidence IS DISTINCT FROM OLD.evidence AND (OLD.evidence IS NOT NULL
+        OR (SELECT s.state FROM identity.approval_state AS s
+            WHERE s.approval_id = NEW.approval_id ORDER BY s.no DESC LIMIT 1)
+            IS DISTINCT FROM 'granted') THEN
+        RAISE EXCEPTION 'no yes of the phone' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON identity.web_sign_in
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_web_sign_in();
+ALTER TABLE identity.web_sign_in ENABLE ALWAYS TRIGGER guard;
+
+-- A session of a browser begins only with a passkey that signed a number of this sign-in, or with
+-- the yes of the phone that scanned its code, and only for the key of the browser that began it.
+CREATE FUNCTION identity.guard_web_session() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF OLD.state = 'active' THEN
+        IF NEW.token_no <> OLD.token_no
+            AND OLD.last_token_at < transaction_timestamp() - interval '30 minutes' THEN
+            RAISE EXCEPTION 'session was idle too long' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.channel <> 'business' OR NEW.device_id IS NOT NULL
+        OR NEW.expires_at > transaction_timestamp() + interval '24 hours'
+        OR EXISTS (SELECT FROM identity.guardian AS g WHERE g.party_id = NEW.party_id)
+        OR NOT EXISTS (SELECT FROM identity.web_sign_in AS w
+            WHERE w.session_id = NEW.id AND w.thumbprint = NEW.key AND (
+                (NEW.way = 'code' AND w.party_id = NEW.party_id AND w.evidence IS NOT NULL)
+                OR (NEW.way = 'key'
+                    AND EXISTS (SELECT FROM identity.challenge AS c WHERE c.session_id = NEW.id
+                        AND c.used_at = transaction_timestamp())
+                    AND EXISTS (SELECT FROM identity.passkey AS p WHERE p.party_id = NEW.party_id
+                        AND p.state = 'active' AND p.used_at = transaction_timestamp())))) THEN
+        RAISE EXCEPTION 'no proof for this browser' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_web BEFORE UPDATE ON identity.session
+    FOR EACH ROW WHEN (NEW.path = 'web' AND NEW.state = 'active')
+    EXECUTE FUNCTION identity.guard_web_session();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_web;
+CREATE FUNCTION identity.refuse_web_session() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    RAISE EXCEPTION 'a browser session begins with a proof' USING ERRCODE = 'WC003';
+END;
+$$;
+CREATE TRIGGER guard_web_begin BEFORE INSERT ON identity.session
+    FOR EACH ROW WHEN (NEW.path = 'web' AND NEW.state <> 'starting')
+    EXECUTE FUNCTION identity.refuse_web_session();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_web_begin;

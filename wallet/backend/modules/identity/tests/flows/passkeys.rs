@@ -4,6 +4,7 @@
 //! Adding and removing passkeys of the portal, and what is refused.
 
 use aws_lc_rs::digest::{SHA256, digest};
+use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair, KeyPair};
 use identity::{AddPasskeyRequest, GetChallengeRequest, IdentityChallengeKind};
 use identity::{RemovePasskeyRequest, Settings, op};
@@ -75,6 +76,26 @@ impl Authenticator {
         bytes.extend(u16::try_from(self.id.len()).unwrap().to_be_bytes());
         bytes.extend(&self.id);
         base64(&bytes)
+    }
+
+    /// The answer to a one-time number with this counter.
+    pub(crate) fn answer(
+        &self,
+        number: &str,
+        origin: &str,
+        counter: u32,
+    ) -> identity::IdentityPasskeyAnswer {
+        let client = client("webauthn.get", number, origin);
+        let data = self.data(self.flags, counter);
+        let mut signed = data.clone();
+        signed.extend(digest(&SHA256, &client).as_ref());
+        let signature = self.pair.sign(&SystemRandom::new(), &signed).unwrap();
+        identity::IdentityPasskeyAnswer {
+            credential_id: self.credential(),
+            authenticator_data: base64(&data),
+            client_data: base64(&client),
+            signature: base64(signature.as_ref()),
+        }
     }
 }
 

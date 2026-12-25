@@ -34,10 +34,10 @@ pub(crate) const RAISES_LIMIT: &str = "pricing.SetOwnLimit";
 const UNKNOWN: Fault = Fault::General(GeneralError::NotFound);
 
 /// Who asks, with the phone of the session.
-struct Holder {
-    asking: Asking,
-    person: RowId,
-    phone: RowId,
+pub(crate) struct Holder {
+    pub(crate) asking: Asking,
+    pub(crate) person: RowId,
+    pub(crate) phone: RowId,
 }
 
 /// The state as it counts now: a waiting approval whose time is over is expired.
@@ -56,7 +56,11 @@ fn level_of(code: &str) -> IdentityLevel {
 }
 
 /// The approval of this person that can still be answered.
-async fn waiting(tx: &mut Tx<'_>, id: RowId, person: RowId) -> Result<ApprovalRow, Fault> {
+pub(crate) async fn waiting(
+    tx: &mut Tx<'_>,
+    id: RowId,
+    person: RowId,
+) -> Result<ApprovalRow, Fault> {
     let found = tx.optional::<ApprovalById>((id,)).await?;
     let found = found.filter(|found| found.3 == person).ok_or(UNKNOWN)?;
     if found.9 {
@@ -120,7 +124,7 @@ async fn answered(
 }
 
 impl<P: Send + Sync, O: Outside> SignIn<P, O> {
-    async fn holder(
+    pub(crate) async fn holder(
         &self,
         ctx: &mut Context,
         principal: &Principal,
@@ -388,13 +392,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         admitted: &Admitted<op::AnswerApproval>,
         request: AnswerApprovalRequest,
     ) -> Result<AnswerApprovalResponse, Halt<IdentityError>> {
-        if request.web_number.is_some() {
-            return Err(GeneralError::InvalidRequest {
-                field: "web_number",
+        let done = async {
+            match self.browser_question(ctx, request.approval_id).await? {
+                Some(asked) => self.answer_browser(ctx, admitted, &request, asked).await,
+                None if request.web_number.is_some() => Err(Fault::invalid("web_number")),
+                None => self.decide(ctx, admitted.principal(), &request).await,
             }
-            .into());
-        }
-        let done = self.decide(ctx, admitted.principal(), &request).await;
+        };
+        let done = done.await;
         done.map_err(|fault| Halt::from(fault.refusal()))
     }
 

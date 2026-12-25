@@ -1,0 +1,431 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The sessions of a browser (`IDN-092`): the completion of its sign-in with a passkey or with
+//! the yes of the phone, and the tokens while it is used.
+
+use crate::IdentityMethod;
+use crate::complete::{token_end, uuid};
+use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
+use crate::queries::AddEvidence;
+use crate::queries::{
+    ActivateWeb, AddState, ApprovalById, EndSessions, FindAccess, FindPasskey, FindSession,
+    GuardianOf, LockAccess, LockDevice, LockSession, NoteToken, OwnSession, TakeChallenge,
+    UsePasskey, WebBySession,
+};
+use crate::secrets::{base64, hex};
+use crate::session::{Asking, Need, ended};
+use crate::tell::tell;
+use crate::verify::sha256;
+use crate::{
+    CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityError,
+    IdentityPasskeyAnswer, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySession,
+    IdentitySessionState, IdentityToken, IdentityWay,
+};
+use aws_lc_rs::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
+use kit_db::{At, Cause, Context, RowId, Tx};
+use kit_ids::{Instant, PartyId, SessionId};
+use proofs::Word;
+
+/// What the proof of a browser sign-in has shown.
+struct Shown {
+    party: RowId,
+    way: IdentityWay,
+    evidence: Vec<u8>,
+    /// What the activation still has to use up.
+    uses: Uses,
+}
+
+enum Uses {
+    Passkey {
+        id: String,
+        number: [u8; 32],
+        counter: i64,
+    },
+    Yes {
+        approval: RowId,
+        /// The evidence as it is kept with the approval: for the person and for the watch.
+        copies: (Vec<u8>, Vec<u8>),
+    },
+}
+
+const FAILED: Fault = Fault::Refused(IdentityError::WebSignInFailed);
+const PASSKEY: Fault = Fault::Refused(IdentityError::PasskeyInvalid);
+
+/// Whether the person may have a session in a browser now.
+pub(crate) async fn may_enter(tx: &mut Tx<'_>, person: RowId) -> Result<(), Fault> {
+    if tx.optional::<GuardianOf>((person,)).await?.is_some() {
+        return Err(IdentityError::GuardianNeeded.into());
+    }
+    let access = tx.optional::<FindAccess>((person,)).await?;
+    if !access.is_some_and(|(state, ..)| matches!(state.as_str(), "open" | "read_only")) {
+        return Err(IdentityError::AccessBlocked.into());
+    }
+    Ok(())
+}
+
+impl<P: Send + Sync, O: Outside> SignIn<P, O> {
+    /// `identity.CompleteSignIn` of a browser: a passkey, or the yes of the phone that scanned.
+    pub(crate) async fn finish_web(
+        &self,
+        ctx: &mut Context,
+        request: &CompleteSignInRequest,
+        ends: Instant,
+    ) -> Result<CompleteSignInResponse, Fault> {
+        if request.confirmation.is_some() || request.replaced_device_id.is_some() {
+            return Err(Fault::invalid("confirmation"));
+        }
+        let session = request.session_id;
+        let id = row(session.to_bytes());
+        let web = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    rx.optional::<WebBySession>((id,))
+                        .await
+                        .map_err(Fault::from)
+                })
+            })
+            .await?;
+        let (thumbprint, scanner, approval, _, evidence) = web.ok_or(FAILED)?;
+        let shown = match &request.passkey {
+            Some(answer) => self.by_passkey(ctx, answer).await?,
+            None => match (scanner, approval, evidence) {
+                (Some(party), Some(approval), Some(evidence)) => {
+                    let uses = self.copies(party, approval, &evidence)?;
+                    Shown {
+                        party,
+                        way: IdentityWay::Code,
+                        evidence,
+                        uses,
+                    }
+                }
+                _ => return Err(FAILED),
+            },
+        };
+        let party = PartyId::from_bytes(*shown.party.as_bytes()).map_err(|_| Fault::damaged())?;
+        if self.outside.allows(party, session).await != Some(true) {
+            return Err(IdentityError::RefusedByCheck.into());
+        }
+        let at = self.clock.now();
+        let claims = TokenClaims {
+            session,
+            party,
+            device: None,
+            key: thumbprint.clone(),
+            way: shown.way,
+            channel: IdentityChannel::Business,
+            at,
+            until: Some(ends),
+            role: IdentityRole::Customer,
+            acting_for: None,
+        };
+        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let way = shown.way;
+        let times = self.enter(ctx, id, &thumbprint, shown).await?;
+        Ok(browser_session(
+            session,
+            party,
+            way,
+            times,
+            token,
+            token_end(at)?,
+        ))
+    }
+
+    fn copies(&self, party: RowId, approval: RowId, evidence: &[u8]) -> Result<Uses, Fault> {
+        let party = PartyId::from_bytes(*party.as_bytes()).map_err(|_| Fault::damaged())?;
+        let kept = self.seal_for_person(party, approval, evidence);
+        let watched = self.seal_for_watch(approval, evidence);
+        let copies = kept.zip(watched).ok_or_else(Fault::damaged)?;
+        Ok(Uses::Yes { approval, copies })
+    }
+
+    async fn by_passkey(
+        &self,
+        ctx: &mut Context,
+        answer: &IdentityPasskeyAnswer,
+    ) -> Result<Shown, Fault> {
+        let web = self.portal()?;
+        let credential = answer.credential_id.as_str();
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let found = rx.optional::<FindPasskey>((credential,)).await;
+                    found.map_err(Fault::from)
+                })
+            })
+            .await?;
+        let (party, public, counted) = found.ok_or(PASSKEY)?;
+        let bytes = |text: &str| base64(text).ok_or(PASSKEY);
+        let client = bytes(answer.client_data.as_str())?;
+        let data = bytes(answer.authenticator_data.as_str())?;
+        let signature = bytes(answer.signature.as_str())?;
+        let number = crate::webauthn::client_data(&client, "webauthn.get", &web.origin);
+        let number = number.ok_or(PASSKEY)?;
+        let said = crate::webauthn::authenticator(&data, &web.site).ok_or(PASSKEY)?;
+        let mut signed = data.clone();
+        signed.extend(sha256(&client));
+        UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, &public)
+            .verify(&signed, &signature)
+            .map_err(|_| PASSKEY)?;
+        // A counter that goes back or stands still tells of a copy.
+        if i64::from(said.counter) <= counted {
+            return Err(PASSKEY);
+        }
+        signed.extend(signature);
+        Ok(Shown {
+            party,
+            way: IdentityWay::Key,
+            evidence: signed,
+            uses: Uses::Passkey {
+                id: credential.to_owned(),
+                number: self.secrets.hash("challenge", &[number.as_bytes()]),
+                counter: i64::from(said.counter),
+            },
+        })
+    }
+
+    /// Uses up the proof and makes the sign-in the session, both or neither.
+    async fn enter(
+        &self,
+        ctx: &mut Context,
+        id: RowId,
+        thumbprint: &str,
+        shown: Shown,
+    ) -> Result<(Instant, Instant, Instant), Fault> {
+        let seconds = i32::try_from(self.settings.web_session_seconds).unwrap_or(0);
+        ctx.transaction_boxed(Cause::operation("identity.CompleteSignIn"), |tx| {
+            let shown = &shown;
+            Box::pin(async move {
+                let person = shown.party;
+                tx.lock::<LockAccess>(&[person]).await?;
+                may_enter(tx, person).await?;
+                tx.lock::<LockSession>(&[id]).await?;
+                match &shown.uses {
+                    Uses::Passkey {
+                        id: passkey,
+                        number,
+                        counter,
+                    } => {
+                        let taken = tx.optional::<TakeChallenge>((&number[..], id)).await?;
+                        taken.ok_or(PASSKEY)?;
+                        let values = (passkey.as_str(), person, *counter);
+                        tx.optional::<UsePasskey>(values).await?.ok_or(PASSKEY)?;
+                    }
+                    Uses::Yes { approval, copies } => {
+                        let asked = tx.optional::<ApprovalById>((*approval,)).await?;
+                        if !asked.is_some_and(|asked| asked.10 == "granted" && !asked.9) {
+                            return Err(FAILED);
+                        }
+                        tx.run::<AddState>((*approval, "used")).await?;
+                        keep(tx, *approval, &shown.evidence, copies).await?;
+                    }
+                }
+                let evidence = shown.evidence.as_slice();
+                let values = (id, person, shown.way.code(), thumbprint, evidence, seconds);
+                let row = tx.optional::<ActivateWeb>(values).await?;
+                let (At(created), At(signed), At(expires)) = row.ok_or(FAILED)?;
+                tell(tx).await?;
+                Ok((created, signed, expires))
+            })
+        })
+        .await
+    }
+
+    /// Whether this session is one of a browser, which has no phone.
+    pub(crate) async fn of_browser(
+        &self,
+        ctx: &mut Context,
+        session: SessionId,
+    ) -> Result<bool, Fault> {
+        let id = row(session.to_bytes());
+        let found = ctx
+            .read_boxed(|rx| {
+                Box::pin(
+                    async move { rx.optional::<FindSession>((id,)).await.map_err(Fault::from) },
+                )
+            })
+            .await?;
+        Ok(found.is_some_and(|found| found.3 == "web"))
+    }
+
+    /// The next token of a browser, while its session is not idle and not over (`IDN-092`).
+    pub(crate) async fn next_web_token(
+        &self,
+        ctx: &mut Context,
+        asking: &Asking,
+    ) -> Result<IdentityToken, Fault> {
+        let operation = "identity.RenewToken";
+        let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
+        let held = ctx
+            .transaction_boxed(Cause::operation(operation), |tx| {
+                Box::pin(async move { own_browser(tx, asking, (Need::Token, idle)).await })
+            })
+            .await??;
+        let at = self.clock.now();
+        let claims = TokenClaims {
+            session: asking.session,
+            party: asking.party,
+            device: None,
+            key: held.key,
+            way: held.way,
+            channel: IdentityChannel::Business,
+            at,
+            until: Some(held.ends),
+            role: held.role,
+            acting_for: None,
+        };
+        let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        let id = row(asking.session.to_bytes());
+        ctx.transaction_boxed(Cause::operation(operation), |tx| {
+            Box::pin(async move {
+                let held = own_browser(tx, asking, (Need::Token, idle)).await?;
+                if held.is_ok() {
+                    tx.run::<NoteToken>((id,)).await?;
+                }
+                Ok::<_, Fault>(held.map(drop))
+            })
+        })
+        .await??;
+        Ok(IdentityToken {
+            token,
+            expires_at: token_end(at)?.min(held.ends),
+        })
+    }
+
+    pub(crate) async fn leave_web(&self, ctx: &mut Context, asking: &Asking) -> Result<(), Fault> {
+        let idle = i32::try_from(self.settings.web_idle_seconds).unwrap_or(0);
+        let id = row(asking.session.to_bytes());
+        ctx.transaction_boxed(Cause::operation("identity.SignOut"), |tx| {
+            Box::pin(async move {
+                let verdict = own_browser(tx, asking, (Need::Use, idle)).await?;
+                if verdict.is_ok() {
+                    tx.run::<EndSessions>((&[id], "signed_out")).await?;
+                    tell(tx).await?;
+                }
+                Ok::<_, Fault>(verdict.map(drop))
+            })
+        })
+        .await??;
+        Ok(())
+    }
+}
+
+/// The evidence of the approval that opened this session.
+async fn keep(
+    tx: &mut Tx<'_>,
+    approval: RowId,
+    evidence: &[u8],
+    (kept, watched): &(Vec<u8>, Vec<u8>),
+) -> Result<(), Fault> {
+    let hash = sha256(evidence);
+    let key = uuid(&hash).ok_or_else(Fault::damaged)?;
+    let operation = "identity.CompleteSignIn";
+    let values = (
+        approval,
+        operation,
+        key.as_str(),
+        None,
+        vec![IdentityMethod::ApprovalKey.code().to_owned()],
+        "approve",
+        hash.as_slice(),
+        kept.as_slice(),
+        watched.as_slice(),
+    );
+    tx.run::<AddEvidence>(values).await?;
+    Ok(())
+}
+
+struct Held {
+    key: String,
+    way: IdentityWay,
+    role: IdentityRole,
+    ends: Instant,
+}
+
+/// The session of a browser as it stands, locked. An idle one ends: a browser has no unlock.
+async fn own_browser(
+    tx: &mut Tx<'_>,
+    asking: &Asking,
+    (need, idle): (Need, i32),
+) -> Result<Result<Held, IdentityError>, Fault> {
+    let id = row(asking.session.to_bytes());
+    let person = row(asking.party.to_bytes());
+    let access = tx.lock::<LockAccess>(&[person]).await?;
+    tx.lock::<LockDevice>(&[]).await?;
+    tx.lock::<LockSession>(&[id]).await?;
+    let found = tx.optional::<OwnSession>((id, idle)).await?;
+    let Some((party, device, key, state, reason, way, role, _, live, fresh)) = found else {
+        return Ok(Err(IdentityError::DeviceNotTrusted));
+    };
+    if state == "ended" {
+        return Ok(Err(ended(reason.as_deref())?));
+    }
+    let key = key.ok_or_else(Fault::damaged)?;
+    let shown = proofs::Hash::read(&key).map_err(|_| Fault::damaged())?;
+    if party != Some(person) || device.is_some() || hex(shown.as_bytes()) != asking.key {
+        tx.run::<EndSessions>((&[id], "risk")).await?;
+        tell(tx).await?;
+        return Ok(Err(IdentityError::DeviceNotTrusted));
+    }
+    let access = access.first().map(|(state,)| state.as_str());
+    let open = access == Some("open") || (need != Need::Token && access == Some("read_only"));
+    if !open {
+        return Ok(Err(IdentityError::AccessBlocked));
+    }
+    if !live || !fresh {
+        tx.run::<EndSessions>((&[id], "expired")).await?;
+        tell(tx).await?;
+        return Ok(Err(ended(Some("expired"))?));
+    }
+    let ends = tx.optional::<FindSession>((id,)).await?;
+    Ok(Ok(Held {
+        key,
+        way: way
+            .as_deref()
+            .and_then(IdentityWay::of)
+            .ok_or_else(Fault::damaged)?,
+        role: IdentityRole::of(&role).ok_or_else(Fault::damaged)?,
+        ends: ends.ok_or_else(Fault::damaged)?.5.0,
+    }))
+}
+
+fn browser_session(
+    session: SessionId,
+    party: PartyId,
+    way: IdentityWay,
+    (created_at, signed_in, expires_at): (Instant, Instant, Instant),
+    token: kit_contract::Base64,
+    token_ends: Instant,
+) -> CompleteSignInResponse {
+    CompleteSignInResponse {
+        session: IdentitySession {
+            id: session,
+            party_id: Some(party),
+            device_id: None,
+            channel: IdentityChannel::Business,
+            path: IdentityPath::Web,
+            state: IdentitySessionState::Active,
+            end_reason: None,
+            way: Some(way),
+            role: Some(IdentityRole::Customer),
+            acting_for: None,
+            browser: None,
+            place: None,
+            current: true,
+            created_at,
+            signed_in_at: Some(signed_in),
+            last_token_at: Some(signed_in),
+            expires_at,
+            ended_at: None,
+        },
+        token: IdentityToken {
+            token,
+            expires_at: token_ends.min(expires_at),
+        },
+        roles: vec![IdentityRoleChoice {
+            role: IdentityRole::Customer,
+            acting_for: None,
+        }],
+    }
+}

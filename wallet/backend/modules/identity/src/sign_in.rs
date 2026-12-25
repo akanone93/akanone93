@@ -63,7 +63,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let begin = match start {
             IdentitySignInStart::DeviceId(device) => self.on_phone(tx, *device).await?,
             IdentitySignInStart::Phone(phone) => self.by_number(tx, session, phone).await?,
-            IdentitySignInStart::Browser(_) => return Err(IdentityError::WebSignInFailed.into()),
+            IdentitySignInStart::Browser(start) => {
+                return self.open_web(tx, session, start.public_key.as_str()).await;
+            }
             IdentitySignInStart::External(_) => {
                 return Err(IdentityError::ExternalSignInFailed.into());
             }
@@ -143,6 +145,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     {
         let session = request.session_id;
         let done = async {
+            if matches!(&request.proof, IdentityProof::Request(asked)
+                if asked.source == IdentityProofSource::WebScan)
+            {
+                return self.web_progress(ctx, session).await;
+            }
             let mut face = false;
             match &request.proof {
                 IdentityProof::SmsCode(code) => {

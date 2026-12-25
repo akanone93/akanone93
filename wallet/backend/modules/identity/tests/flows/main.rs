@@ -34,4 +34,5 @@ mod removal;
 mod roles;
 mod sealed;
 mod sessions;
+mod web;
 mod world;

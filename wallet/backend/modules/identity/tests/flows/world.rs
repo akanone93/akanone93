@@ -59,6 +59,8 @@ pub(crate) struct Answers {
     pub(crate) pin_silent: Mutex<bool>,
     /// The evidence that is stored with an approval.
     pub(crate) evidence: Mutex<Option<Vec<u8>>>,
+    /// While set, no browser can be named.
+    pub(crate) no_browser: Mutex<bool>,
     /// While set, the attestation of a passkey cannot be read.
     pub(crate) no_reader: Mutex<bool>,
     /// While set, a token waits between these two signals.
@@ -75,6 +77,13 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    async fn browser_of(&self, _: SessionId) -> Option<identity::Browser> {
+        (!*self.0.no_browser.lock().unwrap()).then(|| identity::Browser {
+            name: PersonalText::new("A browser".to_owned()),
+            place: PersonalText::new("A town".to_owned()),
+        })
+    }
+
     /// The double of the reader: the point of 65 bytes, then the data of the authenticator.
     async fn passkey_of(&self, attestation: &[u8]) -> Option<identity::Attestation> {
         let (public_key, data) = attestation.split_at_checked(65)?;

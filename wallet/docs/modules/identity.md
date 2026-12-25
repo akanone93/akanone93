@@ -679,9 +679,9 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-090` | The QR code of a web sign-in **MUST** carry 128 random bits, belong to one browser key, be good for one scan and end after `identity.webSignInLifetime` (`WLT-1410`). | S, E | High | SPEC |
-| `IDN-091` | After the scan, the app **MUST** show browser, city, country and time, and let the person choose among three two-digit numbers the one on the page. A wrong choice **MUST** end the sign-in with `WLT-1410`. | E, S | High | SPEC |
-| `IDN-092` | The session of a browser **MUST** be bound to a key that the browser cannot give away, and end after `business.sessionIdle` without action and at the latest after `identity.webSessionLifetime`. | S, E | High | SPEC |
+| `IDN-090` | The QR code of a web sign-in **MUST** carry 128 random bits, belong to one browser key, be good for one scan and end after `identity.webSignInLifetime` (`WLT-1410`). | S, E | High | WIP |
+| `IDN-091` | After the scan, the app **MUST** show browser, city, country and time, and let the person choose among three two-digit numbers the one on the page. A wrong choice **MUST** end the sign-in with `WLT-1410`. | E, S | High | WIP |
+| `IDN-092` | The session of a browser **MUST** be bound to a key that the browser cannot give away, and end after `business.sessionIdle` without action and at the latest after `identity.webSessionLifetime`. | S, E | High | WIP |
 | `IDN-093` | For a release of money in the portal, only evidence from the app of the approver or the PIN on USSD (`BUS-122`) **MUST** count, for this content alone (`BUS-111`). A passkey or the session of the browser **MUST NOT** count. | S, C | High | SPEC |
 | `IDN-094` | After a yes to a question of a browser, the phone **MUST** show whether the browser has finished the request: "Done" with the state `used`, or "The computer did not finish it. Nothing was sent" with the state `expired` or `cancelled`. It **MUST NOT** say "sent" or "paid" before `used`. | E, F | High | SPEC |
 | `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from a statement `wallet-ussd-input` of the kind `start` of the USSD gateway (`PRF-022`) and ask `reach.CheckUssdAccess`. Its token **MUST** end with the operator's session, at the latest after `reach.ussdSessionLimit`, and a second session of the number **MUST** end the first. | S, C, F | High | SPEC |

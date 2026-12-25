@@ -314,6 +314,29 @@ kit_db::queries! {
     write EndPasskey = "queries/remove_passkey.sql": (&'a str, RowId) -> ();
     /// The passkeys of a person.
     read ListPasskeys = "queries/list_passkeys.sql": (RowId) -> (String, Vec<u8>, RowId);
+    /// Opens the sign-in of a browser.
+    write AddWebSession = "queries/add_web_session.sql": (RowId, i32) -> (At);
+    /// Keeps the key and the code of a browser.
+    write AddWeb = "queries/add_web.sql": (RowId, &'a [u8], &'a str, &'a [u8], i32) -> (At);
+    /// The sign-in that shows this code and was not scanned.
+    read WebByCode = "queries/web_by_code.sql": (&'a [u8]) -> (RowId, At);
+    /// Gives a code to one phone, once.
+    write ScanWeb = "queries/scan_web.sql": (RowId, RowId, RowId, RowId, i16) -> (bool,);
+    /// The browser that asked with this approval.
+    read WebByApproval = "queries/web_by_approval.sql":
+        (RowId) -> (RowId, RowId, RowId, i16);
+    /// The sign-in of a browser.
+    read WebBySession = "queries/web_by_session.sql":
+        (RowId) -> (String, Option<RowId>, Option<RowId>, Option<i16>, Option<Vec<u8>>);
+    /// Keeps the yes of the phone, once.
+    write AllowWeb = "queries/allow_web.sql": (RowId, &'a [u8]) -> ();
+    /// A passkey that counts.
+    read FindPasskey = "queries/find_passkey.sql": (&'a str) -> (RowId, Vec<u8>, i64);
+    /// Takes the next counter of a passkey.
+    write UsePasskey = "queries/use_passkey.sql": (&'a str, RowId, i64) -> (bool,);
+    /// Makes the sign-in of a browser the session, once.
+    write ActivateWeb = "queries/activate_web.sql":
+        (RowId, RowId, &'a str, &'a str, &'a [u8], i32) -> (At, At, At);
 }
 
 /// A recovery as it is stored.
