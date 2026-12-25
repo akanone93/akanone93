@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use kit_contract::shared::closure::Obligation;
 use kit_contract::testing::Ask;
 use kit_contract::{
-    Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Principal,
-    Refusal, UuidText, Value, Wire, testing,
+    Admitted, Approval, Assurance, Call, Caller, Channel, Code, Declared, Device, Halted,
+    Principal, Refusal, UuidText, Value, Wire, testing,
 };
 use kit_db::{Cause, Context};
 use kit_ids::{
@@ -109,6 +109,12 @@ pub(crate) struct State {
     pub(crate) no_guardian: bool,
     pub(crate) wards: Vec<(PartyId, PartyId)>,
     pub(crate) business: Option<Business>,
+    /// The bank code that proves a link, instead of `proof-<reference>`.
+    pub(crate) bank_code: Option<String>,
+    /// The outlet where the agent works, instead of `OUTLET`.
+    pub(crate) outlet: Option<String>,
+    /// An image comes back as it is, for the samples that show it.
+    pub(crate) unmarked: bool,
 }
 
 #[derive(Default)]
@@ -259,6 +265,9 @@ impl Vault for Fake {
     }
 
     fn watermark(&self, plain: &[u8], viewer: StaffId) -> Option<Vec<u8>> {
+        if self.state().unmarked {
+            return Some(plain.to_vec());
+        }
         Some([plain, viewer.to_string().as_bytes()].concat())
     }
 
@@ -353,8 +362,12 @@ impl BankLink for Fake {
         proof: Option<&str>,
         customer: Option<&str>,
     ) -> Option<bool> {
-        self.state().factors += 1;
-        Some(customer.is_some_and(|c| proof == Some(format!("proof-{c}").as_str())))
+        let mut state = self.state();
+        state.factors += 1;
+        Some(customer.is_some_and(|c| {
+            let wanted = state.bank_code.clone();
+            proof == Some(wanted.unwrap_or_else(|| format!("proof-{c}")).as_str())
+        }))
     }
 
     async fn record_bank_reference(&self, party: PartyId, reference: &str) -> Option<()> {
@@ -366,7 +379,8 @@ impl BankLink for Fake {
 
 impl Agents for Fake {
     async fn works_at(&self, _: PartyId, outlet: OutletId) -> Option<bool> {
-        Some(outlet.to_string() == OUTLET)
+        let at = self.state().outlet.clone();
+        Some(outlet.to_string() == at.as_deref().unwrap_or(OUTLET))
     }
 
     async fn own_number(&self, _: &str, _: Option<OutletId>, phone: &str) -> Option<bool> {
@@ -397,11 +411,11 @@ fn uuid(last: u8) -> [u8; 16] {
     [1, 0x8f, 0, 0, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, last]
 }
 
-fn day(text: &str) -> BusinessDate {
+pub(crate) fn day(text: &str) -> BusinessDate {
     BusinessDate::parse(text).unwrap()
 }
 
-fn pack() -> Pack {
+pub(crate) fn pack() -> Pack {
     let owned = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
     let rule = |kind: &str, level: &str, mandatory: &[&str]| JourneyRule {
         kind: kind.to_owned(),
@@ -818,6 +832,7 @@ impl World {
             .unwrap_or_else(|stop: Stop| match stop {
                 Stop::Refused(text) => Err(text),
                 Stop::Database(error) => Err(format!("{error:?}")),
+                Stop::Halted(halted) => Err(format!("{halted:?}")),
             })
     }
 }
@@ -825,6 +840,8 @@ impl World {
 #[derive(Debug)]
 pub(crate) enum Stop {
     Refused(String),
+    /// A refusal as the interface names it.
+    Halted(Halted),
     Database(kit_db::DbError),
 }
 
