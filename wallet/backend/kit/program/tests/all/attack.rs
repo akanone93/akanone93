@@ -87,7 +87,7 @@ async fn database() -> TestDb {
 pub struct Cell {
     pub db: TestDb,
     pub world: World,
-    authority: Authority,
+    pub authority: Authority,
     pub folder: PathBuf,
     stop: Arc<Stop>,
     module: Arc<Module_>,

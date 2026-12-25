@@ -630,3 +630,6 @@ A new movement type names its class in its definition. A definition without a cl
 | Above 1,000,000 records that wait, work is refused; signals and the stop have 1,000,000 more | A full disk must not end in changes without a record | Table `kit_record_limit` |
 | A record of a signal also carries principal and trace | `SCR-120` | — |
 | A trace begins at the edge with a new ID; an ID from outside is never taken over | It could join two persons | `QLT-040` |
+| The public key of a pass is its member `key`, which `sig` does not cover | Every way that carries a pass carries the key with it | §2.4 |
+| A pass without a token is taken for `identity.BlockAccess` alone; finishing a web sign-in by scanned code therefore stays refused, as it has no token | Stricter reading | W-0022 no. 2, 6 |
+| `party.CheckRight` is asked for the rights that the declaration names; for an operation that only reads and names none it is asked for `view`; a change that names none is refused to who acts for another | There is nothing that could be asked, and an unknown right is no right | `PTY-061` |

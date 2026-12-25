@@ -52,13 +52,13 @@ pub struct Persons {
 
 /// The rights of a person for a party, as `party.CheckRight` tells them.
 pub trait RightsSource: Send + Sync + 'static {
-    /// Which of the asked rights the person holds; nothing if nobody can tell or the person may
-    /// not act for this party.
+    /// Which of the rights that `operation` asks of such a person the person holds; nothing if
+    /// nobody can tell or the person may not act for this party.
     fn rights<'a>(
         &'a self,
         person: PartyId,
         whom: &'a EntityRef,
-        asked: &'static [&'static str],
+        operation: &'static Operation,
     ) -> Pin<Box<dyn Future<Output = Option<Vec<Code>>> + Send + 'a>>;
 }
 
@@ -202,7 +202,7 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
     async fn rights(&self, passed: &Passed, operation: &'static Operation) -> Option<Vec<Code>> {
         let source = self.persons.as_ref()?.rights.as_ref()?;
         let (person, whom) = (passed.party()?, passed.acting_for()?);
-        source.rights(person, whom, operation.permissions).await
+        source.rights(person, whom, operation).await
     }
 
     async fn refused(

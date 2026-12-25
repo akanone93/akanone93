@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use kit_contract::{Code, EntityRef};
+use kit_contract::{Code, EntityRef, Operation};
 use kit_flow::Boundaries;
 use kit_ids::{PartyId, SystemRandom};
 use kit_program::ground::{Ground, Persons, RightsSource};
@@ -120,7 +120,7 @@ impl RightsSource for Rights {
         &'a self,
         _: PartyId,
         whom: &'a EntityRef,
-        _: &'static [&'static str],
+        _: &'static Operation,
     ) -> Pin<Box<dyn Future<Output = Option<Vec<Code>>> + Send + 'a>> {
         let known = EntityRef::parse(COMPANY).is_ok_and(|company| company == *whom);
         Box::pin(async move { known.then(Vec::new) })
