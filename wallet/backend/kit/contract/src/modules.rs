@@ -307,7 +307,7 @@ impl Module {
             Self::Payments => &[],
             Self::Cards => &["card.Request", "card.Activate", "card.Freeze", "card.Unfreeze", "card.Replace", "card.Cancel", "card.SetControls", "card.SetLimits", "card.StartWalletProvisioning", "card.RemoveToken", "card.BlockMerchant", "card.AnswerOnlineApproval", "card.RaiseDispute", "card.AddDisputeEvidence", "card.WithdrawDispute", "card.PrepareTopUp", "card.Block", "card.ReleaseActivation", "card.Unblock", "card.HandleAuthorisation", "card.HandleReversal", "card.HandleClearing", "card.HandleOnlineApprovalRequest", "card.HandleStateChange", "card.HandleTokenChange", "card.HandleDisputeChange"],
             Self::Lending => &[],
-            Self::Savings => &[],
+            Self::Savings => &["savings.CreateGoal", "savings.UpdateGoal", "savings.CloseGoal", "savings.PutRule", "savings.EndRule", "savings.PrepareContribution", "savings.PrepareWithdrawal", "savings.RequestEmergencyExit", "savings.CancelEmergencyExit", "savings.OpenDeposit", "savings.CloseDeposit", "savings.SetMaturityChoice", "savings.CreateGroup", "savings.ProposeRules", "savings.InviteMember", "savings.CancelGroup", "savings.LeaveGroup", "savings.AcceptInvitation", "savings.PrepareGroupContribution", "savings.RequestGroupPayout", "savings.DecideGroupRequest", "savings.OpenVote", "savings.CastVote", "savings.SetNominee", "savings.ReleaseDeceasedShare", "savings.FreezeGroup", "savings.UnfreezeGroup", "savings.BuyPolicy", "savings.CancelPolicy", "savings.SetAutoRenew", "savings.FileClaim", "savings.AnswerClaim"],
             Self::Agents => &[],
             Self::Merchants => &[],
             Self::Business => &[],

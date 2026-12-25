@@ -1,0 +1,49 @@
+{
+  "module": "savings",
+  "permissions": [
+    {
+      "allows": "Read goals, deposits, groups, policies, calculations",
+      "name": "wallet.savings.view",
+      "operations": [
+        "savings.ListGoals",
+        "savings.GetGoal",
+        "savings.GetInterestStatement",
+        "savings.ListDepositTerms",
+        "savings.ListDeposits",
+        "savings.GetDeposit",
+        "savings.ListGroups",
+        "savings.GetGroup",
+        "savings.ListGroupEntries",
+        "savings.ListInsuranceProducts",
+        "savings.QuotePolicy",
+        "savings.ListPolicies",
+        "savings.GetClaim"
+      ],
+      "text": "`savings.ListGoals`, `GetGoal`, `GetInterestStatement`, `ListDepositTerms`, `ListDeposits`, `GetDeposit`, `ListGroups`, `GetGroup`, `ListGroupEntries`, `ListInsuranceProducts`, `QuotePolicy`, `ListPolicies`, `GetClaim`"
+    },
+    {
+      "allows": "Prepare product terms",
+      "name": "wallet.savings.terms",
+      "operations": [],
+      "text": "Drafts of `savings_products`"
+    },
+    {
+      "allows": "Freeze or unfreeze a group",
+      "name": "wallet.savings.freeze",
+      "operations": [
+        "savings.FreezeGroup",
+        "savings.UnfreezeGroup"
+      ],
+      "text": "`savings.FreezeGroup`, `UnfreezeGroup`"
+    },
+    {
+      "allows": "Prepare or approve release of a share of a deceased member",
+      "name": "wallet.savings.estate",
+      "operations": [
+        "savings.ReleaseDeceasedShare"
+      ],
+      "text": "`savings.ReleaseDeceasedShare`"
+    }
+  ],
+  "rights": []
+}

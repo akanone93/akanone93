@@ -2807,6 +2807,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "savings"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "savings",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "savings-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "savings",
+ "tokio",
+]
+
+[[package]]
 name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

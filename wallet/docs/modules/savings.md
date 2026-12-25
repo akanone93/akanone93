@@ -579,3 +579,6 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | The receiver's approval never counts and officers cannot be one person | Protects against pressure and self-dealing | `SAV-045` |
 | Premiums use `partner_payment`, and money from the insurer arrives as `partner_payout` | An insurer is a partner with an account of its own, not a biller | — |
 | Deposits end on the next business day with interest for the extra day | No loss to the customer | `SAV-036` |
+| `OpenDeposit` is confirmed as `savings_put_in`, `CloseDeposit` as `savings_take_out`, `BuyPolicy` as `payment_partner` | The act of a payment follows from its movement type | [proofs](../contracts/proofs.md) §2.1 |
+| The interface treats every operation of a row "`session`, `approve` to …" as content-dependent; the module demands the approval only for what the words name, never to end, pause or cancel | Ending must stay as easy as `SAV-002` demands for pausing | §6 |
+| A rule names its source wallet; a deposit is opened with the terms version and rate that were shown, and other values are refused (`WLT-2006`) | `SAV-004`, `SAV-005` and `SAV-030` need both | §2.2, §2.4 |
