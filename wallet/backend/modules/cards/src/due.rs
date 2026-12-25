@@ -14,6 +14,7 @@ use crate::queries::{AnySuccessor, DueCards, DueHolds, OpenAuthorisations, Unsen
 use crate::replace::store_successor;
 use crate::request::end;
 use crate::reversal::{amount_of, expire, overdue, reversal_sent, voided};
+use crate::standin::hold_key;
 use crate::store::{Fault, Row, lock, moment, save, tell};
 use crate::{CardError, CardEvent};
 
@@ -28,6 +29,9 @@ impl CardModule {
     /// That the database did not answer.
     pub async fn run_due(&self, ctx: &mut Context) -> Result<(), CardError> {
         // A fault leaves its work due for the next call.
+        let _ = self.book_stand_ins(ctx).await;
+        let _ = self.book_clearings(ctx).await;
+        let _ = self.recover_debts(ctx).await;
         let _ = self.expire_holds(ctx).await;
         let _ = self.void_open(ctx).await;
         let _ = self.release_reversed(ctx).await;
@@ -195,7 +199,7 @@ impl CardModule {
                     )
                 })
                 .await?;
-            } else if self.parts.money.void(&a.id).await {
+            } else if self.parts.money.void(&hold_key(&a.id, a.stand_in)).await {
                 transaction(ctx, "card.Sweep", move |tx| {
                     let a = a.clone();
                     Box::pin(async move { voided(tx, a).await })

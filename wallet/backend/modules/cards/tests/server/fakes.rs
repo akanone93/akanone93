@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cards::ports::{
-    Alerts, CardProcessor, Configuration, Funding, Issue, Issued, Later, Movements, NoMoney,
-    Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said, Session,
-    Settings,
+    Alerts, Booked, Booking, CardProcessor, Configuration, Funding, Issue, Issued, Later,
+    Movements, NoMoney, Parties, Payment, Person, ProcessorControls, Product, Products, Proof,
+    Reserved, Said, Session, Settings,
 };
 use kit_ids::{CardId, Instant, PartyId};
 use kit_money::{Currency, Money};
@@ -45,6 +45,11 @@ pub(crate) struct Outside {
     pub(crate) card_ref: Option<String>,
     pub(crate) child: bool,
     pub(crate) time_zone: Option<String>,
+    /// Key of a booking to its shortfall, so that a repeat books nothing.
+    pub(crate) booked: BTreeMap<String, i64>,
+    /// Keys of the bookings in the order in which they were made or held.
+    pub(crate) order: Vec<String>,
+    pub(crate) stand_in_max: i64,
 }
 
 #[derive(Clone, Default)]
@@ -213,6 +218,7 @@ impl Movements for Fakes {
                     Reserved::Refused(NoMoney::Funds)
                 } else {
                     let movement = MOVEMENT.to_owned();
+                    out.order.push(payment.key.clone());
                     out.holds
                         .insert(payment.key.clone(), (wallet, movement.clone(), amount));
                     Reserved::Held(movement)
@@ -238,6 +244,38 @@ impl Movements for Fakes {
             .released
             .push((key.to_owned(), amount.minor_units()));
         ready(true)
+    }
+
+    fn book<'a>(&'a self, booking: &'a Booking) -> Later<'a, Booked> {
+        let mut out = self.get();
+        if out.down {
+            return ready(Booked::Unconfirmed);
+        }
+        let shortfall = if let Some(first) = out.booked.get(&booking.key) {
+            *first
+        } else {
+            let wallet = booking.funding.clone();
+            // The captured hold is money for this booking; other holds are not.
+            let captured = booking.hold.as_ref().and_then(|h| out.holds.remove(h));
+            let held: i64 = out
+                .holds
+                .values()
+                .filter(|h| h.0 == wallet)
+                .map(|h| h.2)
+                .sum();
+            let balance = out.balance.get(&wallet).copied().unwrap_or(0);
+            let amount = booking.amount.minor_units();
+            let taken = amount.min((balance - held).max(0));
+            out.balance.insert(wallet, balance - taken);
+            out.booked.insert(booking.key.clone(), amount - taken);
+            out.order.push(booking.key.clone());
+            drop(captured);
+            amount - taken
+        };
+        ready(Booked::Done {
+            movement: MOVEMENT.to_owned(),
+            shortfall,
+        })
     }
 
     fn reserve_fee<'a>(&'a self, card: CardId, _: &'a str, _: Money) -> Later<'a, bool> {
@@ -271,6 +309,8 @@ impl Configuration for Fakes {
         if let Some(zone) = &self.get().time_zone {
             settings.time_zone.clone_from(zone);
         }
+        settings.stand_in_payment_max = self.get().stand_in_max;
+        settings.stand_in_day_max = self.get().stand_in_max;
         settings
     }
 }

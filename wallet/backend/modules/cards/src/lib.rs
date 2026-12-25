@@ -9,7 +9,9 @@
 mod activation;
 mod authorise;
 mod checks;
+mod clearing;
 mod controls;
+mod debts;
 mod due;
 mod interface;
 mod life;
@@ -22,6 +24,8 @@ mod replace;
 mod reports;
 mod request;
 mod reversal;
+mod settings;
+mod standin;
 mod store;
 mod text;
 
@@ -48,6 +52,11 @@ pub const MIGRATIONS: &[Migration] = &[
         241,
         "0241_cards_holds",
         include_str!("../../../migrations/0241_cards_holds.sql"),
+    ),
+    Migration::new(
+        242,
+        "0242_cards_clearing",
+        include_str!("../../../migrations/0242_cards_clearing.sql"),
     ),
 ];
 

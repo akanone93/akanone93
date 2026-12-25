@@ -333,12 +333,12 @@ sequenceDiagram
 | `CRD-042` | If the module cannot decide within the deadline, then it **MUST** refuse, or give no answer, and **MUST** release any hold it placed. A movement that risk would `hold` or that needs a second person counts as a refusal. A late approval **MUST NOT** be sent. | F | High | WIP |
 | `CRD-043` | A refusal **MUST** carry a reason of §15, and the module **MUST** publish `card.paymentRefused` so that the app can show the reason and the action that removes it. | E | Medium | WIP |
 | `CRD-044` | When the processor reverses an authorisation wholly or partly, the module **MUST** release that part of the hold once, however often it is reported. | P, C | High | WIP |
-| `CRD-045` | When clearing arrives, the module **MUST** book the cleared amount and release the rest. A cleared amount above the reserved amount **MUST** be booked: the part up to `card.clearingTolerance` of the authorised amount by the same movement, a larger excess by a further linked `card_payment` movement with an alert. | I, P | High | SPEC |
-| `CRD-046` | A hold **MUST** end after `card.holdLifetime`, or `card.holdLifetimeLong` for the categories of `card.longHoldCategories`, releasing the money. | U, F | High | SPEC |
-| `CRD-047` | If clearing arrives without a matching authorisation, after its expiry, or above the available balance, then the module **MUST** book it, post the missing part to account `1320` as a `debt`, publish `card.debtBooked` and **MUST NOT** refuse it. | I, F | High | SPEC |
-| `CRD-048` | While a debt is `open`, the module **MUST** refuse new authorisations of that holder with reason `debt`, and **MUST** recover the debt from money arriving in the wallet, oldest debt first, never below zero and never twice, with movements of the type `debt_recovery`. | P, I | High | SPEC |
-| `CRD-049` | The processor **MUST** be given stand-in limits of `card.standInPaymentMax` and `card.standInDayMax`, which are 0 as delivered, so that it declines while this system gives no answer. If an institution raises them, then stand-in **MUST** never be used for a frozen or blocked card. | C | High | SPEC |
-| `CRD-050` | When stand-in reports arrive, the module **MUST** book them in the order of their decision time at the processor, mark them `stand_in`, and treat a shortfall as in `CRD-047`. | F, C | High | SPEC |
+| `CRD-045` | When clearing arrives, the module **MUST** book the cleared amount and release the rest. A cleared amount above the reserved amount **MUST** be booked: the part up to `card.clearingTolerance` of the authorised amount by the same movement, a larger excess by a further linked `card_payment` movement with an alert. | I, P | High | WIP |
+| `CRD-046` | A hold **MUST** end after `card.holdLifetime`, or `card.holdLifetimeLong` for the categories of `card.longHoldCategories`, releasing the money. | U, F | High | WIP |
+| `CRD-047` | If clearing arrives without a matching authorisation, after its expiry, or above the available balance, then the module **MUST** book it, post the missing part to account `1320` as a `debt`, publish `card.debtBooked` and **MUST NOT** refuse it. | I, F | High | WIP |
+| `CRD-048` | While a debt is `open`, the module **MUST** refuse new authorisations of that holder with reason `debt`, and **MUST** recover the debt from money arriving in the wallet, oldest debt first, never below zero and never twice, with movements of the type `debt_recovery`. | P, I | High | WIP |
+| `CRD-049` | The processor **MUST** be given stand-in limits of `card.standInPaymentMax` and `card.standInDayMax`, which are 0 as delivered, so that it declines while this system gives no answer. If an institution raises them, then stand-in **MUST** never be used for a frozen or blocked card. | C | High | WIP |
+| `CRD-050` | When stand-in reports arrive, the module **MUST** book them in the order of their decision time at the processor, mark them `stand_in`, and treat a shortfall as in `CRD-047`. | F, C | High | WIP |
 
 ### 5.6 Online payments, phone wallets, recurring payments
 
@@ -560,6 +560,11 @@ Card search and detail with block and release, authorisations and debts, process
 | The hold of a yes that was told to a repeat stays when the first call is late; every other late hold is released | The processor has a yes and counts on the money | `CRD-042` |
 | A renewal that was cancelled is not asked for again | The holder has said no | `CRD-027` |
 | Numbers as well as texts are read for card numbers; a large amount with a valid check digit is refused | `CRD-001` says any input | `CRD-001` |
+| A clearing in another currency than the card, of zero or less, for a card that is not prepaid, or with a known reference and other content is refused and alerted | Money is not booked on a guess | `CRD-047` |
+| A clearing for a reversed, refused or cleared authorisation is booked anew and alerted; one above the tolerance is booked and alerted | The scheme obliges the issuer to pay; staff look | `CRD-045` |
+| A stand-in report is recorded and booked by the next run, oldest decision first; a run stops at the first without an answer. It carries `decided_at` | Order of decisions | `CRD-050` |
+| A stand-in report outside the limits or on a stopped card is booked and alerted | `CRD-050` obliges to book | `CRD-049` |
+| A stand-in that cannot be held is booked at once, what is missing as a debt; its reversal is left to staff, with an alert | Nothing is given back on a guess | `CRD-050` |
 
 ## 15. Refusal reasons of an authorisation
 

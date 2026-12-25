@@ -210,7 +210,8 @@ impl CardApi for CardModule {
         -> HandleAuthorisationResponse = authorise);
     built!(acts handle_reversal(HandleReversal, HandleReversalRequest)
         -> HandleReversalResponse = reverse);
-    later!(acts handle_clearing(HandleClearing, HandleClearingRequest) -> HandleClearingResponse);
+    built!(acts handle_clearing(HandleClearing, HandleClearingRequest)
+        -> HandleClearingResponse = clear);
     later!(acts handle_online_approval_request(HandleOnlineApprovalRequest,
         HandleOnlineApprovalRequestRequest) -> HandleOnlineApprovalRequestResponse);
     built!(writes handle_state_change(HandleStateChange, HandleStateChangeRequest)

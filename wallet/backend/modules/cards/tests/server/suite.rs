@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::world::{OTHER, World, card};
 
 /// The operations of later steps.
-const LATER: [&str; 14] = [
+const LATER: [&str; 13] = [
     "StartWalletProvisioning",
     "ListTokens",
     "RemoveToken",
@@ -25,7 +25,6 @@ const LATER: [&str; 14] = [
     "AddDisputeEvidence",
     "WithdrawDispute",
     "PrepareTopUp",
-    "HandleClearing",
     "HandleOnlineApprovalRequest",
     "HandleTokenChange",
     "HandleDisputeChange",
@@ -152,7 +151,8 @@ fn stored(world: &World) -> usize {
     let question = "SELECT (SELECT coalesce(sum(version), 0) FROM cards.card) \
                     + (SELECT coalesce(sum(version), 0) FROM cards.control) \
                     + (SELECT count(*) FROM cards.authorisation) \
-                    + (SELECT count(*) FROM cards.reversal)";
+                    + (SELECT count(*) FROM cards.reversal) \
+                    + (SELECT count(*) FROM cards.clearing)";
     world.db.ask(question).parse().unwrap()
 }
 

@@ -4,6 +4,8 @@
 //! What takes an amount back: reversals of the processor (`CRD-044`), an approval that came
 //! too late and authorisations that nobody decided (`CRD-042`).
 
+use std::sync::Arc;
+
 use kit_contract::Admitted;
 use kit_db::{Context, Tx};
 use kit_errors::GeneralError;
@@ -14,6 +16,7 @@ use crate::authorise::{
     Authorisation, database_now, give_up, locked, spend_single_use, store, tell_refused,
 };
 use crate::module::{CardModule, clean, connector, transaction};
+use crate::ports::Alerts;
 use crate::queries::{InsertReversal, ReversalSent};
 use crate::store::{Fault, Once, message};
 use crate::{HandleReversalRequest, HandleReversalResponse, op};
@@ -27,14 +30,15 @@ impl CardModule {
     ) -> Result<HandleReversalResponse, Fault> {
         let once = Once::of(admitted, &clean(&request)?)?;
         let processor = connector(admitted);
-        let now = self.now_ms();
+        let (now, module) = (self.now_ms(), self.clone());
         let answer = transaction(ctx, "card.HandleReversal", move |tx| {
             let (once, processor, request) = (once.clone(), processor.clone(), request.clone());
+            let alerts = Arc::clone(&module.parts.alerts);
             Box::pin(async move {
                 if let Some(first) = once.answered::<HandleReversalResponse>(tx).await? {
                     return Ok(first);
                 }
-                apply_reversal(tx, &processor, &request, now).await?;
+                apply_reversal(tx, &*alerts, &processor, &request, now).await?;
                 once.answer(tx, message(json!({ "accepted": true }))?).await
             })
         })
@@ -82,6 +86,7 @@ impl CardModule {
 /// Releases a part of a hold, once for each reversal (`CRD-044`).
 async fn apply_reversal(
     tx: &mut Tx<'_>,
+    alerts: &dyn Alerts,
     processor: &str,
     request: &HandleReversalRequest,
     now: i64,
@@ -91,11 +96,16 @@ async fn apply_reversal(
         return give_up(tx, &mut a, "system").await;
     }
     if a.state != "held" {
+        // What a stand-in report has booked is given back by staff, not on a guess.
+        if a.prebooked_minor > 0 {
+            alerts.raise("card.reversalAfterBooking", &a.card_id);
+        }
         return Ok(());
     }
     let amount = request.amount;
     let currency = amount.currency().code();
     let left = a.billing_minor.saturating_sub(a.reversed_minor);
+    let left = left.saturating_sub(a.cleared_minor).max(0);
     let part = if currency == a.currency && amount.minor_units() > 0 {
         amount.minor_units().min(left)
     } else if currency == a.amount_currency && amount.minor_units() == a.amount_minor {
@@ -116,9 +126,11 @@ async fn apply_reversal(
     a.reversed_minor = a.reversed_minor.saturating_add(part);
     if a.reversed_minor == a.billing_minor {
         "reversed".clone_into(&mut a.state);
+    } else if a.reversed_minor.saturating_add(a.cleared_minor) >= a.billing_minor {
+        "cleared".clone_into(&mut a.state);
     }
     store(tx, &a).await?;
-    if a.state == "reversed" {
+    if a.state != "held" {
         spend_single_use(tx, &a.card_id, now).await?;
     }
     Ok(())

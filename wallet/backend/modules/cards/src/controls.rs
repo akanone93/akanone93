@@ -11,6 +11,7 @@ use kit_ids::PartyId;
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
+use crate::debts::refuse_in_debt;
 use crate::policy::{Change, SWITCHES, controls_view, delay, for_processor, meet, settle, target};
 
 use crate::life::own;
@@ -196,6 +197,7 @@ impl CardModule {
         let widens = restricted != wanted;
         if widens {
             admitted.demand(&[Approval::Approve])?;
+            refuse_in_debt(tx, &row.holder).await?;
             if !may_widen {
                 return Err(refused(CardError::GuardianOnly));
             }
@@ -207,7 +209,8 @@ impl CardModule {
         let ask = widens && row.kind != "wallet" && row.processor_ref.is_some();
         let stored = if ask { restricted } else { wanted.clone() };
         save_controls(tx, &row.id, &stored).await?;
-        if row.kind != "wallet" && row.processor_ref.is_some() {
+        // Of a prepaid card the processor needs them only where it may decide alone.
+        if row.processor_ref.is_some() && (row.kind != "wallet" || settings.stand_in_day_max > 0) {
             row.controls_unsent = true;
             row = save(tx, &row).await?;
         }
@@ -304,7 +307,7 @@ impl CardModule {
         let card_ref = row.processor_ref.as_deref().ok_or(Fault::Damaged("card"))?;
         let processor = &self.parts.processor;
         let said = processor
-            .set_controls(card_ref, &for_processor(&wanted))
+            .set_controls(card_ref, &for_processor(&wanted, self.stand_in_of(&row)))
             .await;
         if said != Said::Done(()) {
             self.push_controls(ctx, &row.id).await?;
@@ -352,6 +355,16 @@ impl CardModule {
 
     /// Gives the processor the stored controls. While something still ends or waits, the card
     /// stays marked, so that the processor hears of it in time.
+    /// The stand-in limits that the processor gets for this card (`CRD-049`).
+    pub(crate) fn stand_in_of(&self, row: &Row) -> [i64; 2] {
+        let settings = self.settings();
+        if row.state == "active" {
+            [settings.stand_in_payment_max, settings.stand_in_day_max]
+        } else {
+            [0, 0]
+        }
+    }
+
     pub(crate) async fn push_controls(&self, ctx: &mut Context, id: &str) -> Result<(), Fault> {
         let row = self.card_now(ctx, id).await?;
         let Some(card_ref) = row.processor_ref.clone().filter(|_| row.controls_unsent) else {
@@ -366,7 +379,7 @@ impl CardModule {
         settle(&mut stored, self.now_ms());
         let processor = &self.parts.processor;
         if processor
-            .set_controls(&card_ref, &for_processor(&stored))
+            .set_controls(&card_ref, &for_processor(&stored, self.stand_in_of(&row)))
             .await
             != Said::Done(())
         {

@@ -187,7 +187,7 @@ pub(crate) fn controls_view(
     }))
 }
 
-pub(crate) fn for_processor(controls: &Controls) -> ProcessorControls {
+pub(crate) fn for_processor(controls: &Controls, stand_in: [i64; 2]) -> ProcessorControls {
     let mut switches = [false; 5];
     for (place, value) in switches.iter_mut().enumerate() {
         *value = switched(controls, place);
@@ -198,5 +198,6 @@ pub(crate) fn for_processor(controls: &Controls) -> ProcessorControls {
         blocked_categories: controls.blocked.clone(),
         regions: controls.regions.clone(),
         blocked_merchants: controls.merchants.clone(),
+        stand_in,
     }
 }

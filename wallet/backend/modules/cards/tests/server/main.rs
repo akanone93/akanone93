@@ -12,6 +12,7 @@
 )]
 
 mod authorise;
+mod clearing;
 mod controls;
 mod fakes;
 mod holds;

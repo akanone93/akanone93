@@ -28,6 +28,7 @@ const WAIT: Duration = Duration::from_millis(20);
 
 /// The row of an authorisation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[expect(clippy::struct_excessive_bools, reason = "the columns of the row")]
 pub(crate) struct Authorisation {
     pub(crate) id: String,
     pub(crate) card_id: String,
@@ -53,6 +54,13 @@ pub(crate) struct Authorisation {
     pub(crate) told: bool,
     /// When the hold ends by itself (`CRD-046`).
     pub(crate) hold_expires_ms: Option<i64>,
+    /// Decided by the processor alone.
+    pub(crate) stand_in: bool,
+    pub(crate) cleared_minor: i64,
+    /// Booked by stand-in and not yet matched by a clearing.
+    pub(crate) prebooked_minor: i64,
+    pub(crate) merchant_ref: Option<String>,
+    pub(crate) merchant_label: Option<String>,
 }
 
 impl Authorisation {
@@ -66,9 +74,9 @@ impl Authorisation {
     }
 
     /// The answer to the processor. Only an authorisation without a reason was approved.
-    fn answer(&self) -> Result<HandleAuthorisationResponse, Fault> {
+    pub(crate) fn answer(&self) -> Result<HandleAuthorisationResponse, Fault> {
         message(match &self.reason {
-            None if self.state != "deciding" => json!({
+            None if self.state != "deciding" || self.stand_in => json!({
                 "decision": "CARD_DECISION_APPROVE",
                 "approvedAmount": self.money(self.billing_minor)?,
             }),
@@ -81,7 +89,7 @@ impl Authorisation {
 }
 
 /// How long a hold of this category lasts.
-fn hold_lifetime(settings: &Settings, category: &str) -> i64 {
+pub(crate) fn hold_lifetime(settings: &Settings, category: &str) -> i64 {
     let long = settings.long_hold_categories.iter().any(|c| c == category);
     let lifetime = if long {
         settings.hold_lifetime_long
@@ -106,11 +114,11 @@ pub(crate) fn local_day(zone: &str, millis: i64) -> Result<String, Fault> {
 
 /// One call of the processor.
 #[derive(Clone)]
-struct Asked {
-    once: Once,
-    processor: String,
-    request: HandleAuthorisationRequest,
-    hashed: String,
+pub(crate) struct Asked {
+    pub(crate) once: Once,
+    pub(crate) processor: String,
+    pub(crate) request: HandleAuthorisationRequest,
+    pub(crate) hashed: String,
 }
 
 /// What the first transaction has found.
@@ -181,16 +189,15 @@ impl CardModule {
     ) -> Result<HandleAuthorisationResponse, Fault> {
         let hashed = content(clean(&request)?);
         let limit = Deadline::after(self.settings().authorisation_deadline);
-        if request.stand_in {
-            // Booking what the processor decided alone is a later step; it stays unanswered.
-            return Err(GeneralError::FeatureDisabled.into());
-        }
         let asked = Asked {
             once: Once::of(admitted, &Value::String(hashed.clone()))?,
             processor: connector(admitted),
             request,
             hashed,
         };
+        if asked.request.stand_in {
+            return self.stand_in(ctx, asked).await;
+        }
         loop {
             let (module, asked_now) = (self.clone(), asked.clone());
             let begun = transaction(ctx, "card.HandleAuthorisation", move |tx| {
@@ -293,7 +300,7 @@ impl CardModule {
         Ok(Begun::Pay(Box::new(authorisation), Box::new(payment)))
     }
 
-    async fn new_authorisation(
+    pub(crate) async fn new_authorisation(
         &self,
         tx: &mut Tx<'_>,
         row: &Row,
@@ -335,6 +342,11 @@ impl CardModule {
             hold_expires_ms: Some(
                 now.saturating_add(hold_lifetime(&settings, request.merchant.category.as_str())),
             ),
+            stand_in: false,
+            cleared_minor: 0,
+            prebooked_minor: 0,
+            merchant_ref: Some(request.merchant.merchant_ref.as_str().to_owned()),
+            merchant_label: None,
         })
     }
 

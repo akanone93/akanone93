@@ -8,6 +8,7 @@ use kit_db::{Context, Tx};
 use kit_ids::{CardId, PartyId};
 use serde_json::{Value, json};
 
+use crate::debts::refuse_in_debt;
 use crate::module::{CardModule, clean, person, transaction};
 use crate::ports::{Funding, Issue, Issued, Person, Product, Said};
 use crate::queries::{CountLive, LockHolder};
@@ -201,6 +202,7 @@ impl CardModule {
         }
         let Draft { row, controls } = draft;
         tx.optional::<LockHolder>((&row.holder,)).await?;
+        refuse_in_debt(tx, &row.holder).await?;
         let live = tx.optional::<CountLive>((&row.holder,)).await?;
         if live.map_or(0, |count| count.0) >= self.settings().max_per_person {
             return Err(refused(CardError::CardCount));

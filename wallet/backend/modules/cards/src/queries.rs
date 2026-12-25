@@ -31,6 +31,17 @@ queries! {
     read ListAuthorisationsOf = "queries/list_authorisations.sql": (&'a str, &'a str, i64) -> (String,);
     read OpenAuthorisations = "queries/open_authorisations.sql": (&'a str,) -> (String,);
     read DueHolds = "queries/due_holds.sql": (i64,) -> (String,);
+    read FindClearing = "queries/find_clearing.sql": (&'a str, &'a str, &'a str) -> (bool,);
+    write InsertClearing = "queries/insert_clearing.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    read DueClearings = "queries/due_clearings.sql": () -> (String, Option<String>, Option<String>, bool, bool);
+    write ClearingBooked = "queries/clearing_booked.sql": (&'a str, &'a str) -> ();
+    write InsertDebt = "queries/insert_debt.sql": (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str, &'a str, i64, i64) -> ();
+    read InDebt = "queries/in_debt.sql": (&'a str,) -> (i64,);
+    read OldestDebts = "queries/oldest_debts.sql": () -> (String, String, String, String, String);
+    write OpenAttempt = "queries/open_attempt.sql": (&'a str,) -> ();
+    read ReadAttempt = "queries/read_attempt.sql": (&'a str,) -> (i64, i64);
+    write AttemptTaken = "queries/attempt_taken.sql": (&'a str, i32, i64) -> ();
+    read PendingStandIns = "queries/pending_standins.sql": () -> (String,);
     write InsertReversal = "queries/insert_reversal.sql": (&'a str, &'a str, &'a str, i64, bool) -> ();
     read UnsentReversals = "queries/unsent_reversals.sql": () -> (String, String, Option<String>, i64, String);
     write ReversalSent = "queries/reversal_sent.sql": (&'a str, &'a str) -> ();

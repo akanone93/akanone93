@@ -1193,6 +1193,8 @@ message CardServiceHandleAuthorisationRequest {
   bool stand_in = 9;
   // Signed statement of the card connector for this request. Type: base64.
   string statement = 10;
+  // When the processor decided itself; needed for stand-in. Type: instant.
+  optional string decided_at = 11;
 }
 
 // Answer of card.HandleAuthorisation.

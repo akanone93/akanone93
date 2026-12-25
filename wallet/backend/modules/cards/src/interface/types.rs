@@ -746,6 +746,8 @@ kit_contract::message! {
         stand_in: bool,
         /// Signed statement of the card connector for this request.
         statement: kit_contract::Base64,
+        /// When the processor decided itself; needed for stand-in.
+        decided_at: Option<kit_ids::Instant>,
     }
     /// Answer of `card.HandleAuthorisation`.
     pub struct HandleAuthorisationResponse {
