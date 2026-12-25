@@ -109,8 +109,9 @@ BEGIN
         RETURN jsonb_build_object('outcome', 'CHANGE_WAITING');
     END IF;
     IF company.mode = 'single_owner' THEN
+        -- Never below the lowest bound of `business.ownerChangeDelay` (§9).
         due := date_trunc('milliseconds', transaction_timestamp())
-            + make_interval(secs => p_delay_seconds);
+            + make_interval(secs => greatest(coalesce(p_delay_seconds, 0), 86400));
     END IF;
     digest := encode(sha256(convert_to(concat_ws('|', p_id, p_account, p_kind, p_item,
         p_payload::text), 'UTF8')), 'hex');
@@ -194,6 +195,10 @@ DECLARE
     company business.account;
     found_change business.change;
 BEGIN
+    -- No answer is neither a yes nor a no.
+    IF p_approve IS NULL THEN
+        RAISE EXCEPTION 'a decision' USING ERRCODE = 'WC003';
+    END IF;
     SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
     SELECT c.* INTO found_change FROM business.change c
     WHERE c.id = p_change AND c.account_id = p_account FOR UPDATE;
@@ -332,6 +337,10 @@ BEGIN
     IF NOT coalesce(p_first ~ '^stf_' AND p_second ~ '^stf_' AND p_first <> p_second, false) THEN
         RAISE EXCEPTION 'two persons of the staff' USING ERRCODE = 'WC003';
     END IF;
+    -- The staff gives the right to administer and none besides.
+    IF p_rights IS DISTINCT FROM '[]'::jsonb THEN
+        RAISE EXCEPTION 'the staff gives no right' USING ERRCODE = 'WC003';
+    END IF;
     SELECT a.* INTO company FROM business.account a WHERE a.id = p_account FOR UPDATE;
     IF company.id IS NULL OR company.state = 'closed' THEN
         RETURN jsonb_build_object('outcome', 'NOT_FOUND');
@@ -389,6 +398,9 @@ BEGIN
     IF company.id IS NULL THEN
         RETURN 'NOT_FOUND';
     END IF;
+    IF p_suspend IS NULL OR (NOT p_suspend AND NOT coalesce(p_first ~ '^stf_', false)) THEN
+        RAISE EXCEPTION 'two persons of the staff' USING ERRCODE = 'WC003';
+    END IF;
     IF p_suspend THEN
         IF company.state NOT IN ('active', 'suspended') THEN
             RETURN 'STATE';
@@ -411,18 +423,27 @@ BEGIN
         changed_second = p_second, etag = etag + 1 WHERE id = p_account;
     PERFORM business.note(p_account, p_first, 'account.restored', p_account, NULL);
     PERFORM business.note(p_account, p_second, 'account.restored', p_account, NULL);
-    RETURN 'active';
+    RETURN (SELECT a.state FROM business.account a WHERE a.id = p_account);
 END $$;
 
 -- What `parties` tells of the organisation (business.md §3.1).
 CREATE FUNCTION business.party_changed(p_party text, p_restricted boolean) RETURNS void
 LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    -- An unknown answer restricts. The restriction is kept also where the account is already
+    -- suspended for another reason, so ending that reason does not lift this one.
     UPDATE business.account SET
-        state = CASE WHEN p_restricted THEN 'suspended' ELSE 'active' END,
-        suspended_by = CASE WHEN p_restricted THEN 'party' END,
+        party_restricted = coalesce(p_restricted, true),
+        state = CASE WHEN coalesce(p_restricted, true) AND state = 'active' THEN 'suspended'
+            WHEN NOT coalesce(p_restricted, true) AND suspended_by = 'party' THEN 'active'
+            ELSE state END,
+        suspended_by = CASE WHEN coalesce(p_restricted, true) AND state = 'active' THEN 'party'
+            WHEN NOT coalesce(p_restricted, true) AND suspended_by = 'party' THEN NULL
+            ELSE suspended_by END,
         changed_by = 'system', changed_second = NULL, etag = etag + 1
-    WHERE party_id = p_party AND (CASE WHEN p_restricted THEN state = 'active'
-        ELSE state = 'suspended' AND suspended_by = 'party' END);
+    WHERE party_id = p_party AND state <> 'closed'
+        AND (party_restricted <> coalesce(p_restricted, true)
+            OR (coalesce(p_restricted, true) AND state = 'active')
+            OR (NOT coalesce(p_restricted, true) AND suspended_by = 'party'));
 $$;
 
 -- A relation that ended elsewhere ends the access; without an administrator the company stops.

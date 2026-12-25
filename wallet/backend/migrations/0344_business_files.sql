@@ -31,11 +31,16 @@ CREATE TABLE business.file (
     copy_failed boolean NOT NULL DEFAULT false,
     uncovered_told boolean NOT NULL DEFAULT false,
     cause_id uuid NOT NULL,
+    -- The key of the upload that made the file: it still answers once the upload is cleared.
+    upload_caller text,
+    upload_key text,
     CONSTRAINT file_copy CHECK (NOT copy_failed OR copy_of IS NOT NULL)
 );
 -- The failed lines of a file are paid again by one living copy (BUS-044).
 CREATE UNIQUE INDEX file_repeat ON business.file (copy_of)
     WHERE copy_failed AND state NOT IN ('rejected', 'discarded');
+CREATE UNIQUE INDEX file_upload_key ON business.file (upload_caller, upload_key)
+    WHERE upload_key IS NOT NULL;
 CREATE INDEX file_account ON business.file (account_id, id);
 CREATE INDEX file_salaries ON business.file (account_id, source_wallet, created_at, id)
     WHERE kind = 'salaries' AND state = 'finished';
@@ -81,8 +86,11 @@ CREATE TABLE business.upload (
     parts integer NOT NULL CHECK (parts BETWEEN 0 AND 200),
     file_id text,
     cause_id uuid NOT NULL,
+    -- When the last part came in.
+    touched_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     PRIMARY KEY (caller, key)
 );
+CREATE INDEX upload_touched ON business.upload (touched_at);
 CREATE INDEX upload_file ON business.upload (file_id);
 SELECT kit.keep('business.upload', 'passing');
 CREATE TABLE business.upload_part (

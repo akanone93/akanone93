@@ -258,7 +258,8 @@ BEGIN
     FROM business.substitution s
     JOIN business.member m ON m.account_id = s.account_id AND m.party_id = s.from_party
     WHERE s.account_id = (p_order).account_id AND s.to_party = p_party
-        AND p_today BETWEEN s.from_date AND s.to_date
+        -- The day of the database, not one that a caller names.
+        AND (transaction_timestamp() AT TIME ZONE 'UTC')::date BETWEEN s.from_date AND s.to_date
         AND m.party_id <> (p_order).creator_id
         AND business.may_approve(m, (p_order).service, (p_order).wallet_id,
             (p_order).amount_minor, (p_order).currency)
@@ -516,20 +517,27 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
         SELECT 1::bigint AS low
         UNION SELECT (r #>> '{amountFrom,minorUnits}')::bigint
             FROM jsonb_array_elements(p_rules) AS r WHERE r -> 'amountFrom' IS NOT NULL
-        UNION SELECT (r #>> '{amountTo,minorUnits}')::bigint + 1
+        UNION SELECT nullif((r #>> '{amountTo,minorUnits}')::bigint, 9223372036854775807) + 1
             FROM jsonb_array_elements(p_rules) AS r WHERE r -> 'amountTo' IS NOT NULL
     ), bands AS (
         SELECT e.low, lead(e.low) OVER (ORDER BY e.low) - 1 AS high FROM edges e
         WHERE e.low > 0
+    ), kinds AS (
+        -- Each type that a rule names, and one that none names: the weakest is shown.
+        SELECT ''::text AS type
+        UNION SELECT t FROM jsonb_array_elements(p_rules) AS r,
+            jsonb_array_elements_text(coalesce(r -> 'paymentTypes', '[]')) AS t
     )
     SELECT jsonb_build_object(
         'moreApprovers', (SELECT count(*) FROM past WHERE would > was),
         'fewerApprovers', (SELECT count(*) FROM past WHERE would < was),
         'bands', (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                'smallestPersons', 1 + (SELECT min((business.combine(p_rules, NULL, w.id,
+                -- A single owner approves alone, whatever the rules say (BUS-007).
+                'smallestPersons', CASE WHEN a.mode = 'single_owner' THEN 1 ELSE
+                    1 + (SELECT min((business.combine(p_rules, k.type, w.id,
                     b.low, p_currency, n.fresh, f.file) ->> 'total')::int)
                     FROM unnest(a.wallet_ids) AS w (id), (VALUES (false), (true)) AS n (fresh),
-                        (VALUES (false), (true)) AS f (file)),
+                        (VALUES (false), (true)) AS f (file), kinds k) END,
                 'partyIds', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
                     FROM people p WHERE EXISTS (SELECT 1
                         FROM jsonb_array_elements(p.rights) AS g
