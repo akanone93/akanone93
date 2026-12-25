@@ -142,4 +142,26 @@ impl World {
         self.seed("market.partner", &set(&spare, "0a"));
         self.seed("market.partner", &set(COMPANY, "0g"));
     }
+
+    /// Two mandates of the person at the first partner, `mnd_…0a` and `mnd_…0b`, for this much
+    /// each charge and 1,000 a month.
+    pub(crate) fn mandates(&self, per_charge: i64) {
+        self.with_limits(100_000);
+        let (partner, app) = (id("ptn", "0a"), id("mna", "0a"));
+        for end in ["0a", "0b"] {
+            let mandate = id("mnd", end);
+            self.seed(
+                "market.mandate",
+                &format!(
+                    "INSERT INTO market.mandate (id, party_id, partner_id, mini_app_id,
+                        approval_ref, currency, max_per_charge, max_per_period, period, valid_to,
+                        state, cause_id)
+                     VALUES ('{mandate}', '{PERSON}', '{partner}', '{app}',
+                        'apr_01jv000000e00800000000000f', 'XAF', {per_charge}, 1000,
+                        'month', transaction_timestamp() + interval '1 year', 'active',
+                        gen_random_uuid())"
+                ),
+            );
+        }
+    }
 }

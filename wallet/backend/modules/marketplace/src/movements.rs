@@ -11,7 +11,7 @@ use kit_ids::{MovementId, PartyId, PaymentRequestId};
 use kit_money::Money;
 
 use crate::payments::{finished, lock};
-use crate::queries::{FinishRefund, FinishRequest, SubmitRequest};
+use crate::queries::{FinishCharge, FinishRefund, FinishRequest, SubmitRequest};
 use crate::{Fault, MarketError, MarketModule, MarketPaymentState};
 
 /// A movement that `movement` is about to submit for a request.
@@ -76,7 +76,7 @@ impl MarketModule {
         }
     }
 
-    /// Takes the final state of a movement: of a payment or a refund (`MKT-045`). Only this
+    /// Takes the final state of a movement: of a payment, a refund or a charge (`MKT-045`). Only this
     /// makes a request `paid`. A repeat and an unknown movement change nothing.
     ///
     /// # Errors
@@ -118,6 +118,7 @@ impl MarketModule {
                 }
                 let values = (&**text, completed, fee.minor_units());
                 tx.optional::<FinishRefund>(values).await?;
+                tx.optional::<FinishCharge>(values).await?;
                 Ok::<_, Fault>(())
             })
         })

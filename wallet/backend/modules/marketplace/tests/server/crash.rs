@@ -37,8 +37,10 @@ async fn survives(
 ) {
     let kind = match name {
         "ApplyAsPartner" | "SubmitVersion" => partner_side(name),
-        "OpenMiniApp" | "RequestScopes" | "PreparePayment" => Caller::Customer,
-        "ExchangeCode" | "RefundPayment" => Caller::Partner,
+        "OpenMiniApp" | "RequestScopes" | "PreparePayment" | "ApproveMandate" | "EndMandate" => {
+            Caller::Customer
+        }
+        "ExchangeCode" | "RefundPayment" | "ChargeMandate" => Caller::Partner,
         _ => Caller::Staff,
     };
     let mut died = 0;
@@ -156,4 +158,31 @@ async fn a_sheet_and_a_refund_survive_a_crash_at_every_step() {
         "amount": { "currencyCode": "XAF", "minorUnits": "500" } });
     let effects = "SELECT count(*) FROM market.refund";
     survives(start, "RefundPayment", request, effects).await;
+}
+
+// Verifies: MKT-050, MKT-052.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mandate_and_its_charge_survive_a_crash_at_every_step() {
+    let limited = async || {
+        let world = World::new().await;
+        world.with_limits(100_000);
+        world
+    };
+    let money = json!({ "currencyCode": "XAF", "minorUnits": "500" });
+    let request = json!({ "miniAppId": id("mna", "0a"), "maxPerCharge": money,
+        "maxPerPeriod": money, "period": "MARKET_PERIOD_MONTH",
+        "validTo": "2099-01-01T00:00:00.000Z" });
+    let effects = "SELECT count(*) FROM market.mandate";
+    survives(limited, "ApproveMandate", request, effects).await;
+    let start = async || {
+        let world = World::new().await;
+        world.mandates(1000);
+        world
+    };
+    let request = json!({ "mandateId": id("mnd", "0a"), "amount": money, "reference": "R-1" });
+    let effects = "SELECT count(*) FROM market.charge";
+    survives(start, "ChargeMandate", request, effects).await;
+    let request = json!({ "mandateId": id("mnd", "0a") });
+    let effects = "SELECT count(*) FROM market.mandate WHERE state = 'ended'";
+    survives(start, "EndMandate", request, effects).await;
 }

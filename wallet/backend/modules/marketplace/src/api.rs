@@ -351,10 +351,34 @@ impl MarketApi for MarketModule {
             .await
             .map_err(refusal)
     }
+    async fn approve_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ApproveMandate>,
+        request: ApproveMandateRequest,
+    ) -> Result<ApproveMandateResponse, Halt<MarketError>> {
+        let done = self.approve_terms(ctx, admitted, &request).await;
+        done.map_err(|fault| halt(fault, ""))
+    }
+    async fn charge_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ChargeMandate>,
+        request: ChargeMandateRequest,
+    ) -> Result<ChargeMandateResponse, Halt<MarketError>> {
+        let done = self.charge(ctx, admitted, &request).await;
+        done.map_err(|fault| halt(fault, ""))
+    }
+    async fn end_mandate(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::EndMandate>,
+        request: EndMandateRequest,
+    ) -> Result<EndMandateResponse, Halt<MarketError>> {
+        let done = self.end_terms(ctx, admitted, &request).await;
+        done.map_err(|fault| halt(fault, ""))
+    }
     unbuilt!(reads list_mini_apps(op::ListMiniApps, ListMiniAppsRequest) -> ListMiniAppsResponse);
-    unbuilt!(acts approve_mandate(op::ApproveMandate, ApproveMandateRequest) -> ApproveMandateResponse);
-    unbuilt!(acts charge_mandate(op::ChargeMandate, ChargeMandateRequest) -> ChargeMandateResponse);
-    unbuilt!(acts end_mandate(op::EndMandate, EndMandateRequest) -> EndMandateResponse);
     unbuilt!(reads list_offers(op::ListOffers, ListOffersRequest) -> ListOffersResponse);
     unbuilt!(acts put_offer(op::PutOffer, PutOfferRequest) -> PutOfferResponse);
     unbuilt!(writes pause_offer(op::PauseOffer, PauseOfferRequest) -> PauseOfferResponse);

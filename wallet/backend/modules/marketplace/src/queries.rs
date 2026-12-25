@@ -187,4 +187,16 @@ queries! {
         (i64,) -> (String, String);
     read ListPaymentRows = "queries/list_payments.sql":
         (&'a str, Option<&'a str>, i64) -> (String, String);
+    write InsertMandate = "queries/insert_mandate.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, &'a str, i64, i64, &'a str, &'a str) -> ();
+    read MandateOf = "queries/mandate.sql":
+        (&'a str,) -> (String, String, String, String, i64, i64, String, bool, String, Option<String>, Option<String>);
+    write LockMandate = "queries/lock_mandate.sql":
+        (&'a str,) -> (String, String, String);
+    write EndMandateOf = "queries/end_mandate.sql":
+        (&'a str,) -> ();
+    write TakeCharge = "queries/take_charge.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64, &'a str) -> (String, Option<String>);
+    write FinishCharge = "queries/finish_charge.sql":
+        (&'a str, bool, i64) -> (String,);
 }

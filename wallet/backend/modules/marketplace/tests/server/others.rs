@@ -9,12 +9,12 @@ use std::sync::{Mutex, MutexGuard};
 use kit_contract::shared::queue::QueueItem;
 use kit_contract::{Code, Hash, PersonalText, Refused};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{Instant, MiniAppId, PartnerId, PartyId, QuoteId, ShopId};
+use kit_ids::{Instant, MandateId, MiniAppId, PartnerId, PartyId, QuoteId, ShopId};
 use marketplace::{
     Alert, Company, Consents, MarketAutomaticCheck, MarketProfile, MarketScope, Notice, Notices,
     Organisation, Outside, People, Standing, Submitted, Unavailable,
 };
-use marketplace::{Engine, Quote, QuoteAsk, RefundAsk, Sent};
+use marketplace::{ChargeAsk, Engine, MandateAsk, Quote, QuoteAsk, RefundAsk, Sent};
 
 pub(crate) const SHOP: &str = "sto_01jv000000e00800000000000a";
 
@@ -41,6 +41,8 @@ pub(crate) struct Said {
     pub(crate) notices: Vec<(PartnerId, Notice)>,
     pub(crate) unconfirmed: bool,
     pub(crate) refunds: Vec<RefundAsk>,
+    pub(crate) charges: Vec<ChargeAsk>,
+    pub(crate) mandates_ended: Vec<MandateId>,
     /// The engine refuses with `WLT-1003`.
     pub(crate) no_cover: bool,
     /// The engine does not answer.
@@ -68,6 +70,8 @@ impl Others {
             notices: Vec::new(),
             unconfirmed: false,
             refunds: Vec::new(),
+            charges: Vec::new(),
+            mandates_ended: Vec::new(),
             no_cover: false,
             engine_down: false,
         }))
@@ -215,6 +219,20 @@ impl Engine for Others {
         }
         said.refunds.push(*ask);
         done(Sent::Accepted)
+    }
+
+    fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable> {
+        self.said().charges.push(ask.clone());
+        done(Sent::Accepted)
+    }
+
+    fn put_mandate<'a>(&'a self, _: &'a MandateAsk) -> Work<'a, (), Unavailable> {
+        done(())
+    }
+
+    fn end_mandate(&self, mandate: MandateId) -> Work<'_, (), Unavailable> {
+        self.said().mandates_ended.push(mandate);
+        done(())
     }
 }
 

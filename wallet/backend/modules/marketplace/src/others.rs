@@ -6,10 +6,13 @@
 
 use kit_contract::{PersonalText, Refused};
 use kit_db::Work;
-use kit_ids::{Instant, MovementId, PartnerId, PartyId, PaymentRequestId, QuoteId, ShopId};
+use kit_ids::{
+    ApprovalId, Instant, MandateId, MovementId, PartnerId, PartyId, PaymentRequestId, QuoteId,
+    ShopId,
+};
 use kit_money::Money;
 
-use crate::{MarketProfile, MarketScope, Unavailable};
+use crate::{MarketPeriod, MarketProfile, MarketScope, Unavailable};
 
 /// `consent`, for the purpose `partner_share` with the partner as receiver (`MKT-030`).
 pub trait Consents: Send + Sync {
@@ -101,6 +104,46 @@ pub struct RefundAsk {
     pub amount: Money,
 }
 
+/// A mandate that the customer has approved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MandateAsk {
+    /// The mandate.
+    pub mandate: MandateId,
+    /// The customer's approval of it.
+    pub approval: ApprovalId,
+    /// Who pays.
+    pub payer: PartyId,
+    /// The shop that is paid.
+    pub shop: ShopId,
+    /// The largest charge.
+    pub max_per_charge: Money,
+    /// The largest sum in a period.
+    pub max_per_period: Money,
+    /// The period.
+    pub period: MarketPeriod,
+    /// The end.
+    pub valid_to: Instant,
+}
+
+/// A movement under a mandate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChargeAsk {
+    /// The movement, under which it is made once.
+    pub movement: MovementId,
+    /// The mandate.
+    pub mandate: MandateId,
+    /// The approval to which the movement refers (`MKT-052`).
+    pub approval: ApprovalId,
+    /// Who pays.
+    pub payer: PartyId,
+    /// The shop that is paid.
+    pub shop: ShopId,
+    /// What is taken.
+    pub amount: Money,
+    /// The fee rule of `pricing` that the movement uses.
+    pub fee_code: String,
+}
+
 /// The decision of the engine about what was sent to it.
 pub enum Sent {
     /// Taken; its end is told to the module later.
@@ -115,4 +158,10 @@ pub trait Engine: Send + Sync {
     fn quote<'a>(&'a self, ask: &'a QuoteAsk) -> Work<'a, Quote, Unavailable>;
     /// A refund.
     fn refund<'a>(&'a self, ask: &'a RefundAsk) -> Work<'a, Sent, Unavailable>;
+    /// A charge under a mandate, by role `system` (`MKT-052`).
+    fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable>;
+    /// `movement.PutMandate`.
+    fn put_mandate<'a>(&'a self, mandate: &'a MandateAsk) -> Work<'a, (), Unavailable>;
+    /// `movement.EndMandate`; no charge of it is taken afterwards.
+    fn end_mandate(&self, mandate: MandateId) -> Work<'_, (), Unavailable>;
 }

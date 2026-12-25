@@ -13,6 +13,7 @@ mod apps;
 mod data;
 mod fault;
 mod interface;
+mod mandates;
 mod module;
 mod movements;
 mod notices;
@@ -36,7 +37,10 @@ pub use fault::Fault;
 pub use interface::*;
 pub use module::MarketModule;
 pub use movements::Submission;
-pub use others::{Consents, Engine, Notice, Notices, People, Quote, QuoteAsk, RefundAsk, Sent};
+pub use others::{
+    ChargeAsk, Consents, Engine, MandateAsk, Notice, Notices, People, Quote, QuoteAsk, RefundAsk,
+    Sent,
+};
 pub use ports::{Alert, Company, Organisation, Outside, Standing, Submitted, Unavailable};
 pub use settings::{Settings, Thresholds};
 pub use stop::HealthReport;
@@ -75,6 +79,11 @@ pub const MIGRATIONS: &[Migration] = &[
         334,
         "0334_marketplace_payments",
         include_str!("../../../migrations/0334_marketplace_payments.sql"),
+    ),
+    Migration::new(
+        335,
+        "0335_marketplace_mandates",
+        include_str!("../../../migrations/0335_marketplace_mandates.sql"),
     ),
 ];
 

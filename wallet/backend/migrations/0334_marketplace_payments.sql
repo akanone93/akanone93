@@ -39,6 +39,15 @@ CREATE INDEX request_due ON market.payment_request (state, expires_at);
 CREATE INDEX request_party ON market.payment_request (party_id);
 SELECT kit.keep('market.payment_request', 'state');
 
+-- What a partner has taken or is taking in the last 24 hours.
+CREATE FUNCTION market.partner_today(p_partner text) RETURNS numeric
+LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+    SELECT coalesce((SELECT sum(r.amount) FROM market.payment_request AS r
+        WHERE r.partner_id = p_partner AND r.state IN ('processing', 'paid')
+            AND r.submitted_at > transaction_timestamp() - interval '24 hours'), 0);
+$$;
+GRANT EXECUTE ON FUNCTION market.partner_today(text) TO market_write;
+
 CREATE FUNCTION market.guard_request() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -104,9 +113,7 @@ BEGIN
         END IF;
         -- One submission of a partner at a time, so that two cannot pass the day together.
         PERFORM pg_advisory_xact_lock(7381, hashtext(NEW.partner_id));
-        SELECT coalesce(sum(r.amount), 0) INTO today FROM market.payment_request AS r
-        WHERE r.partner_id = NEW.partner_id AND r.submitted_at > now_ms - interval '24 hours'
-            AND r.state IN ('processing', 'paid');
+        today := market.partner_today(NEW.partner_id);
         IF NEW.amount > partner.limit_payment OR today + NEW.amount > partner.limit_day THEN
             RAISE EXCEPTION 'above a limit of the partner' USING ERRCODE = 'WC003';
         END IF;

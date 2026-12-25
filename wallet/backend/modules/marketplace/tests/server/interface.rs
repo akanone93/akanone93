@@ -168,6 +168,8 @@ async fn situation(given: &str) -> World {
                  WHERE id LIKE '%0a'",
             );
         }
+        "a mandate" => world.mandates(1000),
+        "WLT-2210" => world.mandates(400),
         "WLT-2208" => world.with_limits(400),
         "WLT-2209" => world.payments("cancelled"),
         "WLT-2230" => {
@@ -232,11 +234,8 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 15] = [
-    "ApproveMandate",
-    "ChargeMandate",
+const LATER: [&str; 12] = [
     "CreateReferral",
-    "EndMandate",
     "GetHealth",
     "GetOfferReport",
     "GetPoints",
