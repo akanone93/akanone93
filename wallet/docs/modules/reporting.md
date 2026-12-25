@@ -195,23 +195,23 @@ Events fill the operational read models; a nightly job after the day closing reb
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RPT-040` | A suspicious-activity report **MUST** be prepared only from a case of `risk`, have its own number series without gaps and the class `secret`. | I, S | High | SPEC |
-| `RPT-041` | It **MUST** be visible only to the authorised group; other persons **MUST** receive `WLT-0004` for it, and **MUST NOT** find it in lists, searches, counts, exports, notices or the audit views. | S | High | SPEC |
-| `RPT-042` | No event, message, customer view or log **MUST** show that a report exists or was asked for. | S | High | SPEC |
+| `RPT-040` | A suspicious-activity report **MUST** be prepared only from a case of `risk`, have its own number series without gaps and the class `secret`. | I, S | High | WIP |
+| `RPT-041` | It **MUST** be visible only to the authorised group; other persons **MUST** receive `WLT-0004` for it, and **MUST NOT** find it in lists, searches, counts, exports, notices or the audit views. | S | High | WIP |
+| `RPT-042` | No event, message, customer view or log **MUST** show that a report exists or was asked for. | S | High | WIP |
 
 ### 5.6 General ledger, figures and warehouse
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RPT-050` | After each day closing the module **MUST** map the day export of LED-085 with `report.glMapping` and deliver it through `general_ledger` with the control sum. | I, C | High | SPEC |
-| `RPT-051` | If an account code has no mapping or the mapped control sum differs, then the delivery **MUST NOT** be sent and **MUST** fail with `WLT-2555` and an alert. | U, I | High | SPEC |
-| `RPT-052` | A delivery **MUST** be repeated until a receipt, with the same date and file, so that a repeat has no second effect; an institution **MUST** be able to repeat a date. | F, C | High | SPEC |
-| `RPT-053` | Every management figure **MUST** be calculated exactly as defined in §15, and the same definition **MUST** be used on every page and report. The answer **MUST** carry definition, source, filter and time of the data for each figure. | U, C | Medium | SPEC |
-| `RPT-054` | Drill-down **MUST NOT** show a group of fewer than `report.minGroupSize` persons without the right for personal data, and small groups **MUST** be combined. | S, P | High | SPEC |
-| `RPT-055` | The warehouse extract **MUST** carry pseudonymous IDs, never party IDs or personal values, a schema version and a control sum per file. | S, C | High | SPEC |
-| `RPT-056` | On `consent.dataErased` the module **MUST** remove the person from read models and files still held and add the pseudonym to the deletion list sent with the next extract. | I | High | SPEC |
+| `RPT-050` | After each day closing the module **MUST** map the day export of LED-085 with `report.glMapping` and deliver it through `general_ledger` with the control sum. | I, C | High | WIP |
+| `RPT-051` | If an account code has no mapping or the mapped control sum differs, then the delivery **MUST NOT** be sent and **MUST** fail with `WLT-2555` and an alert. | U, I | High | WIP |
+| `RPT-052` | A delivery **MUST** be repeated until a receipt, with the same date and file, so that a repeat has no second effect; an institution **MUST** be able to repeat a date. | F, C | High | WIP |
+| `RPT-053` | Every management figure **MUST** be calculated exactly as defined in §15, and the same definition **MUST** be used on every page and report. The answer **MUST** carry definition, source, filter and time of the data for each figure. | U, C | Medium | WIP |
+| `RPT-054` | Drill-down **MUST NOT** show a group of fewer than `report.minGroupSize` persons without the right for personal data, and small groups **MUST** be combined. | S, P | High | WIP |
+| `RPT-055` | The warehouse extract **MUST** carry pseudonymous IDs, never party IDs or personal values, a schema version and a control sum per file. | S, C | High | WIP |
+| `RPT-056` | On `consent.dataErased` the module **MUST** remove the person from read models and files still held and add the pseudonym to the deletion list sent with the next extract. | I | High | WIP |
 | `RPT-057` | A schema change of the extract **MUST** only add fields within a version; a breaking change **MUST** be a new version with both delivered for `report.warehouseOverlap`. | C | Medium | SPEC |
-| `RPT-058` | If the receiver of the extract is unreachable, then batches **MUST** be kept and delivered in order when it returns, without gaps. | F | Medium | SPEC |
+| `RPT-058` | If the receiver of the extract is unreachable, then batches **MUST** be kept and delivered in order when it returns, without gaps. | F | Medium | WIP |
 
 ## 6. Operations
 
@@ -429,3 +429,15 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | A return is `approved` again only if the first sending certainly did not leave; otherwise it stays `sending` and is repeated under the same reference | What is unknown stays unknown | — |
 | The export limit of personal data is asked when the first part is fetched; the second person is judged by the owner of PTY-043 | The number of records is known then | — |
 | The difference between two runs is stored per line; answers give the number of lines | No operation returns lines | Add an operation |
+| The submission of a suspicious-activity report has the UUID of its run | Preparing answers with the run only, and no list may show the submission | Document change in §6 |
+| Reports of suspicion stand in a table of their own; no run, list, count or file of the store holds one | Nothing that shows reports can show one by mistake | — |
+| `ApproveSubmission` and `SubmitReport` of such a report also ask the staff interface for `wallet.report.suspicious`, of both approvers; others get `WLT-0004` | The operations declare the regulatory rights only | Declare the right on the operations |
+| A member who is one of its parties or related to one gets `WLT-0004` | The person concerned must not learn of it (`RSK-092`) | — |
+| Such a report leaves by the connector only and no operation shows its file | No operation that hands out files is open to the group | Document change in §10 |
+| A sent return and its file are never removed while `report.retention` is not known | It may not be removed earlier than the law asks | Set `report.retention` |
+| A pass of the jobs holds a lease of 10 minutes; every step is also safe without it | One instance works at a time | — |
+| A day for the general ledger is blocked also if the ledger's control sum differs from the one computed here or the debits and credits of a currency differ | A posting that does not balance is wrong | — |
+| Only figures of account balances and payment count and value of 30 days are given; balances take the balance that the ledger states | The other figures of §15 need data that the read models do not hold exactly | Add data sets |
+| Small groups are combined for everybody | `report.GetFigures` proves no right for personal data | Declare `wallet.report.personal` on it |
+| The extract leaves out the data set of tax residence, carries codes, amounts and keyed pseudonyms only, and takes a day once, after the night | Places of residence are personal; a later event of that day is not extracted | Document change in §4 |
+| Lines of runs of an erased person are removed and those runs end; files that a return names and reports of suspicion stay | The law asks to keep them | — |
