@@ -18,12 +18,16 @@ mod events_out;
 mod holders;
 mod interface;
 mod mandate;
+mod outbound;
 mod ports;
+mod price;
 mod process;
 mod queries;
 mod quote;
 mod reads;
 mod recovery;
+mod reports;
+mod sending;
 mod state;
 mod stored;
 mod submit;
@@ -31,6 +35,10 @@ mod submit;
 pub use ends::{EndedNote, Ends, EndsPage, Gone, NoAnswer};
 pub use engine::{Engine, Fault, Parts};
 pub use interface::*;
+pub use outbound::{
+    Answer, Class, Departure, Gate, Network, Outbound, Payee, Payees, Permission, Request, Route,
+    SendRules, Silence,
+};
 pub use ports::{
     Configuration, Directory, MandateGuard, PinCheck, Rules, Screened, Screening, SealedPin,
     WalletFacts,
@@ -88,6 +96,11 @@ pub const MIGRATIONS: &[kit_db::Migration] = &[
         77,
         "0077_movement_holders",
         include_str!("../../../migrations/0077_movement_holders.sql"),
+    ),
+    kit_db::Migration::new(
+        78,
+        "0078_movement_send",
+        include_str!("../../../migrations/0078_movement_send.sql"),
     ),
 ];
 

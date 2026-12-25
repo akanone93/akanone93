@@ -110,4 +110,27 @@ kit_db::queries! {
         &'a str, i64, RowId, i64, Option<&'a str>, Option<&'a str>, Option<&'a str>,
         Option<i64>, Option<i64>, Option<i64>, Option<i64>, Option<RowId>, Option<RowId>
     ) -> (RowId);
+    /// Notes the hold of a movement that may leave, and its deadline.
+    write NoteHold = "queries/note_hold.sql": (RowId, RowId, i64) -> (bool);
+    /// Records the request before it leaves.
+    write Send = "queries/send.sql": (&'a [RowId], &'a str, &'a str, &'a [i64]) -> (bool);
+    /// Puts a movement into the staff queue.
+    write RaiseAlert = "queries/raise_alert.sql": (RowId, &'a str, i64) -> ();
+    /// Judges an answer of the external system.
+    write Judge = "queries/answer.sql": (
+        RowId, &'a str, &'a str, &'a str, RowId, i64, &'a str, Option<&'a str>, Digest, i64
+    ) -> (String);
+    /// Sets the time of the next enquiry.
+    write Enquired = "queries/enquired.sql": (RowId, i64) -> ();
+    /// Keeps the decision of two persons of the staff.
+    write Settle = "queries/resolve.sql": (
+        RowId, bool, Digest, Option<&'a str>, &'a [String], &'a str, i64, i64
+    ) -> (bool);
+    /// Movements that may leave or have left, the oldest first.
+    read Leaving = "queries/leaving.sql": (i64, i64, RowId) -> (RowId, i64);
+    /// Where a movement of an outbound type stands on its way.
+    read Travel = "queries/travel.sql": (&'a [RowId]) -> (
+        RowId, String, i64, Option<String>, Option<RowId>, Option<i64>, Option<i64>,
+        Option<i64>, Option<i32>, Option<bool>, Option<String>, Option<String>
+    );
 }

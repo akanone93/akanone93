@@ -221,7 +221,11 @@ async fn of_two_payments_of_the_last_unit_one_is_made() {
     world.consistent();
 }
 
-async fn restrict(world: &World, wallet: kit_ids::WalletId, side: WalletRestrictionSide) {
+pub(crate) async fn restrict(
+    world: &World,
+    wallet: kit_ids::WalletId,
+    side: WalletRestrictionSide,
+) {
     let restriction = wallets::Restriction {
         id: key(900_000 + world.next()),
         wallet_id: wallet,

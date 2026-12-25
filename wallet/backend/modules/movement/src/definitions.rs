@@ -59,6 +59,8 @@ pub enum Flow {
     Internal,
     /// Reserved first, completed by a second step.
     TwoStep,
+    /// Reserved, sent to an external system and booked when it confirms.
+    Outbound,
 }
 
 /// One delivered movement type.
@@ -105,14 +107,36 @@ const fn internal(
     }
 }
 
+/// The journal of money sent out, when the external system has confirmed it.
+const SENT: &[Posting] = &[
+    line("2000", Source, Debit, Amount::Total),
+    line("2400", Institution, Credit, Amount::Amount),
+    FEE,
+    TAX,
+];
+
+const fn outbound(name: &'static str, exit: &'static str) -> Definition {
+    Definition {
+        name,
+        version: 1,
+        flow: Flow::Outbound,
+        proof: &[Person, Company, Mandate],
+        exit: Some(exit),
+        postings: SENT,
+        reserve: &[],
+    }
+}
+
 use Amount as A;
 use Party::{Destination, Institution, Source};
 
 const FEE: Posting = line("4000", Institution, Credit, A::Fee);
 const TAX: Posting = line("2500", Institution, Credit, A::Tax);
 
-/// The types of movement.md §15.1.
+/// The delivered types of movement.md §15.1 and §15.2.
 pub const DEFINITIONS: &[Definition] = &[
+    outbound("bank_transfer_out", "bank"),
+    outbound("instant_out", "network"),
     internal(
         "own_transfer",
         &[Person, Mandate],
@@ -204,6 +228,20 @@ impl Flow {
     pub const fn states(self) -> &'static [MovementState] {
         use MovementState as S;
         match self {
+            Self::Outbound => &[
+                S::Received,
+                S::Checking,
+                S::AwaitingApproval,
+                S::Held,
+                S::Authorised,
+                S::Dispatched,
+                S::Pending,
+                S::Completed,
+                S::Refused,
+                S::Failed,
+                S::Cancelled,
+                S::Expired,
+            ],
             Self::Internal => &[
                 S::Received,
                 S::Checking,

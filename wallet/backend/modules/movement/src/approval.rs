@@ -13,7 +13,7 @@ use kit_ids::{ApprovalId, Instant, MovementId, PartyId, QuoteId};
 use kit_money::Money;
 
 use crate::content::{Payment, canonical, object};
-use crate::engine::{Customer, Fault, row};
+use crate::engine::{Customer, Fault, Receiver, row};
 use crate::events_out::publish_ended;
 use crate::ports::{SealedPin, WalletFacts};
 use crate::process::step;
@@ -207,7 +207,7 @@ impl Engine {
         &self,
         tx: &mut Tx<'_>,
         decision: &Decision,
-    ) -> Result<(Stored, WalletFacts, i64), Fault> {
+    ) -> Result<(Stored, Receiver, i64), Fault> {
         let unknown = || Fault::General(GeneralError::NotFound);
         let ids = [row(decision.movement.to_bytes())];
         tx.lock::<LockMovement>(&ids).await?;
@@ -236,9 +236,22 @@ impl Engine {
         if initiators.is_some_and(|device| device.to_string() == decision.device) {
             return Err(MovementError::ApprovalInvalid.into());
         }
-        let to = self.parts.directory.wallet(tx, stored.destination).await?;
+        // Money sent out asks nobody else, so what waits is between wallets.
+        let destination = crate::stored::wallet(stored.destination)?;
+        let to = self.parts.directory.wallet(tx, destination).await?;
         let to = to.ok_or(MovementError::DestinationNotUsable)?;
-        Ok((stored, to, until))
+        Ok((stored, receiver(to), until))
+    }
+
+    /// Whether the hash of this content is the approved one.
+    pub(crate) async fn confirmed(
+        &self,
+        tx: &mut Tx<'_>,
+        content: &str,
+        approved: [u8; 32],
+    ) -> Result<bool, Fault> {
+        let hash = tx.optional::<HashOf>((content,)).await?;
+        Ok(hash.is_some_and(|(hash,)| hash.as_bytes() == &approved))
     }
 
     /// Records the decision; true if the time has ended, after which the movement is expired.
@@ -329,6 +342,16 @@ impl Engine {
             .await?;
         }
         Ok(())
+    }
+}
+
+fn receiver(to: WalletFacts) -> Receiver {
+    Receiver {
+        owner: to.owner,
+        account: to.number.clone(),
+        name: to.name,
+        counterparty: to.number,
+        limits: Some(to.limits),
     }
 }
 

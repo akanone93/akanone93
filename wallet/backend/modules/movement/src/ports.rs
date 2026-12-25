@@ -35,6 +35,11 @@ pub struct Rules {
 pub trait Configuration: Send + Sync {
     /// The rules for this type and currency.
     fn rules(&self, movement_type: &str, currency: Currency) -> Option<Rules>;
+
+    /// The settings of money sent out; nothing, and so nothing is sent, unless this says so.
+    fn sending(&self, _: &str, _: Currency) -> Option<crate::SendRules> {
+        None
+    }
 }
 
 /// The wallet of a customer as the engine needs it.
@@ -145,4 +150,15 @@ pub trait Screening: Send + Sync {
         destination: PartyId,
         amount: Money,
     ) -> Work<'t, Screened, DbError>;
+
+    /// Judges a payment to an account outside. Nothing passes unless this says so.
+    fn screen_payee<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _source: PartyId,
+        _account: kit_ids::OutsideAccountId,
+        _amount: Money,
+    ) -> Work<'t, Screened, DbError> {
+        Box::pin(async { Ok(Screened::Missing) })
+    }
 }

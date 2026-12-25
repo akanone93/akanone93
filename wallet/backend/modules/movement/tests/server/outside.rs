@@ -43,6 +43,8 @@ impl wallets::Outbox for Silent {
 /// The parts that the engine does not own, changeable by a test.
 #[derive(Default)]
 pub(crate) struct Outside {
+    /// Payees, gate and connector of money sent out.
+    pub(crate) sea: Arc<crate::sea::Sea>,
     pub(crate) rules: Mutex<BTreeMap<&'static str, Rules>>,
     pub(crate) wallets: Mutex<BTreeMap<[u8; 16], WalletFacts>>,
     /// 0 clear, 1 refused, 2 no answer.
@@ -64,6 +66,10 @@ pub(crate) struct Outside {
 impl Configuration for Outside {
     fn rules(&self, movement_type: &str, _: Currency) -> Option<Rules> {
         self.rules.lock().unwrap().get(movement_type).cloned()
+    }
+
+    fn sending(&self, _: &str, _: Currency) -> Option<movement::SendRules> {
+        Some(self.sea.rules.lock().unwrap().clone())
     }
 }
 
@@ -137,6 +143,21 @@ impl Screening for Outside {
         };
         Box::pin(async move { Ok(answer) })
     }
+
+    fn screen_payee<'t>(
+        &'t self,
+        _: &'t mut Tx<'_>,
+        _: PartyId,
+        _: kit_ids::OutsideAccountId,
+        _: Money,
+    ) -> Work<'t, Screened, DbError> {
+        let answer = match self.screen.load(Ordering::SeqCst) {
+            0 => Screened::Clear,
+            1 => Screened::Refused,
+            _ => Screened::Missing,
+        };
+        Box::pin(async move { Ok(answer) })
+    }
 }
 
 /// The charge of a p2p transfer: a fixed fee paid by the sender and a tax of 15 % on it.
@@ -166,22 +187,38 @@ pub(crate) fn rules(fee: i64, daily: i64) -> [Rules; 2] {
     let packs = pricing::Packs::new(pcode("XT"), BTreeMap::from([(pcode("XT"), home)])).unwrap();
     let texts =
         |list: &[&str]| -> BTreeSet<pricing::Code> { list.iter().copied().map(pcode).collect() };
-    let allowed: Vec<pricing::Allowed> = ["p2p_transfer", "own_transfer"]
-        .into_iter()
-        .map(|kind| pricing::Allowed {
-            movement_type: pcode(kind),
-            currency: etb(),
-            received_currency: None,
-            channels: texts(&["app"]),
-            roles: texts(&["customer"]),
-            levels: texts(&["level2"]),
-            amounts: (1, 1_000_000_000),
-        })
-        .collect();
+    let allowed: Vec<pricing::Allowed> = [
+        "p2p_transfer",
+        "own_transfer",
+        "bank_transfer_out",
+        "instant_out",
+    ]
+    .into_iter()
+    .map(|kind| pricing::Allowed {
+        movement_type: pcode(kind),
+        currency: etb(),
+        received_currency: None,
+        channels: texts(&["app"]),
+        roles: texts(&["customer"]),
+        levels: texts(&["level2"]),
+        amounts: (1, 1_000_000_000),
+    })
+    .collect();
     let rule = |name: &str, kind: &str, charges| pricing::FeeRule {
         code: pcode(name),
         currency: etb(),
-        when: pricing::Condition::is(pricing::CodeField::MovementType, [pcode(kind)]),
+        when: pricing::Condition::is(
+            pricing::CodeField::MovementType,
+            if kind == "p2p_transfer" {
+                vec![
+                    pcode(kind),
+                    pcode("bank_transfer_out"),
+                    pcode("instant_out"),
+                ]
+            } else {
+                vec![pcode(kind)]
+            },
+        ),
         charges,
         free: None,
         give_back: pricing::GiveBack::Full,

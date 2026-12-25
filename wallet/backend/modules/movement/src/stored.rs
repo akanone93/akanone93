@@ -8,13 +8,13 @@ use core::fmt::Write as _;
 use kit_contract::{EntityRef, Hash};
 use kit_db::{RowId, Tx};
 use kit_ids::{
-    ApprovalId, DeviceId, HoldId, Instant, MandateId, MovementId, MovementReference, PartyId,
-    PrivateTextId, QuoteId, WalletId,
+    ApprovalId, DeviceId, HoldId, Instant, MandateId, MovementId, MovementReference,
+    OutsideAccountId, PartyId, PrivateTextId, QuoteId, WalletId,
 };
 use kit_money::{Currency, Money};
 
 use crate::engine::{Fault, row};
-use crate::queries::{Find, FindMore, Uses};
+use crate::queries::{Find, FindMore, Travel, Uses};
 use crate::quote::code;
 use crate::{
     Movement, MovementCharge, MovementEndpoint, MovementEndpointKind, MovementInitiator,
@@ -26,7 +26,8 @@ pub(crate) struct Stored {
     pub(crate) movement: Movement,
     pub(crate) party: PartyId,
     pub(crate) source: WalletId,
-    pub(crate) destination: WalletId,
+    /// A wallet, or for money sent out an account outside.
+    pub(crate) destination: RowId,
     pub(crate) destination_party: PartyId,
     pub(crate) fee: Money,
     pub(crate) tax: Money,
@@ -38,7 +39,7 @@ fn instant(ms: i64) -> Result<Instant, Fault> {
     Instant::from_unix_millis(ms).map_err(|_| Fault::Damaged("instant"))
 }
 
-fn wallet(id: RowId) -> Result<WalletId, Fault> {
+pub(crate) fn wallet(id: RowId) -> Result<WalletId, Fault> {
     WalletId::from_bytes(*id.as_bytes()).map_err(|_| Fault::Damaged("wallet"))
 }
 
@@ -47,6 +48,17 @@ fn endpoint(id: WalletId) -> Result<MovementEndpoint, Fault> {
     Ok(MovementEndpoint {
         kind: MovementEndpointKind::Wallet,
         reference: Some(reference),
+        account_id: None,
+        account_code: None,
+    })
+}
+
+fn outside(id: RowId) -> Result<MovementEndpoint, Fault> {
+    let account = id_of(id, OutsideAccountId::from_bytes)?;
+    let reference = EntityRef::parse(&account.to_string());
+    Ok(MovementEndpoint {
+        kind: MovementEndpointKind::ExternalAccount,
+        reference: Some(reference.map_err(|_| Fault::Damaged("endpoint"))?),
         account_id: None,
         account_code: None,
     })
@@ -136,6 +148,7 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
         return Err(Fault::Damaged("movement"));
     }
     let uses = tx.all::<Uses>((ids,)).await?;
+    let travel = tx.all::<Travel>((ids,)).await?;
     let both = found.iter().zip(&more);
     both.map(|(found, more)| {
         let id = id_of(more.11, MovementId::from_bytes)?;
@@ -148,9 +161,28 @@ pub(crate) async fn load_many(tx: &mut Tx<'_>, ids: &[RowId]) -> Result<Vec<Stor
             movement.execution =
                 Some(u32::try_from(*execution).map_err(|_| Fault::Damaged("execution"))?);
         }
+        if let Some(way) = travel.iter().find(|way| way.0 == more.11) {
+            on_its_way(&mut stored.movement, way)?;
+        }
         Ok(stored)
     })
     .collect()
+}
+
+/// Route, deadline, reference of the network and whether the outcome is known.
+fn on_its_way(movement: &mut Movement, way: &<Travel as kit_db::Query>::Row) -> Result<(), Fault> {
+    let (_, _, deadline, connector, .., done, network_ref, _) = way;
+    movement.deadline_at = Some(instant(*deadline)?);
+    movement.route = connector.as_deref().map(code).transpose()?;
+    movement.network_ref = network_ref.as_deref().map(code).transpose()?;
+    let open = matches!(
+        movement.state,
+        MovementState::Dispatched | MovementState::Pending
+    );
+    if open && done.is_none() {
+        movement.outcome = MovementOutcome::Unknown;
+    }
+    Ok(())
 }
 
 type Found = <Find as kit_db::Query>::Row;
@@ -160,7 +192,7 @@ type More = <FindMore as kit_db::Query>::Row;
 struct Ends {
     owner: PartyId,
     source: WalletId,
-    destination: WalletId,
+    destination: RowId,
 }
 
 fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault> {
@@ -168,7 +200,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
     let ends = Ends {
         owner: party(&found.5)?,
         source: wallet(found.7)?,
-        destination: wallet(found.8)?,
+        destination: found.8,
     };
     let (fee, tax) = (found.14, found.15);
     let approval_hash = *more.5.as_bytes();
@@ -211,7 +243,11 @@ fn movement_of(
         outcome: MovementOutcome::Known,
         initiator: initiator(ends.owner, device)?,
         source: endpoint(ends.source)?,
-        destination: endpoint(ends.destination)?,
+        destination: if crate::engine::outbound(kind) {
+            outside(ends.destination)?
+        } else {
+            endpoint(wallet(ends.destination)?)?
+        },
         amount: money(amount),
         received: money(received),
         total: Some(money(total)),

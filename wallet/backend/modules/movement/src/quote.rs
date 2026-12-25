@@ -5,68 +5,24 @@
 //! reserved and no counter changes.
 
 use kit_contract::{Admitted, Code};
-use kit_db::{Cause, Context, Tx};
-use kit_ids::{Instant, PartyId, QuoteId, WalletId};
+use kit_db::{Cause, Context, RowId, Tx};
+use kit_ids::{Instant, OutsideAccountId, PartyId, QuoteId, WalletId};
 use kit_money::{Money, PositiveMoney};
-use pricing_limits::{
-    CodeField, Effect, Facts, LimitRequest, LimitSide, LineKind, Payer, Price, PriceRequest,
-    PricingRefusal,
-};
+use pricing_limits::{Effect, Payer, Price, PriceRequest, PricingRefusal};
 use wallets::WalletError;
 
 use crate::content::{Payment, canonical, object};
-use crate::engine::{Asker, Customer, Fault, row, wallet_of};
+use crate::engine::{Asker, Customer, Fault, Receiver, outbound, row, wallet_of};
 use crate::holders::{RULE, others};
 use crate::ports::{Rules, WalletFacts};
+use crate::price::{Sums, in_app, limit_request, pricing_code, sums};
 use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, Recent};
 use crate::stored::charges;
 use crate::{
-    Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
-    MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest, QuoteResponse, op,
+    Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementEndpoint,
+    MovementEndpointKind, MovementError, MovementQuote, MovementSecondPerson, MovementVersion,
+    QuoteRequest, QuoteResponse, op,
 };
-
-/// The sums of a price: fees and taxes of both payers.
-pub(crate) struct Sums {
-    pub(crate) fee: Money,
-    pub(crate) tax: Money,
-}
-
-/// Fails for what the engine cannot post: a charge that the institution pays, a free movement
-/// whose count nobody keeps here, a tax on another account, or a charge of a type without it.
-fn sums(price: &Price, definition: &crate::definitions::Definition) -> Result<Sums, Fault> {
-    use crate::definitions::Amount;
-    if price.free.is_some() {
-        return Err(MovementError::TypeNotAvailable.into());
-    }
-    let zero = Money::new(price.source_pays.currency(), 0);
-    let (mut fee, mut tax) = (zero, zero);
-    for line in &price.lines {
-        match (&line.kind, line.payer) {
-            (_, Payer::Institution) => return Err(invalid_definition()),
-            (LineKind::Fee, _) => fee = fee.checked_add(line.amount)?,
-            (LineKind::TaxOnFee { account, .. } | LineKind::TaxOnAmount { account }, _)
-                if account.as_str() == "2500" =>
-            {
-                tax = tax.checked_add(line.amount)?;
-            }
-            _ => return Err(invalid_definition()),
-        }
-    }
-    let has = |amount| definition.postings.iter().any(|line| line.amount == amount);
-    if (fee.minor_units() != 0 && !has(Amount::Fee))
-        || (tax.minor_units() != 0 && !has(Amount::Tax))
-    {
-        return Err(invalid_definition());
-    }
-    Ok(Sums { fee, tax })
-}
-
-fn invalid_definition() -> Fault {
-    MovementError::DefinitionInvalid {
-        amounts: Vec::new(),
-    }
-    .into()
-}
 
 pub(crate) fn act(movement_type: &str) -> &'static str {
     if movement_type == "own_transfer" {
@@ -74,48 +30,6 @@ pub(crate) fn act(movement_type: &str) -> &'static str {
     } else {
         "payment_send"
     }
-}
-
-/// The request for limits of a payment between two customers.
-pub(crate) fn limit_request(
-    movement_type: &Code,
-    at: Instant,
-    (sent, received): (Money, Money),
-    from: &WalletFacts,
-    to: &WalletFacts,
-    plus: bool,
-) -> Result<LimitRequest, Fault> {
-    let positive = |money: Money| money.require_positive();
-    let named = pricing_code(movement_type.as_str())?;
-    let side = |facts: &WalletFacts| -> Result<LimitSide, Fault> {
-        let mut side = facts.limits.clone();
-        side.facts = in_app(side.facts, named.clone())?;
-        Ok(side)
-    };
-    Ok(LimitRequest {
-        movement_type: named.clone(),
-        at,
-        sent: positive(sent)?,
-        received: positive(received)?,
-        source: Some(side(from)?),
-        receiver: Some(side(to)?),
-        receiver_approves: from.owner == to.owner,
-        counterparty: Some(pricing_code(&to.number)?),
-        fulfilled: plus.then_some(Effect::ApproveMore).into_iter().collect(),
-        free: None,
-    })
-}
-
-pub(crate) fn pricing_code(code: &str) -> Result<pricing_limits::Code, Fault> {
-    Ok(pricing_limits::Code::parse(code)?)
-}
-
-/// The facts that the engine knows itself and takes from nobody else.
-fn in_app(facts: Facts, movement_type: pricing_limits::Code) -> Result<Facts, Fault> {
-    Ok(facts
-        .with(CodeField::MovementType, movement_type)
-        .with(CodeField::Channel, pricing_code("app")?)
-        .with(CodeField::Role, pricing_code("customer")?))
 }
 
 struct Priced {
@@ -131,7 +45,7 @@ impl Engine {
         rules: &Rules,
         request: &QuoteRequest,
         definition: &crate::definitions::Definition,
-        (from, to): (&WalletFacts, &WalletFacts),
+        (from, to): (&WalletFacts, &Receiver),
     ) -> Result<Priced, Fault> {
         let amount: PositiveMoney = request.amount.require_positive()?;
         let facts = in_app(
@@ -218,9 +132,12 @@ impl Engine {
         request: &QuoteRequest,
     ) -> Result<QuoteResponse, Fault> {
         let name = request.movement_type.as_str();
-        // Only these two can be started by a customer and posted by this build.
+        // Only these can be started and carried out by this build.
         let definition = crate::definitions::definition(name)
-            .filter(|d| matches!(d.name, "own_transfer" | "p2p_transfer"))
+            .filter(|d| {
+                matches!(d.name, "own_transfer" | "p2p_transfer")
+                    || (outbound(d.name) && self.outbound.is_some() && customer.key.is_some())
+            })
             .ok_or(MovementError::TypeNotAvailable)?;
         plain(request)?;
         let rules = self
@@ -229,7 +146,15 @@ impl Engine {
             .rules(name, request.amount.currency())
             .ok_or(MovementError::TypeNotAvailable)?;
         let source = wallet_of(&request.source, "source")?;
-        let destination = wallet_of(&request.destination, "destination")?;
+        let destination = if outbound(name) {
+            self.parts
+                .configuration
+                .sending(name, request.amount.currency())
+                .ok_or(MovementError::NetworkUnavailable)?;
+            outside_of(&request.destination)?
+        } else {
+            row(wallet_of(&request.destination, "destination")?.to_bytes())
+        };
         let (available, from, to) = self
             .ends(tx, name, customer.party, source, destination)
             .await?;
@@ -244,7 +169,11 @@ impl Engine {
         if !others.is_empty() && customer.key.is_none() {
             return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
         }
-        if !others.is_empty() && request.second_person.is_some() {
+        // Money sent out waits for nobody else yet.
+        if outbound(name) && !others.is_empty() {
+            return Err(wallets::Fault::from(WalletError::HolderApprovalMissing).into());
+        }
+        if (outbound(name) || !others.is_empty()) && request.second_person.is_some() {
             return Err(MovementError::TypeNotAvailable.into());
         }
         let new = self.new_quote(&rules)?;
@@ -303,7 +232,7 @@ impl Engine {
         let recent = tx
             .optional::<Recent>((
                 row(drawn.wallets.0.to_bytes()),
-                row(drawn.wallets.1.to_bytes()),
+                drawn.wallets.1,
                 drawn.request.amount.minor_units(),
                 since,
             ))
@@ -328,9 +257,9 @@ struct New {
 /// A quote that has passed every check and is about to be stored.
 struct Drawn<'r> {
     request: &'r QuoteRequest,
-    to: WalletFacts,
+    to: Receiver,
     priced: Priced,
-    wallets: (WalletId, WalletId),
+    wallets: (WalletId, RowId),
     version: u32,
     new: New,
     /// The other holders who have to confirm.
@@ -344,7 +273,7 @@ impl Drawn<'_> {
             quote,
             until,
             amount: self.request.amount,
-            to_account: &self.to.number,
+            to_account: &self.to.account,
             to_name: &self.to.name,
             charges: self.priced.sums.fee.checked_add(self.priced.sums.tax)?,
             total: self.priced.price.source_pays,
@@ -386,7 +315,7 @@ impl Drawn<'_> {
             row(self.new.id.to_bytes()),
             customer.session,
             row(self.wallets.0.to_bytes()),
-            row(self.wallets.1.to_bytes()),
+            self.wallets.1,
         ];
         let texts = [
             self.request.movement_type.as_str().to_owned(),
@@ -452,6 +381,20 @@ impl Drawn<'_> {
             expires_at: self.new.expires,
         })
     }
+}
+
+/// The account outside that an endpoint names.
+fn outside_of(endpoint: &MovementEndpoint) -> Result<RowId, Fault> {
+    let other = endpoint.account_id.is_some() || endpoint.account_code.is_some();
+    if endpoint.kind != MovementEndpointKind::ExternalAccount || other {
+        return Err(Fault::invalid("destination"));
+    }
+    let reference = endpoint.reference.as_ref();
+    let reference = reference.ok_or(Fault::invalid("destination"))?.to_string();
+    let account = OutsideAccountId::parse(&reference);
+    Ok(row(account
+        .map_err(|_| Fault::invalid("destination"))?
+        .to_bytes()))
 }
 
 /// What is not built is refused and never ignored.

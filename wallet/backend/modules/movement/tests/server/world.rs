@@ -126,6 +126,11 @@ impl World {
             ends: outside.clone(),
             clock: clock.clone(),
             random: random.clone(),
+        })
+        .with_outbound(movement::Outbound {
+            payees: outside.sea.clone(),
+            gate: outside.sea.clone(),
+            network: outside.sea.clone(),
         });
         let world = Self {
             db,
@@ -160,11 +165,12 @@ impl World {
     /// The rules with this limit of a day.
     pub(crate) fn ruled(&mut self, daily: i64) {
         let [p2p, own] = rules(500, daily);
-        self.outside
-            .rules
-            .lock()
-            .unwrap()
-            .extend([("p2p_transfer", p2p), ("own_transfer", own)]);
+        self.outside.rules.lock().unwrap().extend([
+            ("bank_transfer_out", p2p.clone()),
+            ("instant_out", p2p.clone()),
+            ("p2p_transfer", p2p),
+            ("own_transfer", own),
+        ]);
     }
 
     pub(crate) async fn new() -> Self {
@@ -174,7 +180,7 @@ impl World {
         let mut context = kit_testdb::context(&database, "movement");
         world.turn_day("2026-03-10").await;
         let mut opened = Vec::new();
-        for of_account in ["4000", "2500", "1000"] {
+        for of_account in ["4000", "2500", "1000", "2400"] {
             let request = ledger::OpenAccountRequest {
                 code: code(of_account),
                 currency: etb(),

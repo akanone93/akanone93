@@ -9,7 +9,8 @@ use kit_contract::{Caller, Channel, Declared};
 use kit_db::{DbError, RowId};
 use kit_errors::GeneralError;
 use kit_ids::{
-    BusinessZone, CellId, Clock, ClosingTime, DeviceId, PartyId, Random, SessionId, WalletId,
+    BusinessZone, CellId, Clock, ClosingTime, DeviceId, OutsideAccountId, PartyId, Random,
+    SessionId, WalletId,
 };
 use kit_money::{Money, MoneyError};
 use pricing_limits::{PricingError, PricingLimits};
@@ -112,6 +113,7 @@ pub struct Parts {
 #[derive(Clone)]
 pub struct Engine {
     pub(crate) parts: Parts,
+    pub(crate) outbound: Option<crate::Outbound>,
     #[cfg(feature = "crash")]
     pub(crate) stop_after: Arc<std::sync::atomic::AtomicU32>,
 }
@@ -122,9 +124,17 @@ impl Engine {
     pub fn new(parts: Parts) -> Self {
         Self {
             parts,
+            outbound: None,
             #[cfg(feature = "crash")]
             stop_after: Arc::default(),
         }
+    }
+
+    /// The same engine that can also send money out.
+    #[must_use]
+    pub fn with_outbound(mut self, outbound: crate::Outbound) -> Self {
+        self.outbound = Some(outbound);
+        self
     }
 
     /// Lets the program end at the `nth` of the following step boundaries; 0 for never.
@@ -266,31 +276,87 @@ impl Engine {
         }
     }
 
-    /// Source and destination of a payment between wallets, checked for the type.
+    /// Source and destination of a payment, checked for the type. The destination is the ID
+    /// of a wallet, or for money sent out of an account outside of the payer.
     pub(crate) async fn ends(
         &self,
         tx: &mut kit_db::Tx<'_>,
         movement_type: &str,
         party: PartyId,
         source: WalletId,
-        destination: WalletId,
-    ) -> Result<(Money, WalletFacts, WalletFacts), Fault> {
-        if source == destination {
-            return Err(MovementError::SameEndpoint.into());
-        }
+        destination: RowId,
+    ) -> Result<(Money, WalletFacts, Receiver), Fault> {
         let available = self.held(tx, party, source, true).await?;
         let from = self.parts.directory.wallet(tx, source).await?;
         let from = from.ok_or(MovementError::SourceNotUsable)?;
-        let to = self.parts.directory.wallet(tx, destination).await?;
-        let to = to.ok_or(MovementError::DestinationNotUsable)?;
-        if movement_type == "own_transfer" {
-            self.held(tx, party, destination, false).await?;
-        } else if to.owner == party {
-            return Err(MovementError::DestinationNotUsable.into());
-        }
-        if !crate::content::is_name(&to.name) {
+        let to = if outbound(movement_type) {
+            self.outside_receiver(tx, party, destination).await?
+        } else {
+            let wallet = WalletId::from_bytes(*destination.as_bytes());
+            let wallet = wallet.map_err(|_| Fault::Damaged("wallet"))?;
+            if source == wallet {
+                return Err(MovementError::SameEndpoint.into());
+            }
+            let to = self.parts.directory.wallet(tx, wallet).await?;
+            let to = to.ok_or(MovementError::DestinationNotUsable)?;
+            if movement_type == "own_transfer" {
+                self.held(tx, party, wallet, false).await?;
+            } else if to.owner == party {
+                return Err(MovementError::DestinationNotUsable.into());
+            }
+            Receiver {
+                owner: to.owner,
+                account: to.number.clone(),
+                name: to.name.clone(),
+                counterparty: to.number.clone(),
+                limits: Some(to.limits),
+            }
+        };
+        if !crate::content::is_name(&to.name) || !crate::content::is_name(&to.account) {
             return Err(Fault::Damaged("name"));
         }
         Ok((available, from, to))
     }
+
+    /// The account outside, read from the vault, only if it is one of the payer.
+    async fn outside_receiver(
+        &self,
+        tx: &mut kit_db::Tx<'_>,
+        party: PartyId,
+        destination: RowId,
+    ) -> Result<Receiver, Fault> {
+        let outbound = self.outbound.as_ref();
+        let outbound = outbound.ok_or(MovementError::TypeNotAvailable)?;
+        let account = OutsideAccountId::from_bytes(*destination.as_bytes());
+        let account = account.map_err(|_| Fault::Damaged("account"))?;
+        let payee = outbound.payees.payee(tx, party, account).await?;
+        let payee = payee.ok_or(MovementError::DestinationNotUsable)?;
+        Ok(Receiver {
+            owner: party,
+            account: payee.account,
+            name: payee.name,
+            counterparty: account.to_string(),
+            limits: None,
+        })
+    }
+}
+
+/// Who gets the money, as the content names them.
+pub(crate) struct Receiver {
+    /// The customer; for an account outside, the payer who saved it.
+    pub(crate) owner: PartyId,
+    /// The row `to_account`.
+    pub(crate) account: String,
+    /// The row `to_name`.
+    pub(crate) name: String,
+    /// What limits count payments to it by.
+    pub(crate) counterparty: String,
+    /// The limits of a receiving wallet.
+    pub(crate) limits: Option<pricing_limits::LimitSide>,
+}
+
+/// Whether the money of this type leaves the institution.
+pub(crate) fn outbound(movement_type: &str) -> bool {
+    crate::definitions::definition(movement_type)
+        .is_some_and(|known| known.flow == crate::definitions::Flow::Outbound)
 }

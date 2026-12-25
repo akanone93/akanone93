@@ -12,7 +12,7 @@ use crate::quote::code;
 use crate::stored::Stored;
 use crate::{
     MovementAwaitingApproval, MovementCancelled, MovementCompleted, MovementEvent, MovementExpired,
-    MovementRefused, MovementState,
+    MovementFailed, MovementOutcome, MovementPending, MovementRefused, MovementState,
 };
 
 kit_events::published!(MovementEvent: source = "movement", module = crate::Storage, subscribers = []);
@@ -35,7 +35,7 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
             source_party_id: Some(stored.party),
             destination_party_id: Some(stored.destination_party),
             charges: movement.charges.clone(),
-            route: None,
+            route: movement.route.clone(),
             parent_id: None,
             relation: None,
             shortfall: None,
@@ -49,6 +49,27 @@ pub(crate) async fn publish(tx: &mut Tx<'_>, stored: &Stored) -> Result<(), Faul
             structured_reference: None,
             amount: movement.amount,
             reason: movement.reason.clone().ok_or(Fault::Damaged("reason"))?,
+        }),
+        MovementState::Failed => MovementEvent::Failed(MovementFailed {
+            movement_id: movement.movement_id,
+            quote_id: movement.quote_id,
+            movement_type: movement.movement_type.clone(),
+            state: movement.state,
+            channel: movement.initiator.channel.clone(),
+            structured_reference: None,
+            amount: movement.amount,
+            reason: movement.reason.clone().ok_or(Fault::Damaged("reason"))?,
+        }),
+        MovementState::Pending => MovementEvent::Pending(MovementPending {
+            movement_id: movement.movement_id,
+            quote_id: movement.quote_id,
+            movement_type: movement.movement_type.clone(),
+            state: movement.state,
+            channel: movement.initiator.channel.clone(),
+            structured_reference: None,
+            route: movement.route.clone(),
+            expected_at: movement.deadline_at,
+            unknown: movement.outcome == MovementOutcome::Unknown,
         }),
         _ => return Err(Fault::Damaged("state")),
     };

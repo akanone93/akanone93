@@ -10,22 +10,24 @@ use core::fmt::Write as _;
 use std::sync::{Mutex, PoisonError};
 
 use kit_contract::{
-    Admitted, Approved, Call, CommitWith, DbStore, KeptApproval, Module, Principal, Refused, Store,
-    UuidText,
+    Admitted, Approved, Call, CommitWith, DbStore, Declared, KeptApproval, Module, Principal,
+    Refused, Store, UuidText,
 };
 use kit_db::{Cause, Context, DbError, Digest, ProofClass};
 use kit_errors::{Failure, GeneralError};
 use kit_ids::{Instant, MovementId};
+use wallets::WalletHoldReason;
 use wallets::provider::{
-    FirstPart, FirstStop, FirstThenBook, PostRequest, ProviderAccount, ProviderApprover,
-    ProviderLine, ProviderPlace, ProviderPosting, op as wallet,
+    CaptureHoldRequest, FirstPart, FirstStop, FirstThenBook, PlaceHoldRequest, PlaceHoldResponse,
+    PostRequest, ProviderAccount, ProviderApprover, ProviderHoldFor, ProviderLine, ProviderPlace,
+    ProviderPosting, ProviderRelease, ReleaseHoldRequest, ReleaseHoldResponse,
 };
 
 use crate::definitions::{Amount, Definition, Party, definition};
-use crate::engine::Fault;
+use crate::engine::{Fault, outbound};
 use crate::process::{reason, registered};
 use crate::quote::code;
-use crate::stored::{Stored, hash_of};
+use crate::stored::{Stored, hash_of, wallet as wallet_id};
 use crate::submit::bytes;
 use crate::{Engine, MovementError};
 
@@ -55,10 +57,21 @@ enum Stopped {
     Failed(Box<Fault>),
 }
 
-/// The first and the last part of the booking of one movement.
+/// What the first part of a change does to the movement.
+pub(crate) enum Act {
+    /// Every check, the limits and `authorised`, before a posting or a hold.
+    Authorise,
+    /// The external system has confirmed: `completed`, before the capture.
+    Finish,
+    /// The external system has refused: `failed` with this reason, before the release.
+    Fail(String),
+}
+
+/// The first and the last part of one change of the movement through the provider.
 struct Booking<'e> {
     engine: &'e Engine,
     id: MovementId,
+    act: Act,
     proof: (ProofClass, Digest),
     stopped: Mutex<Option<Stopped>>,
 }
@@ -76,7 +89,7 @@ impl Booking<'_> {
     }
 }
 
-impl FirstPart<DbStore, PostRequest> for Booking<'_> {
+impl<R: Sync> FirstPart<DbStore, R> for Booking<'_> {
     fn proof(&self) -> Option<(ProofClass, Digest)> {
         Some(self.proof)
     }
@@ -84,9 +97,14 @@ impl FirstPart<DbStore, PostRequest> for Booking<'_> {
     async fn run(
         &self,
         tx: &mut <DbStore as Store>::Transaction<'_>,
-        _: &PostRequest,
+        _: &R,
     ) -> Result<(), FirstStop> {
-        match self.engine.authorise(tx, self.id).await {
+        let done = match &self.act {
+            Act::Authorise => self.engine.authorise(tx, self.id).await,
+            Act::Finish => self.engine.settle(tx, self.id, None).await,
+            Act::Fail(reason) => self.engine.settle(tx, self.id, Some(reason)).await,
+        };
+        match done {
             Ok(true) => Ok(()),
             Ok(false) => {
                 self.keep(Stopped::Closed);
@@ -118,7 +136,32 @@ impl CommitWith<DbStore, ProviderPosting> for Booking<'_> {
         tx: &mut <DbStore as Store>::Transaction<'_>,
         _: &ProviderPosting,
     ) -> Result<(), Failure> {
-        let done = self.engine.complete(tx, self.id).await;
+        let done = match self.act {
+            Act::Authorise => self.engine.complete(tx, self.id).await,
+            _ => self.engine.announce(tx, self.id).await,
+        };
+        done.map_err(|fault| Failure::internal(self.failed(fault)))
+    }
+}
+
+impl CommitWith<DbStore, PlaceHoldResponse> for Booking<'_> {
+    async fn commit(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        placed: &PlaceHoldResponse,
+    ) -> Result<(), Failure> {
+        let done = self.engine.reserved(tx, self.id, placed.hold_id).await;
+        done.map_err(|fault| Failure::internal(self.failed(fault)))
+    }
+}
+
+impl CommitWith<DbStore, ReleaseHoldResponse> for Booking<'_> {
+    async fn commit(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        _: &ReleaseHoldResponse,
+    ) -> Result<(), Failure> {
+        let done = self.engine.announce(tx, self.id).await;
         done.map_err(|fault| Failure::internal(self.failed(fault)))
     }
 }
@@ -166,8 +209,8 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
         }
         let place = match (posting.party, posting.account) {
             (Party::Source, _) => ProviderPlace::Wallet(stored.source),
-            (Party::Destination, _) => ProviderPlace::Wallet(stored.destination),
-            (Party::Institution, account @ ("4000" | "2500")) => {
+            (Party::Destination, _) => ProviderPlace::Wallet(wallet_id(stored.destination)?),
+            (Party::Institution, account @ ("4000" | "2500" | "2400")) => {
                 ProviderPlace::Account(ProviderAccount {
                     account_code: code(account)?,
                     owner_ref: None,
@@ -182,6 +225,12 @@ fn lines(definition: &Definition, stored: &Stored) -> Result<Vec<ProviderLine>, 
         });
     }
     Ok(lines)
+}
+
+fn definition_of(stored: &Stored) -> Result<&'static Definition, Fault> {
+    definition(stored.movement.movement_type.as_str())
+        .filter(|known| known.version == stored.movement.definition_version)
+        .ok_or_else(|| MovementError::TypeNotAvailable.into())
 }
 
 /// The payer, or everybody whose confirmation the movement keeps (wallets.md §4.1).
@@ -209,10 +258,26 @@ fn invalid() -> Fault {
     .into()
 }
 
-/// The key of the booking of a movement: its ID, so that a movement is booked at most once.
-fn key_of_booking(id: MovementId) -> Result<UuidText, Fault> {
+/// The steps of a movement that have a key of their own towards the provider.
+pub(crate) const POST: u8 = 0x70;
+const HOLD: u8 = 0x80;
+const CAPTURE: u8 = 0x50;
+const RELEASE: u8 = 0x60;
+pub(crate) const REQUEST: u8 = 0x40;
+
+/// The key of one step of a movement: its ID with the step in the place of the version of the
+/// ID, so that a step happens at most once and no key is the ID of another movement.
+pub(crate) fn key_bytes(id: MovementId, step: u8) -> [u8; 16] {
+    let mut bytes = id.to_bytes();
+    if let Some(version) = bytes.get_mut(6) {
+        *version = step | (*version & 0x0f);
+    }
+    bytes
+}
+
+fn key_of_step(id: MovementId, step: u8) -> Result<UuidText, Fault> {
     let mut text = String::new();
-    for (place, byte) in id.to_bytes().iter().enumerate() {
+    for (place, byte) in key_bytes(id, step).iter().enumerate() {
         if matches!(place, 4 | 6 | 8 | 10) {
             text.push('-');
         }
@@ -236,18 +301,19 @@ impl Engine {
         let Some((stored, kept)) = routed.await? else {
             return Ok(None);
         };
-        let request = self.post_request(&stored, &kept)?;
-        let admitted = self.post_call(&stored, authority.approved, kept)?;
-        let booking = Booking {
-            engine: self,
-            id,
-            proof,
-            stopped: Mutex::new(None),
-        };
+        let booking = self.booking(id, Act::Authorise, proof);
         let provider = &self.parts.provider;
-        let done = provider
-            .post_after(ctx, &admitted, request, &booking, &booking)
-            .await;
+        let done = if outbound(stored.movement.movement_type.as_str()) {
+            let request = self.hold_request(&stored, &kept)?;
+            let admitted = self.call_of(&stored, authority.approved, kept, HOLD)?;
+            let placed = provider.place_hold_after(ctx, &admitted, request, &booking, &booking);
+            placed.await.map(|_| ())
+        } else {
+            let request = self.post_request(&stored, &kept)?;
+            let admitted = self.call_of(&stored, authority.approved, kept, POST)?;
+            let posted = provider.post_after(ctx, &admitted, request, &booking, &booking);
+            posted.await.map(|_| ())
+        };
         let Err(halt) = done else {
             return Ok(None);
         };
@@ -255,12 +321,98 @@ impl Engine {
         outcome(stopped.unwrap_or_else(PoisonError::into_inner), halt.pass())
     }
 
+    fn booking(&self, id: MovementId, act: Act, proof: (ProofClass, Digest)) -> Booking<'_> {
+        Booking {
+            engine: self,
+            id,
+            act,
+            proof,
+            stopped: Mutex::new(None),
+        }
+    }
+
+    /// The reservation of the total, until the deadline of the movement at the earliest. It
+    /// ends by a capture or a release only, never by time (`MOV-029`).
+    fn hold_request(
+        &self,
+        stored: &Stored,
+        kept: &[KeptApproval],
+    ) -> Result<PlaceHoldRequest, Fault> {
+        let movement = &stored.movement;
+        Ok(PlaceHoldRequest {
+            wallet_id: stored.source,
+            amount: movement.total.ok_or(Fault::Damaged("total"))?,
+            reason_code: WalletHoldReason::Payment,
+            expires_at: Instant::from_unix_millis(self.deadline(stored)?)
+                .map_err(|_| Fault::Damaged("instant"))?,
+            held_for: ProviderHoldFor::Movement(movement.movement_id),
+            approved_by: approvers(stored, kept)?,
+            hold_id: None,
+        })
+    }
+
+    pub(crate) fn deadline(&self, stored: &Stored) -> Result<i64, Fault> {
+        let movement = &stored.movement;
+        let rules = self
+            .parts
+            .configuration
+            .sending(movement.movement_type.as_str(), movement.amount.currency())
+            .ok_or(MovementError::NetworkUnavailable)?;
+        Ok(stored.created_ms.saturating_add(rules.deadline_ms))
+    }
+
+    /// Books the verdict of the external system: the capture and `completed`, or the release
+    /// and `failed`, each in one transaction (`MOV-021`, `MOV-022`). A refusal here changes
+    /// nothing and is tried again: what has left is never decided by this side.
+    pub(crate) async fn book(
+        &self,
+        ctx: &mut Context,
+        stored: &Stored,
+        failed: Option<String>,
+    ) -> Result<(), Fault> {
+        let id = stored.movement.movement_id;
+        let hold_id = stored.movement.hold_id.ok_or(Fault::Damaged("hold"))?;
+        let proof = (ProofClass::Person, Digest::new(stored.approval_hash));
+        let finish = failed.is_none();
+        let act = failed.map_or(Act::Finish, Act::Fail);
+        let booking = self.booking(id, act, proof);
+        let provider = &self.parts.provider;
+        let done = if finish {
+            let request = CaptureHoldRequest {
+                hold_id,
+                movement_id: id,
+                r#type: stored.movement.movement_type.clone(),
+                lines: lines(definition_of(stored)?, stored)?,
+                release_rest: true,
+            };
+            let admitted = self.call_of(stored, None, Vec::new(), CAPTURE)?;
+            let captured = provider.capture_hold_after(ctx, &admitted, request, &booking, &booking);
+            captured.await.map(|_| ())
+        } else {
+            let request = ReleaseHoldRequest {
+                hold_id,
+                part: ProviderRelease::All(true),
+            };
+            let admitted = self.call_of(stored, None, Vec::new(), RELEASE)?;
+            let released = provider.release_hold_after(ctx, &admitted, request, &booking, &booking);
+            released.await.map(|_| ())
+        };
+        let Err(halt) = done else {
+            return Ok(());
+        };
+        let stopped = booking.stopped.into_inner();
+        match (stopped.unwrap_or_else(PoisonError::into_inner), halt.pass()) {
+            (Some(Stopped::Closed), _) => Ok(()),
+            (Some(Stopped::Failed(fault)), _) => Err(*fault),
+            (_, kit_contract::Halted::Refused(refused)) => Err(Fault::Booking(Box::new(refused))),
+            (_, kit_contract::Halted::Unknown(_)) => Err(Fault::Unresolved),
+        }
+    }
+
     /// The same content at every call for a movement, as its key asks for.
     fn post_request(&self, stored: &Stored, kept: &[KeptApproval]) -> Result<PostRequest, Fault> {
         let movement = &stored.movement;
-        let definition = definition(movement.movement_type.as_str())
-            .filter(|known| known.version == movement.definition_version)
-            .ok_or(MovementError::TypeNotAvailable)?;
+        let definition = definition_of(stored)?;
         // The provider books under the first version of the rule of a type.
         if definition.version != 1 {
             return Err(invalid());
@@ -289,12 +441,13 @@ impl Engine {
         clippy::disallowed_methods,
         reason = "the engine hands on the confirmations that it keeps with this movement"
     )]
-    fn post_call(
+    fn call_of<O: Declared>(
         &self,
         stored: &Stored,
         approved: Option<&Approved>,
         kept: Vec<KeptApproval>,
-    ) -> Result<Admitted<wallet::Post>, Fault> {
+        step: u8,
+    ) -> Result<Admitted<O>, Fault> {
         let principal = Principal::module(self.parts.cell, Module::Movement, "movement.Submit")
             .ok_or(Fault::Damaged("purpose"))?;
         let own =
@@ -308,7 +461,7 @@ impl Engine {
         };
         let deadline = Instant::from_unix_millis(self.now().saturating_add(CALL_MS))
             .map_err(|_| Fault::Damaged("instant"))?;
-        let key = key_of_booking(stored.movement.movement_id)?;
+        let key = key_of_step(stored.movement.movement_id, step)?;
         Admitted::check(&Call::new(principal, deadline).with_key(key)).map_err(Fault::General)
     }
 }
