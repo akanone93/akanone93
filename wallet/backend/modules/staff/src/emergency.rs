@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Code, Duration};
-use kit_db::{Cause, Context, RowId, Tx};
+use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_ids::{CellId, StaffChangeId};
 
@@ -17,15 +17,15 @@ use crate::fault::Fault;
 use crate::module::{Core, id, staff_row, standing, two};
 use crate::persons::next_page;
 use crate::queries::{
-    AddEmergency, CheckOne, Emergency, EmergencyRow, EmergencyText, ListEmergenciesPage,
-    MayRequest, StartEmergency,
+    AddEmergency, CheckOne, Emergency, EmergencyRow, EmergencySteps, EmergencyText,
+    ListEmergenciesPage, MayRequest, StartEmergency,
 };
 use crate::rights::OwnDraft;
 use crate::{
     ApproveEmergencyRequest, ApproveEmergencyResponse, CheckEmergencyRequest,
     CheckEmergencyResponse, ListEmergenciesRequest, ListEmergenciesResponse, Outside,
     RequestEmergencyRequest, RequestEmergencyResponse, StaffCheckResult, StaffEmergency,
-    StaffEmergencyStarted, StaffError, StaffEvent, op,
+    StaffEmergencyStarted, StaffEmergencyStep, StaffError, StaffEvent, op,
 };
 
 /// Seconds of a duration of at least 15 minutes and at most the setting.
@@ -47,9 +47,29 @@ fn life(asked: Option<&Duration>, most: u32) -> Result<i32, Fault> {
     fits.ok_or(Fault::invalid("life"))
 }
 
-fn view(cell: CellId, row: EmergencyRow) -> Result<StaffEmergency, Fault> {
-    let (entry, person, _, procedure, reason, approvers, from, until, result, checked, version) =
-        row;
+/// The place of a reason: apart from that of the reason of the change of the same ID.
+fn place(row: RowId) -> Vec<u8> {
+    [row.as_bytes().as_slice(), b"emergency reason"].concat()
+}
+
+type Step = (RowId, String, String, At);
+
+/// The recorded steps of one access, out of those of a page.
+fn steps(all: &[Step], access: RowId) -> Result<Vec<StaffEmergencyStep>, Fault> {
+    let code = |word: &str| Code::parse(word).map_err(|_| Fault::Damaged);
+    let own = all.iter().filter(|step| step.0 == access);
+    own.map(|(_, step, outcome, at)| {
+        Ok(StaffEmergencyStep {
+            at: at.0,
+            step: code(step)?,
+            outcome: code(outcome)?,
+        })
+    })
+    .collect()
+}
+
+fn view(cell: CellId, reason: &str, row: EmergencyRow) -> Result<StaffEmergency, Fault> {
+    let (entry, person, _, procedure, _, approvers, from, until, result, checked, version) = row;
     let code = |word: &str| Code::parse(word).map_err(|_| Fault::Damaged);
     let result = result.map(|word| StaffCheckResult::of(&word).ok_or(Fault::Damaged));
     Ok(StaffEmergency {
@@ -57,11 +77,11 @@ fn view(cell: CellId, row: EmergencyRow) -> Result<StaffEmergency, Fault> {
         person_id: staff_id(person)?,
         cell_id: cell,
         procedure: code(&procedure)?,
-        reason_code: code(&reason)?,
+        reason_code: code(reason)?,
         approver_ids: staff_ids(&approvers)?,
         from: from.map(|at| at.0),
         until: until.map(|at| at.0),
-        // The machine and walletctl write the steps into their chains; none arrive here yet.
+        // Filled from the recorded steps; those on a machine stand in its chains.
         steps: Vec::new(),
         check_result: result.transpose()?,
         checked_by: checked.map(staff_id).transpose()?,
@@ -70,11 +90,20 @@ fn view(cell: CellId, row: EmergencyRow) -> Result<StaffEmergency, Fault> {
 }
 
 impl<O: Outside + 'static> Core<O> {
+    fn shown(&self, row: EmergencyRow, all: &[Step]) -> Result<StaffEmergency, Fault> {
+        let cell = id(row.2, CellId::from_bytes)?;
+        let reason = self.secrets.open(&place(row.0), &row.4)?;
+        let recorded = steps(all, row.0)?;
+        let mut shown = view(cell, &reason, row)?;
+        shown.steps = recorded;
+        Ok(shown)
+    }
+
     async fn emergency(&self, tx: &mut Tx<'_>, row: RowId) -> Result<StaffEmergency, Fault> {
         let found = tx.optional::<Emergency>((row,)).await?;
         let found = found.ok_or(Fault::General(GeneralError::NotFound))?;
-        let cell = id(found.2, CellId::from_bytes)?;
-        view(cell, found)
+        let steps = tx.all::<EmergencySteps>((&[row],)).await?;
+        self.shown(found, &steps)
     }
 
     pub(crate) async fn request_emergency(
@@ -101,7 +130,9 @@ impl<O: Outside + 'static> Core<O> {
         let row = RowId::new(change.to_bytes());
         let cell = RowId::new(request.cell_id.to_bytes());
         let reason = request.reason_code.as_str();
-        let params = (staff_row(person), cell, procedure, reason, seconds);
+        let mark = self.secrets.mark(row.as_bytes(), reason.as_bytes());
+        let sealed = self.secrets.seal(&place(row), reason.as_bytes())?;
+        let params = (staff_row(person), cell, procedure, mark.as_slice(), seconds);
         let text = said(tx.optional::<EmergencyText>(params).await?)?;
         let signed = admitted.evidence().signed();
         let written = signed.and_then(kit_contract::Signed::reason);
@@ -121,7 +152,8 @@ impl<O: Outside + 'static> Core<O> {
             staff_row(first),
             cell,
             procedure,
-            reason,
+            sealed.as_slice(),
+            mark.as_slice(),
             seconds,
         );
         answer(&said(tx.optional::<AddEmergency>(params).await?)?)?;
@@ -195,10 +227,9 @@ impl<O: Outside + 'static> Core<O> {
                 let next = next_page(&mut rows, size, |row| {
                     id(row.0, StaffChangeId::from_bytes).map(|entry| entry.to_string())
                 })?;
-                let found = rows.into_iter().map(|row| {
-                    let cell = id(row.2, CellId::from_bytes)?;
-                    view(cell, row)
-                });
+                let shown: Vec<RowId> = rows.iter().map(|row| row.0).collect();
+                let steps = tx.all::<EmergencySteps>((&shown,)).await?;
+                let found = rows.into_iter().map(|row| core.shown(row, &steps));
                 Ok::<_, Fault>(ListEmergenciesResponse {
                     emergencies: found.collect::<Result<_, _>>()?,
                     next_page_token: next,

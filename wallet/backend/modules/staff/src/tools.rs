@@ -102,18 +102,12 @@ impl<'a> Tool<'a> {
 }
 
 impl<O: Outside + 'static> Core<O> {
-    /// A tool is proposed first; a new one is a change of class S4 (staff.md §15).
-    pub(crate) async fn put_client(
+    /// The tool that the request names, with its version, which the request must know.
+    async fn known(
         &self,
         tx: &mut Tx<'_>,
-        admitted: &Admitted<op::PutClient>,
         request: &PutClientRequest,
-    ) -> Result<PutClientResponse, Fault> {
-        let (first, second) = two(admitted)?;
-        let rules = self.rules(tx).await?;
-        rules.fresh()?;
-        standing(tx, &[first, second], None).await?;
-        let tool = Tool::of(request)?;
+    ) -> Result<(Option<RowId>, Option<i64>), Fault> {
         let given = request
             .client_id
             .as_ref()
@@ -128,26 +122,52 @@ impl<O: Outside + 'static> Core<O> {
         if etag != version.map(|v| v.to_string()) {
             return Err(Fault::General(GeneralError::ChangedMeanwhile));
         }
+        Ok((given, version))
+    }
+
+    /// Lets the approved change of exactly this tool act.
+    async fn put_now(
+        &self,
+        tx: &mut Tx<'_>,
+        tool: &Tool<'_>,
+        (client, reference): (RowId, &str),
+    ) -> Result<(), Fault> {
+        self.watch(4)?;
+        let params = (
+            client,
+            tool.name,
+            tool.addresses.as_slice(),
+            tool.groups.as_slice(),
+            tool.key.as_slice(),
+            reference,
+        );
+        let word = said(tx.optional::<PutClientNow>(params).await?)?;
+        match word.as_str() {
+            "address" => Err(Fault::invalid("redirect_addresses")),
+            "taken" => Err(Fault::invalid("name")),
+            word => answer(word),
+        }
+    }
+
+    /// A tool is proposed first; a new one is a change of class S4 (staff.md §15).
+    pub(crate) async fn put_client(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::PutClient>,
+        request: &PutClientRequest,
+    ) -> Result<PutClientResponse, Fault> {
+        let (first, second) = two(admitted)?;
+        let rules = self.rules(tx).await?;
+        rules.fresh()?;
+        standing(tx, &[first, second], None).await?;
+        let tool = Tool::of(request)?;
+        let (given, version) = self.known(tx, request).await?;
         // The reference leaves out a new ID, so that asking again finds the change.
         let reference = reference_of(&tool.text(tx, given.unwrap_or(RowId::new([0; 16]))).await?);
         let open = open_change(tx, "staff.PutClient", &reference).await?;
         let (client, next) = if let Some((change, ..)) = open {
-            self.watch(4)?;
             let client = given.unwrap_or(change);
-            let params = (
-                client,
-                tool.name,
-                tool.addresses.as_slice(),
-                tool.groups.as_slice(),
-                tool.key.as_slice(),
-                reference.as_str(),
-            );
-            let word = said(tx.optional::<PutClientNow>(params).await?)?;
-            match word.as_str() {
-                "address" => return Err(Fault::invalid("redirect_addresses")),
-                "taken" => return Err(Fault::invalid("name")),
-                word => answer(word)?,
-            }
+            self.put_now(tx, &tool, (client, &reference)).await?;
             (client, version.unwrap_or(0).saturating_add(1))
         } else {
             let mut draft =

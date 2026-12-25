@@ -71,6 +71,59 @@ pub(crate) fn assignment_view(row: AssignmentRow) -> Result<StaffAssignment, Fau
     })
 }
 
+/// The terms of an assignment as the database takes them.
+type TermParams<'a> = (
+    RowId,
+    &'a str,
+    &'a [&'a str],
+    &'a [&'a str],
+    Option<i64>,
+    Option<&'a str>,
+    &'a str,
+    &'a str,
+);
+
+/// What a request says about scope and dates, in the one form that is signed and stored.
+struct Terms<'a> {
+    units: Vec<&'a str>,
+    places: Vec<&'a str>,
+    step: Option<i64>,
+    currency: Option<String>,
+    from: String,
+    until: String,
+}
+
+impl<'a> Terms<'a> {
+    fn of(request: &'a AssignRoleRequest) -> Result<Self, Fault> {
+        let scope = &request.scope;
+        let step = scope.amount_step.map(Money::minor_units);
+        if step.is_some_and(|step| step < 0) {
+            return Err(Fault::invalid("amount_step"));
+        }
+        Ok(Self {
+            units: words(&scope.units),
+            places: words(&scope.places),
+            step,
+            currency: scope.amount_step.map(|m| m.currency().code().to_owned()),
+            from: request.from.to_string(),
+            until: request.until.to_string(),
+        })
+    }
+
+    fn params<'p>(&'p self, request: &'p AssignRoleRequest) -> TermParams<'p> {
+        (
+            staff_row(request.person_id),
+            request.role_code.as_str(),
+            self.units.as_slice(),
+            self.places.as_slice(),
+            self.step,
+            self.currency.as_deref(),
+            self.from.as_str(),
+            self.until.as_str(),
+        )
+    }
+}
+
 async fn rights_changed(
     tx: &mut Tx<'_>,
     (person, role): (Option<StaffId>, Code),
@@ -212,17 +265,15 @@ impl<O: Outside + 'static> Core<O> {
         Ok(())
     }
 
-    /// An assignment has the ID of its change. It is proposed first; asked again after two
-    /// access administrators have signed, one in the console, and the wait, it stands.
-    pub(crate) async fn assign_role(
+    /// Whether this person may receive this role now: not one of the two who ask, active, and
+    /// nothing in the database speaks against it.
+    async fn may_receive(
         &self,
         tx: &mut Tx<'_>,
-        admitted: &Admitted<op::AssignRole>,
+        rules: &Rules,
         request: &AssignRoleRequest,
-    ) -> Result<AssignRoleResponse, Fault> {
-        let (first, second) = two(admitted)?;
-        let rules = self.rules(tx).await?;
-        rules.fresh()?;
+        (first, second): (StaffId, StaffId),
+    ) -> Result<(), Fault> {
         let person = request.person_id;
         if person == first || person == second {
             return Err(StaffError::OwnRecord.into());
@@ -234,42 +285,30 @@ impl<O: Outside + 'static> Core<O> {
         {
             return Err(StaffError::PersonNotActive.into());
         }
-        self.fits(tx, &rules, request).await?;
-        let scope = &request.scope;
-        let (units, places) = (words(&scope.units), words(&scope.places));
-        let step = scope.amount_step.map(Money::minor_units);
-        if step.is_some_and(|step| step < 0) {
-            return Err(Fault::invalid("amount_step"));
-        }
-        let currency = scope.amount_step.map(|m| m.currency().code().to_owned());
-        let (from, until) = (request.from.to_string(), request.until.to_string());
-        let params = (
-            staff_row(person),
-            request.role_code.as_str(),
-            units.as_slice(),
-            places.as_slice(),
-            step,
-            currency.as_deref(),
-            from.as_str(),
-            until.as_str(),
-        );
+        self.fits(tx, rules, request).await
+    }
+
+    /// An assignment has the ID of its change. It is proposed first; asked again after two
+    /// access administrators have signed, one in the console, and the wait, it stands.
+    pub(crate) async fn assign_role(
+        &self,
+        tx: &mut Tx<'_>,
+        admitted: &Admitted<op::AssignRole>,
+        request: &AssignRoleRequest,
+    ) -> Result<AssignRoleResponse, Fault> {
+        let (first, second) = two(admitted)?;
+        let rules = self.rules(tx).await?;
+        rules.fresh()?;
+        self.may_receive(tx, &rules, request, (first, second))
+            .await?;
+        let person = request.person_id;
+        let terms = Terms::of(request)?;
+        let params = terms.params(request);
         let text = said(tx.optional::<AssignmentText>(params).await?)?;
         let reference = reference_of(&text);
         let entry =
             if let Some((change, ..)) = open_change(tx, "staff.AssignRole", &reference).await? {
-                self.watch(4)?;
-                let params = (
-                    params.0,
-                    params.1,
-                    params.2,
-                    params.3,
-                    params.4,
-                    params.5,
-                    params.6,
-                    params.7,
-                    reference.as_str(),
-                );
-                answer(&said(tx.optional::<Assign>(params).await?)?)?;
+                self.assign_now(tx, params, &reference).await?;
                 let role = (Some(person), request.role_code.clone());
                 rights_changed(tx, role, text.as_bytes()).await?;
                 change
@@ -290,6 +329,21 @@ impl<O: Outside + 'static> Core<O> {
                 ended: false,
             },
         })
+    }
+
+    /// Lets the approved change of exactly these terms act.
+    async fn assign_now(
+        &self,
+        tx: &mut Tx<'_>,
+        terms: TermParams<'_>,
+        reference: &str,
+    ) -> Result<(), Fault> {
+        self.watch(4)?;
+        let (person, role, units, places, step, currency, from, until) = terms;
+        let params = (
+            person, role, units, places, step, currency, from, until, reference,
+        );
+        answer(&said(tx.optional::<Assign>(params).await?)?)
     }
 
     pub(crate) async fn end_assignment(
@@ -393,6 +447,8 @@ impl<O: Outside + 'static> Core<O> {
         let (by, _) = asking(admitted)?;
         let signed = admitted.evidence().signed();
         let reason = signed.and_then(kit_contract::Signed::reason);
+        // Roles, assignments and clients need two signatures and no reason: none is written.
+        let reason = reason.cloned();
         Ok(OwnDraft {
             id: StaffChangeId::new(&*self.clock, &*self.random),
             op,
@@ -400,7 +456,7 @@ impl<O: Outside + 'static> Core<O> {
             content: text.to_owned(),
             by,
             subject,
-            reason: reason.cloned().ok_or(Fault::invalid("reason"))?,
+            reason: reason.unwrap_or_else(|| kit_contract::PersonalText::new(String::new())),
         })
     }
 }

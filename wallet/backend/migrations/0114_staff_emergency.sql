@@ -15,7 +15,9 @@ CREATE TABLE staff.emergency (
     requested_by uuid NOT NULL REFERENCES staff.person,
     cell_id uuid NOT NULL,
     procedure text NOT NULL REFERENCES staff.procedure,
-    reason text NOT NULL,
+    -- The reason, sealed for this row; its keyed hash stands in the signed text.
+    reason_sealed bytea NOT NULL,
+    reason_hash bytea NOT NULL CHECK (octet_length(reason_hash) = 32),
     life_seconds integer NOT NULL CHECK (life_seconds BETWEEN 900 AND 14400),
     from_at timestamptz,
     until_at timestamptz,
@@ -36,6 +38,18 @@ CREATE INDEX emergency_requester ON staff.emergency (requested_by, id);
 CREATE INDEX emergency_over ON staff.emergency (until_at) WHERE NOT ended_told;
 SELECT kit.keep('staff.emergency', 'state');
 
+-- What this module records of an access, one row for each step, never changed (STF-040). The
+-- steps on a machine stand in the chains of the machine and of walletctl.
+CREATE TABLE staff.emergency_step (
+    cause_id uuid NOT NULL,
+    emergency_id uuid NOT NULL REFERENCES staff.emergency,
+    step text NOT NULL CHECK (step IN ('requested', 'started', 'checked', 'ended')),
+    outcome text NOT NULL CHECK (outcome IN ('ok', 'in_order', 'finding')),
+    at timestamptz NOT NULL,
+    PRIMARY KEY (emergency_id, step)
+);
+SELECT kit.keep('staff.emergency_step', 'history');
+
 CREATE TABLE staff.client (
     cause_id uuid NOT NULL,
     id uuid PRIMARY KEY,
@@ -49,7 +63,8 @@ CREATE TABLE staff.client (
 );
 SELECT kit.keep('staff.client', 'state');
 
-REVOKE INSERT, UPDATE ON staff.procedure, staff.emergency, staff.client FROM staff_write;
+REVOKE INSERT, UPDATE ON staff.procedure, staff.emergency, staff.emergency_step, staff.client
+    FROM staff_write;
 
 CREATE FUNCTION staff.guard_emergency() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -60,9 +75,10 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
-    IF (NEW.id, NEW.person_id, NEW.requested_by, NEW.cell_id, NEW.procedure, NEW.life_seconds)
+    IF (NEW.id, NEW.person_id, NEW.requested_by, NEW.cell_id, NEW.procedure, NEW.life_seconds,
+            NEW.reason_sealed, NEW.reason_hash)
             <> (OLD.id, OLD.person_id, OLD.requested_by, OLD.cell_id, OLD.procedure,
-                OLD.life_seconds)
+                OLD.life_seconds, OLD.reason_sealed, OLD.reason_hash)
         OR (OLD.from_at IS NOT NULL
             AND (NEW.from_at, NEW.until_at) IS DISTINCT FROM (OLD.from_at, OLD.until_at))
         OR (OLD.result IS NOT NULL AND (NEW.result, NEW.checked_by, NEW.checked_with)
@@ -80,13 +96,40 @@ CREATE TRIGGER guard_emergency BEFORE INSERT OR UPDATE ON staff.emergency
     FOR EACH ROW EXECUTE FUNCTION staff.guard_emergency();
 ALTER TABLE staff.emergency ENABLE ALWAYS TRIGGER guard_emergency;
 
+CREATE FUNCTION staff.note_emergency_step() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'requested', 'ok', transaction_timestamp());
+        RETURN NULL;
+    END IF;
+    IF OLD.from_at IS NULL AND NEW.from_at IS NOT NULL THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'started', 'ok', NEW.from_at);
+    END IF;
+    IF OLD.result IS NULL AND NEW.result IS NOT NULL THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'checked', NEW.result, transaction_timestamp());
+    END IF;
+    IF NEW.ended_told AND NOT OLD.ended_told THEN
+        INSERT INTO staff.emergency_step (emergency_id, step, outcome, at)
+            VALUES (NEW.id, 'ended', 'ok', NEW.until_at);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note_emergency_step AFTER INSERT OR UPDATE ON staff.emergency
+    FOR EACH ROW EXECUTE FUNCTION staff.note_emergency_step();
+ALTER TABLE staff.emergency ENABLE ALWAYS TRIGGER note_emergency_step;
+
 -- The text whose digest the approvers sign.
 CREATE FUNCTION staff.emergency_text(p_person uuid, p_cell uuid, p_procedure text,
-    p_reason text, p_life integer
+    p_reason_hash bytea, p_life integer
 ) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS $$
-    SELECT concat_ws(E'\n', 'emergency', p_person::text, p_cell::text, p_procedure, p_reason,
-        p_life::text);
+    SELECT staff.signed_text(jsonb_build_array('emergency', p_person, p_cell, p_procedure,
+        encode(p_reason_hash, 'hex'), p_life));
 $$;
 
 -- Whether this person may ask: the procedure is delivered and no earlier access of the person is
@@ -112,7 +155,7 @@ END;
 $$;
 
 CREATE FUNCTION staff.add_emergency(p_id uuid, p_person uuid, p_by uuid, p_cell uuid,
-    p_procedure text, p_reason text, p_life integer
+    p_procedure text, p_reason_sealed bytea, p_reason_hash bytea, p_life integer
 ) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -124,12 +167,13 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT FROM staff.change AS c WHERE c.id = p_id AND c.prepared_by = p_by
         AND c.op = 'staff.ApproveEmergency' AND c.digest = sha256(convert_to(
-            staff.emergency_text(p_person, p_cell, p_procedure, p_reason, p_life), 'UTF8'))) THEN
+            staff.emergency_text(p_person, p_cell, p_procedure, p_reason_hash, p_life),
+            'UTF8'))) THEN
         RETURN 'differs';
     END IF;
-    INSERT INTO staff.emergency (id, person_id, requested_by, cell_id, procedure, reason,
-        life_seconds)
-    VALUES (p_id, p_person, p_by, p_cell, p_procedure, p_reason, p_life);
+    INSERT INTO staff.emergency (id, person_id, requested_by, cell_id, procedure, reason_sealed,
+        reason_hash, life_seconds)
+    VALUES (p_id, p_person, p_by, p_cell, p_procedure, p_reason_sealed, p_reason_hash, p_life);
     RETURN 'ok';
 END;
 $$;
@@ -148,7 +192,7 @@ BEGIN
         RETURN 'over';
     END IF;
     SELECT * INTO found FROM staff.consume('staff.ApproveEmergency', p_id::text,
-        sha256(convert_to(staff.emergency_text(e.person_id, e.cell_id, e.procedure, e.reason,
+        sha256(convert_to(staff.emergency_text(e.person_id, e.cell_id, e.procedure, e.reason_hash,
             e.life_seconds), 'UTF8')));
     IF found.word <> 'ok' THEN
         RETURN found.word;
@@ -213,8 +257,8 @@ CREATE FUNCTION staff.client_text(p_id uuid, p_name text, p_addresses text[], p_
     p_key bytea
 ) RETURNS text
 LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
-    SELECT concat_ws(E'\n', 'client', p_id::text, p_name, array_to_string(p_addresses, ' '),
-        array_to_string(p_groups, ','), encode(p_key, 'hex'));
+    SELECT staff.signed_text(jsonb_build_array('client', p_id, p_name, to_jsonb(p_addresses),
+        to_jsonb(p_groups), encode(p_key, 'hex')));
 $$;
 
 CREATE FUNCTION staff.put_client(p_id uuid, p_name text, p_addresses text[], p_groups text[],
@@ -245,12 +289,12 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION staff.emergency_text(uuid, uuid, text, text, integer),
+GRANT EXECUTE ON FUNCTION staff.emergency_text(uuid, uuid, text, bytea, integer),
     staff.client_text(uuid, text, text[], text[], bytea),
     staff.emergency_active(uuid, text, uuid)
     TO staff_write, staff_read;
 GRANT EXECUTE ON FUNCTION staff.may_request(uuid, text),
-    staff.add_emergency(uuid, uuid, uuid, uuid, text, text, integer), staff.start_emergency(uuid),
+    staff.add_emergency(uuid, uuid, uuid, uuid, text, bytea, bytea, integer), staff.start_emergency(uuid),
     staff.check_emergency(uuid, uuid, uuid, text), staff.end_emergencies(),
     staff.put_client(uuid, text, text[], text[], bytea, text)
     TO staff_write;
