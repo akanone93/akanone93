@@ -516,6 +516,9 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | A complaint is reopened once, only from `answered`; a second try or one after the window gets `WLT-2312`, and a new complaint about the same matter is linked to it | The stricter reading of `SUP-047` | — |
 | `support.reopenTime` without a value is half the days of the category, rounded down, never below 1 | §9 | The setting |
 | Compensation has no operation of support: the program calls `compensate`, which asks the owner of the money under the complaint as key; one amount for each complaint, none for a rejected or withdrawn one; the approver is another person than the one who asked | `SUP-048`; who starts it is not said | An operation |
+| Closure lists open complaints (not answered) as `other` obligations, closes the own conversations and ends the watching of notices; complaints and answers stay | `SUP-087` | — |
+| A case is deleted only when closed, without unknown money and when the program answers that no hold covers it | The stricter reading of `SUP-086`; no answer counts as a hold | — |
+| Beyond `support.caseRate` in 24 hours every complaint is still taken and shares one queue item of the party and day | `SUP-090`; telling `risk` belongs to disputes (`support.disputeOpened` has only their content) | — |
 
 ## 15. Dispute kinds
 

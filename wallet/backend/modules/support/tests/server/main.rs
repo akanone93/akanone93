@@ -22,6 +22,7 @@ mod complaints;
 mod interface;
 mod notices;
 mod phone;
+mod records;
 mod staff;
 mod tables;
 mod talk;

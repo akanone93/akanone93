@@ -25,6 +25,7 @@ mod once;
 mod own;
 mod ports;
 mod queries;
+mod records;
 mod seal;
 mod search;
 mod secrets;
@@ -46,6 +47,7 @@ pub use ports::{
     About, Alert, AnswerDocument, Article, Calendar, CallbackWanted, Deadline, DeskMessage,
     Finding, Ports, Settings, StaffView, Team, Unjoined, Verdict,
 };
+pub use records::ExpiredCase;
 pub use seal::Keys;
 pub use secrets::SecretWords;
 
@@ -89,6 +91,11 @@ pub const MIGRATIONS: &[Migration] = &[
         275,
         "0275_support_compensation",
         include_str!("../../../migrations/0275_support_compensation.sql"),
+    ),
+    Migration::new(
+        276,
+        "0276_support_records",
+        include_str!("../../../migrations/0276_support_records.sql"),
     ),
 ];
 

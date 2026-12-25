@@ -91,6 +91,10 @@ pub(crate) struct State {
     pub(crate) adjustment: Option<AdjustmentAnswer>,
     /// What it was asked: amount in minor units and who asked.
     pub(crate) adjustments: Vec<(i64, StaffId)>,
+    /// Whether a hold keeps records; nothing while `consent` does not answer.
+    pub(crate) hold: Option<bool>,
+    /// The queue items as they were handed over.
+    pub(crate) items: Vec<QueueItem>,
 }
 
 pub(crate) struct Stub(Mutex<State>);
@@ -355,6 +359,7 @@ impl Ports for Stub {
                 item.reason_code.as_str().to_owned(),
             );
             state.queued.push(entry);
+            state.items.push(item);
         }
         ready(up.then_some(()))
     }
@@ -388,6 +393,9 @@ impl Ports for Stub {
         let asked = (adjustment.amount.minor_units(), adjustment.asked_by);
         state.adjustments.push(asked);
         ready(state.adjustment)
+    }
+    fn under_hold(&self, _: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        ready(self.state().hold)
     }
     fn close_ticket(&self, ticket: &str) -> impl Future<Output = Option<()>> + Send {
         let mut state = self.state();
@@ -540,6 +548,8 @@ impl World {
             released: Vec::new(),
             adjustment: None,
             adjustments: Vec::new(),
+            hold: Some(false),
+            items: Vec::new(),
         })));
         let now = Instant::parse(T).unwrap();
         let module = SupportModule::new(

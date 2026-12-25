@@ -439,6 +439,10 @@ pub trait Ports: Send + Sync + 'static {
     ) -> impl Future<Output = Option<AdjustmentAnswer>> + Send {
         ready(None)
     }
+    /// Whether a hold keeps the records of this party from deletion.
+    fn under_hold(&self, _party: PartyId) -> impl Future<Output = Option<bool>> + Send {
+        ready(None)
+    }
     /// `support_desk.CloseTicket`.
     fn close_ticket(&self, _ticket: &str) -> impl Future<Output = Option<()>> + Send {
         ready(None)

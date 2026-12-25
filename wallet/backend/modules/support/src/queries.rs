@@ -172,6 +172,14 @@ kit_db::queries! {
     write LinkCompensation = "queries/link_compensation.sql": (RowId, RowId) -> ();
     read Report = "queries/report.sql": (At, At) ->
         (String, Option<String>, Option<String>, i64, i64, i64, i64);
+    write DeleteComplaint = "queries/delete_complaint.sql": (RowId) -> (bool);
+    read ExpiredCases = "queries/expired_cases.sql": (At, Option<RowId>, i64) -> (RowId, RowId, At);
+    read CaseParty = "queries/case_party.sql": (RowId) -> (RowId);
+    read OpenCases = "queries/open_cases.sql": (RowId) -> (RowId, Option<RowId>);
+    write EnterWaiting = "queries/enter_waiting.sql": (&'a str) -> ();
+    write SolveAll = "queries/solve_all.sql": (&'a str) -> ();
+    write CloseAll = "queries/close_all.sql": (&'a str) -> (RowId);
+    write StopNotices = "queries/stop_notices.sql": (RowId) -> ();
 }
 
 /// id, owner, party, state, channel, language, team, assignee, context, created, etag,
