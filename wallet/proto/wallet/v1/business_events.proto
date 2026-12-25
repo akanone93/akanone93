@@ -138,3 +138,9 @@ message BusinessAccountClosed {
   // Company. Type: biz_.
   string company_id = 1;
 }
+
+// business.fileNotCovered: an approved file waits because the account does not cover it.
+message BusinessFileNotCovered {
+  // File. Type: blk_.
+  string file_id = 1;
+}

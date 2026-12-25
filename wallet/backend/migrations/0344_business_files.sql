@@ -9,10 +9,10 @@ CREATE TABLE business.file (
     id text PRIMARY KEY CHECK (id ~ '^blk_[0-9a-hjkmnp-tv-z]{26}$'),
     account_id text NOT NULL REFERENCES business.account (id),
     creator_id text NOT NULL CHECK (creator_id ~ '^pty_'),
-    kind text NOT NULL CHECK (kind IN ('suppliers', 'refunds', 'collections')),
-    format text NOT NULL CHECK (format = 'template_csv'),
+    kind text NOT NULL CHECK (kind IN ('suppliers', 'salaries', 'refunds', 'collections')),
+    format text NOT NULL CHECK (format IN ('template_csv', 'spreadsheet_csv', 'pain001')),
     state text NOT NULL CHECK (state IN ('uploaded', 'rejected', 'checked', 'submitted',
-        'approved', 'executing', 'finished', 'discarded')),
+        'approved', 'scheduled', 'executing', 'finished', 'stopped', 'discarded')),
     source_wallet text NOT NULL CHECK (source_wallet ~ '^wal_'),
     execute_on date,
     execution_day date,
@@ -26,9 +26,19 @@ CREATE TABLE business.file (
     duplicate_reason text CHECK (duplicate_reason ~ '^nte_'),
     reason text CHECK (reason IN ('WLT-2161', 'WLT-2162', 'WLT-2165')),
     created_at timestamptz NOT NULL DEFAULT date_trunc('milliseconds', transaction_timestamp()),
-    cause_id uuid NOT NULL
+    -- A copy takes lines of an earlier file: the failed ones, or all for the next one.
+    copy_of text REFERENCES business.file (id),
+    copy_failed boolean NOT NULL DEFAULT false,
+    uncovered_told boolean NOT NULL DEFAULT false,
+    cause_id uuid NOT NULL,
+    CONSTRAINT file_copy CHECK (NOT copy_failed OR copy_of IS NOT NULL)
 );
+-- The failed lines of a file are paid again by one living copy (BUS-044).
+CREATE UNIQUE INDEX file_repeat ON business.file (copy_of)
+    WHERE copy_failed AND state NOT IN ('rejected', 'discarded');
 CREATE INDEX file_account ON business.file (account_id, id);
+CREATE INDEX file_salaries ON business.file (account_id, source_wallet, created_at, id)
+    WHERE kind = 'salaries' AND state = 'finished';
 CREATE INDEX file_items ON business.file (account_id, items_hash, source_wallet);
 SELECT kit.keep('business.file', 'state');
 
@@ -48,7 +58,8 @@ CREATE TABLE business.file_line (
     left_out boolean NOT NULL DEFAULT false,
     movement_id text CHECK (movement_id ~ '^mov_'),
     state text NOT NULL DEFAULT 'not_sent' CHECK (state IN ('not_sent', 'sending', 'pending',
-        'completed', 'failed', 'refused')),
+        'completed', 'failed', 'refused', 'cancelled')),
+    reason text CHECK (reason ~ '^WLT-[0-9]{4}$'),
     cause_id uuid NOT NULL,
     PRIMARY KEY (file_id, row_no),
     CONSTRAINT line_payable CHECK (verdict = 'faulty' OR (target_id IS NOT NULL
@@ -95,16 +106,19 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
-    IF (NEW.id, NEW.account_id, NEW.creator_id, NEW.kind, NEW.source_wallet, NEW.file_hash)
-        IS DISTINCT FROM (OLD.id, OLD.account_id, OLD.creator_id, OLD.kind, OLD.source_wallet,
-        OLD.file_hash) THEN
+    IF (NEW.id, NEW.account_id, NEW.creator_id, NEW.kind, NEW.source_wallet, NEW.file_hash,
+        NEW.copy_of, NEW.copy_failed) IS DISTINCT FROM (OLD.id, OLD.account_id,
+        OLD.creator_id, OLD.kind, OLD.source_wallet, OLD.file_hash, OLD.copy_of,
+        OLD.copy_failed) THEN
         RAISE EXCEPTION 'file is fixed' USING ERRCODE = 'WC003';
     END IF;
     IF NEW.state <> OLD.state AND (OLD.state, NEW.state) NOT IN (('uploaded', 'checked'),
         ('uploaded', 'rejected'), ('checked', 'submitted'), ('checked', 'discarded'),
         ('submitted', 'approved'), ('submitted', 'checked'), ('submitted', 'discarded'),
         ('approved', 'submitted'), ('approved', 'checked'), ('approved', 'executing'),
-        ('approved', 'discarded'), ('executing', 'finished')) THEN
+        ('approved', 'discarded'), ('approved', 'scheduled'), ('scheduled', 'executing'),
+        ('scheduled', 'discarded'), ('scheduled', 'checked'), ('scheduled', 'submitted'),
+        ('executing', 'finished'), ('executing', 'stopped')) THEN
         RAISE EXCEPTION 'file state' USING ERRCODE = 'WC003';
     END IF;
     IF OLD.state NOT IN ('uploaded', 'checked') AND (NEW.number, NEW.total_minor, NEW.currency,
@@ -146,9 +160,11 @@ BEGIN
         END IF;
         RETURN NEW;
     END IF;
-    IF (NEW.file_id, NEW.row_no, NEW.target_id, NEW.target_hash, NEW.amount_minor,
-        NEW.reference_ref) IS DISTINCT FROM (OLD.file_id, OLD.row_no, OLD.target_id,
-        OLD.target_hash, OLD.amount_minor, OLD.reference_ref) THEN
+    -- A line is corrected only before the file is sent for approval (BUS-037).
+    IF (NEW.file_id, NEW.row_no) IS DISTINCT FROM (OLD.file_id, OLD.row_no)
+        OR ((NEW.target_id, NEW.target_hash, NEW.amount_minor, NEW.reference_ref)
+            IS DISTINCT FROM (OLD.target_id, OLD.target_hash, OLD.amount_minor,
+            OLD.reference_ref) AND NOT (parent = 'checked' AND OLD.state = 'not_sent')) THEN
         RAISE EXCEPTION 'line is fixed' USING ERRCODE = 'WC003';
     END IF;
     IF (NEW.left_out, NEW.verdict, NEW.codes) IS DISTINCT FROM
@@ -158,7 +174,11 @@ BEGIN
     IF NEW.state <> OLD.state AND NOT ((OLD.state = 'not_sent' AND NEW.state = 'sending'
         AND parent = 'executing') OR (OLD.state = 'sending'
         AND NEW.state IN ('pending', 'completed', 'failed', 'refused'))
-        OR (OLD.state = 'pending' AND NEW.state IN ('completed', 'failed', 'refused'))) THEN
+        OR (OLD.state = 'pending' AND NEW.state IN ('completed', 'failed', 'refused'))
+        -- Stopped before it was sent (BUS-045); a line on its way only as movement says.
+        OR (NEW.state = 'cancelled' AND ((OLD.state = 'not_sent'
+            AND parent IN ('checked', 'submitted', 'approved', 'scheduled'))
+            OR (OLD.state = 'sending' AND parent = 'executing')))) THEN
         RAISE EXCEPTION 'line state' USING ERRCODE = 'WC003';
     END IF;
     IF OLD.movement_id IS NOT NULL AND NEW.movement_id IS DISTINCT FROM OLD.movement_id THEN
@@ -177,10 +197,10 @@ BEGIN
             WHEN 'waiting' THEN 'submitted' WHEN 'draft' THEN 'checked' ELSE 'discarded' END
     WHERE f.id = NEW.content_id AND f.account_id = NEW.account_id AND CASE NEW.state
         WHEN 'approved' THEN f.state = 'submitted'
-        WHEN 'waiting' THEN f.state = 'approved'
-        WHEN 'draft' THEN f.state IN ('submitted', 'approved')
-        WHEN 'declined' THEN f.state IN ('submitted', 'approved')
-        WHEN 'withdrawn' THEN f.state IN ('submitted', 'approved')
+        WHEN 'waiting' THEN f.state IN ('approved', 'scheduled')
+        WHEN 'draft' THEN f.state IN ('submitted', 'approved', 'scheduled')
+        WHEN 'declined' THEN f.state IN ('submitted', 'approved', 'scheduled')
+        WHEN 'withdrawn' THEN f.state IN ('submitted', 'approved', 'scheduled')
         WHEN 'expired' THEN f.state = 'submitted'
         ELSE false END;
     RETURN NULL;

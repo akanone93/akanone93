@@ -316,16 +316,16 @@ impl Bench for Real {
 }
 
 /// The operations of later parts, one list for each; a list only gets shorter.
-// Payment files and salaries.
-const FILES_AND_SALARIES: [&str; 2] = ["StopFile", "RepeatFailedLines"];
 // Built and tested in `files`; the samples of the suite name uploads that nobody could make.
-const UNSAMPLED: [&str; 6] = [
+const UNSAMPLED: [&str; 8] = [
     "UploadFile",
     "CheckFile",
     "CorrectLine",
     "SubmitFile",
     "ListFiles",
     "GetFile",
+    "StopFile",
+    "RepeatFailedLines",
 ];
 // Suppliers, invoices and collections.
 const SUPPLIERS_AND_INVOICES: [&str; 0] = [];
@@ -344,8 +344,7 @@ const THE_REST: [&str; 10] = [
 ];
 
 fn later() -> Vec<&'static str> {
-    let mut all = FILES_AND_SALARIES.to_vec();
-    all.extend(SUPPLIERS_AND_INVOICES);
+    let mut all = SUPPLIERS_AND_INVOICES.to_vec();
     all.extend(THE_REST);
     all
 }

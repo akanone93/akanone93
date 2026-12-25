@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Check, correction, submission and reading of payment files (BUS-031 to BUS-039).
+//! Check and submission of payment files (BUS-031 to BUS-039).
 
 use kit_contract::{Admitted, Halt, UuidText};
 use kit_db::{Cause, Context, Tx};
@@ -11,29 +11,40 @@ use kit_money::Money;
 use serde_json::{Value, json};
 
 use crate::access::{Acting, Member, Touches, member_in};
-use crate::file_csv::read;
+use crate::file_csv::{self, Sheet};
 use crate::file_head::{Head, closed, container, head, marked};
 use crate::file_upload::joined;
+use crate::file_xml;
 use crate::module::{accept, acting, tell};
 use crate::once::Once;
-use crate::orders::{NewOrder, parsed};
-use crate::queries::{
-    FilePage, FileSource, LeaveOut, PriceFile, PutLines, RejectFile, SubmitTheFile,
-};
+use crate::orders::NewOrder;
+use crate::queries::{FileSource, PriceFile, PutLines, RejectFile, SubmitTheFile};
 use crate::{
     BusinessBulkChecked, BusinessError, BusinessEvent, BusinessFileState, BusinessModule,
-    BusinessOrderKind, CheckFileRequest, CheckFileResponse, CorrectLineRequest,
-    CorrectLineResponse, Fault, Scanned, SubmitFileRequest, SubmitFileResponse, op,
+    BusinessOrderKind, CheckFileRequest, CheckFileResponse, Fault, Scanned, SubmitFileRequest,
+    SubmitFileResponse, op,
 };
 
 impl BusinessModule {
     /// The right of the person on the account and amount of a file of this company.
-    async fn may_file(
+    pub(crate) async fn may_file(
         &self,
         tx: &mut Tx<'_>,
         who: Acting,
         file: &str,
         amount: Option<i64>,
+    ) -> Result<(Member, Head), Fault> {
+        self.may_file_as(tx, who, file, amount, &["create"]).await
+    }
+
+    /// The same for one of these actions on the service of the file.
+    pub(crate) async fn may_file_as(
+        &self,
+        tx: &mut Tx<'_>,
+        who: Acting,
+        file: &str,
+        amount: Option<i64>,
+        actions: &[&str],
     ) -> Result<(Member, Head), Fault> {
         let member = member_in(tx, who, true).await?;
         let found = head(tx, file, Some(&member.account)).await?;
@@ -46,8 +57,12 @@ impl BusinessModule {
             wallet: Some(found.word("wallet")),
             amount,
         };
-        self.require_in(tx, who, &["company.files.create"], touches)
-            .await?;
+        let names: Vec<String> = actions
+            .iter()
+            .map(|action| format!("company.{}.{action}", found.service()))
+            .collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        self.require_in(tx, who, &names, touches).await?;
         Ok((member, found))
     }
 
@@ -86,6 +101,9 @@ impl BusinessModule {
                     let (_, found) = self.may_file(tx, who, file, None).await?;
                     match found.word("state") {
                         "checked" => Ok((None, None)),
+                        "uploaded" if !found.word("copy_of").is_empty() => {
+                            Ok((None, Some((Vec::new(), found))))
+                        }
                         "uploaded" => {
                             let row = tx.optional::<FileSource>((file,)).await?;
                             let (caller, key) = row.ok_or(Fault::Damaged("upload"))?;
@@ -101,7 +119,11 @@ impl BusinessModule {
             return Ok(answer);
         }
         if let Some((bytes, found)) = upload {
-            self.read_in(ctx, who, &file, &bytes, &found).await?;
+            if found.word("copy_of").is_empty() {
+                self.read_in(ctx, who, &file, &bytes, &found).await?;
+            } else {
+                self.copy_in(ctx, who, &file, &found).await?;
+            }
         }
         self.price_checked(ctx, who, &once, &file).await
     }
@@ -121,15 +143,16 @@ impl BusinessModule {
         let scanned = self.file_work.scan(bytes).await?;
         let sheet = match scanned {
             Scanned::Infected => {
-                return self
-                    .reject(ctx, file, "WLT-2161", &[], BusinessError::FileUnsafe)
-                    .await;
+                let refusal = BusinessError::FileUnsafe;
+                return self.reject(ctx, file, "WLT-2161", &[], refusal).await;
             }
-            Scanned::Clean => match read(bytes) {
+            Scanned::Clean => match self.sheet_of(bytes, found) {
                 Ok(sheet) => sheet,
-                Err(faults) => {
-                    let refusal = BusinessError::FileUnreadable;
-                    return self.reject(ctx, file, "WLT-2162", &faults, refusal).await;
+                Err(rows) => {
+                    let numbers = rows.iter().filter_map(|r| i32::try_from(*r).ok());
+                    let numbers: Vec<i32> = numbers.collect();
+                    let refusal = BusinessError::FileUnreadable { rows };
+                    return self.reject(ctx, file, "WLT-2162", &numbers, refusal).await;
                 }
             },
         };
@@ -157,6 +180,24 @@ impl BusinessModule {
             })
         })
         .await
+    }
+
+    /// The lines as the format of the upload says them.
+    fn sheet_of(&self, bytes: &[u8], found: &Head) -> Result<Sheet, Vec<u32>> {
+        let format = found.word("format");
+        if format != "pain001" {
+            return file_csv::read(bytes, format == "spreadsheet_csv");
+        }
+        let read = file_xml::read(bytes)?;
+        // A file that asks for a later day than the upload is not paid before it.
+        let today = self.today();
+        let day = found.0.get("execute_on").and_then(Value::as_str);
+        let day = day.unwrap_or(&today);
+        let later = read.wanted.is_some_and(|wanted| *wanted > *day);
+        if later || read.sheet.lines.len() > self.settings.files.max_lines {
+            return Err(vec![1]);
+        }
+        Ok(read.sheet)
     }
 
     async fn reject(
@@ -259,74 +300,6 @@ impl BusinessModule {
         .await
     }
 
-    pub(crate) async fn do_correct_line(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::CorrectLine>,
-        request: CorrectLineRequest,
-    ) -> Result<CorrectLineResponse, Halt<BusinessError>> {
-        let record = request.file_id.to_string();
-        self.correct(ctx, admitted, request)
-            .await
-            .map_err(|fault| crate::fault::halt(fault, &record))
-    }
-
-    async fn correct(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<op::CorrectLine>,
-        request: CorrectLineRequest,
-    ) -> Result<CorrectLineResponse, Fault> {
-        // Only leaving a line out is built; a changed line needs its checks again.
-        if !request.leave_out
-            || request.target_id.is_some()
-            || request.amount.is_some()
-            || request.reference_ref.is_some()
-            || request.invite
-        {
-            return Err(Fault::General(GeneralError::FeatureDisabled));
-        }
-        let who = acting(admitted)?;
-        let once = Once::of(admitted, &request)?;
-        let note = request.note_ref.as_ref().map(ToString::to_string);
-        let note = note.ok_or(Fault::invalid("note_ref"))?;
-        let file = request.file_id.to_string();
-        let row = i32::try_from(request.row).map_err(|_| Fault::invalid("row"))?;
-        self.boundaries.step_boundary(Boundary::new(
-            "business.CorrectLine",
-            "check_line",
-            Moment::BeforeChange,
-        ));
-        ctx.transaction_boxed(Cause::operation("business.CorrectLine"), |tx| {
-            let (once, file, note) = (&once, &file, &note);
-            Box::pin(async move {
-                if let Some(first) = once.first(tx).await? {
-                    return Ok(first);
-                }
-                let (member, _) = self.may_file(tx, who, file, None).await?;
-                let params = (&*member.account, &**file, row, &**note);
-                let done = tx.optional::<LeaveOut>(params).await?;
-                match done.as_ref().map(|d| d.0.as_str()) {
-                    Some("OK") => {}
-                    Some("NOT_FOUND") => return Err(Fault::not_found()),
-                    Some("NOT_OPEN") => return Err(BusinessError::OrderNotOpen.into()),
-                    _ => return Err(Fault::Damaged("outcome")),
-                }
-                let shown = tx
-                    .optional::<FilePage>((file, row.saturating_sub(1), 1_i64))
-                    .await?;
-                let shown = parsed(&shown.ok_or(Fault::Damaged("line"))?.0)?;
-                let line = shown.get(0).cloned().ok_or(Fault::Damaged("line"))?;
-                let answer = CorrectLineResponse {
-                    line: accept(line)?,
-                };
-                once.keep(tx, &answer).await?;
-                Ok::<_, Fault>(answer)
-            })
-        })
-        .await
-    }
-
     pub(crate) async fn do_submit_file(
         &self,
         ctx: &mut Context,
@@ -405,7 +378,7 @@ impl BusinessModule {
             account: &member.account,
             creator: who.person,
             kind: BusinessOrderKind::File,
-            service: "files",
+            service: found.service(),
             content_id: &file,
             wallet: found.word("wallet"),
             amount: found.money("total")?,

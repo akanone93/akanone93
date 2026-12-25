@@ -4,6 +4,7 @@
 //! The files of a statement: CSV with accounting columns, `camt.053` and MT940 (BUS-090), and
 //! the base64 of a file part.
 
+use crate::file_csv::harmless;
 use kit_money::{Currency, Money};
 
 use crate::Statement;
@@ -20,14 +21,14 @@ fn decimal(currency: Currency, units: i64) -> String {
 }
 
 /// A text cell that no spreadsheet reads as a formula, quoted.
-fn cell(text: &str) -> String {
+pub(crate) fn cell(text: &str) -> String {
     let clean: String = text.replace(['\r', '\n'], " ");
-    let guard = if clean.starts_with(['=', '+', '-', '@', '\t']) {
-        "'"
+    let clean = if clean.starts_with('\t') {
+        format!("'{clean}")
     } else {
-        ""
+        harmless(&clean)
     };
-    format!("\"{guard}{}\"", clean.replace('"', "\"\""))
+    format!("\"{}\"", clean.replace('"', "\"\""))
 }
 
 pub(crate) fn csv(period: &Period<'_>, statement: &Statement) -> String {

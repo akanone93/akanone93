@@ -163,11 +163,15 @@ queries! {
     write FilePage = "queries/file_page.sql": (&'a str, i32, i64) -> (String,);
     write FileShown = "queries/file_sums.sql": (&'a str,) -> (String,);
     read ListFileRows = "queries/file_list.sql":
-        (&'a str, Option<&'a str>, Option<&'a [&'a str]>, Option<&'a str>) -> (String,);
+        (&'a str, Option<&'a str>, Option<&'a [&'a str]>, Option<&'a str>,
+            Option<&'a [&'a str]>) -> (String,);
     write RejectFile = "queries/file_reject.sql": (&'a str, &'a str, &'a [i32]) -> (Option<String>,);
     write PutLines = "queries/file_put_lines.sql":
         (&'a str, &'a str, &'a str, i32) -> (String,);
     write PriceFile = "queries/file_price.sql": (&'a str, i64, &'a str, i64) -> (bool,);
+    write FileLine = "queries/file_line.sql": (&'a str, i32) -> (String,);
+    write CorrectTheLine = "queries/file_correct.sql":
+        (&'a str, &'a str, i32, &'a str, i32) -> (String,);
     write LeaveOut = "queries/file_leave_out.sql": (&'a str, &'a str, i32, &'a str) -> (String,);
     write SubmitTheFile = "queries/file_submit.sql":
         (&'a str, &'a str, &'a str, Option<&'a str>) -> (String,);
@@ -175,6 +179,13 @@ queries! {
     write UncoveredFile = "queries/file_uncovered.sql": (&'a str, &'a str) -> (String,);
     write BeginSend = "queries/file_begin_send.sql": (&'a str,) -> (bool,);
     write LineResult = "queries/file_line_result.sql":
-        (&'a str, i32, &'a str, &'a str) -> (Option<String>,);
+        (&'a str, i32, &'a str, &'a str, Option<&'a str>) -> (Option<String>,);
+    write FinishFile = "queries/file_finish.sql": (&'a str,) -> (Option<String>,);
+    write ScheduleFile = "queries/file_schedule.sql": (&'a str,) -> (Option<String>,);
+    write StopTheFile = "queries/file_stop.sql":
+        (&'a str, &'a str, Option<&'a [i32]>) -> (String,);
+    write CopyFile = "queries/file_copy.sql":
+        (&'a str, &'a str, &'a str, &'a str, bool) -> (String,);
+    write CopyLines = "queries/file_copy_lines.sql": (&'a str, bool) -> (String,);
     write RefuseFile = "queries/file_refuse.sql": (&'a str,) -> (Option<String>,);
 }

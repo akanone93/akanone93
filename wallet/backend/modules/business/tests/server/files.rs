@@ -5,140 +5,31 @@
 
 use core::fmt::Write as _;
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use aws_lc_rs::digest::{SHA256, digest};
-use business::{
-    BusinessLineState, BusinessNameCheck, Container, FileWork, Payee, Price, RawLine, Scanned,
-    Secrets, Taken, Unavailable,
-};
+use business::{BusinessLineState, Secrets};
 use core::panic::Location;
 use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 use kit_contract::{
     ActingFor, Approval, Approved, Assurance, Body, Call, Caller, Channel, Code, Device, EntityRef,
-    Hash, KeptApproval, Principal, Session, Strength, UuidText,
+    Hash, Principal, Session, Strength, UuidText,
 };
-use kit_db::Work;
 use kit_flow::{Boundaries, Boundary, Watch};
-use kit_ids::{ApprovalId, CellId, DeviceId, Instant, PartyId, SessionId, WalletId};
-use kit_money::Money;
+use kit_ids::{ApprovalId, CellId, DeviceId, Instant, SessionId};
 use serde_json::{Value, json};
 
 use crate::asking::party;
 use crate::asking::refused;
+use crate::files_vault::Vault;
 use crate::world::{World, caller, id, member, operation};
-
-/// The scanner, the vault and `movement` of files.
-#[derive(Default)]
-#[expect(clippy::struct_excessive_bools, reason = "switches of a stand-in")]
-struct Said {
-    down: bool,
-    infected: bool,
-    poor: bool,
-    dearer: bool,
-    refuses: bool,
-    silent_names: bool,
-    /// The containers that `movement` has taken, by the ID of the file.
-    containers: BTreeSet<String>,
-    submits: usize,
-}
-
-#[derive(Default)]
-struct Vault(Mutex<Said>);
-
-impl Vault {
-    fn said(&self) -> MutexGuard<'_, Said> {
-        self.0.lock().unwrap()
-    }
-
-    fn answer<'a, T: Send + 'a>(
-        &self,
-        with: impl FnOnce(&mut Said) -> T,
-    ) -> Work<'a, T, Unavailable> {
-        let mut said = self.said();
-        let answered = if said.down {
-            Err(Unavailable)
-        } else {
-            Ok(with(&mut said))
-        };
-        Box::pin(core::future::ready(answered))
-    }
-}
-
-impl FileWork for Vault {
-    fn scan<'a>(&'a self, _: &'a [u8]) -> Work<'a, Scanned, Unavailable> {
-        self.answer(|said| {
-            if said.infected {
-                Scanned::Infected
-            } else {
-                Scanned::Clean
-            }
-        })
-    }
-
-    fn take_lines<'a>(
-        &'a self,
-        _: PartyId,
-        _: WalletId,
-        lines: &'a [RawLine],
-    ) -> Work<'a, Vec<Payee>, Unavailable> {
-        self.answer(|said| {
-            lines
-                .iter()
-                .map(|line| Payee {
-                    row: line.row,
-                    target: Some(id("xac", &line.account)),
-                    masked: None,
-                    hash: Some([line.account.as_bytes()[0]; 32]),
-                    reference_ref: None,
-                    name_check: if said.silent_names {
-                        BusinessNameCheck::NotAvailable
-                    } else {
-                        BusinessNameCheck::Match
-                    },
-                    over_limit: false,
-                    paid_recently: false,
-                })
-                .collect()
-        })
-    }
-
-    fn price<'a>(&'a self, _: PartyId, c: &'a Container) -> Work<'a, Price, Unavailable> {
-        self.answer(|said| Price {
-            content_hash: "0".repeat(64),
-            fee_total: Money::new(c.total.currency(), if said.dearer { 9 } else { 2 }),
-        })
-    }
-
-    fn covered(&self, _: PartyId, _: WalletId, _: Money) -> Work<'_, bool, Unavailable> {
-        self.answer(|said| !said.poor)
-    }
-
-    fn submit_container<'a>(
-        &'a self,
-        _: PartyId,
-        c: &'a Container,
-        approvals: &'a [KeptApproval],
-    ) -> Work<'a, Taken, Unavailable> {
-        assert_eq!(approvals.len(), 2);
-        self.answer(|said| {
-            said.submits += 1;
-            if said.refuses {
-                Taken::Refused
-            } else {
-                said.containers.insert(c.file_id.clone());
-                Taken::Accepted
-            }
-        })
-    }
-}
 
 /// This person approves the order of a file with an approval of its own.
 #[expect(
     clippy::disallowed_methods,
     reason = "as the request layer would prove it"
 )]
-async fn approves(world: &World, person: &str, key: u32, order: &str) {
+pub(crate) async fn approves(world: &World, person: &str, key: u32, order: &str) {
     let hash = Hash::parse(&"0".repeat(64)).unwrap();
     let approval = ApprovalId::parse(&format!("apr_01jv000000e00800000000{key:04}")).unwrap();
     let act = Code::parse("payment_file").unwrap();
@@ -177,14 +68,14 @@ async fn approves(world: &World, person: &str, key: u32, order: &str) {
 }
 
 /// Both others approve, which is what an account without rules asks for.
-async fn both_approve(world: &World, key: u32, order: &str) {
+pub(crate) async fn both_approve(world: &World, key: u32, order: &str) {
     approves(world, OTHER_PERSON, key, order).await;
     approves(world, &id("pty", "h"), key + 1, order).await;
 }
 
 /// Stops once at each boundary that it has not yet seen.
 #[derive(Default)]
-struct Once(Mutex<BTreeSet<String>>);
+pub(crate) struct Once(Mutex<BTreeSet<String>>);
 
 impl Watch for Once {
     fn reached(&self, at: Boundary, place: &'static Location<'static>) {
@@ -193,10 +84,10 @@ impl Watch for Once {
     }
 }
 
-const RIGHTS: &str = r#"[{"service":"BUSINESS_RIGHT_SERVICE_FILES","actions":["BUSINESS_ACTION_VIEW","BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true}]"#;
+pub(crate) const RIGHTS: &str = r#"[{"service":"BUSINESS_RIGHT_SERVICE_FILES","actions":["BUSINESS_ACTION_VIEW","BUSINESS_ACTION_CREATE","BUSINESS_ACTION_APPROVE"],"allAccounts":true}]"#;
 
 /// Company `a` with three users who hold the rights of payment files.
-async fn company() -> (World, Arc<Vault>) {
+pub(crate) async fn company() -> (World, Arc<Vault>) {
     let mut world = World::pair().await;
     world.seed(&member("a", &id("pty", "h"), "active", true));
     world.seed(&format!("UPDATE business.member SET rights = '{RIGHTS}';"));
@@ -226,7 +117,15 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-fn upload(text: &str, part: Option<(u32, &[u8])>) -> Value {
+/// The upload of a whole file in another format.
+pub(crate) fn upload_as(text: &str, format: &str, media: &str) -> Value {
+    let mut sent = upload(text, None);
+    sent["format"] = json!(format!("BUSINESS_FILE_FORMAT_{format}"));
+    sent["part"]["head"]["mediaType"] = json!(media);
+    sent
+}
+
+pub(crate) fn upload(text: &str, part: Option<(u32, &[u8])>) -> Value {
     let hash = digest(&SHA256, text.as_bytes());
     let hash = hash.as_ref().iter().fold(String::new(), |mut all, b| {
         write!(all, "{b:02x}").unwrap();
@@ -242,15 +141,15 @@ fn upload(text: &str, part: Option<(u32, &[u8])>) -> Value {
         "format": "BUSINESS_FILE_FORMAT_TEMPLATE_CSV", "sourceWallet": id("wal", "a") })
 }
 
-fn sheet(lines: &str) -> String {
+pub(crate) fn sheet(lines: &str) -> String {
     format!("account,name,amount,currency,reference\n{lines}")
 }
 
-const THREE: &str = "a,A,100,XAF,r\nb,B,200,XAF,r\nc,=C,300,XAF,r\n";
+pub(crate) const THREE: &str = "a,A,100,XAF,r\nb,B,200,XAF,r\nc,=C,300,XAF,r\n";
 
 impl World {
     /// Uploads the lines and checks them; the ID of the file.
-    async fn checked(&self, key: u32, lines: &str) -> Result<String, String> {
+    pub(crate) async fn checked(&self, key: u32, lines: &str) -> Result<String, String> {
         let done = self
             .does("UploadFile", key, upload(&sheet(lines), None))
             .await?;
@@ -260,19 +159,19 @@ impl World {
         Ok(file)
     }
 
-    async fn submit(&self, key: u32, file: &str) -> Result<Value, String> {
+    pub(crate) async fn submit(&self, key: u32, file: &str) -> Result<Value, String> {
         let ask = caller("SubmitFile").showing(&[Approval::Approve]);
         self.ask(&ask, "SubmitFile", key, json!({ "fileId": file }))
             .await
     }
 
-    fn file(&self, column: &str, file: &str) -> String {
+    pub(crate) fn file(&self, column: &str, file: &str) -> String {
         self.one(&format!(
             "SELECT {column} FROM business.file WHERE id = '{file}'"
         ))
     }
 
-    fn lines(&self, file: &str) -> String {
+    pub(crate) fn lines(&self, file: &str) -> String {
         self.one(&format!(
             "SELECT string_agg(state, ',' ORDER BY row_no) FROM business.file_line
              WHERE file_id = '{file}'"
@@ -409,7 +308,6 @@ async fn a_file_is_approved_as_one_and_every_line_is_paid_once() {
     assert_eq!(world.submit(key, &file).await.unwrap(), sent);
     let order = sent["orderId"].as_str().unwrap().to_owned();
     refused(world.does("CorrectLine", 9, out).await, "WLT-2154");
-    // What is written past the module is refused as well.
     let change = format!("UPDATE business.file SET total_minor = 1 WHERE id = '{file}'");
     assert!(world.as_module(&change).unwrap_err().contains("42501"));
     let same = world
@@ -435,7 +333,7 @@ async fn a_file_is_approved_as_one_and_every_line_is_paid_once() {
         (3, BusinessLineState::Failed, "b"),
     ] {
         module
-            .line_reported(&mut context, &file, row, state, &movement(end))
+            .line_reported(&mut context, &file, row, state, &movement(end), None)
             .await
             .unwrap();
     }
@@ -455,7 +353,7 @@ async fn nothing_leaves_that_differs_or_is_not_covered() {
         .to_owned();
     vault.said().poor = true;
     both_approve(&world, 4, &order).await;
-    assert_eq!(world.file("state", &file), "approved");
+    assert_eq!(world.file("state", &file), "scheduled");
     assert_eq!(vault.said().submits, 0);
     vault.said().poor = false;
     vault.said().dearer = true;

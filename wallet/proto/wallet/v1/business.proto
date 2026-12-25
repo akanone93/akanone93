@@ -1496,6 +1496,8 @@ message BusinessOrder {
   repeated BusinessOrderVote votes = 16;
   // Comments.
   repeated BusinessOrderComment comments = 17;
+  // Number of lines of a file.
+  optional uint32 line_count = 18;
 }
 
 // OrderRow of business banking.
@@ -1596,6 +1598,8 @@ message BusinessLine {
   optional string movement_id = 10;
   // State.
   BusinessLineState state = 11;
+  // Why the line failed or was refused. Type: code.
+  optional string reason_code = 12;
 }
 
 // StateSum of business banking.
@@ -2406,6 +2410,8 @@ message BusinessServiceGetFileResponse {
   repeated BusinessStateSum sums = 3;
   // Token of the next page; absent at the end. Type: token.
   optional string next_page_token = 4;
+  // Part of the answer file for the lines of this page; once the file has ended. Type: base64.
+  optional string answer_part = 5;
 }
 
 // Request of ListSuppliers.

@@ -11,17 +11,19 @@ use serde_json::{Value, json};
 use crate::file_head::{Head, container, head};
 use crate::module::{accept, said, tell};
 use crate::orders::{parsed, tell_order};
-use crate::queries::{BeginSend, LineResult, RefuseFile, ReturnFile, StartRelease, UncoveredFile};
+use crate::queries::{
+    BeginSend, LineResult, RefuseFile, ReturnFile, ScheduleFile, StartRelease, UncoveredFile,
+};
 use crate::release::kept;
 use crate::{
-    BusinessBulkChecked, BusinessBulkFinished, BusinessEvent, BusinessLineState, BusinessModule,
-    Container, Fault, Taken,
+    BusinessBulkChecked, BusinessBulkFinished, BusinessEvent, BusinessFileNotCovered,
+    BusinessLineState, BusinessModule, Container, Fault, Taken,
 };
 
 const FLOW: &str = "business.DecideApproval";
 
 /// Tells that every line of a file is final.
-async fn tell_finished(
+pub(crate) async fn tell_finished(
     tx: &mut kit_db::Tx<'_>,
     file: &str,
     done: Option<String>,
@@ -67,10 +69,10 @@ impl BusinessModule {
             .await?;
         let today = self.today();
         match found.word("state") {
-            "approved" => {
+            "approved" | "scheduled" => {
                 let later = found.0.get("execute_on").and_then(Value::as_str);
                 if later.is_some_and(|day| day > today.as_str()) {
-                    return Ok(());
+                    return self.schedule(ctx, file).await;
                 }
                 if !self.still_so(ctx, order, &found, &items).await? {
                     return Ok(());
@@ -80,6 +82,18 @@ impl BusinessModule {
             _ => return Ok(()),
         }
         self.send_file(ctx, order, &found, &items).await
+    }
+
+    async fn schedule(&self, ctx: &mut Context, file: &str) -> Result<(), Fault> {
+        self.boundaries
+            .step_boundary(Boundary::new(FLOW, "decide_movement", Moment::BeforeChange));
+        ctx.transaction_boxed(Cause::operation(FLOW), |tx| {
+            Box::pin(async move {
+                tx.optional::<ScheduleFile>((file,)).await?;
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
     }
 
     /// Price, content, suppliers and cover, as they are now (BUS-041, BUS-042).
@@ -149,10 +163,19 @@ impl BusinessModule {
             let today = &today;
             Box::pin(async move {
                 let done = tx.optional::<UncoveredFile>((file, today)).await?;
-                if done.is_some_and(|d| d.0 == "DISCARDED") {
-                    let told = json!({ "order": order, "account": found.word("account"),
-                        "state": "withdrawn" });
-                    tell_order(tx, &told).await?;
+                match done.as_ref().map(|d| d.0.as_str()) {
+                    Some("DISCARDED") => {
+                        let told = json!({ "order": order, "account": found.word("account"),
+                            "state": "withdrawn" });
+                        tell_order(tx, &told).await?;
+                    }
+                    Some("TELL") => {
+                        let file_id = accept(json!(file))?;
+                        let event = BusinessFileNotCovered { file_id };
+                        let event = BusinessEvent::FileNotCovered(event);
+                        tell(tx, found.word("account"), event).await?;
+                    }
+                    _ => {}
                 }
                 Ok::<_, Fault>(())
             })
@@ -229,6 +252,7 @@ impl BusinessModule {
         row: u32,
         state: BusinessLineState,
         movement: &str,
+        reason: Option<&str>,
     ) -> Result<(), Fault> {
         use BusinessLineState::{Completed, Failed, Pending, Refused};
         if !matches!(state, Pending | Completed | Failed | Refused) {
@@ -242,7 +266,7 @@ impl BusinessModule {
         ));
         ctx.transaction_boxed(Cause::operation("business.files"), |tx| {
             Box::pin(async move {
-                let params = (file, row, state.code(), movement);
+                let params = (file, row, state.code(), movement, reason);
                 let done = tx.optional::<LineResult>(params).await?;
                 tell_finished(tx, file, done.and_then(|d| d.0)).await
             })

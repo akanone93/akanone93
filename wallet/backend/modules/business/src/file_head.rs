@@ -33,6 +33,15 @@ impl Head {
         Ok(Money::new(currency, self.number(key)))
     }
 
+    /// The service of §2.3 whose rights the file needs.
+    pub(crate) fn service(&self) -> &'static str {
+        if self.word("kind") == "salaries" {
+            "salary"
+        } else {
+            "files"
+        }
+    }
+
     pub(crate) fn wallet(&self) -> Result<WalletId, Fault> {
         WalletId::parse(self.word("wallet")).map_err(|_| Fault::Damaged("wallet"))
     }
@@ -60,6 +69,7 @@ pub(crate) async fn container(
     head: &Head,
 ) -> Result<Container, Fault> {
     let total = head.money("total")?;
+    let neutral_text = head.service() == "salary";
     let row = tx.optional::<FileItems>((file,)).await?;
     let all = parsed(&row.ok_or(Fault::Damaged("answer"))?.0)?;
     let items = all.as_array().ok_or(Fault::Damaged("answer"))?.iter();
@@ -75,6 +85,7 @@ pub(crate) async fn container(
             reference_ref: one
                 .get("reference")
                 .and_then(Value::as_str)
+                .filter(|_| !neutral_text)
                 .map(str::to_owned),
         })
     });
@@ -83,6 +94,7 @@ pub(crate) async fn container(
         wallet: head.wallet()?,
         total,
         items: items.collect::<Result<_, Fault>>()?,
+        neutral_text,
     })
 }
 
@@ -90,7 +102,12 @@ pub(crate) async fn container(
 pub(crate) fn closed(head: &Head) -> Fault {
     match head.word("reason") {
         "WLT-2161" => BusinessError::FileUnsafe.into(),
-        "WLT-2162" => BusinessError::FileUnreadable.into(),
+        "WLT-2162" => {
+            let rows = head.0.get("fault_rows").and_then(Value::as_array);
+            let rows = rows.into_iter().flatten().filter_map(Value::as_u64);
+            let rows = rows.filter_map(|row| u32::try_from(row).ok()).collect();
+            BusinessError::FileUnreadable { rows }.into()
+        }
         "WLT-2165" => BusinessError::FileNotCovered.into(),
         _ => BusinessError::OrderNotOpen.into(),
     }
@@ -98,37 +115,44 @@ pub(crate) fn closed(head: &Head) -> Fault {
 
 /// Lines as the database takes them. No answer of the name check is never `good`.
 pub(crate) fn marked(sheet: &Sheet, payees: &[Payee]) -> Vec<Value> {
-    let lines = sheet.lines.iter().map(|line| {
-        let found = payees.iter().find(|p| p.row == line.row);
-        let mut codes = Vec::new();
-        let name = found.map_or(BusinessNameCheck::NotAvailable, |p| p.name_check);
-        match name {
-            BusinessNameCheck::Match => {}
-            BusinessNameCheck::Close | BusinessNameCheck::NoMatch => {
-                codes.push("name_mismatch");
-            }
-            BusinessNameCheck::NotAvailable => codes.push("name_unavailable"),
-        }
-        let target = found.and_then(|p| p.target.as_deref());
-        if target.is_none() {
-            codes.push("account_invalid");
-        }
-        if line.amount.is_none() {
-            codes.push("amount_invalid");
-        }
-        let over = found.is_some_and(|p| p.over_limit);
-        if over {
-            codes.push("limit");
-        }
-        if found.is_some_and(|p| p.paid_recently) {
-            codes.push("paid_recently");
-        }
-        json!({ "row_no": line.row, "target_id": target,
-            "masked": found.and_then(|p| p.masked.as_ref()).map(kit_contract::Masked::as_str),
-            "target_hash": found.and_then(|p| p.hash).map(|h| hex(&h)),
-            "amount_minor": line.amount.map(Money::minor_units),
-            "reference_ref": found.and_then(|p| p.reference_ref.as_deref()),
-            "codes": codes, "faulty": over })
-    });
-    lines.collect()
+    let lines = sheet.lines.iter();
+    lines.map(|l| mark(l.row, l.amount, payees, None)).collect()
+}
+
+/// One line with what the checks found. A reference that is given stays.
+pub(crate) fn mark(
+    row: u32,
+    amount: Option<Money>,
+    payees: &[Payee],
+    reference: Option<&str>,
+) -> Value {
+    let found = payees.iter().find(|p| p.row == row);
+    let mut codes = Vec::new();
+    let name = found.map_or(BusinessNameCheck::NotAvailable, |p| p.name_check);
+    match name {
+        BusinessNameCheck::Match => {}
+        BusinessNameCheck::Close | BusinessNameCheck::NoMatch => codes.push("name_mismatch"),
+        BusinessNameCheck::NotAvailable => codes.push("name_unavailable"),
+    }
+    let target = found.and_then(|p| p.target.as_deref());
+    let no_wallet = found.is_some_and(|p| p.no_wallet);
+    if target.is_none() || no_wallet {
+        codes.push("account_invalid");
+    }
+    if amount.is_none() {
+        codes.push("amount_invalid");
+    }
+    let over = found.is_some_and(|p| p.over_limit);
+    if over {
+        codes.push("limit");
+    }
+    if found.is_some_and(|p| p.paid_recently) {
+        codes.push("paid_recently");
+    }
+    json!({ "row_no": row, "target_id": target,
+        "masked": found.and_then(|p| p.masked.as_ref()).map(kit_contract::Masked::as_str),
+        "target_hash": found.and_then(|p| p.hash).map(|h| hex(&h)),
+        "amount_minor": amount.map(Money::minor_units),
+        "reference_ref": reference.or_else(|| found.and_then(|p| p.reference_ref.as_deref())),
+        "codes": codes, "faulty": over || no_wallet })
 }

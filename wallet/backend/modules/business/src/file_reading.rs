@@ -10,7 +10,8 @@ use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
 
 use crate::access::{Member, Touches};
-use crate::file_head::{closed, head};
+use crate::file_answer::answer_part;
+use crate::file_head::{Head, closed, head};
 use crate::module::{accept, acting, is_staff, read_answer};
 use crate::orders::parsed;
 use crate::queries::{FilePage, FileShown, ListFileRows};
@@ -27,28 +28,39 @@ impl BusinessModule {
         request: ListFilesRequest,
     ) -> Result<ListFilesResponse, Fault> {
         let named = request.account_id.map(|id| id.to_string());
-        let (account, wallets) = if is_staff(admitted) {
-            (named.ok_or(Fault::invalid("account_id"))?, None)
+        let (account, wallets, salaries) = if is_staff(admitted) {
+            (named.ok_or(Fault::invalid("account_id"))?, None, Vec::new())
         } else {
             let who = acting(admitted)?;
-            let member = self.require(ctx, who, &["company.files.view"]).await?;
+            let member = self.require(ctx, who, &VIEWERS).await?;
             if named.is_some_and(|n| n != member.account) {
                 return Err(Fault::not_found());
             }
-            let seen = member.wallets.iter().filter(|w| sees(&member, w)).cloned();
-            let seen: Vec<String> = seen.collect();
-            (member.account, Some(seen))
+            let seen = |name| {
+                let seen = member.wallets.iter().filter(|w| sees(&member, name, w));
+                seen.cloned().collect::<Vec<String>>()
+            };
+            let (files, salaries) = (seen(VIEWERS[0]), seen(VIEWERS[1]));
+            (member.account, Some(files), salaries)
         };
         let state = request.state.map(BusinessFileState::code);
         let after = request.page_token.map(|t| t.as_str().to_owned());
         let rows = ctx
             .read_boxed(|rx| {
                 let (account, wallets, after) = (&account, &wallets, &after);
+                let salaries = &salaries;
                 Box::pin(async move {
                     let wallets: Option<Vec<&str>> = wallets
                         .as_ref()
                         .map(|w| w.iter().map(String::as_str).collect());
-                    let params = (&**account, state, wallets.as_deref(), after.as_deref());
+                    let salaries: Vec<&str> = salaries.iter().map(String::as_str).collect();
+                    let params = (
+                        &**account,
+                        state,
+                        wallets.as_deref(),
+                        after.as_deref(),
+                        Some(&*salaries),
+                    );
                     rx.all::<ListFileRows>(params).await
                 })
             })
@@ -68,7 +80,7 @@ impl BusinessModule {
             None
         } else {
             let who = acting(admitted)?;
-            Some(self.require(ctx, who, &["company.files.view"]).await?)
+            Some(self.require(ctx, who, &VIEWERS).await?)
         };
         let file = request.file_id.to_string();
         let after = match &request.page_token {
@@ -97,11 +109,22 @@ impl BusinessModule {
                 })
             })
             .await?;
-        if member.is_some_and(|m| !sees(&m, found.word("wallet"))) {
-            return Err(Fault::not_found());
+        let salary = found.service() == "salary";
+        let mut hidden = salary;
+        if let Some(member) = member {
+            let wallet = found.word("wallet");
+            let [files, salaries] = VIEWERS;
+            let full = sees(&member, if salary { salaries } else { files }, wallet);
+            if !(full || salary && sees(&member, files, wallet)) {
+                return Err(Fault::not_found());
+            }
+            hidden = salary && !full;
         }
         if found.word("currency").is_empty() {
             return Err(closed(&found));
+        }
+        if hidden {
+            return header_only(&found);
         }
         let mut lines = lines.as_array().cloned().unwrap_or_default();
         let more = lines.len() > 100;
@@ -121,6 +144,12 @@ impl BusinessModule {
             }
         }
         let mut answer = json!({ "file": found.0.get("file"), "lines": lines, "sums": sums });
+        let ended = matches!(found.word("state"), "finished" | "stopped" | "discarded");
+        if let (false, true, Some(object)) = (staff, ended, answer.as_object_mut()) {
+            let format = found.word("format");
+            let part = answer_part(format, &request.file_id.to_string(), &lines, after, more);
+            object.insert("answerPart".to_owned(), json!(part));
+        }
         if let (true, Some(last), Some(object)) = (more, last, answer.as_object_mut()) {
             object.insert("nextPageToken".to_owned(), json!(last.to_string()));
         }
@@ -128,11 +157,28 @@ impl BusinessModule {
     }
 }
 
+/// Who sees files: of payments to others, and of salaries.
+const VIEWERS: [&str; 2] = ["company.files.view", "company.salary.view"];
+
 /// Whether the person sees files of this account.
-fn sees(member: &Member, wallet: &str) -> bool {
+fn sees(member: &Member, name: &str, wallet: &str) -> bool {
     let touches = Touches {
         wallet: Some(wallet),
         amount: None,
     };
-    member.may(&["company.files.view"], false, touches)
+    member.may(&[name], false, touches)
+}
+
+/// Number of lines and total, and nothing that says more (BUS-050).
+fn header_only(found: &Head) -> Result<GetFileResponse, Fault> {
+    let mut file = found.0.get("file").cloned().unwrap_or_default();
+    if let Some(file) = file.as_object_mut() {
+        for key in ["feeTotal", "fileHash", "itemsHash"] {
+            file.remove(key);
+        }
+        for key in ["warnings", "faulty", "leftOut"] {
+            file.insert(key.to_owned(), json!(0));
+        }
+    }
+    accept(json!({ "file": file, "lines": [], "sums": [] }))
 }
