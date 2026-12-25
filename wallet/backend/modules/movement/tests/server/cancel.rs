@@ -147,7 +147,19 @@ async fn of_cancel_and_send_at_the_same_moment_exactly_one_wins() {
             tokio::time::sleep(std::time::Duration::from_micros((run % 12) * 400)).await;
             cancel(&world, &alice, &movement).await
         };
-        let (went, stopped) = tokio::join!(job, stop);
+        // The first two runs fix the order, so that each side has won whatever the machine
+        // does; in the others the two run together.
+        let (went, stopped) = match run {
+            0 => {
+                let stopped = stop.await;
+                (job.await, stopped)
+            }
+            1 => {
+                let went = job.await;
+                (went, stop.await)
+            }
+            _ => tokio::join!(job, stop),
+        };
         went.unwrap();
         world.work().await;
         let asked = sea
@@ -227,4 +239,30 @@ async fn no_role_frees_money_or_counters_of_a_movement_that_is_open() {
     );
     assert_eq!(world.state_of(&waits), "authorised");
     assert_eq!(reservation(&world, &waits), "reserved");
+}
+
+// Verifies: MOV-012, MOV-040, MOV-041.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_that_stops_at_any_step_is_done_by_its_repeat_or_not_begun() {
+    let world = World::new().await;
+    let alice = world.person(10_000_000).await;
+    let mut done = 0;
+    for nth in 1..=12 {
+        let movement = waiting(&world, &alice, 1_000).await;
+        world.engine.stop_at(nth);
+        let first = cancel(&world, &alice, &movement).await;
+        world.engine.stop_at(0);
+        if first.is_ok() {
+            done += 1;
+        }
+        let again = cancel(&world, &alice, &movement).await.unwrap();
+        assert_eq!(again.state, MovementState::Cancelled, "{nth}");
+        assert_eq!(reservation(&world, &movement), "released", "{nth}");
+    }
+    // The later numbers are past the last step of the call.
+    assert!(done > 0 && done < 12, "{done}");
+    assert_eq!(counted(&world), (0, 0));
+    let held = "SELECT count(*) FROM ledger.hold WHERE state = 'active'";
+    assert_eq!(world.number(held), 0);
+    assert_eq!(world.available(alice.wallet).await, 10_000_000);
 }

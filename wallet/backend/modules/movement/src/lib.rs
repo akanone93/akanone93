@@ -18,6 +18,7 @@ mod engine;
 mod events_out;
 mod holders;
 mod interface;
+mod journal;
 mod mandate;
 mod open_outcomes;
 mod outbound;

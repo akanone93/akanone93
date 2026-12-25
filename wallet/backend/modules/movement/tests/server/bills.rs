@@ -178,3 +178,54 @@ async fn an_account_of_another_kind_or_person_is_not_paid() {
     assert_eq!(world.count("ledger.hold"), "0");
     let _ = Currency::parse("ETB");
 }
+
+// Verifies: MOV-110, MOV-026. Plain SQL as the role of the module changes none of this.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_role_of_the_module_writes_no_discount_and_no_exception() {
+    let world = World::new().await;
+    let alice = world.person(100_000).await;
+    world.outside.discount(50_000);
+    let to = ("airtime_purchase", MOBILE, MovementEndpointKind::Biller);
+    let quote = quote_to(&world, &alice, to, 10_000).await.unwrap();
+    assert_eq!(quote.movement_type.as_str(), "airtime_purchase");
+    let sent = paid(&world, &alice, "bill_payment", BILL).await;
+    let movement = uuid(sent.movement_id);
+    let id = "(SELECT id FROM movement.quote WHERE movement_type = 'airtime_purchase')";
+    let used = "(SELECT id FROM movement.quote WHERE movement_type = 'bill_payment')";
+    let cause = "SELECT kit.open_cause('by-hand', sha256('a'), 'movement.Test', \
+        decode(repeat('01', 16), 'hex'), sha256('r'), 'test', NULL, NULL)";
+    for (change, why) in [
+        (
+            format!("UPDATE movement.quote_discount SET discount = 9999 WHERE quote_id = {id}"),
+            "denied",
+        ),
+        (
+            format!("DELETE FROM movement.quote_discount WHERE quote_id = {id}"),
+            "denied",
+        ),
+        (
+            format!("SELECT movement.put_discount({used}, 5)"),
+            "no discount",
+        ),
+        (
+            format!("SELECT movement.put_discount({id}, 10000)"),
+            "no discount",
+        ),
+        (
+            format!("SELECT movement.put_discount({id}, 5)"),
+            "duplicate key",
+        ),
+        (
+            format!("INSERT INTO movement.exception (movement_id) VALUES ('{movement}')"),
+            "denied",
+        ),
+        ("DELETE FROM movement.contradiction".to_owned(), "denied"),
+    ] {
+        let role = "SET ROLE movement_write";
+        let written = world
+            .db
+            .psql("engine", &["BEGIN", cause, role, &change, "COMMIT"]);
+        let refused = written.unwrap_err();
+        assert!(refused.contains(why), "{change}: {refused}");
+    }
+}
