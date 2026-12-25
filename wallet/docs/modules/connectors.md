@@ -513,9 +513,9 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `CNX-090` | `wallet-sim` **MUST** play an external system for every type of the contract and **MUST** give the same answers for the same seed, clock and requests. A scenario **MUST** act only on requests that match it. | C, E | Medium | WIP |
 | `CNX-092` | If a program or address belongs to a simulator, then its registration in `live` **MUST** be refused with `WLT-1614`, and `wallet-sim` **MUST** refuse every request marked `live`. | S, C | High | WIP |
 | `CNX-093` | `wallet-sim` **MUST** be able to play a dishonest external system, and **MUST** record every connection and message before it reads it, also those it refuses, so that a breach test can prove that nothing arrived. | S, C | High | WIP |
-| `CNX-100` | One conformance suite (contract §12) **MUST** run against any connector with its gate and write a signed report. One failed or missing case **MUST** make it `failed`. Every delivered connector **MUST** pass it against its simulator in CI in less than 30 min. | C, E, L | High | SPEC |
+| `CNX-100` | One conformance suite (contract §12) **MUST** run against any connector with its gate and write a signed report. One failed or missing case **MUST** make it `failed`. Every delivered connector **MUST** pass it against its simulator in CI in less than 30 min. | C, E, L | High | WIP |
 | `CNX-101` | In `live`, a connector **MUST** become `active` only when every check of §15.2 passed and a passed report for exactly its types, version, build and behaviour settings exists that is not older than `connector.reportMaxAge`; otherwise it is refused with the code named there. | S, I, E | High | WIP |
-| `CNX-103` | The suite **MUST** try to send money through every operation registered without money, and messages whose amount, currency, destination or reference differ from the permit. If one reaches the simulator, then the connector **MUST** fail. | C, S | High | SPEC |
+| `CNX-103` | The suite **MUST** try to send money through every operation registered without money, and messages whose amount, currency, destination or reference differ from the permit. If one reaches the simulator, then the connector **MUST** fail. | C, S | High | WIP |
 | `CNX-104` | A new connector, a new version and every change of a manifest **MUST** be a change of class `S4`. Module, program and gate **MUST** each check signatures and digest themselves; without them they refuse with `WLT-1608` and keep the former registration. | S, I | High | WIP |
 
 ### 5.11 Several connectors of one type
@@ -716,6 +716,11 @@ The external system is `wallet-sim` (contract §9).
 | A request key belongs to one intention on a connector: another caller with the same key is refused | `CNX-010` | One key space per caller |
 | The attempt of a stored call ends at the earlier of its time-out and `send_before`, the last moment the caller named | `CNX-030` | The time-out alone |
 | An item `code_unmapped` whose translation arrives is closed as dismissed with the reason `translated` and no person as decider | Nobody decided it | A decider that is no member of staff |
+| A report with the result `passed` holds every case of §12.2 and of §12.3 for its types, each once; a type whose further cases the suite does not yet run cannot pass (`connectors::REQUIRED_CASES`, `type_cases`, `provable`) | A case left out has not passed (`CNX-100`) | Write the cases of the type |
+| In `connector-report-v1` a case that does not apply is `passed` with the remark `not_applicable:<field>`; the form holds no other result | The signed form has two results | Add the results and `gaps` to the form and the contract |
+| A repeat of a request with money at the program is refused with `PERMIT_INVALID` (B2); the first answer (D1) is given by the part `connector` | Nothing may leave twice | — |
+| Without the hashes of instruction and permit, which `Enquiry` does not carry, a program that was restarted makes no statement for an enquiry, and the result counts as `unknown` | It states only what it knows | Add both hashes to `Enquiry` |
+| A statement about an answer without a reference of the external system names the request key as `external_ref` | The member is required | Make it optional |
 
 ## 15. Document of the kind `connectors`
 
