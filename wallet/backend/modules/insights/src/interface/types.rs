@@ -383,6 +383,10 @@ kit_contract::message! {
         incomplete: bool,
         /// Made.
         made_at: kit_ids::Instant,
+        /// What is missing where the forecast is incomplete or old. At most 10.
+        missing: Vec<kit_contract::Code> [10],
+        /// From which day a forecast can be made, where the history is too short.
+        available_from: Option<kit_ids::CalendarDate>,
     }
     /// Request of `GetCreditScore`.
     pub struct GetCreditScoreRequest {

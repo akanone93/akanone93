@@ -3,7 +3,9 @@
 
 //! The settings of insights.md §9 that the built operations use.
 
-use kit_money::Currency;
+use core::time::Duration;
+
+use kit_money::{Currency, Money};
 
 use crate::CategoryRules;
 
@@ -21,6 +23,18 @@ pub struct Settings {
     pub max_budgets: u32,
     /// Minutes by which the time of the institution is ahead of UTC, for days and months.
     pub utc_offset_minutes: i32,
+    /// `insight.intervalTolerance`, in days: 1 to 7.
+    pub interval_tolerance_days: u32,
+    /// `insight.amountTolerance`, in percent: 1 to 50.
+    pub amount_tolerance_percent: u32,
+    /// `insight.priceRise`, in percent: 0 to 20.
+    pub price_rise_percent: u32,
+    /// `insight.lowBalance`, one amount for each currency; zero where none is given.
+    pub low_balance: Vec<Money>,
+    /// `insight.forecastAlert`, in percent of the balance: 5 to 100.
+    pub forecast_alert_percent: u32,
+    /// How long another part is waited for, at most 30 seconds.
+    pub answer_within: Duration,
     /// Entries read in one step of a calculation: 1 to 100.
     pub page_size: u32,
     /// The currency of the example figures shown without consent.
@@ -42,6 +56,12 @@ impl Settings {
             max_budgets: 20,
             utc_offset_minutes: 0,
             page_size: 100,
+            interval_tolerance_days: 3,
+            amount_tolerance_percent: 15,
+            price_rise_percent: 2,
+            low_balance: Vec::new(),
+            forecast_alert_percent: 20,
+            answer_within: Duration::from_secs(5),
             currency,
             sum_rows: SUM_ROWS,
             export_rows: EXPORT_ROWS,
@@ -66,6 +86,7 @@ impl Settings {
         if !(1..=100).contains(&self.page_size) {
             return Err("page size");
         }
+        self.check_forecast()?;
         if !(1..=SUM_ROWS).contains(&self.sum_rows) {
             return Err("sum rows");
         }
@@ -75,6 +96,28 @@ impl Settings {
         // The empty default stands for no rules yet: nothing is calculated with it.
         if self.rules != CategoryRules::default() && !self.rules.valid() {
             return Err("insight.categoryRules");
+        }
+        Ok(())
+    }
+
+    fn check_forecast(&self) -> Result<(), &'static str> {
+        if !(1..=7).contains(&self.interval_tolerance_days) {
+            return Err("insight.intervalTolerance");
+        }
+        if !(1..=50).contains(&self.amount_tolerance_percent) {
+            return Err("insight.amountTolerance");
+        }
+        if self.price_rise_percent > 20 {
+            return Err("insight.priceRise");
+        }
+        if self.low_balance.iter().any(|low| low.minor_units() < 0) {
+            return Err("insight.lowBalance");
+        }
+        if !(5..=100).contains(&self.forecast_alert_percent) {
+            return Err("insight.forecastAlert");
+        }
+        if self.answer_within.is_zero() || self.answer_within > Duration::from_secs(30) {
+            return Err("answer within");
         }
         Ok(())
     }

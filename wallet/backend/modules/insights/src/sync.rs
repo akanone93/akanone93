@@ -16,6 +16,7 @@ use kit_ids::PartyId;
 use crate::budget_data::refresh;
 use crate::gate::{Standing, hold};
 use crate::queries::{Advance, RulesDigest, UpsertEntries};
+use crate::recurring_data::observe;
 use crate::rules::hex;
 use crate::{
     Counterparty, Entry, EntryKind, EntryPage, Fault, InsightCategoryAssigned, InsightEvent,
@@ -47,10 +48,11 @@ struct Page {
     sources: Vec<&'static str>,
     kinds: Vec<&'static str>,
     originals: Vec<Option<String>>,
+    accounts: Vec<String>,
 }
 
 impl InsightModule {
-    fn receiver(&self, party: &str, other: Option<&Counterparty>) -> Option<String> {
+    pub(crate) fn receiver(&self, party: &str, other: Option<&Counterparty>) -> Option<String> {
         match other? {
             Counterparty::Party(party) => Some(party.to_string()),
             Counterparty::Outside(key) => {
@@ -99,6 +101,7 @@ impl InsightModule {
             page.sources.push(source);
             page.kinds.push(kind);
             page.originals.push(original);
+            page.accounts.push(entry.account.clone());
         }
         Ok(page)
     }
@@ -113,16 +116,27 @@ impl InsightModule {
         party: PartyId,
         steps: u32,
     ) -> Result<Synced, Fault> {
+        let mut new = false;
+        let mut done = Synced::More;
         for _ in 0..steps {
-            match self.step(ctx, party).await? {
-                Synced::More => {}
-                done => return Ok(done),
+            done = self.step(ctx, party, &mut new).await?;
+            if done != Synced::More {
+                break;
             }
         }
-        Ok(Synced::More)
+        // A forecast follows new entries; where it cannot be made now, the daily job does.
+        if new && done == Synced::Complete {
+            let _ = self.renew(ctx, party).await;
+        }
+        Ok(done)
     }
 
-    async fn step(&self, ctx: &mut Context, party: PartyId) -> Result<Synced, Fault> {
+    async fn step(
+        &self,
+        ctx: &mut Context,
+        party: PartyId,
+        new: &mut bool,
+    ) -> Result<Synced, Fault> {
         let id = party.to_string();
         let found = self.analysis(ctx, &id).await?;
         let record = match self.standing("insight.Sync", party).await {
@@ -156,6 +170,7 @@ impl InsightModule {
         if self.standing("insight.Sync", party).await != Standing::Allowed(record) {
             return Ok(Synced::Stopped);
         }
+        *new |= !page.entries.is_empty();
         self.apply(ctx, party, (number, version), found.cursor.clone(), page)
             .await
     }
@@ -189,16 +204,22 @@ impl InsightModule {
         let to = page.cursor.or_else(|| from.clone());
         let more = page.more;
         let today = self.today()?;
-        let bound = self.settings.sum_rows;
+        let rules = self.settings.clone();
         self.boundaries
             .step_boundary(Boundary::new("insight.Sync", "write", Moment::BeforeChange));
         ctx.transaction_boxed(Cause::operation("insight.Sync"), |tx| {
             let (columns, from, to) = (columns.clone(), from.clone(), to.clone());
+            let rules = rules.clone();
             Box::pin(async move {
                 let id = party.to_string();
                 hold(tx, &id, number).await?;
                 add(tx, party, number, version, &columns).await?;
-                refresh(tx, party, number, today, bound).await?;
+                let mut receivers: Vec<String> =
+                    columns.receivers.iter().flatten().cloned().collect();
+                receivers.sort();
+                receivers.dedup();
+                observe(tx, (party, number), &receivers, today, &rules).await?;
+                refresh(tx, party, number, today, rules.sum_rows).await?;
                 let moved = (&*id, number, from.as_deref(), to.as_deref(), !more);
                 tx.optional::<Advance>(moved).await?;
                 Ok::<_, Fault>(())
@@ -236,6 +257,7 @@ async fn add(
         &page.sources[..],
         &page.kinds[..],
         &page.originals[..],
+        &page.accounts[..],
     );
     let added = tx.all::<UpsertEntries>(params).await?;
     assigned(tx, party, added).await

@@ -148,13 +148,13 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-040` | When at least three payments to one receiver have similar intervals (weekly, monthly, yearly within `insight.intervalTolerance`) and amounts within `insight.amountTolerance`, the module **MUST** list them as recurring with the next expected date. | U, P | Medium | SPEC |
-| `INS-041` | When a recurring payment rises above the usual amount by more than `insight.priceRise`, the module **MUST** send one message with old and new amount. | U | Low | SPEC |
-| `INS-042` | The module **MUST** make for each account with owner right a forecast of 30 days as in §4, renewed at least daily and after a new entry. | U, I | Medium | SPEC |
-| `INS-043` | If a source of upcoming items or the balance does not answer, then the forecast **MUST** be marked as incomplete or old, name what is missing and send no warning. | F | Medium | SPEC |
-| `INS-044` | Where fewer than 30 days of history exist, the module **MUST NOT** forecast and **MUST** say when it will. | U | Low | SPEC |
-| `INS-045` | When the expected balance falls below `insight.lowBalance` on a day at least 2 days ahead, the module **MUST** publish `insight.balanceWarning` and send a message, at most one per account in 7 days. | U, P, E | Medium | SPEC |
-| `INS-046` | The module **MUST** compare each forecast with the real balance on days 7 and 30, keep the error and alert staff when the median error of a week exceeds `insight.forecastAlert`. | I | Low | SPEC |
+| `INS-040` | When at least three payments to one receiver have similar intervals (weekly, monthly, yearly within `insight.intervalTolerance`) and amounts within `insight.amountTolerance`, the module **MUST** list them as recurring with the next expected date. | U, P | Medium | WIP |
+| `INS-041` | When a recurring payment rises above the usual amount by more than `insight.priceRise`, the module **MUST** send one message with old and new amount. | U | Low | WIP |
+| `INS-042` | The module **MUST** make for each account with owner right a forecast of 30 days as in §4, renewed at least daily and after a new entry. | U, I | Medium | WIP |
+| `INS-043` | If a source of upcoming items or the balance does not answer, then the forecast **MUST** be marked as incomplete or old, name what is missing and send no warning. | F | Medium | WIP |
+| `INS-044` | Where fewer than 30 days of history exist, the module **MUST NOT** forecast and **MUST** say when it will. | U | Low | WIP |
+| `INS-045` | When the expected balance falls below `insight.lowBalance` on a day at least 2 days ahead, the module **MUST** publish `insight.balanceWarning` and send a message, at most one per account in 7 days. | U, P, E | Medium | WIP |
+| `INS-046` | The module **MUST** compare each forecast with the real balance on days 7 and 30, keep the error and alert staff when the median error of a week exceeds `insight.forecastAlert`. | I | Low | WIP |
 
 ### 5.6 Score, summary and tips
 
@@ -318,3 +318,12 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | `other` | `business_expense`, `government`, `transfers_out`, `uncategorised` |
 
 A code is written as main and sub with a point, for example `food.groceries`. `income` sub-categories apply to incoming entries only.
+| Each forecast figure is rounded to the nearest minor unit, half up; the spread is that of all days of the window, days without spending included | The document states no rounding; the example of §4 comes out to the cent | — |
+| With less than 90 days of history the mean and spread are those of the days that exist | Days before the history are not days without spending | — |
+| A payment is one of a recurring series when its amount is within `insight.amountTolerance`; only such payments are taken out of the daily spending | Other purchases at the same receiver stay spending | — |
+| A recurring series begins with outgoing payments only; known income comes from the upcoming sources | §4 names payments | — |
+| A forecast without all three sources (schedules, bills, lending) is incomplete, also where one is not joined | A source that is not there is not a source with nothing due | — |
+| An item of another person, or of another currency than the account, marks its source as missing | Such a source is not believed | — |
+| A price rise older than 35 days is stored as the usual amount without a message | History that is read late is not news | — |
+| `insight.lowBalance` and `insight.priceRise` are the institution's only | No operation takes a customer's value | Add one to §6 |
+| The error of a forecast is compared as a share of the real balance on that day | `insight.forecastAlert` is a percentage of the balance | — |

@@ -15,16 +15,21 @@ mod correct;
 mod entries;
 mod export;
 mod fault;
+mod forecast;
 mod gate;
 mod interface;
 mod module;
 mod once;
+mod outlook;
 mod overview;
 mod periods;
 mod ports;
 mod privacy;
+mod project;
 mod quality;
 mod queries;
+mod recurring;
+mod recurring_data;
 mod rules;
 mod settings;
 mod spending;
@@ -36,8 +41,8 @@ pub use fault::Fault;
 pub use interface::*;
 pub use module::InsightModule;
 pub use ports::{
-    Answer, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage, EntryState, Others,
-    Unavailable, Unjoined,
+    Answer, Balance, Consented, Counterparty, Direction, Entry, EntryKind, EntryPage, EntryState,
+    Others, OwnAccount, Source, Unavailable, Unjoined, Upcoming, UpcomingSource,
 };
 pub use privacy::Swept;
 pub use settings::Settings;
@@ -67,6 +72,16 @@ pub const MIGRATIONS: &[Migration] = &[
         302,
         "0302_insights_budgets",
         include_str!("../../../migrations/0302_insights_budgets.sql"),
+    ),
+    Migration::new(
+        305,
+        "0305_insights_recurring",
+        include_str!("../../../migrations/0305_insights_recurring.sql"),
+    ),
+    Migration::new(
+        306,
+        "0306_insights_forecast",
+        include_str!("../../../migrations/0306_insights_forecast.sql"),
     ),
 ];
 

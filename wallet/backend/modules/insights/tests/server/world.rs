@@ -5,14 +5,14 @@
 
 use std::sync::Arc;
 
-use insights::{Entry, InsightModule, Sample, Settings, Synced};
+use insights::{Entry, InsightModule, Sample, Settings, Source, Synced};
 use kit_contract::testing::{OTHER_PERSON, PERSON};
 use kit_db::Context;
 use kit_ids::{FixedClock, Instant, PartyId};
 use kit_money::Currency;
 use kit_testdb::TestDb;
 
-use crate::others::{StandIn, entry, rules};
+use crate::others::{Named, StandIn, entry, rules};
 
 pub(crate) const NOW: &str = "2026-12-15T09:00:00.000Z";
 
@@ -39,6 +39,7 @@ impl World {
         let clock = Arc::new(FixedClock::new(Instant::parse(NOW).unwrap()));
         let settings = Self::settings();
         let module = InsightModule::new(clock.clone(), settings, others.clone(), &[7; 32]).unwrap();
+        let module = joined(module, &others);
         let world = Self {
             db,
             others,
@@ -66,6 +67,7 @@ impl World {
         world.module =
             InsightModule::new(self.clock.clone(), settings, self.others.clone(), &[7; 32])
                 .unwrap();
+        world.module = joined(world.module, &self.others);
         world
     }
 
@@ -132,4 +134,11 @@ pub(crate) fn no_consent(done: Result<String, String>) {
         "{said}"
     );
     assert!(said.contains("no consent holds"), "{said}");
+}
+
+fn joined(mut module: InsightModule, others: &Arc<StandIn>) -> InsightModule {
+    for source in Source::ALL {
+        module = module.joined(source, Arc::new(Named(source, others.clone())));
+    }
+    module
 }

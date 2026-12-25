@@ -569,6 +569,10 @@ message InsightServiceGetForecastResponse {
   bool incomplete = 2;
   // Made. Type: instant.
   string made_at = 3;
+  // What is missing where the forecast is incomplete or old. At most 10. Type: code.
+  repeated string missing = 4;
+  // From which day a forecast can be made, where the history is too short. Type: calendar date.
+  optional string available_from = 5;
 }
 
 // Request of GetCreditScore.

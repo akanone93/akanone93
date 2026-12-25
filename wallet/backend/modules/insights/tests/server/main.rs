@@ -14,6 +14,7 @@
 mod bounds;
 mod budgets;
 mod categories;
+mod forecast;
 mod interface;
 mod others;
 mod privacy;

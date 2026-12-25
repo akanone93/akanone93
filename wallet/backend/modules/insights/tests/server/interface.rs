@@ -16,7 +16,7 @@ use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
 use serde_json::Value;
 
-use crate::others::entry;
+use crate::others::{ACCOUNT, entry};
 use crate::world::{World, other, person};
 
 macro_rules! reads {
@@ -123,14 +123,7 @@ impl World {
 }
 
 /// Operations of the later order; the list only gets shorter.
-const LATER: [&str; 6] = [
-    "ListRecurring",
-    "SetRecurring",
-    "GetForecast",
-    "GetCreditScore",
-    "GetYearSummary",
-    "Recalculate",
-];
+const LATER: [&str; 3] = ["GetCreditScore", "GetYearSummary", "Recalculate"];
 
 /// Entry `e1`, a payment of 1000, and `e2`, cash of 500; budgets `b1` and `b2`; and an entry
 /// and a budget of another person.
@@ -164,6 +157,9 @@ async fn situation(given: &str) -> World {
     // The entry of the other person.
     world.others.said().history = vec![shop("f1", 100)];
     world.module.sync(&mut context, other(), 5).await.unwrap();
+    world.others.said().accounts = Some(vec![crate::others::account(ACCOUNT, 1000)]);
+    seed_recurring(&world, "c1", PERSON);
+    seed_recurring(&world, "f3", OTHER_PERSON);
     seed_budget(&world, "b1", PERSON, "transport");
     seed_budget(&world, "b2", PERSON, "leisure");
     seed_budget(&world, "f2", OTHER_PERSON, "leisure");
@@ -184,11 +180,24 @@ fn seed_budget(world: &World, id: &str, party: &str, category: &str) {
     ));
 }
 
+fn seed_recurring(world: &World, id: &str, party: &str) {
+    world.one(&format!(
+        "ALTER TABLE insight.recurring DISABLE TRIGGER USER;
+         INSERT INTO insight.recurring (id, party_id, consent_no, receiver_key, currency, every,
+             account_id, usual_amount, last_date, next_date, state, cause_id)
+         VALUES ('019b0000-0000-7000-8000-0000000000{id}', '{party}', 0, '{OTHER_PERSON}', 'XAF',
+             'month', '{ACCOUNT}', 9900, '2026-12-01', '2026-12-31', 'detected',
+             gen_random_uuid());
+         ALTER TABLE insight.recurring ENABLE TRIGGER USER"
+    ));
+}
+
 /// The rows that a change of a customer moves.
 fn changes(world: &World) -> usize {
     let sum = world.one(
         "SELECT (SELECT coalesce(sum(etag), 0) FROM insight.entry)
-            + (SELECT coalesce(sum(etag), 0) FROM insight.budget)",
+            + (SELECT coalesce(sum(etag), 0) FROM insight.budget)
+            + (SELECT count(*) FROM insight.recurring WHERE state <> 'detected')",
     );
     sum.trim().parse().unwrap()
 }

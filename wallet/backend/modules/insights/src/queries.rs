@@ -26,7 +26,7 @@ queries! {
     write UpsertEntries = "queries/upsert_entries.sql":
         (&'a str, i64, i32, &'a [String], &'a [i16], &'a [&'a str], &'a [&'a str], &'a [i64],
          &'a [String], &'a [Option<String>], &'a [String], &'a [&'a str], &'a [&'a str],
-         &'a [Option<String>]) -> (String, String);
+         &'a [Option<String>], &'a [String]) -> (String, String);
     write Advance = "queries/advance.sql":
         (&'a str, i64, Option<&'a str>, Option<&'a str>, bool) -> (bool,);
     write AddRules = "queries/add_rules.sql": (i32, &'a str, i64, i64) -> ();
@@ -77,4 +77,32 @@ queries! {
     read ExportRows = "queries/export.sql":
         (&'a str, &'a str, i64) -> (String, String, String, String, String, i64, i16, String,
          Option<String>);
+    read ReceiverPayments = "queries/receiver_payments.sql":
+        (&'a str, &'a [String], &'a str, i64) -> (String, String, String, i64, Option<String>);
+    read Recurring = "queries/recurring.sql":
+        (&'a str,) -> (String, String, String, String, i64, String, String, String,
+         Option<String>);
+    write AddRecurring = "queries/add_recurring.sql":
+        (&'a str, i64, &'a str, &'a str, &'a str, Option<&'a str>, i64, &'a str, &'a str)
+        -> (String,);
+    write MoveRecurring = "queries/move_recurring.sql":
+        (&'a str, &'a str, i64, &'a str, &'a str, Option<&'a str>) -> ();
+    write DecideRecurring = "queries/set_recurring.sql":
+        (&'a str, &'a str, &'a str) -> (String,);
+    write StopRecurring = "queries/stop_recurring.sql": (&'a str, &'a str, i32) -> ();
+    read AccountStart = "queries/account_start.sql": (&'a str, &'a str) -> (Option<String>,);
+    read DailySpending = "queries/daily_spending.sql":
+        (&'a str, &'a str, &'a str, &'a str, &'a str, i32) -> (i64,);
+    write SaveForecast = "queries/save_forecast.sql":
+        (&'a str, &'a str, &'a str, i64, &'a str, &'a str, bool, &'a [i64], &'a [i64],
+         &'a [i64]) -> ();
+    read LastForecast = "queries/last_forecast.sql":
+        (&'a str, &'a str) -> (String, String, String, i64, i64, i64);
+    write CompareForecast = "queries/compare_forecast.sql":
+        (&'a str, &'a str, i64, &'a str, &'a str) -> ();
+    write DropForecasts = "queries/drop_forecasts.sql": (&'a str, &'a str) -> (bool,);
+    read Warned = "queries/warned.sql": (&'a str, &'a str, &'a str) -> (i64,);
+    write AddWarning = "queries/add_warning.sql":
+        (&'a str, &'a str, &'a str, &'a str, i64) -> ();
+    read ForecastErrors = "queries/forecast_errors.sql": (&'a str,) -> (String, i64, i64);
 }

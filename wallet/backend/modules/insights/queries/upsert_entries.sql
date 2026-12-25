@@ -3,18 +3,18 @@
 WITH input AS (
     SELECT u.entry_id::uuid AS entry_id, u.state, u.direction, u.currency, u.amount,
         u.day::date AS day, u.receiver, u.category, u.source, u.kind,
-        u.original::uuid AS original
+        u.original::uuid AS original, u.account
     FROM unnest($4::text[], $5::smallint[], $6::text[], $7::text[], $8::bigint[],
-        $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[])
+        $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[])
         AS u (entry_id, state, direction, currency, amount, day, receiver, category, source,
-            kind, original)
+            kind, original, account)
 ), done AS (
     INSERT INTO insight.entry AS e (entry_id, party_id, consent_no, state, direction, currency,
-        amount, booked_on, receiver_key, category, source, kind, original_entry, rule_version)
+        amount, booked_on, receiver_key, category, source, kind, original_entry, rule_version, account_id)
     SELECT i.entry_id, $1, $2, i.state, i.direction, i.currency, i.amount, i.day, i.receiver,
         coalesce(r.category, i.category),
         CASE WHEN r.category IS NULL THEN i.source ELSE 'customer' END,
-        i.kind, i.original, $3
+        i.kind, i.original, $3, i.account
     FROM input AS i
     LEFT JOIN insight.receiver_rule AS r ON r.party_id = $1 AND r.receiver_key = i.receiver
         AND i.kind <> 'cash' AND (r.category NOT LIKE 'income.%' OR i.direction = 'in')
