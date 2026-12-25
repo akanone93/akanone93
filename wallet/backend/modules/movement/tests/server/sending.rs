@@ -132,6 +132,11 @@ async fn answers_of_another_request_amount_currency_or_connector_change_nothing(
     assert_eq!(world.count("movement.verdict"), "0");
     assert_eq!(world.count("movement.alert WHERE kind = 'mismatch'"), "1");
     assert_eq!(world.count("movement.alert WHERE kind = 'unknown'"), "1");
+    // The deadline passes with the outcome unknown: the money stays reserved.
+    world.at("2027-05-01T09:00:00.000Z");
+    world.work().await;
+    assert_eq!(world.state_of(&sent), "pending");
+    assert_eq!(world.count("movement.alert WHERE kind = 'deadline'"), "1");
     let total = sent.total.unwrap().minor_units();
     assert_eq!(world.available(alice.wallet).await, 100_000 - total);
 }

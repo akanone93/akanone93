@@ -69,8 +69,17 @@ impl Engine {
             return Err(Fault::invalid("result"));
         }
         let stored = gone(tx, request.movement_id).await?;
+        // Only the connector that carries the request learns anything of it.
+        if stored
+            .movement
+            .route
+            .as_ref()
+            .map(kit_contract::Code::as_str)
+            != Some(name.as_str())
+        {
+            return Err(Fault::General(GeneralError::NotFound));
+        }
         let id = stored.movement.movement_id;
-        // Of another connector: the database raises it and nothing of it is told.
         self.judge(tx, id, "callback", &answer).await?;
         Ok(ReportResultResponse {
             standing: MovementStanding {

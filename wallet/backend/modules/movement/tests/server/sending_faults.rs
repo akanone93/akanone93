@@ -322,6 +322,15 @@ async fn statements_and_two_persons_of_the_staff_settle_only_with_proof() {
     );
     resolve(&world, id, true, "line-1").await.unwrap();
     assert!(resolve(&world, id, true, "line-1").await.is_err(), "once");
+    // A genuine statement of a connector that does not carry the request tells it nothing.
+    let mut other = paper(1, 20_000, second.movement_id);
+    "bank-2".clone_into(&mut other.connector);
+    sea.papers.lock().unwrap().insert("b3Ro".to_owned(), other);
+    assert!(
+        report(&world, second.movement_id, "bank-2", "b3Ro")
+            .await
+            .is_err()
+    );
     // A statement of another connector is not believed.
     assert!(
         report(&world, second.movement_id, "bank-2", "b25l")
