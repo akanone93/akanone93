@@ -414,6 +414,26 @@ BEGIN
         LOOP
             PERFORM business.return_order(waiting.id, 'order.rules_stricter');
         END LOOP;
+        -- Mandates already given that these rules would not allow are named (BUS-023).
+        INSERT INTO business.order_notice (account_id, kind, order_ids, party_ids)
+        SELECT p_change.account_id, 'mandates', array_agg(o.id::text ORDER BY o.id),
+            ARRAY(SELECT m.party_id FROM business.member m
+                WHERE m.account_id = p_change.account_id AND m.state = 'active'
+                AND m.administer ORDER BY m.party_id)
+        FROM business.orders o WHERE o.account_id = p_change.account_id
+            AND o.kind = 'mandate' AND o.state IN ('approved', 'executing', 'done')
+            AND o.release_started AND coalesce(o.result, '') NOT IN ('failed', 'refused')
+            AND business.stricter(o.requirement, business.requirement(o.account_id,
+                o.movement_type, o.wallet_id, o.amount_minor, o.currency, o.new_supplier,
+                false))
+        HAVING count(*) > 0;
+    ELSIF p_change.kind = 'technical_user' THEN
+        INSERT INTO business.technical_user (id, account_id, party_id, key_fingerprint,
+            payment_key_fingerprint, rights, allowed_addresses, state)
+        VALUES (p_change.id, p_change.account_id,
+            body ->> 'party',
+            body ->> 'fingerprint', body ->> 'paymentFingerprint', body -> 'rights',
+            ARRAY(SELECT jsonb_array_elements_text(body -> 'addresses')), 'active');
     ELSIF p_change.kind = 'substitute' THEN
         INSERT INTO business.substitution (account_id, from_party, to_party, from_date,
             to_date)
@@ -496,12 +516,17 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
         'moreApprovers', (SELECT count(*) FROM past WHERE would > was),
         'fewerApprovers', (SELECT count(*) FROM past WHERE would < was),
         'bands', (SELECT coalesce(jsonb_agg(jsonb_build_object(
-                'smallestPersons', 1 + (business.combine(p_rules, NULL, a.wallet_ids[1], b.low,
-                    p_currency, false, false) ->> 'total')::int,
+                'smallestPersons', 1 + (SELECT min((business.combine(p_rules, NULL, w.id,
+                    b.low, p_currency, n.fresh, f.file) ->> 'total')::int)
+                    FROM unnest(a.wallet_ids) AS w (id), (VALUES (false), (true)) AS n (fresh),
+                        (VALUES (false), (true)) AS f (file)),
                 'partyIds', (SELECT coalesce(jsonb_agg(p.party_id ORDER BY p.party_id), '[]')
-                    FROM people p WHERE jsonb_path_exists(p.rights,
-                        '$[*].actions[*] ? (@ == "BUSINESS_ACTION_APPROVE"
-                        || @ == "BUSINESS_ACTION_CREATE")')))
+                    FROM people p WHERE EXISTS (SELECT 1
+                        FROM jsonb_array_elements(p.rights) AS g
+                        WHERE (g -> 'actions' ? 'BUSINESS_ACTION_APPROVE'
+                            OR g -> 'actions' ? 'BUSINESS_ACTION_CREATE')
+                            AND coalesce((g #>> '{maxAmount,minorUnits}')::bigint >= b.low,
+                                true))))
                 || CASE WHEN p_currency IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(
                     'amountFrom', jsonb_build_object('currencyCode', p_currency,
                     'minorUnits', b.low::text)) END

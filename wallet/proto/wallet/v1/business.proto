@@ -1000,6 +1000,8 @@ enum BusinessChangeKind {
   BUSINESS_CHANGE_KIND_DELIVERY = 9;
   // Administrator.
   BUSINESS_CHANGE_KIND_ADMINISTRATOR = 10;
+  // Technical user.
+  BUSINESS_CHANGE_KIND_TECHNICAL_USER = 11;
 }
 
 // ChangeState of business banking.
@@ -1538,6 +1540,8 @@ message BusinessChange {
   optional string effective_at = 7;
   // Proposed user and rights, for a change of users.
   optional BusinessUser user = 8;
+  // For proposed rules: what they would have asked for (BUS-025).
+  optional BusinessServiceTryRulesResponse trial = 9;
 }
 
 // File of business banking.
@@ -1600,6 +1604,8 @@ message BusinessLine {
   BusinessLineState state = 11;
   // Why the line failed or was refused. Type: code.
   optional string reason_code = 12;
+  // The line names another account than the saved one (BUS-062).
+  optional BusinessSupplierWarning supplier_warning = 13;
 }
 
 // StateSum of business banking.
@@ -1630,6 +1636,8 @@ message BusinessSupplier {
   optional string confirmed_by = 7;
   // From when it can be paid. Type: instant.
   optional string usable_from = 8;
+  // Since when the saved account is this one. Type: instant.
+  optional string details_since = 9;
 }
 
 // InvoiceLine of business banking.
@@ -2148,6 +2156,8 @@ message BusinessServicePreparePaymentResponse {
   optional Money fee = 3;
   // State of the supplier.
   optional BusinessSupplierState supplier_state = 4;
+  // Another account than the saved one was given (BUS-062).
+  optional BusinessSupplierWarning supplier_warning = 5;
 }
 
 // Request of ListWaiting.
@@ -2256,6 +2266,8 @@ message BusinessServiceAddCommentRequest {
   string order_id = 1;
   // Comment. Type: nte_.
   string comment_ref = 2;
+  // The creator marks the order urgent (BUS-027).
+  optional bool urgent = 3;
 }
 
 // Answer of AddComment.
@@ -2983,4 +2995,14 @@ message BusinessServiceResetAdministratorResponse {
   BusinessMode mode = 1;
   // State of the administrator.
   BusinessUserState state = 2;
+}
+
+// Saved and given account of one supplier, both masked (BUS-062).
+message BusinessSupplierWarning {
+  // Saved account. Type: masked.
+  string saved_masked = 1;
+  // Given account. Type: masked.
+  string given_masked = 2;
+  // Last change of the saved one. Type: instant.
+  string changed_at = 3;
 }

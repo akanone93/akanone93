@@ -90,7 +90,7 @@ impl BusinessModule {
 
     /// Proposes a change and keeps the confirmation of the proposer with it.
     #[expect(clippy::too_many_arguments, reason = "the columns of one change")]
-    async fn ask_confirmed<O: kit_contract::Declared>(
+    pub(crate) async fn ask_confirmed<O: kit_contract::Declared>(
         &self,
         tx: &mut Tx<'_>,
         admitted: &Admitted<O>,

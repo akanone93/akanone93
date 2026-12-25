@@ -164,3 +164,23 @@ message BusinessFileNotCovered {
   // File. Type: blk_.
   string file_id = 1;
 }
+
+// business.orderReturned: an order is a draft again and its votes are gone.
+message BusinessOrderReturned {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Order. Type: uuid.
+  string order_id = 2;
+  // Earlier approvers. Type: pty_.
+  repeated string party_ids = 3;
+}
+
+// business.mandatesOutdated: the rules have become stricter than mandates that are given.
+message BusinessMandatesOutdated {
+  // Company. Type: biz_.
+  string company_id = 1;
+  // Orders of these mandates. Type: uuid.
+  repeated string order_ids = 2;
+  // Administrators. Type: pty_.
+  repeated string party_ids = 3;
+}

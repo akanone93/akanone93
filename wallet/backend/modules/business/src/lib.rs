@@ -33,6 +33,7 @@ mod incoming;
 mod interface;
 mod invoices;
 mod module;
+mod notices;
 mod once;
 mod orders;
 mod payment;
@@ -50,8 +51,11 @@ mod seal;
 mod sending;
 mod server;
 mod settings;
+mod software;
+mod software_api;
 mod suppliers;
 mod users;
+mod ussd;
 mod work;
 
 pub use engine::{Engine, Facts, OutsideAccount, Quoted, Taken};
@@ -69,6 +73,7 @@ pub use module::BusinessModule;
 pub use ports::{Application, Denied, Others, Unavailable, Unjoined};
 pub use seal::Secrets;
 pub use settings::{FileSettings, Settings};
+pub use software_api::SoftwareCall;
 
 use kit_db::Migration;
 use kit_errors::codes::business::Business as Codes;
@@ -120,6 +125,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0348_business_closing",
         include_str!("../../../migrations/0348_business_closing.sql"),
     ),
+    Migration::new(
+        349,
+        "0349_business_software",
+        include_str!("../../../migrations/0349_business_software.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -148,7 +158,11 @@ kit_contract::module_errors! {
         /// Removal or change of the last administrator.
         LastAdministrator = LAST_ADMINISTRATOR, FailedPrecondition, No;
         /// Not enough eligible approvers.
-        ApproversMissing = APPROVERS_MISSING, FailedPrecondition, No;
+        ApproversMissing {
+            missing: u32,
+            missing_group_a: u32,
+            missing_group_b: u32,
+        } = APPROVERS_MISSING, FailedPrecondition, No;
         /// Order is decided, expired, withdrawn or executing.
         OrderNotOpen = ORDER_NOT_OPEN, FailedPrecondition, No;
         /// Vote on an old content version.
@@ -176,7 +190,9 @@ kit_contract::module_errors! {
         /// All lines already sent.
         FileNotStoppable = FILE_NOT_STOPPABLE, FailedPrecondition, No;
         /// Proposed or waiting supplier.
-        SupplierNotUsable = SUPPLIER_NOT_USABLE, FailedPrecondition, No;
+        SupplierNotUsable {
+            usable_from: Option<kit_ids::Instant>,
+        } = SUPPLIER_NOT_USABLE, FailedPrecondition, No;
         /// Confirmation by the proposer.
         SupplierSamePerson = SUPPLIER_SAME_PERSON, PermissionDenied, No;
         /// Removal of a payer with money.

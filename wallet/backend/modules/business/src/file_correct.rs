@@ -59,7 +59,7 @@ impl Asked {
 }
 
 enum Checked {
-    Answered(CorrectLineResponse),
+    Answered(Box<CorrectLineResponse>),
     Line(Value),
 }
 
@@ -92,7 +92,7 @@ impl BusinessModule {
             None
         } else {
             match self.checked_again(ctx, who, &once, &asked).await? {
-                Checked::Answered(first) => return Ok(first),
+                Checked::Answered(first) => return Ok(*first),
                 Checked::Line(line) => Some(line),
             }
         };
@@ -248,7 +248,7 @@ impl BusinessModule {
             })
             .await?;
         if let Some(first) = first {
-            return Ok(Checked::Answered(first));
+            return Ok(Checked::Answered(Box::new(first)));
         }
         let (found, known) = read.ok_or(Fault::Damaged("line"))?;
         self.boundaries

@@ -235,7 +235,7 @@ async fn situation(given: &str) -> World {
         "the supplier waits" => "waiting_period",
         _ => "proposed",
     };
-    rows.push_str(&supplier(1, "b", proposer, first));
+    rows.push_str(&(supplier(1, "b", proposer, first) + fixed_time(first)));
     rows.push_str(&supplier(2, "c", &k, "proposed"));
     rows.push_str(&supplier(3, "d", &k, "active"));
     write!(
@@ -348,9 +348,23 @@ impl Bench for Real {
     }
 }
 
+/// A supplier that waits is usable at the fixed time which the sample of the refusal names.
+fn fixed_time(state: &str) -> &'static str {
+    match state {
+        "waiting_period" => "UPDATE business.supplier SET usable_from = '2030-01-01T09:00:00Z';",
+        _ => "",
+    }
+}
+
 /// The operations of later parts, one list for each; a list only gets shorter.
 // Built and tested in `files`; the samples of the suite name uploads that nobody could make.
-const UNSAMPLED: [&str; 8] = [
+const UNSAMPLED: [&str; 13] = [
+    // Built and tested in `software`; the samples name users and movements that nobody made.
+    "CreateTechnicalUser",
+    "RevokeTechnicalUser",
+    "ListTechnicalUsers",
+    "ApiCreatePayment",
+    "ApiGetStatus",
     "UploadFile",
     "CheckFile",
     "CorrectLine",
@@ -363,14 +377,7 @@ const UNSAMPLED: [&str; 8] = [
 // Suppliers, invoices and collections.
 const SUPPLIERS_AND_INVOICES: [&str; 0] = [];
 // Exports, position, company software, security and closing.
-const THE_REST: [&str; 6] = [
-    "CreateTechnicalUser",
-    "RevokeTechnicalUser",
-    "ListTechnicalUsers",
-    "ApiCreatePayment",
-    "ApiUploadFile",
-    "ApiGetStatus",
-];
+const THE_REST: [&str; 1] = ["ApiUploadFile"];
 
 fn later() -> Vec<&'static str> {
     let mut all = SUPPLIERS_AND_INVOICES.to_vec();

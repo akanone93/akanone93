@@ -3,10 +3,10 @@
 
 //! Single payments and mandates that wait for a second person (§4.1, BUS-023).
 
-use kit_contract::{Admitted, Halt};
+use kit_contract::{Admitted, Halt, Masked};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::WalletId;
+use kit_ids::{Instant, WalletId};
 
 use crate::access::{Acting, Member, Touches, member_in, names_of};
 use crate::module::{accept, acting};
@@ -15,13 +15,29 @@ use crate::orders::{NewOrder, Sent, parsed};
 use crate::queries::SupplierOf;
 use crate::{
     BusinessError, BusinessModule, BusinessOrderKind, BusinessRequirement, BusinessSupplier,
-    BusinessSupplierState, Facts, Fault, PreparePaymentRequest, PreparePaymentResponse, op,
+    BusinessSupplierState, BusinessSupplierWarning, Facts, Fault, PreparePaymentRequest,
+    PreparePaymentResponse, op,
 };
+
+/// The receiver of a prepared payment, as the supplier list knows it.
+struct Receiver {
+    /// Whether the rules take it for a new supplier.
+    new: bool,
+    state: Option<BusinessSupplierState>,
+    /// The saved account, masked, and since when, where another one was given (BUS-062).
+    saved: Option<(Masked, Option<Instant>)>,
+}
+
+/// The refusal of a supplier that cannot be paid yet, with the time (BUS-061).
+fn not_usable(supplier: &BusinessSupplier) -> Fault {
+    let usable_from = supplier.usable_from;
+    BusinessError::SupplierNotUsable { usable_from }.into()
+}
 
 /// What the rules say of a prepared payment, or the answer that its key already has.
 enum Resolved {
     Answered(PreparePaymentResponse),
-    Ask(BusinessRequirement, Option<BusinessSupplierState>),
+    Ask(BusinessRequirement, Receiver),
 }
 
 impl BusinessModule {
@@ -72,11 +88,11 @@ impl BusinessModule {
             return Err(BusinessError::RightMissing.into());
         }
         let found = self.supplier(tx, &member, None, &facts.target).await?;
-        if found
+        if let Some(waiting) = found
             .as_ref()
-            .is_some_and(|s| s.state != BusinessSupplierState::Active)
+            .filter(|s| s.state != BusinessSupplierState::Active)
         {
-            return Err(BusinessError::SupplierNotUsable.into());
+            return Err(not_usable(waiting));
         }
         let own = member.wallets.contains(&facts.target);
         let new_supplier = found.is_none() && !own;
@@ -131,13 +147,14 @@ impl BusinessModule {
                 Box::pin(async move { self.resolve(tx, who, once, request).await })
             })
             .await?;
-        let (required, supplier_state) = match resolved {
+        let (required, receiver) = match resolved {
             Resolved::Answered(answer) => return Ok(answer),
-            Resolved::Ask(required, state) => (required, state),
+            Resolved::Ask(required, receiver) => (required, receiver),
         };
+        let target = request.target_id.to_string();
+        let supplier_warning = self.warning(who, &target, receiver.saved).await?;
         self.boundaries
             .step_boundary(Boundary::new(flow, "quote", Moment::BeforeSending));
-        let target = request.target_id.to_string();
         let wallet: WalletId = request.source_wallet;
         let quoted = self
             .others
@@ -154,7 +171,8 @@ impl BusinessModule {
             quote_id: quoted.quote,
             required,
             fee: quoted.fee,
-            supplier_state,
+            supplier_state: receiver.state,
+            supplier_warning,
         };
         self.boundaries
             .step_boundary(Boundary::new(flow, "quote", Moment::BeforeChange));
@@ -169,6 +187,34 @@ impl BusinessModule {
             })
         })
         .await
+    }
+
+    /// Both accounts, masked, and the date of the last change (BUS-062). An account that
+    /// nobody can show is not paid.
+    async fn warning(
+        &self,
+        who: Acting,
+        target: &str,
+        saved: Option<(Masked, Option<Instant>)>,
+    ) -> Result<Option<BusinessSupplierWarning>, Fault> {
+        let Some((saved_masked, changed_at)) = saved else {
+            return Ok(None);
+        };
+        self.boundaries.step_boundary(Boundary::new(
+            "business.PreparePayment",
+            "quote",
+            Moment::BeforeSending,
+        ));
+        let given = self
+            .others
+            .outside_account(who.organisation, target)
+            .await?
+            .ok_or(Fault::invalid("target_id"))?;
+        Ok(Some(BusinessSupplierWarning {
+            saved_masked,
+            given_masked: given.masked,
+            changed_at: changed_at.ok_or(Fault::Damaged("supplier"))?,
+        }))
     }
 
     async fn resolve(
@@ -195,7 +241,7 @@ impl BusinessModule {
         self.require_in(tx, who, &names, touches).await?;
         let target = request.target_id.to_string();
         let supplier = request.supplier_id.as_ref().map(ToString::to_string);
-        let (new_supplier, state) = self
+        let receiver = self
             .receiver(tx, &member, supplier.as_deref(), &target)
             .await?;
         let required = self
@@ -205,11 +251,11 @@ impl BusinessModule {
                 None,
                 &wallet,
                 request.amount,
-                new_supplier,
+                receiver.new,
                 false,
             )
             .await?;
-        Ok(Resolved::Ask(required, state))
+        Ok(Resolved::Ask(required, receiver))
     }
 
     /// Whether the receiver of a prepared payment is new for the rules, and the state of the
@@ -221,20 +267,29 @@ impl BusinessModule {
         member: &Member,
         supplier: Option<&str>,
         target: &str,
-    ) -> Result<(bool, Option<BusinessSupplierState>), Fault> {
+    ) -> Result<Receiver, Fault> {
         let found = self.supplier(tx, member, supplier, target).await?;
         let Some(found) = found else {
             if supplier.is_some() {
                 return Err(Fault::not_found());
             }
             let own = member.wallets.iter().any(|wallet| wallet == target);
-            return Ok((!own, None));
+            return Ok(Receiver {
+                new: !own,
+                state: None,
+                saved: None,
+            });
         };
         if found.state != BusinessSupplierState::Active {
-            return Err(BusinessError::SupplierNotUsable.into());
+            return Err(not_usable(&found));
         }
         let same = found.external_ref.to_string() == target;
-        Ok((!same, Some(found.state)))
+        let saved = (!same).then(|| (found.masked.clone(), found.details_since));
+        Ok(Receiver {
+            new: !same,
+            state: Some(found.state),
+            saved,
+        })
     }
 
     /// The supplier with this ID, or else the one whose saved account is the receiver.

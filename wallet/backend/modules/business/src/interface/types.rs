@@ -116,6 +116,8 @@ kit_contract::codes! {
         Delivery = "BUSINESS_CHANGE_KIND_DELIVERY", "delivery";
         /// Administrator.
         Administrator = "BUSINESS_CHANGE_KIND_ADMINISTRATOR", "administrator";
+        /// Technical user.
+        TechnicalUser = "BUSINESS_CHANGE_KIND_TECHNICAL_USER", "technical_user";
     }
     /// `ChangeState` of business banking.
     pub enum BusinessChangeState {
@@ -587,6 +589,8 @@ kit_contract::message! {
         effective_at: Option<kit_ids::Instant>,
         /// Proposed user and rights, for a change of users.
         user: Option<super::BusinessUser>,
+        /// For proposed rules: what they would have asked for (BUS-025).
+        trial: Option<super::TryRulesResponse>,
     }
     /// File of business banking.
     pub struct BusinessFile {
@@ -647,6 +651,8 @@ kit_contract::message! {
         state: super::BusinessLineState,
         /// Why the line failed or was refused.
         reason_code: Option<kit_contract::Code>,
+        /// The line names another account than the saved one (BUS-062).
+        supplier_warning: Option<super::BusinessSupplierWarning>,
     }
     /// `StateSum` of business banking.
     pub struct BusinessStateSum {
@@ -675,6 +681,8 @@ kit_contract::message! {
         confirmed_by: Option<kit_ids::PartyId>,
         /// From when it can be paid.
         usable_from: Option<kit_ids::Instant>,
+        /// Since when the saved account is this one.
+        details_since: Option<kit_ids::Instant>,
     }
     /// `InvoiceLine` of business banking.
     pub struct BusinessInvoiceLine {
@@ -1146,6 +1154,8 @@ kit_contract::message! {
         fee: Option<kit_money::Money>,
         /// State of the supplier.
         supplier_state: Option<super::BusinessSupplierState>,
+        /// Another account than the saved one was given (BUS-062).
+        supplier_warning: Option<super::BusinessSupplierWarning>,
     }
     /// Request of `ListWaiting`.
     pub struct ListWaitingRequest {
@@ -1241,6 +1251,8 @@ kit_contract::message! {
         order_id: kit_contract::UuidText,
         /// Comment.
         comment_ref: kit_ids::PrivateTextId,
+        /// The creator marks the order urgent (BUS-027).
+        urgent: Option<bool>,
     }
     /// Answer of `AddComment`.
     pub struct AddCommentResponse {
@@ -1882,5 +1894,14 @@ kit_contract::message! {
         mode: super::BusinessMode,
         /// State of the administrator.
         state: super::BusinessUserState,
+    }
+    /// Saved and given account of one supplier, both masked (BUS-062).
+    pub struct BusinessSupplierWarning {
+        /// Saved account.
+        saved_masked: kit_contract::Masked,
+        /// Given account.
+        given_masked: kit_contract::Masked,
+        /// Last change of the saved one.
+        changed_at: kit_ids::Instant,
     }
 }

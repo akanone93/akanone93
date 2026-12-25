@@ -388,6 +388,9 @@ ALTER FUNCTION business.fits(text, text, text, jsonb) RENAME TO fits_before_deli
 CREATE FUNCTION business.fits(p_account text, p_kind text, p_item text, p_payload jsonb)
 RETURNS text LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
+    IF p_kind = 'technical_user' THEN
+        RETURN 'OK';
+    END IF;
     IF p_kind = 'delivery' THEN
         RETURN CASE WHEN EXISTS (SELECT 1 FROM business.account a
             WHERE a.id = p_account AND a.party_id = p_item) THEN 'OK' ELSE 'NOT_FOUND' END;
@@ -400,7 +403,7 @@ BEGIN
     WHERE c.conrelid = 'business.change'::regclass AND c.conname = 'change_kind';
     ALTER TABLE business.change DROP CONSTRAINT change_kind;
     EXECUTE format('ALTER TABLE business.change ADD CONSTRAINT change_kind
-        CHECK ((%s) OR kind = ''delivery'')', old);
+        CHECK ((%s) OR kind IN (''delivery'', ''technical_user''))', old);
 END $$;
 CREATE FUNCTION business.apply_delivery() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$

@@ -53,12 +53,20 @@ queries! {
     write ChangeOrder = "queries/change_order.sql": (&'a str, &'a str, i64) -> (String,);
     write CastVote = "queries/cast_vote.sql":
         (&'a str, &'a str, &'a str, bool, i32, &'a str, Option<&'a str>, Option<&'a str>,
-         &'a str) -> (String,);
+         &'a str, bool) -> (String,);
     write OrderFacts = "queries/order_facts.sql":
         (&'a str, &'a str, &'a str, &'a str) -> (Option<String>,);
     write WithdrawTheOrder = "queries/withdraw_order.sql":
         (&'a str, &'a str, &'a str) -> (String,);
-    write Comment = "queries/add_comment.sql": (&'a str, &'a str, &'a str, &'a str) -> (i32,);
+    write Comment = "queries/add_comment.sql":
+        (&'a str, &'a str, &'a str, &'a str, bool) -> (i32,);
+    write TakeCall = "queries/take_call.sql":
+        (&'a str, &'a str, &'a str, &'a str, i32) -> (Option<String>,);
+    write RevokeSoftware = "queries/revoke_technical_user.sql":
+        (&'a str, &'a str, &'a str) -> (String,);
+    read SoftwareRows = "queries/technical_users.sql": (&'a str, Option<&'a str>) -> (String,);
+    read SoftwareOrder = "queries/software_order.sql": (&'a str, &'a str) -> (String,);
+    write TakeNotices = "queries/take_notices.sql": (i32,) -> (String,);
     write OrderEnd = "queries/order_end.sql": (&'a str,) -> (Option<String>,);
     write StartRelease = "queries/start_release.sql": (&'a str, &'a str) -> (Option<String>,);
     write Released = "queries/released.sql": (&'a str, bool) -> (bool,);
@@ -87,7 +95,7 @@ queries! {
         (&'a str, Option<&'a str>, Option<&'a str>, &'a [&'a str], &'a [&'a str],
          &'a [&'a str]) -> (String,);
     write WaitingPage = "queries/list_waiting.sql":
-        (&'a str, &'a str, &'a str, Option<&'a str>) -> (String,);
+        (&'a str, &'a str, &'a str, Option<&'a str>, bool) -> (String,);
     write SupplierPage = "queries/list_suppliers.sql": (&'a str, Option<&'a str>) -> (String,);
     read OwnOptions = "queries/own_options.sql": (&'a str,) -> (String,);
     write CreateInvoiceRow = "queries/invoice_create.sql":

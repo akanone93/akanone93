@@ -4,7 +4,7 @@
 //! Reading orders (BUS-026). A list shows only what belongs to accounts that a right of the
 //! person covers; an order outside them looks like one that does not exist.
 
-use kit_contract::{Admitted, Token, UuidText};
+use kit_contract::{Admitted, Channel, Token, UuidText};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use serde_json::{Value, json};
@@ -196,12 +196,14 @@ impl BusinessModule {
         self.require(ctx, who, &names).await?;
         let after = after_of(request.page_token.as_ref())?;
         let (person, today) = (who.person.to_string(), self.today());
+        // On USSD only payments are listed: nothing else can be decided there (BUS-122).
+        let ussd = admitted.principal().channel() == Channel::Ussd;
         let text = self
             .page(ctx, |tx| {
                 let (person, today, after) = (person.clone(), today.clone(), after.clone());
                 Box::pin(async move {
                     let member = member_in(tx, who, false).await?;
-                    let params = (&*member.account, &*person, &*today, after.as_deref());
+                    let params = (&*member.account, &*person, &*today, after.as_deref(), ussd);
                     Ok(tx.optional::<WaitingPage>(params).await?.map(|row| row.0))
                 })
             })

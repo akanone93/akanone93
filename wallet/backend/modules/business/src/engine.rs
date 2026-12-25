@@ -69,6 +69,19 @@ fn silent<'a, T: Send + 'a>() -> Work<'a, T, Unavailable> {
 
 /// Every call gives the same result when it is made again.
 pub trait Engine: Send + Sync {
+    /// Submits the payment of company software as a movement that awaits approval, once for
+    /// each key; answers its ID.
+    fn submit<'a>(
+        &'a self,
+        _organisation: PartyId,
+        _software: PartyId,
+        _wallet: WalletId,
+        _target: &'a str,
+        _amount: Money,
+        _key: &'a str,
+    ) -> Work<'a, String, Unavailable> {
+        silent()
+    }
     /// `movement.Quote` with the second person that the rules ask for.
     fn quote<'a>(
         &'a self,

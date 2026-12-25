@@ -6,7 +6,7 @@
 
 use kit_contract::Refused;
 use kit_db::{Tx, Work};
-use kit_ids::{PartyId, RelationId, WalletId};
+use kit_ids::{ApprovalId, PartyId, RelationId, WalletId};
 
 /// Nobody could be asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +60,26 @@ pub trait Others: crate::Engine {
     fn end_relation(&self, relation: RelationId) -> Work<'_, (), Unavailable>;
     /// Ends the sessions in which the person acts for the organisation (`BUS-008`).
     fn end_sessions(&self, person: PartyId, organisation: PartyId) -> Work<'_, (), Unavailable>;
+    /// Whether `identity` has verified the PIN of this approval, for this content alone, in a
+    /// USSD session of this person that still lives (`IDN-111`). Its refusal, as of a wrong
+    /// PIN, is passed on. Until it is joined nobody answers.
+    fn ussd_proof<'a>(
+        &'a self,
+        _person: PartyId,
+        _approval: ApprovalId,
+        _content: &'a str,
+    ) -> Work<'a, (), Denied> {
+        silent(Denied::Unavailable)
+    }
+    /// Whether this P-256 key signed the text (`BUS-100`). Until joined nobody answers.
+    fn verifies<'a>(
+        &'a self,
+        _public_key: &'a str,
+        _text: &'a str,
+        _signature: &'a [u8],
+    ) -> Work<'a, bool, Unavailable> {
+        silent(Unavailable)
+    }
     /// `party.CheckRight`, outside a transaction.
     fn check_right(
         &self,

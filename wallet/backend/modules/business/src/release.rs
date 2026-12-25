@@ -217,6 +217,7 @@ impl BusinessModule {
                 for one in due.as_array().into_iter().flatten() {
                     tell_order(tx, one).await?;
                 }
+                crate::notices::tell_notices(tx).await?;
                 Ok::<_, Fault>(())
             })
         })

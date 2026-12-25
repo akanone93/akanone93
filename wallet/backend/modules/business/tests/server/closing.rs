@@ -207,8 +207,19 @@ async fn a_company_closes_only_when_nothing_is_open() {
         refusal.contains("WC003") && refusal.contains("closing"),
         "{refusal}"
     );
+    world.seed(&format!(
+        "INSERT INTO business.technical_user (id, account_id, party_id, key_fingerprint, rights,
+             allowed_addresses, state, cause_id)
+         VALUES ('{}', '{}', '{}', '{}', '[]', '{{192.0.2.1}}', 'active', gen_random_uuid());",
+        uuid(9),
+        id("biz", "a"),
+        id("pty", "s"),
+        "cd".repeat(32)
+    ));
     closure(&world, "Close", close.clone()).await.unwrap();
     closure(&world, "Close", close).await.unwrap();
+    let software = "SELECT state FROM business.technical_user";
+    assert_eq!(world.one(software), "revoked");
     assert_eq!(world.one("SELECT state FROM business.account"), "closed");
     assert_eq!(world.state_of("a", OTHER_PERSON), "removed");
     assert_eq!(count(&world, "accountClosed"), "1");

@@ -147,6 +147,24 @@ kit_contract::message! {
         /// File.
         file_id: kit_ids::BulkFileId,
     }
+    /// `business.orderReturned`: an order is a draft again and its votes are gone.
+    pub struct BusinessOrderReturned {
+        /// Company.
+        company_id: kit_ids::CompanyAccountId,
+        /// Order.
+        order_id: kit_contract::UuidText,
+        /// Earlier approvers.
+        party_ids: Vec<kit_ids::PartyId>,
+    }
+    /// `business.mandatesOutdated`: the rules have become stricter than mandates that are given.
+    pub struct BusinessMandatesOutdated {
+        /// Company.
+        company_id: kit_ids::CompanyAccountId,
+        /// Orders of these mandates.
+        order_ids: Vec<kit_contract::UuidText>,
+        /// Administrators.
+        party_ids: Vec<kit_ids::PartyId>,
+    }
 }
 
 kit_contract::events! {
@@ -180,6 +198,10 @@ kit_contract::events! {
         InvoicePaid(BusinessInvoicePaid) = "business.invoicePaid.v1";
         /// `business.positionWarning`.
         PositionWarning(BusinessPositionWarning) = "business.positionWarning.v1";
+        /// `business.orderReturned`.
+        OrderReturned(BusinessOrderReturned) = "business.orderReturned.v1";
+        /// `business.mandatesOutdated`.
+        MandatesOutdated(BusinessMandatesOutdated) = "business.mandatesOutdated.v1";
         /// `business.accountClosed`.
         AccountClosed(BusinessAccountClosed) = "business.accountClosed.v1";
     }
