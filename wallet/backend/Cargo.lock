@@ -1573,6 +1573,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "bytes",
+ "configuration",
  "connectrpc",
  "http-body-util",
  "hyper",
@@ -1585,6 +1586,7 @@ dependencies = [
  "kit-request",
  "kit-sandbox",
  "kit-telemetry",
+ "kit-testdb",
  "proofs",
  "rustls",
  "rustls-webpki",

@@ -27,7 +27,7 @@ use tokio::sync::oneshot;
 use crate::authority::{Authority, HOUR, Issued, NOW, exchange, withdraw};
 
 const SERVICE: &str = "wallet.v1.ConfigService";
-const OPERATIONS: &[Operation] = &[Operation {
+pub(crate) const OPERATIONS: &[Operation] = &[Operation {
     name: "ListVersions",
     full_name: "config.ListVersions",
     effect: Effect::Reads,
@@ -43,7 +43,7 @@ const OPERATIONS: &[Operation] = &[Operation {
 }];
 const SERVER: Part = Part::Own("staff", Module::Configuration);
 const REPORTING: Part = Part::Own("staff", Module::Reporting);
-const PURPOSE: &str = "report.RequestReport";
+pub(crate) const PURPOSE: &str = "report.RequestReport";
 const _: Caller = Caller::Staff;
 
 #[derive(Default)]
@@ -82,18 +82,29 @@ fn home(part: Part) -> Home {
     }
 }
 
-struct World {
+pub(crate) struct World {
     authority: Authority,
     folder: PathBuf,
     target: Target,
     records: Records,
     ended: Arc<AtomicU64>,
-    stop: Option<oneshot::Sender<()>>,
-    server: tokio::task::JoinHandle<Stopped>,
+    pub(crate) stop: Option<oneshot::Sender<()>>,
+    pub(crate) server: tokio::task::JoinHandle<Stopped>,
 }
 
 impl World {
     async fn new(name: &str, wait: Duration, grace: Duration) -> Self {
+        let door = Slow {
+            wait,
+            ..Slow::default()
+        };
+        let ended = door.ended.clone();
+        let mut world = Self::with(name, door, grace).await;
+        world.ended = ended;
+        world
+    }
+
+    pub(crate) async fn with<D: Door + 'static>(name: &str, door: D, grace: Duration) -> Self {
         let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
         let authority = Authority::new();
         let own = authority.issue(&[&home(SERVER).identity(SERVER)], NOW);
@@ -103,11 +114,6 @@ impl World {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let records = Records::default();
-        let door = Slow {
-            wait,
-            ..Slow::default()
-        };
-        let ended = door.ended.clone();
         let served = Served {
             home: home(SERVER),
             service: SERVICE,
@@ -132,24 +138,24 @@ impl World {
                 service: SERVICE,
             },
             records,
-            ended,
+            ended: Arc::default(),
             stop: Some(stop),
             server,
         }
     }
 
     /// The certificate folder of a caller.
-    fn caller(&self, name: &str, identity: &Issued) -> Arc<FolderSource> {
+    pub(crate) fn caller(&self, name: &str, identity: &Issued) -> Arc<FolderSource> {
         let folder = self.authority.folder(&self.folder.join(name), identity);
         Arc::new(FolderSource::new(folder))
     }
 
-    fn reporting(&self) -> Issued {
+    pub(crate) fn reporting(&self) -> Issued {
         let name = home(SERVER).identity(REPORTING);
         self.authority.issue(&[&name], NOW)
     }
 
-    async fn ask(
+    pub(crate) async fn ask(
         &self,
         source: Arc<FolderSource>,
         module: Module,
