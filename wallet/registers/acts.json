@@ -136,6 +136,24 @@
     },
     {
       "acts": [
+        "change:payment_debit_allow:code"
+      ],
+      "operation": "payment.AllowDebits"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "payment.AnswerDebitMandate"
+    },
+    {
+      "acts": [
+        "mandate"
+      ],
+      "operation": "payment.SetAutoPay"
+    },
+    {
+      "acts": [
         "change:settlement_payout_now:amount"
       ],
       "operation": "settlement.PayOutNow"

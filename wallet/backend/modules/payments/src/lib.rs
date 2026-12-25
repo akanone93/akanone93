@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Payments.
+//!
+//! Other modules see [`PaymentApi`], its types and [`PaymentError`]. The operations stand in
+//! `docs/modules/payments.md`.
+
+mod interface;
+mod module;
+mod queries;
+
+pub use interface::*;
+pub use module::PaymentModule;
+
+use kit_contract::Code;
+use kit_db::Migration;
+use kit_errors::codes::payments::Payments as Codes;
+use kit_money::Money;
+
+/// The migrations of the module.
+pub const MIGRATIONS: &[Migration] = &[Migration::new(
+    210,
+    "0210_payments",
+    include_str!("../../../migrations/0210_payments.sql"),
+)];
+
+/// Every query, for the check against the migrated database.
+pub const QUERIES: &[kit_db::Checked] = queries::ALL;
+
+/// The samples of every operation and refusal: cases of the suite and script of the fake.
+pub const CASES: &str = include_str!("../cases.json");
+
+kit_contract::module_errors! {
+    /// Why the module refuses. A refused request changes nothing.
+    pub enum PaymentError(Codes) {
+        /// Stopped or unknown biller.
+        BillerNotAvailable = BILLER_NOT_AVAILABLE, FailedPrecondition, No;
+        /// Field rule broken.
+        ReferenceFormat { field: Code } = REFERENCE_FORMAT, InvalidArgument, No;
+        /// Biller does not know it.
+        ReferenceUnknown = REFERENCE_UNKNOWN, FailedPrecondition, No;
+        /// No open bill.
+        NothingToPay = NOTHING_TO_PAY, FailedPrecondition, No;
+        /// Check timed out.
+        BillerNoAnswer = BILLER_NO_ANSWER, Unavailable, NewIntention;
+        /// Result too old or of another party.
+        BillCheckExpired = BILL_CHECK_EXPIRED, FailedPrecondition, NewIntention;
+        /// Check limit reached.
+        TooManyChecks = TOO_MANY_CHECKS, ResourceExhausted, NewIntention;
+        /// Breaks the amount rule or the code.
+        AmountNotAllowed { minimum: Option<Money>, maximum: Option<Money> } = AMOUNT_NOT_ALLOWED, FailedPrecondition, No;
+        /// Same bill in progress.
+        AlreadyBeingPaid = ALREADY_BEING_PAID, FailedPrecondition, No;
+        /// Too many resends.
+        ResendLimit = RESEND_LIMIT, ResourceExhausted, NewIntention;
+        /// Not yet received.
+        TokenNotReady = TOKEN_NOT_READY, FailedPrecondition, NewIntention;
+        /// Name of shop or meter not confirmed.
+        ConfirmationNeeded = CONFIRMATION_NEEDED, FailedPrecondition, No;
+        /// Biller cannot read bills.
+        AutopayNotPossible = AUTOPAY_NOT_POSSIBLE, FailedPrecondition, No;
+        /// Missing approval or outside it.
+        AutopayApprovalNeeded = AUTOPAY_APPROVAL_NEEDED, FailedPrecondition, No;
+        /// Skip after submission.
+        RunAlreadySent = RUN_ALREADY_SENT, FailedPrecondition, No;
+        /// No operator for the number.
+        OperatorNotFound = OPERATOR_NOT_FOUND, FailedPrecondition, No;
+        /// Bundle withdrawn or price changed.
+        ProductChanged { price: Option<Money> } = PRODUCT_CHANGED, FailedPrecondition, NewIntention;
+        /// Other number not confirmed.
+        IrreversibleConfirmation = IRREVERSIBLE_CONFIRMATION, FailedPrecondition, No;
+        /// Code of a person.
+        PersonalCode = PERSONAL_CODE, FailedPrecondition, No;
+        /// Expired, paid, unknown or inactive.
+        CodeNotPayable = CODE_NOT_PAYABLE, FailedPrecondition, No;
+        /// Other scheme or web address.
+        CodeNotSupported = CODE_NOT_SUPPORTED, FailedPrecondition, No;
+        /// Not accepted or too high.
+        TipNotAllowed = TIP_NOT_ALLOWED, FailedPrecondition, No;
+        /// The period to take a debit back has passed, or it was given back already.
+        DebitNotReclaimable = DEBIT_NOT_RECLAIMABLE, FailedPrecondition, No;
+    }
+}
+
+/// The checks that every implementation of [`PaymentApi`] passes.
+#[cfg(feature = "suite")]
+pub mod suite {
+    use kit_contract::suite::{Bench, run as run_all};
+
+    use crate::{CASES, OPERATIONS, PaymentError};
+
+    /// Runs all checks and returns what was found; an empty list is a pass.
+    pub async fn run(bench: &impl Bench) -> Vec<String> {
+        run_all::<_, PaymentError>(bench, OPERATIONS, CASES, &[]).await
+    }
+}

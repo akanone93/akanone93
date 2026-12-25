@@ -1,0 +1,112 @@
+{
+  "callers": [
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    }
+  ],
+  "module": "payments",
+  "operations": [
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "insights",
+        "payments"
+      ],
+      "operation": "payment.ListBillers",
+      "purpose": "Catalogue and search",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "insights",
+        "payments"
+      ],
+      "operation": "payment.ListProducts",
+      "purpose": "Catalogue and search",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "insights",
+        "payments"
+      ],
+      "operation": "payment.PrepareBill",
+      "purpose": "Quote",
+      "readers": [
+        "reporting"
+      ]
+    },
+    {
+      "caller": "system",
+      "condition": null,
+      "connectors": [],
+      "modules": [
+        "business",
+        "insights",
+        "payments"
+      ],
+      "operation": "payment.PrepareAirtime",
+      "purpose": "Quote",
+      "readers": [
+        "reporting"
+      ]
+    }
+  ],
+  "purposes": [
+    "payment.ListBillers",
+    "payment.ListProducts",
+    "payment.GetBill",
+    "payment.ReportBillMismatch",
+    "payment.PrepareBill",
+    "payment.PrepareAirtime",
+    "payment.PrepareMerchant",
+    "payment.GetToken",
+    "payment.SendToken",
+    "payment.ListPurchases",
+    "payment.SaveBiller",
+    "payment.ListSavedBillers",
+    "payment.RemoveBiller",
+    "payment.SaveFavourite",
+    "payment.RemoveFavourite",
+    "payment.SetAutoPay",
+    "payment.SkipAutoPay",
+    "payment.PauseAutoPay",
+    "payment.ResumeAutoPay",
+    "payment.CancelAutoPay",
+    "payment.ListDebits",
+    "payment.AnswerDebitMandate",
+    "payment.BlockDebits",
+    "payment.AllowDebits",
+    "payment.ReclaimDebit",
+    "payment.SetBillerState",
+    "payment.GetBillerStatistics"
+  ]
+}

@@ -1274,6 +1274,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "payments"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "kit-testdb",
+ "payments",
+ "tokio",
+]
+
+[[package]]
+name = "payments-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "payments",
+ "tokio",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
