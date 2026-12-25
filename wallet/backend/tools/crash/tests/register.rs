@@ -33,6 +33,8 @@ fn sources(folder: &Path, inside_src: bool, out: &mut Vec<PathBuf>) {
                 "portal",
                 "tools",
                 "fakes",
+                // The probe of the sandbox: it tries what a program must not do.
+                "sample",
             ];
             if !skipped.contains(&name.as_str()) {
                 sources(&path, inside_src || name == "src", out);

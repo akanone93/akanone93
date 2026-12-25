@@ -79,10 +79,6 @@ impl Boundaries {
 
     /// Registers that the flow is at this boundary. The one function for it.
     #[cfg_attr(feature = "crash", track_caller)]
-    #[cfg_attr(
-        not(feature = "crash"),
-        expect(clippy::unused_self, reason = "only a test watches")
-    )]
     pub fn step_boundary(&self, boundary: Boundary) {
         #[cfg(feature = "crash")]
         if let Some(watch) = &self.watch {

@@ -100,3 +100,13 @@ Waiting for the maintainer: undoing a wrongly recorded death (`PTY-093`), the pu
 - 357 calls that write or send have no step boundary yet (`wallet/backend/tools/crash/lacking.txt`); the list only gets shorter. Each module registers its own steps.
 - The full run covers a payment between two wallets. Payments with money out, batches, refunds and changes of mode need their own flows (`VER-050` to `VER-053` stay WIP).
 - The full run (`cargo test -p crash --test crash -- --ignored full`) belongs to no target of the Makefile yet.
+
+## Frame of the programs after part 2 (found 2026-12-25)
+
+- `ARC-081`: a refused file or port gives an error and does not end the program, and no alarm is raised; addresses are limited by port, the rest is for the rules of the network.
+- `ARC-084`: nothing issues certificates to approved builds yet; a database on another machine is refused, because there is no TLS to it.
+- `ARC-001`: the module `configuration` brings `movement`, `wallets`, `ledger` and `pricing_limits` into the program `staff`; the shared code belongs into the kit.
+- `ARC-042`: a program checks its queries, not the applied migrations, because its role cannot read `kit.migrations`.
+- `staff` answers two reads only. `contract-gen` writes a door only for the fakes; without a door for real modules no other operation and no call of a person can be served.
+- Linux on x86_64 only. The limits of the file reader are constants without a row in the registry.
+- Library versions younger than 14 days had entered the lock files unseen, because the check of age runs only with `make wallet-store`. All were set back on 2026-12-25; `aws-lc-rs` and `aws-lc-sys` reach the age on 2026-12-26. A helper that adds a library runs the check of age.
