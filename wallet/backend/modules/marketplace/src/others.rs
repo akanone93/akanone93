@@ -144,6 +144,34 @@ pub struct ChargeAsk {
     pub fee_code: String,
 }
 
+/// The movements that benefits, points and coupons need (`MKT-075`, `MKT-080`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RewardKind {
+    /// Money from the institution: `promotion_credit`.
+    PromotionCredit,
+    /// Points to the person: `points_earn`.
+    PointsEarn,
+    /// Points from the person: `points_redeem`, with or without a money part.
+    PointsRedeem,
+}
+
+/// One movement of a benefit, of an expiry or of a redemption.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RewardAsk {
+    /// The movement, under which it is made once.
+    pub movement: MovementId,
+    /// Its type.
+    pub kind: RewardKind,
+    /// The person.
+    pub party: PartyId,
+    /// The shop that is credited in place of the person.
+    pub shop: Option<ShopId>,
+    /// The money part.
+    pub money: Option<Money>,
+    /// The points part.
+    pub points: Option<Money>,
+}
+
 /// The decision of the engine about what was sent to it.
 pub enum Sent {
     /// Taken; its end is told to the module later.
@@ -160,6 +188,8 @@ pub trait Engine: Send + Sync {
     fn refund<'a>(&'a self, ask: &'a RefundAsk) -> Work<'a, Sent, Unavailable>;
     /// A charge under a mandate, by role `system` (`MKT-052`).
     fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable>;
+    /// A `promotion_credit`, `points_earn` or `points_redeem` (`MKT-075`, `MKT-081`).
+    fn reward<'a>(&'a self, ask: &'a RewardAsk) -> Work<'a, Sent, Unavailable>;
     /// `movement.PutMandate`.
     fn put_mandate<'a>(&'a self, mandate: &'a MandateAsk) -> Work<'a, (), Unavailable>;
     /// `movement.EndMandate`; no charge of it is taken afterwards.

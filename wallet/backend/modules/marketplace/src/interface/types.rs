@@ -350,6 +350,15 @@ kit_contract::message! {
         /// Until when.
         due_at: kit_ids::Instant,
     }
+    /// One line of the statement of points.
+    pub struct MarketPointsEntry {
+        /// earned, redeemed, expired, deducted or restored.
+        kind: kit_contract::Code,
+        /// Points.
+        points: i64,
+        /// When.
+        at: kit_ids::Instant,
+    }
     /// An offer as a person sees it.
     pub struct MarketOffer {
         /// The offer.
@@ -972,6 +981,8 @@ kit_contract::message! {
     }
     /// Request of `GetPoints`.
     pub struct GetPointsRequest {
+        /// Where the statement goes on.
+        page_token: Option<kit_contract::Token>,
     }
     /// Answer of `GetPoints`.
     pub struct GetPointsResponse {
@@ -981,6 +992,10 @@ kit_contract::message! {
         pending: i64,
         /// Points to be deducted.
         debt: i64,
+        /// The statement, newest first.
+        entries: Vec<super::MarketPointsEntry>,
+        /// Token of the next page; absent at the end.
+        next_page_token: Option<kit_contract::Token>,
     }
     /// Request of `RedeemPoints`.
     pub struct RedeemPointsRequest {

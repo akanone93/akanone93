@@ -7,7 +7,7 @@
 use core::future::{Future, ready};
 
 use kit_contract::suite::Bench;
-use kit_contract::testing::COMPANY;
+use kit_contract::testing::{COMPANY, PERSON};
 use kit_contract::{Body, Call, Door, Halted, Operation, Refusal, enter, leave};
 use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
@@ -142,6 +142,7 @@ async fn situation(given: &str) -> World {
         return world;
     }
     let world = World::new().await;
+    world.campaigns();
     match given {
         "an access" => {
             world.granted();
@@ -160,6 +161,24 @@ async fn situation(given: &str) -> World {
         "limits" => world.with_limits(100_000),
         "a payment" => world.payments("paid"),
         "an open payment" | "WLT-2231" => world.payments("open"),
+        "WLT-2222" => {
+            world.payments("open");
+            world.seed(
+                "market.coupon_failure",
+                &format!(
+                    "INSERT INTO market.coupon_failure (party_id, cause_id)
+                     SELECT '{PERSON}', gen_random_uuid() FROM generate_series(1, 5)"
+                ),
+            );
+        }
+        "WLT-2223" => {
+            world.payments("open");
+            world.coupon_offer("0c", "tok-1", 100, "partner", 1);
+            world.seed(
+                "market.offer",
+                "UPDATE market.offer SET state = 'paused' WHERE id LIKE '%0c'",
+            );
+        }
         "WLT-2207" => {
             world.payments("open");
             world.seed(
@@ -244,23 +263,7 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 9] = [
-    "CreateReferral",
-    "GetOfferReport",
-    "GetPoints",
-    "ListAllOffers",
-    "ListOffers",
-    "PauseOffer",
-    "PutOffer",
-    "RedeemPoints",
-    "RotateKey",
-];
-
-/// Samples of coupons and offers, which are of a later step; the list only gets shorter.
-const LATER_CASES: [&str; 2] = [
-    "PreparePayment refuses WLT-2222",
-    "PreparePayment refuses WLT-2223",
-];
+const LATER: [&str; 2] = ["CreateReferral", "RotateKey"];
 
 // Verifies: DLV-004, DLV-006.
 #[tokio::test(flavor = "multi_thread")]
@@ -268,10 +271,7 @@ async fn the_module_passes_the_suite() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
     let later: Vec<String> = cases
         .iter()
-        .filter(|case| {
-            LATER.contains(&case["operation"].as_str().unwrap())
-                || LATER_CASES.contains(&case["name"].as_str().unwrap())
-        })
+        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
         .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
         .chain(LATER.iter().map(|name| format!("market.{name}: ")))
         .collect();

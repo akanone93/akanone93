@@ -13,6 +13,7 @@ use kit_contract::testing::COMPANY;
 use kit_flow::{Boundaries, Boundary, Watch};
 use serde_json::{Value, json};
 
+use crate::offers::{completed, coupon_terms, points_tenth, xaf};
 use crate::world::{World, art, caller, id, partner_side};
 
 struct Dies {
@@ -37,9 +38,8 @@ async fn survives(
 ) {
     let kind = match name {
         "ApplyAsPartner" | "SubmitVersion" => partner_side(name),
-        "OpenMiniApp" | "RequestScopes" | "PreparePayment" | "ApproveMandate" | "EndMandate" => {
-            Caller::Customer
-        }
+        "OpenMiniApp" | "RequestScopes" | "PreparePayment" | "ApproveMandate" | "EndMandate"
+        | "RedeemPoints" => Caller::Customer,
         "ExchangeCode" | "RefundPayment" | "ChargeMandate" => Caller::Partner,
         _ => Caller::Staff,
     };
@@ -185,4 +185,100 @@ async fn a_mandate_and_its_charge_survive_a_crash_at_every_step() {
     let request = json!({ "mandateId": id("mnd", "0a") });
     let effects = "SELECT count(*) FROM market.mandate WHERE state = 'ended'";
     survives(start, "EndMandate", request, effects).await;
+}
+
+// Verifies: MKT-070.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_offer_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        let terms = coupon_terms(Some("save-fifty"));
+        world
+            .others
+            .said()
+            .terms
+            .insert("offer.common".to_owned(), terms);
+        world
+    };
+    let request = json!({ "termsRef": "offer.common" });
+    let effects = "SELECT count(*) FROM market.offer AS o
+        JOIN market.coupon AS c ON c.offer_id = o.id";
+    survives(start, "PutOffer", request, effects).await;
+}
+
+// Verifies: MKT-083.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_redemption_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.others.said().rate = Some(crate::points::rate());
+        world.lot("0a", 500, "1 year");
+        world
+    };
+    let request = json!({ "points": "200" });
+    let effects = "SELECT count(*) FROM market.redemption AS r, market.points_lot AS l
+        WHERE r.points = 200 AND l.remaining = 300";
+    survives(start, "RedeemPoints", request, effects).await;
+}
+
+// Verifies: MKT-092.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sheet_with_a_coupon_survives_a_crash_at_every_step() {
+    let start = async || {
+        let world = World::new().await;
+        world.payments("open");
+        world.coupon_offer("0c", "save-fifty", 50, "partner", 1);
+        world
+    };
+    let request = json!({ "requestId": id("req", "0a"), "couponCode": "save-fifty" });
+    let effects = "SELECT count(*) FROM market.payment_request
+        WHERE state = 'reviewing' AND discount = 50";
+    survives(start, "PreparePayment", request, effects).await;
+}
+
+/// Everything from the completed payment to the confirmed benefit and a refund of it.
+async fn earns_and_gives_back(world: World) {
+    let mut context = world.context();
+    let module = &world.module;
+    module
+        .movement_completed(&mut context, &completed(1, 1_000))
+        .await
+        .unwrap();
+    world.hold_passes();
+    module.pay_benefits(&mut context).await.unwrap();
+    let asked = world.others.said().rewards.clone();
+    for ask in asked {
+        module
+            .movement_finished(&mut context, ask.movement, true, xaf(0))
+            .await
+            .unwrap();
+    }
+}
+
+// Verifies: MKT-073, MKT-075.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+async fn a_benefit_survives_a_crash_at_every_step() {
+    let mut died = 0;
+    for step in 0.. {
+        let world = World::new().await;
+        world.offer(1, "offer.points", points_tenth()).await;
+        let mortal = Arc::new(Dies {
+            left: AtomicU32::new(step),
+        });
+        let mut watched = world.clone();
+        watched.module = world.module.clone().watched_by(Boundaries::watched(mortal));
+        let first = tokio::spawn(earns_and_gives_back(watched)).await;
+        if first.is_ok() {
+            break;
+        }
+        died += 1;
+        earns_and_gives_back(world.clone()).await;
+        earns_and_gives_back(world.clone()).await;
+        let effects = "SELECT (SELECT count(*) FROM market.benefit WHERE state = 'paid')
+            || ' ' || (SELECT sum(remaining) FROM market.points_lot)
+            || ' ' || (SELECT used || ' ' || reserved FROM market.offer)";
+        assert_eq!(world.one(effects), "1 100 100 0", "at step {step}");
+    }
+    assert!(died > 0);
 }

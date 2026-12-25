@@ -872,6 +872,16 @@ message MarketDataRequestRow {
   string due_at = 3;
 }
 
+// One line of the statement of points.
+message MarketPointsEntry {
+  // earned, redeemed, expired, deducted or restored. Type: code.
+  string kind = 1;
+  // Points.
+  int64 points = 2;
+  // When. Type: instant.
+  string at = 3;
+}
+
 // An offer as a person sees it.
 message MarketOffer {
   // The offer. Type: ofr_.
@@ -1570,7 +1580,10 @@ message MarketServiceGetOfferReportResponse {
 }
 
 // Request of GetPoints.
-message MarketServiceGetPointsRequest {}
+message MarketServiceGetPointsRequest {
+  // Where the statement goes on. Type: token.
+  optional string page_token = 1;
+}
 
 // Answer of GetPoints.
 message MarketServiceGetPointsResponse {
@@ -1580,6 +1593,10 @@ message MarketServiceGetPointsResponse {
   int64 pending = 2;
   // Points to be deducted.
   int64 debt = 3;
+  // The statement, newest first.
+  repeated MarketPointsEntry entries = 4;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 5;
 }
 
 // Request of RedeemPoints.

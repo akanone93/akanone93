@@ -9,6 +9,84 @@ use crate::others::SHOP;
 use crate::world::{NUMBER, World, id};
 
 impl World {
+    /// What the samples of offers and points start from: terms in `configuration`, two
+    /// running offers, a rate and 500 open points of the person.
+    pub(crate) fn campaigns(&self) {
+        {
+            let mut said = self.others.said();
+            said.terms
+                .insert("sample.code".to_owned(), crate::offers::cashback(10));
+            said.rate = Some(crate::points::rate());
+        }
+        self.offer_row("0a");
+        self.offer_row("0b");
+        self.lot("0a", 500, "1 year");
+    }
+
+    pub(crate) fn offer_row(&self, end: &str) {
+        let (offer, staff, other) = (id("ofr", end), id("stf", "0m"), id("stf", "0n"));
+        let partner = id("ptn", "0a");
+        self.seed(
+            "market.offer",
+            &format!(
+                "INSERT INTO market.offer (id, partner_id, terms_ref, revision, state, tags,
+                    starts_at, ends_at, currency, budget, person_count, person_amount,
+                    movement_type, amount_currency, min_amount, benefit, value, part_allowed,
+                    hold_days, approved_by, approved_second, changed_by, cause_id)
+                 VALUES ('{offer}', '{partner}', 'sample.code', 1, 'open', '{{}}',
+                    '2020-01-01', '2099-01-01', 'XAF', 10000, 100, 100000, 'merchant_payment',
+                    'XAF', 0, 'cashback', 10, false, 14, '{staff}', '{other}', '{staff}',
+                    gen_random_uuid())"
+            ),
+        );
+    }
+
+    /// An offer of the first partner whose benefit is a coupon, with this common code.
+    pub(crate) fn coupon_offer(
+        &self,
+        end: &str,
+        code: &str,
+        discount: i64,
+        borne_by: &str,
+        uses: u32,
+    ) {
+        self.offer_row(end);
+        let offer = id("ofr", end);
+        let hash = crate::others::keyed(code);
+        let hash = hash.as_str();
+        self.seed(
+            "market.offer",
+            &format!(
+                "UPDATE market.offer SET benefit = 'coupon', value = {discount},
+                    coupon_kind = 'common', coupon_uses = {uses}, coupon_per_person = 5,
+                    coupon_from = '2020-01-01', coupon_to = '2099-01-01',
+                    borne_by = '{borne_by}' WHERE id = '{offer}'"
+            ),
+        );
+        self.seed(
+            "market.coupon",
+            &format!(
+                "INSERT INTO market.coupon (code_hash, offer_id, kind, uses_total, uses_left,
+                    cause_id)
+                 VALUES ('{hash}', '{offer}', 'common', {uses}, {uses}, gen_random_uuid())"
+            ),
+        );
+    }
+
+    /// Open points of the person that end after this interval.
+    pub(crate) fn lot(&self, end: &str, points: i64, lasts: &str) {
+        let lot = id("mov", &format!("p{}", &end[1..]));
+        self.seed(
+            "market.points_lot",
+            &format!(
+                "INSERT INTO market.points_lot (id, party_id, currency, earned, remaining,
+                    state, expires_at, cause_id)
+                 VALUES ('{lot}', '{PERSON}', 'XPA', {points}, {points}, 'open',
+                    transaction_timestamp() + interval '{lasts}', gen_random_uuid())"
+            ),
+        );
+    }
+
     /// An access of the person to the first partner that is already exchanged, and one code
     /// `tok-1` of it that is not yet used.
     pub(crate) fn granted(&self) {

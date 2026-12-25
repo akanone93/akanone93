@@ -373,33 +373,33 @@ The mini app never receives the result from the host as proof; it asks its own s
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-070` | Offers **MUST** have audience, period, budget, limit per person, condition, benefit and terms, be approved by a second person as a `configuration` release, and show the terms before use. Each campaign **MUST** have a result report with reach, uses, cost, budget left and refunds. | E, S | High | SPEC |
-| `MKT-071` | A benefit **MUST** be reserved in the budget in the same transaction that grants it; the sum of reserved and paid **MUST NOT** exceed the budget, also with many parallel payments. | P, I, L | High | SPEC |
-| `MKT-072` | If the budget, the limit per person or the period would be exceeded, then the module **MUST** grant nothing and tell the customer at once where the offer was shown, never a part unless the terms say so. | U, E | High | SPEC |
-| `MKT-073` | A grant **MUST** be given once per source movement and offer, however often `movement.completed` arrives. | P, F | High | SPEC |
-| `MKT-074` | A grant **MUST** stay `pending` for `market.benefitHold`; if `movement.linked` reports a refund, reversal or return of the source before, then the grant **MUST** be cancelled or reduced in proportion and its budget freed. | I, F | High | SPEC |
-| `MKT-075` | Cashback and free fee **MUST** be paid as a movement of type `promotion_credit`, points as `points_earn`; a free fee **MUST** repay exactly the fee paid. | I | High | SPEC |
-| `MKT-076` | Marketing about an offer **MUST** be sent only to persons for whom `consent.Check` of `marketing` answers yes at sending time. | I, S | High | SPEC |
+| `MKT-070` | Offers **MUST** have audience, period, budget, limit per person, condition, benefit and terms, be approved by a second person as a `configuration` release, and show the terms before use. Each campaign **MUST** have a result report with reach, uses, cost, budget left and refunds. | E, S | High | WIP |
+| `MKT-071` | A benefit **MUST** be reserved in the budget in the same transaction that grants it; the sum of reserved and paid **MUST NOT** exceed the budget, also with many parallel payments. | P, I, L | High | WIP |
+| `MKT-072` | If the budget, the limit per person or the period would be exceeded, then the module **MUST** grant nothing and tell the customer at once where the offer was shown, never a part unless the terms say so. | U, E | High | WIP |
+| `MKT-073` | A grant **MUST** be given once per source movement and offer, however often `movement.completed` arrives. | P, F | High | WIP |
+| `MKT-074` | A grant **MUST** stay `pending` for `market.benefitHold`; if `movement.linked` reports a refund, reversal or return of the source before, then the grant **MUST** be cancelled or reduced in proportion and its budget freed. | I, F | High | WIP |
+| `MKT-075` | Cashback and free fee **MUST** be paid as a movement of type `promotion_credit`, points as `points_earn`; a free fee **MUST** repay exactly the fee paid. | I | High | WIP |
+| `MKT-076` | Marketing about an offer **MUST** be sent only to persons for whom `consent.Check` of `marketing` answers yes at sending time. | I, S | High | WIP |
 
 ### 5.9 Points
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-080` | Points **MUST** be held in the ledger in the points currency on account codes `2700` and `2710`; earned points **MUST** be booked only when confirmed, after `market.benefitHold`, by a `points_earn` movement. | I, P | High | SPEC |
-| `MKT-081` | Points **MUST** expire first in first out after `market.pointsLifetime`, booked as a `points_redeem` movement without money part, with a notice `market.expiryNotice` before. | I, P | High | SPEC |
+| `MKT-080` | Points **MUST** be held in the ledger in the points currency on account codes `2700` and `2710`; earned points **MUST** be booked only when confirmed, after `market.benefitHold`, by a `points_earn` movement. | I, P | High | WIP |
+| `MKT-081` | Points **MUST** expire first in first out after `market.pointsLifetime`, booked as a `points_redeem` movement without money part, with a notice `market.expiryNotice` before. | I, P | High | WIP |
 | `MKT-082` | A customer **MUST** be able to redeem open points for money on the own wallet, a fee or a partner coupon with `market.RedeemPoints`, at the rate shown, at least `market.minRedeem`. | E | Medium | SPEC |
-| `MKT-083` | If the points are not enough, then the redemption **MUST** be refused with `WLT-2220`; two redemptions at the same moment **MUST NOT** spend a point twice. | P, I | High | SPEC |
-| `MKT-084` | The balance of points **MUST NOT** be negative. If a refund takes points already spent, then the module **MUST** record the rest as debt and deduct it from later earnings. | P, I | High | SPEC |
-| `MKT-085` | The module **MUST** give a statement of points with each earning, redemption, expiry and deduction. The module **MUST** report the value of open and pending points at the redemption rate to `reporting` per day. | I, E | Medium | SPEC |
+| `MKT-083` | If the points are not enough, then the redemption **MUST** be refused with `WLT-2220`; two redemptions at the same moment **MUST NOT** spend a point twice. | P, I | High | WIP |
+| `MKT-084` | The balance of points **MUST NOT** be negative. If a refund takes points already spent, then the module **MUST** record the rest as debt and deduct it from later earnings. | P, I | High | WIP |
+| `MKT-085` | The module **MUST** give a statement of points with each earning, redemption, expiry and deduction. The module **MUST** report the value of open and pending points at the redemption rate to `reporting` per day. | I, E | Medium | WIP |
 
 ### 5.10 Coupons
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-090` | A coupon **MUST** be a single code or a common code with validity, total and per-person limits, and a discount borne by the partner or the institution. | U | Medium | SPEC |
-| `MKT-091` | Codes **MUST** be at least 10 random characters for single codes and **MUST** be stored as keyed hashes; after `market.couponAttempts` failures in an hour the module **MUST** refuse further attempts of that person with `WLT-2222`. | S | High | SPEC |
-| `MKT-092` | A coupon **MUST** be applied visibly on the review sheet, with the original amount, discount and total; an invalid code **MUST** be refused with `WLT-2221` without saying why in detail. | E, S | High | SPEC |
-| `MKT-093` | A use **MUST** be reserved at the quote's submission, confirmed at `movement.completed` and freed at failure; concurrent uses **MUST NOT** exceed the limits. | P, F | High | SPEC |
+| `MKT-090` | A coupon **MUST** be a single code or a common code with validity, total and per-person limits, and a discount borne by the partner or the institution. | U | Medium | WIP |
+| `MKT-091` | Codes **MUST** be at least 10 random characters for single codes and **MUST** be stored as keyed hashes; after `market.couponAttempts` failures in an hour the module **MUST** refuse further attempts of that person with `WLT-2222`. | S | High | WIP |
+| `MKT-092` | A coupon **MUST** be applied visibly on the review sheet, with the original amount, discount and total; an invalid code **MUST** be refused with `WLT-2221` without saying why in detail. | E, S | High | WIP |
+| `MKT-093` | A use **MUST** be reserved at the quote's submission, confirmed at `movement.completed` and freed at failure; concurrent uses **MUST NOT** exceed the limits. | P, F | High | WIP |
 
 ### 5.11 Referrals
 
@@ -628,3 +628,16 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A charge that was sent and has no answer stays counted in the period after the mandate ends | The engine may still carry it out | — |
 | The public index shows every live mini app with its age limit; a signed-in customer sees those of the own age; nothing is paid for a place; the order is that of the IDs | Mini apps declare no level | — |
 | `market.GetHealth` covers the last 24 hours; a share of nothing is zero beside its count of zero | The document names no time span | — |
+| Offer terms reach the module only as an approved `configuration` release; it keeps a copy, and a change is `market.PutOffer` again by two of the staff | A release that is not read is no offer | The trait `Campaigns` |
+| No operation resumes a paused offer, so it stays paused; a scheduled one cannot be paused | No operation and approval is declared for a restart; §3.5 has no such step for a scheduled offer | Add an operation |
+| A refusal by `movement` is the known end of a benefit: it is cancelled, its budget freed and staff alerted | A budget is never held for something that cannot happen | — |
+| No offer may answer to a movement that benefits or refunds make | A benefit must not earn a benefit | — |
+| `market.RedeemPoints` gives money on the own wallet only | The request has no field for a fee or a partner coupon (`MKT-082`) | Extend the request |
+| A refund after a cashback or free fee was paid takes nothing back; booked points are taken back | `MKT-074` ends with the hold; `MKT-084` is for points | — |
+| A discount of the institution is owed to the shop of the partner after `market.benefitHold`, less what was given back | A refund must not leave the discount with the partner | — |
+| A failed payment frees a coupon use; a later refund does not give it back | Stricter reading of `MKT-093` | — |
+| The code kind, total uses, bearer and common code of a coupon offer never change | Codes that are out keep their terms | A new offer |
+| A single code is made by the key service from offer and source movement | A repeat hands out the same code and nothing stores it | The trait `Campaigns` |
+| A person whom `parties` does not know sees and earns only offers without an audience; an offer is marketed to a person once | Unknown is never a yes | — |
+| There is one points currency of the institution | `market.RedeemPoints` names none | A decision record |
+| The reach of a campaign is the persons with a grant, a code or a marketing message | No view is recorded | — |

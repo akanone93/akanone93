@@ -35,6 +35,8 @@ pub(crate) struct Locked {
     pub(crate) quote: Option<String>,
     pub(crate) movement: Option<String>,
     pub(crate) amount: Money,
+    /// What a coupon takes off the amount.
+    pub(crate) discount: i64,
     pub(crate) payable: bool,
     pub(crate) quoted: bool,
 }
@@ -46,7 +48,20 @@ pub(crate) async fn lock(
 ) -> Result<Option<Locked>, Fault> {
     let row = tx.optional::<LockRequest>((id, movement)).await?;
     let Some(row) = row else { return Ok(None) };
-    let (id, partner, app, state, party, quote, movement, currency, amount, payable, quoted) = row;
+    let (
+        id,
+        partner,
+        app,
+        state,
+        party,
+        quote,
+        movement,
+        currency,
+        amount,
+        discount,
+        payable,
+        quoted,
+    ) = row;
     let currency = Currency::parse(&currency).map_err(|_| Fault::Damaged("currency"))?;
     Ok(Some(Locked {
         id,
@@ -57,12 +72,19 @@ pub(crate) async fn lock(
         quote,
         movement,
         amount: Money::new(currency, amount),
+        discount,
         payable,
         quoted,
     }))
 }
 
 impl Locked {
+    /// What the customer pays: the amount less the discount.
+    pub(crate) fn total(&self) -> Money {
+        let left = self.amount.minor_units().saturating_sub(self.discount);
+        Money::new(self.amount.currency(), left)
+    }
+
     /// Whether this person may open the review sheet: nobody else holds it.
     pub(crate) fn open_to(&self, person: &str) -> bool {
         let own = self.party.as_deref() == Some(person);

@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use kit_ids::PartnerId;
-use kit_money::Money;
+use kit_money::{Currency, Money};
 
 /// When a mini app is stopped by itself (`MKT-021`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,12 +52,24 @@ pub struct Settings {
     pub test_balance: Money,
     /// Minutes by which the time of the institution is ahead of UTC, for opening hours.
     pub utc_offset_minutes: i32,
+    /// `market.benefitHold`, in days; an offer may set its own.
+    pub benefit_hold_days: u32,
+    /// `market.pointsLifetime`, in days.
+    pub points_lifetime_days: u32,
+    /// `market.expiryNotice`, in days.
+    pub expiry_notice_days: u32,
+    /// `market.minRedeem`, in points.
+    pub min_redeem: u32,
+    /// `market.couponAttempts`.
+    pub coupon_attempts: u32,
+    /// The points currency of the institution.
+    pub points_currency: Currency,
 }
 
 impl Settings {
-    /// The defaults of the document, with this test money.
+    /// The defaults of the document, with this test money and points currency.
     #[must_use]
-    pub fn new(test_balance: Money) -> Self {
+    pub fn new(test_balance: Money, points_currency: Currency) -> Self {
         Self {
             review_days: 365,
             grace_days: 30,
@@ -78,6 +90,12 @@ impl Settings {
             test_addresses: Vec::new(),
             test_balance,
             utc_offset_minutes: 0,
+            benefit_hold_days: 14,
+            points_lifetime_days: 730,
+            expiry_notice_days: 30,
+            min_redeem: 100,
+            coupon_attempts: 5,
+            points_currency,
         }
     }
 
@@ -130,6 +148,17 @@ impl Settings {
                 self.utc_offset_minutes.unsigned_abs() <= 14 * 60,
                 "utcOffset",
             ),
+            (within(self.benefit_hold_days, 0, 60), "market.benefitHold"),
+            (
+                within(self.points_lifetime_days, 180, 3650),
+                "market.pointsLifetime",
+            ),
+            (
+                within(self.expiry_notice_days, 30, 90),
+                "market.expiryNotice",
+            ),
+            (within(self.min_redeem, 1, 100_000), "market.minRedeem"),
+            (within(self.coupon_attempts, 3, 20), "market.couponAttempts"),
         ];
         match checks.iter().find(|(fits, _)| !fits) {
             Some((_, key)) => Err(key),
