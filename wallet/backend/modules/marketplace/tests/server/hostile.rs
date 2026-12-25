@@ -334,3 +334,30 @@ async fn what_is_of_another_partner_or_beyond_the_limit_gives_nothing() {
         assert!(said.lines().any(|line| line == answer), "{call}: {said}");
     }
 }
+
+// Verifies: MKT-123. The database itself ends the refunds of an ended partner.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_changed_program_refunds_nothing_after_the_end_of_a_partnership() {
+    let world = World::new().await;
+    world.payments("paid");
+    let (partner, request) = (id("ptn", "0a"), id("req", "0a"));
+    world.seed(
+        "market.partner",
+        &format!("UPDATE market.partner SET state = 'ended' WHERE id = '{partner}'"),
+    );
+    let refund = format!(
+        "SELECT outcome FROM market.reserve_refund('{request}', '{partner}', '{}', 'c',
+            '00000000-0000-4000-8000-000000000001', 5, 'XAF')",
+        id("mov", "0z")
+    );
+    // No time for refunds was begun, so none is known.
+    refused(&world, &refund, "the time for refunds has passed");
+    world
+        .as_module(&format!("SELECT market.begin_end('{partner}', 60)"))
+        .unwrap();
+    world.seed(
+        "market.partner_end",
+        "UPDATE market.partner_end SET refund_until = transaction_timestamp()",
+    );
+    refused(&world, &refund, "WC003: the time for refunds has passed");
+}

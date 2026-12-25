@@ -202,3 +202,26 @@ async fn the_module_cannot_widen_an_access_by_hand() {
     }
     assert_eq!(world.one("SELECT customer_no FROM market.access"), NUMBER);
 }
+
+// Verifies: MKT-032, MKT-038. A number that nobody has, a number of another partner's customer
+// and a number whose scope was taken back are answered alike: a partner never learns whether a
+// customer exists.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_partner_never_learns_whether_a_customer_exists() {
+    let (world, code) = with_code(&[NAME]).await;
+    let first = exchange(&world, 2, &code).await.unwrap();
+    let number = first["customerNo"].as_str().unwrap().to_owned();
+    let nobody = "z".repeat(26);
+    let confirm = |number: &str| json!({ "customerNo": number });
+    let unknown = world
+        .partner_does("ConfirmDeletion", 3, confirm(&nobody))
+        .await;
+    let known = world
+        .partner_does("ConfirmDeletion", 4, confirm(&number))
+        .await;
+    assert_eq!(unknown, known);
+    world.as_second_partner();
+    let elsewhere = profile(&world, 5, &number).await;
+    assert_eq!(elsewhere, profile(&world, 6, &nobody).await);
+    assert_eq!(elsewhere, refused("WLT-0004"));
+}

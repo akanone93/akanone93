@@ -32,6 +32,9 @@ DECLARE
     partner_state text;
     first text;
 BEGIN
+    IF num_nulls(p_partner, p_environment, p_key, p_person) > 0 THEN
+        RAISE EXCEPTION 'a value is missing' USING ERRCODE = 'WC003';
+    END IF;
     IF p_key !~ '^[A-Za-z0-9+/]{100,140}={0,2}$' OR length(p_key) % 4 <> 0 THEN
         RETURN 'BAD';
     END IF;
@@ -97,7 +100,8 @@ BEGIN
     END IF;
     UPDATE market.partner_key AS k SET last_used_at = date_trunc('milliseconds',
         transaction_timestamp())
-    WHERE k.fingerprint = p_fingerprint AND k.ended_at IS NULL
+    -- A signed call reaches live data, so a test key takes none (MKT-015).
+    WHERE k.fingerprint = p_fingerprint AND k.ended_at IS NULL AND k.environment = 'live'
     RETURNING k.partner_id INTO partner;
     IF partner IS NULL THEN
         RETURN NULL;
