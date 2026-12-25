@@ -340,6 +340,10 @@ impl<P: Ports> OnboardingModule<P> {
         let Some(party) = app.party else {
             return Ok(());
         };
+        // A level taken for a missed review does not come back through an upgrade.
+        if !new && self.review_missed(ctx, party).await? {
+            return Ok(());
+        }
         let Some(before) = self.ports.level_of(party).await else {
             return Ok(());
         };
@@ -362,12 +366,15 @@ impl<P: Ports> OnboardingModule<P> {
         } else {
             None
         };
-        let lifetime = pack.settings.application_lifetime;
         let done = self
-            .complete(ctx, id, &journey, wallet, &before, lifetime)
+            .complete(ctx, pack, id, &journey, wallet, &before)
             .await?;
         if done {
             self.ports.notify(id, Notice::Completed).await;
+            if new {
+                // The shortest interval stands until `risk` has answered.
+                let _later = self.rate(ctx, pack, party).await;
+            }
         }
         Ok(())
     }
@@ -408,12 +415,13 @@ impl<P: Ports> OnboardingModule<P> {
     async fn complete(
         &self,
         ctx: &mut Context,
+        pack: &Pack,
         id: ApplicationId,
         journey: &[OnboardingJourneyStep],
         wallet: Option<String>,
         before: &str,
-        lifetime: i64,
     ) -> Result<bool, Fault> {
+        let lifetime = pack.settings.application_lifetime;
         ctx.transaction_boxed(Cause::operation("onboarding.SubmitStep"), |tx| {
             let wallet = wallet.clone();
             Box::pin(async move {
@@ -433,6 +441,10 @@ impl<P: Ports> OnboardingModule<P> {
                         tx.run::<PutStep>((row(id), step, "done", none, lifetime))
                             .await?;
                     }
+                }
+                if app.kind != OnboardingKind::Upgrade {
+                    let party = app.party.ok_or(Fault::Damaged("party"))?;
+                    self.schedule_review(tx, pack, id, party).await?;
                 }
                 tell::completed(tx, &app, before).await?;
                 Ok(true)

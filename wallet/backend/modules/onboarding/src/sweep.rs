@@ -62,7 +62,8 @@ impl<P: Ports> OnboardingModule<P> {
         for (document, reference) in documents {
             first = first.and(self.delete_image(ctx, document, &reference).await);
         }
-        first.and(self.closures_due(ctx, &pack).await)
+        let closings = self.closures_due(ctx, &pack).await;
+        first.and(closings).and(self.reviews_due(ctx, &pack).await)
     }
 
     /// Repeats a request that had no answer, and tells the applicant when it came

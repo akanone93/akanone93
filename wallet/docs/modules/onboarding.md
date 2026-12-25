@@ -289,10 +289,10 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `ONB-074` | When the period ends, the module **MUST** repeat the obligation check, close wallets and cards, end sessions with `identity.BlockAccess`, set the party to `closed`, publish `onboarding.closed` and start deletion under `consent` rules. | I, F | High | WIP |
 | `ONB-075` | If a new obligation exists at the end of the period, then the module **MUST NOT** close: a customer's request becomes `cancelled` with the restrictions lifted, and an institution's closing stays `waiting` with staff alerted; both are told. | I | High | WIP |
 | `ONB-076` | A closing by the institution **MUST** need a reason class, a second person and a notice of at least `onboarding.closureNotice`, inform the customer, and keep access to the history for `onboarding.formerAccess`. | S, E | High | WIP |
-| `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | SPEC |
+| `ONB-077` | The module **MUST** set the due date of the data review from `onboarding.reviewInterval` for the rating, and reset it when `risk.partyRatingChanged` arrives. | U, I | High | WIP |
 | `ONB-078` | The module **MUST** remind the customer `onboarding.reviewReminder` before the due date and in the app until the review is done. | E | Medium | SPEC |
-| `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | SPEC |
-| `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | SPEC |
+| `ONB-079` | If the review is not done `onboarding.reviewGrace` after the due date, then the module **MUST** lower the level with `party.SetLevel` to `onboarding.reviewFallbackLevel`, keep access to the money, and restore the level when the review is approved. | I, E | High | WIP |
+| `ONB-080` | The module **MUST** publish measures of share of finished applications, time per step and reasons for stopping as counts and durations without personal data. | S, I | Low | WIP |
 
 ## 6. Operations
 
@@ -456,6 +456,9 @@ Review queue `identity_review`, application detail with images, assisted registr
 | The wallets of an institution's closing are restricted only for the final check and the end; during the notice the customer can settle | Otherwise the balance could never leave | Restrict during the notice |
 | The end asks `wallets`, `cards`, every other participant, `identity`, the party and `consent` in this order, and stops at the first that does not answer | Money first; an unknown step is never skipped | — |
 | A second request while a closing is open is refused (`WLT-0005`) | One open closing for a party | Answer with the open one |
+| The review is due after the shortest interval until `risk` states the rating; a rating changes the date from the last review, and an overdue review stays overdue | An unknown rating is the shortest review | — |
+| While a review is overdue an upgrade is refused (`WLT-0005`) and an approved one waits | Otherwise the level comes back without the review | Approve the review |
+| Approval gives back the level only if it is still the one that the review set | Another part may have lowered it for another reason | — |
 
 ## 15. Reference
 

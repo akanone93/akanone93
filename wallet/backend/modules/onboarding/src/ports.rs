@@ -32,6 +32,8 @@ pub struct Pack {
     pub minimum_age: u16,
     /// Today's business date.
     pub today: BusinessDate,
+    /// `onboarding.reviewFallbackLevel`.
+    pub review_fallback_level: String,
     /// Values of the settings `onboarding.*`.
     pub settings: Settings,
 }
@@ -84,6 +86,16 @@ pub struct Settings {
     pub closure_notice: i64,
     /// `onboarding.formerAccess`.
     pub former_access: i64,
+    /// `onboarding.reviewInterval` for a high rating, in days.
+    pub review_days_high: i32,
+    /// The same for a medium rating.
+    pub review_days_medium: i32,
+    /// The same for a low rating.
+    pub review_days_low: i32,
+    /// `onboarding.reviewReminder`, in days.
+    pub review_reminder_days: i32,
+    /// `onboarding.reviewGrace`, in days.
+    pub review_grace_days: i32,
     /// Largest image or recording, in bytes.
     pub max_image_bytes: u64,
 }
@@ -193,10 +205,35 @@ pub enum ScreenResult {
     Unavailable,
 }
 
+/// The rating of a customer by `risk`, which sets how often the data is reviewed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReviewRating {
+    /// Low risk.
+    Low,
+    /// Medium risk.
+    Medium,
+    /// High risk.
+    High,
+}
+
+impl ReviewRating {
+    /// The word as the database holds it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
+}
+
 /// The module `risk`.
 pub trait Screening {
     /// Screens the person.
     fn screen(&self, party: PartyId) -> impl Future<Output = ScreenResult> + Send;
+    /// The rating of the party; `None` if not known.
+    fn rating(&self, party: PartyId) -> impl Future<Output = Option<ReviewRating>> + Send;
     /// Whether the rating of the party is high; `None` if not known.
     fn high_rating(&self, party: PartyId) -> impl Future<Output = Option<bool>> + Send;
 }
@@ -240,6 +277,8 @@ pub enum Notice {
     ClosingHeld,
     /// The relationship is closed.
     Closed,
+    /// The data of the customer has to be reviewed.
+    ReviewDue,
     /// Registration is done.
     Completed,
 }

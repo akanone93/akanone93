@@ -15,7 +15,7 @@ use crate::once::Once;
 use crate::ports::{Pack, Ports};
 use crate::queries::{
     AddApplication, CopySteps, CountAttempt, CurrentJourney, FindOpen, FindPartyOpen, Moment,
-    PutCode, PutStep,
+    OpenReview, PutCode, PutStep,
 };
 use crate::rules::{higher, is_phone, masked, new_code};
 use crate::views::{owns, view};
@@ -254,6 +254,11 @@ impl<P: Ports> OnboardingModule<P> {
             return Err(Fault::invalid("target_level"));
         }
         let holder = party.to_string();
+        // A level taken for a missed review does not come back through an upgrade.
+        let review = tx.optional::<OpenReview>((&*holder,)).await?;
+        if review.is_some_and(|review| review.1 == "overdue") {
+            return Err(GeneralError::NotAllowed.into());
+        }
         let kind = OnboardingKind::Upgrade;
         let open = tx
             .optional::<FindPartyOpen>((&*holder, kind.code()))

@@ -154,5 +154,5 @@ impl<P: Ports> OnboardingApi for OnboardingModule<P> {
 
     unbuilt!(link_customer(LinkCustomer, Context, LinkCustomerRequest) -> LinkCustomerResponse, Halt<OnboardingError>);
     unbuilt!(start_assisted(StartAssisted, Context, StartAssistedRequest) -> StartAssistedResponse, Halt<OnboardingError>);
-    unbuilt!(get_measures(GetMeasures, Context, GetMeasuresRequest) -> GetMeasuresResponse, Refusal<OnboardingError>);
+    built!(reads get_measures(GetMeasures, GetMeasuresRequest) -> GetMeasuresResponse = measures);
 }

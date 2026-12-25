@@ -125,4 +125,28 @@ kit_db::queries! {
         (RowId, &'a str) -> ();
     write DoneStep = "queries/done_step.sql":
         (RowId, &'a str) -> ();
+    write AddReview = "queries/add_review.sql":
+        (RowId, &'a str, &'a str, i32) -> ();
+    write RateReview = "queries/rate_review.sql":
+        (&'a str, Option<&'a str>, i32) -> ();
+    read DueReviews = "queries/due_reviews.sql":
+        (&'a str, i32, i32, i64, i64) -> (RowId, bool, bool);
+    write RemindReview = "queries/remind_review.sql":
+        (RowId, &'a str, i32) -> (String);
+    read ReviewParty = "queries/review_party.sql":
+        (RowId) -> (String);
+    write OverdueReview = "queries/overdue_review.sql":
+        (RowId, Option<&'a str>, Option<&'a str>, &'a str, i32) -> ();
+    write ClaimLowering = "queries/claim_lowering.sql":
+        (RowId, i64) -> (String, Option<String>, Option<String>);
+    write LoweringDone = "queries/lowering_done.sql":
+        (RowId) -> ();
+    read OpenReview = "queries/open_review.sql":
+        (&'a str) -> (RowId, String, Option<String>, Option<String>, bool);
+    write FinishReview = "queries/finish_review.sql":
+        (RowId, &'a str) -> ();
+    write EndReviews = "queries/end_reviews.sql":
+        (&'a str) -> ();
+    read Measures = "queries/measures.sql":
+        (&'a str, &'a str, Option<&'a str>, Option<&'a str>) -> (String);
 }

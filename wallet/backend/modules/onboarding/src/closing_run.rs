@@ -13,7 +13,8 @@ use crate::fault::Fault;
 use crate::module::OnboardingModule;
 use crate::ports::{EndStep, Notice, Pack, Ports};
 use crate::queries::{
-    AddClosureSteps, AskRestriction, AskStep, DoneStep, DueClosures, ListClosureSteps, TryClosure,
+    AddClosureSteps, AskRestriction, AskStep, DoneStep, DueClosures, EndReviews, ListClosureSteps,
+    TryClosure,
 };
 use crate::{OnboardingClosureState as State, OnboardingInitiator, tell};
 
@@ -348,6 +349,9 @@ impl<P: Ports> OnboardingModule<P> {
                     closure.state = State::Closed;
                     closure.save(tx, Some(history)).await?;
                     tell::closed(tx, &closure).await?;
+                    // Nobody reviews, reminds or lowers who has left.
+                    let holder = closure.party.to_string();
+                    tx.run::<EndReviews>((&holder,)).await?;
                     Ok(Some(closure.party))
                 })
             })

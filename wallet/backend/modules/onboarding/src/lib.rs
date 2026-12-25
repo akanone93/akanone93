@@ -13,8 +13,10 @@ mod closing;
 mod closing_run;
 mod fault;
 mod interface;
+mod measures;
 mod module;
 mod once;
+mod periodic;
 mod ports;
 mod queries;
 mod rules;
@@ -31,7 +33,8 @@ pub use interface::*;
 pub use module::OnboardingModule;
 pub use ports::{
     CheckAnswer, CheckRequest, Checks, Consents, EndStep, Identity, JourneyRule, Leaving, Messages,
-    Notice, Pack, Parties, Ports, Rules, ScreenResult, Screening, Settings, Staff, Vault, Wallets,
+    Notice, Pack, Parties, Ports, ReviewRating, Rules, ScreenResult, Screening, Settings, Staff,
+    Vault, Wallets,
 };
 pub use rules::{check_journey, levels_defined};
 pub use secrets::Secrets;
@@ -50,6 +53,11 @@ pub const MIGRATIONS: &[Migration] = &[
         151,
         "0151_onboarding_closing",
         include_str!("../../../migrations/0151_onboarding_closing.sql"),
+    ),
+    Migration::new(
+        152,
+        "0152_onboarding_data_review",
+        include_str!("../../../migrations/0152_onboarding_data_review.sql"),
     ),
 ];
 

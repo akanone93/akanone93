@@ -24,9 +24,9 @@ use onboarding::{
     CheckAnswer, CheckRequest, Checks, Consents, DecideApplicationRequest,
     DecideApplicationResponse, EndStep, Identity, JourneyRule, Leaving, Messages, Notice,
     OnboardingApi, OnboardingDecision, OnboardingDocumentKind, OnboardingError, OnboardingModule,
-    OnboardingStepData, Pack, Parties, PutJourneyRequest, Rules, ScreenResult, Screening, Secrets,
-    Settings, Staff, StartRequest, StartResponse, SubmitStepRequest, SubmitStepResponse, Vault,
-    Wallets, op,
+    OnboardingStepData, Pack, Parties, PutJourneyRequest, ReviewRating, Rules, ScreenResult,
+    Screening, Secrets, Settings, Staff, StartRequest, StartResponse, SubmitStepRequest,
+    SubmitStepResponse, Vault, Wallets, op,
 };
 
 pub(crate) const PHONE: &str = "+999111222333";
@@ -97,6 +97,8 @@ pub(crate) struct State {
     pub(crate) related: Vec<StaffId>,
     pub(crate) held: usize,
     pub(crate) told: Vec<Notice>,
+    pub(crate) rating: Option<ReviewRating>,
+    pub(crate) level_sets: usize,
 }
 
 #[derive(Default)]
@@ -170,6 +172,7 @@ impl Parties for Fake {
         if state.level_down {
             return None;
         }
+        state.level_sets += 1;
         state.levels.insert(party, level.to_owned());
         Some(())
     }
@@ -180,6 +183,10 @@ impl Screening for Fake {
         let mut state = self.state();
         state.screened += 1;
         state.screen.unwrap_or(ScreenResult::Clear)
+    }
+
+    async fn rating(&self, _: PartyId) -> Option<ReviewRating> {
+        self.state().rating
     }
 
     async fn high_rating(&self, _: PartyId) -> Option<bool> {
@@ -343,6 +350,7 @@ fn pack() -> Pack {
             rule("new_customer", "level1", &["phone", "terms", "register"]),
             rule("upgrade", "level2", &["phone", "address"]),
         ],
+        review_fallback_level: "level1".to_owned(),
         terms_version: "t1".to_owned(),
         purposes: owned(&["marketing", "statistics"]),
         minimum_age: 18,
@@ -361,6 +369,11 @@ fn pack() -> Pack {
             closure_wait: 1_209_600_000,
             closure_notice: 5_184_000_000,
             former_access: 31_536_000_000,
+            review_days_high: 365,
+            review_days_medium: 1095,
+            review_days_low: 1826,
+            review_reminder_days: 30,
+            review_grace_days: 30,
             max_image_bytes: 100_000,
         },
     }
