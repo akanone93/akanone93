@@ -1,0 +1,261 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The real module passes the suite of its interface; the operations of later steps answer
+//! `FeatureDisabled`.
+
+use core::future::{Future, ready};
+
+use kit_contract::suite::Bench;
+use kit_contract::testing::COMPANY;
+use kit_contract::{Body, Call, Door, Halted, Operation, Refusal, enter, leave};
+use kit_db::{Cause, DbError};
+use kit_errors::GeneralError;
+use marketplace::{CASES, MarketApi, MarketError, OPERATIONS, op};
+use serde_json::Value;
+
+use crate::world::{World, art};
+
+macro_rules! reads {
+    ($world:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let mut context = $world.context();
+        let done = $world
+            .module
+            .$method(&mut context, &admitted, request)
+            .await;
+        Ok(leave(&done?))
+    }};
+}
+
+macro_rules! acts {
+    ($world:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {
+        reads!($world, $call, $request, $op, $method)
+    };
+}
+
+enum Stop {
+    Refused(Refusal<MarketError>),
+    Database,
+}
+
+impl From<DbError> for Stop {
+    fn from(_: DbError) -> Self {
+        Self::Database
+    }
+}
+
+/// The change stands in the transaction of the caller, which a refusal takes back.
+macro_rules! writes {
+    ($world:ident, $call:ident, $request:ident, $op:ident, $method:ident) => {{
+        let (admitted, request) = enter::<op::$op>($call, $request)?;
+        let module = &$world.module;
+        let mut context = $world.context();
+        let outcome = context
+            .transaction_boxed(
+                Cause::operation(concat!("market.", stringify!($op))),
+                |tx| {
+                    let (admitted, request) = (&admitted, request.clone());
+                    Box::pin(async move {
+                        let done = module.$method(tx, admitted, request).await;
+                        done.map_err(Stop::Refused)
+                    })
+                },
+            )
+            .await;
+        match outcome {
+            Ok(answer) => Ok(leave(&answer)),
+            Err(Stop::Refused(refusal)) => Err(refusal.into()),
+            Err(Stop::Database) => {
+                let error = GeneralError::StoppedForSafety;
+                Err(Refusal::<MarketError>::from(error).into())
+            }
+        }
+    }};
+}
+
+impl Door for World {
+    fn operations(&self) -> &'static [Operation] {
+        OPERATIONS
+    }
+
+    async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
+        match name {
+            "GetHealth" => reads!(self, call, request, GetHealth, get_health),
+            "GetOfferReport" => reads!(self, call, request, GetOfferReport, get_offer_report),
+            "GetPartner" => reads!(self, call, request, GetPartner, get_partner),
+            "GetPaymentState" => reads!(self, call, request, GetPaymentState, get_payment_state),
+            "GetPoints" => reads!(self, call, request, GetPoints, get_points),
+            "GetStatement" => reads!(self, call, request, GetStatement, get_statement),
+            "GetTestArea" => reads!(self, call, request, GetTestArea, get_test_area),
+            "GetVersion" => reads!(self, call, request, GetVersion, get_version),
+            "ListAccess" => reads!(self, call, request, ListAccess, list_access),
+            "ListAllOffers" => reads!(self, call, request, ListAllOffers, list_all_offers),
+            "ListDataRequests" => reads!(self, call, request, ListDataRequests, list_data_requests),
+            "ListMiniApps" => reads!(self, call, request, ListMiniApps, list_mini_apps),
+            "ListOffers" => reads!(self, call, request, ListOffers, list_offers),
+            "ListPartners" => reads!(self, call, request, ListPartners, list_partners),
+            "ListPayments" => reads!(self, call, request, ListPayments, list_payments),
+            "ListVersions" => reads!(self, call, request, ListVersions, list_versions),
+            "CancelPayment" => writes!(self, call, request, CancelPayment, cancel_payment),
+            "ConfirmDeletion" => writes!(self, call, request, ConfirmDeletion, confirm_deletion),
+            "CreateReferral" => writes!(self, call, request, CreateReferral, create_referral),
+            "PauseOffer" => writes!(self, call, request, PauseOffer, pause_offer),
+            "PutContacts" => writes!(self, call, request, PutContacts, put_contacts),
+            "PutMiniApp" => writes!(self, call, request, PutMiniApp, put_mini_app),
+            "RequestPayment" => writes!(self, call, request, RequestPayment, request_payment),
+            "ResetTestArea" => writes!(self, call, request, ResetTestArea, reset_test_area),
+            "ReviewVersion" => writes!(self, call, request, ReviewVersion, review_version),
+            "RotateKey" => writes!(self, call, request, RotateKey, rotate_key),
+            "StartRollout" => writes!(self, call, request, StartRollout, start_rollout),
+            "StopMiniApp" => writes!(self, call, request, StopMiniApp, stop_mini_app),
+            "ApplyAsPartner" => acts!(self, call, request, ApplyAsPartner, apply_as_partner),
+            "ApproveMandate" => acts!(self, call, request, ApproveMandate, approve_mandate),
+            "ChargeMandate" => acts!(self, call, request, ChargeMandate, charge_mandate),
+            "DecidePartner" => acts!(self, call, request, DecidePartner, decide_partner),
+            "EndMandate" => acts!(self, call, request, EndMandate, end_mandate),
+            "ExchangeCode" => acts!(self, call, request, ExchangeCode, exchange_code),
+            "GetProfile" => acts!(self, call, request, GetProfile, get_profile),
+            "OpenMiniApp" => acts!(self, call, request, OpenMiniApp, open_mini_app),
+            "PreparePayment" => acts!(self, call, request, PreparePayment, prepare_payment),
+            "PutOffer" => acts!(self, call, request, PutOffer, put_offer),
+            "RedeemPoints" => acts!(self, call, request, RedeemPoints, redeem_points),
+            "RefundPayment" => acts!(self, call, request, RefundPayment, refund_payment),
+            "RequestScopes" => acts!(self, call, request, RequestScopes, request_scopes),
+            "ResumeMiniApp" => acts!(self, call, request, ResumeMiniApp, resume_mini_app),
+            "SubmitVersion" => acts!(self, call, request, SubmitVersion, submit_version),
+            _ => Err(Refusal::<MarketError>::from(GeneralError::NotFound).into()),
+        }
+    }
+}
+
+struct Real;
+
+/// The situation that a sample names.
+async fn situation(given: &str) -> World {
+    if given == "no partner yet" {
+        return World::empty().await;
+    }
+    if given == "an application with staff" {
+        let world = World::empty().await;
+        world.add_partner("0a", COMPANY, "checking");
+        return world;
+    }
+    let world = World::new().await;
+    match given {
+        "a draft" => world.add_version("0a", 2, "draft", &art('b')),
+        "a version in the test area" => world.add_version("0a", 2, "testing", &art('b')),
+        "a reviewed version" => world.add_version("0a", 2, "approved", &art('b')),
+        "the mini app is stopped" => world.stopped(),
+        "the partner is suspended" => world.seed(
+            "market.partner",
+            "UPDATE market.partner SET state = 'suspended', stoppers = '{system}'
+             WHERE contract_ref = 'doc.contract' AND id LIKE '%0a'",
+        ),
+        "an age limit" => {
+            world.seed("market.version", "UPDATE market.version SET age_limit = 18");
+            world.others.said().age = Some(16);
+        }
+        _ => {}
+    }
+    world
+}
+
+struct Staged {
+    world: World,
+    before: usize,
+}
+
+impl Door for Staged {
+    fn operations(&self) -> &'static [Operation] {
+        OPERATIONS
+    }
+
+    async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
+        self.world.call(call, name, request).await
+    }
+}
+
+impl Bench for Real {
+    type Door = Staged;
+
+    fn stage(&self, given: &str) -> impl Future<Output = Staged> + Send {
+        let given = given.to_owned();
+        async move {
+            let world = situation(&given).await;
+            let before = world.changes();
+            Staged { world, before }
+        }
+    }
+
+    fn effects(&self, door: &Staged) -> impl Future<Output = usize> + Send {
+        ready(door.world.changes() - door.before)
+    }
+}
+
+/// The operations of later steps; the list only gets shorter.
+const LATER: [&str; 27] = [
+    "ApproveMandate",
+    "CancelPayment",
+    "ChargeMandate",
+    "ConfirmDeletion",
+    "CreateReferral",
+    "EndMandate",
+    "ExchangeCode",
+    "GetHealth",
+    "GetOfferReport",
+    "GetPaymentState",
+    "GetPoints",
+    "GetProfile",
+    "GetStatement",
+    "ListAccess",
+    "ListAllOffers",
+    "ListDataRequests",
+    "ListMiniApps",
+    "ListOffers",
+    "ListPayments",
+    "PauseOffer",
+    "PreparePayment",
+    "PutOffer",
+    "RedeemPoints",
+    "RefundPayment",
+    "RequestPayment",
+    "RequestScopes",
+    "RotateKey",
+];
+
+// Verifies: DLV-004, DLV-006.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_module_passes_the_suite() {
+    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
+    let later: Vec<String> = cases
+        .iter()
+        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
+        .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
+        .chain(LATER.iter().map(|name| format!("market.{name}: ")))
+        .collect();
+    let mut findings = Box::pin(marketplace::suite::run(&Real)).await;
+    findings.retain(|finding| !later.iter().any(|name| finding.starts_with(name)));
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+// Verifies: DLV-004.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_operations_of_later_steps_are_switched_off() {
+    let world = World::empty().await;
+    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
+    for name in LATER {
+        let case = cases
+            .iter()
+            .find(|c| c["operation"] == name && c.get("answer").is_some())
+            .unwrap();
+        let operation = Operation::find(OPERATIONS, name).unwrap();
+        let access = operation.access.first().unwrap();
+        let mut ask = kit_contract::testing::Ask::by(operation, access);
+        if name == "RotateKey" {
+            ask = ask.showing(&[kit_contract::Approval::ApprovePlus]);
+        }
+        let done = world.ask(&ask, name, 1, case["request"].clone()).await;
+        assert_eq!(done, Err("WLT-0013".to_owned()), "{name}");
+    }
+}
