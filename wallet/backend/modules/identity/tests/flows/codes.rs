@@ -13,7 +13,7 @@ use crate::world::{World, public};
 
 const NUMBER: &str = "+99955500101";
 
-async fn by_number(world: &World) -> SessionId {
+pub(crate) async fn by_number(world: &World) -> SessionId {
     let number = PersonalText::new(NUMBER.to_owned());
     world
         .start(IdentitySignInStart::Phone(number))
@@ -21,7 +21,7 @@ async fn by_number(world: &World) -> SessionId {
         .session_id
 }
 
-async fn send(world: &World, session: SessionId) -> Result<SendCodeResponse, Halt<E>> {
+pub(crate) async fn send(world: &World, session: SessionId) -> Result<SendCodeResponse, Halt<E>> {
     let request = SendCodeRequest {
         purpose: IdentityCodePurpose::SignIn,
         session_id: Some(session),

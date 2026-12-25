@@ -20,6 +20,7 @@ use crate::queries::{
 };
 use crate::queries::{OwnSession, SessionRow, UnlockScreen, UseConfirmation, ViewSession};
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityChannel, IdentityConfirmation, IdentityError, IdentityPath, IdentityRole};
 use crate::{IdentitySession, IdentitySessionEnd, IdentitySessionState, IdentityToken};
@@ -70,6 +71,8 @@ pub(crate) enum Need {
     Use,
     /// Also from a locked session.
     Unlocked,
+    /// Of an unlocked session, to take something away: no stop order and no level is asked.
+    TakeAway,
 }
 
 /// The session of the request, locked and checked.
@@ -237,6 +240,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         asking: &Asking,
         (need, operation): (Need, &'static str),
     ) -> Result<Own, Fault> {
+        if matches!(need, Need::Use | Need::Token) {
+            let who = (Some(asking.party), Some(asking.key.as_str()));
+            self.may_give(ctx, who, Gives::Access).await?;
+        }
         let idle = self.idle();
         let verdict = ctx
             .transaction_boxed(Cause::operation(operation), |tx| {
@@ -289,6 +296,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             acting_for: entity(held.acting_for)?,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         // The session may have ended while the token was made: then nobody gets it.
         let idle = self.idle();
         let id = row(asking.session.to_bytes());
@@ -427,6 +435,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let confirmed = self
             .confirmed(ctx, deadline, of, (&phone, confirmation))
             .await?;
+        let who = (Some(asking.party), Some(asking.key.as_str()));
+        self.may_give(ctx, who, Gives::Access).await?;
         let (idle, id) = (self.idle(), row(asking.session.to_bytes()));
         let used = &confirmed.used[..];
         let found = ctx

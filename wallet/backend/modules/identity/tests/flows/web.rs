@@ -430,3 +430,21 @@ async fn a_wrong_number_a_no_and_an_old_code_end_the_sign_in() {
         "{refused}"
     );
 }
+
+// Verifies: IDN-124.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_no_is_taken_while_the_stop_orders_cannot_be_read() {
+    let portal = portal().await;
+    let world = &portal.world;
+    let key = PhoneKey::new();
+    let (session, code) = browser(world, &key).await;
+    let question = scan(&portal, &code).await.unwrap();
+    *world.answers.stops.lock().unwrap() = None;
+    answer(&portal, question.approval_id, None, None)
+        .await
+        .unwrap();
+    assert_eq!(state(world, session), "ended failed");
+    let no = "SELECT count(*) FROM identity.signal
+              WHERE kind = 'approval_refused' AND approval_id IS NOT NULL";
+    assert_eq!(world.db.ask(no), "1");
+}

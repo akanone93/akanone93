@@ -15,6 +15,7 @@ use crate::queries::RecoverySets;
 use crate::queries::{AddRecovery, FindRecovery, LockAccessAlone, LockRecovery, MoveRecovery};
 use crate::queries::{OpenRecoveryOf, RecoveryOfSession, RecoveryRow};
 use crate::sign_in::is_number;
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{GetRecoveryRequest, GetRecoveryResponse, IdentityError, IdentityProofKind};
 use crate::{IdentityRecoveryCase as Case, IdentityRecoveryState as State, StartRecoveryRequest};
@@ -287,6 +288,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     {
         let staff = admitted.principal().staff_id();
         let done = async {
+            self.may_give(ctx, (request.party_id, None), Gives::NewMeans)
+                .await?;
             let id = match staff {
                 Some(staff) => {
                     let id = self

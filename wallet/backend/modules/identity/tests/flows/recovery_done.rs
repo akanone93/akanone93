@@ -121,7 +121,7 @@ const BEFORE: &str = "2 1 1 open -";
 const AFTER: &str = "1 0 0 cancelled recovery";
 
 /// A forgotten PIN on the registered phone, confirmed by staff with the shown code: ready.
-async fn ready(world: &World<PinDouble>, phone: &Phone) -> ApprovalId {
+pub(crate) async fn ready(world: &World<PinDouble>, phone: &Phone) -> ApprovalId {
     leftovers(world, phone).await;
     let (session, _) = begin(world).await;
     let found = by_person(world, Case::ForgottenPin, session).await.unwrap();

@@ -17,7 +17,9 @@ use crate::confirm::{Sent, enrolled};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row, unanswered};
 use crate::queries::{ActivateSession, AddSignal, EndedKey, FindDevice, LockAccess};
 use crate::queries::{LockDevice, LockSession, UsableKeys, UseConfirmation};
+use crate::risk::SigningIn;
 use crate::secrets::{base64, hex};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{CompleteSignInRequest, CompleteSignInResponse, IdentityChannel, IdentityConfirmation};
 use crate::{IdentityError, IdentityPath, IdentityRole, IdentityRoleChoice, IdentitySealedPin};
@@ -99,9 +101,14 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                 return Err(fault);
             }
         };
-        if self.outside.allows(confirmed.party, session).await != Some(true) {
-            return Err(IdentityError::RefusedByCheck.into());
-        }
+        let signing = SigningIn {
+            session,
+            party: confirmed.party,
+            device: Some(confirmed.device),
+            channel: IdentityChannel::App,
+            way: confirmed.way,
+        };
+        self.sign_in_allowed(ctx, signing).await?;
         let claims = TokenClaims {
             session,
             party: confirmed.party,
@@ -116,6 +123,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         };
         // The token is made before the session, so that nothing is left half done without it.
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         let times = self.activate(ctx, session, &confirmed).await?;
         answer(
             (session, IdentityPath::KnownDevice),
@@ -190,6 +198,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
                     recovery: None,
                 };
                 self.with_pin(
+                    ctx,
                     deadline,
                     (session.to_bytes(), operation),
                     case,
@@ -247,6 +256,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
     /// without the phone can neither try a PIN nor lock it.
     pub(crate) async fn with_pin(
         &self,
+        ctx: &mut Context,
         deadline: Instant,
         of: ([u8; 16], &'static str),
         case: Case,
@@ -269,7 +279,9 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
         UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &phone.public)
             .verify(signed.as_bytes(), &signature)
             .map_err(|_| WRONG)?;
-        let proof = self.check_pin(deadline, of, case, (phone, sealed)).await?;
+        let proof = self
+            .check_pin(ctx, deadline, of, case, (phone, sealed))
+            .await?;
         Ok(Sent {
             content,
             shown,
@@ -283,6 +295,7 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
 
     pub(crate) async fn check_pin(
         &self,
+        ctx: &mut Context,
         deadline: Instant,
         (id, operation): ([u8; 16], &'static str),
         case: Case,
@@ -316,11 +329,16 @@ impl<P: PinApi<Store = NoStore>, O: Outside> SignIn<P, O> {
             approval_id: recovery,
             proofs,
         };
-        let answer = self
-            .pin
-            .check_pin(&mut (), &admitted, request)
-            .await
-            .map_err(|halt| Fault::Below(Halt::pass(halt)))?;
+        let answer = match self.pin.check_pin(&mut (), &admitted, request).await {
+            Ok(answer) => answer,
+            Err(halt) => {
+                let halted = halt.pass();
+                let of = (phone.party, Some(phone.device));
+                let envelope = sealed.envelope.as_str();
+                self.pin_refused(ctx, of, envelope, &halted).await?;
+                return Err(Fault::Below(halted));
+            }
+        };
         let proof = base64(answer.pin_proof.as_str()).ok_or(WRONG)?;
         String::from_utf8(proof).map_err(|_| WRONG)
     }

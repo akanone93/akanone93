@@ -17,6 +17,9 @@ CREATE TABLE identity.signal (
     key text CHECK (key ~ '^[A-Za-z0-9_-]{43}$'),
     first boolean NOT NULL DEFAULT false,
     code text CHECK (code ~ '^WLT-[0-9]{4}$'),
+    approval_id uuid,
+    -- Keyed hash of the cause, so that a repeat notes nothing again.
+    ref bytea CHECK (octet_length(ref) = 32),
     at timestamptz NOT NULL DEFAULT transaction_timestamp(),
     told boolean NOT NULL DEFAULT false,
     cause_id uuid NOT NULL
@@ -24,6 +27,7 @@ CREATE TABLE identity.signal (
 COMMENT ON TABLE identity.signal IS 'What happened to sign-ins, sessions, phones and access.';
 CREATE INDEX signal_untold ON identity.signal (xid) WHERE NOT told;
 CREATE INDEX signal_by_party ON identity.signal (party_id, id DESC);
+CREATE UNIQUE INDEX signal_once ON identity.signal (kind, ref) WHERE ref IS NOT NULL;
 SELECT kit.keep('identity.signal', 'state');
 
 CREATE FUNCTION identity.guard_signal() RETURNS trigger

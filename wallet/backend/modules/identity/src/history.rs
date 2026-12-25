@@ -6,7 +6,7 @@
 
 use kit_contract::{Admitted, Code, Halt, PersonalText, Token};
 use kit_db::{At, Context, RowId};
-use kit_ids::{DeviceId, Instant, OutletId, PartyId, SessionId};
+use kit_ids::{ApprovalId, DeviceId, Instant, OutletId, PartyId, SessionId};
 
 use crate::manage::By;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
@@ -26,6 +26,7 @@ type Found = (
     Option<RowId>,
     Option<String>,
     Option<String>,
+    Option<RowId>,
 );
 
 impl<P: Send + Sync, O: Outside> SignIn<P, O> {
@@ -244,7 +245,10 @@ fn position(token: &str) -> Result<RowId, Fault> {
 }
 
 fn signal(found: Found) -> Result<IdentitySignal, Fault> {
-    let (_, kind, At(at), device, session, place, code) = found;
+    let (_, kind, At(at), device, session, place, code, approval) = found;
+    let approval_id = approval
+        .map(|id| ApprovalId::from_bytes(*id.as_bytes()).map_err(|_| Fault::damaged()))
+        .transpose()?;
     let device_id = device
         .map(|id| DeviceId::from_bytes(*id.as_bytes()).map_err(|_| Fault::damaged()))
         .transpose()?;
@@ -259,7 +263,7 @@ fn signal(found: Found) -> Result<IdentitySignal, Fault> {
         at,
         device_id,
         session_id,
-        approval_id: None,
+        approval_id,
         place: place.map(PersonalText::new),
         result,
     })

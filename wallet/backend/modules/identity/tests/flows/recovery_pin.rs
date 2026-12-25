@@ -21,6 +21,8 @@ pub(crate) enum SetAnswer {
     Done,
     Refused,
     Unknown,
+    /// The proofs do not hold.
+    BadProof,
 }
 
 /// What the service was told.

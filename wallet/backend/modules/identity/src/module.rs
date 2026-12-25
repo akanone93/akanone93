@@ -12,7 +12,9 @@ use kit_db::{DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId};
 
+use crate::risk::{RiskFallbacks, RiskMoment, RiskQuestion};
 use crate::secrets::Secrets;
+use crate::stops::StopState;
 use crate::{IdentityChannel, IdentityWay};
 use crate::{IdentityError, IdentityLevel, IdentityPinState, IdentityRole};
 
@@ -79,6 +81,10 @@ pub struct Settings {
     pub web_idle_seconds: u32,
     /// `reach.ussdSessionLimit`.
     pub ussd_session_seconds: u32,
+    /// `risk.decisionDeadline`: a later answer is no answer.
+    pub risk_deadline: Duration,
+    /// `risk.missingAnswer`.
+    pub missing_answer: RiskFallbacks,
 }
 
 impl Default for Settings {
@@ -114,6 +120,8 @@ impl Default for Settings {
             web_session_seconds: 12 * 3600,
             web_idle_seconds: 15 * 60,
             ussd_session_seconds: 120,
+            risk_deadline: Duration::from_millis(80),
+            missing_answer: RiskFallbacks::default(),
         }
     }
 }
@@ -221,8 +229,25 @@ pub struct TokenClaims {
     pub acting_for: Option<EntityRef>,
 }
 
+/// What the module of an operation declares about its change.
+pub struct Declaration {
+    /// The content that the person confirms, made with the function `content`.
+    pub content: proofs::Content,
+    /// The least level.
+    pub level: IdentityLevel,
+    /// The question for `risk`, if the change has one.
+    pub question: Option<RiskMoment>,
+}
+
 /// The parts that the sign-in asks. Every `None` means: no clear answer.
 pub trait Outside: Send + Sync {
+    /// The stop orders for this person or key, directly or by a wider scope, and the service
+    /// level, as they are now. The key is its thumbprint.
+    fn stops(
+        &self,
+        party: Option<PartyId>,
+        key: Option<&str>,
+    ) -> impl Future<Output = Option<StopState>> + Send;
     /// `reach.CheckUssdAccess`: whether country, institution and customer allow USSD.
     fn ussd_access(&self, party: PartyId) -> impl Future<Output = Option<bool>> + Send {
         let _ = party;
@@ -269,12 +294,8 @@ pub trait Outside: Send + Sync {
         phone: &PersonalText,
         code: &str,
     ) -> impl Future<Output = Option<()>> + Send;
-    /// Whether `risk` allows this sign-in.
-    fn allows(
-        &self,
-        party: PartyId,
-        session: SessionId,
-    ) -> impl Future<Output = Option<bool>> + Send;
+    /// `risk.Decide`: its word `allow`, `challenge`, `hold` or `refuse`.
+    fn decide(&self, question: &RiskQuestion) -> impl Future<Output = Option<String>> + Send;
     /// The signed `wallet-session` statement of these claims.
     fn token(&self, claims: &TokenClaims) -> impl Future<Output = Option<Base64>> + Send;
     /// `guard.RegisterKey`: whether the guard has entered the key.
@@ -284,14 +305,14 @@ pub trait Outside: Send + Sync {
         device: DeviceId,
         enrolment: &[u8],
     ) -> impl Future<Output = Option<bool>> + Send;
-    /// The declaration of an operation (`ARC-036`): the content that its module makes from the
-    /// request with the function `content`, and its least level. `None` without a declaration.
+    /// The declaration of an operation (`ARC-036`): what its module makes from the request.
+    /// `None` without a declaration.
     fn declared(
         &self,
         operation: &str,
         request: &[u8],
         binding: &proofs::Binding,
-    ) -> impl Future<Output = Option<(proofs::Content, IdentityLevel)>> + Send;
+    ) -> impl Future<Output = Option<Declaration>> + Send;
     /// `guard.EndKey`: whether the guard has ended the key.
     fn end_key(
         &self,

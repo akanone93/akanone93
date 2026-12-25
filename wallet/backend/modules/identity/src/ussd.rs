@@ -19,8 +19,10 @@ use crate::op;
 use crate::queries::{AddSignal, AddUssdSession, CountAttempt, EndSessions, FindAccess};
 use crate::queries::{FindSession, GuardianOf, LockAccess, LockAccessAlone, LockSession};
 use crate::queries::{OpenUssdPages, OwnSession, UseConfirmation, UssdSessions};
+use crate::risk::SigningIn;
 use crate::secrets::base64;
 use crate::session::Asking;
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{IdentityChannel, IdentityError, IdentityRole, IdentitySealedPin, IdentityToken};
 use crate::{IdentityUssdStart, IdentityWay, StartUssdSessionRequest, StartUssdSessionResponse};
@@ -111,6 +113,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if !allowed.ok_or_else(unanswered)? {
             return Err(IdentityError::RefusedByCheck.into());
         }
+        self.may_give(ctx, (Some(party), None), Gives::Access)
+            .await?;
         let operator = said.session.as_str().to_owned();
         let Some(ends) = self.open_line(ctx, session, party, &operator).await? else {
             return Ok(public_pages());
@@ -120,7 +124,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             operator,
             ends,
         };
-        let token = self.line_token(session, &line, IdentityWay::None).await?;
+        let token = self
+            .line_token(ctx, session, &line, IdentityWay::None)
+            .await?;
         Ok(StartUssdSessionResponse {
             start: IdentityUssdStart::Menu,
             session_id: Some(session),
@@ -162,6 +168,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
 
     async fn line_token(
         &self,
+        ctx: &mut Context,
         session: SessionId,
         line: &Line,
         way: IdentityWay,
@@ -180,6 +187,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             acting_for: None,
         };
         let token = self.outside.token(&claims).await.ok_or_else(unanswered)?;
+        self.may_hand_out(ctx, &claims, Gives::Access).await?;
         Ok(IdentityToken {
             token,
             expires_at: token_end(at)?.min(line.ends),
@@ -276,16 +284,29 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         let (content, shown) = (text(&sealed.content)?, text(&sealed.shown)?);
         let binding = view_binding(&content, session, (self.time()?, line.ends))?;
         self.release(&shown).map_err(|_| WRONG)?;
-        let proof = self.ask_pin(deadline, &line, sealed).await?;
+        let proof = self.ask_pin(ctx, deadline, &line, sealed).await?;
         let evidence = self.seen_pin(&line, &binding, (&content, &shown), &proof)?;
+        let signing = SigningIn {
+            session,
+            party: line.party,
+            device: None,
+            channel: crate::IdentityChannel::Ussd,
+            way: IdentityWay::Pin,
+        };
+        self.sign_in_allowed(ctx, signing).await?;
+        self.may_give(ctx, (Some(line.party), None), Gives::Access)
+            .await?;
         self.open_pages(ctx, session, &line, (&content, &evidence))
             .await?;
-        let token = self.line_token(session, &line, IdentityWay::Pin).await?;
+        let token = self
+            .line_token(ctx, session, &line, IdentityWay::Pin)
+            .await?;
         Ok(VerifyUssdPinResponse { token })
     }
 
     async fn ask_pin(
         &self,
+        ctx: &mut Context,
         deadline: Instant,
         line: &Line,
         sealed: &IdentitySealedPin,
@@ -311,11 +332,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             approval_id: None,
             proofs: Vec::new(),
         };
-        let answer = self
-            .pin
-            .check_pin(&mut (), &admitted, request)
-            .await
-            .map_err(|halt| Fault::Below(Halt::pass(halt)))?;
+        let answer = match self.pin.check_pin(&mut (), &admitted, request).await {
+            Ok(answer) => answer,
+            Err(halt) => {
+                let halted = halt.pass();
+                let envelope = sealed.envelope.as_str();
+                let of = (line.party, None);
+                self.pin_refused(ctx, of, envelope, &halted).await?;
+                return Err(Fault::Below(halted));
+            }
+        };
         let proof = base64(answer.pin_proof.as_str()).ok_or(WRONG)?;
         String::from_utf8(proof).map_err(|_| WRONG)
     }

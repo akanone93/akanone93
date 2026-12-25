@@ -26,11 +26,25 @@ pub(crate) const DEVICE: &str = "dev_01m8qedc00e008000000000001";
 pub(crate) const FACE: &[u8] = b"face-statement";
 pub(crate) const CELL: &str = "cel_01jv000000e00800000000000c";
 
+/// No stop order, everything works.
+pub(crate) const CLEAR: identity::StopState = identity::StopState {
+    stopped: false,
+    level: identity::ServiceLevel::Normal,
+};
+
 /// What the parts outside answer, and what they were told.
 #[derive(Default)]
 pub(crate) struct Answers {
+    /// What the stop orders say; `None` is no answer.
+    pub(crate) stops: Mutex<Option<identity::StopState>>,
     pub(crate) sim: Mutex<Option<Sim>>,
-    pub(crate) risk: Mutex<Option<bool>>,
+    pub(crate) risk: Mutex<Option<&'static str>>,
+    /// While set, `risk` answers only after this time.
+    pub(crate) risk_late: Mutex<Option<core::time::Duration>>,
+    /// What `risk` was asked.
+    pub(crate) asked: Mutex<Vec<identity::RiskQuestion>>,
+    /// The question for `risk` that the declarations name.
+    pub(crate) question: Mutex<Option<identity::RiskMoment>>,
     pub(crate) no_token: Mutex<bool>,
     pub(crate) codes: Mutex<Vec<String>>,
     pub(crate) tokens: AtomicUsize,
@@ -83,6 +97,10 @@ pub(crate) struct Held {
 pub(crate) struct Double(pub(crate) Arc<Answers>);
 
 impl Outside for Double {
+    async fn stops(&self, _: Option<PartyId>, _: Option<&str>) -> Option<identity::StopState> {
+        *self.0.stops.lock().unwrap()
+    }
+
     async fn ussd_access(&self, _: PartyId) -> Option<bool> {
         *self.0.ussd.lock().unwrap()
     }
@@ -139,8 +157,13 @@ impl Outside for Double {
         Some(())
     }
 
-    async fn allows(&self, _: PartyId, _: SessionId) -> Option<bool> {
-        *self.0.risk.lock().unwrap()
+    async fn decide(&self, question: &identity::RiskQuestion) -> Option<String> {
+        self.0.asked.lock().unwrap().push(question.clone());
+        let late = *self.0.risk_late.lock().unwrap();
+        if let Some(late) = late {
+            tokio::time::sleep(late).await;
+        }
+        self.0.risk.lock().unwrap().map(str::to_owned)
     }
 
     async fn token(&self, claims: &TokenClaims) -> Option<Base64> {
@@ -166,8 +189,13 @@ impl Outside for Double {
         operation: &str,
         _: &[u8],
         binding: &proofs::Binding,
-    ) -> Option<(proofs::Content, identity::IdentityLevel)> {
-        declaration(operation, binding)
+    ) -> Option<identity::Declaration> {
+        let question = *self.0.question.lock().unwrap();
+        declaration(operation, binding).map(|(content, level)| identity::Declaration {
+            content,
+            level,
+            question,
+        })
     }
 
     async fn end_key(&self, _: PartyId, _: DeviceId, thumbprint: &str) -> Option<bool> {
@@ -322,8 +350,9 @@ impl<P> World<P> {
         let clock = Arc::new(FixedClock::new(kit_ids::SystemClock.now()));
         let answers = Arc::new(Answers::default());
         *answers.sim.lock().unwrap() = Some(Sim { changed_at: None });
-        *answers.risk.lock().unwrap() = Some(true);
+        *answers.risk.lock().unwrap() = Some("allow");
         *answers.ussd.lock().unwrap() = Some(true);
+        *answers.stops.lock().unwrap() = Some(CLEAR);
         PARTY.clone_into(&mut answers.person.lock().unwrap());
         *answers.face.lock().unwrap() = true;
         let sign_in = build(pin, pin_keys, (&answers, &clock), Settings::default());

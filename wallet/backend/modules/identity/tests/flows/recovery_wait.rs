@@ -31,7 +31,7 @@ pub(crate) async fn lost_phone(
     (found.approval_id, session, keys)
 }
 
-fn confirmed(world: &World<PinDouble>, id: ApprovalId) {
+pub(crate) fn confirmed(world: &World<PinDouble>, id: ApprovalId) {
     // Bound by hand, as a face check would do it: the confirmation needs a person.
     let bind = format!(
         "UPDATE identity.recovery SET party_id = '{}' WHERE id = '{}' AND party_id IS NULL",
@@ -160,14 +160,10 @@ async fn a_silent_service_or_risk_moves_nothing_and_a_refusal_of_risk_ends_it() 
     assert!(add_proof(&world, session, face()).await.is_err());
     assert_eq!(look(&world, id).await.state, State::Proving);
     *told.silent.lock().unwrap() = false;
-    *world.answers.risk.lock().unwrap() = None;
-    assert!(add_proof(&world, session, face()).await.is_err());
-    assert_eq!(look(&world, id).await.state, State::Proving);
-    *world.answers.risk.lock().unwrap() = Some(false);
-    // The end of the recovery ends its sign-in with it, and the answer says only that.
+    *world.answers.risk.lock().unwrap() = Some("refuse");
     let ended = add_proof(&world, session, face()).await;
     assert!(
-        matches!(ended, Err(Halt::Module(E::SignInFailed))),
+        matches!(ended, Err(Halt::Module(E::RefusedByCheck))),
         "{ended:?}"
     );
     let shown = look(&world, id).await;

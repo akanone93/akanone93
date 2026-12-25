@@ -289,16 +289,17 @@ CREATE FUNCTION identity.after_recovery() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
     IF NEW.party_id IS NOT NULL AND (TG_OP = 'INSERT' OR OLD.party_id IS NULL) THEN
-        INSERT INTO identity.signal (kind, party_id) VALUES ('recovery_started', NEW.party_id);
+        INSERT INTO identity.signal (kind, party_id, approval_id)
+        VALUES ('recovery_started', NEW.party_id, NEW.id);
     END IF;
     IF TG_OP = 'INSERT' OR NEW.state = OLD.state
         OR NEW.state NOT IN ('completed', 'refused', 'stopped', 'expired') THEN
         RETURN NULL;
     END IF;
     IF NEW.party_id IS NOT NULL THEN
-        INSERT INTO identity.signal (kind, party_id)
+        INSERT INTO identity.signal (kind, party_id, approval_id)
         VALUES (CASE NEW.state WHEN 'completed' THEN 'recovery_completed'
-            ELSE 'recovery_stopped' END, NEW.party_id);
+            ELSE 'recovery_stopped' END, NEW.party_id, NEW.id);
     END IF;
     UPDATE identity.session SET state = 'ended', end_reason = 'recovery',
         ended_at = transaction_timestamp(), phone = NULL
@@ -726,7 +727,9 @@ ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_ussd_begin;
 CREATE FUNCTION identity.note_refused_approval() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
-    INSERT INTO identity.signal (kind, party_id) VALUES ('approval_refused', NEW.party_id);
+    INSERT INTO identity.signal (kind, party_id, ref)
+    VALUES ('evidence_refused', NEW.party_id, NEW.request)
+    ON CONFLICT (kind, ref) WHERE ref IS NOT NULL DO NOTHING;
     RETURN NULL;
 END;
 $$;
@@ -737,8 +740,8 @@ ALTER TABLE identity.approval_refused ENABLE ALWAYS TRIGGER note;
 CREATE FUNCTION identity.note_confirmation() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
-    INSERT INTO identity.signal (kind, party_id)
-    SELECT 'person_confirmed', r.party_id FROM identity.recovery AS r
+    INSERT INTO identity.signal (kind, party_id, approval_id)
+    SELECT 'person_confirmed', r.party_id, r.id FROM identity.recovery AS r
     WHERE r.id = NEW.recovery_id AND r.party_id IS NOT NULL;
     RETURN NULL;
 END;
@@ -746,6 +749,20 @@ $$;
 CREATE TRIGGER note AFTER INSERT ON identity.recovery_confirmation
     FOR EACH ROW EXECUTE FUNCTION identity.note_confirmation();
 ALTER TABLE identity.recovery_confirmation ENABLE ALWAYS TRIGGER note;
+
+-- A person or the other phone has said no to a question (identity.md §3.5).
+CREATE FUNCTION identity.note_no() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    INSERT INTO identity.signal (kind, party_id, approval_id)
+    SELECT 'approval_refused', a.party_id, a.id FROM identity.approval AS a
+    WHERE a.id = NEW.approval_id;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER note AFTER INSERT ON identity.approval_state
+    FOR EACH ROW WHEN (NEW.state = 'refused') EXECUTE FUNCTION identity.note_no();
+ALTER TABLE identity.approval_state ENABLE ALWAYS TRIGGER note;
 
 CREATE FUNCTION identity.note_device_limit() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
@@ -766,3 +783,29 @@ CREATE TRIGGER note_limit AFTER UPDATE OF state ON identity.device
 ALTER TABLE identity.device ENABLE ALWAYS TRIGGER note_limit;
 
 CREATE INDEX confirmer_by_state ON identity.confirmer (state, party_id);
+
+-- A sign-in that `risk` has challenged (identity.md §4.9, IDN-122): it opens only with a proof
+-- other than the one that was shown first.
+CREATE TABLE identity.risk_challenge (
+    session_id uuid PRIMARY KEY REFERENCES identity.session (id),
+    way text NOT NULL CHECK (way IN ('pin', 'device')),
+    at timestamptz NOT NULL DEFAULT transaction_timestamp(),
+    cause_id uuid NOT NULL
+);
+COMMENT ON TABLE identity.risk_challenge IS 'Sign-ins that need a second proof.';
+SELECT kit.keep('identity.risk_challenge', 'history');
+
+CREATE FUNCTION identity.guard_challenged() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    IF NEW.state = 'active' AND OLD.state = 'starting' AND EXISTS (
+            SELECT FROM identity.risk_challenge AS c
+            WHERE c.session_id = NEW.id AND c.way = NEW.way) THEN
+        RAISE EXCEPTION 'another proof is needed' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_challenged BEFORE UPDATE OF state ON identity.session
+    FOR EACH ROW EXECUTE FUNCTION identity.guard_challenged();
+ALTER TABLE identity.session ENABLE ALWAYS TRIGGER guard_challenged;

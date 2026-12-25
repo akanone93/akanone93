@@ -15,6 +15,7 @@ use crate::decide::two;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{AddGuardian, EndConfirmer, GuardianOf, SetConfirmerRow, ViewConfirmer};
 use crate::recovery::UNKNOWN;
+use crate::stops::Gives;
 use crate::{ExpectPersonRequest, ExpectPersonResponse, IdentityConfirmer, IdentityError};
 use crate::{IdentityConfirmerState as Entry, SetConfirmerRequest, SetConfirmerResponse, op};
 
@@ -36,6 +37,10 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
     ) -> Result<SetConfirmerResponse, Halt<IdentityError>> {
         let done = async {
             let staff = two(admitted.principal().evidence().signed())?;
+            if request.state == Entry::Active {
+                let who = (Some(request.party_id), None);
+                self.may_give(ctx, who, Gives::Access).await?;
+            }
             let confirmer = self.entered(ctx, &request, staff).await?;
             Ok::<_, Fault>(SetConfirmerResponse { confirmer })
         };
@@ -97,6 +102,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             if request.guardian_id == Some(party) {
                 return Err(Fault::invalid("guardian_id"));
             }
+            self.may_give(ctx, (Some(party), None), Gives::NewMeans)
+                .await?;
             self.guarded(ctx, party, request.guardian_id).await?;
             self.expected(party, request.guardian_id, admitted).await?;
             Ok::<_, Fault>(ExpectPersonResponse { party_id: party })

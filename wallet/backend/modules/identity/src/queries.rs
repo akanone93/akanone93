@@ -74,7 +74,7 @@ kit_db::queries! {
     read ListQuestions = "queries/list_questions.sql": (RowId, RowId, RowId, i64) -> (RowId, String, String, String,
         String, String, At, At, bool);
     /// AddRefused, see its statement.
-    write AddRefused = "queries/add_refused.sql": (RowId, &'a str, &'a str) -> ();
+    write AddRefused = "queries/add_refused.sql": (RowId, &'a str, &'a str, &'a [u8]) -> ();
     /// OpenEvidence, see its statement.
     read OpenEvidence = "queries/open_evidence.sql": (RowId, RowId) -> (RowId, Vec<u8>);
     /// AddReading, see its statement.
@@ -141,7 +141,9 @@ kit_db::queries! {
         Option<String>, At, Option<At>, Option<At>, At, Option<At>, String, Option<String>);
     /// What happened to a person, newest first.
     read ListedSignals = "queries/list_signals.sql":
-        (RowId, Option<RowId>, Option<At>, i64) -> (RowId, String, At, Option<RowId>, Option<RowId>, Option<String>, Option<String>);
+        (RowId, Option<RowId>, Option<At>, i64) -> (
+        RowId, String, At, Option<RowId>, Option<RowId>, Option<String>, Option<String>, Option<RowId>
+    );
     /// The access of a person with whether a phone can confirm.
     read SecurityState = "queries/security_state.sql":
         (RowId) -> (String, Option<At>, Option<String>, Option<At>, Option<At>, Option<At>, bool);
@@ -352,6 +354,20 @@ kit_db::queries! {
     read UssdSessions = "queries/ussd_sessions.sql": (RowId) -> (RowId,);
     /// Opens the private pages of a session on USSD, once.
     write OpenUssdPages = "queries/open_ussd_pages.sql": (RowId, &'a [u8]) -> (bool,);
+    /// What `risk` is told about phone and person.
+    read RiskFacts = "queries/risk_facts.sql":
+        (RowId, Option<RowId>) -> (Option<i16>, Option<At>, Option<String>);
+    /// The proof with which a challenged sign-in began.
+    read FindRiskChallenge = "queries/find_risk_challenge.sql": (RowId) -> (String);
+    /// Notes that a sign-in needs a second proof.
+    write AddRiskChallenge = "queries/add_risk_challenge.sql": (RowId, &'a str) -> ();
+    /// Sends a running recovery to the two members of staff.
+    write HoldRecovery = "queries/hold_recovery.sql": (RowId) -> ();
+    /// A signal that is noted once for its cause.
+    write AddNoted = "queries/add_noted.sql": (&'a str, RowId, Option<RowId>, Option<RowId>,
+        Option<&'a str>, Option<RowId>, Option<&'a [u8]>) -> ();
+    /// The lock of a PIN, once.
+    write AddPinLocked = "queries/add_pin_locked.sql": (RowId, Option<RowId>, Option<RowId>) -> ();
 }
 
 /// A recovery as it is stored.

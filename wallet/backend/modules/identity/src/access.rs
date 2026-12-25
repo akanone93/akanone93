@@ -12,6 +12,7 @@ use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{CloseAccess, EndSessions, LiveSessions, LockAccessAlone, LockDeviceAlone};
 use crate::queries::{LockSession, OpenAccess, ReadOnlyAccess, UnblockPhones};
 use crate::session::{Asking, Need};
+use crate::stops::Gives;
 use crate::tell::tell;
 use crate::{BlockAccessRequest, BlockAccessResponse, UnblockAccessRequest, UnblockAccessResponse};
 use crate::{IdentityError, op};
@@ -84,6 +85,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: UnblockAccessRequest,
     ) -> Result<UnblockAccessResponse, Halt<IdentityError>> {
         let done = async {
+            // Only the watch lifts a stop order: until then nothing here opens the access.
+            let who = (Some(request.party_id), None);
+            self.may_give(ctx, who, Gives::Access).await?;
             store_unblock(ctx, &request).await?;
             let access = self.access_of(ctx, request.party_id).await?;
             Ok::<_, Fault>(UnblockAccessResponse { access })

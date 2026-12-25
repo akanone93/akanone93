@@ -244,9 +244,15 @@ async fn no_session_without_risk_or_token() {
     let evidence = finger(&phone.approval_key, session, until);
     *world.answers.risk.lock().unwrap() = None;
     let answer = complete(&world, session, evidence.clone()).await;
-    refused(answer, &E::RefusedByCheck);
-    *world.answers.risk.lock().unwrap() = Some(true);
+    // Silence is `risk.missingAnswer`, a challenge: the finger alone opens nothing.
+    assert!(matches!(
+        answer,
+        Err(Halt::Module(E::MoreProofNeeded { .. }))
+    ));
+    *world.answers.risk.lock().unwrap() = Some("allow");
     *world.answers.no_token.lock().unwrap() = true;
+    let (session, until) = begin(&world).await;
+    let evidence = finger(&phone.approval_key, session, until);
     let answer = complete(&world, session, evidence).await;
     assert!(matches!(answer, Err(Halt::Passed(_))));
     assert_eq!(active(&world), "0");

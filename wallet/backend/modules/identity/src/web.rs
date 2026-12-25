@@ -5,6 +5,7 @@
 //! begins with a key of its own and finishes with a passkey, or with the yes of the app that
 //! scanned its code and chose the number on its page.
 
+use crate::approval::answer_need;
 use crate::approval::waiting;
 use crate::confirm::{Sent, enrolled};
 use crate::module::{Fault, Outside, SignIn, row};
@@ -264,7 +265,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         (web, scanner, phone, right): BrowserQuestion,
     ) -> Result<AnswerApprovalResponse, Fault> {
         let operation = "identity.AnswerApproval";
-        let holder = self.holder(ctx, admitted.principal(), operation).await?;
+        let need = answer_need(request.answer);
+        let principal = admitted.principal();
+        let holder = self.holder(ctx, principal, (need, operation)).await?;
         if holder.person != scanner {
             return Err(Fault::General(GeneralError::NotFound));
         }
