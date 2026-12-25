@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of lending. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+
+// lending.applicationReceived: an application was submitted.
+message LendingApplicationReceived {
+  // The application. Type: app_.
+  string application_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Product code. Type: code.
+  string product_code = 3;
+}
+
+// lending.offerMade: an offer is ready.
+message LendingOfferMade {
+  // The application. Type: app_.
+  string application_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Valid until. Type: instant.
+  string valid_until = 4;
+}
+
+// lending.refused: an application was refused.
+message LendingRefused {
+  // The application. Type: app_.
+  string application_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Reason codes. Type: code.
+  repeated string reason_codes = 3;
+}
+
+// lending.disbursed: a loan is active.
+message LendingDisbursed {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+  // The movement. Type: mov_.
+  string movement_id = 4;
+}
+
+// lending.disbursementFailed: a payout failed.
+message LendingDisbursementFailed {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// lending.instalmentDue: a reminder step.
+message LendingInstalmentDue {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+  // Pay date. Type: calendar date.
+  string date = 4;
+}
+
+// lending.overdue: a loan became overdue or changed class.
+message LendingOverdue {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Class. Type: code.
+  string arrears_class = 3;
+  // Amount.
+  Money amount = 4;
+}
+
+// lending.repaid: a loan is repaid.
+message LendingRepaid {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+}
+
+// lending.cancelled: a loan was cancelled.
+message LendingCancelled {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Reason code. Type: code.
+  string reason_code = 3;
+}
+
+// lending.restructured: a new schedule.
+message LendingRestructured {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Schedule version.
+  uint32 schedule_version = 3;
+}
+
+// lending.writtenOff: a loan was written off.
+message LendingWrittenOff {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// lending.hardshipRequested: help was asked for.
+message LendingHardshipRequested {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+}
+
+// lending.hardshipDecided: an option was proposed or refused.
+message LendingHardshipDecided {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The party. Type: pty_.
+  string party_id = 2;
+  // Result code. Type: code.
+  string result_code = 3;
+}
+
+// lending.guarantorNotice: a notice for the guarantor is due.
+message LendingGuarantorNotice {
+  // The loan. Type: lon_.
+  string loan_id = 1;
+  // The guarantor party. Type: pty_.
+  string guarantor_party_id = 2;
+  // Notice code. Type: code.
+  string notice_code = 3;
+}

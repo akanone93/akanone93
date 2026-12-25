@@ -1,0 +1,54 @@
+{
+  "module": "lending",
+  "permissions": [
+    {
+      "allows": "Read applications, loans, schedules",
+      "name": "wallet.lending.view",
+      "operations": [
+        "lending.ListApplications",
+        "lending.GetApplication",
+        "lending.ListLoans",
+        "lending.GetLoan"
+      ],
+      "text": "`lending.ListApplications`, `GetApplication`, `ListLoans`, `GetLoan`"
+    },
+    {
+      "allows": "Decide applications and disputes",
+      "name": "wallet.lending.decide",
+      "operations": [
+        "lending.DecideApplication",
+        "lending.DecideDispute"
+      ],
+      "text": "`lending.DecideApplication`, `DecideDispute`"
+    },
+    {
+      "allows": "Record contacts, stop penalties",
+      "name": "wallet.lending.arrears",
+      "operations": [
+        "lending.RecordContact",
+        "lending.StopPenalty"
+      ],
+      "text": "`lending.RecordContact`, `StopPenalty`"
+    },
+    {
+      "allows": "Propose and approve options",
+      "name": "wallet.lending.hardship",
+      "operations": [
+        "lending.DecideHardship"
+      ],
+      "text": "`lending.DecideHardship`"
+    },
+    {
+      "allows": "Prepare and approve write-off and fraud; release a large change of the allowance",
+      "name": "wallet.lending.writeoff",
+      "operations": [
+        "lending.WriteOff",
+        "lending.ConfirmFraud",
+        "lending.GetAllowance",
+        "lending.ReleaseAllowance"
+      ],
+      "text": "`lending.WriteOff`, `ConfirmFraud`, `GetAllowance`, `ReleaseAllowance`"
+    }
+  ],
+  "rights": []
+}
