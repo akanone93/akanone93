@@ -6,6 +6,7 @@
 //! record and reading in a process of its own. A connector adds pure functions that write a
 //! message and read an answer; it has no network, file, clock or state of its own.
 
+mod attest;
 mod callbacks;
 mod files;
 mod health;
@@ -16,6 +17,7 @@ mod program;
 mod read;
 mod signing;
 
+pub use attest::Attest;
 pub use callbacks::{CallbackRead, CallbackSecret, CallbackSeen, RawCallback, read_callback};
 pub use files::{FileError, FileHeader, FileLine, check_file, safe_name};
 pub use health::Health;

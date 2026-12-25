@@ -4,8 +4,8 @@
 //! Statements of the program (§4.2). It states only what stood in a message.
 
 use proofs::{
-    Algorithm, Amount, Common, Connector, Currency, Draft, Env, Hash, HoldSeen, OutcomeSeen, Seen,
-    SeenResult, Word,
+    Algorithm, Amount, Common, Connector, Currency, Draft, Env, Hash, HoldSeen, Match, OutcomeSeen,
+    PayeeSeen, Seen, SeenResult, Word,
 };
 
 use crate::Trust;
@@ -40,7 +40,7 @@ impl Signing {
         let body = Connector {
             connector: word(connector)?,
             external_ref: word(external_ref)?,
-            raw_hash: word(&hex(&raw_hash))?,
+            raw_hash: Hash::from(raw_hash),
             seen,
         };
         let unique = Hash::of(format!("{external_ref}.{now_ms}.{}", hex(&raw_hash)).as_bytes());
@@ -78,6 +78,32 @@ impl Signing {
             permit,
             result,
             network_time: proofs::Instant::from_millis(now_ms).ok()?,
+        });
+        self.statement(trust, names, raw_hash, seen, now_ms)
+    }
+
+    /// `payee`: the answer to a name check.
+    #[must_use]
+    pub fn payee(
+        &self,
+        trust: &Trust,
+        names: (&str, &str),
+        raw_hash: [u8; 32],
+        (to, name): (&str, &str),
+        result: &str,
+        now_ms: u64,
+    ) -> Option<String> {
+        let matched = match result {
+            "match" => Match::Exact,
+            "close_match" => Match::Close,
+            "no_match" => Match::None,
+            "not_possible" => Match::NotChecked,
+            _ => return None,
+        };
+        let seen = Seen::Payee(PayeeSeen {
+            to_hash: Hash::of(to.as_bytes()),
+            name_hash: Hash::of(name.as_bytes()),
+            matched,
         });
         self.statement(trust, names, raw_hash, seen, now_ms)
     }

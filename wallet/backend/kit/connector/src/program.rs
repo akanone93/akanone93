@@ -25,14 +25,14 @@ const OWN_MS: u64 = 300;
 /// statement and counts as unknown.
 pub struct Program {
     pub(crate) manifest: Manifest,
-    connector_id: String,
-    trust: Trust,
+    pub(crate) connector_id: String,
+    pub(crate) trust: Trust,
     pub(crate) configs: Vec<String>,
     /// Permits under which something was written.
     used: BTreeSet<[u8; 32]>,
     /// Instruction and permit of each request with money, by request key.
     issued: BTreeMap<String, (Hash, Hash)>,
-    signing: Option<Signing>,
+    pub(crate) signing: Option<Signing>,
 }
 
 /// An earlier request that is asked about.
@@ -254,7 +254,7 @@ impl Program {
             reference: envelope.request_key.clone(),
         };
         let operation = match declared.enquiry {
-            Enquiry::Reversal => "Reverse",
+            Enquiry::Reversal => "Undo",
             _ => "GetOutcome",
         };
         let call = Call {

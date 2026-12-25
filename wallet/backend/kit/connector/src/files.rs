@@ -38,6 +38,8 @@ pub struct FileLine {
     pub currency: String,
     /// Whether money left the account.
     pub debit: bool,
+    /// Destination of a line that goes out, empty in a statement.
+    pub to: String,
 }
 
 /// A fault with its line, 0 for the header.

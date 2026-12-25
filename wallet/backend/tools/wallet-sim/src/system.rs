@@ -147,7 +147,7 @@ impl Instance {
         };
         match op.as_str() {
             "GetOutcome" => return self.enquired(&key),
-            "Reverse" if table.name == "payment_network" => return self.reversed(&key),
+            "Undo" if table.name == "payment_network" => return self.reversed(&key),
             "CheckPayee" => {
                 let scenario = self.scenario(request);
                 return name_check(&field(request, "account"), scenario);
@@ -158,6 +158,8 @@ impl Instance {
                       "birth_date_matches": true}]}));
             }
             "PlaceHold" => {
+                // A prolonged hold takes the place of the former one.
+                self.holds.remove(&field(request, "hold_ref"));
                 self.holds.insert(key.clone(), field(request, "amt"));
                 return answer(&json!({"status": "OK", "id": "HLD-1", "hold_ref": key,
                     "ref": key}));
@@ -175,10 +177,12 @@ impl Instance {
         if self.payments.contains_key(&key) {
             return self.enquired(&key);
         }
-        if op == "Send" && special(&field(request, "to")) == Some(Scenario::Normal) {
+        if op == "Send" && field(request, "account").ends_with("9921") {
             return refusal(table.refusal);
         }
         let scenario = self.scenario(request);
+        // A transfer that uses a hold ends it in the same step.
+        self.holds.remove(&field(request, "hold_ref"));
         self.run(table, request, scenario)
     }
 
