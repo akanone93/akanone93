@@ -300,16 +300,72 @@ impl<O: Outside> TransferApi for TransferModule<O> {
         Ok(Box::pin(self.cancel_schedule_of(ctx, admitted, request)).await?)
     }
 
+    async fn create_request(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CreateRequest>,
+        request: CreateRequestRequest,
+    ) -> Result<CreateRequestResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.create_request_of(tx, admitted, request)).await?)
+    }
+
+    async fn list_requests(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListRequests>,
+        request: ListRequestsRequest,
+    ) -> Result<ListRequestsResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.list_requests_of(ctx, admitted, request)).await?)
+    }
+
+    async fn answer_request(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::AnswerRequest>,
+        request: AnswerRequestRequest,
+    ) -> Result<AnswerRequestResponse, Halt<TransferError>> {
+        Ok(Box::pin(self.answer_request_of(ctx, admitted, request)).await?)
+    }
+
+    async fn remind_request(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::RemindRequest>,
+        request: RemindRequestRequest,
+    ) -> Result<RemindRequestResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.remind_request_of(tx, admitted, request)).await?)
+    }
+
+    async fn cancel_request(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CancelRequest>,
+        request: CancelRequestRequest,
+    ) -> Result<CancelRequestResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.cancel_request_of(tx, admitted, request)).await?)
+    }
+
+    async fn create_split(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CreateSplit>,
+        request: CreateSplitRequest,
+    ) -> Result<CreateSplitResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.create_split_of(tx, admitted, request)).await?)
+    }
+
+    async fn close_split(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CloseSplit>,
+        request: CloseSplitRequest,
+    ) -> Result<CloseSplitResponse, Refusal<TransferError>> {
+        Ok(Box::pin(self.close_split_of(tx, admitted, request)).await?)
+    }
+
     unbuilt!(reads list_corridors(ListCorridors, ListCorridorsRequest) -> ListCorridorsResponse);
     unbuilt!(reads get_remittance(GetRemittance, GetRemittanceRequest) -> GetRemittanceResponse);
     unbuilt!(acts cancel_remittance(CancelRemittance, CancelRemittanceRequest) -> CancelRemittanceResponse);
-    unbuilt!(writes create_request(CreateRequest, CreateRequestRequest) -> CreateRequestResponse);
-    unbuilt!(reads list_requests(ListRequests, ListRequestsRequest) -> ListRequestsResponse);
-    unbuilt!(acts answer_request(AnswerRequest, AnswerRequestRequest) -> AnswerRequestResponse);
-    unbuilt!(writes remind_request(RemindRequest, RemindRequestRequest) -> RemindRequestResponse);
-    unbuilt!(writes cancel_request(CancelRequest, CancelRequestRequest) -> CancelRequestResponse);
-    unbuilt!(writes create_split(CreateSplit, CreateSplitRequest) -> CreateSplitResponse);
-    unbuilt!(writes close_split(CloseSplit, CloseSplitRequest) -> CloseSplitResponse);
     unbuilt!(writes block_sender(BlockSender, BlockSenderRequest) -> BlockSenderResponse);
     unbuilt!(writes unblock_sender(UnblockSender, UnblockSenderRequest) -> UnblockSenderResponse);
     unbuilt!(writes set_findable(SetFindable, SetFindableRequest) -> SetFindableResponse);

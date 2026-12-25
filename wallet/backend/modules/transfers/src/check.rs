@@ -240,6 +240,39 @@ impl<O: Outside> TransferModule<O> {
             .await
     }
 
+    /// The check for a payment that somebody else asked for: no name was typed, so none is
+    /// compared and the payer is warned. A mismatch of these details stays and refuses.
+    pub(crate) async fn check_without_name(
+        &self,
+        ctx: &mut Context,
+        party: &str,
+        once: &Once,
+        target: &Target,
+    ) -> Result<Stored, Fault> {
+        let target_hash = self.target_hash(target);
+        if let Some(id) = &target.payee.last_check {
+            let current = self.stored_check(ctx, id).await?;
+            if current.target_hash == target_hash {
+                if current.mismatch() {
+                    return Err(TransferError::NameConfirmationNeeded.into());
+                }
+                return Ok(current);
+            }
+        }
+        let fresh = Fresh {
+            outcome: Outcome {
+                result: TransferNameResult::NotPossible,
+                returned: None,
+            },
+            returned_hash: None,
+            target_hash,
+            name_hash: None,
+            checked_ref: None,
+        };
+        self.store_check(ctx, party, once, target, None, fresh)
+            .await
+    }
+
     async fn note_of(&self, party: &str, once: &Once, text: &str) -> Result<String, Fault> {
         let request = once.derive(&self.keys, "note");
         let key = self.keys.short("note", &[&request, text.as_bytes()]);

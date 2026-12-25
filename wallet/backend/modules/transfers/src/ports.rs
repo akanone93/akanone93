@@ -212,6 +212,20 @@ pub trait Payments: Send + Sync {
         key: [u8; 16],
         ask: &QuoteAsk,
     ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
+    /// The same for a payer who answers a request with `pay`.
+    fn quote_answer(
+        &self,
+        admitted: &Admitted<op::AnswerRequest>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
+    /// The same for a receiver who accepts a recall.
+    fn quote_return(
+        &self,
+        admitted: &Admitted<op::AnswerRecall>,
+        key: [u8; 16],
+        ask: &QuoteAsk,
+    ) -> impl Future<Output = Result<Quoted, Halted>> + Send;
 }
 
 /// The settings of the module as they count now.

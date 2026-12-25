@@ -74,4 +74,17 @@ queries! {
     write Finish = "queries/finish.sql": (i32,) -> (i32);
     read Ending = "queries/ending.sql": (i64,) -> (String, String);
     write Ended = "queries/ended.sql": (&'a str,) -> ();
+    write AddRequest = "queries/add_request.sql": (&'a str, i64, i64) -> (String);
+    write HoldRequest = "queries/hold_request.sql": (&'a str, &'a str, &'a str) -> (String);
+    write RequestMoved = "queries/request_moved.sql": (&'a str, Option<&'a str>, bool) -> (String);
+    write CloseRequest = "queries/close_request.sql": (&'a str, &'a str, &'a str) -> (String);
+    write RemindRow = "queries/remind_request.sql": (&'a str, &'a str) -> (String);
+    write ExpireRequests = "queries/expire_requests.sql": (i32,) -> (i32);
+    write AddSplit = "queries/add_split.sql": (&'a str, i64, i64) -> (String);
+    write CloseSplit = "queries/close_split.sql": (&'a str, &'a str) -> (bool);
+    read RequestView = "queries/request_view.sql": (&'a str, &'a str) -> (String);
+    read RequestsReceived = "queries/requests_received.sql": (&'a str, &'a str, i64) -> (String);
+    read RequestsSent = "queries/requests_sent.sql": (&'a str, &'a str, i64) -> (String);
+    read SplitView = "queries/split_view.sql": (&'a str, &'a str) -> (String);
+    write Block = "queries/block.sql": (&'a str, &'a str) -> ();
 }

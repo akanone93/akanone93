@@ -353,7 +353,39 @@ impl<O: Outside> TransferModule<O> {
             })
         })
         .await
-        .map_err(Refusal::from)
+        .map_err(Refusal::from)?;
+        if self.linked(ctx, quote, movement).await? {
+            self.request_moved(ctx, quote, Some(movement), false)
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// Whether this movement is the one of this quote.
+    async fn linked(&self, ctx: &mut Context, quote: &str, movement: &str) -> Result<bool, Fault> {
+        let linked = ctx
+            .read_boxed(|rx| Box::pin(rx.optional::<LinkOf>((quote, movement))))
+            .await?;
+        Ok(linked.is_some_and(|(same,)| same))
+    }
+
+    /// No money will move for this movement: it failed or was cancelled. A request that it
+    /// was to pay is free again.
+    ///
+    /// # Errors
+    /// The database did not do the work.
+    pub async fn movement_failed(
+        &self,
+        ctx: &mut Context,
+        quote: QuoteId,
+        movement: MovementId,
+    ) -> Result<(), Refusal> {
+        self.movement_created(ctx, quote, movement).await?;
+        let (quote, movement) = (quote.to_string(), movement.to_string());
+        if self.linked(ctx, &quote, &movement).await? {
+            self.request_moved(ctx, &quote, None, false).await?;
+        }
+        Ok(())
     }
 
     /// Counts a completed movement for its payee, once (§3.1).
@@ -368,20 +400,21 @@ impl<O: Outside> TransferModule<O> {
     ) -> Result<(), Refusal> {
         self.movement_created(ctx, quote, movement).await?;
         let (quote, movement) = (quote.to_string(), movement.to_string());
+        if !self.linked(ctx, &quote, &movement).await? {
+            return Ok(());
+        }
         let (quote, movement) = (quote.as_str(), movement.as_str());
         ctx.transaction_boxed(Cause::operation("transfer.MovementCompleted"), |tx| {
             Box::pin(async move {
-                let linked = tx.optional::<LinkOf>((quote, movement)).await?;
-                if linked.is_some_and(|(same,)| same)
-                    && tx.run::<Complete>((quote, movement)).await? > 0
-                {
+                if tx.run::<Complete>((quote, movement)).await? > 0 {
                     tx.run::<PayPayee>((quote,)).await?;
                 }
                 Ok::<_, Fault>(())
             })
         })
         .await
-        .map_err(Refusal::from)
+        .map_err(Refusal::from)?;
+        self.request_moved(ctx, quote, Some(movement), true).await
     }
 }
 

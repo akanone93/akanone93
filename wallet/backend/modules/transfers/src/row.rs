@@ -44,4 +44,11 @@ impl Row {
             Currency::parse(self.text("currency")?).map_err(|_| Fault::Damaged("currency"))?;
         Ok(Money::new(currency, self.number(name)?))
     }
+
+    /// The rows of a list.
+    pub(crate) fn list(&self, name: &'static str) -> Result<Vec<Self>, Fault> {
+        let value = self.0.get(name).and_then(Value::as_array);
+        let value = value.ok_or(Fault::Damaged(name))?;
+        Ok(value.iter().cloned().map(Self).collect())
+    }
 }

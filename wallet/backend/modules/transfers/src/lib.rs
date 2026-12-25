@@ -6,6 +6,7 @@
 //! Other modules see [`TransferApi`], its types and [`TransferError`]. The operations stand in
 //! `docs/modules/transfers.md`.
 
+mod answers;
 mod check;
 mod fault;
 mod interface;
@@ -18,11 +19,13 @@ mod prepare;
 mod queries;
 mod receiver;
 mod records;
+mod requests;
 mod row;
 mod run;
 mod run_ports;
 mod schedule;
 mod schedule_manage;
+mod splits;
 
 pub use interface::*;
 pub use module::TransferModule;
@@ -50,6 +53,11 @@ pub const MIGRATIONS: &[Migration] = &[
         201,
         "0201_transfers_schedules",
         include_str!("../../../migrations/0201_transfers_schedules.sql"),
+    ),
+    Migration::new(
+        202,
+        "0202_transfers_requests",
+        include_str!("../../../migrations/0202_transfers_requests.sql"),
     ),
 ];
 

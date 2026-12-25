@@ -379,13 +379,13 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRF-060` | A request **MUST** go to a customer or be made as a link, with a fixed or open amount, a note, a due date and an expiry of `transfer.requestLifetime`; it **MUST NOT** ever be paid without the approval of the payer. | E, S | High | SPEC |
-| `TRF-061` | The payer **MUST** be able to pay, decline or decline and block the sender, and a request **MUST** show a warning when the requester was never paid by or paid the payer. | E | High | SPEC |
-| `TRF-062` | While one quote for a request is unexpired or its movement is not final, another preparation **MUST** be refused with `WLT-1831`, so that one request is paid once; a final request **MUST** be refused with `WLT-1830`. | P, F | High | SPEC |
-| `TRF-064` | If a requester creates more requests than `transfer.requestsPerDay`, or more for one receiver than `transfer.requestsPerReceiver`, then the module **MUST** refuse with `WLT-1832`. | S | Medium | SPEC |
-| `TRF-065` | A requester **MUST** be able to send at most one reminder per day and three in total for a request; more **MUST** be refused with `WLT-1833`. | U, E | Low | SPEC |
+| `TRF-061` | The payer **MUST** be able to pay, decline or decline and block the sender, and a request **MUST** show a warning when the requester was never paid by or paid the payer. | E | High | WIP |
+| `TRF-062` | While one quote for a request is unexpired or its movement is not final, another preparation **MUST** be refused with `WLT-1831`, so that one request is paid once; a final request **MUST** be refused with `WLT-1830`. | P, F | High | WIP |
+| `TRF-064` | If a requester creates more requests than `transfer.requestsPerDay`, or more for one receiver than `transfer.requestsPerReceiver`, then the module **MUST** refuse with `WLT-1832`. | S | Medium | WIP |
+| `TRF-065` | A requester **MUST** be able to send at most one reminder per day and three in total for a request; more **MUST** be refused with `WLT-1833`. | U, E | Low | WIP |
 | `TRF-066` | When `payment_network.RequestPayment` reports a request from the national network, the module **MUST** create one request per network reference and treat it like any other, paid by `instant_out` with that reference. | C, P | Medium | SPEC |
-| `TRF-067` | A split of a completed payment of the owner or of a new amount **MUST** have 2 to 30 people, equal or individual shares that add up to the total, with the rounding difference on position 1, else `WLT-1834`. | P, U | Medium | SPEC |
-| `TRF-068` | Each share of another person **MUST** be a money request; the split **MUST** show the state of each, allow reminders under `TRF-065`, and close when all are final or the owner closes it, which cancels open requests. | I, E | Low | SPEC |
+| `TRF-067` | A split of a completed payment of the owner or of a new amount **MUST** have 2 to 30 people, equal or individual shares that add up to the total, with the rounding difference on position 1, else `WLT-1834`. | P, U | Medium | WIP |
+| `TRF-068` | Each share of another person **MUST** be a money request; the split **MUST** show the state of each, allow reminders under `TRF-065`, and close when all are final or the owner closes it, which cancels open requests. | I, E | Low | WIP |
 
 ### 5.7 Sending back, blocking, being found, recalls and notes
 
@@ -569,6 +569,10 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | A hidden customer and an unknown number give the same answer, and a claim transfer may be made to either | The answer must not reveal who is a customer | — |
 | The rate of a transfer abroad is that of the movement quote; the partner's quote gives availability, fields and arrival | One place calculates rates (`PRL-020`) | Change `pricing-limits` to take partner rates |
 | The default on a name-check time-out is to continue with a warning | A network outage would otherwise stop all first payments | `transfer.checkOnTimeout` |
+| A request and a share of another person go only to a saved payee; a typed phone or alias is refused | A refused request would undo the count of a look-up, and requests must not find or flood people | Count look-ups of requests apart |
+| Paying a request checks no typed name: a standing mismatch refuses, otherwise the check is `not_possible` | The payer typed no name; the warning of an unknown requester stands | Ask the payer for the name |
+| A declined, cancelled or expired request is told by no event, and a quote that ran out is held again only after `movement` told nothing about it | A late movement must not be paid twice | — |
+| A payment movement is split once | Its amount must not be asked for twice | Sum of splits up to the amount |
 | A run is paid on its run date only; a date that passed, also for an outage, is skipped and told as `missed` | Money must not leave days later than the customer expects, nor several payments at once | Allow a catch-up time as a setting |
 | A schedule needs a payee whose current name check is `match` or `not_possible`; later runs pause on every other result, `timeout` included | No confirmation field exists for a schedule | Add `accepted_check_id` to `CreateSchedule` |
 | A task holds a run for a lease of 30 s to 1 h before another may take it over | Two tasks must not work on one attempt | A setting of the module |

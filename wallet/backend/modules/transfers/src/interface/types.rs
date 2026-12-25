@@ -318,6 +318,8 @@ kit_contract::message! {
         movement_id: Option<kit_ids::MovementId>,
         /// Never paid by or to the requester.
         unknown_requester: bool,
+        /// The note of the requester.
+        note: Option<kit_contract::PersonalText>,
     }
     /// A share of a split.
     pub struct TransferShare {
@@ -609,6 +611,8 @@ kit_contract::message! {
         amount: Option<kit_money::Money>,
         /// When it is due.
         due_date: Option<kit_ids::CalendarDate>,
+        /// A note for the payer, at most 140 characters.
+        note: Option<kit_contract::PersonalText>,
     }
     /// Answer of `CreateRequest`.
     pub struct CreateRequestResponse {
