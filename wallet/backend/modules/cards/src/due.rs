@@ -10,10 +10,11 @@ use serde_json::json;
 
 use crate::authorise::Authorisation;
 use crate::module::{CardModule, transaction};
-use crate::queries::{AnySuccessor, DueCards, OpenAuthorisations, UnsentReversals};
+use crate::queries::{AnySuccessor, DueCards, DueHolds, OpenAuthorisations, UnsentReversals};
 use crate::replace::store_successor;
 use crate::request::end;
-use crate::reversal::{amount_of, overdue, reversal_sent, voided};
+use crate::reversal::{amount_of, expire, overdue, reversal_sent, voided};
+use crate::standin::hold_key;
 use crate::store::{Fault, Row, lock, moment, save, tell};
 use crate::{CardError, CardEvent};
 
@@ -28,6 +29,13 @@ impl CardModule {
     /// That the database did not answer.
     pub async fn run_due(&self, ctx: &mut Context) -> Result<(), CardError> {
         // A fault leaves its work due for the next call.
+        let _ = self.send_online(ctx).await;
+        let _ = self.work_disputes(ctx).await;
+        let _ = self.settle_topups(ctx).await;
+        let _ = self.book_stand_ins(ctx).await;
+        let _ = self.book_clearings(ctx).await;
+        let _ = self.recover_debts(ctx).await;
+        let _ = self.expire_holds(ctx).await;
         let _ = self.void_open(ctx).await;
         let _ = self.release_reversed(ctx).await;
         let mut after = String::new();
@@ -36,6 +44,8 @@ impl CardModule {
                 return Err(CardError::ProcessorUnavailable);
             };
             let Some(last) = ids.last() else {
+                // After the cards, so that a card that has just ended loses its tokens.
+                let _ = self.sweep_tokens(ctx).await;
                 return Ok(());
             };
             after.clone_from(last);
@@ -158,6 +168,24 @@ impl CardModule {
         Ok(Some(new.id))
     }
 
+    /// Ends the holds whose lifetime has passed and releases their money (`CRD-046`).
+    async fn expire_holds(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let now = self.now_ms();
+        let found = transaction(ctx, "card.Sweep", move |tx| {
+            Box::pin(async move { Ok(tx.all::<DueHolds>((now,)).await?) })
+        })
+        .await?;
+        for (text,) in found {
+            let a = Authorisation::read(&text)?;
+            transaction(ctx, "card.Sweep", move |tx| {
+                let a = a.clone();
+                Box::pin(async move { expire(tx, &a.connector, &a.processor_ref, now).await })
+            })
+            .await?;
+        }
+        Ok(())
+    }
+
     /// Releases holds of authorisations that were not approved, until `movement` confirms.
     pub(crate) async fn void_open(&self, ctx: &mut Context) -> Result<(), Fault> {
         let start = "00000000-0000-0000-0000-000000000000".to_owned();
@@ -176,7 +204,10 @@ impl CardModule {
                     )
                 })
                 .await?;
-            } else if self.parts.money.void(&a.id).await {
+            } else if self.parts.money.void(&hold_key(&a.id, a.stand_in)).await
+                // A report of the processor may stand on a refusal whose hold is still due.
+                && (!a.stand_in || self.parts.money.void(&a.id).await)
+            {
                 transaction(ctx, "card.Sweep", move |tx| {
                     let a = a.clone();
                     Box::pin(async move { voided(tx, a).await })

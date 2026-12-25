@@ -96,6 +96,8 @@ pub struct ProcessorControls {
     pub regions: Vec<String>,
     /// Blocked shops.
     pub blocked_merchants: Vec<String>,
+    /// Stand-in limits of a payment and a day; zero for a card that does not work (`CRD-049`).
+    pub stand_in: [i64; 2],
 }
 
 /// A session of the component of the processor. It is handed on and kept nowhere.
@@ -132,6 +134,33 @@ pub trait CardProcessor: Send + Sync {
         card_ref: &'a str,
         controls: &'a ProcessorControls,
     ) -> Later<'a, Said<()>>;
+    /// Declines an online payment. An approval goes through `movement`, never here.
+    fn decline_online<'a>(&'a self, approval_ref: &'a str) -> Later<'a, Said<()>>;
+    /// Hands the approval over to the method of `card.onlineFallback`.
+    fn fall_back<'a>(&'a self, approval_ref: &'a str, method: &'a str) -> Later<'a, Said<()>>;
+    /// The data with which this phone takes a token of the card; handed on, kept nowhere. The
+    /// same key starts nothing anew and gives the same data.
+    fn start_provisioning<'a>(
+        &'a self,
+        key: &'a str,
+        card_ref: &'a str,
+        phone_wallet: &'a str,
+        device_data: &'a str,
+    ) -> Later<'a, Said<String>>;
+    /// Removes a token.
+    fn remove_token<'a>(&'a self, card_ref: &'a str, token_ref: &'a str) -> Later<'a, Said<()>>;
+    /// Moves a token to the card that replaces its card, where the scheme allows.
+    fn move_token<'a>(&'a self, token_ref: &'a str, card_ref: &'a str) -> Later<'a, Said<()>>;
+    /// Files a dispute; the same key files nothing anew.
+    fn raise_dispute<'a>(&'a self, filing: &'a Filing) -> Later<'a, Said<Filed>>;
+    /// Adds documents to a filed dispute; refused means that they are not accepted.
+    fn add_evidence<'a>(
+        &'a self,
+        reference: &'a str,
+        documents: &'a [String],
+    ) -> Later<'a, Said<()>>;
+    /// Withdraws a filed dispute.
+    fn withdraw_dispute<'a>(&'a self, reference: &'a str) -> Later<'a, Said<()>>;
     /// Starts a session for the card details, or with `pin` for the PIN.
     fn start_session<'a>(
         &'a self,
@@ -162,6 +191,8 @@ pub trait Parties: Send + Sync {
     fn is_guardian(&self, guardian: PartyId, child: PartyId) -> Later<'_, bool>;
     /// Whether this is a verified address of the person.
     fn verified_address<'a>(&'a self, party: PartyId, address: &'a str) -> Later<'a, bool>;
+    /// Whether the person has an app that can confirm a payment now.
+    fn has_app(&self, party: PartyId) -> Later<'_, bool>;
     /// Whether this is a branch of the institution.
     fn branch<'a>(&'a self, code: &'a str) -> Later<'a, bool>;
 }
@@ -264,6 +295,28 @@ pub trait Movements: Send + Sync {
     fn book_fee(&self, card: CardId) -> Later<'_, bool>;
     /// Ends the reservation of the fee.
     fn release_fee(&self, card: CardId) -> Later<'_, bool>;
+    /// Books money that is owed or given: a clearing, a debt recovery, a credit or a
+    /// chargeback. It never refuses what is owed; what the payer does not have is answered
+    /// as the shortfall. It takes only the own money of the holder, never held money and never
+    /// below zero (`MOV-104`).
+    fn book<'a>(&'a self, booking: &'a Booking) -> Later<'a, Booked>;
+    /// Quotes `card_topup` and gives the fee; refused means that no outside card is taken.
+    fn quote_topup<'a>(&'a self, wallet: &'a str, amount: Money) -> Later<'a, Said<Money>>;
+    /// Asks the component of the processor whether the card of this top-up has paid.
+    fn enquire_topup<'a>(&'a self, key: &'a str) -> Later<'a, Said<bool>>;
+    /// Credits the wallet with `card_topup`; the same key credits once.
+    fn credit_topup<'a>(
+        &'a self,
+        key: &'a str,
+        wallet: &'a str,
+        amount: Money,
+        fee: Money,
+    ) -> Later<'a, bool>;
+    /// What is used of a credit of this person, in minor units; nothing means unknown.
+    fn credit_used(&self, party: PartyId) -> Later<'_, Option<i64>>;
+    /// `movement.ApproveOnlineCard`: the gate sends the approval to the processor, and only
+    /// with a permit.
+    fn approve_online<'a>(&'a self, order: &'a OnlineOrder) -> Later<'a, Said<()>>;
 }
 
 /// What staff must look at. The code holds no data.
@@ -272,64 +325,101 @@ pub trait Alerts: Send + Sync {
     fn raise(&self, code: &'static str, card: &str);
 }
 
-/// The settings of §9 as they count now.
+pub use crate::settings::{Configuration, Settings};
+
+/// An online payment that the holder has approved, with exactly what was shown.
+#[derive(Clone)]
+pub struct OnlineOrder {
+    /// The unique key: the ID of the approval.
+    pub key: String,
+    /// The card.
+    pub card: CardId,
+    /// Who approved.
+    pub holder: PartyId,
+    /// The reference of the approval at the processor.
+    pub approval_ref: String,
+    /// The amount that was shown.
+    pub amount: Money,
+    /// The shop that was shown.
+    pub merchant_ref: String,
+    /// The signed statement of the processor.
+    pub statement: String,
+}
+
+/// A dispute as it is filed with the processor.
+#[derive(Debug, Clone)]
+pub struct Filing {
+    /// The unique key: the ID of the dispute.
+    pub key: String,
+    /// The card at the processor.
+    pub card_ref: String,
+    /// The disputed movement.
+    pub movement: String,
+    /// The reason.
+    pub reason: String,
+    /// The answers, as codes.
+    pub answers: Vec<String>,
+    /// The documents, as references.
+    pub evidence: Vec<String>,
+}
+
+/// What the processor says about a filed dispute.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Settings {
-    /// `card.maxPerPerson`.
-    pub max_per_person: i64,
-    /// `card.requestLifetime`.
-    pub request_lifetime: Duration,
-    /// `card.activationReminder`.
-    pub activation_reminder: Duration,
-    /// `card.activationLifetime`.
-    pub activation_lifetime: Duration,
-    /// `card.activationAttempts`.
-    pub activation_attempts: u32,
-    /// `card.renewalLead`.
-    pub renewal_lead: Duration,
-    /// `card.secureSessionLifetime`.
-    pub session_lifetime: Duration,
-    /// `card.singleUseLifetime`.
-    pub single_use_lifetime: Duration,
-    /// `card.delayedCategories`.
-    pub delayed_categories: Vec<String>,
-    /// `card.categoryUnlockDelay`.
-    pub unlock_delay: Duration,
-    /// `card.temporaryMaxDuration`.
-    pub temporary_max: Duration,
-    /// `card.authorisationDeadline`.
-    pub authorisation_deadline: Duration,
-    /// The country of the institution; every other one is abroad.
-    pub home_country: String,
+pub struct Filed {
+    /// Its reference.
+    pub reference: String,
+    /// The deadline of the scheme.
+    pub deadline: Instant,
 }
 
-const HOUR: u64 = 3_600;
-const DAY: u64 = 24 * HOUR;
-
-impl Settings {
-    /// The defaults of the module document.
-    #[must_use]
-    pub fn defaults(home_country: &str) -> Self {
-        Self {
-            max_per_person: 5,
-            request_lifetime: Duration::from_secs(DAY),
-            activation_reminder: Duration::from_secs(30 * DAY),
-            activation_lifetime: Duration::from_secs(60 * DAY),
-            activation_attempts: 3,
-            renewal_lead: Duration::from_secs(45 * DAY),
-            session_lifetime: Duration::from_secs(60),
-            single_use_lifetime: Duration::from_secs(DAY),
-            delayed_categories: vec!["gambling".to_owned()],
-            unlock_delay: Duration::from_secs(DAY),
-            temporary_max: Duration::from_secs(30 * DAY),
-            authorisation_deadline: Duration::from_millis(800),
-            home_country: home_country.to_owned(),
-        }
-    }
+/// What a booking is, by its movement type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BookKind {
+    /// `card_payment` or `card_withdrawal`, as cleared by the processor.
+    Clearing,
+    /// `debt_recovery`: takes what there is, up to the amount.
+    DebtRecovery,
+    /// `dispute_credit`.
+    DisputeCredit,
+    /// `dispute_credit_back`.
+    DisputeCreditBack,
+    /// `chargeback`; its movement is the credit that it stands against, if there is one.
+    Chargeback,
 }
 
-/// Gives the settings that count now.
-pub trait Configuration: Send + Sync {
-    /// The settings.
-    fn settings(&self) -> Settings;
+/// One booking. Its key makes it happen once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Booking {
+    /// The unique key.
+    pub key: String,
+    /// The movement type.
+    pub kind: BookKind,
+    /// The card.
+    pub card: CardId,
+    /// Who pays or gets.
+    pub holder: PartyId,
+    /// The wallet or account.
+    pub funding: String,
+    /// The amount in the card currency.
+    pub amount: Money,
+    /// `card_withdrawal` in place of `card_payment`.
+    pub cash: bool,
+    /// The movement that this captures or is linked to.
+    pub movement: Option<String>,
+    /// The key of the hold to capture; none books anew.
+    pub hold: Option<String>,
+}
+
+/// The answer to a booking.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Booked {
+    /// It is booked. The shortfall is the part, in minor units, that the payer did not have.
+    Done {
+        /// The movement.
+        movement: String,
+        /// Between zero and the amount.
+        shortfall: i64,
+    },
+    /// Nothing is known.
+    Unconfirmed,
 }

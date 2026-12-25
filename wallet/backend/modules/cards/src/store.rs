@@ -341,6 +341,11 @@ impl Once {
         Ok(())
     }
 
+    /// The caller and the key: a step outside that must happen once takes this.
+    pub(crate) fn scoped_key(&self) -> String {
+        format!("{}:{}", self.caller, self.key)
+    }
+
     /// The first answer as its message.
     pub(crate) async fn answered<A: Wire>(&self, tx: &mut Tx<'_>) -> Result<Option<A>, Fault> {
         let Some(text) = self.first(tx).await? else {

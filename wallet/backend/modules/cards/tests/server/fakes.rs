@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cards::ports::{
-    Alerts, CardProcessor, Configuration, Funding, Issue, Issued, Later, Movements, NoMoney,
-    Parties, Payment, Person, ProcessorControls, Product, Products, Proof, Reserved, Said, Session,
-    Settings,
+    Alerts, Booked, Booking, CardProcessor, Configuration, Filed, Filing, Funding, Issue, Issued,
+    Later, Movements, NoMoney, OnlineOrder, Parties, Payment, Person, ProcessorControls, Product,
+    Products, Proof, Reserved, Said, Session, Settings,
 };
 use kit_ids::{CardId, Instant, PartyId};
 use kit_money::{Currency, Money};
@@ -44,6 +44,26 @@ pub(crate) struct Outside {
     /// What the processor gives as the reference of a new card, if not its own.
     pub(crate) card_ref: Option<String>,
     pub(crate) child: bool,
+    pub(crate) time_zone: Option<String>,
+    /// Key of a booking to its shortfall, so that a repeat books nothing.
+    pub(crate) booked: BTreeMap<String, i64>,
+    /// Keys of the bookings in the order in which they were made or held.
+    pub(crate) order: Vec<String>,
+    pub(crate) stand_in_max: i64,
+    /// References of the approvals that the processor got as declined, and as approved.
+    pub(crate) declined: Vec<String>,
+    pub(crate) approved: Vec<(String, i64, String)>,
+    pub(crate) removed: Vec<String>,
+    pub(crate) no_app: bool,
+    pub(crate) no_topup: bool,
+    /// Whether the outside card has paid; nothing means no answer.
+    pub(crate) paid: Option<bool>,
+    pub(crate) topped_up: BTreeMap<String, i64>,
+    pub(crate) filed: std::collections::BTreeSet<String>,
+    pub(crate) provisional: bool,
+    pub(crate) credit_used: i64,
+    pub(crate) provisioned: std::collections::BTreeSet<String>,
+    pub(crate) fallback: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -105,6 +125,66 @@ impl CardProcessor for Fakes {
         ready(self.said(()))
     }
 
+    fn decline_online<'a>(&'a self, reference: &'a str) -> Later<'a, Said<()>> {
+        if !self.get().down {
+            let mut out = self.get();
+            if !out.declined.iter().any(|d| d == reference) {
+                out.declined.push(reference.to_owned());
+            }
+        }
+        ready(self.said(()))
+    }
+
+    fn fall_back<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Said<()>> {
+        ready(self.said(()))
+    }
+
+    fn start_provisioning<'a>(
+        &'a self,
+        key: &'a str,
+        _: &'a str,
+        wallet: &'a str,
+        _: &'a str,
+    ) -> Later<'a, Said<String>> {
+        if wallet == "none" {
+            return ready(Said::Refused);
+        }
+        self.get().provisioned.insert(key.to_owned());
+        ready(self.said("ZGF0YQ==".to_owned()))
+    }
+
+    fn remove_token<'a>(&'a self, _: &'a str, token: &'a str) -> Later<'a, Said<()>> {
+        if !self.get().down {
+            self.get().removed.push(token.to_owned());
+        }
+        ready(self.said(()))
+    }
+
+    fn move_token<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Said<()>> {
+        ready(self.said(()))
+    }
+
+    fn raise_dispute<'a>(&'a self, filing: &'a Filing) -> Later<'a, Said<Filed>> {
+        if !self.get().down {
+            self.get().filed.insert(filing.key.clone());
+        }
+        ready(self.said(Filed {
+            reference: format!("ref-{}", filing.key),
+            deadline: Instant::from_unix_millis(NOW + 20 * 86_400_000).unwrap(),
+        }))
+    }
+
+    fn add_evidence<'a>(&'a self, _: &'a str, documents: &'a [String]) -> Later<'a, Said<()>> {
+        if documents.iter().any(|d| d == "bad") {
+            return ready(Said::Refused);
+        }
+        ready(self.said(()))
+    }
+
+    fn withdraw_dispute<'a>(&'a self, _: &'a str) -> Later<'a, Said<()>> {
+        ready(self.said(()))
+    }
+
     fn start_session<'a>(
         &'a self,
         _: &'a str,
@@ -142,6 +222,10 @@ impl Parties for Fakes {
 
     fn verified_address<'a>(&'a self, _: PartyId, address: &'a str) -> Later<'a, bool> {
         ready(address == "home" || address == "office")
+    }
+
+    fn has_app(&self, _: PartyId) -> Later<'_, bool> {
+        ready(!self.get().no_app)
     }
 
     fn branch<'a>(&'a self, code: &'a str) -> Later<'a, bool> {
@@ -212,6 +296,7 @@ impl Movements for Fakes {
                     Reserved::Refused(NoMoney::Funds)
                 } else {
                     let movement = MOVEMENT.to_owned();
+                    out.order.push(payment.key.clone());
                     out.holds
                         .insert(payment.key.clone(), (wallet, movement.clone(), amount));
                     Reserved::Held(movement)
@@ -237,6 +322,82 @@ impl Movements for Fakes {
             .released
             .push((key.to_owned(), amount.minor_units()));
         ready(true)
+    }
+
+    fn book<'a>(&'a self, booking: &'a Booking) -> Later<'a, Booked> {
+        let mut out = self.get();
+        if out.down {
+            return ready(Booked::Unconfirmed);
+        }
+        let shortfall = if let Some(first) = out.booked.get(&booking.key) {
+            *first
+        } else {
+            let wallet = booking.funding.clone();
+            // The captured hold is money for this booking; other holds are not.
+            let captured = booking.hold.as_ref().and_then(|h| out.holds.remove(h));
+            let held: i64 = out
+                .holds
+                .values()
+                .filter(|h| h.0 == wallet)
+                .map(|h| h.2)
+                .sum();
+            let balance = out.balance.get(&wallet).copied().unwrap_or(0);
+            let amount = booking.amount.minor_units();
+            let taken = amount.min((balance - held).max(0));
+            out.balance.insert(wallet, balance - taken);
+            out.booked.insert(booking.key.clone(), amount - taken);
+            out.order.push(booking.key.clone());
+            drop(captured);
+            amount - taken
+        };
+        ready(Booked::Done {
+            movement: MOVEMENT.to_owned(),
+            shortfall,
+        })
+    }
+
+    fn approve_online<'a>(&'a self, order: &'a OnlineOrder) -> Later<'a, Said<()>> {
+        let down = self.get().down;
+        if !down {
+            let shown = (order.approval_ref.clone(), order.amount.minor_units());
+            // The same key sends once.
+            let shown = (shown.0, shown.1, order.merchant_ref.clone());
+            let mut out = self.get();
+            if !out.approved.contains(&shown) {
+                out.approved.push(shown);
+            }
+        }
+        ready(self.said(()))
+    }
+
+    fn quote_topup<'a>(&'a self, _: &'a str, amount: Money) -> Later<'a, Said<Money>> {
+        if self.get().no_topup {
+            return ready(Said::Refused);
+        }
+        let fee = Money::new(amount.currency(), 10);
+        ready(self.said(fee))
+    }
+
+    fn enquire_topup<'a>(&'a self, _: &'a str) -> Later<'a, Said<bool>> {
+        let paid = self.get().paid;
+        ready(paid.map_or(Said::Unconfirmed, Said::Done))
+    }
+
+    fn credit_topup<'a>(
+        &'a self,
+        key: &'a str,
+        _: &'a str,
+        amount: Money,
+        _: Money,
+    ) -> Later<'a, bool> {
+        self.get()
+            .topped_up
+            .insert(key.to_owned(), amount.minor_units());
+        ready(true)
+    }
+
+    fn credit_used(&self, _: PartyId) -> Later<'_, Option<i64>> {
+        ready(Some(self.get().credit_used))
     }
 
     fn reserve_fee<'a>(&'a self, card: CardId, _: &'a str, _: Money) -> Later<'a, bool> {
@@ -267,6 +428,20 @@ impl Configuration for Fakes {
         if let Some(most) = self.get().max_cards {
             settings.max_per_person = most;
         }
+        if let Some(zone) = &self.get().time_zone {
+            settings.time_zone.clone_from(zone);
+        }
+        if let Some(method) = &self.get().fallback {
+            settings.online_fallback.clone_from(method);
+        }
+        settings.topup_day_max = 2_000_000;
+        settings.topup_card_max = 1_000_000;
+        settings.new_card_max = 3_000;
+        if self.get().provisional {
+            settings.provisional_credit = Some(Duration::from_secs(0));
+        }
+        settings.stand_in_payment_max = self.get().stand_in_max;
+        settings.stand_in_day_max = self.get().stand_in_max;
         settings
     }
 }

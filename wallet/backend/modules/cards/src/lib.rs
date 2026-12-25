@@ -9,24 +9,36 @@
 mod activation;
 mod authorise;
 mod checks;
+mod clearing;
+mod closing;
 mod controls;
+mod debts;
+mod dispute_work;
+mod disputes;
 mod due;
 mod interface;
 mod life;
 mod module;
+mod online;
 mod policy;
 pub mod ports;
 mod queries;
 mod reads;
+mod recurring;
 mod replace;
 mod reports;
 mod request;
 mod reversal;
+mod settings;
+mod standin;
 mod store;
 mod text;
+mod tokens;
+mod topup;
 
 pub use interface::*;
 pub use module::{CardModule, Parts};
+pub use topup::OutsideCard;
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -38,11 +50,33 @@ use kit_errors::codes::cards::Cards as Codes;
 use kit_money::Money;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    240,
-    "0240_cards",
-    include_str!("../../../migrations/0240_cards.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        240,
+        "0240_cards",
+        include_str!("../../../migrations/0240_cards.sql"),
+    ),
+    Migration::new(
+        241,
+        "0241_cards_holds",
+        include_str!("../../../migrations/0241_cards_holds.sql"),
+    ),
+    Migration::new(
+        242,
+        "0242_cards_clearing",
+        include_str!("../../../migrations/0242_cards_clearing.sql"),
+    ),
+    Migration::new(
+        243,
+        "0243_cards_online",
+        include_str!("../../../migrations/0243_cards_online.sql"),
+    ),
+    Migration::new(
+        244,
+        "0244_cards_disputes",
+        include_str!("../../../migrations/0244_cards_disputes.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

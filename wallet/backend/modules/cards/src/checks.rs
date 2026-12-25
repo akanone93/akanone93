@@ -8,6 +8,7 @@ use kit_db::Tx;
 
 use crate::HandleAuthorisationRequest;
 use crate::authorise::Authorisation;
+use crate::debts::in_debt;
 use crate::module::CardModule;
 use crate::policy::{settle, switched};
 use crate::queries::{FindAuthorisation, Spent, UsedOnce};
@@ -25,6 +26,9 @@ impl CardModule {
         let no = |reason: &str| Ok(Some(reason.to_owned()));
         if row.state != "active" {
             return no("card_state");
+        }
+        if in_debt(tx, &row.holder).await? {
+            return no("debt");
         }
         let billing = request.billing_amount;
         let asks_money = ["payment", "cash"].contains(&request.kind.code());

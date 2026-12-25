@@ -671,6 +671,10 @@ message CardMerchant {
   string category = 3;
   // Country. Type: country.
   string country = 4;
+  // In the list of stored shops: the next expected amount. Type: money.
+  optional Money next_amount = 5;
+  // And its expected date. Type: code.
+  optional string next_date = 6;
 }
 
 // One authorisation as staff see it.
@@ -1049,6 +1053,10 @@ message CardServiceAnswerOnlineApprovalRequest {
   string approval_id = 1;
   // Answer.
   CardOnlineDecision decision = 2;
+  // To approve: the amount that was shown. Type: money.
+  optional Money amount = 3;
+  // To approve: the shop that was shown. Type: token.
+  optional string merchant_ref = 4;
 }
 
 // Answer of card.AnswerOnlineApproval.
@@ -1115,6 +1123,8 @@ message CardServicePrepareTopUpRequest {
 
 // Answer of card.PrepareTopUp.
 message CardServicePrepareTopUpResponse {
+  // The top-up, for the component that takes the card. Type: uuid.
+  optional string topup_id = 3;
   // Amount.
   Money amount = 1;
   // Fee.
@@ -1193,6 +1203,8 @@ message CardServiceHandleAuthorisationRequest {
   bool stand_in = 9;
   // Signed statement of the card connector for this request. Type: base64.
   string statement = 10;
+  // When the processor decided itself; needed for stand-in. Type: instant.
+  optional string decided_at = 11;
 }
 
 // Answer of card.HandleAuthorisation.
@@ -1295,6 +1307,10 @@ message CardServiceHandleTokenChangeRequest {
   string position = 3;
   // State. Type: code.
   string state = 4;
+  // Which phone wallet or shop. Type: code.
+  optional string wallet_kind = 5;
+  // Which device. Type: code.
+  optional string device_label_code = 6;
 }
 
 // Answer of card.HandleTokenChange.

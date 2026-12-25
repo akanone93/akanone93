@@ -118,6 +118,7 @@ name = "cards"
 version = "0.0.0"
 dependencies = [
  "cards",
+ "kit-class",
  "kit-contract",
  "kit-db",
  "kit-errors",

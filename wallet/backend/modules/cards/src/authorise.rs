@@ -6,21 +6,22 @@
 
 use core::time::Duration;
 
+use kit_class::Purpose;
 use kit_contract::{Admitted, Wire};
 use kit_db::{Context, Deadline, Tx};
 use kit_errors::GeneralError;
-use kit_ids::{HoldId, PartyId};
+use kit_ids::{BusinessZone, ClosingTime, HoldId, Instant, PartyId};
 use kit_money::Currency;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::checks::is_cash;
 use crate::module::{CardModule, clean, connector, transaction};
-use crate::ports::{NoMoney, Payment, Reserved};
+use crate::ports::{NoMoney, Payment, Reserved, Settings};
 use crate::queries::{DatabaseNow, FindAuthorisation, InsertAuthorisation, SaveAuthorisation};
 use crate::request::end;
 use crate::reversal::uuid;
-use crate::store::{Fault, Once, Row, by_reference, lock, message, moment, not_found, tell};
+use crate::store::{Fault, Once, Row, by_reference, lock, message, not_found, tell};
 use crate::{CardEvent, HandleAuthorisationRequest, HandleAuthorisationResponse, op};
 
 /// How often a repeat looks for the decision of the first call.
@@ -28,6 +29,7 @@ const WAIT: Duration = Duration::from_millis(20);
 
 /// The row of an authorisation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[expect(clippy::struct_excessive_bools, reason = "the columns of the row")]
 pub(crate) struct Authorisation {
     pub(crate) id: String,
     pub(crate) card_id: String,
@@ -51,6 +53,15 @@ pub(crate) struct Authorisation {
     pub(crate) decided_ms: i64,
     pub(crate) void_unsent: bool,
     pub(crate) told: bool,
+    /// When the hold ends by itself (`CRD-046`).
+    pub(crate) hold_expires_ms: Option<i64>,
+    /// Decided by the processor alone.
+    pub(crate) stand_in: bool,
+    pub(crate) cleared_minor: i64,
+    /// Booked by stand-in and not yet matched by a clearing.
+    pub(crate) prebooked_minor: i64,
+    pub(crate) merchant_ref: Option<String>,
+    pub(crate) merchant_label: Option<String>,
 }
 
 impl Authorisation {
@@ -64,9 +75,9 @@ impl Authorisation {
     }
 
     /// The answer to the processor. Only an authorisation without a reason was approved.
-    fn answer(&self) -> Result<HandleAuthorisationResponse, Fault> {
+    pub(crate) fn answer(&self) -> Result<HandleAuthorisationResponse, Fault> {
         message(match &self.reason {
-            None if self.state != "deciding" => json!({
+            None if self.state != "deciding" || self.stand_in => json!({
                 "decision": "CARD_DECISION_APPROVE",
                 "approvedAmount": self.money(self.billing_minor)?,
             }),
@@ -78,13 +89,47 @@ impl Authorisation {
     }
 }
 
+/// The one purpose for which the name of a shop leaves its wrapper: to show the holder the
+/// shops of the own payments (`CRD-067`).
+pub(crate) struct ShopShown;
+
+impl Purpose for ShopShown {
+    fn name(&self) -> &'static str {
+        "card.shop_shown"
+    }
+}
+
+/// How long a hold of this category lasts.
+pub(crate) fn hold_lifetime(settings: &Settings, category: &str) -> i64 {
+    let long = settings.long_hold_categories.iter().any(|c| c == category);
+    let lifetime = if long {
+        settings.hold_lifetime_long
+    } else {
+        settings.hold_lifetime
+    };
+    i64::try_from(lifetime.as_millis()).unwrap_or(i64::MAX)
+}
+
+/// The day of an instant in the calendar of the institution. A zone that is not known stops
+/// the payment: it is never guessed.
+pub(crate) fn local_day(zone: &str, millis: i64) -> Result<String, Fault> {
+    let unknown = |_| Fault::Damaged("time zone");
+    let zone = BusinessZone::parse(zone).map_err(unknown)?;
+    let midnight = ClosingTime::parse("00:00").map_err(unknown)?;
+    let at = Instant::from_unix_millis(millis).map_err(|_| Fault::Damaged("instant"))?;
+    Ok(zone
+        .business_date(at, midnight)
+        .map_err(unknown)?
+        .to_string())
+}
+
 /// One call of the processor.
 #[derive(Clone)]
-struct Asked {
-    once: Once,
-    processor: String,
-    request: HandleAuthorisationRequest,
-    hashed: String,
+pub(crate) struct Asked {
+    pub(crate) once: Once,
+    pub(crate) processor: String,
+    pub(crate) request: HandleAuthorisationRequest,
+    pub(crate) hashed: String,
 }
 
 /// What the first transaction has found.
@@ -155,16 +200,15 @@ impl CardModule {
     ) -> Result<HandleAuthorisationResponse, Fault> {
         let hashed = content(clean(&request)?);
         let limit = Deadline::after(self.settings().authorisation_deadline);
-        if request.stand_in {
-            // Booking what the processor decided alone is a later step; it stays unanswered.
-            return Err(GeneralError::FeatureDisabled.into());
-        }
         let asked = Asked {
             once: Once::of(admitted, &Value::String(hashed.clone()))?,
             processor: connector(admitted),
             request,
             hashed,
         };
+        if asked.request.stand_in {
+            return self.stand_in(ctx, asked).await;
+        }
         loop {
             let (module, asked_now) = (self.clone(), asked.clone());
             let begun = transaction(ctx, "card.HandleAuthorisation", move |tx| {
@@ -205,10 +249,12 @@ impl CardModule {
             Some(conclude.await)
         };
         let answer = concluded.transpose()?;
-        if answer.is_none() {
-            self.revoke(ctx, mine).await?;
-        }
-        if answer.as_ref().is_none_or(|a| a.approved_amount.is_none()) {
+        // The hold of a yes that a repeat has been told stays.
+        let gone = match &answer {
+            None => self.revoke(ctx, mine).await?,
+            Some(a) => a.approved_amount.is_none(),
+        };
+        if gone {
             // What is not released in time stays due for the next run.
             let _ = limit.limit(self.parts.money.void(&mine.id)).await;
         }
@@ -265,7 +311,7 @@ impl CardModule {
         Ok(Begun::Pay(Box::new(authorisation), Box::new(payment)))
     }
 
-    async fn new_authorisation(
+    pub(crate) async fn new_authorisation(
         &self,
         tx: &mut Tx<'_>,
         row: &Row,
@@ -274,8 +320,9 @@ impl CardModule {
         let request = &asked.request;
         let new_id = HoldId::new(&*self.parts.clock, &*self.parts.random);
         let now = self.now_ms();
-        let today = moment(now)?;
-        let millis = self.settings().authorisation_deadline.as_millis();
+        let settings = self.settings();
+        let today = local_day(&settings.time_zone, now)?;
+        let millis = settings.authorisation_deadline.as_millis();
         let until = database_now(tx)
             .await?
             .saturating_add(i64::try_from(millis).unwrap_or(0));
@@ -303,6 +350,14 @@ impl CardModule {
             decided_ms: now,
             void_unsent: false,
             told: false,
+            hold_expires_ms: Some(
+                now.saturating_add(hold_lifetime(&settings, request.merchant.category.as_str())),
+            ),
+            stand_in: false,
+            cleared_minor: 0,
+            prebooked_minor: 0,
+            merchant_ref: Some(request.merchant.merchant_ref.as_str().to_owned()),
+            merchant_label: Some(request.merchant.name.reveal_for(&ShopShown).clone()),
         })
     }
 

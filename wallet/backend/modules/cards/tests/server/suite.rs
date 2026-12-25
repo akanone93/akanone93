@@ -13,24 +13,6 @@ use serde_json::Value;
 
 use crate::world::{OTHER, World, card};
 
-/// The operations of later steps.
-const LATER: [&str; 14] = [
-    "StartWalletProvisioning",
-    "ListTokens",
-    "RemoveToken",
-    "ListRecurring",
-    "BlockMerchant",
-    "AnswerOnlineApproval",
-    "RaiseDispute",
-    "AddDisputeEvidence",
-    "WithdrawDispute",
-    "PrepareTopUp",
-    "HandleClearing",
-    "HandleOnlineApprovalRequest",
-    "HandleTokenChange",
-    "HandleDisputeChange",
-];
-
 macro_rules! doors {
     ($world:ident, $call:ident, $name:ident, $request:ident;
      $(acts $a:ident $am:ident)*; $(reads $r:ident $rm:ident)*; $(writes $w:ident $wm:ident)*) => {
@@ -109,8 +91,21 @@ impl Door for Real {
     }
 
     async fn call(&self, call: &Call, name: &str, request: Body) -> Result<Body, Halted> {
-        dispatch(&self.0, call, name, request).await
+        Box::pin(dispatch(&self.0, call, name, request)).await
     }
+}
+
+/// A filed dispute with this number, on this card, of the movement with these last digits.
+fn dispute(n: u32, of: u32, movement: &str) -> String {
+    format!(
+        "INSERT INTO cards.dispute VALUES ('01920000-0000-7000-8000-00000000000{n}', '{}', \
+         'sample', 'mov_01m8qedc00e008000000000{movement}', 100, 'XAF', 'other', '[]', '[]', NULL, \
+         'raised', 0, 1, NULL, NULL, false, false, 'none', NULL, 'none', 'none', \
+         gen_random_uuid());
+         UPDATE cards.dispute SET state = 'with_processor', dispute_ref = 'dsp-{n}' \
+         WHERE id = '01920000-0000-7000-8000-00000000000{n}';",
+        card(of)
+    )
 }
 
 struct Stage;
@@ -137,7 +132,34 @@ impl Bench for Stage {
             "a day limit is set" => world.by_the_owner(&format!(
                 "UPDATE cards.control SET limit_day = 5000 WHERE card_id = '{one}';"
             )),
+            "the approval has expired" => {
+                world.after(core::time::Duration::from_secs(3_600));
+            }
+            "the window has passed" => {
+                world.after(core::time::Duration::from_hours(24 * 121));
+            }
+            "a dispute is open" => world.by_the_owner(&dispute(4, 8, "009")),
+            "the outside card is refused" => world.outside.get().no_topup = true,
+            "a debt is open" => world.by_the_owner(&format!(
+                "INSERT INTO cards.debt VALUES (gen_random_uuid(), '{one}', \
+                 '{}', NULL, 'seed', 'w', 'XAF', 5, 5, 'open', 1, gen_random_uuid());",
+                crate::world::PERSON
+            )),
             other => panic!("no situation {other}"),
+        }
+        // A completed payment to dispute, on a card of the person.
+        world.by_the_owner(&format!(
+            "INSERT INTO cards.authorisation VALUES ('01920000-0000-7000-8000-0000000000bb', '{}', \
+             'sample', 'paid', sha256('y'), 'chip', 'grocery', 'XA', 100, 'XAF', 100, 'XAF', 0, \
+             'cleared', NULL, 'mov_01m8qedc00e008000000000009', false, '2026-10-01', '2026-10', \
+             0, {}, false, false, gen_random_uuid());",
+            card(8),
+            crate::world::BEGAN
+        ));
+        for n in [1, 2, 3] {
+            // The third is of somebody else.
+            let of = if n == 3 { 2 } else { 1 };
+            world.by_the_owner(&dispute(n, of, &format!("00{}", n + 1)));
         }
         let before = stored(&world);
         Real(world, before)
@@ -152,33 +174,28 @@ fn stored(world: &World) -> usize {
     let question = "SELECT (SELECT coalesce(sum(version), 0) FROM cards.card) \
                     + (SELECT coalesce(sum(version), 0) FROM cards.control) \
                     + (SELECT count(*) FROM cards.authorisation) \
-                    + (SELECT count(*) FROM cards.reversal)";
-    world.db.ask(question).parse().unwrap()
+                    + (SELECT count(*) FROM cards.reversal) \
+                    + (SELECT count(*) FROM cards.clearing) \
+                    + (SELECT count(*) FROM cards.online_approval) \
+                    + (SELECT count(*) FROM cards.token) \
+                    + (SELECT count(*) FROM cards.online_approval WHERE state <> 'waiting') \
+                    + (SELECT count(*) FROM cards.token WHERE state = 'removed') \
+                    + (SELECT coalesce(sum(position), 0) FROM cards.token) \
+                    + (SELECT count(*) + coalesce(sum(jsonb_array_length(evidence)), 0) \
+                       + coalesce(sum(position), 0) FROM cards.dispute) \
+                    + (SELECT count(*) FILTER (WHERE state = 'withdrawn') FROM cards.dispute) \
+                    + (SELECT count(*) FROM cards.topup)";
+    let provisioned = world.outside.get().provisioned.len();
+    world.db.ask(question).parse::<usize>().unwrap() + provisioned
 }
 
 // Verifies: CRD-028.
 // Verifies: CRD-024.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite_for_what_is_built() {
-    let built = |name: &str| !LATER.contains(&name);
-    let table: Vec<Operation> = OPERATIONS
-        .iter()
-        .filter(|o| built(o.name))
-        .copied()
-        .collect();
     let all: Value = serde_json::from_str(CASES).unwrap();
-    let cases: Vec<&Value> = all
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|c| built(c["operation"].as_str().unwrap()) && c["given"] != "a debt is open")
-        .collect();
-    let later: Vec<_> = <CardError as kit_contract::ContractError>::codes()
-        .iter()
-        .filter(|code| (1912..=1919).any(|n| code.to_string() == format!("WLT-{n}")))
-        .copied()
-        .collect();
+    let cases: Vec<&Value> = all.as_array().unwrap().iter().collect();
     let cases = serde_json::to_string(&cases).unwrap();
-    let found = Box::pin(run::<_, CardError>(&Stage, table.leak(), &cases, &later)).await;
+    let found = Box::pin(run::<_, CardError>(&Stage, OPERATIONS, &cases, &[])).await;
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
