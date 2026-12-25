@@ -1123,6 +1123,8 @@ message CardServicePrepareTopUpRequest {
 
 // Answer of card.PrepareTopUp.
 message CardServicePrepareTopUpResponse {
+  // The top-up, for the component that takes the card. Type: uuid.
+  optional string topup_id = 3;
   // Amount.
   Money amount = 1;
   // Fee.

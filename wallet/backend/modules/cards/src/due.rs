@@ -30,6 +30,8 @@ impl CardModule {
     pub async fn run_due(&self, ctx: &mut Context) -> Result<(), CardError> {
         // A fault leaves its work due for the next call.
         let _ = self.send_online(ctx).await;
+        let _ = self.work_disputes(ctx).await;
+        let _ = self.settle_topups(ctx).await;
         let _ = self.book_stand_ins(ctx).await;
         let _ = self.book_clearings(ctx).await;
         let _ = self.recover_debts(ctx).await;
@@ -202,7 +204,10 @@ impl CardModule {
                     )
                 })
                 .await?;
-            } else if self.parts.money.void(&hold_key(&a.id, a.stand_in)).await {
+            } else if self.parts.money.void(&hold_key(&a.id, a.stand_in)).await
+                // A report of the processor may stand on a refusal whose hold is still due.
+                && (!a.stand_in || self.parts.money.void(&a.id).await)
+            {
                 transaction(ctx, "card.Sweep", move |tx| {
                     let a = a.clone();
                     Box::pin(async move { voided(tx, a).await })

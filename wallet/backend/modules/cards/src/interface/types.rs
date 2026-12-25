@@ -683,6 +683,8 @@ kit_contract::message! {
     }
     /// Answer of `card.PrepareTopUp`.
     pub struct PrepareTopUpResponse {
+        /// The top-up, for the component that takes the card.
+        topup_id: Option<kit_contract::UuidText>,
         /// Amount.
         amount: kit_money::Money,
         /// Fee.

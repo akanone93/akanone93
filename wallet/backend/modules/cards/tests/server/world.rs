@@ -147,6 +147,8 @@ impl World {
             "authorisation",
             "online_approval",
             "token",
+            "dispute",
+            "debt",
         ];
         let each = |to: &str| {
             tables
@@ -157,7 +159,9 @@ impl World {
             "{} {statements} {} ALTER TABLE cards.card ENABLE ALWAYS TRIGGER guard_card;
              ALTER TABLE cards.authorisation ENABLE ALWAYS TRIGGER guard_authorisation;
              ALTER TABLE cards.online_approval ENABLE ALWAYS TRIGGER guard_online;
-             ALTER TABLE cards.token ENABLE ALWAYS TRIGGER guard_token;",
+             ALTER TABLE cards.token ENABLE ALWAYS TRIGGER guard_token;
+             ALTER TABLE cards.debt ENABLE ALWAYS TRIGGER guard_debt;
+             ALTER TABLE cards.dispute ENABLE ALWAYS TRIGGER guard_dispute;",
             each("DISABLE"),
             each("ENABLE")
         ));

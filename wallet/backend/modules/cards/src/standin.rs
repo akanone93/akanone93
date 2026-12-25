@@ -161,6 +161,10 @@ impl CardModule {
         let holder = PartyId::parse(&row.holder).map_err(|_| Fault::Damaged("holder"))?;
         let amount = amount_of(&row.currency, a.billing_minor)?;
         let key = hold_key(&a.id, true);
+        // A hold of an earlier refusal goes first, so that no later release takes the new one.
+        if a.void_unsent && !self.parts.money.void(&a.id).await {
+            return Ok(false);
+        }
         let cash = a.channel == "cash_machine";
         let payment = Payment {
             key: key.clone(),
@@ -208,6 +212,7 @@ impl CardModule {
                     return Ok(true);
                 }
                 now.movement_id = value.as_str().map(str::to_owned);
+                now.void_unsent = false;
                 now.hold_expires_ms = Some(until);
                 if let Some(minor) = shortfall {
                     "cleared".clone_into(&mut now.state);

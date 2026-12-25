@@ -230,6 +230,22 @@ async fn stand_in_reports_are_booked_in_the_order_of_their_decisions() {
     assert_eq!(world.outside.get().alerts.len(), 0);
 }
 
+// Verifies: CRD-050.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_report_for_a_payment_left_unanswered_keeps_its_hold() {
+    let world = World::seeded().await;
+    world.outside.get().silent_money = true;
+    assert_eq!(world.decided("ref-1", "x", 100).await, "system");
+    world.outside.get().silent_money = false;
+    let report = stand_in("x", 100, "2026-12-01T09:00:00.000Z");
+    let answer = world.processor("HandleAuthorisation", report).await;
+    assert_eq!(decision(&answer), "approve");
+    world.run_due().await;
+    world.run_due().await;
+    assert_eq!(row(&world, "x"), "held 0");
+    assert_eq!(world.outside.get().holds.len(), 1);
+}
+
 // Verifies: CRD-049.
 #[tokio::test(flavor = "multi_thread")]
 async fn stand_in_above_its_limit_or_on_a_stopped_card_is_booked_and_alerted() {

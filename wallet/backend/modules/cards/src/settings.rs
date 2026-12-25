@@ -8,6 +8,22 @@ use core::time::Duration;
 /// The settings of §9 as they count now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    /// `card.disputeWindow`.
+    pub dispute_window: Duration,
+    /// `card.evidenceReminder`.
+    pub evidence_reminder: Duration,
+    /// `card.provisionalCredit`; none is off.
+    pub provisional_credit: Option<Duration>,
+    /// `card.provisionalDebitNotice`.
+    pub provisional_debit_notice: Duration,
+    /// `card.topupDayMax`, in minor units.
+    pub topup_day_max: i64,
+    /// `card.topupCardMax`, in minor units, for one outside card and day.
+    pub topup_card_max: i64,
+    /// `card.newCardWaiting`.
+    pub new_card_waiting: Duration,
+    /// `card.newCardMax`, in minor units.
+    pub new_card_max: i64,
     /// `card.onlineApprovalLifetime`.
     pub online_approval_lifetime: Duration,
     /// `card.onlineFallback`: `refuse`, `device_of_processor` or `sms_code`.
@@ -67,6 +83,14 @@ impl Settings {
             online_approval_lifetime: Duration::from_secs(300),
             online_fallback: "refuse".to_owned(),
             sms_permitted: false,
+            dispute_window: Duration::from_secs(120 * DAY),
+            evidence_reminder: Duration::from_secs(3 * DAY),
+            provisional_credit: None,
+            provisional_debit_notice: Duration::from_secs(10 * DAY),
+            topup_day_max: 0,
+            topup_card_max: 0,
+            new_card_waiting: Duration::from_secs(2 * DAY),
+            new_card_max: 0,
             clearing_tolerance: 20,
             stand_in_payment_max: 0,
             stand_in_day_max: 0,

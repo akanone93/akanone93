@@ -357,14 +357,14 @@ sequenceDiagram
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-070` | A dispute **MUST** be raised from a payment of the own card within `card.disputeWindow`, with at most 6 questions that depend on the reason, and evidence upload; outside the window or for a payment not `completed`, `WLT-1913`; a second open dispute for it, `WLT-1914`. | U, E | High | SPEC |
-| `CRD-071` | When a dispute is raised, the module **MUST** publish `card.disputeRaised`, send it with `card_processor.RaiseDispute` once, record the deadline of the scheme, and publish `card.disputeChanged` for each change. | I, F | High | SPEC |
-| `CRD-072` | If evidence asked for is missing when the deadline of the scheme passes, then the module **MUST** send what it has, set `lost` unless the processor reports otherwise, and inform the holder; a reminder is due `card.evidenceReminder` before. | F | Medium | SPEC |
-| `CRD-073` | Where `card.provisionalCredit` applies, the module **MUST** credit the amount with a `dispute_credit` movement within that time; if the dispute is `lost`, it **MUST** take it back with a `dispute_credit_back` movement after `card.provisionalDebitNotice`, a shortfall becoming a debt. | I, E | High | SPEC |
-| `CRD-074` | When a dispute is `won`, the module **MUST** book one `chargeback` movement, to the holder or, where a provisional credit was given, against that credit, however often the result is reported. | P | High | SPEC |
-| `CRD-075` | When a customer tops up a wallet with an outside card, the module **MUST** quote `card_topup`, take the card only in the component of the processor (`card_acceptance.StartPayment`), and credit the wallet only on `card_acceptance.PaymentFinished` or an enquiry that confirms success. | E, C, F | High | SPEC |
-| `CRD-076` | If the name of the outside card does not match the customer, the card is refused, or `card.topupDayMax`, `card.topupCardMax` or the waiting amount `card.newCardMax` during `card.newCardWaiting` would be exceeded, then the module **MUST** refuse with `WLT-1917` or `WLT-1918` before money moves. | S, I | High | SPEC |
-| `CRD-077` | As `ClosureParticipant`, the module **MUST** list as obligations: cards not in a final state, holds not cleared, open debts, open disputes and a used credit amount above zero. At closing it **MUST** cancel every card and remove every token. | I, E | High | SPEC |
+| `CRD-070` | A dispute **MUST** be raised from a payment of the own card within `card.disputeWindow`, with at most 6 questions that depend on the reason, and evidence upload; outside the window or for a payment not `completed`, `WLT-1913`; a second open dispute for it, `WLT-1914`. | U, E | High | WIP |
+| `CRD-071` | When a dispute is raised, the module **MUST** publish `card.disputeRaised`, send it with `card_processor.RaiseDispute` once, record the deadline of the scheme, and publish `card.disputeChanged` for each change. | I, F | High | WIP |
+| `CRD-072` | If evidence asked for is missing when the deadline of the scheme passes, then the module **MUST** send what it has, set `lost` unless the processor reports otherwise, and inform the holder; a reminder is due `card.evidenceReminder` before. | F | Medium | WIP |
+| `CRD-073` | Where `card.provisionalCredit` applies, the module **MUST** credit the amount with a `dispute_credit` movement within that time; if the dispute is `lost`, it **MUST** take it back with a `dispute_credit_back` movement after `card.provisionalDebitNotice`, a shortfall becoming a debt. | I, E | High | WIP |
+| `CRD-074` | When a dispute is `won`, the module **MUST** book one `chargeback` movement, to the holder or, where a provisional credit was given, against that credit, however often the result is reported. | P | High | WIP |
+| `CRD-075` | When a customer tops up a wallet with an outside card, the module **MUST** quote `card_topup`, take the card only in the component of the processor (`card_acceptance.StartPayment`), and credit the wallet only on `card_acceptance.PaymentFinished` or an enquiry that confirms success. | E, C, F | High | WIP |
+| `CRD-076` | If the name of the outside card does not match the customer, the card is refused, or `card.topupDayMax`, `card.topupCardMax` or the waiting amount `card.newCardMax` during `card.newCardWaiting` would be exceeded, then the module **MUST** refuse with `WLT-1917` or `WLT-1918` before money moves. | S, I | High | WIP |
+| `CRD-077` | As `ClosureParticipant`, the module **MUST** list as obligations: cards not in a final state, holds not cleared, open debts, open disputes and a used credit amount above zero. At closing it **MUST** cancel every card and remove every token. | I, E | High | WIP |
 
 ## 6. Operations
 
@@ -571,6 +571,11 @@ Card search and detail with block and release, authorisations and debts, process
 | Only shops with two or more online payments are listed, the next amount and date from the last two | A shop is not guessed to store a card from one payment | `CRD-067` |
 | A token that is removed never returns; a lost or replaced phone removes all tokens of the holder | A token is bound to one device | `CRD-064` |
 | Rate, fee, margin and the statement of exchange cost are not built: nothing in the interface carries them to the customer | Nothing is invented | `CRD-066` |
+| A dispute that was decided, or gave money, is not raised again; one for a movement that is not a cleared payment of the card is refused | Nothing is refunded twice | `CRD-070` |
+| A withdrawn dispute takes a provisional credit back like a lost one | No money for a claim that was dropped | `CRD-073` |
+| `card.topupCardMax` counts for one outside card and day; both top-up maxima are 0 until set; the day begins up to a quarter hour early | Stricter reading | `CRD-076` |
+| A top-up is credited only after an enquiry confirms it; a payment that the processor takes back later is not handled | No requirement or movement type names it | `CRD-075` |
+| Closing and obligations are methods of the module; an unknown used credit is listed as an obligation | Unknown stays unknown | `CRD-077` |
 
 ## 15. Refusal reasons of an authorisation
 

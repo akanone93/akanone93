@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module and its operations. One that is not built yet answers `FeatureDisabled`.
+//! The module and its operations.
 
 use std::sync::Arc;
 
@@ -141,34 +141,6 @@ macro_rules! built {
     };
 }
 
-macro_rules! later {
-    (reads $method:ident($op:ident, $request:ident) -> $answer:ident) => {
-        later!(@ $method, Context, $op, $request, $answer, Refusal<CardError>);
-    };
-    (writes $method:ident($op:ident, $request:ident) -> $answer:ident) => {
-        later!(@ $method, <DbStore as Store>::Transaction<'_>, $op, $request, $answer,
-            Refusal<CardError>);
-    };
-    (acts $method:ident($op:ident, $request:ident) -> $answer:ident) => {
-        later!(@ $method, Context, $op, $request, $answer, Halt<CardError>);
-    };
-    (@ $method:ident, $context:ty, $op:ident, $request:ident, $answer:ident, $error:ty) => {
-        async fn $method(
-            &self,
-            _: &mut $context,
-            _: &Admitted<op::$op>,
-            request: crate::$request,
-        ) -> Result<crate::$answer, $error> {
-            clean(&request)?;
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
-#[allow(
-    clippy::unused_async_trait_impl,
-    reason = "the operations of later steps await nothing"
-)]
 impl CardApi for CardModule {
     type Store = DbStore;
 
@@ -194,12 +166,10 @@ impl CardApi for CardModule {
     built!(reads list_recurring(ListRecurring, ListRecurringRequest) -> ListRecurringResponse = recurring);
     built!(writes block_merchant(BlockMerchant, BlockMerchantRequest) -> BlockMerchantResponse = block_shop);
     built!(acts answer_online_approval(AnswerOnlineApproval, AnswerOnlineApprovalRequest) -> AnswerOnlineApprovalResponse = answer_online);
-    later!(acts raise_dispute(RaiseDispute, RaiseDisputeRequest) -> RaiseDisputeResponse);
-    later!(acts add_dispute_evidence(AddDisputeEvidence, AddDisputeEvidenceRequest)
-        -> AddDisputeEvidenceResponse);
-    later!(acts withdraw_dispute(WithdrawDispute, WithdrawDisputeRequest)
-        -> WithdrawDisputeResponse);
-    later!(acts prepare_top_up(PrepareTopUp, PrepareTopUpRequest) -> PrepareTopUpResponse);
+    built!(acts raise_dispute(RaiseDispute, RaiseDisputeRequest) -> RaiseDisputeResponse = raise);
+    built!(acts add_dispute_evidence(AddDisputeEvidence, AddDisputeEvidenceRequest) -> AddDisputeEvidenceResponse = add_evidence_to);
+    built!(acts withdraw_dispute(WithdrawDispute, WithdrawDisputeRequest) -> WithdrawDisputeResponse = withdraw);
+    built!(acts prepare_top_up(PrepareTopUp, PrepareTopUpRequest) -> PrepareTopUpResponse = prepare_topup);
     built!(acts block(Block, BlockRequest) -> BlockResponse = block_card);
     built!(writes release_activation(ReleaseActivation, ReleaseActivationRequest)
         -> ReleaseActivationResponse = release_activation_of);
@@ -214,6 +184,5 @@ impl CardApi for CardModule {
     built!(writes handle_state_change(HandleStateChange, HandleStateChangeRequest)
         -> HandleStateChangeResponse = state_report);
     built!(acts handle_token_change(HandleTokenChange, HandleTokenChangeRequest) -> HandleTokenChangeResponse = token_change);
-    later!(acts handle_dispute_change(HandleDisputeChange, HandleDisputeChangeRequest)
-        -> HandleDisputeChangeResponse);
+    built!(acts handle_dispute_change(HandleDisputeChange, HandleDisputeChangeRequest) -> HandleDisputeChangeResponse = dispute_change);
 }

@@ -151,6 +151,16 @@ pub trait CardProcessor: Send + Sync {
     fn remove_token<'a>(&'a self, card_ref: &'a str, token_ref: &'a str) -> Later<'a, Said<()>>;
     /// Moves a token to the card that replaces its card, where the scheme allows.
     fn move_token<'a>(&'a self, token_ref: &'a str, card_ref: &'a str) -> Later<'a, Said<()>>;
+    /// Files a dispute; the same key files nothing anew.
+    fn raise_dispute<'a>(&'a self, filing: &'a Filing) -> Later<'a, Said<Filed>>;
+    /// Adds documents to a filed dispute; refused means that they are not accepted.
+    fn add_evidence<'a>(
+        &'a self,
+        reference: &'a str,
+        documents: &'a [String],
+    ) -> Later<'a, Said<()>>;
+    /// Withdraws a filed dispute.
+    fn withdraw_dispute<'a>(&'a self, reference: &'a str) -> Later<'a, Said<()>>;
     /// Starts a session for the card details, or with `pin` for the PIN.
     fn start_session<'a>(
         &'a self,
@@ -290,6 +300,20 @@ pub trait Movements: Send + Sync {
     /// as the shortfall. It takes only the own money of the holder, never held money and never
     /// below zero (`MOV-104`).
     fn book<'a>(&'a self, booking: &'a Booking) -> Later<'a, Booked>;
+    /// Quotes `card_topup` and gives the fee; refused means that no outside card is taken.
+    fn quote_topup<'a>(&'a self, wallet: &'a str, amount: Money) -> Later<'a, Said<Money>>;
+    /// Asks the component of the processor whether the card of this top-up has paid.
+    fn enquire_topup<'a>(&'a self, key: &'a str) -> Later<'a, Said<bool>>;
+    /// Credits the wallet with `card_topup`; the same key credits once.
+    fn credit_topup<'a>(
+        &'a self,
+        key: &'a str,
+        wallet: &'a str,
+        amount: Money,
+        fee: Money,
+    ) -> Later<'a, bool>;
+    /// What is used of a credit of this person, in minor units; nothing means unknown.
+    fn credit_used(&self, party: PartyId) -> Later<'_, Option<i64>>;
     /// `movement.ApproveOnlineCard`: the gate sends the approval to the processor, and only
     /// with a permit.
     fn approve_online<'a>(&'a self, order: &'a OnlineOrder) -> Later<'a, Said<()>>;
@@ -322,6 +346,32 @@ pub struct OnlineOrder {
     pub statement: String,
 }
 
+/// A dispute as it is filed with the processor.
+#[derive(Debug, Clone)]
+pub struct Filing {
+    /// The unique key: the ID of the dispute.
+    pub key: String,
+    /// The card at the processor.
+    pub card_ref: String,
+    /// The disputed movement.
+    pub movement: String,
+    /// The reason.
+    pub reason: String,
+    /// The answers, as codes.
+    pub answers: Vec<String>,
+    /// The documents, as references.
+    pub evidence: Vec<String>,
+}
+
+/// What the processor says about a filed dispute.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Filed {
+    /// Its reference.
+    pub reference: String,
+    /// The deadline of the scheme.
+    pub deadline: Instant,
+}
+
 /// What a booking is, by its movement type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BookKind {
@@ -329,6 +379,12 @@ pub enum BookKind {
     Clearing,
     /// `debt_recovery`: takes what there is, up to the amount.
     DebtRecovery,
+    /// `dispute_credit`.
+    DisputeCredit,
+    /// `dispute_credit_back`.
+    DisputeCreditBack,
+    /// `chargeback`; its movement is the credit that it stands against, if there is one.
+    Chargeback,
 }
 
 /// One booking. Its key makes it happen once.

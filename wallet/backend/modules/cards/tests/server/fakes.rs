@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cards::ports::{
-    Alerts, Booked, Booking, CardProcessor, Configuration, Funding, Issue, Issued, Later,
-    Movements, NoMoney, OnlineOrder, Parties, Payment, Person, ProcessorControls, Product,
+    Alerts, Booked, Booking, CardProcessor, Configuration, Filed, Filing, Funding, Issue, Issued,
+    Later, Movements, NoMoney, OnlineOrder, Parties, Payment, Person, ProcessorControls, Product,
     Products, Proof, Reserved, Said, Session, Settings,
 };
 use kit_ids::{CardId, Instant, PartyId};
@@ -55,6 +55,13 @@ pub(crate) struct Outside {
     pub(crate) approved: Vec<(String, i64, String)>,
     pub(crate) removed: Vec<String>,
     pub(crate) no_app: bool,
+    pub(crate) no_topup: bool,
+    /// Whether the outside card has paid; nothing means no answer.
+    pub(crate) paid: Option<bool>,
+    pub(crate) topped_up: BTreeMap<String, i64>,
+    pub(crate) filed: std::collections::BTreeSet<String>,
+    pub(crate) provisional: bool,
+    pub(crate) credit_used: i64,
     pub(crate) provisioned: std::collections::BTreeSet<String>,
     pub(crate) fallback: Option<String>,
 }
@@ -154,6 +161,27 @@ impl CardProcessor for Fakes {
     }
 
     fn move_token<'a>(&'a self, _: &'a str, _: &'a str) -> Later<'a, Said<()>> {
+        ready(self.said(()))
+    }
+
+    fn raise_dispute<'a>(&'a self, filing: &'a Filing) -> Later<'a, Said<Filed>> {
+        if !self.get().down {
+            self.get().filed.insert(filing.key.clone());
+        }
+        ready(self.said(Filed {
+            reference: format!("ref-{}", filing.key),
+            deadline: Instant::from_unix_millis(NOW + 20 * 86_400_000).unwrap(),
+        }))
+    }
+
+    fn add_evidence<'a>(&'a self, _: &'a str, documents: &'a [String]) -> Later<'a, Said<()>> {
+        if documents.iter().any(|d| d == "bad") {
+            return ready(Said::Refused);
+        }
+        ready(self.said(()))
+    }
+
+    fn withdraw_dispute<'a>(&'a self, _: &'a str) -> Later<'a, Said<()>> {
         ready(self.said(()))
     }
 
@@ -342,6 +370,36 @@ impl Movements for Fakes {
         ready(self.said(()))
     }
 
+    fn quote_topup<'a>(&'a self, _: &'a str, amount: Money) -> Later<'a, Said<Money>> {
+        if self.get().no_topup {
+            return ready(Said::Refused);
+        }
+        let fee = Money::new(amount.currency(), 10);
+        ready(self.said(fee))
+    }
+
+    fn enquire_topup<'a>(&'a self, _: &'a str) -> Later<'a, Said<bool>> {
+        let paid = self.get().paid;
+        ready(paid.map_or(Said::Unconfirmed, Said::Done))
+    }
+
+    fn credit_topup<'a>(
+        &'a self,
+        key: &'a str,
+        _: &'a str,
+        amount: Money,
+        _: Money,
+    ) -> Later<'a, bool> {
+        self.get()
+            .topped_up
+            .insert(key.to_owned(), amount.minor_units());
+        ready(true)
+    }
+
+    fn credit_used(&self, _: PartyId) -> Later<'_, Option<i64>> {
+        ready(Some(self.get().credit_used))
+    }
+
     fn reserve_fee<'a>(&'a self, card: CardId, _: &'a str, _: Money) -> Later<'a, bool> {
         self.get().fees.push(format!("reserve {card}"));
         ready(!self.get().silent_money)
@@ -375,6 +433,12 @@ impl Configuration for Fakes {
         }
         if let Some(method) = &self.get().fallback {
             settings.online_fallback.clone_from(method);
+        }
+        settings.topup_day_max = 2_000_000;
+        settings.topup_card_max = 1_000_000;
+        settings.new_card_max = 3_000;
+        if self.get().provisional {
+            settings.provisional_credit = Some(Duration::from_secs(0));
         }
         settings.stand_in_payment_max = self.get().stand_in_max;
         settings.stand_in_day_max = self.get().stand_in_max;

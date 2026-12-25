@@ -14,6 +14,7 @@
 mod authorise;
 mod clearing;
 mod controls;
+mod disputes;
 mod fakes;
 mod holds;
 mod life;

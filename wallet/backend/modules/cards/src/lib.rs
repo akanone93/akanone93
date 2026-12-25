@@ -10,8 +10,11 @@ mod activation;
 mod authorise;
 mod checks;
 mod clearing;
+mod closing;
 mod controls;
 mod debts;
+mod dispute_work;
+mod disputes;
 mod due;
 mod interface;
 mod life;
@@ -31,9 +34,11 @@ mod standin;
 mod store;
 mod text;
 mod tokens;
+mod topup;
 
 pub use interface::*;
 pub use module::{CardModule, Parts};
+pub use topup::OutsideCard;
 
 kit_db::module!(
     /// The storage of the module, to which its events belong.
@@ -65,6 +70,11 @@ pub const MIGRATIONS: &[Migration] = &[
         243,
         "0243_cards_online",
         include_str!("../../../migrations/0243_cards_online.sql"),
+    ),
+    Migration::new(
+        244,
+        "0244_cards_disputes",
+        include_str!("../../../migrations/0244_cards_disputes.sql"),
     ),
 ];
 
