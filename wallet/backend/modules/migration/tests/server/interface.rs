@@ -13,6 +13,7 @@ use kit_ids::{MigrationRunId, PartyId};
 use serde_json::json;
 
 use crate::owners::candidate;
+use crate::waves::open_to_all;
 use crate::world::{APPROVER, FINANCE, PREPARER, World, hex};
 
 const RUNS: [&str; 2] = [
@@ -131,6 +132,7 @@ fn customer(world: &World, given: &str) {
              run_id, line, content_hash)
          SELECT 'live', 'person', sha256(p.id::bytea), p.id, '{run}', 1, '' FROM {parties}"
     ));
+    open_to_all(world);
     let state = match given {
         "switched customers" | "a late customer" | "a switched-over customer" => "new_leading",
         _ => return,

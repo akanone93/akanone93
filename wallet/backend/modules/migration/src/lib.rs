@@ -90,6 +90,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0356_migration_waves",
         include_str!("../../../migrations/0356_migration_waves.sql"),
     ),
+    Migration::new(
+        357,
+        "0357_migration_switch_gate",
+        include_str!("../../../migrations/0357_migration_switch_gate.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

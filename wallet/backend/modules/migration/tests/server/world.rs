@@ -34,7 +34,6 @@ pub(crate) struct Defaults {
     pub(crate) retention: AtomicU32,
     pub(crate) end: std::sync::Mutex<Option<Instant>>,
     pub(crate) busy: std::sync::atomic::AtomicBool,
-    pub(crate) switching: std::sync::atomic::AtomicBool,
     pub(crate) institution: std::sync::Mutex<Option<CellId>>,
     /// The roles of every member of staff; all of the checklist unless a test says other.
     pub(crate) roles: std::sync::Mutex<Vec<String>>,
@@ -89,9 +88,6 @@ impl Settings for Defaults {
     fn old_app_end(&self) -> Option<Instant> {
         *self.end.lock().unwrap()
     }
-    fn switch_open(&self) -> bool {
-        self.switching.load(Ordering::SeqCst)
-    }
     fn history_months(&self) -> u32 {
         13
     }
@@ -131,7 +127,6 @@ impl World {
             retention: AtomicU32::new(90),
             end: std::sync::Mutex::default(),
             busy: std::sync::atomic::AtomicBool::new(false),
-            switching: std::sync::atomic::AtomicBool::new(true),
             institution: std::sync::Mutex::new(CellId::parse(HOME).ok()),
             roles: std::sync::Mutex::new(ROLES.map(str::to_owned).to_vec()),
         });

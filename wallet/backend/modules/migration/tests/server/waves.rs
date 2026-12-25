@@ -8,8 +8,10 @@ use std::sync::atomic::Ordering;
 
 use kit_ids::{CellId, Clock};
 use kit_money::Instant;
+use migration::{Cohort, Progress};
 use serde_json::json;
 
+use crate::flow::{FILES, totals};
 use crate::systems::good;
 use crate::world::{APPROVER, FINANCE, HOME, PREPARER, World};
 
@@ -17,6 +19,18 @@ const OTHER_CELL: &str = "cel_01jv000000e00800000000000d";
 
 pub(crate) async fn drive(world: &World) {
     world.module.drive(&mut world.context()).await.unwrap();
+}
+
+/// Customers taken over, and the first of them; no wave is planned.
+async fn taken_over_closed() -> (World, String, String) {
+    let world = World::new().await;
+    let run = world.approved(&FILES, &totals()).await;
+    world.live.state.lock().unwrap().safeguarded = totals().to_vec();
+    assert_eq!(world.execute(&run).await, Ok(Progress::Compared));
+    let party = world.db.ask(
+        "SELECT target FROM migration.imported WHERE object_type = 'person' ORDER BY line LIMIT 1",
+    );
+    (world, run, party)
 }
 
 /// Signs every point of the checklist.
@@ -47,6 +61,19 @@ pub(crate) fn days_pass(world: &World, number: u32, days: u32) {
          UPDATE migration.wave SET since = since - interval '{days} days' WHERE number = {number};
          ALTER TABLE migration.wave ENABLE TRIGGER guard_wave"
     ));
+}
+
+/// The last wave open to everybody with fresh figures, past the rules.
+pub(crate) fn open_to_all(world: &World) {
+    world.sql(
+        "ALTER TABLE migration.wave DISABLE TRIGGER guard_wave;
+         INSERT INTO migration.wave (number, institution, state, share_ppm, min_days,
+             success_min_ppm, crash_max_ppm, complaints_max_ppm, support_max_ppm, since, opened_at)
+         VALUES (7, 'by-hand', 'open', 1000000, 30, 970000, 10000, 5000, 80000, now(), now());
+         ALTER TABLE migration.wave ENABLE TRIGGER guard_wave;
+         INSERT INTO migration.reading (taken_at, money_differences, high_incidents, success_ppm,
+             crash_ppm, complaints_ppm, support_ppm) VALUES (now(), 0, 0, 990000, 0, 0, 0)",
+    );
 }
 
 /// Wave 1 planned, the list signed and the figures read.
@@ -277,4 +304,147 @@ async fn a_share_is_never_larger_than_the_table_and_an_opened_wave_is_not_planne
         .ok(APPROVER, "ListWaves", json!({"cursor": cursor}))
         .await;
     assert_eq!(next["waves"][0]["number"], 2);
+}
+
+async fn switch(world: &World, by: &str, party: &str) -> Result<(), String> {
+    let request = json!({"partyId": party});
+    world.ask(by, "StartSwitch", request).await.map(drop)
+}
+
+/// The place of a party, as the database holds it.
+fn place(world: &World, party: &str) -> String {
+    world.db.ask(&format!(
+        "SELECT region || '/' || slot FROM migration.member WHERE party_id = '{party}'"
+    ))
+}
+
+fn set_slot(world: &World, party: &str, slot: u32) {
+    world.sql(&format!(
+        "ALTER TABLE migration.member DISABLE TRIGGER guard_member;
+         UPDATE migration.member SET slot = {slot} WHERE party_id = '{party}';
+         ALTER TABLE migration.member ENABLE TRIGGER guard_member"
+    ));
+}
+
+/// Opens and ends the waves 1 and 2, then opens wave 3 for one in a hundred.
+async fn to_wave_three(world: &World) {
+    plan(world, 3, 10_000).await;
+    days_pass(world, 1, 14);
+    drive(world).await;
+    advance(world, 1).await.unwrap();
+    advance(world, 2).await.unwrap();
+    days_pass(world, 2, 14);
+    advance(world, 2).await.unwrap();
+    advance(world, 3).await.unwrap();
+}
+
+// Verifies: MIG-070, MIG-071, MIG-073.
+// Example: MIG-073/a.
+#[tokio::test]
+async fn only_a_customer_whose_wave_is_open_switches_whoever_asks() {
+    let (world, _, party) = taken_over_closed().await;
+    let region = |name: &str, cohort| {
+        let mut sides = world.systems.state.lock().unwrap();
+        sides.members.insert(party.clone(), (name.into(), cohort));
+    };
+    let off = Err("WLT-0013".to_owned());
+    assert_eq!(
+        switch(&world, APPROVER, &party).await,
+        off,
+        "no wave at all"
+    );
+    let first_place = place(&world, &party);
+    assert!(first_place.starts_with("r1/"));
+    plan(&world, 1, 0).await;
+    plan(&world, 2, 0).await;
+    sign_list(&world).await;
+    drive(&world).await;
+    advance(&world, 1).await.unwrap();
+    region("r2", Cohort::Other);
+    assert_eq!(switch(&world, APPROVER, &party).await, off);
+    assert_eq!(place(&world, &party), first_place, "a region moves nobody");
+    set_slot(&world, &party, 10_000);
+    to_wave_three(&world).await;
+    assert_eq!(
+        switch(&world, APPROVER, &party).await,
+        off,
+        "one past the share"
+    );
+    let begin =
+        format!("UPDATE migration.switch SET state = 'switching' WHERE party_id = '{party}'");
+    world.sql(&format!(
+        "INSERT INTO migration.switch (party_id, row_id, state, since_ms)
+         VALUES ('{party}', gen_random_uuid(), 'old_leading', 1)"
+    ));
+    assert!(world.as_module(&begin).is_err(), "the database refuses too");
+    world.sql(
+        "ALTER TABLE migration.switch DISABLE TRIGGER USER;
+         ALTER TABLE migration.switch ENABLE TRIGGER USER",
+    );
+    set_slot(&world, &party, 9_999);
+    // A stopped rollout and figures that nobody read let nobody in.
+    world
+        .ok(APPROVER, "StopRollout", json!({"number": 3}))
+        .await;
+    assert_eq!(switch(&world, APPROVER, &party).await, off);
+    world
+        .ok(APPROVER, "ResumeRollout", json!({"number": 3}))
+        .await;
+    world.sql(
+        "ALTER TABLE migration.reading DISABLE TRIGGER USER;
+         UPDATE migration.reading SET taken_at = now() - interval '6 minutes';
+         ALTER TABLE migration.reading ENABLE TRIGGER USER",
+    );
+    assert_eq!(switch(&world, APPROVER, &party).await, off);
+    drive(&world).await;
+    let invited = world.systems.state.lock().unwrap().invited.clone();
+    let notice = invited
+        .iter()
+        .find(|n| n.party.to_string() == party)
+        .unwrap();
+    let mut context = world.context();
+    for (code, ours) in [(notice.check_code.as_str(), true), ("0000000000", false)] {
+        let found = world
+            .module
+            .notice_is_ours(&mut context, notice.party, notice.wave, code)
+            .await;
+        assert_eq!(found.unwrap(), ours);
+    }
+}
+
+// Verifies: MIG-073, MIG-074.
+#[tokio::test]
+async fn a_stop_throws_out_nobody_who_switched() {
+    let (world, _, party) = taken_over_closed().await;
+    open_to_all(&world);
+    switch(&world, APPROVER, &party).await.unwrap();
+    world
+        .ok(APPROVER, "StopRollout", json!({"number": 7}))
+        .await;
+    drive(&world).await;
+    let states = "SELECT state || ',' || wave FROM migration.switch";
+    assert_eq!(world.db.ask(states), "new_leading,7");
+}
+
+// Verifies: MIG-075.
+#[tokio::test]
+async fn the_deciding_roles_get_one_report_a_day_after_the_last_wave() {
+    let world = World::new().await;
+    open_to_all(&world);
+    drive(&world).await;
+    drive(&world).await;
+    assert_eq!(world.systems.state.lock().unwrap().reports.len(), 1);
+    world.sql(
+        "ALTER TABLE migration.wave DISABLE TRIGGER guard_wave;
+         UPDATE migration.wave SET state = 'done', done_at = now() - interval '31 days';
+         ALTER TABLE migration.wave ENABLE TRIGGER guard_wave",
+    );
+    let past = "SELECT count(*) FROM migration.hypercare";
+    world.sql(
+        "ALTER TABLE migration.hypercare DISABLE TRIGGER USER;
+         DELETE FROM migration.hypercare;
+         ALTER TABLE migration.hypercare ENABLE TRIGGER USER",
+    );
+    drive(&world).await;
+    assert_eq!(world.db.ask(past), "0", "the period is over");
 }

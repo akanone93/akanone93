@@ -137,6 +137,7 @@ kit_db::queries! {
     write PlaceMembers = "queries/place_members.sql": (&'a str) -> ();
     read Uninvited = "queries/uninvited.sql": (i64) -> (String, i16);
     write MarkInvited = "queries/mark_invited.sql": (&'a str, i16) -> ();
+    read MaySwitch = "queries/may_switch.sql": (&'a str) -> (bool);
     read Invited = "queries/invited.sql": (&'a str) -> (bool);
     write AddReport = "queries/add_report.sql": (i32) -> ();
     read UnsentReports = "queries/unsent_reports.sql": () -> (String, Option<i32>, Option<i32>, Option<i64>, Option<i32>);
