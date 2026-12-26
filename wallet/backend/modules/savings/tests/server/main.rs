@@ -18,6 +18,7 @@
 mod deposits;
 mod door;
 mod goals;
+mod group_flows;
 mod groups;
 mod interest;
 mod interface;

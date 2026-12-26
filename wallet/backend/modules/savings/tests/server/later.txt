@@ -7,4 +7,3 @@ CancelPolicy
 SetAutoRenew
 FileClaim
 AnswerClaim
-ListHoldings

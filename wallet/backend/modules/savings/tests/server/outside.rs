@@ -14,7 +14,7 @@ use kit_ids::{
 };
 use kit_money::{Currency, Money};
 use savings::{
-    Answer, DayCount, GroupSettings, Mandate, Moved, Outside, ProductTerms, Protection,
+    Answer, DayCount, GroupSettings, Holding, Mandate, Moved, Outside, ProductTerms, Protection,
     ProviderState, Settings, Tier, Transfer, Unanswered, WalletFacts, WalletRole,
 };
 
@@ -139,6 +139,7 @@ fn terms(product: &str) -> ProductTerms {
 impl Default for Fake {
     fn default() -> Self {
         let settings = Settings {
+            holding_max_age_days: 7,
             groups: GroupSettings {
                 max_members: 100,
                 forming_days: 30,
@@ -358,5 +359,21 @@ impl Outside for Fake {
 
     async fn owns_text(&self, _: PartyId, text: PrivateTextId) -> Answer<bool> {
         Ok(!text.to_string().ends_with("99"))
+    }
+
+    async fn holdings(&self, party: PartyId) -> Answer<Vec<Holding>> {
+        let mine = Holding {
+            provider: "sample".to_owned(),
+            instrument: "sample".to_owned(),
+            quantity: "60.000000000000".to_owned(),
+            value: xaf(5000),
+            value_date: date(2026, 1, 1),
+            source: "sample".to_owned(),
+            documents: vec!["00000000-0000-4000-8000-000000000001".to_owned()],
+        };
+        Ok((party.to_string() == ME)
+            .then_some(mine)
+            .into_iter()
+            .collect())
     }
 }

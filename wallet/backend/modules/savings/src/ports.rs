@@ -140,6 +140,25 @@ pub enum ProviderState {
     Refused,
 }
 
+/// One instrument that the provider holds for a person.
+#[derive(Clone, Debug)]
+pub struct Holding {
+    /// The provider.
+    pub provider: String,
+    /// The instrument.
+    pub instrument: String,
+    /// The quantity, as a decimal number.
+    pub quantity: String,
+    /// The value.
+    pub value: Money,
+    /// The day of the value.
+    pub value_date: Date,
+    /// Where the value comes from.
+    pub source: String,
+    /// Documents, by their UUIDs.
+    pub documents: Vec<String>,
+}
+
 /// The settings of groups (§9).
 #[derive(Clone, Copy, Debug)]
 pub struct GroupSettings {
@@ -174,6 +193,8 @@ pub struct Settings {
     pub cooling_off_days: u32,
     /// `savings.rateNotice` in days.
     pub rate_notice_days: u32,
+    /// `savings.holdingMaxAge` in days.
+    pub holding_max_age_days: u32,
     /// The settings of groups.
     pub groups: GroupSettings,
     /// `savings.terms`: every version of every product.
@@ -284,4 +305,6 @@ pub trait Outside: Send + Sync {
         party: PartyId,
         text: PrivateTextId,
     ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `investments.ListHoldings` of the provider, for this party alone.
+    fn holdings(&self, party: PartyId) -> impl Future<Output = Answer<Vec<Holding>>> + Send;
 }

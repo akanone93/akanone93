@@ -18,6 +18,7 @@ mod group;
 mod group_jobs;
 mod group_money;
 mod group_view;
+mod holdings;
 mod interest;
 mod interface;
 mod module;
@@ -36,8 +37,8 @@ pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, y
 pub use interface::*;
 pub use module::SavingsModule;
 pub use ports::{
-    Answer, GroupPart, GroupSettings, Mandate, MoveKind, Moved, Outside, ProviderState, Settings,
-    Transfer, Unanswered, WalletFacts, WalletRole,
+    Answer, GroupPart, GroupSettings, Holding, Mandate, MoveKind, Moved, Outside, ProviderState,
+    Settings, Transfer, Unanswered, WalletFacts, WalletRole,
 };
 pub use runs::{IncomeOrigin, Seen};
 pub use terms::{DayCount, ProductTerms, Protection, Tier};

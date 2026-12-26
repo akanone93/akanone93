@@ -225,3 +225,50 @@ async fn a_stop_at_any_step_and_a_repeat_make_one_goal_and_close_it_once() {
         }
     }
 }
+
+// Verifies: SAV-067.
+// Example: SAV-067/a.
+#[tokio::test(flavor = "multi_thread")]
+async fn at_full_age_the_rules_of_the_guardian_end() {
+    let world = World::new().await;
+    let child = "pty_01jv000000e00800000000000c";
+    let wards = (crate::outside::ME.to_owned(), child.to_owned());
+    world.module.outside().state().wards.insert(wards);
+    let (goal, _) = world.goal(1, json!({"holderPartyId": child})).await;
+    let rule = "00000000-0000-4000-8000-000000000007";
+    let goal_id = kit_ids::SavingsId::parse(&goal).unwrap().to_bytes();
+    let goal_id = uuid::text(goal_id);
+    crate::stage_groups::by_hand(
+        &world,
+        &format!(
+            "INSERT INTO savings.mandate (id, rule_id, request_key, request_content, state)
+             VALUES ('{rule}', '{rule}', 'ward', '', 'live');
+             INSERT INTO savings.rule (id, goal_id, actor, source_wallet, kind, period, day,
+                 amount, max_per_run, max_per_month, approval_id, mandate_id, state,
+                 start_date)
+             VALUES ('{rule}', '{goal_id}', '{}', '{rule}', 'fixed_plan', 'monthly', 1, 5000,
+                 5000, 9000, '{rule}', '{rule}', 'active', '2026-12-01')",
+            crate::stage_groups::party_hex(crate::outside::ME)
+        ),
+    );
+    let mut context = world.context();
+    let holder = crate::outside::party(child);
+    world
+        .module
+        .holder_of_age(&mut context, holder)
+        .await
+        .unwrap();
+    let after = world.db.ask(&format!(
+        "SELECT r.state || ' ' || (g.controller_party IS NULL)
+         FROM savings.rule AS r JOIN savings.goal AS g ON g.id = r.goal_id
+         WHERE r.id = '{rule}'"
+    ));
+    assert_eq!(after, "ended true");
+}
+
+/// The text form of the bytes of a UUID.
+mod uuid {
+    pub(super) fn text(bytes: [u8; 16]) -> String {
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+}

@@ -478,5 +478,14 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     unbuilt!(acts set_auto_renew(op::SetAutoRenew, SetAutoRenewRequest) -> SetAutoRenewResponse);
     unbuilt!(acts file_claim(op::FileClaim, FileClaimRequest) -> FileClaimResponse);
     unbuilt!(acts answer_claim(op::AnswerClaim, AnswerClaimRequest) -> AnswerClaimResponse);
-    unbuilt!(reads list_holdings(op::ListHoldings, ListHoldingsRequest) -> ListHoldingsResponse);
+    async fn list_holdings(
+        &self,
+        _: &mut Context,
+        admitted: &Admitted<op::ListHoldings>,
+        request: ListHoldingsRequest,
+    ) -> Result<ListHoldingsResponse, Refusal<SavingsError>> {
+        let party = person(admitted).map_err(refusal)?;
+        let done = self.list_holdings_flow(party, request).await;
+        done.map_err(refusal)
+    }
 }
