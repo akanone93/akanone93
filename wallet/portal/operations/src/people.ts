@@ -23,7 +23,7 @@ export const PEOPLE = [
     'OP-13',
     'Applications come from the app, the counter and agents.',
     'Applications onboarding.ListApplications',
-    'maskedName kind state channel startedAt',
+    'maskedPhone kind state channel createdAt',
   ),
   describe(
     'OP-14',
@@ -43,14 +43,14 @@ export const PEOPLE = [
     'OP-16',
     'A closure appears when someone asks for it.',
     'Closures onboarding.ListClosures',
-    'maskedName reason state actsAt',
+    'partyId reasonClass state effectiveAt',
     'Close a customer onboarding.RequestClosure;Undo onboarding.CancelClosure',
   ),
   describe(
     'OP-17',
     'Cases come from the modules.',
     'Cases party.ListCases',
-    'kind state',
+    'kind duplicateState deadlineAt',
     'Merge party.Merge;Not the same party.DecideDuplicate;Decide the number party.DecideNumberClaim;Confirm the death party.ReportDeath;This was an error party.CancelDeath',
   ),
   describe(
@@ -64,7 +64,7 @@ export const PEOPLE = [
     'OP-19',
     'An agent appears here when named.',
     'Confirming persons identity.ListConfirmers',
-    'outlet agent since',
+    'outletId partyId since',
     'Name identity.SetConfirmer',
   ),
 ];

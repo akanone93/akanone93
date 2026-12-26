@@ -7,7 +7,7 @@ import { cardOf, DESCRIPTIONS, load, MOST_REQUESTS } from '../src/engine';
 import { may, PORTAL_PAGES } from '../src/guard';
 import type { Part } from '../src/parts';
 import { PageView } from '../src/view-page';
-import { fits } from '../src/wire';
+import { fieldsOf, fits } from '../src/wire';
 import { answerOf, OPENED_BY, roles, standIn } from './standin';
 
 const key = await newSessionKey();
@@ -84,4 +84,16 @@ test('text of a customer is drawn as text, and a lost connection disables every 
   expect(html).not.toContain('<img');
   expect(html).toContain('&lt;img');
   expect(html).toContain('disabled=""');
+});
+
+// Verifies: PRT-021.
+test('every column of a list is a member of its rows', () => {
+  const wrong = DESCRIPTIONS.flatMap((d) => {
+    const read = d.reads[0];
+    if (cardOf(d.id)?.layout !== 'List' || !read) return [];
+    const fields = fieldsOf(operationOf(read.op)?.output ?? '') ?? new Map();
+    const rows = [...fields.values()].find((f) => f.repeated)?.type ?? '';
+    return d.columns.filter((column) => !fieldsOf(rows)?.has(column)).map((column) => `${d.id} ${column}`);
+  });
+  expect(wrong).toEqual([]);
 });

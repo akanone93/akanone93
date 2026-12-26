@@ -12,7 +12,7 @@ import type { Description } from './describe';
 import { opens } from './engine';
 import { addressOf, type Rights } from './guard';
 import { actionsAllowed, type Part, sentence } from './parts';
-import type { Value } from './wire';
+import type { Record_, Value } from './wire';
 import { wordsOf } from './words';
 
 export type PageProps = {
@@ -22,6 +22,8 @@ export type PageProps = {
   parts: ReadonlyMap<string, Part>;
   online: boolean;
   onAct: (op: string) => void;
+  /** Draws the rows of a list in place of its first part. */
+  list?: (value: Record_) => ReactNode;
 };
 
 function shown(value: Value, rights: Rights): ReactNode {
@@ -81,22 +83,28 @@ function PartBox({ name, part, rights, creates }: { name: string; part: Part; ri
   );
 }
 
-export function PageView({ title, description, rights, parts, online, onAct }: PageProps) {
+export function PageView({ title, description, rights, parts, online, onAct, list }: PageProps) {
   const ready = [...parts.values()].every((part) => actionsAllowed(online, part));
   return (
     <>
       <PageTitle title={title} sub={online ? '' : 'The connection is lost.'} />
       {description.reads
         .filter((read) => parts.has(read.part))
-        .map((read) => (
-          <PartBox
-            key={read.part}
-            name={read.part}
-            part={parts.get(read.part) ?? { state: 'loading' }}
-            rights={rights}
-            creates={description.creates}
-          />
-        ))}
+        .map((read, i) => {
+          const part = parts.get(read.part);
+          if (i === 0 && list && (part?.state === 'ready' || (part?.state === 'empty' && part.why !== 'area'))) {
+            return <div key={read.part}>{list(part.state === 'ready' ? part.value : {})}</div>;
+          }
+          return (
+            <PartBox
+              key={read.part}
+              name={read.part}
+              part={parts.get(read.part) ?? { state: 'loading' }}
+              rights={rights}
+              creates={description.creates}
+            />
+          );
+        })}
       {description.reads.length === 0 ? <Empty title={description.creates} /> : null}
       <ActRow>
         {description.acts

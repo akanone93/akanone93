@@ -4,11 +4,13 @@
 import { type Client, operationOf } from './client';
 import type { Description, Read } from './describe';
 import { may, PORTAL_PAGES, type Rights } from './guard';
+import { blockOf } from './lists';
 import type { Card } from './model';
 import { MONEY } from './money';
 import { OWN_WORK } from './own-work';
 import { type Part, partOf } from './parts';
 import { PEOPLE } from './people';
+import { OPENED_BY } from './rights.gen';
 import { RISK } from './risk';
 import { SERVICE } from './service';
 import { fieldsOf, type Record_ } from './wire';
@@ -28,13 +30,15 @@ export function requestOf(op: string, params: Readonly<Record<string, string>>):
     const value = params[name] ?? (id && /^[a-z]{3}_$/.test(field.rule) && id.startsWith(field.rule) ? id : undefined);
     if (value !== undefined && field.type === 'string' && !field.repeated) out[name] = value;
   }
-  return out;
+  return { ...blockOf(op, params), ...out };
 }
 
-/** Whether a right of the person opens the operation; one that names no right is for every signed-in person. */
+/** Whether a right of the person opens the operation, by the permission tables. */
 export function opens(op: string, rights: Rights): boolean {
-  const found = operationOf(op);
-  return !!found && (found.rights.length === 0 || found.rights.some((right) => rights.has(right)));
+  const named = OPENED_BY[op];
+  if (named !== undefined) return named.split(' ').some((right) => rights.has(right));
+  // Only the own reads of staff that no permission names are for every signed-in person.
+  return op.startsWith('staff.') && operationOf(op)?.rights.length === 0;
 }
 
 /** A part or action is shown only if a right of the person opens the operation behind it (PRT-002). */

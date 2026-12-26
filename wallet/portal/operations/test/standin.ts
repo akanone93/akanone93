@@ -144,7 +144,9 @@ export function modules(state: World): Transport {
     if (!everyone && ![...(OPENED_BY.get(op) ?? [])].some((right) => state.rights.has(right)))
       return refuse('WLT-0005');
     if (state.answers.has(op)) {
-      const answer = state.answers.get(op);
+      const set = state.answers.get(op);
+      // A function answers by what was asked.
+      const answer = typeof set === 'function' ? set(JSON.parse(init.body)) : set;
       if (answer === null) throw new Error('lost');
       return reply(answer);
     }

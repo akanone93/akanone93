@@ -69,6 +69,8 @@ function failed(operation: string, acts: boolean, body: unknown, reference: stri
 
 export class Client {
   private token = '';
+  /** Set when the portal is too old to change anything. */
+  frozen = false;
 
   constructor(
     private readonly key: CryptoKeyPair,
@@ -98,6 +100,7 @@ export class Client {
     const acts = found.effect !== 'READS';
     // One key for one intention: a change without one is a fault of the page and is not sent.
     if (acts && !SIGN_IN.has(op) && !idempotency) return refusal(op, 'WLT-0002', '');
+    if (this.frozen && acts && !SIGN_IN.has(op)) return refusal(op, 'WLT-0005', '');
     const body = JSON.stringify(request);
     // A sign-in is one intention each time it is made.
     const once = idempotency ?? (acts ? crypto.randomUUID() : undefined);

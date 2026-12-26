@@ -8,11 +8,14 @@ import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { browserTransport } from './client';
+import { useCounts } from './counts';
 import { views } from './customer';
 import { addressOf, addressOfPage, navigation, open } from './guard';
+import { places } from './lists';
 import { looksPersonal } from './parts';
 import { PageSwitch, Refused, SignInPage } from './screens';
 import { IDLE_LIFE, RENEW_EVERY, renew, type Signed, same, securityKey, signIn } from './session';
+import { useVersion } from './version';
 import { Resume } from './view';
 
 const resume = new Resume();
@@ -27,11 +30,14 @@ function useSession() {
   const end = (why: string) => {
     if (signed) resume.leave(signed.person, `${location.pathname}${location.search}`);
     signed?.client.forget();
+    places.clear();
     // The page is emptied: no customer view outlives the session.
     views.close();
     setSigned(null);
     setNotice(why);
   };
+  // Set up once for a session: a drawing of the page must not put the clock back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `end` reads only what `signed` holds
   useEffect(() => {
     if (!signed) return;
     const used = () => {
@@ -57,7 +63,7 @@ function useSession() {
       clearInterval(tick);
       for (const event of events) removeEventListener(event, used);
     };
-  });
+  }, [signed]);
   const enter = async (): Promise<string | null> => {
     const found = await signIn(browserTransport, securityKey);
     if ('fault' in found) {
@@ -76,6 +82,9 @@ function useSession() {
 
 export function App() {
   const { signed, notice, online, enter } = useSession();
+  const version = useVersion();
+  if (signed) signed.client.frozen = version === 'refuses';
+  const count = useCounts(signed, signed ? navigation(signed.rights).map((e) => e.label) : []);
   const [finding, setFinding] = useState(false);
   const { pathname, search } = useLocation();
   const go = useNavigate();
@@ -103,7 +112,7 @@ export function App() {
     <PortalFrame
       name="Operations"
       label="Sections"
-      entries={entries.map((e) => ({ group: e.group, label: e.label, to: address(e.page) }))}
+      entries={entries.map((e) => ({ group: e.group, label: e.label, to: address(e.page), count: count(e.label) }))}
       tabs={(here?.tabs ?? []).map(([id, label]) => ({ to: address(id), label }))}
       right={
         <Button variant="ghost" onClick={() => setFinding(true)}>
@@ -125,6 +134,17 @@ export function App() {
         }))}
       />
       {notice && <p role="status">{notice}</p>}
+      {version !== 'current' && (
+        <div role="alert">
+          <p>
+            A new version of the portal is there.{' '}
+            {version === 'refuses' ? 'This one changes nothing any more.' : 'Load it when your form is sent.'}
+          </p>
+          <Button variant="soft" onClick={() => location.reload()}>
+            Load the new version
+          </Button>
+        </div>
+      )}
       {page ? (
         <PageSwitch key={`${signed.sessionId}${pathname}`} signed={signed} page={page} query={search} online={online} />
       ) : (

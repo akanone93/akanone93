@@ -8,6 +8,7 @@ import { ActSheet } from './act-sheet';
 import { Dossier, Search } from './customer';
 import { cardOf, DESCRIPTIONS, load, requestOf } from './engine';
 import type { Match, Opening } from './guard';
+import { ListView } from './list-view';
 import { type Part, sentence } from './parts';
 import type { Signed } from './session';
 import { ChangeActions } from './signing';
@@ -126,6 +127,21 @@ export function PageSwitch({ signed, page, query, online }: Props) {
           parts={parts}
           online={online}
           onAct={setActing}
+          {...(card.layout === 'List' && description.reads[0]
+            ? {
+                list: (first: Record_) => (
+                  <ListView
+                    key={query}
+                    client={signed.client.forPage(card)}
+                    op={description.reads[0]?.op ?? ''}
+                    first={first}
+                    columns={description.columns}
+                    rights={signed.rights}
+                    empty={description.creates}
+                  />
+                ),
+              }
+            : {})}
         />
       ) : (
         <>

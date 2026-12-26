@@ -90,7 +90,7 @@ test('text of a customer stays text, and an unknown field or state voids the ans
   state.answers.set('staff.ListChanges', { changes: [{ id: 'chg', state: 'STAFF_CHANGE_STATE_NEW' }] });
   await visit(page, '/changes');
   await expect(page.locator('[data-state="failed"]')).toBeVisible();
-  state.answers.set('staff.ListChanges', { changes: [{ id: id('chg'), reason: hostile }] });
+  state.answers.set('staff.ListChanges', { changes: [{ id: id('chg'), op: hostile }] });
   await visit(page, '/shift');
   await visit(page, '/changes');
   await expect(page.locator('main')).toContainText(hostile);
@@ -211,12 +211,19 @@ test('the page locks after idle life and the same person returns to the address,
 // Verifies: PRT-030, PRT-043, PRT-060.
 test('the navigation keeps its order, an ID opens its page, and a change says who can sign', async ({ page }) => {
   const state = world(all());
-  state.answers.set('staff.ListChanges', { changes: [{ id: id('chg') }] });
+  state.answers.set('staff.ListChanges', { changes: [{ id: id('chg'), op: 'staff.AssignRole' }] });
   await enter(page, state);
   const links = page.getByRole('navigation', { name: 'Sections', exact: true }).getByRole('link');
-  expect((await links.allTextContents()).slice(0, 5)).toEqual(['Today', 'Work', 'Changes', 'Shift', 'Customers']);
+  expect((await links.allTextContents()).map((t) => t.replace(/\d+$/, '')).slice(0, 5)).toEqual([
+    'Today',
+    'Work',
+    'Changes',
+    'Shift',
+    'Customers',
+  ]);
   await links.filter({ hasText: 'Changes' }).click();
-  await page.getByRole('link', { name: id('chg') }).click();
+  await page.getByRole('link', { name: 'staff.AssignRole' }).click();
+  await expect(page).toHaveURL(`${URL}/changes/${id('chg')}`);
   await expect(page.getByText('Access administrator can sign this. One is signed in now.')).toBeVisible();
 });
 
@@ -293,4 +300,58 @@ test('content that changes while the sheet is open is said, and an objection car
   await expect
     .poll(() => state.seen.find((s) => s.op === 'staff.ObjectChange')?.body)
     .toBe(JSON.stringify({ changeId: id('chg') }));
+});
+
+const application = (n: number) => ({
+  id: `app_01m8qedc00e00800000${String(n).padStart(7, '0')}`,
+  maskedPhone: `••• ${String(n).padStart(4, '0')}`,
+});
+const block = (from: number, next?: string) => ({
+  applications: Array.from({ length: 50 }, (_, i) => application(from + i)),
+  ...(next ? { nextPageToken: next } : {}),
+  asOf: '2026-12-01T09:00:00.000Z',
+});
+
+// Verifies: PRT-020, PRT-021, PRT-024.
+test('a list reads blocks of 50 and offers the filters of the operation, never a file', async ({ page }) => {
+  const state = world(lead());
+  state.answers.set('onboarding.ListApplications', (asked: { pageToken?: string }) =>
+    asked.pageToken ? block(50) : block(0, 'two'),
+  );
+  await enter(page, state);
+  await visit(page, '/applications');
+  await expect(page.getByText(application(0).maskedPhone).first()).toBeAttached();
+  await page.mouse.wheel(0, 20_000);
+  const more = page.getByRole('button', { name: /more/i });
+  if (await more.count()) await more.click();
+  await expect(page.getByText(application(99).maskedPhone).first()).toBeAttached();
+  const asked = state.seen.filter((s) => s.op === 'onboarding.ListApplications').map((s) => JSON.parse(s.body));
+  expect(asked.every((body) => body.pageSize === 50)).toBe(true);
+  await page.getByRole('combobox', { name: 'State' }).selectOption({ index: 1 });
+  await expect(page).toHaveURL(/\?state=ONBOARDING_STATE_/);
+  await expect(page.getByRole('link', { name: 'Export' })).toBeVisible();
+});
+
+// Verifies: PRT-061.
+test('a count stands at its entry only when every row was read', async ({ page }) => {
+  const state = world(all());
+  state.answers.set('onboarding.ListApplications', { applications: [application(1), application(2)] });
+  state.answers.set('staff.ListChanges', { changes: [{ id: id('chg') }], nextPageToken: 'more' });
+  await enter(page, state);
+  const nav = page.getByRole('navigation', { name: 'Sections', exact: true });
+  await expect(nav.getByRole('link', { name: /^Applications\s*2$/ })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Changes', exact: true })).toBeVisible();
+});
+
+// Verifies: PRT-015.
+test('an older portal asks to load the new one and after 30 min changes nothing', async ({ page }) => {
+  await page.clock.install();
+  await page.route(`${URL}/version.json`, (route) => route.fulfill({ json: { version: '2' } }));
+  await enter(page, world(lead()));
+  await expect(page.getByRole('button', { name: 'Load the new version' })).toBeVisible();
+  for (let minute = 0; minute < 32; minute += 4) {
+    await page.keyboard.press('Shift');
+    await page.clock.fastForward('04:00');
+  }
+  await expect(page.getByText('This one changes nothing any more.')).toBeVisible();
 });

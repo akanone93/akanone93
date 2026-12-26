@@ -35,7 +35,7 @@ export const OWN_WORK = [
     'OP-05',
     'A change appears when someone prepares one.',
     'Changes staff.ListChanges',
-    'title state preparedAt endsAt',
+    'op changeClass state preparedAt expiresAt',
   ),
   describe('OP-06', 'A change appears when someone prepares one.', 'Change staff.GetChange'),
   describe(

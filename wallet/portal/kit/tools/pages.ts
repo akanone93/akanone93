@@ -129,6 +129,23 @@ function errors(): string {
   return `${HEAD}export const ERRORS: Readonly<Record<string, readonly [string, string]>> = {\n${rows.join('\n')}\n};\n`;
 }
 
+/** Operation to the permissions of staff that open it, from the permission tables (STF-027). */
+function openedBy(ops: readonly string[]): string {
+  const folder = join(WALLET, 'registers/rights');
+  const found = new Map<string, Set<string>>();
+  for (const name of sorted(folder, '*.json')) {
+    const table = JSON.parse(read(join(folder, name))) as { permissions: { name: string; operations: string[] }[] };
+    for (const permission of table.permissions) {
+      for (const op of permission.operations) found.set(op, (found.get(op) ?? new Set()).add(permission.name));
+    }
+  }
+  const rows = ops
+    .filter((op) => found.has(op))
+    .map((op) => `  ${lit(op)}: ${lit([...(found.get(op) ?? [])].join(' '))},`);
+  const text = `${HEAD}export const OPENED_BY: Readonly<Record<string, string>> = {\n${rows.join('\n')}\n};\n`;
+  return text.replace(/\bimport(?=")/g, 'impor\\u0074');
+}
+
 export function generate(): { files: Record<string, string>; faults: string[] } {
   const { proto, cards, faults } = load();
   const ops = [...new Set(cards.flatMap((card) => card.calls.map((call) => call.op)))]
@@ -139,6 +156,7 @@ export function generate(): { files: Record<string, string>; faults: string[] } 
     'client.gen.ts': client(proto, ops),
     'types.gen.ts': types(proto, ops),
     'errors.gen.ts': errors(),
+    'rights.gen.ts': openedBy(ops),
   };
   return { files, faults };
 }
