@@ -10,5 +10,6 @@ pub mod evidence;
 pub mod notes;
 pub mod plan;
 pub mod report;
+pub mod rules;
 pub mod tree;
 pub mod workspace;

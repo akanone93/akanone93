@@ -1,0 +1,439 @@
+enum wallet.v1.CardBlockReason
+enum wallet.v1.CardChannel
+enum wallet.v1.CardDecision
+enum wallet.v1.CardForm
+enum wallet.v1.CardKind
+enum wallet.v1.CardOnlineDecision
+enum wallet.v1.CardProcessorState
+enum wallet.v1.CardReplaceReason
+enum wallet.v1.CardRequestKind
+enum wallet.v1.CardReversalReason
+enum wallet.v1.CardState
+message wallet.v1.Card
+message wallet.v1.CardAuthorisation
+message wallet.v1.CardCodes
+message wallet.v1.CardControls
+message wallet.v1.CardMerchant
+message wallet.v1.CardMerchantRefs
+message wallet.v1.CardNameForm
+message wallet.v1.CardOffer
+message wallet.v1.CardServiceActivateRequest
+message wallet.v1.CardServiceActivateResponse
+message wallet.v1.CardServiceAddDisputeEvidenceRequest
+message wallet.v1.CardServiceAddDisputeEvidenceResponse
+message wallet.v1.CardServiceAnswerOnlineApprovalRequest
+message wallet.v1.CardServiceAnswerOnlineApprovalResponse
+message wallet.v1.CardServiceBlockMerchantRequest
+message wallet.v1.CardServiceBlockMerchantResponse
+message wallet.v1.CardServiceBlockRequest
+message wallet.v1.CardServiceBlockResponse
+message wallet.v1.CardServiceCancelRequest
+message wallet.v1.CardServiceCancelResponse
+message wallet.v1.CardServiceFreezeRequest
+message wallet.v1.CardServiceFreezeResponse
+message wallet.v1.CardServiceGetMaskedRequest
+message wallet.v1.CardServiceGetMaskedResponse
+message wallet.v1.CardServiceGetRequest
+message wallet.v1.CardServiceGetResponse
+message wallet.v1.CardServiceHandleAuthorisationRequest
+message wallet.v1.CardServiceHandleAuthorisationResponse
+message wallet.v1.CardServiceHandleClearingRequest
+message wallet.v1.CardServiceHandleClearingResponse
+message wallet.v1.CardServiceHandleDisputeChangeRequest
+message wallet.v1.CardServiceHandleDisputeChangeResponse
+message wallet.v1.CardServiceHandleOnlineApprovalRequestRequest
+message wallet.v1.CardServiceHandleOnlineApprovalRequestResponse
+message wallet.v1.CardServiceHandleReversalRequest
+message wallet.v1.CardServiceHandleReversalResponse
+message wallet.v1.CardServiceHandleStateChangeRequest
+message wallet.v1.CardServiceHandleStateChangeResponse
+message wallet.v1.CardServiceHandleTokenChangeRequest
+message wallet.v1.CardServiceHandleTokenChangeResponse
+message wallet.v1.CardServiceListAuthorisationsRequest
+message wallet.v1.CardServiceListAuthorisationsResponse
+message wallet.v1.CardServiceListRecurringRequest
+message wallet.v1.CardServiceListRecurringResponse
+message wallet.v1.CardServiceListRequest
+message wallet.v1.CardServiceListResponse
+message wallet.v1.CardServiceListTokensRequest
+message wallet.v1.CardServiceListTokensResponse
+message wallet.v1.CardServicePrepareTopUpRequest
+message wallet.v1.CardServicePrepareTopUpResponse
+message wallet.v1.CardServiceRaiseDisputeRequest
+message wallet.v1.CardServiceRaiseDisputeResponse
+message wallet.v1.CardServiceReleaseActivationRequest
+message wallet.v1.CardServiceReleaseActivationResponse
+message wallet.v1.CardServiceRemoveTokenRequest
+message wallet.v1.CardServiceRemoveTokenResponse
+message wallet.v1.CardServiceReplaceRequest
+message wallet.v1.CardServiceReplaceResponse
+message wallet.v1.CardServiceRequestRequest
+message wallet.v1.CardServiceRequestResponse
+message wallet.v1.CardServiceSetControlsRequest
+message wallet.v1.CardServiceSetControlsResponse
+message wallet.v1.CardServiceSetLimitsRequest
+message wallet.v1.CardServiceSetLimitsResponse
+message wallet.v1.CardServiceStartDetailsViewRequest
+message wallet.v1.CardServiceStartDetailsViewResponse
+message wallet.v1.CardServiceStartPinChangeRequest
+message wallet.v1.CardServiceStartPinChangeResponse
+message wallet.v1.CardServiceStartWalletProvisioningRequest
+message wallet.v1.CardServiceStartWalletProvisioningResponse
+message wallet.v1.CardServiceUnblockRequest
+message wallet.v1.CardServiceUnblockResponse
+message wallet.v1.CardServiceUnfreezeRequest
+message wallet.v1.CardServiceUnfreezeResponse
+message wallet.v1.CardServiceWithdrawDisputeRequest
+message wallet.v1.CardServiceWithdrawDisputeResponse
+message wallet.v1.CardTemporaries
+message wallet.v1.CardTemporary
+message wallet.v1.CardToken
+message wallet.v1.CardUnlock
+service wallet.v1.CardService
+wallet.v1.Card.activated_at 19 optional string
+wallet.v1.Card.block_reason 13 optional CardBlockReason
+wallet.v1.Card.closed_at 20 optional string
+wallet.v1.Card.controller_party_id 3 optional string
+wallet.v1.Card.created_at 18 string
+wallet.v1.Card.design_code 9 string
+wallet.v1.Card.etag 17 string
+wallet.v1.Card.expiry_month 11 optional string
+wallet.v1.Card.form 7 CardForm
+wallet.v1.Card.funding_ref 10 string
+wallet.v1.Card.holder_party_id 2 string
+wallet.v1.Card.id 1 string
+wallet.v1.Card.kind 6 CardKind
+wallet.v1.Card.last_four 4 optional string
+wallet.v1.Card.product_code 8 string
+wallet.v1.Card.replaced_by_id 16 optional string
+wallet.v1.Card.replaces_id 15 optional string
+wallet.v1.Card.scheme 5 optional string
+wallet.v1.Card.state 12 CardState
+wallet.v1.Card.tracking_state 14 optional string
+wallet.v1.CardAuthorisation.amount 2 Money
+wallet.v1.CardAuthorisation.billing_amount 3 Money
+wallet.v1.CardAuthorisation.category 5 string
+wallet.v1.CardAuthorisation.channel 4 CardChannel
+wallet.v1.CardAuthorisation.country 6 string
+wallet.v1.CardAuthorisation.decided_at 12 string
+wallet.v1.CardAuthorisation.decision 7 CardDecision
+wallet.v1.CardAuthorisation.held 11 Money
+wallet.v1.CardAuthorisation.id 1 string
+wallet.v1.CardAuthorisation.movement_id 10 optional string
+wallet.v1.CardAuthorisation.reason 8 optional string
+wallet.v1.CardAuthorisation.state 9 string
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_ISSUER 5
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_LOST 1
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_NOT_ME 6
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_RISK 3
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_STAFF 4
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_STOLEN 2
+wallet.v1.CardBlockReason.CARD_BLOCK_REASON_UNSPECIFIED 0
+wallet.v1.CardChannel.CARD_CHANNEL_CASH_MACHINE 5
+wallet.v1.CardChannel.CARD_CHANNEL_CHIP 1
+wallet.v1.CardChannel.CARD_CHANNEL_CONTACTLESS 2
+wallet.v1.CardChannel.CARD_CHANNEL_ONLINE 4
+wallet.v1.CardChannel.CARD_CHANNEL_STRIPE 3
+wallet.v1.CardChannel.CARD_CHANNEL_UNSPECIFIED 0
+wallet.v1.CardCodes.codes 1 repeated string
+wallet.v1.CardControls.abroad 2 bool
+wallet.v1.CardControls.blocked_categories 9 repeated string
+wallet.v1.CardControls.blocked_merchants 13 repeated string
+wallet.v1.CardControls.cash_machine 4 bool
+wallet.v1.CardControls.category_unlock 10 repeated CardUnlock
+wallet.v1.CardControls.contactless 3 bool
+wallet.v1.CardControls.limit_day 7 optional Money
+wallet.v1.CardControls.limit_month 8 optional Money
+wallet.v1.CardControls.limit_payment 6 optional Money
+wallet.v1.CardControls.magnetic_stripe 5 bool
+wallet.v1.CardControls.maximum_day 15 optional Money
+wallet.v1.CardControls.maximum_month 16 optional Money
+wallet.v1.CardControls.maximum_payment 14 optional Money
+wallet.v1.CardControls.online 1 bool
+wallet.v1.CardControls.regions 11 repeated string
+wallet.v1.CardControls.temporary 12 repeated CardTemporary
+wallet.v1.CardDecision.CARD_DECISION_APPROVE 1
+wallet.v1.CardDecision.CARD_DECISION_DECLINE 2
+wallet.v1.CardDecision.CARD_DECISION_UNSPECIFIED 0
+wallet.v1.CardForm.CARD_FORM_PHYSICAL 1
+wallet.v1.CardForm.CARD_FORM_SINGLE_USE 3
+wallet.v1.CardForm.CARD_FORM_UNSPECIFIED 0
+wallet.v1.CardForm.CARD_FORM_VIRTUAL 2
+wallet.v1.CardKind.CARD_KIND_CREDIT 3
+wallet.v1.CardKind.CARD_KIND_DEBIT 1
+wallet.v1.CardKind.CARD_KIND_UNSPECIFIED 0
+wallet.v1.CardKind.CARD_KIND_WALLET 2
+wallet.v1.CardMerchant.category 3 string
+wallet.v1.CardMerchant.country 4 string
+wallet.v1.CardMerchant.merchant_ref 1 string
+wallet.v1.CardMerchant.name 2 string
+wallet.v1.CardMerchant.next_amount 5 optional Money
+wallet.v1.CardMerchant.next_date 6 optional string
+wallet.v1.CardMerchantRefs.refs 1 repeated string
+wallet.v1.CardNameForm.code 1 string
+wallet.v1.CardNameForm.name 2 string
+wallet.v1.CardOffer.fee 4 optional Money
+wallet.v1.CardOffer.form 3 CardForm
+wallet.v1.CardOffer.kind 2 CardKind
+wallet.v1.CardOffer.product_code 1 string
+wallet.v1.CardOnlineDecision.CARD_ONLINE_DECISION_APPROVE 1
+wallet.v1.CardOnlineDecision.CARD_ONLINE_DECISION_DECLINE 2
+wallet.v1.CardOnlineDecision.CARD_ONLINE_DECISION_NOT_ME 3
+wallet.v1.CardOnlineDecision.CARD_ONLINE_DECISION_UNSPECIFIED 0
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_ACTIVE 4
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_BLOCKED 6
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_CANCELLED 7
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_EXPIRED 8
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_FROZEN 5
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_PRODUCING 1
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_RETURNED 3
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_SENT 2
+wallet.v1.CardProcessorState.CARD_PROCESSOR_STATE_UNSPECIFIED 0
+wallet.v1.CardReplaceReason.CARD_REPLACE_REASON_DAMAGED 3
+wallet.v1.CardReplaceReason.CARD_REPLACE_REASON_LOST 1
+wallet.v1.CardReplaceReason.CARD_REPLACE_REASON_STOLEN 2
+wallet.v1.CardReplaceReason.CARD_REPLACE_REASON_UNSPECIFIED 0
+wallet.v1.CardRequestKind.CARD_REQUEST_KIND_ACCOUNT_CHECK 4
+wallet.v1.CardRequestKind.CARD_REQUEST_KIND_CASH 2
+wallet.v1.CardRequestKind.CARD_REQUEST_KIND_PAYMENT 1
+wallet.v1.CardRequestKind.CARD_REQUEST_KIND_REFUND 3
+wallet.v1.CardRequestKind.CARD_REQUEST_KIND_UNSPECIFIED 0
+wallet.v1.CardReversalReason.CARD_REVERSAL_REASON_CORRECTION 4
+wallet.v1.CardReversalReason.CARD_REVERSAL_REASON_EXPIRED 3
+wallet.v1.CardReversalReason.CARD_REVERSAL_REASON_MERCHANT 1
+wallet.v1.CardReversalReason.CARD_REVERSAL_REASON_TIMEOUT 2
+wallet.v1.CardReversalReason.CARD_REVERSAL_REASON_UNSPECIFIED 0
+wallet.v1.CardService rpc Activate ( CardServiceActivateRequest ) returns ( CardServiceActivateResponse )
+wallet.v1.CardService rpc AddDisputeEvidence ( CardServiceAddDisputeEvidenceRequest ) returns ( CardServiceAddDisputeEvidenceResponse )
+wallet.v1.CardService rpc AnswerOnlineApproval ( CardServiceAnswerOnlineApprovalRequest ) returns ( CardServiceAnswerOnlineApprovalResponse )
+wallet.v1.CardService rpc Block ( CardServiceBlockRequest ) returns ( CardServiceBlockResponse )
+wallet.v1.CardService rpc BlockMerchant ( CardServiceBlockMerchantRequest ) returns ( CardServiceBlockMerchantResponse )
+wallet.v1.CardService rpc Cancel ( CardServiceCancelRequest ) returns ( CardServiceCancelResponse )
+wallet.v1.CardService rpc Freeze ( CardServiceFreezeRequest ) returns ( CardServiceFreezeResponse )
+wallet.v1.CardService rpc Get ( CardServiceGetRequest ) returns ( CardServiceGetResponse )
+wallet.v1.CardService rpc GetMasked ( CardServiceGetMaskedRequest ) returns ( CardServiceGetMaskedResponse )
+wallet.v1.CardService rpc HandleAuthorisation ( CardServiceHandleAuthorisationRequest ) returns ( CardServiceHandleAuthorisationResponse )
+wallet.v1.CardService rpc HandleClearing ( CardServiceHandleClearingRequest ) returns ( CardServiceHandleClearingResponse )
+wallet.v1.CardService rpc HandleDisputeChange ( CardServiceHandleDisputeChangeRequest ) returns ( CardServiceHandleDisputeChangeResponse )
+wallet.v1.CardService rpc HandleOnlineApprovalRequest ( CardServiceHandleOnlineApprovalRequestRequest ) returns ( CardServiceHandleOnlineApprovalRequestResponse )
+wallet.v1.CardService rpc HandleReversal ( CardServiceHandleReversalRequest ) returns ( CardServiceHandleReversalResponse )
+wallet.v1.CardService rpc HandleStateChange ( CardServiceHandleStateChangeRequest ) returns ( CardServiceHandleStateChangeResponse )
+wallet.v1.CardService rpc HandleTokenChange ( CardServiceHandleTokenChangeRequest ) returns ( CardServiceHandleTokenChangeResponse )
+wallet.v1.CardService rpc List ( CardServiceListRequest ) returns ( CardServiceListResponse )
+wallet.v1.CardService rpc ListAuthorisations ( CardServiceListAuthorisationsRequest ) returns ( CardServiceListAuthorisationsResponse )
+wallet.v1.CardService rpc ListRecurring ( CardServiceListRecurringRequest ) returns ( CardServiceListRecurringResponse )
+wallet.v1.CardService rpc ListTokens ( CardServiceListTokensRequest ) returns ( CardServiceListTokensResponse )
+wallet.v1.CardService rpc PrepareTopUp ( CardServicePrepareTopUpRequest ) returns ( CardServicePrepareTopUpResponse )
+wallet.v1.CardService rpc RaiseDispute ( CardServiceRaiseDisputeRequest ) returns ( CardServiceRaiseDisputeResponse )
+wallet.v1.CardService rpc ReleaseActivation ( CardServiceReleaseActivationRequest ) returns ( CardServiceReleaseActivationResponse )
+wallet.v1.CardService rpc RemoveToken ( CardServiceRemoveTokenRequest ) returns ( CardServiceRemoveTokenResponse )
+wallet.v1.CardService rpc Replace ( CardServiceReplaceRequest ) returns ( CardServiceReplaceResponse )
+wallet.v1.CardService rpc Request ( CardServiceRequestRequest ) returns ( CardServiceRequestResponse )
+wallet.v1.CardService rpc SetControls ( CardServiceSetControlsRequest ) returns ( CardServiceSetControlsResponse )
+wallet.v1.CardService rpc SetLimits ( CardServiceSetLimitsRequest ) returns ( CardServiceSetLimitsResponse )
+wallet.v1.CardService rpc StartDetailsView ( CardServiceStartDetailsViewRequest ) returns ( CardServiceStartDetailsViewResponse )
+wallet.v1.CardService rpc StartPinChange ( CardServiceStartPinChangeRequest ) returns ( CardServiceStartPinChangeResponse )
+wallet.v1.CardService rpc StartWalletProvisioning ( CardServiceStartWalletProvisioningRequest ) returns ( CardServiceStartWalletProvisioningResponse )
+wallet.v1.CardService rpc Unblock ( CardServiceUnblockRequest ) returns ( CardServiceUnblockResponse )
+wallet.v1.CardService rpc Unfreeze ( CardServiceUnfreezeRequest ) returns ( CardServiceUnfreezeResponse )
+wallet.v1.CardService rpc WithdrawDispute ( CardServiceWithdrawDisputeRequest ) returns ( CardServiceWithdrawDisputeResponse )
+wallet.v1.CardServiceActivateRequest.card_id 1 string
+wallet.v1.CardServiceActivateRequest.component_ref 3 optional string
+wallet.v1.CardServiceActivateRequest.etag 4 optional string
+wallet.v1.CardServiceActivateRequest.last_four 2 optional string
+wallet.v1.CardServiceActivateResponse.card 1 Card
+wallet.v1.CardServiceAddDisputeEvidenceRequest.dispute_id 1 string
+wallet.v1.CardServiceAddDisputeEvidenceRequest.evidence_refs 2 repeated string
+wallet.v1.CardServiceAddDisputeEvidenceResponse.state 1 string
+wallet.v1.CardServiceAnswerOnlineApprovalRequest.amount 3 optional Money
+wallet.v1.CardServiceAnswerOnlineApprovalRequest.approval_id 1 string
+wallet.v1.CardServiceAnswerOnlineApprovalRequest.decision 2 CardOnlineDecision
+wallet.v1.CardServiceAnswerOnlineApprovalRequest.merchant_ref 4 optional string
+wallet.v1.CardServiceAnswerOnlineApprovalResponse.state 1 string
+wallet.v1.CardServiceBlockMerchantRequest.card_id 1 string
+wallet.v1.CardServiceBlockMerchantRequest.merchant_ref 2 string
+wallet.v1.CardServiceBlockMerchantResponse.controls 1 CardControls
+wallet.v1.CardServiceBlockRequest.card_id 1 string
+wallet.v1.CardServiceBlockRequest.etag 4 optional string
+wallet.v1.CardServiceBlockRequest.note_code 3 string
+wallet.v1.CardServiceBlockRequest.reason 2 CardBlockReason
+wallet.v1.CardServiceBlockResponse.card 1 Card
+wallet.v1.CardServiceCancelRequest.card_id 1 string
+wallet.v1.CardServiceCancelRequest.etag 3 optional string
+wallet.v1.CardServiceCancelRequest.note_code 2 optional string
+wallet.v1.CardServiceCancelResponse.card 1 Card
+wallet.v1.CardServiceFreezeRequest.card_id 1 string
+wallet.v1.CardServiceFreezeRequest.etag 2 optional string
+wallet.v1.CardServiceFreezeResponse.card 1 Card
+wallet.v1.CardServiceGetMaskedRequest.card_id 1 string
+wallet.v1.CardServiceGetMaskedResponse.kind 1 CardKind
+wallet.v1.CardServiceGetMaskedResponse.last_four 2 optional string
+wallet.v1.CardServiceGetRequest.card_id 1 string
+wallet.v1.CardServiceGetResponse.card 1 Card
+wallet.v1.CardServiceGetResponse.controls 2 CardControls
+wallet.v1.CardServiceHandleAuthorisationRequest.amount 5 Money
+wallet.v1.CardServiceHandleAuthorisationRequest.authorisation_ref 1 string
+wallet.v1.CardServiceHandleAuthorisationRequest.billing_amount 6 Money
+wallet.v1.CardServiceHandleAuthorisationRequest.card_ref 2 string
+wallet.v1.CardServiceHandleAuthorisationRequest.channel 4 CardChannel
+wallet.v1.CardServiceHandleAuthorisationRequest.decided_at 11 optional string
+wallet.v1.CardServiceHandleAuthorisationRequest.increases_ref 8 optional string
+wallet.v1.CardServiceHandleAuthorisationRequest.kind 3 CardRequestKind
+wallet.v1.CardServiceHandleAuthorisationRequest.merchant 7 CardMerchant
+wallet.v1.CardServiceHandleAuthorisationRequest.stand_in 9 bool
+wallet.v1.CardServiceHandleAuthorisationRequest.statement 10 string
+wallet.v1.CardServiceHandleAuthorisationResponse.approved_amount 2 optional Money
+wallet.v1.CardServiceHandleAuthorisationResponse.decision 1 CardDecision
+wallet.v1.CardServiceHandleAuthorisationResponse.reason 3 optional string
+wallet.v1.CardServiceHandleClearingRequest.authorisation_ref 2 optional string
+wallet.v1.CardServiceHandleClearingRequest.billing_amount 4 Money
+wallet.v1.CardServiceHandleClearingRequest.card_ref 3 string
+wallet.v1.CardServiceHandleClearingRequest.clearing_ref 1 string
+wallet.v1.CardServiceHandleClearingRequest.last_of_authorisation 5 bool
+wallet.v1.CardServiceHandleClearingResponse.accepted 1 bool
+wallet.v1.CardServiceHandleDisputeChangeRequest.dispute_ref 1 string
+wallet.v1.CardServiceHandleDisputeChangeRequest.position 2 string
+wallet.v1.CardServiceHandleDisputeChangeRequest.state 3 string
+wallet.v1.CardServiceHandleDisputeChangeResponse.accepted 1 bool
+wallet.v1.CardServiceHandleOnlineApprovalRequestRequest.amount 3 Money
+wallet.v1.CardServiceHandleOnlineApprovalRequestRequest.approval_ref 1 string
+wallet.v1.CardServiceHandleOnlineApprovalRequestRequest.card_ref 2 string
+wallet.v1.CardServiceHandleOnlineApprovalRequestRequest.expires_at 5 string
+wallet.v1.CardServiceHandleOnlineApprovalRequestRequest.merchant 4 CardMerchant
+wallet.v1.CardServiceHandleOnlineApprovalRequestRequest.statement 6 string
+wallet.v1.CardServiceHandleOnlineApprovalRequestResponse.accepted 1 bool
+wallet.v1.CardServiceHandleReversalRequest.amount 3 Money
+wallet.v1.CardServiceHandleReversalRequest.authorisation_ref 2 string
+wallet.v1.CardServiceHandleReversalRequest.reason 4 CardReversalReason
+wallet.v1.CardServiceHandleReversalRequest.reversal_ref 1 string
+wallet.v1.CardServiceHandleReversalResponse.accepted 1 bool
+wallet.v1.CardServiceHandleStateChangeRequest.card_ref 1 string
+wallet.v1.CardServiceHandleStateChangeRequest.position 2 string
+wallet.v1.CardServiceHandleStateChangeRequest.reason 5 optional CardBlockReason
+wallet.v1.CardServiceHandleStateChangeRequest.state 3 CardProcessorState
+wallet.v1.CardServiceHandleStateChangeRequest.tracking_ref 4 optional string
+wallet.v1.CardServiceHandleStateChangeResponse.accepted 1 bool
+wallet.v1.CardServiceHandleTokenChangeRequest.card_ref 1 string
+wallet.v1.CardServiceHandleTokenChangeRequest.device_label_code 6 optional string
+wallet.v1.CardServiceHandleTokenChangeRequest.position 3 string
+wallet.v1.CardServiceHandleTokenChangeRequest.state 4 string
+wallet.v1.CardServiceHandleTokenChangeRequest.token_ref 2 string
+wallet.v1.CardServiceHandleTokenChangeRequest.wallet_kind 5 optional string
+wallet.v1.CardServiceHandleTokenChangeResponse.accepted 1 bool
+wallet.v1.CardServiceListAuthorisationsRequest.card_id 1 string
+wallet.v1.CardServiceListAuthorisationsRequest.page_size 2 optional uint32
+wallet.v1.CardServiceListAuthorisationsRequest.page_token 3 optional string
+wallet.v1.CardServiceListAuthorisationsResponse.as_of 3 string
+wallet.v1.CardServiceListAuthorisationsResponse.entries 1 repeated CardAuthorisation
+wallet.v1.CardServiceListAuthorisationsResponse.next_page_token 2 optional string
+wallet.v1.CardServiceListRecurringRequest.card_id 1 string
+wallet.v1.CardServiceListRecurringResponse.as_of 2 string
+wallet.v1.CardServiceListRecurringResponse.entries 1 repeated CardMerchant
+wallet.v1.CardServiceListRequest.page_size 2 optional uint32
+wallet.v1.CardServiceListRequest.page_token 3 optional string
+wallet.v1.CardServiceListRequest.party_id 1 optional string
+wallet.v1.CardServiceListResponse.as_of 3 string
+wallet.v1.CardServiceListResponse.entries 1 repeated Card
+wallet.v1.CardServiceListResponse.name_forms 4 repeated CardNameForm
+wallet.v1.CardServiceListResponse.next_page_token 2 optional string
+wallet.v1.CardServiceListResponse.offers 5 repeated CardOffer
+wallet.v1.CardServiceListTokensRequest.card_id 1 string
+wallet.v1.CardServiceListTokensResponse.as_of 2 string
+wallet.v1.CardServiceListTokensResponse.entries 1 repeated CardToken
+wallet.v1.CardServicePrepareTopUpRequest.amount 2 Money
+wallet.v1.CardServicePrepareTopUpRequest.wallet_id 1 string
+wallet.v1.CardServicePrepareTopUpResponse.amount 1 Money
+wallet.v1.CardServicePrepareTopUpResponse.fee 2 Money
+wallet.v1.CardServicePrepareTopUpResponse.topup_id 3 optional string
+wallet.v1.CardServiceRaiseDisputeRequest.answer_codes 4 repeated string
+wallet.v1.CardServiceRaiseDisputeRequest.card_id 1 string
+wallet.v1.CardServiceRaiseDisputeRequest.evidence_refs 5 repeated string
+wallet.v1.CardServiceRaiseDisputeRequest.movement_id 2 string
+wallet.v1.CardServiceRaiseDisputeRequest.reason 3 string
+wallet.v1.CardServiceRaiseDisputeResponse.dispute_id 1 string
+wallet.v1.CardServiceRaiseDisputeResponse.state 2 string
+wallet.v1.CardServiceReleaseActivationRequest.card_id 1 string
+wallet.v1.CardServiceReleaseActivationRequest.etag 3 optional string
+wallet.v1.CardServiceReleaseActivationRequest.note_code 2 string
+wallet.v1.CardServiceReleaseActivationResponse.card 1 Card
+wallet.v1.CardServiceRemoveTokenRequest.card_id 1 string
+wallet.v1.CardServiceRemoveTokenRequest.token_ref 2 string
+wallet.v1.CardServiceRemoveTokenResponse.state 1 string
+wallet.v1.CardServiceReplaceRequest.card_id 1 string
+wallet.v1.CardServiceReplaceRequest.delivery_address_ref 4 optional string
+wallet.v1.CardServiceReplaceRequest.delivery_branch_code 5 optional string
+wallet.v1.CardServiceReplaceRequest.etag 7 optional string
+wallet.v1.CardServiceReplaceRequest.new_card 3 bool
+wallet.v1.CardServiceReplaceRequest.note_code 6 optional string
+wallet.v1.CardServiceReplaceRequest.reason 2 CardReplaceReason
+wallet.v1.CardServiceReplaceResponse.card 1 Card
+wallet.v1.CardServiceReplaceResponse.new_card 2 optional Card
+wallet.v1.CardServiceRequestRequest.delivery_address_ref 7 optional string
+wallet.v1.CardServiceRequestRequest.delivery_branch_code 8 optional string
+wallet.v1.CardServiceRequestRequest.design_code 4 string
+wallet.v1.CardServiceRequestRequest.fee 10 optional Money
+wallet.v1.CardServiceRequestRequest.for_party_id 9 optional string
+wallet.v1.CardServiceRequestRequest.form 2 CardForm
+wallet.v1.CardServiceRequestRequest.funding_ref 5 string
+wallet.v1.CardServiceRequestRequest.kind 1 CardKind
+wallet.v1.CardServiceRequestRequest.name_form 6 string
+wallet.v1.CardServiceRequestRequest.product_code 3 string
+wallet.v1.CardServiceRequestResponse.card 1 Card
+wallet.v1.CardServiceSetControlsRequest.abroad 3 optional bool
+wallet.v1.CardServiceSetControlsRequest.blocked_categories 7 optional CardCodes
+wallet.v1.CardServiceSetControlsRequest.blocked_merchants 10 optional CardMerchantRefs
+wallet.v1.CardServiceSetControlsRequest.card_id 1 string
+wallet.v1.CardServiceSetControlsRequest.cash_machine 5 optional bool
+wallet.v1.CardServiceSetControlsRequest.contactless 4 optional bool
+wallet.v1.CardServiceSetControlsRequest.etag 11 optional string
+wallet.v1.CardServiceSetControlsRequest.magnetic_stripe 6 optional bool
+wallet.v1.CardServiceSetControlsRequest.online 2 optional bool
+wallet.v1.CardServiceSetControlsRequest.regions 8 optional CardCodes
+wallet.v1.CardServiceSetControlsRequest.temporary 9 optional CardTemporaries
+wallet.v1.CardServiceSetControlsResponse.card 1 Card
+wallet.v1.CardServiceSetControlsResponse.controls 2 CardControls
+wallet.v1.CardServiceSetLimitsRequest.card_id 1 string
+wallet.v1.CardServiceSetLimitsRequest.etag 5 optional string
+wallet.v1.CardServiceSetLimitsRequest.limit_day 3 optional Money
+wallet.v1.CardServiceSetLimitsRequest.limit_month 4 optional Money
+wallet.v1.CardServiceSetLimitsRequest.limit_payment 2 optional Money
+wallet.v1.CardServiceSetLimitsResponse.card 1 Card
+wallet.v1.CardServiceSetLimitsResponse.controls 2 CardControls
+wallet.v1.CardServiceStartDetailsViewRequest.card_id 1 string
+wallet.v1.CardServiceStartDetailsViewResponse.expires_at 2 string
+wallet.v1.CardServiceStartDetailsViewResponse.session 1 string
+wallet.v1.CardServiceStartPinChangeRequest.card_id 1 string
+wallet.v1.CardServiceStartPinChangeResponse.expires_at 2 string
+wallet.v1.CardServiceStartPinChangeResponse.session 1 string
+wallet.v1.CardServiceStartWalletProvisioningRequest.card_id 1 string
+wallet.v1.CardServiceStartWalletProvisioningRequest.device_data 3 string
+wallet.v1.CardServiceStartWalletProvisioningRequest.phone_wallet 2 string
+wallet.v1.CardServiceStartWalletProvisioningResponse.provisioning_data 1 string
+wallet.v1.CardServiceUnblockRequest.card_id 1 string
+wallet.v1.CardServiceUnblockRequest.etag 3 optional string
+wallet.v1.CardServiceUnblockRequest.note_code 2 string
+wallet.v1.CardServiceUnblockResponse.card 1 Card
+wallet.v1.CardServiceUnfreezeRequest.card_id 1 string
+wallet.v1.CardServiceUnfreezeRequest.etag 2 optional string
+wallet.v1.CardServiceUnfreezeResponse.card 1 Card
+wallet.v1.CardServiceWithdrawDisputeRequest.dispute_id 1 string
+wallet.v1.CardServiceWithdrawDisputeResponse.state 1 string
+wallet.v1.CardState.CARD_STATE_ACTIVE 5
+wallet.v1.CardState.CARD_STATE_APPROVED 2
+wallet.v1.CardState.CARD_STATE_BLOCKED 7
+wallet.v1.CardState.CARD_STATE_CANCELLED 9
+wallet.v1.CardState.CARD_STATE_EXPIRED 10
+wallet.v1.CardState.CARD_STATE_FROZEN 6
+wallet.v1.CardState.CARD_STATE_PRODUCING 3
+wallet.v1.CardState.CARD_STATE_REPLACED 8
+wallet.v1.CardState.CARD_STATE_REQUESTED 1
+wallet.v1.CardState.CARD_STATE_SENT 4
+wallet.v1.CardState.CARD_STATE_UNSPECIFIED 0
+wallet.v1.CardTemporaries.entries 1 repeated CardTemporary
+wallet.v1.CardTemporary.control 1 string
+wallet.v1.CardTemporary.ends_at 2 string
+wallet.v1.CardToken.state 3 string
+wallet.v1.CardToken.token_ref 1 string
+wallet.v1.CardToken.wallet_kind 2 string
+wallet.v1.CardUnlock.code 1 string
+wallet.v1.CardUnlock.unlock_at 2 string

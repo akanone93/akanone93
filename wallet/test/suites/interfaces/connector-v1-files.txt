@@ -1,0 +1,118 @@
+connector.v1.AccountStatementHeader.account 1 Account
+connector.v1.AccountStatementHeader.closing_balance 5 wallet.v1.Money
+connector.v1.AccountStatementHeader.from 2 string
+connector.v1.AccountStatementHeader.opening_balance 4 wallet.v1.Money
+connector.v1.AccountStatementHeader.to 3 string
+connector.v1.CardClearingHeader.settlement_date 1 string
+connector.v1.ExternalFile.modified_at 3 string
+connector.v1.ExternalFile.name 1 string
+connector.v1.ExternalFile.sha256 4 optional bytes
+connector.v1.ExternalFile.size 2 int64
+connector.v1.FetchFileRequest.context 1 RequestContext
+connector.v1.FetchFileRequest.name 2 string
+connector.v1.FetchFileResponse.chunk 2 bytes
+connector.v1.FetchFileResponse.outcome 1 Outcome
+connector.v1.FileHeader.account_statement 8 AccountStatementHeader oneof
+connector.v1.FileHeader.calculated 7 repeated string
+connector.v1.FileHeader.card_clearing 12 CardClearingHeader oneof
+connector.v1.FileHeader.created_at 3 string
+connector.v1.FileHeader.file_number 1 int64
+connector.v1.FileHeader.line_count 4 int64
+connector.v1.FileHeader.payment_file 10 PaymentFileHeader oneof
+connector.v1.FileHeader.payment_status 11 PaymentStatusHeader oneof
+connector.v1.FileHeader.previous_number 2 int64
+connector.v1.FileHeader.settlement_report 9 SettlementReportHeader oneof
+connector.v1.FileHeader.total_credit 6 repeated wallet.v1.Money
+connector.v1.FileHeader.total_debit 5 repeated wallet.v1.Money
+connector.v1.FileLine.card_clearing 6 google.protobuf.Any oneof
+connector.v1.FileLine.entry 2 Entry oneof
+connector.v1.FileLine.line 1 int64
+connector.v1.FileLine.payment 4 PaymentLine oneof
+connector.v1.FileLine.payment_status 5 PaymentStatusLine oneof
+connector.v1.FileLine.settlement 3 SettlementLine oneof
+connector.v1.FileLine.statement 7 optional string
+connector.v1.LineFault.code 2 string
+connector.v1.LineFault.line 1 int64
+connector.v1.LinePermit.instruction 2 string
+connector.v1.LinePermit.line 1 int64
+connector.v1.LinePermit.permit 3 string
+connector.v1.ListFilesRequest.context 1 RequestContext
+connector.v1.ListFilesRequest.kind 2 string
+connector.v1.ListFilesRequest.since 3 string
+connector.v1.ListFilesResponse.files 2 repeated ExternalFile
+connector.v1.ListFilesResponse.outcome 1 Outcome
+connector.v1.PaymentFileHeader.debit_account 2 Account
+connector.v1.PaymentFileHeader.execution_date 1 string
+connector.v1.PaymentLine.fields 1 google.protobuf.Any
+connector.v1.PaymentLine.instruction 3 string
+connector.v1.PaymentLine.permit 4 string
+connector.v1.PaymentLine.request_key 2 string
+connector.v1.PaymentLineState.PAYMENT_LINE_STATE_REFUSED 2
+connector.v1.PaymentLineState.PAYMENT_LINE_STATE_SETTLED 1
+connector.v1.PaymentLineState.PAYMENT_LINE_STATE_UNSPECIFIED 0
+connector.v1.PaymentStatusHeader.payment_file_number 1 int64
+connector.v1.PaymentStatusLine.external_code 4 optional string
+connector.v1.PaymentStatusLine.external_ref 3 optional string
+connector.v1.PaymentStatusLine.request_key 1 string
+connector.v1.PaymentStatusLine.state 2 PaymentLineState
+connector.v1.PutFileRequest.chunk 5 bytes
+connector.v1.PutFileRequest.context 1 RequestContext
+connector.v1.PutFileRequest.name 2 string
+connector.v1.PutFileRequest.permits 6 repeated LinePermit
+connector.v1.PutFileRequest.sha256 4 bytes
+connector.v1.PutFileRequest.size 3 int64
+connector.v1.PutFileResponse.outcome 1 Outcome
+connector.v1.ReadFileRequest.chunk 3 bytes
+connector.v1.ReadFileRequest.context 1 RequestContext
+connector.v1.ReadFileRequest.kind 2 string
+connector.v1.ReadFileResponse.errors 4 repeated LineFault
+connector.v1.ReadFileResponse.header 2 FileHeader
+connector.v1.ReadFileResponse.lines 3 repeated FileLine
+connector.v1.ReadFileResponse.outcome 1 Outcome
+connector.v1.SettlementLine.amount 4 wallet.v1.Money
+connector.v1.SettlementLine.external_ref 1 string
+connector.v1.SettlementLine.fee 5 wallet.v1.Money
+connector.v1.SettlementLine.kind 3 SettlementLineKind
+connector.v1.SettlementLine.request_key 2 optional string
+connector.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_FEE 4
+connector.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_PAYMENT_IN 2
+connector.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_PAYMENT_OUT 1
+connector.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_RETURN 3
+connector.v1.SettlementLineKind.SETTLEMENT_LINE_KIND_UNSPECIFIED 0
+connector.v1.SettlementReportHeader.net_amount 2 wallet.v1.Money
+connector.v1.SettlementReportHeader.net_side 3 Side
+connector.v1.SettlementReportHeader.settlement_date 1 string
+connector.v1.WriteFileRequest.context 1 RequestContext
+connector.v1.WriteFileRequest.header 3 FileHeader
+connector.v1.WriteFileRequest.kind 2 string
+connector.v1.WriteFileRequest.lines 4 repeated FileLine
+connector.v1.WriteFileResponse.chunk 5 bytes
+connector.v1.WriteFileResponse.name 2 string
+connector.v1.WriteFileResponse.outcome 1 Outcome
+connector.v1.WriteFileResponse.sha256 4 bytes
+connector.v1.WriteFileResponse.size 3 int64
+enum connector.v1.PaymentLineState
+enum connector.v1.SettlementLineKind
+message connector.v1.AccountStatementHeader
+message connector.v1.CardClearingHeader
+message connector.v1.ExternalFile
+message connector.v1.FetchFileRequest
+message connector.v1.FetchFileResponse
+message connector.v1.FileHeader
+message connector.v1.FileLine
+message connector.v1.LineFault
+message connector.v1.LinePermit
+message connector.v1.ListFilesRequest
+message connector.v1.ListFilesResponse
+message connector.v1.PaymentFileHeader
+message connector.v1.PaymentLine
+message connector.v1.PaymentStatusHeader
+message connector.v1.PaymentStatusLine
+message connector.v1.PutFileRequest
+message connector.v1.PutFileResponse
+message connector.v1.ReadFileRequest
+message connector.v1.ReadFileResponse
+message connector.v1.SettlementLine
+message connector.v1.SettlementReportHeader
+message connector.v1.WriteFileRequest
+message connector.v1.WriteFileResponse

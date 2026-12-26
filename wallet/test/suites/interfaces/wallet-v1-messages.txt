@@ -1,0 +1,320 @@
+enum wallet.v1.MessageCampaignState
+enum wallet.v1.MessageCategory
+enum wallet.v1.MessageChannel
+enum wallet.v1.MessageDeliveryState
+enum wallet.v1.MessageEmailState
+enum wallet.v1.MessageState
+enum wallet.v1.MessageTopic
+message wallet.v1.MessageCampaign
+message wallet.v1.MessageCriterion
+message wallet.v1.MessageDelivery
+message wallet.v1.MessageEntry
+message wallet.v1.MessageLetter
+message wallet.v1.MessagePreference
+message wallet.v1.MessageReportRow
+message wallet.v1.MessageServiceApproveCampaignRequest
+message wallet.v1.MessageServiceApproveCampaignResponse
+message wallet.v1.MessageServiceConfirmEmailRequest
+message wallet.v1.MessageServiceConfirmEmailResponse
+message wallet.v1.MessageServiceConfirmReadRequest
+message wallet.v1.MessageServiceConfirmReadResponse
+message wallet.v1.MessageServiceGetCampaignRequest
+message wallet.v1.MessageServiceGetCampaignResponse
+message wallet.v1.MessageServiceGetDocumentRequest
+message wallet.v1.MessageServiceGetDocumentResponse
+message wallet.v1.MessageServiceGetMessageRequest
+message wallet.v1.MessageServiceGetMessageResponse
+message wallet.v1.MessageServiceGetPreferencesRequest
+message wallet.v1.MessageServiceGetPreferencesResponse
+message wallet.v1.MessageServiceGetReportRequest
+message wallet.v1.MessageServiceGetReportResponse
+message wallet.v1.MessageServiceGetStatusRequest
+message wallet.v1.MessageServiceGetStatusResponse
+message wallet.v1.MessageServiceListCampaignsRequest
+message wallet.v1.MessageServiceListCampaignsResponse
+message wallet.v1.MessageServiceListInboxRequest
+message wallet.v1.MessageServiceListInboxResponse
+message wallet.v1.MessageServiceMarkReadRequest
+message wallet.v1.MessageServiceMarkReadResponse
+message wallet.v1.MessageServicePauseCampaignRequest
+message wallet.v1.MessageServicePauseCampaignResponse
+message wallet.v1.MessageServicePrepareCampaignRequest
+message wallet.v1.MessageServicePrepareCampaignResponse
+message wallet.v1.MessageServicePreviewTemplateRequest
+message wallet.v1.MessageServicePreviewTemplateResponse
+message wallet.v1.MessageServiceRegisterPushAddressRequest
+message wallet.v1.MessageServiceRegisterPushAddressResponse
+message wallet.v1.MessageServiceReportDeliveryRequest
+message wallet.v1.MessageServiceReportDeliveryResponse
+message wallet.v1.MessageServiceReportShownRequest
+message wallet.v1.MessageServiceReportShownResponse
+message wallet.v1.MessageServiceResumeCampaignRequest
+message wallet.v1.MessageServiceResumeCampaignResponse
+message wallet.v1.MessageServiceSendAgainRequest
+message wallet.v1.MessageServiceSendAgainResponse
+message wallet.v1.MessageServiceSendRequest
+message wallet.v1.MessageServiceSendResponse
+message wallet.v1.MessageServiceSetPreferencesRequest
+message wallet.v1.MessageServiceSetPreferencesResponse
+message wallet.v1.MessageServiceStartTrialRequest
+message wallet.v1.MessageServiceStartTrialResponse
+message wallet.v1.MessageServiceStopCampaignRequest
+message wallet.v1.MessageServiceStopCampaignResponse
+message wallet.v1.MessageServiceTestTemplateRequest
+message wallet.v1.MessageServiceTestTemplateResponse
+message wallet.v1.MessageStatus
+message wallet.v1.MessageTally
+message wallet.v1.MessageValue
+service wallet.v1.MessageService
+wallet.v1.MessageCampaign.approved_by 13 optional string
+wallet.v1.MessageCampaign.complaints 11 uint64
+wallet.v1.MessageCampaign.cost_estimate 5 Money
+wallet.v1.MessageCampaign.created_by 12 string
+wallet.v1.MessageCampaign.criteria 3 repeated MessageCriterion
+wallet.v1.MessageCampaign.estimate 4 uint64
+wallet.v1.MessageCampaign.etag 14 string
+wallet.v1.MessageCampaign.id 1 string
+wallet.v1.MessageCampaign.rate 6 uint32
+wallet.v1.MessageCampaign.start_at 7 optional string
+wallet.v1.MessageCampaign.state 8 MessageCampaignState
+wallet.v1.MessageCampaign.template_key 2 string
+wallet.v1.MessageCampaign.total 9 MessageTally
+wallet.v1.MessageCampaign.trial 10 optional MessageTally
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_APPROVED 4
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_DRAFT 1
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_ESTIMATED 2
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_FINISHED 8
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_PAUSED 6
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_RUNNING 5
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_STOPPED 7
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_TRIAL 3
+wallet.v1.MessageCampaignState.MESSAGE_CAMPAIGN_STATE_UNSPECIFIED 0
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_ACCOUNT 1
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_CARD 3
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_LOAN 4
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_OFFER 8
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_PAYMENT 2
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_SAVINGS 5
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_SUPPORT 6
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_SYSTEM 7
+wallet.v1.MessageCategory.MESSAGE_CATEGORY_UNSPECIFIED 0
+wallet.v1.MessageChannel.MESSAGE_CHANNEL_EMAIL 4
+wallet.v1.MessageChannel.MESSAGE_CHANNEL_INBOX 1
+wallet.v1.MessageChannel.MESSAGE_CHANNEL_PUSH 2
+wallet.v1.MessageChannel.MESSAGE_CHANNEL_SMS 3
+wallet.v1.MessageChannel.MESSAGE_CHANNEL_UNSPECIFIED 0
+wallet.v1.MessageChannel.MESSAGE_CHANNEL_VOICE 5
+wallet.v1.MessageCriterion.name 1 string
+wallet.v1.MessageCriterion.value 2 string
+wallet.v1.MessageDelivery.attempt 2 uint32
+wallet.v1.MessageDelivery.channel 1 MessageChannel
+wallet.v1.MessageDelivery.cost 8 optional Money
+wallet.v1.MessageDelivery.delivered_at 10 optional string
+wallet.v1.MessageDelivery.handed_over_at 9 optional string
+wallet.v1.MessageDelivery.parts 7 optional uint32
+wallet.v1.MessageDelivery.provider 3 optional string
+wallet.v1.MessageDelivery.provider_ref 4 optional string
+wallet.v1.MessageDelivery.reason 6 optional string
+wallet.v1.MessageDelivery.state 5 MessageDeliveryState
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_DELIVERED 3
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_EXPIRED 5
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_FAILED 4
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_HANDED_OVER 2
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_QUEUED 1
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_SKIPPED 6
+wallet.v1.MessageDeliveryState.MESSAGE_DELIVERY_STATE_UNSPECIFIED 0
+wallet.v1.MessageEmailState.MESSAGE_EMAIL_STATE_CONFIRMED 2
+wallet.v1.MessageEmailState.MESSAGE_EMAIL_STATE_REMOVED 3
+wallet.v1.MessageEmailState.MESSAGE_EMAIL_STATE_UNCONFIRMED 1
+wallet.v1.MessageEmailState.MESSAGE_EMAIL_STATE_UNSPECIFIED 0
+wallet.v1.MessageEntry.category 6 MessageCategory
+wallet.v1.MessageEntry.created_at 11 string
+wallet.v1.MessageEntry.document_refs 9 repeated string
+wallet.v1.MessageEntry.expires_at 12 string
+wallet.v1.MessageEntry.id 1 string
+wallet.v1.MessageEntry.language 7 string
+wallet.v1.MessageEntry.read_at 13 optional string
+wallet.v1.MessageEntry.release 4 string
+wallet.v1.MessageEntry.state 10 MessageState
+wallet.v1.MessageEntry.subject_ref 2 optional string
+wallet.v1.MessageEntry.template_key 3 string
+wallet.v1.MessageEntry.topic 5 MessageTopic
+wallet.v1.MessageEntry.values 8 repeated MessageValue
+wallet.v1.MessageLetter.confirmed_at 6 optional string
+wallet.v1.MessageLetter.document_hash 2 string
+wallet.v1.MessageLetter.document_ref 1 string
+wallet.v1.MessageLetter.opened_at 5 optional string
+wallet.v1.MessageLetter.valid_from 3 string
+wallet.v1.MessageLetter.valid_until 4 optional string
+wallet.v1.MessagePreference.channels 2 repeated MessageChannel
+wallet.v1.MessagePreference.lock_screen_detail 4 bool
+wallet.v1.MessagePreference.marketing_on 3 bool
+wallet.v1.MessagePreference.topic 1 MessageTopic
+wallet.v1.MessageReportRow.channel 2 MessageChannel
+wallet.v1.MessageReportRow.cost 5 Money
+wallet.v1.MessageReportRow.provider 1 optional string
+wallet.v1.MessageReportRow.tally 4 MessageTally
+wallet.v1.MessageReportRow.template_key 3 string
+wallet.v1.MessageService rpc ApproveCampaign ( MessageServiceApproveCampaignRequest ) returns ( MessageServiceApproveCampaignResponse )
+wallet.v1.MessageService rpc ConfirmEmail ( MessageServiceConfirmEmailRequest ) returns ( MessageServiceConfirmEmailResponse )
+wallet.v1.MessageService rpc ConfirmRead ( MessageServiceConfirmReadRequest ) returns ( MessageServiceConfirmReadResponse )
+wallet.v1.MessageService rpc GetCampaign ( MessageServiceGetCampaignRequest ) returns ( MessageServiceGetCampaignResponse )
+wallet.v1.MessageService rpc GetDocument ( MessageServiceGetDocumentRequest ) returns ( MessageServiceGetDocumentResponse )
+wallet.v1.MessageService rpc GetMessage ( MessageServiceGetMessageRequest ) returns ( MessageServiceGetMessageResponse )
+wallet.v1.MessageService rpc GetPreferences ( MessageServiceGetPreferencesRequest ) returns ( MessageServiceGetPreferencesResponse )
+wallet.v1.MessageService rpc GetReport ( MessageServiceGetReportRequest ) returns ( MessageServiceGetReportResponse )
+wallet.v1.MessageService rpc GetStatus ( MessageServiceGetStatusRequest ) returns ( MessageServiceGetStatusResponse )
+wallet.v1.MessageService rpc ListCampaigns ( MessageServiceListCampaignsRequest ) returns ( MessageServiceListCampaignsResponse )
+wallet.v1.MessageService rpc ListInbox ( MessageServiceListInboxRequest ) returns ( MessageServiceListInboxResponse )
+wallet.v1.MessageService rpc MarkRead ( MessageServiceMarkReadRequest ) returns ( MessageServiceMarkReadResponse )
+wallet.v1.MessageService rpc PauseCampaign ( MessageServicePauseCampaignRequest ) returns ( MessageServicePauseCampaignResponse )
+wallet.v1.MessageService rpc PrepareCampaign ( MessageServicePrepareCampaignRequest ) returns ( MessageServicePrepareCampaignResponse )
+wallet.v1.MessageService rpc PreviewTemplate ( MessageServicePreviewTemplateRequest ) returns ( MessageServicePreviewTemplateResponse )
+wallet.v1.MessageService rpc RegisterPushAddress ( MessageServiceRegisterPushAddressRequest ) returns ( MessageServiceRegisterPushAddressResponse )
+wallet.v1.MessageService rpc ReportDelivery ( MessageServiceReportDeliveryRequest ) returns ( MessageServiceReportDeliveryResponse )
+wallet.v1.MessageService rpc ReportShown ( MessageServiceReportShownRequest ) returns ( MessageServiceReportShownResponse )
+wallet.v1.MessageService rpc ResumeCampaign ( MessageServiceResumeCampaignRequest ) returns ( MessageServiceResumeCampaignResponse )
+wallet.v1.MessageService rpc Send ( MessageServiceSendRequest ) returns ( MessageServiceSendResponse )
+wallet.v1.MessageService rpc SendAgain ( MessageServiceSendAgainRequest ) returns ( MessageServiceSendAgainResponse )
+wallet.v1.MessageService rpc SetPreferences ( MessageServiceSetPreferencesRequest ) returns ( MessageServiceSetPreferencesResponse )
+wallet.v1.MessageService rpc StartTrial ( MessageServiceStartTrialRequest ) returns ( MessageServiceStartTrialResponse )
+wallet.v1.MessageService rpc StopCampaign ( MessageServiceStopCampaignRequest ) returns ( MessageServiceStopCampaignResponse )
+wallet.v1.MessageService rpc TestTemplate ( MessageServiceTestTemplateRequest ) returns ( MessageServiceTestTemplateResponse )
+wallet.v1.MessageServiceApproveCampaignRequest.campaign_id 1 string
+wallet.v1.MessageServiceApproveCampaignRequest.etag 2 string
+wallet.v1.MessageServiceApproveCampaignResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServiceConfirmEmailRequest.code 1 string
+wallet.v1.MessageServiceConfirmEmailResponse.email_state 1 MessageEmailState
+wallet.v1.MessageServiceConfirmReadRequest.message_id 1 string
+wallet.v1.MessageServiceConfirmReadResponse.letter 1 MessageLetter
+wallet.v1.MessageServiceGetCampaignRequest.campaign_id 1 string
+wallet.v1.MessageServiceGetCampaignResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServiceGetDocumentRequest.document_ref 2 string
+wallet.v1.MessageServiceGetDocumentRequest.message_id 1 string
+wallet.v1.MessageServiceGetDocumentRequest.reason_code 3 optional string
+wallet.v1.MessageServiceGetDocumentResponse.address 1 string
+wallet.v1.MessageServiceGetDocumentResponse.document_hash 2 string
+wallet.v1.MessageServiceGetDocumentResponse.valid_from 3 string
+wallet.v1.MessageServiceGetDocumentResponse.valid_until 4 optional string
+wallet.v1.MessageServiceGetMessageRequest.message_id 1 string
+wallet.v1.MessageServiceGetMessageResponse.letter 2 optional MessageLetter
+wallet.v1.MessageServiceGetMessageResponse.message 1 MessageEntry
+wallet.v1.MessageServiceGetPreferencesResponse.email_state 2 optional MessageEmailState
+wallet.v1.MessageServiceGetPreferencesResponse.etag 3 string
+wallet.v1.MessageServiceGetPreferencesResponse.preferences 1 repeated MessagePreference
+wallet.v1.MessageServiceGetReportRequest.from_date 1 string
+wallet.v1.MessageServiceGetReportRequest.page_size 3 optional uint32
+wallet.v1.MessageServiceGetReportRequest.page_token 4 optional string
+wallet.v1.MessageServiceGetReportRequest.to_date 2 string
+wallet.v1.MessageServiceGetReportResponse.as_of 3 string
+wallet.v1.MessageServiceGetReportResponse.next_page_token 2 optional string
+wallet.v1.MessageServiceGetReportResponse.rows 1 repeated MessageReportRow
+wallet.v1.MessageServiceGetStatusRequest.message_id 2 optional string
+wallet.v1.MessageServiceGetStatusRequest.page_size 3 optional uint32
+wallet.v1.MessageServiceGetStatusRequest.page_token 4 optional string
+wallet.v1.MessageServiceGetStatusRequest.party_id 1 optional string
+wallet.v1.MessageServiceGetStatusResponse.as_of 3 string
+wallet.v1.MessageServiceGetStatusResponse.next_page_token 2 optional string
+wallet.v1.MessageServiceGetStatusResponse.statuses 1 repeated MessageStatus
+wallet.v1.MessageServiceListCampaignsRequest.page_size 2 optional uint32
+wallet.v1.MessageServiceListCampaignsRequest.page_token 3 optional string
+wallet.v1.MessageServiceListCampaignsRequest.state 1 optional MessageCampaignState
+wallet.v1.MessageServiceListCampaignsResponse.as_of 3 string
+wallet.v1.MessageServiceListCampaignsResponse.campaigns 1 repeated MessageCampaign
+wallet.v1.MessageServiceListCampaignsResponse.next_page_token 2 optional string
+wallet.v1.MessageServiceListInboxRequest.category 1 optional MessageCategory
+wallet.v1.MessageServiceListInboxRequest.page_size 3 optional uint32
+wallet.v1.MessageServiceListInboxRequest.page_token 4 optional string
+wallet.v1.MessageServiceListInboxRequest.search 2 optional string
+wallet.v1.MessageServiceListInboxResponse.as_of 4 string
+wallet.v1.MessageServiceListInboxResponse.messages 1 repeated MessageEntry
+wallet.v1.MessageServiceListInboxResponse.next_page_token 3 optional string
+wallet.v1.MessageServiceListInboxResponse.unread_count 2 uint64
+wallet.v1.MessageServiceMarkReadRequest.message_ids 1 repeated string
+wallet.v1.MessageServiceMarkReadResponse.unread_count 1 uint64
+wallet.v1.MessageServicePauseCampaignRequest.campaign_id 1 string
+wallet.v1.MessageServicePauseCampaignRequest.reason_code 2 string
+wallet.v1.MessageServicePauseCampaignResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServicePrepareCampaignRequest.criteria 2 repeated MessageCriterion
+wallet.v1.MessageServicePrepareCampaignRequest.rate 3 optional uint32
+wallet.v1.MessageServicePrepareCampaignRequest.start_at 4 optional string
+wallet.v1.MessageServicePrepareCampaignRequest.template_key 1 string
+wallet.v1.MessageServicePrepareCampaignResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServicePreviewTemplateRequest.channel 2 MessageChannel
+wallet.v1.MessageServicePreviewTemplateRequest.language 3 string
+wallet.v1.MessageServicePreviewTemplateRequest.release 4 string
+wallet.v1.MessageServicePreviewTemplateRequest.template_key 1 string
+wallet.v1.MessageServicePreviewTemplateRequest.values 5 repeated MessageValue
+wallet.v1.MessageServicePreviewTemplateResponse.cost 3 optional Money
+wallet.v1.MessageServicePreviewTemplateResponse.parts 2 optional uint32
+wallet.v1.MessageServicePreviewTemplateResponse.text 1 string
+wallet.v1.MessageServiceRegisterPushAddressRequest.platform 2 string
+wallet.v1.MessageServiceRegisterPushAddressRequest.push_token 1 string
+wallet.v1.MessageServiceReportDeliveryRequest.provider 1 string
+wallet.v1.MessageServiceReportDeliveryRequest.provider_ref 2 string
+wallet.v1.MessageServiceReportDeliveryRequest.reason 4 optional string
+wallet.v1.MessageServiceReportDeliveryRequest.reply 5 optional string
+wallet.v1.MessageServiceReportDeliveryRequest.reported_at 6 string
+wallet.v1.MessageServiceReportDeliveryRequest.state 3 MessageDeliveryState
+wallet.v1.MessageServiceReportShownRequest.message_id 1 string
+wallet.v1.MessageServiceResumeCampaignRequest.campaign_id 1 string
+wallet.v1.MessageServiceResumeCampaignRequest.etag 2 string
+wallet.v1.MessageServiceResumeCampaignRequest.reason_code 3 string
+wallet.v1.MessageServiceResumeCampaignResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServiceSendAgainRequest.message_id 1 string
+wallet.v1.MessageServiceSendAgainRequest.reason_code 2 string
+wallet.v1.MessageServiceSendAgainResponse.delivery 1 MessageDelivery
+wallet.v1.MessageServiceSendRequest.code 4 optional string
+wallet.v1.MessageServiceSendRequest.document_refs 8 repeated string
+wallet.v1.MessageServiceSendRequest.language 6 optional string
+wallet.v1.MessageServiceSendRequest.number 3 optional string
+wallet.v1.MessageServiceSendRequest.party_id 2 optional string
+wallet.v1.MessageServiceSendRequest.subject_ref 5 optional string
+wallet.v1.MessageServiceSendRequest.template_key 1 string
+wallet.v1.MessageServiceSendRequest.values 7 repeated MessageValue
+wallet.v1.MessageServiceSendResponse.message_id 1 optional string
+wallet.v1.MessageServiceSetPreferencesRequest.etag 2 string
+wallet.v1.MessageServiceSetPreferencesRequest.preferences 1 repeated MessagePreference
+wallet.v1.MessageServiceSetPreferencesResponse.etag 2 string
+wallet.v1.MessageServiceSetPreferencesResponse.preferences 1 repeated MessagePreference
+wallet.v1.MessageServiceStartTrialRequest.campaign_id 1 string
+wallet.v1.MessageServiceStartTrialResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServiceStopCampaignRequest.campaign_id 1 string
+wallet.v1.MessageServiceStopCampaignRequest.reason_code 2 string
+wallet.v1.MessageServiceStopCampaignResponse.campaign 1 MessageCampaign
+wallet.v1.MessageServiceTestTemplateRequest.channel 2 MessageChannel
+wallet.v1.MessageServiceTestTemplateRequest.language 3 string
+wallet.v1.MessageServiceTestTemplateRequest.number 6 string
+wallet.v1.MessageServiceTestTemplateRequest.release 4 string
+wallet.v1.MessageServiceTestTemplateRequest.template_key 1 string
+wallet.v1.MessageServiceTestTemplateRequest.values 5 repeated MessageValue
+wallet.v1.MessageServiceTestTemplateResponse.state 1 MessageDeliveryState
+wallet.v1.MessageState.MESSAGE_STATE_CREATED 1
+wallet.v1.MessageState.MESSAGE_STATE_DELIVERED 4
+wallet.v1.MessageState.MESSAGE_STATE_EXPIRED 6
+wallet.v1.MessageState.MESSAGE_STATE_FAILED 5
+wallet.v1.MessageState.MESSAGE_STATE_QUEUED 2
+wallet.v1.MessageState.MESSAGE_STATE_READ 7
+wallet.v1.MessageState.MESSAGE_STATE_SENT 3
+wallet.v1.MessageState.MESSAGE_STATE_UNSPECIFIED 0
+wallet.v1.MessageStatus.deliveries 6 repeated MessageDelivery
+wallet.v1.MessageStatus.message_id 1 string
+wallet.v1.MessageStatus.party_id 2 string
+wallet.v1.MessageStatus.state 5 MessageState
+wallet.v1.MessageStatus.template_key 3 string
+wallet.v1.MessageStatus.topic 4 MessageTopic
+wallet.v1.MessageTally.delivered 2 uint64
+wallet.v1.MessageTally.failed 3 uint64
+wallet.v1.MessageTally.sent 1 uint64
+wallet.v1.MessageTally.skipped 4 uint64
+wallet.v1.MessageTopic.MESSAGE_TOPIC_MONEY 2
+wallet.v1.MessageTopic.MESSAGE_TOPIC_OFFERS 4
+wallet.v1.MessageTopic.MESSAGE_TOPIC_SECURITY 1
+wallet.v1.MessageTopic.MESSAGE_TOPIC_SERVICE 3
+wallet.v1.MessageTopic.MESSAGE_TOPIC_UNSPECIFIED 0
+wallet.v1.MessageValue.date 3 optional string
+wallet.v1.MessageValue.masked_account 4 optional string
+wallet.v1.MessageValue.money 2 optional Money
+wallet.v1.MessageValue.name 1 string
+wallet.v1.MessageValue.party_id 5 optional string
+wallet.v1.MessageValue.text 6 optional string

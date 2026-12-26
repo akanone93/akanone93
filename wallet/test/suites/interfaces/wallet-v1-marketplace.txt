@@ -1,0 +1,576 @@
+enum wallet.v1.MarketAutomaticCheck
+enum wallet.v1.MarketCheckItem
+enum wallet.v1.MarketDecision
+enum wallet.v1.MarketKeyEnvironment
+enum wallet.v1.MarketMandateState
+enum wallet.v1.MarketMiniAppKind
+enum wallet.v1.MarketOfferState
+enum wallet.v1.MarketPartnerState
+enum wallet.v1.MarketPaymentState
+enum wallet.v1.MarketPeriod
+enum wallet.v1.MarketRedeemTarget
+enum wallet.v1.MarketReviewDecision
+enum wallet.v1.MarketScope
+enum wallet.v1.MarketVersionState
+message wallet.v1.MarketAccess
+message wallet.v1.MarketCheckResult
+message wallet.v1.MarketChecklistItem
+message wallet.v1.MarketDataRequestRow
+message wallet.v1.MarketForm
+message wallet.v1.MarketKey
+message wallet.v1.MarketLimits
+message wallet.v1.MarketMiniAppEntry
+message wallet.v1.MarketMiniAppSummary
+message wallet.v1.MarketOffer
+message wallet.v1.MarketOfferRow
+message wallet.v1.MarketOpeningHours
+message wallet.v1.MarketPaidPlace
+message wallet.v1.MarketPartner
+message wallet.v1.MarketPartnerRow
+message wallet.v1.MarketPaymentRow
+message wallet.v1.MarketPointsEntry
+message wallet.v1.MarketProfile
+message wallet.v1.MarketServiceApplyAsPartnerRequest
+message wallet.v1.MarketServiceApplyAsPartnerResponse
+message wallet.v1.MarketServiceApproveMandateRequest
+message wallet.v1.MarketServiceApproveMandateResponse
+message wallet.v1.MarketServiceCancelPaymentRequest
+message wallet.v1.MarketServiceCancelPaymentResponse
+message wallet.v1.MarketServiceChargeMandateRequest
+message wallet.v1.MarketServiceChargeMandateResponse
+message wallet.v1.MarketServiceConfirmDeletionRequest
+message wallet.v1.MarketServiceConfirmDeletionResponse
+message wallet.v1.MarketServiceCreateReferralRequest
+message wallet.v1.MarketServiceCreateReferralResponse
+message wallet.v1.MarketServiceDecidePartnerRequest
+message wallet.v1.MarketServiceDecidePartnerResponse
+message wallet.v1.MarketServiceEndMandateRequest
+message wallet.v1.MarketServiceEndMandateResponse
+message wallet.v1.MarketServiceExchangeCodeRequest
+message wallet.v1.MarketServiceExchangeCodeResponse
+message wallet.v1.MarketServiceGetHealthRequest
+message wallet.v1.MarketServiceGetHealthResponse
+message wallet.v1.MarketServiceGetOfferReportRequest
+message wallet.v1.MarketServiceGetOfferReportResponse
+message wallet.v1.MarketServiceGetPartnerRequest
+message wallet.v1.MarketServiceGetPartnerResponse
+message wallet.v1.MarketServiceGetPaymentStateRequest
+message wallet.v1.MarketServiceGetPaymentStateResponse
+message wallet.v1.MarketServiceGetPointsRequest
+message wallet.v1.MarketServiceGetPointsResponse
+message wallet.v1.MarketServiceGetProfileRequest
+message wallet.v1.MarketServiceGetProfileResponse
+message wallet.v1.MarketServiceGetStatementRequest
+message wallet.v1.MarketServiceGetStatementResponse
+message wallet.v1.MarketServiceGetTestAreaRequest
+message wallet.v1.MarketServiceGetTestAreaResponse
+message wallet.v1.MarketServiceGetVersionRequest
+message wallet.v1.MarketServiceGetVersionResponse
+message wallet.v1.MarketServiceLevels
+message wallet.v1.MarketServiceListAccessRequest
+message wallet.v1.MarketServiceListAccessResponse
+message wallet.v1.MarketServiceListAllOffersRequest
+message wallet.v1.MarketServiceListAllOffersResponse
+message wallet.v1.MarketServiceListDataRequestsRequest
+message wallet.v1.MarketServiceListDataRequestsResponse
+message wallet.v1.MarketServiceListMiniAppsRequest
+message wallet.v1.MarketServiceListMiniAppsResponse
+message wallet.v1.MarketServiceListOffersRequest
+message wallet.v1.MarketServiceListOffersResponse
+message wallet.v1.MarketServiceListPartnersRequest
+message wallet.v1.MarketServiceListPartnersResponse
+message wallet.v1.MarketServiceListPaymentsRequest
+message wallet.v1.MarketServiceListPaymentsResponse
+message wallet.v1.MarketServiceListVersionsRequest
+message wallet.v1.MarketServiceListVersionsResponse
+message wallet.v1.MarketServiceOpenMiniAppRequest
+message wallet.v1.MarketServiceOpenMiniAppResponse
+message wallet.v1.MarketServicePauseOfferRequest
+message wallet.v1.MarketServicePauseOfferResponse
+message wallet.v1.MarketServicePreparePaymentRequest
+message wallet.v1.MarketServicePreparePaymentResponse
+message wallet.v1.MarketServicePutContactsRequest
+message wallet.v1.MarketServicePutContactsResponse
+message wallet.v1.MarketServicePutMiniAppRequest
+message wallet.v1.MarketServicePutMiniAppResponse
+message wallet.v1.MarketServicePutOfferRequest
+message wallet.v1.MarketServicePutOfferResponse
+message wallet.v1.MarketServicePutPaidPlaceRequest
+message wallet.v1.MarketServicePutPaidPlaceResponse
+message wallet.v1.MarketServiceRedeemPointsRequest
+message wallet.v1.MarketServiceRedeemPointsResponse
+message wallet.v1.MarketServiceRefundPaymentRequest
+message wallet.v1.MarketServiceRefundPaymentResponse
+message wallet.v1.MarketServiceRequestPaymentRequest
+message wallet.v1.MarketServiceRequestPaymentResponse
+message wallet.v1.MarketServiceRequestScopesRequest
+message wallet.v1.MarketServiceRequestScopesResponse
+message wallet.v1.MarketServiceResetTestAreaRequest
+message wallet.v1.MarketServiceResetTestAreaResponse
+message wallet.v1.MarketServiceResumeMiniAppRequest
+message wallet.v1.MarketServiceResumeMiniAppResponse
+message wallet.v1.MarketServiceReviewVersionRequest
+message wallet.v1.MarketServiceReviewVersionResponse
+message wallet.v1.MarketServiceRotateKeyRequest
+message wallet.v1.MarketServiceRotateKeyResponse
+message wallet.v1.MarketServiceStartRolloutRequest
+message wallet.v1.MarketServiceStartRolloutResponse
+message wallet.v1.MarketServiceStopMiniAppRequest
+message wallet.v1.MarketServiceStopMiniAppResponse
+message wallet.v1.MarketServiceSubmitVersionRequest
+message wallet.v1.MarketServiceSubmitVersionResponse
+message wallet.v1.MarketTestCustomer
+message wallet.v1.MarketVersion
+service wallet.v1.MarketService
+wallet.v1.MarketAccess.customer_no 2 string
+wallet.v1.MarketAccess.mandate_ids 5 repeated string
+wallet.v1.MarketAccess.partner_id 1 string
+wallet.v1.MarketAccess.scopes 3 repeated MarketScope
+wallet.v1.MarketAccess.since 4 string
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_ACCESSIBILITY 6
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_ADDRESS_LIST 2
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_FORBIDDEN_CALLS 3
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_PERFORMANCE 5
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_SIGNATURE 1
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_SIZE 4
+wallet.v1.MarketAutomaticCheck.MARKET_AUTOMATIC_CHECK_UNSPECIFIED 0
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_ACCESSIBILITY 5
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_AGE 8
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_CONTENT 6
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_PERFORMANCE 7
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_PRICES 4
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_PRIVACY 2
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_SECURITY 1
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_TEXTS 3
+wallet.v1.MarketCheckItem.MARKET_CHECK_ITEM_UNSPECIFIED 0
+wallet.v1.MarketCheckResult.check 1 MarketAutomaticCheck
+wallet.v1.MarketCheckResult.passed 2 bool
+wallet.v1.MarketChecklistItem.item 1 MarketCheckItem
+wallet.v1.MarketChecklistItem.passed 2 bool
+wallet.v1.MarketDataRequestRow.asked_at 2 string
+wallet.v1.MarketDataRequestRow.customer_no 1 string
+wallet.v1.MarketDataRequestRow.due_at 3 string
+wallet.v1.MarketDecision.MARKET_DECISION_APPROVE 1
+wallet.v1.MarketDecision.MARKET_DECISION_END 5
+wallet.v1.MarketDecision.MARKET_DECISION_REFUSE 2
+wallet.v1.MarketDecision.MARKET_DECISION_RESTORE 4
+wallet.v1.MarketDecision.MARKET_DECISION_SUSPEND 3
+wallet.v1.MarketDecision.MARKET_DECISION_UNSPECIFIED 0
+wallet.v1.MarketForm.addresses 4 repeated string
+wallet.v1.MarketForm.age_limit 5 uint32
+wallet.v1.MarketForm.artifact 1 string
+wallet.v1.MarketForm.capabilities 3 repeated string
+wallet.v1.MarketForm.categories 6 repeated string
+wallet.v1.MarketForm.link 8 optional string
+wallet.v1.MarketForm.opening_hours 7 repeated MarketOpeningHours
+wallet.v1.MarketForm.scopes 2 repeated MarketScope
+wallet.v1.MarketKey.added_at 3 string
+wallet.v1.MarketKey.ended_at 5 optional string
+wallet.v1.MarketKey.environment 2 MarketKeyEnvironment
+wallet.v1.MarketKey.fingerprint 1 string
+wallet.v1.MarketKey.last_used_at 4 optional string
+wallet.v1.MarketKeyEnvironment.MARKET_KEY_ENVIRONMENT_LIVE 2
+wallet.v1.MarketKeyEnvironment.MARKET_KEY_ENVIRONMENT_TEST 1
+wallet.v1.MarketKeyEnvironment.MARKET_KEY_ENVIRONMENT_UNSPECIFIED 0
+wallet.v1.MarketLimits.per_day 2 Money
+wallet.v1.MarketLimits.per_mandate 3 Money
+wallet.v1.MarketLimits.per_payment 1 Money
+wallet.v1.MarketMandateState.MARKET_MANDATE_STATE_ACTIVE 1
+wallet.v1.MarketMandateState.MARKET_MANDATE_STATE_ENDED 2
+wallet.v1.MarketMandateState.MARKET_MANDATE_STATE_UNSPECIFIED 0
+wallet.v1.MarketMiniAppEntry.age_limit 4 uint32
+wallet.v1.MarketMiniAppEntry.categories 8 repeated string
+wallet.v1.MarketMiniAppEntry.complaint_channel_ref 10 optional string
+wallet.v1.MarketMiniAppEntry.contact_ref 9 optional string
+wallet.v1.MarketMiniAppEntry.link 6 optional string
+wallet.v1.MarketMiniAppEntry.mini_app_id 1 string
+wallet.v1.MarketMiniAppEntry.opening_hours 5 repeated MarketOpeningHours
+wallet.v1.MarketMiniAppEntry.paid 7 bool
+wallet.v1.MarketMiniAppEntry.partner_id 2 string
+wallet.v1.MarketMiniAppEntry.partner_name 3 string
+wallet.v1.MarketMiniAppKind.MARKET_MINI_APP_KIND_PLUGIN 1
+wallet.v1.MarketMiniAppKind.MARKET_MINI_APP_KIND_UNSPECIFIED 0
+wallet.v1.MarketMiniAppKind.MARKET_MINI_APP_KIND_WEB 2
+wallet.v1.MarketMiniAppSummary.kind 2 MarketMiniAppKind
+wallet.v1.MarketMiniAppSummary.mini_app_id 1 string
+wallet.v1.MarketMiniAppSummary.stopped 3 bool
+wallet.v1.MarketOffer.from 4 string
+wallet.v1.MarketOffer.offer_id 1 string
+wallet.v1.MarketOffer.partner_id 2 optional string
+wallet.v1.MarketOffer.state 6 MarketOfferState
+wallet.v1.MarketOffer.terms_ref 3 string
+wallet.v1.MarketOffer.to 5 string
+wallet.v1.MarketOfferRow.budget 3 Money
+wallet.v1.MarketOfferRow.offer_id 1 string
+wallet.v1.MarketOfferRow.reserved 5 Money
+wallet.v1.MarketOfferRow.state 2 MarketOfferState
+wallet.v1.MarketOfferRow.used 4 Money
+wallet.v1.MarketOfferRow.uses 6 uint64
+wallet.v1.MarketOfferState.MARKET_OFFER_STATE_ENDED 4
+wallet.v1.MarketOfferState.MARKET_OFFER_STATE_PAUSED 3
+wallet.v1.MarketOfferState.MARKET_OFFER_STATE_RUNNING 2
+wallet.v1.MarketOfferState.MARKET_OFFER_STATE_SCHEDULED 1
+wallet.v1.MarketOfferState.MARKET_OFFER_STATE_UNSPECIFIED 0
+wallet.v1.MarketOpeningHours.closes_minute 3 uint32
+wallet.v1.MarketOpeningHours.day 1 uint32
+wallet.v1.MarketOpeningHours.opens_minute 2 uint32
+wallet.v1.MarketPaidPlace.category 2 optional string
+wallet.v1.MarketPaidPlace.ends_at 4 string
+wallet.v1.MarketPaidPlace.etag 5 uint32
+wallet.v1.MarketPaidPlace.mini_app_id 1 string
+wallet.v1.MarketPaidPlace.starts_at 3 string
+wallet.v1.MarketPartner.complaint_channel_ref 7 optional string
+wallet.v1.MarketPartner.contact_ref 17 optional string
+wallet.v1.MarketPartner.contract_ref 4 string
+wallet.v1.MarketPartner.dpa_ref 5 string
+wallet.v1.MarketPartner.fee_code 10 optional string
+wallet.v1.MarketPartner.incident_contacts_ref 6 string
+wallet.v1.MarketPartner.keys 15 repeated MarketKey
+wallet.v1.MarketPartner.limits 9 optional MarketLimits
+wallet.v1.MarketPartner.mini_apps 14 repeated MarketMiniAppSummary
+wallet.v1.MarketPartner.next_review 13 optional string
+wallet.v1.MarketPartner.opening_hours 11 repeated MarketOpeningHours
+wallet.v1.MarketPartner.partner_id 1 string
+wallet.v1.MarketPartner.party_id 2 string
+wallet.v1.MarketPartner.reviewed_at 12 optional string
+wallet.v1.MarketPartner.service_levels 16 optional MarketServiceLevels
+wallet.v1.MarketPartner.shop_id 8 optional string
+wallet.v1.MarketPartner.state 3 MarketPartnerState
+wallet.v1.MarketPartnerRow.next_review 4 optional string
+wallet.v1.MarketPartnerRow.partner_id 1 string
+wallet.v1.MarketPartnerRow.party_id 2 string
+wallet.v1.MarketPartnerRow.state 3 MarketPartnerState
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_ACTIVE 4
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_APPLIED 1
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_APPROVED 3
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_CHECKING 2
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_ENDED 6
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_SUSPENDED 5
+wallet.v1.MarketPartnerState.MARKET_PARTNER_STATE_UNSPECIFIED 0
+wallet.v1.MarketPaymentRow.amount 4 Money
+wallet.v1.MarketPaymentRow.customer_no 2 string
+wallet.v1.MarketPaymentRow.refunded 5 Money
+wallet.v1.MarketPaymentRow.request_id 1 string
+wallet.v1.MarketPaymentRow.state 3 MarketPaymentState
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_CANCELLED 7
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_EXPIRED 6
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_NOT_PAID 5
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_OPEN 1
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_PAID 4
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_PROCESSING 3
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_REVIEWING 2
+wallet.v1.MarketPaymentState.MARKET_PAYMENT_STATE_UNSPECIFIED 0
+wallet.v1.MarketPeriod.MARKET_PERIOD_MONTH 2
+wallet.v1.MarketPeriod.MARKET_PERIOD_UNSPECIFIED 0
+wallet.v1.MarketPeriod.MARKET_PERIOD_WEEK 1
+wallet.v1.MarketPeriod.MARKET_PERIOD_YEAR 3
+wallet.v1.MarketPointsEntry.at 3 string
+wallet.v1.MarketPointsEntry.kind 1 string
+wallet.v1.MarketPointsEntry.points 2 int64
+wallet.v1.MarketProfile.address 5 optional string
+wallet.v1.MarketProfile.age_over_18 4 optional bool
+wallet.v1.MarketProfile.email 3 optional string
+wallet.v1.MarketProfile.level 6 optional string
+wallet.v1.MarketProfile.name 1 optional string
+wallet.v1.MarketProfile.phone 2 optional string
+wallet.v1.MarketRedeemTarget.MARKET_REDEEM_TARGET_COUPON 3
+wallet.v1.MarketRedeemTarget.MARKET_REDEEM_TARGET_FEE 2
+wallet.v1.MarketRedeemTarget.MARKET_REDEEM_TARGET_UNSPECIFIED 0
+wallet.v1.MarketRedeemTarget.MARKET_REDEEM_TARGET_WALLET 1
+wallet.v1.MarketReviewDecision.MARKET_REVIEW_DECISION_APPROVE 1
+wallet.v1.MarketReviewDecision.MARKET_REVIEW_DECISION_REJECT 2
+wallet.v1.MarketReviewDecision.MARKET_REVIEW_DECISION_UNSPECIFIED 0
+wallet.v1.MarketScope.MARKET_SCOPE_ADDRESS 5
+wallet.v1.MarketScope.MARKET_SCOPE_AGE_OVER_18 4
+wallet.v1.MarketScope.MARKET_SCOPE_EMAIL 3
+wallet.v1.MarketScope.MARKET_SCOPE_LEVEL 6
+wallet.v1.MarketScope.MARKET_SCOPE_NAME 1
+wallet.v1.MarketScope.MARKET_SCOPE_PHONE 2
+wallet.v1.MarketScope.MARKET_SCOPE_UNSPECIFIED 0
+wallet.v1.MarketService rpc ApplyAsPartner ( MarketServiceApplyAsPartnerRequest ) returns ( MarketServiceApplyAsPartnerResponse )
+wallet.v1.MarketService rpc ApproveMandate ( MarketServiceApproveMandateRequest ) returns ( MarketServiceApproveMandateResponse )
+wallet.v1.MarketService rpc CancelPayment ( MarketServiceCancelPaymentRequest ) returns ( MarketServiceCancelPaymentResponse )
+wallet.v1.MarketService rpc ChargeMandate ( MarketServiceChargeMandateRequest ) returns ( MarketServiceChargeMandateResponse )
+wallet.v1.MarketService rpc ConfirmDeletion ( MarketServiceConfirmDeletionRequest ) returns ( MarketServiceConfirmDeletionResponse )
+wallet.v1.MarketService rpc CreateReferral ( MarketServiceCreateReferralRequest ) returns ( MarketServiceCreateReferralResponse )
+wallet.v1.MarketService rpc DecidePartner ( MarketServiceDecidePartnerRequest ) returns ( MarketServiceDecidePartnerResponse )
+wallet.v1.MarketService rpc EndMandate ( MarketServiceEndMandateRequest ) returns ( MarketServiceEndMandateResponse )
+wallet.v1.MarketService rpc ExchangeCode ( MarketServiceExchangeCodeRequest ) returns ( MarketServiceExchangeCodeResponse )
+wallet.v1.MarketService rpc GetHealth ( MarketServiceGetHealthRequest ) returns ( MarketServiceGetHealthResponse )
+wallet.v1.MarketService rpc GetOfferReport ( MarketServiceGetOfferReportRequest ) returns ( MarketServiceGetOfferReportResponse )
+wallet.v1.MarketService rpc GetPartner ( MarketServiceGetPartnerRequest ) returns ( MarketServiceGetPartnerResponse )
+wallet.v1.MarketService rpc GetPaymentState ( MarketServiceGetPaymentStateRequest ) returns ( MarketServiceGetPaymentStateResponse )
+wallet.v1.MarketService rpc GetPoints ( MarketServiceGetPointsRequest ) returns ( MarketServiceGetPointsResponse )
+wallet.v1.MarketService rpc GetProfile ( MarketServiceGetProfileRequest ) returns ( MarketServiceGetProfileResponse )
+wallet.v1.MarketService rpc GetStatement ( MarketServiceGetStatementRequest ) returns ( MarketServiceGetStatementResponse )
+wallet.v1.MarketService rpc GetTestArea ( MarketServiceGetTestAreaRequest ) returns ( MarketServiceGetTestAreaResponse )
+wallet.v1.MarketService rpc GetVersion ( MarketServiceGetVersionRequest ) returns ( MarketServiceGetVersionResponse )
+wallet.v1.MarketService rpc ListAccess ( MarketServiceListAccessRequest ) returns ( MarketServiceListAccessResponse )
+wallet.v1.MarketService rpc ListAllOffers ( MarketServiceListAllOffersRequest ) returns ( MarketServiceListAllOffersResponse )
+wallet.v1.MarketService rpc ListDataRequests ( MarketServiceListDataRequestsRequest ) returns ( MarketServiceListDataRequestsResponse )
+wallet.v1.MarketService rpc ListMiniApps ( MarketServiceListMiniAppsRequest ) returns ( MarketServiceListMiniAppsResponse )
+wallet.v1.MarketService rpc ListOffers ( MarketServiceListOffersRequest ) returns ( MarketServiceListOffersResponse )
+wallet.v1.MarketService rpc ListPartners ( MarketServiceListPartnersRequest ) returns ( MarketServiceListPartnersResponse )
+wallet.v1.MarketService rpc ListPayments ( MarketServiceListPaymentsRequest ) returns ( MarketServiceListPaymentsResponse )
+wallet.v1.MarketService rpc ListVersions ( MarketServiceListVersionsRequest ) returns ( MarketServiceListVersionsResponse )
+wallet.v1.MarketService rpc OpenMiniApp ( MarketServiceOpenMiniAppRequest ) returns ( MarketServiceOpenMiniAppResponse )
+wallet.v1.MarketService rpc PauseOffer ( MarketServicePauseOfferRequest ) returns ( MarketServicePauseOfferResponse )
+wallet.v1.MarketService rpc PreparePayment ( MarketServicePreparePaymentRequest ) returns ( MarketServicePreparePaymentResponse )
+wallet.v1.MarketService rpc PutContacts ( MarketServicePutContactsRequest ) returns ( MarketServicePutContactsResponse )
+wallet.v1.MarketService rpc PutMiniApp ( MarketServicePutMiniAppRequest ) returns ( MarketServicePutMiniAppResponse )
+wallet.v1.MarketService rpc PutOffer ( MarketServicePutOfferRequest ) returns ( MarketServicePutOfferResponse )
+wallet.v1.MarketService rpc PutPaidPlace ( MarketServicePutPaidPlaceRequest ) returns ( MarketServicePutPaidPlaceResponse )
+wallet.v1.MarketService rpc RedeemPoints ( MarketServiceRedeemPointsRequest ) returns ( MarketServiceRedeemPointsResponse )
+wallet.v1.MarketService rpc RefundPayment ( MarketServiceRefundPaymentRequest ) returns ( MarketServiceRefundPaymentResponse )
+wallet.v1.MarketService rpc RequestPayment ( MarketServiceRequestPaymentRequest ) returns ( MarketServiceRequestPaymentResponse )
+wallet.v1.MarketService rpc RequestScopes ( MarketServiceRequestScopesRequest ) returns ( MarketServiceRequestScopesResponse )
+wallet.v1.MarketService rpc ResetTestArea ( MarketServiceResetTestAreaRequest ) returns ( MarketServiceResetTestAreaResponse )
+wallet.v1.MarketService rpc ResumeMiniApp ( MarketServiceResumeMiniAppRequest ) returns ( MarketServiceResumeMiniAppResponse )
+wallet.v1.MarketService rpc ReviewVersion ( MarketServiceReviewVersionRequest ) returns ( MarketServiceReviewVersionResponse )
+wallet.v1.MarketService rpc RotateKey ( MarketServiceRotateKeyRequest ) returns ( MarketServiceRotateKeyResponse )
+wallet.v1.MarketService rpc StartRollout ( MarketServiceStartRolloutRequest ) returns ( MarketServiceStartRolloutResponse )
+wallet.v1.MarketService rpc StopMiniApp ( MarketServiceStopMiniAppRequest ) returns ( MarketServiceStopMiniAppResponse )
+wallet.v1.MarketService rpc SubmitVersion ( MarketServiceSubmitVersionRequest ) returns ( MarketServiceSubmitVersionResponse )
+wallet.v1.MarketServiceApplyAsPartnerRequest.bank_account_ref 4 optional string
+wallet.v1.MarketServiceApplyAsPartnerRequest.contract_ref 1 optional string
+wallet.v1.MarketServiceApplyAsPartnerRequest.dpa_ref 2 optional string
+wallet.v1.MarketServiceApplyAsPartnerRequest.incident_contacts_ref 3 optional string
+wallet.v1.MarketServiceApplyAsPartnerResponse.partner_id 1 string
+wallet.v1.MarketServiceApplyAsPartnerResponse.state 2 MarketPartnerState
+wallet.v1.MarketServiceApproveMandateRequest.max_per_charge 2 Money
+wallet.v1.MarketServiceApproveMandateRequest.max_per_period 3 Money
+wallet.v1.MarketServiceApproveMandateRequest.mini_app_id 1 string
+wallet.v1.MarketServiceApproveMandateRequest.period 4 MarketPeriod
+wallet.v1.MarketServiceApproveMandateRequest.valid_to 5 string
+wallet.v1.MarketServiceApproveMandateResponse.mandate_id 1 string
+wallet.v1.MarketServiceCancelPaymentRequest.request_id 1 string
+wallet.v1.MarketServiceCancelPaymentResponse.state 1 MarketPaymentState
+wallet.v1.MarketServiceChargeMandateRequest.amount 2 Money
+wallet.v1.MarketServiceChargeMandateRequest.mandate_id 1 string
+wallet.v1.MarketServiceChargeMandateRequest.reference 3 string
+wallet.v1.MarketServiceChargeMandateResponse.movement_id 1 string
+wallet.v1.MarketServiceConfirmDeletionRequest.customer_no 1 string
+wallet.v1.MarketServiceCreateReferralResponse.link_code 1 string
+wallet.v1.MarketServiceDecidePartnerRequest.decision 2 MarketDecision
+wallet.v1.MarketServiceDecidePartnerRequest.fee_code 5 optional string
+wallet.v1.MarketServiceDecidePartnerRequest.limits 4 optional MarketLimits
+wallet.v1.MarketServiceDecidePartnerRequest.partner_id 1 string
+wallet.v1.MarketServiceDecidePartnerRequest.reason_code 3 string
+wallet.v1.MarketServiceDecidePartnerRequest.service_levels 6 optional MarketServiceLevels
+wallet.v1.MarketServiceDecidePartnerResponse.partner_id 1 string
+wallet.v1.MarketServiceDecidePartnerResponse.state 2 MarketPartnerState
+wallet.v1.MarketServiceEndMandateRequest.mandate_id 1 string
+wallet.v1.MarketServiceEndMandateRequest.reason_code 2 optional string
+wallet.v1.MarketServiceEndMandateResponse.state 1 MarketMandateState
+wallet.v1.MarketServiceExchangeCodeRequest.code 1 string
+wallet.v1.MarketServiceExchangeCodeResponse.customer_no 1 string
+wallet.v1.MarketServiceExchangeCodeResponse.profile 3 MarketProfile
+wallet.v1.MarketServiceExchangeCodeResponse.scopes 2 repeated MarketScope
+wallet.v1.MarketServiceGetHealthRequest.partner_id 1 string
+wallet.v1.MarketServiceGetHealthResponse.availability 6 Ppm
+wallet.v1.MarketServiceGetHealthResponse.calls 1 uint64
+wallet.v1.MarketServiceGetHealthResponse.complaints 3 uint64
+wallet.v1.MarketServiceGetHealthResponse.errors 2 uint64
+wallet.v1.MarketServiceGetHealthResponse.missed 8 repeated string
+wallet.v1.MarketServiceGetHealthResponse.payment_requests 4 uint64
+wallet.v1.MarketServiceGetHealthResponse.payment_success 5 Ppm
+wallet.v1.MarketServiceGetHealthResponse.service_levels 7 optional MarketServiceLevels
+wallet.v1.MarketServiceGetOfferReportRequest.offer_id 1 string
+wallet.v1.MarketServiceGetOfferReportResponse.offer 1 MarketOfferRow
+wallet.v1.MarketServiceGetOfferReportResponse.reach 2 uint64
+wallet.v1.MarketServiceGetOfferReportResponse.refunds 3 Money
+wallet.v1.MarketServiceGetPartnerRequest.partner_id 1 string
+wallet.v1.MarketServiceGetPartnerResponse.paid_places 2 repeated MarketPaidPlace
+wallet.v1.MarketServiceGetPartnerResponse.partner 1 MarketPartner
+wallet.v1.MarketServiceGetPaymentStateRequest.request_id 1 string
+wallet.v1.MarketServiceGetPaymentStateResponse.movement_id 2 optional string
+wallet.v1.MarketServiceGetPaymentStateResponse.refunded 3 Money
+wallet.v1.MarketServiceGetPaymentStateResponse.state 1 MarketPaymentState
+wallet.v1.MarketServiceGetPointsRequest.page_token 1 optional string
+wallet.v1.MarketServiceGetPointsResponse.debt 3 int64
+wallet.v1.MarketServiceGetPointsResponse.entries 4 repeated MarketPointsEntry
+wallet.v1.MarketServiceGetPointsResponse.next_page_token 5 optional string
+wallet.v1.MarketServiceGetPointsResponse.open 1 int64
+wallet.v1.MarketServiceGetPointsResponse.pending 2 int64
+wallet.v1.MarketServiceGetProfileRequest.customer_no 1 string
+wallet.v1.MarketServiceGetProfileResponse.profile 1 MarketProfile
+wallet.v1.MarketServiceGetStatementRequest.from 2 string
+wallet.v1.MarketServiceGetStatementRequest.partner_id 1 string
+wallet.v1.MarketServiceGetStatementRequest.to 3 string
+wallet.v1.MarketServiceGetStatementResponse.fees 3 Money
+wallet.v1.MarketServiceGetStatementResponse.net 4 Money
+wallet.v1.MarketServiceGetStatementResponse.payments 1 Money
+wallet.v1.MarketServiceGetStatementResponse.refunds 2 Money
+wallet.v1.MarketServiceGetTestAreaRequest.partner_id 1 string
+wallet.v1.MarketServiceGetTestAreaResponse.addresses 1 repeated string
+wallet.v1.MarketServiceGetTestAreaResponse.customers 3 repeated MarketTestCustomer
+wallet.v1.MarketServiceGetTestAreaResponse.keys 2 repeated MarketKey
+wallet.v1.MarketServiceGetVersionRequest.mini_app_id 1 string
+wallet.v1.MarketServiceGetVersionRequest.version_number 2 uint32
+wallet.v1.MarketServiceGetVersionResponse.version 1 MarketVersion
+wallet.v1.MarketServiceLevels.availability 1 Ppm
+wallet.v1.MarketServiceLevels.complaints 4 uint64
+wallet.v1.MarketServiceLevels.errors 2 Ppm
+wallet.v1.MarketServiceLevels.payment_success 3 Ppm
+wallet.v1.MarketServiceListAccessRequest.party_id 1 optional string
+wallet.v1.MarketServiceListAccessResponse.access 1 repeated MarketAccess
+wallet.v1.MarketServiceListAllOffersRequest.page_token 1 optional string
+wallet.v1.MarketServiceListAllOffersResponse.as_of 3 string
+wallet.v1.MarketServiceListAllOffersResponse.next_page_token 2 optional string
+wallet.v1.MarketServiceListAllOffersResponse.offers 1 repeated MarketOfferRow
+wallet.v1.MarketServiceListDataRequestsRequest.page_token 2 optional string
+wallet.v1.MarketServiceListDataRequestsRequest.partner_id 1 string
+wallet.v1.MarketServiceListDataRequestsResponse.as_of 3 string
+wallet.v1.MarketServiceListDataRequestsResponse.next_page_token 2 optional string
+wallet.v1.MarketServiceListDataRequestsResponse.requests 1 repeated MarketDataRequestRow
+wallet.v1.MarketServiceListMiniAppsRequest.category 1 optional string
+wallet.v1.MarketServiceListMiniAppsRequest.page_token 3 optional string
+wallet.v1.MarketServiceListMiniAppsRequest.search 2 optional string
+wallet.v1.MarketServiceListMiniAppsResponse.as_of 3 string
+wallet.v1.MarketServiceListMiniAppsResponse.categories 4 repeated string
+wallet.v1.MarketServiceListMiniAppsResponse.mini_apps 1 repeated MarketMiniAppEntry
+wallet.v1.MarketServiceListMiniAppsResponse.next_page_token 2 optional string
+wallet.v1.MarketServiceListMiniAppsResponse.ranking_rule 5 string
+wallet.v1.MarketServiceListOffersRequest.page_token 1 optional string
+wallet.v1.MarketServiceListOffersResponse.as_of 3 string
+wallet.v1.MarketServiceListOffersResponse.next_page_token 2 optional string
+wallet.v1.MarketServiceListOffersResponse.offers 1 repeated MarketOffer
+wallet.v1.MarketServiceListPartnersRequest.page_token 3 optional string
+wallet.v1.MarketServiceListPartnersRequest.review_before 2 optional string
+wallet.v1.MarketServiceListPartnersRequest.state 1 optional MarketPartnerState
+wallet.v1.MarketServiceListPartnersResponse.as_of 3 string
+wallet.v1.MarketServiceListPartnersResponse.next_page_token 2 optional string
+wallet.v1.MarketServiceListPartnersResponse.partners 1 repeated MarketPartnerRow
+wallet.v1.MarketServiceListPaymentsRequest.page_token 2 optional string
+wallet.v1.MarketServiceListPaymentsRequest.partner_id 1 string
+wallet.v1.MarketServiceListPaymentsResponse.as_of 3 string
+wallet.v1.MarketServiceListPaymentsResponse.next_page_token 2 optional string
+wallet.v1.MarketServiceListPaymentsResponse.payments 1 repeated MarketPaymentRow
+wallet.v1.MarketServiceListVersionsRequest.mini_app_id 1 string
+wallet.v1.MarketServiceListVersionsResponse.versions 1 repeated MarketVersion
+wallet.v1.MarketServiceOpenMiniAppRequest.mini_app_id 1 string
+wallet.v1.MarketServiceOpenMiniAppRequest.served_artifact 2 optional string
+wallet.v1.MarketServiceOpenMiniAppResponse.addresses 6 repeated string
+wallet.v1.MarketServiceOpenMiniAppResponse.artifact 3 string
+wallet.v1.MarketServiceOpenMiniAppResponse.capabilities 7 repeated string
+wallet.v1.MarketServiceOpenMiniAppResponse.complaint_channel_ref 11 optional string
+wallet.v1.MarketServiceOpenMiniAppResponse.contact_ref 10 optional string
+wallet.v1.MarketServiceOpenMiniAppResponse.kind 4 MarketMiniAppKind
+wallet.v1.MarketServiceOpenMiniAppResponse.open 1 bool
+wallet.v1.MarketServiceOpenMiniAppResponse.opening_hours 8 repeated MarketOpeningHours
+wallet.v1.MarketServiceOpenMiniAppResponse.partner_id 5 string
+wallet.v1.MarketServiceOpenMiniAppResponse.recheck_seconds 9 uint32
+wallet.v1.MarketServiceOpenMiniAppResponse.version_number 2 uint32
+wallet.v1.MarketServicePauseOfferRequest.offer_id 1 string
+wallet.v1.MarketServicePauseOfferRequest.reason_code 2 string
+wallet.v1.MarketServicePauseOfferResponse.state 1 MarketOfferState
+wallet.v1.MarketServicePreparePaymentRequest.coupon_code 2 optional string
+wallet.v1.MarketServicePreparePaymentRequest.request_id 1 string
+wallet.v1.MarketServicePreparePaymentResponse.amount 2 Money
+wallet.v1.MarketServicePreparePaymentResponse.discount 3 Money
+wallet.v1.MarketServicePreparePaymentResponse.partner_name 1 string
+wallet.v1.MarketServicePreparePaymentResponse.quote_id 5 string
+wallet.v1.MarketServicePreparePaymentResponse.total 4 Money
+wallet.v1.MarketServicePutContactsRequest.complaint_channel_ref 3 string
+wallet.v1.MarketServicePutContactsRequest.contact_ref 5 optional string
+wallet.v1.MarketServicePutContactsRequest.incident_contacts_ref 2 string
+wallet.v1.MarketServicePutContactsRequest.opening_hours 4 repeated MarketOpeningHours
+wallet.v1.MarketServicePutContactsRequest.partner_id 1 string
+wallet.v1.MarketServicePutContactsResponse.partner_id 1 string
+wallet.v1.MarketServicePutMiniAppRequest.form 4 MarketForm
+wallet.v1.MarketServicePutMiniAppRequest.kind 3 MarketMiniAppKind
+wallet.v1.MarketServicePutMiniAppRequest.mini_app_id 2 optional string
+wallet.v1.MarketServicePutMiniAppRequest.partner_id 1 string
+wallet.v1.MarketServicePutMiniAppResponse.mini_app_id 1 string
+wallet.v1.MarketServicePutMiniAppResponse.revision 3 uint32
+wallet.v1.MarketServicePutMiniAppResponse.version_number 2 uint32
+wallet.v1.MarketServicePutOfferRequest.offer_id 1 optional string
+wallet.v1.MarketServicePutOfferRequest.partner_id 3 optional string
+wallet.v1.MarketServicePutOfferRequest.terms_ref 2 string
+wallet.v1.MarketServicePutOfferResponse.offer_id 1 string
+wallet.v1.MarketServicePutOfferResponse.state 2 MarketOfferState
+wallet.v1.MarketServicePutPaidPlaceRequest.category 2 optional string
+wallet.v1.MarketServicePutPaidPlaceRequest.end_now 5 bool
+wallet.v1.MarketServicePutPaidPlaceRequest.ends_at 4 optional string
+wallet.v1.MarketServicePutPaidPlaceRequest.etag 6 uint32
+wallet.v1.MarketServicePutPaidPlaceRequest.mini_app_id 1 string
+wallet.v1.MarketServicePutPaidPlaceRequest.reason_code 7 string
+wallet.v1.MarketServicePutPaidPlaceRequest.starts_at 3 optional string
+wallet.v1.MarketServicePutPaidPlaceResponse.ends_at 3 string
+wallet.v1.MarketServicePutPaidPlaceResponse.etag 1 uint32
+wallet.v1.MarketServicePutPaidPlaceResponse.starts_at 2 string
+wallet.v1.MarketServiceRedeemPointsRequest.fee_movement_id 3 optional string
+wallet.v1.MarketServiceRedeemPointsRequest.offer_id 4 optional string
+wallet.v1.MarketServiceRedeemPointsRequest.points 1 int64
+wallet.v1.MarketServiceRedeemPointsRequest.target 2 optional MarketRedeemTarget
+wallet.v1.MarketServiceRedeemPointsResponse.movement_id 2 string
+wallet.v1.MarketServiceRedeemPointsResponse.value 1 Money
+wallet.v1.MarketServiceRefundPaymentRequest.amount 2 Money
+wallet.v1.MarketServiceRefundPaymentRequest.request_id 1 string
+wallet.v1.MarketServiceRefundPaymentResponse.movement_id 1 string
+wallet.v1.MarketServiceRequestPaymentRequest.amount 2 Money
+wallet.v1.MarketServiceRequestPaymentRequest.description_ref 4 optional string
+wallet.v1.MarketServiceRequestPaymentRequest.mini_app_id 1 string
+wallet.v1.MarketServiceRequestPaymentRequest.reference 3 string
+wallet.v1.MarketServiceRequestPaymentRequest.return_data 5 optional string
+wallet.v1.MarketServiceRequestPaymentResponse.expires_at 2 string
+wallet.v1.MarketServiceRequestPaymentResponse.request_id 1 string
+wallet.v1.MarketServiceRequestScopesRequest.mini_app_id 1 string
+wallet.v1.MarketServiceRequestScopesRequest.scopes 3 repeated MarketScope
+wallet.v1.MarketServiceRequestScopesRequest.version_number 2 uint32
+wallet.v1.MarketServiceRequestScopesResponse.code 1 string
+wallet.v1.MarketServiceRequestScopesResponse.expires_at 2 string
+wallet.v1.MarketServiceResetTestAreaRequest.partner_id 1 string
+wallet.v1.MarketServiceResetTestAreaResponse.customers 1 repeated MarketTestCustomer
+wallet.v1.MarketServiceResumeMiniAppRequest.mini_app_id 2 optional string
+wallet.v1.MarketServiceResumeMiniAppRequest.partner_id 1 optional string
+wallet.v1.MarketServiceResumeMiniAppRequest.reason_code 4 string
+wallet.v1.MarketServiceResumeMiniAppRequest.version_number 3 optional uint32
+wallet.v1.MarketServiceResumeMiniAppResponse.resumed_at 1 string
+wallet.v1.MarketServiceReviewVersionRequest.artifact 4 string
+wallet.v1.MarketServiceReviewVersionRequest.checklist 6 repeated MarketChecklistItem
+wallet.v1.MarketServiceReviewVersionRequest.decision 5 MarketReviewDecision
+wallet.v1.MarketServiceReviewVersionRequest.mini_app_id 1 string
+wallet.v1.MarketServiceReviewVersionRequest.reason_codes 7 repeated string
+wallet.v1.MarketServiceReviewVersionRequest.revision 3 uint32
+wallet.v1.MarketServiceReviewVersionRequest.version_number 2 uint32
+wallet.v1.MarketServiceReviewVersionResponse.state 1 MarketVersionState
+wallet.v1.MarketServiceRotateKeyRequest.add_public_key 3 optional string
+wallet.v1.MarketServiceRotateKeyRequest.end_fingerprint 4 optional string
+wallet.v1.MarketServiceRotateKeyRequest.environment 2 MarketKeyEnvironment
+wallet.v1.MarketServiceRotateKeyRequest.partner_id 1 string
+wallet.v1.MarketServiceRotateKeyResponse.keys 1 repeated MarketKey
+wallet.v1.MarketServiceStartRolloutRequest.mini_app_id 1 string
+wallet.v1.MarketServiceStartRolloutRequest.version_number 2 uint32
+wallet.v1.MarketServiceStartRolloutResponse.share 2 Ppm
+wallet.v1.MarketServiceStartRolloutResponse.state 1 MarketVersionState
+wallet.v1.MarketServiceStopMiniAppRequest.mini_app_id 2 optional string
+wallet.v1.MarketServiceStopMiniAppRequest.partner_id 1 optional string
+wallet.v1.MarketServiceStopMiniAppRequest.reason_code 4 string
+wallet.v1.MarketServiceStopMiniAppRequest.version_number 3 optional uint32
+wallet.v1.MarketServiceStopMiniAppResponse.stopped_at 1 string
+wallet.v1.MarketServiceSubmitVersionRequest.mini_app_id 1 string
+wallet.v1.MarketServiceSubmitVersionRequest.revision 3 uint32
+wallet.v1.MarketServiceSubmitVersionRequest.version_number 2 uint32
+wallet.v1.MarketServiceSubmitVersionResponse.checks 2 repeated MarketCheckResult
+wallet.v1.MarketServiceSubmitVersionResponse.state 1 MarketVersionState
+wallet.v1.MarketTestCustomer.balance 2 Money
+wallet.v1.MarketTestCustomer.customer_no 1 string
+wallet.v1.MarketVersion.checklist 7 repeated MarketChecklistItem
+wallet.v1.MarketVersion.checks 6 repeated MarketCheckResult
+wallet.v1.MarketVersion.form 5 MarketForm
+wallet.v1.MarketVersion.mini_app_id 1 string
+wallet.v1.MarketVersion.reason_codes 8 repeated string
+wallet.v1.MarketVersion.revision 3 uint32
+wallet.v1.MarketVersion.rollout_share 9 Ppm
+wallet.v1.MarketVersion.state 4 MarketVersionState
+wallet.v1.MarketVersion.version_number 2 uint32
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_APPROVED 4
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_DRAFT 1
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_LIVE 6
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_RETIRED 8
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_ROLLING_OUT 5
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_STOPPED 7
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_SUBMITTED 2
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_TESTING 3
+wallet.v1.MarketVersionState.MARKET_VERSION_STATE_UNSPECIFIED 0

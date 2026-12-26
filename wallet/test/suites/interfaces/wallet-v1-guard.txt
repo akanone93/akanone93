@@ -1,0 +1,439 @@
+enum wallet.v1.GuardCapKind
+enum wallet.v1.GuardClass
+enum wallet.v1.GuardConfirmationMethod
+enum wallet.v1.GuardDestinationState
+enum wallet.v1.GuardExit
+enum wallet.v1.GuardKeyEndReason
+enum wallet.v1.GuardKeyKind
+enum wallet.v1.GuardKeyState
+enum wallet.v1.GuardMandateState
+enum wallet.v1.GuardReleaseChange
+enum wallet.v1.GuardRhythm
+enum wallet.v1.GuardStaffKeyEntryKind
+enum wallet.v1.GuardWindow
+message wallet.v1.GuardCap
+message wallet.v1.GuardCapValue
+message wallet.v1.GuardCodeEvidence
+message wallet.v1.GuardCompanyApprover
+message wallet.v1.GuardCompanyEvidence
+message wallet.v1.GuardCompanyMember
+message wallet.v1.GuardCompanyStep
+message wallet.v1.GuardConfirmation
+message wallet.v1.GuardCounter
+message wallet.v1.GuardDecision
+message wallet.v1.GuardDestination
+message wallet.v1.GuardEndedAttempt
+message wallet.v1.GuardEvidence
+message wallet.v1.GuardInstruction
+message wallet.v1.GuardItem
+message wallet.v1.GuardKey
+message wallet.v1.GuardMandateEvidence
+message wallet.v1.GuardObjectionTarget
+message wallet.v1.GuardPersonEvidence
+message wallet.v1.GuardPolicy
+message wallet.v1.GuardPolicyContent
+message wallet.v1.GuardPolicyObjection
+message wallet.v1.GuardPolicySigner
+message wallet.v1.GuardPublicKey
+message wallet.v1.GuardRelease
+message wallet.v1.GuardReportPhoneChangeEvidence
+message wallet.v1.GuardServiceApplyReleasesRequest
+message wallet.v1.GuardServiceApplyReleasesResponse
+message wallet.v1.GuardServiceApplyStaffKeysRequest
+message wallet.v1.GuardServiceApplyStaffKeysResponse
+message wallet.v1.GuardServiceEndCompanyApproverRequest
+message wallet.v1.GuardServiceEndCompanyApproverResponse
+message wallet.v1.GuardServiceEndDestinationRequest
+message wallet.v1.GuardServiceEndDestinationResponse
+message wallet.v1.GuardServiceEndKeyRequest
+message wallet.v1.GuardServiceEndKeyResponse
+message wallet.v1.GuardServiceEndMandateRequest
+message wallet.v1.GuardServiceEndMandateResponse
+message wallet.v1.GuardServiceGetPermitRequest
+message wallet.v1.GuardServiceGetPermitResponse
+message wallet.v1.GuardServiceGetPolicyRequest
+message wallet.v1.GuardServiceGetPolicyResponse
+message wallet.v1.GuardServiceGetStateRequest
+message wallet.v1.GuardServiceGetStateResponse
+message wallet.v1.GuardServiceListDestinationsRequest
+message wallet.v1.GuardServiceListDestinationsResponse
+message wallet.v1.GuardServiceListRefusalsRequest
+message wallet.v1.GuardServiceListRefusalsResponse
+message wallet.v1.GuardServiceObjectPolicyRequest
+message wallet.v1.GuardServiceObjectPolicyResponse
+message wallet.v1.GuardServiceProposePolicyRequest
+message wallet.v1.GuardServiceProposePolicyResponse
+message wallet.v1.GuardServicePutCoverRequest
+message wallet.v1.GuardServicePutCoverResponse
+message wallet.v1.GuardServicePutStopRequest
+message wallet.v1.GuardServicePutStopResponse
+message wallet.v1.GuardServiceRegisterCompanyRuleRequest
+message wallet.v1.GuardServiceRegisterCompanyRuleResponse
+message wallet.v1.GuardServiceRegisterDestinationRequest
+message wallet.v1.GuardServiceRegisterDestinationResponse
+message wallet.v1.GuardServiceRegisterKeyRequest
+message wallet.v1.GuardServiceRegisterKeyResponse
+message wallet.v1.GuardServiceRegisterMandateRequest
+message wallet.v1.GuardServiceRegisterMandateResponse
+message wallet.v1.GuardServiceReportPhoneChangeRequest
+message wallet.v1.GuardServiceReportPhoneChangeResponse
+message wallet.v1.GuardServiceReportPinSetRequest
+message wallet.v1.GuardServiceReportPinSetResponse
+message wallet.v1.GuardServiceRequestPermitRequest
+message wallet.v1.GuardServiceRequestPermitResponse
+message wallet.v1.GuardServiceSignPolicyRequest
+message wallet.v1.GuardServiceSignPolicyResponse
+message wallet.v1.GuardStaffEvidence
+message wallet.v1.GuardStaffKeyEntry
+message wallet.v1.GuardStaffSignature
+message wallet.v1.GuardTechnicalUser
+service wallet.v1.GuardService
+wallet.v1.GuardCap.class 4 optional GuardClass
+wallet.v1.GuardCap.exit 2 optional GuardExit
+wallet.v1.GuardCap.kind 1 GuardCapKind
+wallet.v1.GuardCap.reduced 6 GuardCapValue
+wallet.v1.GuardCap.type 3 optional string
+wallet.v1.GuardCap.value 5 GuardCapValue
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_DEBIT_DAY 14
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_DEBIT_SINGLE 13
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_DESTINATION_DAY 5
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_EXIT_DAY 9
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_EXIT_HOUR 8
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_EXIT_MINUTE 7
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_NEW_KEYS_HOUR 12
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_PARTY_DAY 2
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_QUIET_DAY 3
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_REGISTERED_DAY 6
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_RULE_DAY 10
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_SINGLE 1
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_STAFF_DAY 11
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_UNSPECIFIED 0
+wallet.v1.GuardCapKind.GUARD_CAP_KIND_USSD_DAY 4
+wallet.v1.GuardCapValue.amount 1 Money oneof
+wallet.v1.GuardCapValue.count 2 uint32 oneof
+wallet.v1.GuardClass.GUARD_CLASS_CARD 5
+wallet.v1.GuardClass.GUARD_CLASS_CODE 4
+wallet.v1.GuardClass.GUARD_CLASS_COMPANY 2
+wallet.v1.GuardClass.GUARD_CLASS_DEBIT 10
+wallet.v1.GuardClass.GUARD_CLASS_INBOUND 9
+wallet.v1.GuardClass.GUARD_CLASS_MANDATE 3
+wallet.v1.GuardClass.GUARD_CLASS_ORIGIN 6
+wallet.v1.GuardClass.GUARD_CLASS_PERSON 1
+wallet.v1.GuardClass.GUARD_CLASS_RULE 7
+wallet.v1.GuardClass.GUARD_CLASS_STAFF 8
+wallet.v1.GuardClass.GUARD_CLASS_UNSPECIFIED 0
+wallet.v1.GuardCodeEvidence.code 1 GuardConfirmation
+wallet.v1.GuardCodeEvidence.hand_over 2 optional GuardConfirmation
+wallet.v1.GuardCompanyApprover.group 2 string
+wallet.v1.GuardCompanyApprover.keys 3 repeated string
+wallet.v1.GuardCompanyApprover.party_id 1 string
+wallet.v1.GuardCompanyEvidence.confirmations 1 repeated GuardConfirmation
+wallet.v1.GuardCompanyEvidence.item 3 optional GuardItem
+wallet.v1.GuardCompanyEvidence.software_statement 2 optional string
+wallet.v1.GuardCompanyMember.approver 1 string oneof
+wallet.v1.GuardCompanyMember.technical_user 2 string oneof
+wallet.v1.GuardCompanyStep.approvers 3 uint32
+wallet.v1.GuardCompanyStep.group 2 string
+wallet.v1.GuardCompanyStep.up_to 1 Money
+wallet.v1.GuardConfirmation.challenge 4 string
+wallet.v1.GuardConfirmation.content 2 string
+wallet.v1.GuardConfirmation.device 7 string
+wallet.v1.GuardConfirmation.key 6 optional string
+wallet.v1.GuardConfirmation.method 1 GuardConfirmationMethod
+wallet.v1.GuardConfirmation.pin_proof 8 optional string
+wallet.v1.GuardConfirmation.shown 3 string
+wallet.v1.GuardConfirmation.signature 5 optional string
+wallet.v1.GuardConfirmation.to_name 9 optional string
+wallet.v1.GuardConfirmationMethod.GUARD_CONFIRMATION_METHOD_PIN 2
+wallet.v1.GuardConfirmationMethod.GUARD_CONFIRMATION_METHOD_SIGNATURE 1
+wallet.v1.GuardConfirmationMethod.GUARD_CONFIRMATION_METHOD_UNSPECIFIED 0
+wallet.v1.GuardCounter.cap 1 GuardCapKind
+wallet.v1.GuardCounter.exit 2 optional GuardExit
+wallet.v1.GuardCounter.limit 7 GuardCapValue
+wallet.v1.GuardCounter.start 5 string
+wallet.v1.GuardCounter.type 3 optional string
+wallet.v1.GuardCounter.used 6 GuardCapValue
+wallet.v1.GuardCounter.window 4 GuardWindow
+wallet.v1.GuardDecision.at 8 string
+wallet.v1.GuardDecision.cover_batch 6 optional uint64
+wallet.v1.GuardDecision.expires 9 optional string
+wallet.v1.GuardDecision.id 1 string
+wallet.v1.GuardDecision.instruction 4 optional GuardInstruction
+wallet.v1.GuardDecision.instruction_hash 3 string
+wallet.v1.GuardDecision.n 2 uint64
+wallet.v1.GuardDecision.permit 10 optional string
+wallet.v1.GuardDecision.policy_version 7 uint32
+wallet.v1.GuardDecision.refusal_reason 5 optional string
+wallet.v1.GuardDestination.account_masked 4 string
+wallet.v1.GuardDestination.cap_day 8 Money
+wallet.v1.GuardDestination.evidence_class 5 GuardClass
+wallet.v1.GuardDestination.exit 3 GuardExit
+wallet.v1.GuardDestination.id 1 string
+wallet.v1.GuardDestination.owner 2 string
+wallet.v1.GuardDestination.state 6 GuardDestinationState
+wallet.v1.GuardDestination.usable_from 7 string
+wallet.v1.GuardDestinationState.GUARD_DESTINATION_STATE_ACTIVE 2
+wallet.v1.GuardDestinationState.GUARD_DESTINATION_STATE_ENDED 3
+wallet.v1.GuardDestinationState.GUARD_DESTINATION_STATE_UNSPECIFIED 0
+wallet.v1.GuardDestinationState.GUARD_DESTINATION_STATE_WAITING 1
+wallet.v1.GuardEndedAttempt.gate_statement 2 string
+wallet.v1.GuardEndedAttempt.outcome_statement 1 string
+wallet.v1.GuardEvidence.card 5 string oneof
+wallet.v1.GuardEvidence.code 4 GuardCodeEvidence oneof
+wallet.v1.GuardEvidence.company 2 GuardCompanyEvidence oneof
+wallet.v1.GuardEvidence.debit 9 string oneof
+wallet.v1.GuardEvidence.inbound 8 string oneof
+wallet.v1.GuardEvidence.mandate 3 GuardMandateEvidence oneof
+wallet.v1.GuardEvidence.origin 6 string oneof
+wallet.v1.GuardEvidence.person 1 GuardPersonEvidence oneof
+wallet.v1.GuardEvidence.staff 7 GuardStaffEvidence oneof
+wallet.v1.GuardExit.GUARD_EXIT_ABROAD 3
+wallet.v1.GuardExit.GUARD_EXIT_BANK 1
+wallet.v1.GuardExit.GUARD_EXIT_BILLER 4
+wallet.v1.GuardExit.GUARD_EXIT_CARD 6
+wallet.v1.GuardExit.GUARD_EXIT_CASH 7
+wallet.v1.GuardExit.GUARD_EXIT_NETWORK 2
+wallet.v1.GuardExit.GUARD_EXIT_PARTNER 5
+wallet.v1.GuardExit.GUARD_EXIT_SETTLEMENT 8
+wallet.v1.GuardExit.GUARD_EXIT_UNSPECIFIED 0
+wallet.v1.GuardExit.GUARD_EXIT_WALLET 9
+wallet.v1.GuardInstruction.amount 11 Money
+wallet.v1.GuardInstruction.class 5 GuardClass
+wallet.v1.GuardInstruction.connector 7 optional string
+wallet.v1.GuardInstruction.exit 6 GuardExit
+wallet.v1.GuardInstruction.from 10 string
+wallet.v1.GuardInstruction.id 1 string
+wallet.v1.GuardInstruction.movement_id 3 string
+wallet.v1.GuardInstruction.op 8 optional string
+wallet.v1.GuardInstruction.party_id 9 string
+wallet.v1.GuardInstruction.request_key 2 string
+wallet.v1.GuardInstruction.to_hash 12 string
+wallet.v1.GuardInstruction.type 4 string
+wallet.v1.GuardItem.amount 2 Money
+wallet.v1.GuardItem.n 1 uint32
+wallet.v1.GuardItem.name 4 string
+wallet.v1.GuardItem.path 6 repeated string
+wallet.v1.GuardItem.salt 5 string
+wallet.v1.GuardItem.to 3 string
+wallet.v1.GuardKey.kind 2 GuardKeyKind
+wallet.v1.GuardKey.party_id 3 string
+wallet.v1.GuardKey.quiet_until 5 optional string
+wallet.v1.GuardKey.state 4 GuardKeyState
+wallet.v1.GuardKey.thumbprint 1 string
+wallet.v1.GuardKeyEndReason.GUARD_KEY_END_REASON_DEVICE_REMOVED 1
+wallet.v1.GuardKeyEndReason.GUARD_KEY_END_REASON_EMERGENCY_STOP 3
+wallet.v1.GuardKeyEndReason.GUARD_KEY_END_REASON_NEWER_KEY 4
+wallet.v1.GuardKeyEndReason.GUARD_KEY_END_REASON_PERSON_ASKED 2
+wallet.v1.GuardKeyEndReason.GUARD_KEY_END_REASON_UNSPECIFIED 0
+wallet.v1.GuardKeyKind.GUARD_KEY_KIND_APPROVAL 1
+wallet.v1.GuardKeyKind.GUARD_KEY_KIND_PHONE 2
+wallet.v1.GuardKeyKind.GUARD_KEY_KIND_UNSPECIFIED 0
+wallet.v1.GuardKeyState.GUARD_KEY_STATE_ACTIVE 2
+wallet.v1.GuardKeyState.GUARD_KEY_STATE_ENDED 3
+wallet.v1.GuardKeyState.GUARD_KEY_STATE_QUIET 1
+wallet.v1.GuardKeyState.GUARD_KEY_STATE_UNSPECIFIED 0
+wallet.v1.GuardMandateEvidence.execution 2 uint32
+wallet.v1.GuardMandateEvidence.mandate_id 1 string
+wallet.v1.GuardMandateState.GUARD_MANDATE_STATE_ACTIVE 1
+wallet.v1.GuardMandateState.GUARD_MANDATE_STATE_ENDED 2
+wallet.v1.GuardMandateState.GUARD_MANDATE_STATE_UNSPECIFIED 0
+wallet.v1.GuardObjectionTarget.policy_version 1 uint32 oneof
+wallet.v1.GuardObjectionTarget.staff_id 2 string oneof
+wallet.v1.GuardPersonEvidence.confirmations 1 repeated GuardConfirmation
+wallet.v1.GuardPolicy.content 2 GuardPolicyContent
+wallet.v1.GuardPolicy.digest 3 string
+wallet.v1.GuardPolicy.effective_at 5 optional string
+wallet.v1.GuardPolicy.objection 6 optional GuardPolicyObjection
+wallet.v1.GuardPolicy.signers 4 repeated GuardPolicySigner
+wallet.v1.GuardPolicy.version 1 uint32
+wallet.v1.GuardPolicyContent.caps 11 repeated GuardCap
+wallet.v1.GuardPolicyContent.card_deadline 9 string
+wallet.v1.GuardPolicyContent.cover_allowance 6 repeated Money
+wallet.v1.GuardPolicyContent.cover_wait 5 string
+wallet.v1.GuardPolicyContent.destination_wait 2 string
+wallet.v1.GuardPolicyContent.loosen_wait 4 string
+wallet.v1.GuardPolicyContent.quiet_period 1 string
+wallet.v1.GuardPolicyContent.sign_rate 10 uint32
+wallet.v1.GuardPolicyContent.staff_step 3 repeated Money
+wallet.v1.GuardPolicyContent.watch_silence 7 string
+wallet.v1.GuardPolicyContent.watch_silence_stop 8 string
+wallet.v1.GuardPolicyObjection.at 3 string
+wallet.v1.GuardPolicyObjection.reason 2 string
+wallet.v1.GuardPolicyObjection.staff_id 1 string
+wallet.v1.GuardPolicySigner.signed_at 2 string
+wallet.v1.GuardPolicySigner.staff_id 1 string
+wallet.v1.GuardPublicKey.kind 1 GuardKeyKind
+wallet.v1.GuardPublicKey.public_key 2 string
+wallet.v1.GuardRelease.change 1 GuardReleaseChange
+wallet.v1.GuardRelease.digest 3 string
+wallet.v1.GuardRelease.languages 4 repeated string
+wallet.v1.GuardRelease.plugin 2 string
+wallet.v1.GuardRelease.signatures 6 repeated GuardStaffSignature
+wallet.v1.GuardRelease.text_pack_digest 5 string
+wallet.v1.GuardReleaseChange.GUARD_RELEASE_CHANGE_APPROVED 1
+wallet.v1.GuardReleaseChange.GUARD_RELEASE_CHANGE_ENDED 2
+wallet.v1.GuardReleaseChange.GUARD_RELEASE_CHANGE_UNSPECIFIED 0
+wallet.v1.GuardReportPhoneChangeEvidence.confirmation 2 GuardConfirmation oneof
+wallet.v1.GuardReportPhoneChangeEvidence.staff 3 GuardStaffEvidence oneof
+wallet.v1.GuardRhythm.GUARD_RHYTHM_ANY 7
+wallet.v1.GuardRhythm.GUARD_RHYTHM_BIWEEKLY 4
+wallet.v1.GuardRhythm.GUARD_RHYTHM_DAILY 2
+wallet.v1.GuardRhythm.GUARD_RHYTHM_MONTHLY 5
+wallet.v1.GuardRhythm.GUARD_RHYTHM_ONCE 1
+wallet.v1.GuardRhythm.GUARD_RHYTHM_UNSPECIFIED 0
+wallet.v1.GuardRhythm.GUARD_RHYTHM_WEEKLY 3
+wallet.v1.GuardRhythm.GUARD_RHYTHM_YEARLY 6
+wallet.v1.GuardService rpc ApplyReleases ( GuardServiceApplyReleasesRequest ) returns ( GuardServiceApplyReleasesResponse )
+wallet.v1.GuardService rpc ApplyStaffKeys ( GuardServiceApplyStaffKeysRequest ) returns ( GuardServiceApplyStaffKeysResponse )
+wallet.v1.GuardService rpc EndCompanyApprover ( GuardServiceEndCompanyApproverRequest ) returns ( GuardServiceEndCompanyApproverResponse )
+wallet.v1.GuardService rpc EndDestination ( GuardServiceEndDestinationRequest ) returns ( GuardServiceEndDestinationResponse )
+wallet.v1.GuardService rpc EndKey ( GuardServiceEndKeyRequest ) returns ( GuardServiceEndKeyResponse )
+wallet.v1.GuardService rpc EndMandate ( GuardServiceEndMandateRequest ) returns ( GuardServiceEndMandateResponse )
+wallet.v1.GuardService rpc GetPermit ( GuardServiceGetPermitRequest ) returns ( GuardServiceGetPermitResponse )
+wallet.v1.GuardService rpc GetPolicy ( GuardServiceGetPolicyRequest ) returns ( GuardServiceGetPolicyResponse )
+wallet.v1.GuardService rpc GetState ( GuardServiceGetStateRequest ) returns ( GuardServiceGetStateResponse )
+wallet.v1.GuardService rpc ListDestinations ( GuardServiceListDestinationsRequest ) returns ( GuardServiceListDestinationsResponse )
+wallet.v1.GuardService rpc ListRefusals ( GuardServiceListRefusalsRequest ) returns ( GuardServiceListRefusalsResponse )
+wallet.v1.GuardService rpc ObjectPolicy ( GuardServiceObjectPolicyRequest ) returns ( GuardServiceObjectPolicyResponse )
+wallet.v1.GuardService rpc ProposePolicy ( GuardServiceProposePolicyRequest ) returns ( GuardServiceProposePolicyResponse )
+wallet.v1.GuardService rpc PutCover ( GuardServicePutCoverRequest ) returns ( GuardServicePutCoverResponse )
+wallet.v1.GuardService rpc PutStop ( GuardServicePutStopRequest ) returns ( GuardServicePutStopResponse )
+wallet.v1.GuardService rpc RegisterCompanyRule ( GuardServiceRegisterCompanyRuleRequest ) returns ( GuardServiceRegisterCompanyRuleResponse )
+wallet.v1.GuardService rpc RegisterDestination ( GuardServiceRegisterDestinationRequest ) returns ( GuardServiceRegisterDestinationResponse )
+wallet.v1.GuardService rpc RegisterKey ( GuardServiceRegisterKeyRequest ) returns ( GuardServiceRegisterKeyResponse )
+wallet.v1.GuardService rpc RegisterMandate ( GuardServiceRegisterMandateRequest ) returns ( GuardServiceRegisterMandateResponse )
+wallet.v1.GuardService rpc ReportPhoneChange ( GuardServiceReportPhoneChangeRequest ) returns ( GuardServiceReportPhoneChangeResponse )
+wallet.v1.GuardService rpc ReportPinSet ( GuardServiceReportPinSetRequest ) returns ( GuardServiceReportPinSetResponse )
+wallet.v1.GuardService rpc RequestPermit ( GuardServiceRequestPermitRequest ) returns ( GuardServiceRequestPermitResponse )
+wallet.v1.GuardService rpc SignPolicy ( GuardServiceSignPolicyRequest ) returns ( GuardServiceSignPolicyResponse )
+wallet.v1.GuardServiceApplyReleasesRequest.releases 1 repeated GuardRelease
+wallet.v1.GuardServiceApplyStaffKeysRequest.ceremony_statements 1 repeated string
+wallet.v1.GuardServiceApplyStaffKeysRequest.entries 2 repeated GuardStaffKeyEntry
+wallet.v1.GuardServiceApplyStaffKeysResponse.waits_until 1 optional string
+wallet.v1.GuardServiceEndCompanyApproverRequest.member 2 GuardCompanyMember
+wallet.v1.GuardServiceEndCompanyApproverRequest.party_id 1 string
+wallet.v1.GuardServiceEndCompanyApproverResponse.ended_at 1 string
+wallet.v1.GuardServiceEndDestinationRequest.destination_id 1 string
+wallet.v1.GuardServiceEndDestinationRequest.reason_code 2 string
+wallet.v1.GuardServiceEndDestinationResponse.destination 1 GuardDestination
+wallet.v1.GuardServiceEndKeyRequest.reason 2 GuardKeyEndReason
+wallet.v1.GuardServiceEndKeyRequest.thumbprint 1 string
+wallet.v1.GuardServiceEndKeyResponse.key 1 GuardKey
+wallet.v1.GuardServiceEndMandateRequest.mandate_id 1 string
+wallet.v1.GuardServiceEndMandateResponse.mandate_id 1 string
+wallet.v1.GuardServiceEndMandateResponse.state 2 GuardMandateState
+wallet.v1.GuardServiceGetPermitRequest.instruction_id 1 string
+wallet.v1.GuardServiceGetPermitResponse.decision 1 GuardDecision
+wallet.v1.GuardServiceGetPolicyResponse.in_force 1 GuardPolicy
+wallet.v1.GuardServiceGetPolicyResponse.proposed 2 repeated GuardPolicy
+wallet.v1.GuardServiceGetStateResponse.as_of 5 string
+wallet.v1.GuardServiceGetStateResponse.counters 1 repeated GuardCounter
+wallet.v1.GuardServiceGetStateResponse.cover_at 3 optional string
+wallet.v1.GuardServiceGetStateResponse.cover_batch 2 optional uint64
+wallet.v1.GuardServiceGetStateResponse.reduced 4 bool
+wallet.v1.GuardServiceListDestinationsRequest.exit 2 optional GuardExit
+wallet.v1.GuardServiceListDestinationsRequest.owner 1 optional string
+wallet.v1.GuardServiceListDestinationsRequest.page_size 4 optional uint32
+wallet.v1.GuardServiceListDestinationsRequest.page_token 5 optional string
+wallet.v1.GuardServiceListDestinationsRequest.state 3 optional GuardDestinationState
+wallet.v1.GuardServiceListDestinationsResponse.as_of 3 string
+wallet.v1.GuardServiceListDestinationsResponse.destinations 1 repeated GuardDestination
+wallet.v1.GuardServiceListDestinationsResponse.next_page_token 2 optional string
+wallet.v1.GuardServiceListRefusalsRequest.exit 2 optional GuardExit
+wallet.v1.GuardServiceListRefusalsRequest.from 3 optional string
+wallet.v1.GuardServiceListRefusalsRequest.page_size 5 optional uint32
+wallet.v1.GuardServiceListRefusalsRequest.page_token 6 optional string
+wallet.v1.GuardServiceListRefusalsRequest.reason 1 optional string
+wallet.v1.GuardServiceListRefusalsRequest.until 4 optional string
+wallet.v1.GuardServiceListRefusalsResponse.as_of 3 string
+wallet.v1.GuardServiceListRefusalsResponse.next_page_token 2 optional string
+wallet.v1.GuardServiceListRefusalsResponse.refusals 1 repeated GuardDecision
+wallet.v1.GuardServiceObjectPolicyRequest.reason 2 string
+wallet.v1.GuardServiceObjectPolicyRequest.signature 3 GuardStaffSignature
+wallet.v1.GuardServiceObjectPolicyRequest.target 1 GuardObjectionTarget
+wallet.v1.GuardServiceObjectPolicyResponse.objected_at 1 string
+wallet.v1.GuardServiceProposePolicyRequest.content 1 GuardPolicyContent
+wallet.v1.GuardServiceProposePolicyRequest.signature 2 GuardStaffSignature
+wallet.v1.GuardServiceProposePolicyResponse.policy 1 GuardPolicy
+wallet.v1.GuardServicePutCoverRequest.statement 1 string
+wallet.v1.GuardServicePutCoverResponse.n 1 uint64
+wallet.v1.GuardServicePutStopRequest.signatures 2 repeated GuardStaffSignature
+wallet.v1.GuardServicePutStopRequest.statement 1 string
+wallet.v1.GuardServicePutStopResponse.n 1 uint64
+wallet.v1.GuardServiceRegisterCompanyRuleRequest.approvers 4 repeated GuardCompanyApprover
+wallet.v1.GuardServiceRegisterCompanyRuleRequest.confirmations 6 repeated GuardConfirmation
+wallet.v1.GuardServiceRegisterCompanyRuleRequest.party_id 1 string
+wallet.v1.GuardServiceRegisterCompanyRuleRequest.steps 3 repeated GuardCompanyStep
+wallet.v1.GuardServiceRegisterCompanyRuleRequest.technical_users 5 repeated GuardTechnicalUser
+wallet.v1.GuardServiceRegisterCompanyRuleRequest.version 2 uint32
+wallet.v1.GuardServiceRegisterCompanyRuleResponse.effective_at 2 string
+wallet.v1.GuardServiceRegisterCompanyRuleResponse.version 1 uint32
+wallet.v1.GuardServiceRegisterDestinationRequest.cap_day 4 Money
+wallet.v1.GuardServiceRegisterDestinationRequest.evidence 5 GuardEvidence
+wallet.v1.GuardServiceRegisterDestinationRequest.exit 3 GuardExit
+wallet.v1.GuardServiceRegisterDestinationRequest.owner 1 string
+wallet.v1.GuardServiceRegisterDestinationRequest.to 2 string
+wallet.v1.GuardServiceRegisterDestinationResponse.destination 1 GuardDestination
+wallet.v1.GuardServiceRegisterKeyRequest.enrolment 3 GuardConfirmation
+wallet.v1.GuardServiceRegisterKeyRequest.keys 2 repeated GuardPublicKey
+wallet.v1.GuardServiceRegisterKeyRequest.party_id 1 string
+wallet.v1.GuardServiceRegisterKeyResponse.keys 1 repeated GuardKey
+wallet.v1.GuardServiceRegisterMandateRequest.ends_on 7 optional string
+wallet.v1.GuardServiceRegisterMandateRequest.evidence 8 GuardEvidence
+wallet.v1.GuardServiceRegisterMandateRequest.mandate_id 1 string
+wallet.v1.GuardServiceRegisterMandateRequest.most 4 Money
+wallet.v1.GuardServiceRegisterMandateRequest.party_id 2 string
+wallet.v1.GuardServiceRegisterMandateRequest.payee_statement 9 optional string
+wallet.v1.GuardServiceRegisterMandateRequest.rhythm 5 GuardRhythm
+wallet.v1.GuardServiceRegisterMandateRequest.times 6 optional uint32
+wallet.v1.GuardServiceRegisterMandateRequest.to 3 string
+wallet.v1.GuardServiceRegisterMandateResponse.mandate_id 1 string
+wallet.v1.GuardServiceRegisterMandateResponse.state 2 GuardMandateState
+wallet.v1.GuardServiceReportPhoneChangeRequest.evidence 2 GuardReportPhoneChangeEvidence
+wallet.v1.GuardServiceReportPhoneChangeRequest.party_id 1 string
+wallet.v1.GuardServiceReportPhoneChangeResponse.quiet_until 1 string
+wallet.v1.GuardServiceReportPinSetRequest.statement 1 string
+wallet.v1.GuardServiceReportPinSetResponse.quiet_until 1 optional string
+wallet.v1.GuardServiceRequestPermitRequest.ended_attempt 5 optional GuardEndedAttempt
+wallet.v1.GuardServiceRequestPermitRequest.evidence 2 repeated GuardEvidence
+wallet.v1.GuardServiceRequestPermitRequest.hold_statement 4 optional string
+wallet.v1.GuardServiceRequestPermitRequest.instruction 1 string
+wallet.v1.GuardServiceRequestPermitRequest.payee_statement 3 optional string
+wallet.v1.GuardServiceRequestPermitResponse.permit 2 string
+wallet.v1.GuardServiceRequestPermitResponse.permit_id 1 string
+wallet.v1.GuardServiceSignPolicyRequest.digest 2 string
+wallet.v1.GuardServiceSignPolicyRequest.signature 3 GuardStaffSignature
+wallet.v1.GuardServiceSignPolicyRequest.version 1 uint32
+wallet.v1.GuardServiceSignPolicyResponse.policy 1 GuardPolicy
+wallet.v1.GuardStaffEvidence.item 2 optional GuardItem
+wallet.v1.GuardStaffEvidence.signatures 1 repeated GuardStaffSignature
+wallet.v1.GuardStaffKeyEntry.credential 3 optional string
+wallet.v1.GuardStaffKeyEntry.first_day 7 optional string
+wallet.v1.GuardStaffKeyEntry.group 6 optional string
+wallet.v1.GuardStaffKeyEntry.kind 1 GuardStaffKeyEntryKind
+wallet.v1.GuardStaffKeyEntry.last_day 8 optional string
+wallet.v1.GuardStaffKeyEntry.public_key 4 optional string
+wallet.v1.GuardStaffKeyEntry.rights 5 repeated string
+wallet.v1.GuardStaffKeyEntry.signatures 9 repeated GuardStaffSignature
+wallet.v1.GuardStaffKeyEntry.staff_id 2 string
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_ASSIGNMENT 3
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_ASSIGNMENT_END 5
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_FIRST_KEY 1
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_FURTHER_KEY 2
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_KEY_END 4
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_PERSON_END 6
+wallet.v1.GuardStaffKeyEntryKind.GUARD_STAFF_KEY_ENTRY_KIND_UNSPECIFIED 0
+wallet.v1.GuardStaffSignature.authenticator_data 4 string
+wallet.v1.GuardStaffSignature.client_data_json 5 string
+wallet.v1.GuardStaffSignature.content 1 string
+wallet.v1.GuardStaffSignature.credential 3 string
+wallet.v1.GuardStaffSignature.nonce 2 string
+wallet.v1.GuardStaffSignature.signature 6 string
+wallet.v1.GuardTechnicalUser.daily_amount 4 Money
+wallet.v1.GuardTechnicalUser.destinations 3 repeated string
+wallet.v1.GuardTechnicalUser.id 1 string
+wallet.v1.GuardTechnicalUser.public_key 2 string
+wallet.v1.GuardWindow.GUARD_WINDOW_DAY 3
+wallet.v1.GuardWindow.GUARD_WINDOW_HOUR 2
+wallet.v1.GuardWindow.GUARD_WINDOW_MINUTE 1
+wallet.v1.GuardWindow.GUARD_WINDOW_UNSPECIFIED 0

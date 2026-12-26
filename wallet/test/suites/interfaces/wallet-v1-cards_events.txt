@@ -1,0 +1,67 @@
+message wallet.v1.CardActivated
+message wallet.v1.CardActivationDue
+message wallet.v1.CardBlocked
+message wallet.v1.CardCancelled
+message wallet.v1.CardControlsChanged
+message wallet.v1.CardDebtBooked
+message wallet.v1.CardDeliveryChanged
+message wallet.v1.CardDisputeChanged
+message wallet.v1.CardDisputeRaised
+message wallet.v1.CardExpiring
+message wallet.v1.CardFraudSuspected
+message wallet.v1.CardFrozen
+message wallet.v1.CardIssued
+message wallet.v1.CardOnlineApprovalRequested
+message wallet.v1.CardPaymentRefused
+message wallet.v1.CardReplaced
+message wallet.v1.CardTokenChanged
+message wallet.v1.CardUnfrozen
+wallet.v1.CardActivated.card_id 1 string
+wallet.v1.CardActivationDue.card_id 1 string
+wallet.v1.CardActivationDue.last_date 2 string
+wallet.v1.CardBlocked.card_id 1 string
+wallet.v1.CardBlocked.reason 2 string
+wallet.v1.CardBlocked.state 3 CardState
+wallet.v1.CardCancelled.card_id 1 string
+wallet.v1.CardCancelled.new_card_id 2 optional string
+wallet.v1.CardCancelled.reason 3 string
+wallet.v1.CardControlsChanged.card_id 1 string
+wallet.v1.CardControlsChanged.control_codes 2 repeated string
+wallet.v1.CardControlsChanged.who 3 string
+wallet.v1.CardDebtBooked.amount 2 Money
+wallet.v1.CardDebtBooked.card_id 1 string
+wallet.v1.CardDeliveryChanged.card_id 1 string
+wallet.v1.CardDeliveryChanged.tracking_state 2 string
+wallet.v1.CardDisputeChanged.amount 3 Money
+wallet.v1.CardDisputeChanged.movement_id 2 string
+wallet.v1.CardDisputeChanged.request_id 1 string
+wallet.v1.CardDisputeChanged.state 4 string
+wallet.v1.CardDisputeRaised.amount 3 Money
+wallet.v1.CardDisputeRaised.movement_id 2 string
+wallet.v1.CardDisputeRaised.request_id 1 string
+wallet.v1.CardDisputeRaised.state 4 string
+wallet.v1.CardExpiring.card_id 1 string
+wallet.v1.CardExpiring.month 2 string
+wallet.v1.CardFraudSuspected.approval_id 2 string
+wallet.v1.CardFraudSuspected.card_id 1 string
+wallet.v1.CardFrozen.card_id 1 string
+wallet.v1.CardFrozen.reason 2 string
+wallet.v1.CardIssued.card_id 1 string
+wallet.v1.CardIssued.form 3 CardForm
+wallet.v1.CardIssued.kind 2 CardKind
+wallet.v1.CardOnlineApprovalRequested.amount 3 Money
+wallet.v1.CardOnlineApprovalRequested.approval_id 1 string
+wallet.v1.CardOnlineApprovalRequested.card_id 2 string
+wallet.v1.CardOnlineApprovalRequested.deadline 4 string
+wallet.v1.CardPaymentRefused.amount 2 Money
+wallet.v1.CardPaymentRefused.card_id 1 string
+wallet.v1.CardPaymentRefused.reason_code 3 string
+wallet.v1.CardReplaced.card_id 1 string
+wallet.v1.CardReplaced.new_card_id 2 optional string
+wallet.v1.CardReplaced.reason 3 string
+wallet.v1.CardTokenChanged.card_id 1 string
+wallet.v1.CardTokenChanged.holder_kind 2 string
+wallet.v1.CardTokenChanged.name 3 string
+wallet.v1.CardTokenChanged.state 4 string
+wallet.v1.CardUnfrozen.card_id 1 string
+wallet.v1.CardUnfrozen.reason 2 string

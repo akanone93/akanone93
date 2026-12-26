@@ -1,0 +1,377 @@
+enum wallet.v1.OnboardingChannel
+enum wallet.v1.OnboardingClosureState
+enum wallet.v1.OnboardingDecision
+enum wallet.v1.OnboardingDocumentKind
+enum wallet.v1.OnboardingInitiator
+enum wallet.v1.OnboardingKind
+enum wallet.v1.OnboardingLinkFactor
+enum wallet.v1.OnboardingMediaType
+enum wallet.v1.OnboardingState
+enum wallet.v1.OnboardingStepStatus
+message wallet.v1.OnboardingAddress
+message wallet.v1.OnboardingApplication
+message wallet.v1.OnboardingApplicationSummary
+message wallet.v1.OnboardingClosure
+message wallet.v1.OnboardingConsents
+message wallet.v1.OnboardingFilePart
+message wallet.v1.OnboardingIdentityNumber
+message wallet.v1.OnboardingJourney
+message wallet.v1.OnboardingJourneyMeasure
+message wallet.v1.OnboardingJourneyStep
+message wallet.v1.OnboardingLanguage
+message wallet.v1.OnboardingName
+message wallet.v1.OnboardingObligation
+message wallet.v1.OnboardingOccupationFunds
+message wallet.v1.OnboardingOrganisation
+message wallet.v1.OnboardingPerson
+message wallet.v1.OnboardingPhone
+message wallet.v1.OnboardingPhoneCode
+message wallet.v1.OnboardingPlace
+message wallet.v1.OnboardingRelatedPersons
+message wallet.v1.OnboardingServiceApproveDataReviewRequest
+message wallet.v1.OnboardingServiceApproveDataReviewResponse
+message wallet.v1.OnboardingServiceCancelApplicationRequest
+message wallet.v1.OnboardingServiceCancelApplicationResponse
+message wallet.v1.OnboardingServiceCancelClosureRequest
+message wallet.v1.OnboardingServiceCancelClosureResponse
+message wallet.v1.OnboardingServiceDecideApplicationRequest
+message wallet.v1.OnboardingServiceDecideApplicationResponse
+message wallet.v1.OnboardingServiceGetApplicationRequest
+message wallet.v1.OnboardingServiceGetApplicationResponse
+message wallet.v1.OnboardingServiceGetClosureRequest
+message wallet.v1.OnboardingServiceGetClosureResponse
+message wallet.v1.OnboardingServiceGetMeasuresRequest
+message wallet.v1.OnboardingServiceGetMeasuresResponse
+message wallet.v1.OnboardingServiceGetRequirementsRequest
+message wallet.v1.OnboardingServiceGetRequirementsResponse
+message wallet.v1.OnboardingServiceLinkCustomerRequest
+message wallet.v1.OnboardingServiceLinkCustomerResponse
+message wallet.v1.OnboardingServiceListApplicationsRequest
+message wallet.v1.OnboardingServiceListApplicationsResponse
+message wallet.v1.OnboardingServiceListClosuresRequest
+message wallet.v1.OnboardingServiceListClosuresResponse
+message wallet.v1.OnboardingServiceListJourneysRequest
+message wallet.v1.OnboardingServiceListJourneysResponse
+message wallet.v1.OnboardingServiceOpenImageRequest
+message wallet.v1.OnboardingServiceOpenImageResponse
+message wallet.v1.OnboardingServicePutJourneyRequest
+message wallet.v1.OnboardingServicePutJourneyResponse
+message wallet.v1.OnboardingServiceRequestClosureRequest
+message wallet.v1.OnboardingServiceRequestClosureResponse
+message wallet.v1.OnboardingServiceResumeRequest
+message wallet.v1.OnboardingServiceResumeResponse
+message wallet.v1.OnboardingServiceStartAssistedRequest
+message wallet.v1.OnboardingServiceStartAssistedResponse
+message wallet.v1.OnboardingServiceStartRequest
+message wallet.v1.OnboardingServiceStartResponse
+message wallet.v1.OnboardingServiceStartUpgradeRequest
+message wallet.v1.OnboardingServiceStartUpgradeResponse
+message wallet.v1.OnboardingServiceSubmitStepRequest
+message wallet.v1.OnboardingServiceSubmitStepResponse
+message wallet.v1.OnboardingStep
+message wallet.v1.OnboardingStepData
+message wallet.v1.OnboardingStepMeasure
+message wallet.v1.OnboardingStopReason
+message wallet.v1.OnboardingTaxResidence
+message wallet.v1.OnboardingTerms
+service wallet.v1.OnboardingService
+wallet.v1.OnboardingAddress.country 1 string
+wallet.v1.OnboardingAddress.region 2 optional string
+wallet.v1.OnboardingAddress.street 4 optional string
+wallet.v1.OnboardingAddress.town 3 string
+wallet.v1.OnboardingApplication.channel 10 OnboardingChannel
+wallet.v1.OnboardingApplication.created_at 13 string
+wallet.v1.OnboardingApplication.etag 16 string
+wallet.v1.OnboardingApplication.expires_at 15 optional string
+wallet.v1.OnboardingApplication.id 1 string
+wallet.v1.OnboardingApplication.journey_code 6 string
+wallet.v1.OnboardingApplication.journey_version 7 uint32
+wallet.v1.OnboardingApplication.kind 2 OnboardingKind
+wallet.v1.OnboardingApplication.masked_phone 4 optional string
+wallet.v1.OnboardingApplication.next_step 12 optional string
+wallet.v1.OnboardingApplication.party_id 3 optional string
+wallet.v1.OnboardingApplication.reason_code 9 optional string
+wallet.v1.OnboardingApplication.state 8 OnboardingState
+wallet.v1.OnboardingApplication.steps 11 repeated OnboardingStep
+wallet.v1.OnboardingApplication.target_level 5 string
+wallet.v1.OnboardingApplication.updated_at 14 string
+wallet.v1.OnboardingApplicationSummary.channel 4 OnboardingChannel
+wallet.v1.OnboardingApplicationSummary.created_at 7 string
+wallet.v1.OnboardingApplicationSummary.id 1 string
+wallet.v1.OnboardingApplicationSummary.kind 2 OnboardingKind
+wallet.v1.OnboardingApplicationSummary.masked_phone 5 optional string
+wallet.v1.OnboardingApplicationSummary.reason_code 6 optional string
+wallet.v1.OnboardingApplicationSummary.review_due_at 8 optional string
+wallet.v1.OnboardingApplicationSummary.state 3 OnboardingState
+wallet.v1.OnboardingChannel.ONBOARDING_CHANNEL_APP 1
+wallet.v1.OnboardingChannel.ONBOARDING_CHANNEL_OPS 3
+wallet.v1.OnboardingChannel.ONBOARDING_CHANNEL_UNSPECIFIED 0
+wallet.v1.OnboardingChannel.ONBOARDING_CHANNEL_USSD 2
+wallet.v1.OnboardingClosure.effective_at 6 string
+wallet.v1.OnboardingClosure.etag 7 string
+wallet.v1.OnboardingClosure.id 1 string
+wallet.v1.OnboardingClosure.initiator 3 OnboardingInitiator
+wallet.v1.OnboardingClosure.party_id 2 string
+wallet.v1.OnboardingClosure.reason_class 4 optional string
+wallet.v1.OnboardingClosure.state 5 OnboardingClosureState
+wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_CANCELLED 2
+wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_CLOSED 4
+wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_CLOSING 3
+wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_UNSPECIFIED 0
+wallet.v1.OnboardingClosureState.ONBOARDING_CLOSURE_STATE_WAITING 1
+wallet.v1.OnboardingConsents.purposes 1 repeated string
+wallet.v1.OnboardingDecision.ONBOARDING_DECISION_APPROVE 1
+wallet.v1.OnboardingDecision.ONBOARDING_DECISION_FURTHER_STEP 3
+wallet.v1.OnboardingDecision.ONBOARDING_DECISION_REFUSE 2
+wallet.v1.OnboardingDecision.ONBOARDING_DECISION_UNSPECIFIED 0
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_ADDRESS_PROOF 5
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_BIRTH_RECORD 8
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_IDENTITY_BACK 2
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_IDENTITY_FRONT 1
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_LIVENESS_RECORD 4
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_ORGANISATION_PAPER 6
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_SELFIE 3
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_SIGNATURE 7
+wallet.v1.OnboardingDocumentKind.ONBOARDING_DOCUMENT_KIND_UNSPECIFIED 0
+wallet.v1.OnboardingFilePart.content 2 string
+wallet.v1.OnboardingFilePart.kind 3 optional OnboardingDocumentKind
+wallet.v1.OnboardingFilePart.media_type 4 optional OnboardingMediaType
+wallet.v1.OnboardingFilePart.position 1 uint32
+wallet.v1.OnboardingFilePart.sha256 6 optional string
+wallet.v1.OnboardingFilePart.size 5 optional uint64
+wallet.v1.OnboardingIdentityNumber.date_of_birth 2 optional string
+wallet.v1.OnboardingIdentityNumber.identity_number 1 string
+wallet.v1.OnboardingIdentityNumber.name_confirmed 3 bool
+wallet.v1.OnboardingInitiator.ONBOARDING_INITIATOR_CUSTOMER 1
+wallet.v1.OnboardingInitiator.ONBOARDING_INITIATOR_INSTITUTION 2
+wallet.v1.OnboardingInitiator.ONBOARDING_INITIATOR_UNSPECIFIED 0
+wallet.v1.OnboardingJourney.code 1 string
+wallet.v1.OnboardingJourney.country 3 string
+wallet.v1.OnboardingJourney.effective_from 7 optional string
+wallet.v1.OnboardingJourney.etag 8 string
+wallet.v1.OnboardingJourney.kind 4 OnboardingKind
+wallet.v1.OnboardingJourney.steps 6 repeated OnboardingJourneyStep
+wallet.v1.OnboardingJourney.target_level 5 string
+wallet.v1.OnboardingJourney.version 2 uint32
+wallet.v1.OnboardingJourneyMeasure.abandoned 6 uint64
+wallet.v1.OnboardingJourneyMeasure.channel 2 OnboardingChannel
+wallet.v1.OnboardingJourneyMeasure.completed 4 uint64
+wallet.v1.OnboardingJourneyMeasure.expired 7 uint64
+wallet.v1.OnboardingJourneyMeasure.journey_code 1 string
+wallet.v1.OnboardingJourneyMeasure.refused 5 uint64
+wallet.v1.OnboardingJourneyMeasure.started 3 uint64
+wallet.v1.OnboardingJourneyMeasure.steps 8 repeated OnboardingStepMeasure
+wallet.v1.OnboardingJourneyMeasure.stop_reasons 9 repeated OnboardingStopReason
+wallet.v1.OnboardingJourneyStep.code 1 string
+wallet.v1.OnboardingJourneyStep.optional 2 bool
+wallet.v1.OnboardingKind.ONBOARDING_KIND_AGENT 5
+wallet.v1.OnboardingKind.ONBOARDING_KIND_BUSINESS 7
+wallet.v1.OnboardingKind.ONBOARDING_KIND_LINK_CUSTOMER 2
+wallet.v1.OnboardingKind.ONBOARDING_KIND_MERCHANT 6
+wallet.v1.OnboardingKind.ONBOARDING_KIND_MINOR 4
+wallet.v1.OnboardingKind.ONBOARDING_KIND_NEW_CUSTOMER 1
+wallet.v1.OnboardingKind.ONBOARDING_KIND_UNSPECIFIED 0
+wallet.v1.OnboardingKind.ONBOARDING_KIND_UPGRADE 3
+wallet.v1.OnboardingLanguage.language 1 string
+wallet.v1.OnboardingLinkFactor.ONBOARDING_LINK_FACTOR_APP_SIGN_IN 4
+wallet.v1.OnboardingLinkFactor.ONBOARDING_LINK_FACTOR_BANK_CODE 2
+wallet.v1.OnboardingLinkFactor.ONBOARDING_LINK_FACTOR_BRANCH 3
+wallet.v1.OnboardingLinkFactor.ONBOARDING_LINK_FACTOR_CARD_PIN 1
+wallet.v1.OnboardingLinkFactor.ONBOARDING_LINK_FACTOR_UNSPECIFIED 0
+wallet.v1.OnboardingMediaType.ONBOARDING_MEDIA_TYPE_JPEG 1
+wallet.v1.OnboardingMediaType.ONBOARDING_MEDIA_TYPE_PDF 3
+wallet.v1.OnboardingMediaType.ONBOARDING_MEDIA_TYPE_PNG 2
+wallet.v1.OnboardingMediaType.ONBOARDING_MEDIA_TYPE_UNSPECIFIED 0
+wallet.v1.OnboardingMediaType.ONBOARDING_MEDIA_TYPE_VIDEO 4
+wallet.v1.OnboardingName.display_name 1 string
+wallet.v1.OnboardingName.family_name 5 optional string
+wallet.v1.OnboardingName.father_name 3 optional string
+wallet.v1.OnboardingName.given_name 2 optional string
+wallet.v1.OnboardingName.grandfather_name 4 optional string
+wallet.v1.OnboardingObligation.kind 1 string
+wallet.v1.OnboardingObligation.next_step 3 string
+wallet.v1.OnboardingObligation.reference 2 optional string
+wallet.v1.OnboardingOccupationFunds.funds_code 2 string
+wallet.v1.OnboardingOccupationFunds.occupation_code 1 string
+wallet.v1.OnboardingOrganisation.country 2 string
+wallet.v1.OnboardingOrganisation.registration_number 1 string
+wallet.v1.OnboardingPerson.date_of_birth 2 string
+wallet.v1.OnboardingPerson.name 1 OnboardingName
+wallet.v1.OnboardingPerson.nationality 3 optional string
+wallet.v1.OnboardingPhone.phone 1 string
+wallet.v1.OnboardingPhoneCode.code 1 string
+wallet.v1.OnboardingPlace.accuracy_metres 3 uint32
+wallet.v1.OnboardingPlace.latitude 1 string
+wallet.v1.OnboardingPlace.longitude 2 string
+wallet.v1.OnboardingPlace.measured_at 4 string
+wallet.v1.OnboardingRelatedPersons.application_ids 1 repeated string
+wallet.v1.OnboardingService rpc ApproveDataReview ( OnboardingServiceApproveDataReviewRequest ) returns ( OnboardingServiceApproveDataReviewResponse )
+wallet.v1.OnboardingService rpc CancelApplication ( OnboardingServiceCancelApplicationRequest ) returns ( OnboardingServiceCancelApplicationResponse )
+wallet.v1.OnboardingService rpc CancelClosure ( OnboardingServiceCancelClosureRequest ) returns ( OnboardingServiceCancelClosureResponse )
+wallet.v1.OnboardingService rpc DecideApplication ( OnboardingServiceDecideApplicationRequest ) returns ( OnboardingServiceDecideApplicationResponse )
+wallet.v1.OnboardingService rpc GetApplication ( OnboardingServiceGetApplicationRequest ) returns ( OnboardingServiceGetApplicationResponse )
+wallet.v1.OnboardingService rpc GetClosure ( OnboardingServiceGetClosureRequest ) returns ( OnboardingServiceGetClosureResponse )
+wallet.v1.OnboardingService rpc GetMeasures ( OnboardingServiceGetMeasuresRequest ) returns ( OnboardingServiceGetMeasuresResponse )
+wallet.v1.OnboardingService rpc GetRequirements ( OnboardingServiceGetRequirementsRequest ) returns ( OnboardingServiceGetRequirementsResponse )
+wallet.v1.OnboardingService rpc LinkCustomer ( OnboardingServiceLinkCustomerRequest ) returns ( OnboardingServiceLinkCustomerResponse )
+wallet.v1.OnboardingService rpc ListApplications ( OnboardingServiceListApplicationsRequest ) returns ( OnboardingServiceListApplicationsResponse )
+wallet.v1.OnboardingService rpc ListClosures ( OnboardingServiceListClosuresRequest ) returns ( OnboardingServiceListClosuresResponse )
+wallet.v1.OnboardingService rpc ListJourneys ( OnboardingServiceListJourneysRequest ) returns ( OnboardingServiceListJourneysResponse )
+wallet.v1.OnboardingService rpc OpenImage ( OnboardingServiceOpenImageRequest ) returns ( OnboardingServiceOpenImageResponse )
+wallet.v1.OnboardingService rpc PutJourney ( OnboardingServicePutJourneyRequest ) returns ( OnboardingServicePutJourneyResponse )
+wallet.v1.OnboardingService rpc RequestClosure ( OnboardingServiceRequestClosureRequest ) returns ( OnboardingServiceRequestClosureResponse )
+wallet.v1.OnboardingService rpc Resume ( OnboardingServiceResumeRequest ) returns ( OnboardingServiceResumeResponse )
+wallet.v1.OnboardingService rpc Start ( OnboardingServiceStartRequest ) returns ( OnboardingServiceStartResponse )
+wallet.v1.OnboardingService rpc StartAssisted ( OnboardingServiceStartAssistedRequest ) returns ( OnboardingServiceStartAssistedResponse )
+wallet.v1.OnboardingService rpc StartUpgrade ( OnboardingServiceStartUpgradeRequest ) returns ( OnboardingServiceStartUpgradeResponse )
+wallet.v1.OnboardingService rpc SubmitStep ( OnboardingServiceSubmitStepRequest ) returns ( OnboardingServiceSubmitStepResponse )
+wallet.v1.OnboardingServiceApproveDataReviewRequest.party_id 1 string
+wallet.v1.OnboardingServiceApproveDataReviewRequest.reason_code 2 string
+wallet.v1.OnboardingServiceApproveDataReviewResponse.party_id 1 string
+wallet.v1.OnboardingServiceCancelApplicationRequest.application_id 1 string
+wallet.v1.OnboardingServiceCancelApplicationRequest.etag 2 string
+wallet.v1.OnboardingServiceCancelApplicationResponse.application 1 OnboardingApplication
+wallet.v1.OnboardingServiceCancelClosureRequest.closure_id 1 string
+wallet.v1.OnboardingServiceCancelClosureRequest.etag 2 string
+wallet.v1.OnboardingServiceCancelClosureRequest.reason_code 3 optional string
+wallet.v1.OnboardingServiceCancelClosureResponse.closure 1 OnboardingClosure
+wallet.v1.OnboardingServiceDecideApplicationRequest.application_id 1 string
+wallet.v1.OnboardingServiceDecideApplicationRequest.decision 2 OnboardingDecision
+wallet.v1.OnboardingServiceDecideApplicationRequest.etag 5 string
+wallet.v1.OnboardingServiceDecideApplicationRequest.reason_code 3 string
+wallet.v1.OnboardingServiceDecideApplicationRequest.step_codes 4 repeated string
+wallet.v1.OnboardingServiceDecideApplicationResponse.application 1 OnboardingApplication
+wallet.v1.OnboardingServiceGetApplicationRequest.application_id 1 string
+wallet.v1.OnboardingServiceGetApplicationResponse.application 1 OnboardingApplication
+wallet.v1.OnboardingServiceGetClosureRequest.closure_id 1 string
+wallet.v1.OnboardingServiceGetClosureResponse.closure 1 OnboardingClosure
+wallet.v1.OnboardingServiceGetMeasuresRequest.channel 4 optional OnboardingChannel
+wallet.v1.OnboardingServiceGetMeasuresRequest.from_date 1 string
+wallet.v1.OnboardingServiceGetMeasuresRequest.journey_code 3 optional string
+wallet.v1.OnboardingServiceGetMeasuresRequest.to_date 2 string
+wallet.v1.OnboardingServiceGetMeasuresResponse.as_of 2 string
+wallet.v1.OnboardingServiceGetMeasuresResponse.measures 1 repeated OnboardingJourneyMeasure
+wallet.v1.OnboardingServiceGetRequirementsRequest.kind 1 OnboardingKind
+wallet.v1.OnboardingServiceGetRequirementsRequest.target_level 2 optional string
+wallet.v1.OnboardingServiceGetRequirementsResponse.documents 4 repeated OnboardingDocumentKind
+wallet.v1.OnboardingServiceGetRequirementsResponse.reason_code 2 optional string
+wallet.v1.OnboardingServiceGetRequirementsResponse.steps 3 repeated OnboardingJourneyStep
+wallet.v1.OnboardingServiceGetRequirementsResponse.target_level 1 string
+wallet.v1.OnboardingServiceLinkCustomerRequest.bank_reference 4 optional string
+wallet.v1.OnboardingServiceLinkCustomerRequest.factor 2 OnboardingLinkFactor
+wallet.v1.OnboardingServiceLinkCustomerRequest.factor_proof 5 optional string
+wallet.v1.OnboardingServiceLinkCustomerRequest.party_id 1 optional string
+wallet.v1.OnboardingServiceLinkCustomerRequest.phone 3 optional string
+wallet.v1.OnboardingServiceLinkCustomerRequest.reason_code 6 optional string
+wallet.v1.OnboardingServiceLinkCustomerResponse.application_id 1 string
+wallet.v1.OnboardingServiceLinkCustomerResponse.level 3 optional string
+wallet.v1.OnboardingServiceLinkCustomerResponse.state 2 OnboardingState
+wallet.v1.OnboardingServiceListApplicationsRequest.channel 3 optional OnboardingChannel
+wallet.v1.OnboardingServiceListApplicationsRequest.due_before 4 optional string
+wallet.v1.OnboardingServiceListApplicationsRequest.kind 2 optional OnboardingKind
+wallet.v1.OnboardingServiceListApplicationsRequest.page_size 5 optional uint32
+wallet.v1.OnboardingServiceListApplicationsRequest.page_token 6 optional string
+wallet.v1.OnboardingServiceListApplicationsRequest.state 1 optional OnboardingState
+wallet.v1.OnboardingServiceListApplicationsResponse.applications 1 repeated OnboardingApplicationSummary
+wallet.v1.OnboardingServiceListApplicationsResponse.as_of 3 string
+wallet.v1.OnboardingServiceListApplicationsResponse.next_page_token 2 optional string
+wallet.v1.OnboardingServiceListClosuresRequest.due_before 3 optional string
+wallet.v1.OnboardingServiceListClosuresRequest.initiator 2 optional OnboardingInitiator
+wallet.v1.OnboardingServiceListClosuresRequest.page_size 4 optional uint32
+wallet.v1.OnboardingServiceListClosuresRequest.page_token 5 optional string
+wallet.v1.OnboardingServiceListClosuresRequest.state 1 optional OnboardingClosureState
+wallet.v1.OnboardingServiceListClosuresResponse.as_of 3 string
+wallet.v1.OnboardingServiceListClosuresResponse.closures 1 repeated OnboardingClosure
+wallet.v1.OnboardingServiceListClosuresResponse.next_page_token 2 optional string
+wallet.v1.OnboardingServiceListJourneysRequest.country 1 optional string
+wallet.v1.OnboardingServiceListJourneysRequest.kind 2 optional OnboardingKind
+wallet.v1.OnboardingServiceListJourneysRequest.page_size 3 optional uint32
+wallet.v1.OnboardingServiceListJourneysRequest.page_token 4 optional string
+wallet.v1.OnboardingServiceListJourneysResponse.as_of 3 string
+wallet.v1.OnboardingServiceListJourneysResponse.journeys 1 repeated OnboardingJourney
+wallet.v1.OnboardingServiceListJourneysResponse.next_page_token 2 optional string
+wallet.v1.OnboardingServiceOpenImageRequest.application_id 1 string
+wallet.v1.OnboardingServiceOpenImageRequest.document_id 2 string
+wallet.v1.OnboardingServiceOpenImageRequest.position 3 uint32
+wallet.v1.OnboardingServiceOpenImageRequest.reason_code 4 string
+wallet.v1.OnboardingServiceOpenImageResponse.part 1 OnboardingFilePart
+wallet.v1.OnboardingServicePutJourneyRequest.code 1 string
+wallet.v1.OnboardingServicePutJourneyRequest.country 2 string
+wallet.v1.OnboardingServicePutJourneyRequest.effective_from 6 string
+wallet.v1.OnboardingServicePutJourneyRequest.etag 7 optional string
+wallet.v1.OnboardingServicePutJourneyRequest.kind 3 OnboardingKind
+wallet.v1.OnboardingServicePutJourneyRequest.steps 5 repeated OnboardingJourneyStep
+wallet.v1.OnboardingServicePutJourneyRequest.target_level 4 string
+wallet.v1.OnboardingServicePutJourneyResponse.journey 1 OnboardingJourney
+wallet.v1.OnboardingServiceRequestClosureRequest.party_id 1 optional string
+wallet.v1.OnboardingServiceRequestClosureRequest.reason_class 2 optional string
+wallet.v1.OnboardingServiceRequestClosureResponse.closure 1 OnboardingClosure
+wallet.v1.OnboardingServiceResumeRequest.application_id 1 string
+wallet.v1.OnboardingServiceResumeResponse.application 1 OnboardingApplication
+wallet.v1.OnboardingServiceStartAssistedRequest.kind 1 OnboardingKind
+wallet.v1.OnboardingServiceStartAssistedRequest.outlet_id 4 optional string
+wallet.v1.OnboardingServiceStartAssistedRequest.phone 3 string
+wallet.v1.OnboardingServiceStartAssistedRequest.place 5 optional OnboardingPlace
+wallet.v1.OnboardingServiceStartAssistedRequest.target_level 2 string
+wallet.v1.OnboardingServiceStartAssistedResponse.application_id 1 string
+wallet.v1.OnboardingServiceStartAssistedResponse.handover_until 4 string
+wallet.v1.OnboardingServiceStartAssistedResponse.next_step 3 optional string
+wallet.v1.OnboardingServiceStartAssistedResponse.state 2 OnboardingState
+wallet.v1.OnboardingServiceStartRequest.kind 1 OnboardingKind
+wallet.v1.OnboardingServiceStartRequest.language 4 optional string
+wallet.v1.OnboardingServiceStartRequest.phone 3 optional string
+wallet.v1.OnboardingServiceStartRequest.target_level 2 string
+wallet.v1.OnboardingServiceStartResponse.application_id 1 string
+wallet.v1.OnboardingServiceStartResponse.code_expires_at 3 optional string
+wallet.v1.OnboardingServiceStartResponse.next_step 2 string
+wallet.v1.OnboardingServiceStartUpgradeRequest.target_level 1 string
+wallet.v1.OnboardingServiceStartUpgradeResponse.application 1 OnboardingApplication
+wallet.v1.OnboardingServiceSubmitStepRequest.application_id 1 string
+wallet.v1.OnboardingServiceSubmitStepRequest.data 3 optional OnboardingStepData
+wallet.v1.OnboardingServiceSubmitStepRequest.step_code 2 string
+wallet.v1.OnboardingServiceSubmitStepResponse.application_token 4 optional string
+wallet.v1.OnboardingServiceSubmitStepResponse.etag 5 string
+wallet.v1.OnboardingServiceSubmitStepResponse.next_step 3 optional string
+wallet.v1.OnboardingServiceSubmitStepResponse.state 1 OnboardingState
+wallet.v1.OnboardingServiceSubmitStepResponse.step_status 2 OnboardingStepStatus
+wallet.v1.OnboardingState.ONBOARDING_STATE_ABANDONED 8
+wallet.v1.OnboardingState.ONBOARDING_STATE_APPROVED 5
+wallet.v1.OnboardingState.ONBOARDING_STATE_CHECKING 3
+wallet.v1.OnboardingState.ONBOARDING_STATE_COLLECTING 2
+wallet.v1.OnboardingState.ONBOARDING_STATE_COMPLETED 6
+wallet.v1.OnboardingState.ONBOARDING_STATE_EXPIRED 9
+wallet.v1.OnboardingState.ONBOARDING_STATE_REFUSED 7
+wallet.v1.OnboardingState.ONBOARDING_STATE_REVIEW 4
+wallet.v1.OnboardingState.ONBOARDING_STATE_STARTED 1
+wallet.v1.OnboardingState.ONBOARDING_STATE_UNSPECIFIED 0
+wallet.v1.OnboardingStep.code 1 string
+wallet.v1.OnboardingStep.done_at 3 optional string
+wallet.v1.OnboardingStep.status 2 OnboardingStepStatus
+wallet.v1.OnboardingStep.valid_until 4 optional string
+wallet.v1.OnboardingStepData.address 9 OnboardingAddress oneof
+wallet.v1.OnboardingStepData.consents 5 OnboardingConsents oneof
+wallet.v1.OnboardingStepData.file 8 OnboardingFilePart oneof
+wallet.v1.OnboardingStepData.identity 7 OnboardingIdentityNumber oneof
+wallet.v1.OnboardingStepData.language 3 OnboardingLanguage oneof
+wallet.v1.OnboardingStepData.occupation_funds 10 OnboardingOccupationFunds oneof
+wallet.v1.OnboardingStepData.organisation 12 OnboardingOrganisation oneof
+wallet.v1.OnboardingStepData.person 6 OnboardingPerson oneof
+wallet.v1.OnboardingStepData.phone 1 OnboardingPhone oneof
+wallet.v1.OnboardingStepData.phone_code 2 OnboardingPhoneCode oneof
+wallet.v1.OnboardingStepData.related_persons 13 OnboardingRelatedPersons oneof
+wallet.v1.OnboardingStepData.tax_residence 11 OnboardingTaxResidence oneof
+wallet.v1.OnboardingStepData.terms 4 OnboardingTerms oneof
+wallet.v1.OnboardingStepMeasure.count 2 uint64
+wallet.v1.OnboardingStepMeasure.median_duration 3 optional string
+wallet.v1.OnboardingStepMeasure.step_code 1 string
+wallet.v1.OnboardingStepStatus.ONBOARDING_STEP_STATUS_DONE 2
+wallet.v1.OnboardingStepStatus.ONBOARDING_STEP_STATUS_FAILED 3
+wallet.v1.OnboardingStepStatus.ONBOARDING_STEP_STATUS_OPEN 1
+wallet.v1.OnboardingStepStatus.ONBOARDING_STEP_STATUS_SKIPPED 5
+wallet.v1.OnboardingStepStatus.ONBOARDING_STEP_STATUS_UNSPECIFIED 0
+wallet.v1.OnboardingStepStatus.ONBOARDING_STEP_STATUS_WAITING 4
+wallet.v1.OnboardingStopReason.count 2 uint64
+wallet.v1.OnboardingStopReason.reason_code 1 string
+wallet.v1.OnboardingTaxResidence.countries 1 repeated string
+wallet.v1.OnboardingTaxResidence.tax_number 2 optional string
+wallet.v1.OnboardingTerms.terms_version 1 string
