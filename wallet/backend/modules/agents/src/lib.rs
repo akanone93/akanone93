@@ -21,6 +21,7 @@ mod finder;
 mod float;
 mod interface;
 mod lists;
+mod menu;
 mod module;
 mod notices;
 mod once;
@@ -37,6 +38,7 @@ mod supervision;
 mod termination;
 
 pub use interface::*;
+pub use menu::RecentService;
 pub use module::AgentModule;
 pub use ports::{
     Answer, Application, Balance, Class, Course, Credit, Customer, CustomerBy, Narrowing, Notice,
@@ -108,6 +110,11 @@ pub const MIGRATIONS: &[Migration] = &[
         408,
         "0408_agents_ending",
         include_str!("../../../migrations/0408_agents_ending.sql"),
+    ),
+    Migration::new(
+        409,
+        "0409_agents_menu",
+        include_str!("../../../migrations/0409_agents_menu.sql"),
     ),
 ];
 

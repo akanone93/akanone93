@@ -16,7 +16,7 @@ use crate::shifts::fix;
 use crate::stage::CUSTOMER;
 use crate::world::{ME, World};
 
-async fn counter() -> World {
+pub(crate) async fn counter() -> World {
     let world = World::new().await;
     world.network();
     world.by_hand(&["UPDATE agents.outlet SET services = \
@@ -125,7 +125,7 @@ async fn a_registration_earns_once_and_never_on_the_own_numbers() {
     clippy::disallowed_methods,
     reason = "a test stands in for the request layer"
 )]
-fn ussd() -> Principal {
+pub(crate) fn ussd() -> Principal {
     let session = Session::proven(
         SessionId::parse("ses_01jv000000e00800000000000a").unwrap(),
         PartyId::parse(ME).unwrap(),

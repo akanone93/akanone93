@@ -150,4 +150,5 @@ kit_db::queries! {
     read HeldWallets = "queries/held_wallets.sql": (&'a str,) -> (String,);
     write LeaveAssisting = "queries/leave_assisting.sql": (&'a str,) -> ();
     write ForgetPreference = "queries/forget_preference.sql": (&'a str,) -> ();
+    read RecentServices = "queries/recent_services.sql": (&'a str, &'a str, At, i64, i64) -> (String, String, String, i64, Option<String>);
 }

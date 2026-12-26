@@ -20,6 +20,7 @@ mod ending;
 mod finder;
 mod flow;
 mod interface;
+mod outage;
 mod outside;
 mod payout;
 mod preparation;

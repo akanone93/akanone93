@@ -87,7 +87,7 @@ impl<O: Outside> AgentModule<O> {
                 shift: subject.to_owned(),
             },
             "cash_in" => self.deposited(ctx, subject).await?,
-            "receipt" | "failed" => self.receipt(ctx, kind, subject).await?,
+            "receipt" | "failed" | "served" => self.receipt(ctx, kind, subject).await?,
             "paid" | "ask" | "disputed" | "resolved" => {
                 let (amount_minor, _, _, _, _, reference) = self.facts(ctx, subject).await?;
                 match kind {
@@ -149,7 +149,12 @@ impl<O: Outside> AgentModule<O> {
     async fn receipt(&self, ctx: &mut Context, kind: &str, quote: &str) -> Result<Notice, Fault> {
         let (amount_minor, _, currency, outlet_number, outlet_name, reference) =
             self.facts(ctx, quote).await?;
-        Ok(if kind == "failed" {
+        Ok(if kind == "served" {
+            Notice::ServiceDone {
+                outlet_number,
+                reference,
+            }
+        } else if kind == "failed" {
             Notice::ServiceFailed {
                 outlet_number,
                 reference,

@@ -83,6 +83,7 @@ pub(crate) fn values() -> Values {
         finder_max: 50,
         closed_reports: 3,
         visit_interval_seconds: 15_552_000,
+        ussd_history: 5,
         supervision: agents::Supervision {
             inactive_days: 30,
             failed_code_percent: 30,

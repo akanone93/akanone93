@@ -103,6 +103,8 @@ pub struct Values {
     pub visit_interval_seconds: i64,
     /// `agent.supervisionThresholds`.
     pub supervision: Supervision,
+    /// `agent.ussdHistory`.
+    pub ussd_history: u32,
 }
 
 /// `agent.supervisionThresholds`, each over the last 30 days; above it a case is opened.
@@ -190,6 +192,7 @@ impl Values {
             && (2..=20).contains(&self.closed_reports)
             && (2_592_000..=63_072_000).contains(&self.visit_interval_seconds)
             && self.supervision.inactive_days > 0
+            && (3..=10).contains(&self.ussd_history)
             && (1..=100).contains(&self.supervision.failed_code_percent)
             && self.supervision.failed_code_minimum > 0
     }
@@ -230,6 +233,13 @@ pub struct Narrowing {
 /// What an agent is told ahead of time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
+    /// A deposit went through at the outlet (AGT-122, MSG-034).
+    ServiceDone {
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The reference.
+        reference: String,
+    },
     /// A rebalancing request that was accepted has ended (AGT-041).
     RebalanceEnded {
         /// The request.

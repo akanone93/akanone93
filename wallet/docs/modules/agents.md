@@ -426,9 +426,9 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-120` | The module **MUST NOT** accept a money service that was stored while offline. A service exists only when the server has answered. | S, E | High | SPEC |
-| `AGT-121` | If the connection fails after a request was sent, then the outlet page **MUST** show "Do not give cash yet", ask with the same key until a state is known and only then show the result. | F, E | High | SPEC |
-| `AGT-122` | USSD **MUST** offer agents cash-in, cash-out with code, float, commission and the last `agent.ussdHistory` transactions; every service **MUST** be followed by an SMS with state and reference (`MSG-034`), and the page of a cash-out **MUST** say that cash is given only when this SMS shows the same. | E, F | High | SPEC |
+| `AGT-120` | The module **MUST NOT** accept a money service that was stored while offline. A service exists only when the server has answered. | S, E | High | WIP |
+| `AGT-121` | If the connection fails after a request was sent, then the outlet page **MUST** show "Do not give cash yet", ask with the same key until a state is known and only then show the result. | F, E | High | WIP |
+| `AGT-122` | USSD **MUST** offer agents cash-in, cash-out with code, float, commission and the last `agent.ussdHistory` transactions; every service **MUST** be followed by an SMS with state and reference (`MSG-034`), and the page of a cash-out **MUST** say that cash is given only when this SMS shows the same. | E, F | High | WIP |
 
 ## 6. Operations
 
@@ -649,3 +649,5 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | The end of a contract pays only to the payout account noted when the end began, while it still is that account and verified. A failed payment, a changed account or money that arrives afterwards alerts staff; only a new approval pays again | `AGT-115`: never to a new account | Staff approve again |
 | The deposit restriction is lifted only as part of the end: with nothing owed and either an approved payment to a checked account or empty wallets. An activation deadline alone releases nothing | `AGT-009`, `AGT-115`: money moves only with two persons | The port `owes`, `agents.termination` |
 | A quote may be submitted only while `quote_stands` says so; a quote that is not known does not stand | `AGT-114` | `AgentModule::quote_stands` |
+| The operator menu reads `AgentModule::recent_services`: completed and failed cash services, from the registered number only; an assistant sees own ones. Every deposit also sends the actor an SMS with the reference | `AGT-122`: no operation carries the list | `agent.ussdHistory` |
+| Of `AGT-120` to `AGT-122` the module holds: a position too old is refused, one key gives one service, nothing exists without an answer. The page texts of `AGT-121` and `AGT-122` belong to the pages | A service is never taken from a store | The outlet page and the menu program |
