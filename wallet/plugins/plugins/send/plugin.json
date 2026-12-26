@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-0a089474aafe",
+  "key": "send",
+  "name": "Send",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "SE",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-a6a3b40bddd5",
+  "pages": [
+    "01d0c450-6c00-7000-9000-a6a3b40bddd5"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-23328d6fee6f",
+      "name": "movement",
+      "kind": "rest",
+      "type": "SendMovementGetOut",
+      "mock": {
+        "details": {
+          "movement": {
+            "state": "mock",
+            "reference": "mock"
+          }
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/Get",
+        "operations": {
+          "get": {
+            "auth": true,
+            "input": "SendMovementGetIn",
+            "output": "SendMovementGetOut",
+            "method": "POST",
+            "path": "/wallet.v1.MovementService/Get"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "SendMovementGetIn",
+      "fields": [
+        {
+          "name": "movementId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetOutDetailsMovement",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetOutDetails",
+      "fields": [
+        {
+          "name": "movement",
+          "type": "SendMovementGetOutDetailsMovement"
+        }
+      ]
+    },
+    {
+      "name": "SendMovementGetOut",
+      "fields": [
+        {
+          "name": "details",
+          "type": "SendMovementGetOutDetails"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}
