@@ -195,7 +195,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Rest of sign-in (found 2026-12-26)
 
 - `identity.SetPin` is not built, so the first PIN of a child with a guardian stays refused (`IDN-130`).
-- The question of a browser names neither browser nor place yet (`IDN-079`, `IDN-093`, `IDN-094`); held phones and changes of W-0022 P1 10 to 12 are open.
+- Bank sign-in (`IDN-035`, `IDN-036`) and the content of an approval on USSD (`IDN-113`) are open.
 - Flows of `identity`, `onboarding`, `staff`, `risk` and `consent` with several steps that have no stop test: see `notes/people-3.md`.
 
 ## Signed lists and token keys (found 2026-12-26)
@@ -222,3 +222,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - The guarantor (`LND-104`, `LND-105`) stays refused: no operation shows amount, instalments and liability before the answer. Asked the maintainer.
 - Stop tests are missing for `follow_reserved`, `follow_batch`, `lapse_notices`, the two steps of hardship, the shorter term, DecideApplication, SetAutoRepayment and the return of an excess.
 - `LND-121` to `LND-152` are open apart from `LND-151`.
+
+## Sign-in, limits and questions of a browser (found 2026-12-26)
+
+- No program at the edge sends `wallet-network` yet. It must set it from the connection and drop what a caller sent; until then all unknown addresses share one count, so one attacker can use up the new sign-ins of everybody else.
+- `risk` is told at three numbers or phones an hour; the number is fixed in the code, a setting is missing (`IDN-120`).

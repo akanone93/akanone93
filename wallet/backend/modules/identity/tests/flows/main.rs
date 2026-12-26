@@ -15,13 +15,16 @@
 
 mod approvals;
 mod blocking;
+mod browser;
 mod code_owner;
 mod codes;
 mod events;
 mod factors;
 mod guardian;
 mod handed;
+mod held;
 mod interface;
+mod limits;
 mod lists;
 mod measure;
 mod newphone;
@@ -30,6 +33,7 @@ mod passkeys;
 mod payer;
 mod phone;
 mod pin;
+mod platform;
 mod protection;
 mod reading;
 mod recovery;

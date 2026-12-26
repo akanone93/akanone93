@@ -61,8 +61,8 @@ fn staff_uuid(id: &str) -> String {
     crate::world::hex(&bytes)
 }
 
-const THIRD: &str = "stf_01jv000000e00800000000000m";
-const FOURTH: &str = "stf_01jv000000e00800000000000n";
+pub(crate) const THIRD: &str = "stf_01jv000000e00800000000000m";
+pub(crate) const FOURTH: &str = "stf_01jv000000e00800000000000n";
 
 // Verifies: IDN-102.
 #[tokio::test]

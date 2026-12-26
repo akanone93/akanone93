@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
 SELECT a.id, CASE WHEN a.subject = 'guardian' THEN 'guardian' ELSE a.kind END, a.content, a.level, s.state, q.channel, q.asked_at, a.expires_at,
-    transaction_timestamp() >= a.expires_at
+    transaction_timestamp() >= a.expires_at, q.browser, q.place
 FROM identity.approval AS a
 JOIN identity.question AS q ON q.approval_id = a.id
 JOIN LATERAL (SELECT t.state, t.at FROM identity.approval_state AS t WHERE t.approval_id = a.id

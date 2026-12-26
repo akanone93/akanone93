@@ -3,14 +3,15 @@
 
 //! The beginning of a sign-in and the proofs that are handed in (identity.md §4.5, §4.6).
 
-use kit_contract::{Admitted, Halt, PersonalText, Refusal};
+use kit_contract::{Admitted, Halt, Hash, PersonalText, Refusal};
 use kit_db::{At, Context, RowId, Tx};
 use kit_ids::{DeviceId, Instant, SessionId};
 
 use crate::IdentityProofSource;
-use crate::codes::{digits, within};
+use crate::codes::digits;
+use crate::limits::attempt;
 use crate::module::{Fault, Outside, SignIn, row};
-use crate::queries::{AddSession, CountAttempt, FindDevice, FindSession, PassedProofs};
+use crate::queries::{AddSession, FindDevice, FindSession, PassedProofs};
 use crate::sets::open_sets;
 use crate::{AddProofRequest, AddProofResponse, IdentityError, IdentityProgress, IdentityProof};
 use crate::{IdentityProofKind, IdentityProofResult, IdentityProofSet, IdentityProofState};
@@ -48,23 +49,29 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn start_sign_in(
         &self,
         tx: &mut Tx<'_>,
-        _admitted: &Admitted<op::StartSignIn>,
+        admitted: &Admitted<op::StartSignIn>,
         request: StartSignInRequest,
     ) -> Result<StartSignInResponse, Refusal<IdentityError>> {
-        self.open(tx, &request.start).await.map_err(Fault::refusal)
+        let network = admitted.network();
+        let opened = self.open(tx, &request.start, network).await;
+        opened.map_err(Fault::refusal)
     }
 
     async fn open(
         &self,
         tx: &mut Tx<'_>,
         start: &IdentitySignInStart,
+        network: Option<&Hash>,
     ) -> Result<StartSignInResponse, Fault> {
         let session = SessionId::new(&*self.clock, &*self.random);
         let begin = match start {
-            IdentitySignInStart::DeviceId(device) => self.on_phone(tx, *device).await?,
-            IdentitySignInStart::Phone(phone) => self.by_number(tx, session, phone).await?,
+            IdentitySignInStart::DeviceId(device) => self.on_phone(tx, *device, network).await?,
+            IdentitySignInStart::Phone(phone) => {
+                self.by_number(tx, session, phone, network).await?
+            }
             IdentitySignInStart::Browser(start) => {
-                return self.open_web(tx, session, start.public_key.as_str()).await;
+                let key = start.public_key.as_str();
+                return self.open_web(tx, session, key, network).await;
             }
             IdentitySignInStart::External(_) => {
                 return Err(IdentityError::ExternalSignInFailed.into());
@@ -90,15 +97,25 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         })
     }
 
-    async fn on_phone(&self, tx: &mut Tx<'_>, device: DeviceId) -> Result<Begin, Fault> {
+    async fn on_phone(
+        &self,
+        tx: &mut Tx<'_>,
+        device: DeviceId,
+        network: Option<&Hash>,
+    ) -> Result<Begin, Fault> {
         let id = row(device.to_bytes());
         let hash = self.secrets.hash("phone", &[id.as_bytes()]);
         let limit = self.settings.phone_attempts;
         attempt(tx, "phone", &hash, limit).await?;
         // An unknown phone gets a sign-in too, which can only be refused at its end.
         let found = tx.optional::<FindDevice>((id,)).await?;
+        // A trusted phone goes on while the address or the cell is at its limit.
+        let trusted = found
+            .as_ref()
+            .is_some_and(|(_, state)| matches!(state.as_str(), "trusted" | "limited"));
         let party = found.map(|(party, _)| party);
-        if party.is_none() {
+        if !trusted {
+            self.address_attempt(tx, network).await?;
             self.cell_attempt(tx).await?;
         }
         Ok(Begin {
@@ -114,12 +131,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         tx: &mut Tx<'_>,
         session: SessionId,
         phone: &PersonalText,
+        network: Option<&Hash>,
     ) -> Result<Begin, Fault> {
         if !is_number(phone) {
             return Err(Fault::invalid("phone"));
         }
         let hash = self.secrets.hash("number", &[digits(phone).as_bytes()]);
         attempt(tx, "number", &hash, self.settings.number_attempts).await?;
+        self.address_attempt(tx, network).await?;
         self.cell_attempt(tx).await?;
         // Nobody is looked up here: known and unknown numbers cost the same.
         let sealed = self
@@ -276,9 +295,4 @@ pub(crate) async fn given(
         Some((kind, at))
     });
     Ok(known.collect())
-}
-
-async fn attempt(tx: &mut Tx<'_>, kind: &str, key: &[u8; 32], limit: i32) -> Result<(), Fault> {
-    let counted = tx.optional::<CountAttempt>((kind, &key[..])).await?;
-    within(counted.map_or(i32::MAX, |(count,)| count), limit)
 }

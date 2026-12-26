@@ -7,7 +7,7 @@
 
 use std::time::Duration;
 
-use kit_contract::{Module, Principal};
+use kit_contract::{Hash, Module, Principal};
 use kit_errors::GeneralError;
 use kit_ids::{CellId, Instant};
 use proofs::{Env, Word as _};
@@ -49,6 +49,24 @@ impl Home {
             part.name()
         )
     }
+}
+
+/// The keyed hash of the network address of a request. Only a program at the edge sees the
+/// address; it hashes it under its own key and hands on the hash. No other caller may.
+///
+/// # Errors
+/// `WLT-0005` for a caller that is not at the edge, `WLT-0001` for what is no hash.
+pub fn network(peer: &Peer, stated: Option<&str>) -> Result<Option<Hash>, GeneralError> {
+    let Some(stated) = stated else {
+        return Ok(None);
+    };
+    if !matches!(peer.part(), Part::Edge(_)) {
+        return Err(GeneralError::NotAllowed);
+    }
+    let field = "network";
+    Hash::parse(stated)
+        .map(Some)
+        .map_err(|_| GeneralError::InvalidRequest { field })
 }
 
 /// A program that may call this one. Made only by [`admit`].

@@ -210,6 +210,7 @@ where
             assertion: header(ctx, "wallet-assertion"),
             key: header(ctx, "wallet-key"),
             timeout: header(ctx, "connect-timeout-ms"),
+            network: header(ctx, "wallet-network"),
         };
         let asked = self.asked(None, request, started);
         let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));

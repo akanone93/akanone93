@@ -67,12 +67,21 @@ kit_db::queries! {
     /// ProofsOf, see its statement.
     read ProofsOf = "queries/proofs_of.sql": (RowId) -> (RowId, Vec<u8>);
     /// AddQuestion, see its statement.
-    write AddQuestion = "queries/add_question.sql": (RowId, Option<RowId>, &'a str) -> ();
+    write AddQuestion = "queries/add_question.sql": (RowId, Option<RowId>, &'a str,
+        Option<&'a str>, Option<&'a str>) -> ();
+    write UseRelease = "queries/use_release.sql": (RowId, &'a str, &'a [u8]) -> (RowId,);
+    read HeldRefused = "queries/held_refused.sql": (RowId, &'a str, &'a [u8]) -> (bool,);
+    write AddHeld = "queries/add_held.sql": (RowId, RowId, &'a str, &'a [u8], i32) -> (RowId,);
+    read FindHeld = "queries/find_held.sql": (RowId) -> (RowId, bool);
+    write DecideHeld = "queries/decide_held.sql": (RowId, RowId, RowId, bool, &'a [u8], i32)
+        -> (RowId,);
+    write EndReview = "queries/end_review.sql": (RowId, &'a str) -> ();
     /// FindQuestion, see its statement.
     read FindQuestion = "queries/find_question.sql": (RowId) -> (Option<RowId>,);
     /// ListQuestions, see its statement.
     read ListQuestions = "queries/list_questions.sql": (RowId, RowId, RowId, i64) -> (RowId, String, String, String,
-        String, String, At, At, bool);
+        String, String, At, At, bool,
+        Option<String>, Option<String>);
     /// AddRefused, see its statement.
     write AddRefused = "queries/add_refused.sql": (RowId, &'a str, &'a str, &'a [u8]) -> ();
     /// OpenEvidence, see its statement.
@@ -82,11 +91,19 @@ kit_db::queries! {
     /// CloseEvidence, see its statement.
     write CloseEvidence = "queries/close_evidence.sql": (RowId) -> ();
     /// SignerPhone, see its statement.
-    read SignerPhone = "queries/signer_phone.sql": (&'a str, RowId) -> (RowId, bool, bool);
+    read SignerPhone = "queries/signer_phone.sql": (&'a str, RowId) -> (RowId, bool, bool, bool);
     /// TrustedPhones, see its statement.
     read TrustedPhones = "queries/trusted_phones.sql": (RowId) -> (RowId,);
     /// Counts an attempt in the present hour.
     write CountAttempt = "queries/count_attempt.sql": (&'a str, &'a [u8]) -> (i32);
+    write AddPair = "queries/add_pair.sql": (&'a [u8], &'a [u8]) -> (At);
+    write CountToken = "queries/count_token.sql": (At, i32) -> (i32);
+    write TokenRateTold = "queries/token_rate_told.sql": (At) -> (bool);
+    write SetAssurance = "queries/set_assurance.sql": (RowId, i16, i16) -> ();
+    read AnyLimited = "queries/any_limited.sql": (&'a [RowId]) -> (bool,);
+    take ForgetRates = "queries/forget_rates.sql": () -> (At);
+    take ForgetAttempts = "queries/forget_attempts.sql": () -> (String);
+    take ForgetPairs = "queries/forget_pairs.sql": () -> (At);
     /// Voids the open code of a sign-in.
     write VoidCode = "queries/void_code.sql": (RowId, &'a str) -> ();
     /// Stores the hash of a new code.
@@ -454,7 +471,19 @@ pub(crate) type ApprovalRow = (
 );
 
 /// A question with its approval.
-pub(crate) type QuestionRow = (RowId, String, String, String, String, String, At, At, bool);
+pub(crate) type QuestionRow = (
+    RowId,
+    String,
+    String,
+    String,
+    String,
+    String,
+    At,
+    At,
+    bool,
+    Option<String>,
+    Option<String>,
+);
 
 /// A session as a person sees it.
 pub(crate) type SessionRow = (

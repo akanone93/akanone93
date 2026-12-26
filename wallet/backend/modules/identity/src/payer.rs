@@ -14,7 +14,7 @@ use kit_money::Money;
 
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::{AddPayerCode, AddSignal, EndPayerCodes, LockAccess, LockAccessAlone};
-use crate::queries::{LockPayerCode, MadePayerCode};
+use crate::queries::{AnyLimited, LockPayerCode, MadePayerCode};
 use crate::secrets::hex;
 use crate::session::{Asking, Need};
 use crate::tell::tell;
@@ -154,8 +154,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<CreatePayerCodeResponse, Fault> {
         let operation = "identity.CreatePayerCode";
         let terms = terms(request)?;
-        self.standing(ctx, asking, (Need::Use, operation)).await?;
+        let own = self.standing(ctx, asking, (Need::Use, operation)).await?;
         self.open_access(ctx, asking.party).await?;
+        self.rated_for(ctx, own.device, request).await?;
         if !self.pin_allows_codes(asking.party).await? {
             return Err(IdentityError::PinLocked.into());
         }
@@ -185,6 +186,32 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             scan: Token::parse(&shown.scan).map_err(|_| Fault::damaged())?,
             expires_at: expires,
         })
+    }
+
+    /// No code that moves money is made on a phone that the platform rates below the level.
+    async fn rated_for(
+        &self,
+        ctx: &mut Context,
+        phone: RowId,
+        request: &CreatePayerCodeRequest,
+    ) -> Result<(), Fault> {
+        use IdentityPayerCodePurpose::{BalancePrint, CardHandout};
+        if matches!(request.purpose, BalancePrint | CardHandout) {
+            return Ok(());
+        }
+        let limited = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move {
+                    let devices = [phone];
+                    let found = rx.optional::<AnyLimited>((&devices[..],)).await;
+                    found.map_err(Fault::from)
+                })
+            })
+            .await?;
+        if limited.is_some() {
+            return Err(GeneralError::AssuranceTooLow.into());
+        }
+        Ok(())
     }
 
     /// A code is bound only to a receiver that exists; no answer is not a yes.

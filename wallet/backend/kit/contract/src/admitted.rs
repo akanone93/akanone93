@@ -139,6 +139,12 @@ impl<O: Declared> Admitted<O> {
         self.call.key()
     }
 
+    /// The keyed hash of the network address, if the program at the edge gave one.
+    #[must_use]
+    pub const fn network(&self) -> Option<&crate::Hash> {
+        self.call.network()
+    }
+
     /// What the caller has shown.
     #[must_use]
     pub const fn evidence(&self) -> &Evidence {

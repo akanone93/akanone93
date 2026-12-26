@@ -75,7 +75,11 @@ fn money(minor: i64) -> Money {
     Money::new(Currency::parse("XAF").unwrap(), minor)
 }
 
-fn terms(purpose: Purpose, ceiling: Option<i64>, only: Option<&str>) -> CreatePayerCodeRequest {
+pub(crate) fn terms(
+    purpose: Purpose,
+    ceiling: Option<i64>,
+    only: Option<&str>,
+) -> CreatePayerCodeRequest {
     CreatePayerCodeRequest {
         purpose,
         ceiling: ceiling.map(money),
@@ -83,7 +87,7 @@ fn terms(purpose: Purpose, ceiling: Option<i64>, only: Option<&str>) -> CreatePa
     }
 }
 
-async fn make(
+pub(crate) async fn make(
     world: &World,
     phone: &Phone,
     session: SessionId,

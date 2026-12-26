@@ -281,3 +281,32 @@ fn the_register_of_calls_is_sorted_and_names_only_changes_of_other_modules() {
         }
     }
 }
+
+// Verifies: IDN-120.
+#[test]
+fn only_a_program_at_the_edge_says_where_a_request_came_from() {
+    let home = Home {
+        cell: cell(1),
+        env: Env::Test,
+        part: Part::home(Module::Identity).unwrap(),
+    };
+    let now = Instant::from_unix_millis(NOW).unwrap();
+    let peer = |name: &str| {
+        let certificate = Cert(
+            vec![home.identity(Part::named(name).unwrap())],
+            NOW,
+            NOW + HOUR,
+        );
+        admit(&certificate, home, now).unwrap()
+    };
+    let hash = "a".repeat(64);
+    let said = kit_request::network(&peer("api"), Some(&hash)).unwrap();
+    assert_eq!(said.map(|h| h.as_str().to_owned()), Some(hash.clone()));
+    assert_eq!(kit_request::network(&peer("api"), None), Ok(None));
+    // A module or a service that states an address is refused, not ignored.
+    let other = peer("engine");
+    let refused = kit_request::network(&other, Some(&hash));
+    assert_eq!(refused, Err(GeneralError::NotAllowed));
+    // An address in clear text is no hash and goes no further.
+    assert!(kit_request::network(&peer("api"), Some("192.0.2.7")).is_err());
+}

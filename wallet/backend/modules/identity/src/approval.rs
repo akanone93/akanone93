@@ -4,14 +4,15 @@
 //! Questions that a person confirms: a change is prepared, another phone is asked, and the
 //! answer is taken (identity.md §4.7).
 
-use kit_contract::{Admitted, Channel, Code, Halt, Principal};
+use kit_contract::{Admitted, Channel, Code, Halt, PersonalText, Principal};
 use kit_db::{At, Cause, Context, RowId, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId};
 use proofs::{Binding, Reference, Word};
 
-use crate::module::{Declaration, Fault, Outside, SignIn, row};
+use crate::held::{Held, Step};
+use crate::module::{Browser, Declaration, Fault, Outside, SignIn, row, unanswered};
 use crate::op;
 use crate::queries::TrustedPhones;
 use crate::queries::{
@@ -41,6 +42,44 @@ pub(crate) struct Holder {
     pub(crate) asking: Asking,
     pub(crate) person: RowId,
     pub(crate) phone: RowId,
+}
+
+/// A question is read and answered in the app on a phone, never in the browser that asked it
+/// or in another one (`IDN-079`).
+fn on_a_phone(principal: &Principal) -> Result<(), Fault> {
+    if principal.channel() == Channel::App {
+        Ok(())
+    } else {
+        Err(REFUSED)
+    }
+}
+
+/// Browser and place are kept with a question, to show them to the person who is asked.
+pub(crate) struct Shown;
+
+impl kit_class::Purpose for Shown {
+    fn name(&self) -> &'static str {
+        "identity.question"
+    }
+}
+
+/// Who asks for a confirmation: from the app with its phone, from a browser with none.
+pub(crate) struct Asker {
+    pub(crate) asking: Asking,
+    pub(crate) person: RowId,
+    pub(crate) phone: Option<RowId>,
+}
+
+/// An approval of a change as it is about to be kept.
+struct Prepared<'a> {
+    id: ApprovalId,
+    subject: &'a str,
+    person: RowId,
+    session: RowId,
+    level: IdentityLevel,
+    text: &'a str,
+    until: Instant,
+    held: bool,
 }
 
 /// The state as it counts now: a waiting approval whose time is over is expired.
@@ -77,7 +116,19 @@ pub(crate) async fn waiting(
 
 /// One question as the phone shows it.
 fn question(found: QuestionRow, asked_for: PartyId) -> Result<IdentityQuestion, Fault> {
-    let (approval, about, content, level, state, channel, At(since), At(until), late) = found;
+    let (
+        approval,
+        about,
+        content,
+        level,
+        state,
+        channel,
+        At(since),
+        At(until),
+        late,
+        browser,
+        place,
+    ) = found;
     let id = ApprovalId::from_bytes(*approval.as_bytes()).map_err(|_| Fault::damaged())?;
     // A question of a guardian is asked for the child that its content names.
     let named = proofs::Content::read(content.as_bytes()).ok();
@@ -99,10 +150,13 @@ fn question(found: QuestionRow, asked_for: PartyId) -> Result<IdentityQuestion, 
         state: state_of(&state, late)?,
         asked_for,
         origin: IdentityOrigin {
-            channel: IdentityChannel::of(&channel).ok_or_else(Fault::damaged)?,
+            channel: match channel.as_str() {
+                "browser" => IdentityChannel::Business,
+                word => IdentityChannel::of(word).ok_or_else(Fault::damaged)?,
+            },
             model: None,
-            browser: None,
-            place: None,
+            browser: browser.map(PersonalText::new),
+            place: place.map(PersonalText::new),
         },
         asked_at: since,
         expires_at: until,
@@ -158,6 +212,28 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         })
     }
 
+    /// The session of a phone or of a browser, checked as each of them is.
+    async fn asker(
+        &self,
+        ctx: &mut Context,
+        principal: &Principal,
+        operation: &'static str,
+    ) -> Result<Asker, Fault> {
+        let asking = Asking::of(principal)?;
+        let phone = if self.of_browser(ctx, asking.session).await? {
+            self.browser_standing(ctx, &asking, operation).await?;
+            None
+        } else {
+            let need = (Need::Use, operation);
+            Some(self.standing(ctx, &asking, need).await?.device)
+        };
+        Ok(Asker {
+            person: row(asking.party.to_bytes()),
+            phone,
+            asking,
+        })
+    }
+
     /// `identity.PrepareApproval`: the content of a change, made from the declaration of its
     /// operation and from nothing else (`IDN-074`). Payments are not prepared here yet.
     ///
@@ -184,7 +260,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         change: &IdentityPlannedChange,
     ) -> Result<PrepareApprovalResponse, Fault> {
         let operation = "identity.PrepareApproval";
-        let holder = self.holder(ctx, principal, (Need::Use, operation)).await?;
+        let holder = self.asker(ctx, principal, operation).await?;
         self.open_access(ctx, holder.asking.party).await?;
         if change.operation.as_str() == RAISES_LIMIT {
             let who = (Some(holder.asking.party), None);
@@ -203,6 +279,14 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 .and_then(|millis| proofs::Instant::from_millis(millis).ok())
                 .ok_or_else(Fault::damaged)?,
         };
+        let session = holder.asking.session;
+        // What a browser asks is shown with browser and place: without them nobody is asked.
+        let browser = if principal.channel() == Channel::App {
+            None
+        } else {
+            let named = self.outside.browser_of(session).await;
+            Some(named.ok_or_else(unanswered)?)
+        };
         let subject = change.operation.as_str();
         let asked = base64(change.request.as_str()).ok_or(Fault::invalid("request"))?;
         let Declaration {
@@ -220,52 +304,22 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         if *content.binding() != binding || other || !of_a_part(content.act()) {
             return Err(Fault::damaged());
         }
-        let session = holder.asking.session;
         let asked_of = (&holder, id, principal.channel());
         let (level, held) = self
-            .judged(ctx, asked_of, (subject, question), level)
+            .judged(ctx, asked_of, (subject, question, &asked), level)
             .await?;
         let text = content.write().map_err(|_| Fault::damaged())?;
-        let browser = principal.channel() != Channel::App;
-        let lifetime = i32::try_from(lifetime).map_err(|_| Fault::damaged())?;
-        let hash = sha256(text.as_bytes());
-        let (approval, session) = (row(id.to_bytes()), row(session.to_bytes()));
-        let person = holder.person;
-        self.boundaries.step_boundary(Boundary::new(
-            "identity.approval",
-            "prepare 1",
-            Moment::BeforeChange,
-        ));
-        let expires = ctx
-            .transaction_boxed(Cause::operation(operation), |tx| {
-                let (text, id) = (text.as_str(), id.to_string());
-                Box::pin(async move {
-                    let kind = if browser { "request" } else { "change" };
-                    let values = (
-                        approval,
-                        id.as_str(),
-                        kind,
-                        subject,
-                        person,
-                        level_code(level),
-                        Some(text),
-                        hash.as_slice(),
-                        Some(session),
-                        At(until),
-                        lifetime,
-                    );
-                    let added = tx.optional::<AddApproval>(values).await?;
-                    added.ok_or_else(Fault::damaged)?;
-                    let state = if held { "review" } else { "open" };
-                    tx.run::<AddState>((approval, state)).await?;
-                    if browser && !held {
-                        tx.run::<AddQuestion>((approval, None, "browser")).await?;
-                    }
-                    let found = tx.optional::<ApprovalById>((approval,)).await?;
-                    Ok::<_, Fault>(found.ok_or_else(Fault::damaged)?.8)
-                })
-            })
-            .await?;
+        let prepared = Prepared {
+            id,
+            subject,
+            person: holder.person,
+            session: row(session.to_bytes()),
+            level,
+            text: text.as_str(),
+            until,
+            held,
+        };
+        let expires = self.keep_prepared(ctx, prepared, browser.as_ref()).await?;
         if held {
             return Err(IdentityError::UnderReview.into());
         }
@@ -275,8 +329,63 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             level,
             methods: self.permitted_methods(),
             state: IdentityApprovalState::Open,
-            expires_at: expires.0,
+            expires_at: expires,
         })
+    }
+
+    /// The approval, its first state and, for a browser, its question in one change.
+    async fn keep_prepared(
+        &self,
+        ctx: &mut Context,
+        prepared: Prepared<'_>,
+        browser: Option<&Browser>,
+    ) -> Result<Instant, Fault> {
+        let lifetime = self.settings.approval_seconds;
+        let lifetime = i32::try_from(lifetime).map_err(|_| Fault::damaged())?;
+        let hash = sha256(prepared.text.as_bytes());
+        let approval = row(prepared.id.to_bytes());
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.approval",
+            "prepare 1",
+            Moment::BeforeChange,
+        ));
+        let cause = Cause::operation("identity.PrepareApproval");
+        ctx.transaction_boxed(cause, |tx| {
+            let reference = prepared.id.to_string();
+            Box::pin(async move {
+                let kind = if browser.is_some() {
+                    "request"
+                } else {
+                    "change"
+                };
+                let values = (
+                    approval,
+                    reference.as_str(),
+                    kind,
+                    prepared.subject,
+                    prepared.person,
+                    level_code(prepared.level),
+                    Some(prepared.text),
+                    hash.as_slice(),
+                    Some(prepared.session),
+                    At(prepared.until),
+                    lifetime,
+                );
+                let added = tx.optional::<AddApproval>(values).await?;
+                added.ok_or_else(Fault::damaged)?;
+                let state = if prepared.held { "review" } else { "open" };
+                tx.run::<AddState>((approval, state)).await?;
+                if let Some(browser) = browser.filter(|_| !prepared.held) {
+                    let name = Some(browser.name.reveal_for(&Shown).as_str());
+                    let place = Some(browser.place.reveal_for(&Shown).as_str());
+                    let values = (approval, None, "browser", name, place);
+                    tx.run::<AddQuestion>(values).await?;
+                }
+                let found = tx.optional::<ApprovalById>((approval,)).await?;
+                Ok::<_, Fault>(found.ok_or_else(Fault::damaged)?.8.0)
+            })
+        })
+        .await
     }
 
     /// The effect of `new_payee`, `card_online`, `phone_change` and `limit_change` (§4.9): the
@@ -285,8 +394,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     async fn judged(
         &self,
         ctx: &mut Context,
-        (holder, id, channel): (&Holder, ApprovalId, Channel),
-        (subject, question): (&str, Option<RiskMoment>),
+        (holder, id, channel): (&Asker, ApprovalId, Channel),
+        (subject, question, asked): (&str, Option<RiskMoment>, &[u8]),
         level: IdentityLevel,
     ) -> Result<(IdentityLevel, bool), Fault> {
         let moment = match subject {
@@ -305,7 +414,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         }
         let about = About {
             subject: id.to_string(),
-            device: DeviceId::from_bytes(*holder.phone.as_bytes()).ok(),
+            device: holder
+                .phone
+                .and_then(|phone| DeviceId::from_bytes(*phone.as_bytes()).ok()),
             channel: if channel == Channel::App {
                 IdentityChannel::App
             } else {
@@ -317,7 +428,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         match self.ask_risk(ctx, moment, party, about).await?.verdict {
             Verdict::Allow => Ok((level, false)),
             Verdict::Challenge => Ok((IdentityLevel::ApprovePlus, false)),
-            Verdict::Hold => Ok((level, true)),
+            Verdict::Hold => {
+                let step = Step {
+                    party,
+                    kind: "change",
+                    parts: &[subject.as_bytes(), asked],
+                };
+                let held = self.held(ctx, step, id).await? == Held::Waiting;
+                Ok((level, held))
+            }
             Verdict::Refuse => Err(IdentityError::RefusedByCheck.into()),
         }
     }
@@ -335,9 +454,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     ) -> Result<GetApprovalResponse, Halt<IdentityError>> {
         let done = async {
             let operation = "identity.GetApproval";
-            let holder = self
-                .holder(ctx, admitted.principal(), (Need::Use, operation))
-                .await?;
+            let holder = self.asker(ctx, admitted.principal(), operation).await?;
             let id = row(request.approval_id.to_bytes());
             let found = ctx
                 .read_boxed(|rx| {
@@ -378,6 +495,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         principal: &Principal,
         request: &ListOpenApprovalsRequest,
     ) -> Result<ListOpenApprovalsResponse, Fault> {
+        on_a_phone(principal)?;
         let operation = "identity.ListOpenApprovals";
         let holder = self.holder(ctx, principal, (Need::Use, operation)).await?;
         // Few questions live at one time: one page holds them.
@@ -454,7 +572,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 if phone == own || fresh || !phones.contains(&(phone,)) || found.5.is_none() {
                     return Err(REFUSED);
                 }
-                tx.run::<AddQuestion>((id, Some(phone), "app")).await?;
+                let values = (id, Some(phone), "app", None, None);
+                tx.run::<AddQuestion>(values).await?;
                 Ok(RequestSecondProofResponse {
                     state: state_of(&found.10, false)?,
                     expires_at: found.8.0,
@@ -477,6 +596,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         request: AnswerApprovalRequest,
     ) -> Result<AnswerApprovalResponse, Halt<IdentityError>> {
         let done = async {
+            on_a_phone(admitted.principal())?;
             match self.browser_question(ctx, request.approval_id).await? {
                 Some(asked) => self.answer_browser(ctx, admitted, &request, asked).await,
                 None if request.web_number.is_some() => Err(Fault::invalid("web_number")),

@@ -544,3 +544,27 @@ impl World {
         kit_ids::CellId::new(&clock, &kit_ids::SeededRandom::new(99))
     }
 }
+
+// Verifies: IDN-050.
+#[test]
+fn a_session_token_lives_five_minutes_and_needs_the_pass_of_its_key() {
+    let world = World::new();
+    // Without the signature of the key that the token names it opens nothing.
+    let pass = world.pass(&Make::of("movement.Submit", &world.phone));
+    let text = String::from_utf8(pass).unwrap();
+    let signature = text.split(r#","sig":""#).nth(1).unwrap();
+    let signature = signature.split('"').next().unwrap();
+    let bare = text.replace(&format!(r#","sig":"{signature}""#), "");
+    let found = world.check("engine", bare.as_bytes(), &SUBMIT, NOW);
+    assert_eq!(refused(found), PassFault::Signature);
+    // The token made now opens within its five minutes and not after them, whenever the pass is
+    // signed.
+    let token = world.token(&Make::of("movement.Submit", &world.phone));
+    let at_time = |made| {
+        let op = "movement.Submit";
+        let pass = keyed_pass(&token, op, CONTENT, made, 2, &world.phone);
+        world.check("engine", pass.as_bytes(), &SUBMIT, made)
+    };
+    assert!(at_time(NOW + 200_000).is_ok());
+    assert_eq!(refused(at_time(NOW + 311_000)), PassFault::Token);
+}

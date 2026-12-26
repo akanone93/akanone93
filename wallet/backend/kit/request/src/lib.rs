@@ -51,7 +51,7 @@ pub use pass::{
 };
 pub use passed::Passed;
 pub use peer::{
-    Certificate, Home, LIST_OPERATIONS, LONGEST_CERTIFICATE, Peer, admit, admit_follower,
+    Certificate, Home, LIST_OPERATIONS, LONGEST_CERTIFICATE, Peer, admit, admit_follower, network,
 };
 pub use pool::{Outside, OutsideFault, Pool, Slot, Work};
 pub use purpose::{Granted, PurposeRefusal, Purposes, Rule};

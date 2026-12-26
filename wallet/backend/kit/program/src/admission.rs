@@ -29,6 +29,8 @@ pub(crate) struct Headers<'a> {
     pub(crate) assertion: Option<&'a str>,
     pub(crate) key: Option<&'a str>,
     pub(crate) timeout: Option<&'a str>,
+    /// Keyed hash of the customer's network address, from a program at the edge.
+    pub(crate) network: Option<&'a str>,
 }
 
 /// A call that may be carried out.
@@ -166,6 +168,9 @@ pub(crate) async fn admit<A: Audit>(
     let wanted = headers.timeout.and_then(|v| v.parse().ok());
     let until = deadline(wanted.map(Duration::from_millis), DEFAULT_TIME, now);
     let mut call = Call::new(principal, until);
+    if let Some(network) = kit_request::network(&peer, headers.network)? {
+        call = call.with_network(network);
+    }
     if let Some(key) = headers.key {
         let field = "idempotency_key";
         let invalid = |_| GeneralError::InvalidRequest { field };

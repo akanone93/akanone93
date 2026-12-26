@@ -9,13 +9,15 @@ use kit_class::Purpose;
 use kit_contract::{Admitted, Base64, Code, Halt, PersonalText};
 use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{DeviceId, Instant, PartyId, SessionId};
+use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, SessionId};
 use pin::{PinApi, PinProofKind, PinPurpose};
 use proofs::{Binding, Channel, Enrolled, Line, PersonKey, PhoneAdd, Reference, Word};
 
 use crate::complete::{Case, Confirmed, Phone, answer, become_active, failed};
 use crate::guardian::{Agreed, ChildPhone};
+use crate::held::{Held, Step};
 use crate::module::{Fault, Outside, SignIn, TokenClaims, row};
+use crate::pace::Pace;
 use crate::queries::{AddDevice, AddKey, AddPending, AddProof, BindSession, CountedPhones};
 use crate::queries::{BindPhone, TrustDevice};
 use crate::queries::{DropPending, FindAccess, FindPending, HadPhone, LockAccessAlone};
@@ -49,6 +51,13 @@ fn label<'a>(text: &'a PersonalText, field: &'static str) -> Result<&'a str, Fau
     } else {
         Err(Fault::invalid(field))
     }
+}
+
+/// The thumbprint of a phone key as the interface types it.
+pub(crate) fn thumbprint_of(public: &[u8]) -> Result<kit_contract::Hash, Fault> {
+    let thumbprint = key(public)?.thumbprint();
+    let text = crate::secrets::hex(thumbprint.as_bytes());
+    kit_contract::Hash::parse(&text).map_err(|_| Fault::damaged())
 }
 
 fn key(public: &[u8]) -> Result<PersonKey, Fault> {
@@ -142,11 +151,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn register_device(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::RegisterDevice>,
+        admitted: &Admitted<op::RegisterDevice>,
         request: RegisterDeviceRequest,
     ) -> Result<RegisterDeviceResponse, Halt<IdentityError>> {
         let session = request.session_id;
-        self.keep_phone(ctx, &request)
+        self.keep_phone(ctx, &request, admitted.network())
             .await
             .map_err(|fault| fault.halt(session))
     }
@@ -155,6 +164,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         request: &RegisterDeviceRequest,
+        network: Option<&kit_contract::Hash>,
     ) -> Result<RegisterDeviceResponse, Fault> {
         let session = request.session_id;
         self.may_give(ctx, (None, None), Gives::NewMeans).await?;
@@ -173,6 +183,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         // One phone that tries many numbers is one key.
         let pace = self.secrets.hash("phone-key", &[&public]);
         self.count(ctx, "phone", &pace, self.settings.phone_attempts)
+            .await?;
+        let number = self.number_of(ctx, session).await?;
+        self.note_pair(ctx, session, &public, &number).await?;
+        let address = self.address_key(network);
+        self.count(ctx, "address", &address, self.settings.address_attempts)
             .await?;
         let labels = (
             label(&request.name, "name")?,
@@ -358,8 +373,12 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             }
         };
         sent.check(facts, &of, (&phone.person, &self.trust, self.now()?))?;
-        self.new_phone_allowed(ctx, (session, party), (phone.device, &given))
-            .await?;
+        self.new_phone_allowed(
+            ctx,
+            (session, party),
+            ((phone.device, &phone.thumbprint), &given),
+        )
+        .await?;
         let confirmed = Confirmed {
             party,
             device: phone.device,
@@ -380,7 +399,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             role: crate::IdentityRole::Customer,
             acting_for: None,
         };
-        let token = self.signed_token(ctx, &claims).await?;
+        let token = self.signed_token(ctx, &claims, Pace::SignIn).await?;
         self.may_hand_out(ctx, &claims, Gives::NewMeans).await?;
         let replaced = request.replaced_device_id;
         let times = self
@@ -403,11 +422,11 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         (session, party): (SessionId, PartyId),
-        (device, given): (DeviceId, &[IdentityProofKind]),
+        (phone, given): ((DeviceId, &str), &[IdentityProofKind]),
     ) -> Result<(), Fault> {
         let about = About {
             subject: session.to_string(),
-            device: Some(device),
+            device: Some(phone.0),
             channel: crate::IdentityChannel::App,
             methods: given
                 .iter()
@@ -424,8 +443,16 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
                 Err(IdentityError::MoreProofNeeded { kinds }.into())
             }
             Verdict::Hold => {
-                crate::held::for_review(&self.boundaries, ctx, session).await?;
-                Err(IdentityError::UnderReview.into())
+                let step = Step {
+                    party,
+                    kind: "phone",
+                    parts: &[phone.1.as_bytes()],
+                };
+                let item = ApprovalId::new(&*self.clock, &*self.random);
+                match self.held(ctx, step, item).await? {
+                    Held::Released => Ok(()),
+                    Held::Waiting => Err(IdentityError::UnderReview.into()),
+                }
             }
             Verdict::Refuse => {
                 self.end_refused(ctx, session, party).await?;

@@ -5,6 +5,7 @@
 //! begins with a key of its own and finishes with a passkey, or with the yes of the app that
 //! scanned its code and chose the number on its page.
 
+use crate::approval::Shown;
 use crate::approval::answer_need;
 use crate::approval::waiting;
 use crate::confirm::{Sent, enrolled};
@@ -71,6 +72,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         tx: &mut Tx<'_>,
         session: SessionId,
         public_key: &str,
+        network: Option<&kit_contract::Hash>,
     ) -> Result<StartSignInResponse, Fault> {
         if self.trust.web.is_none() {
             return Err(FAILED);
@@ -82,6 +84,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let counted = tx.optional::<CountAttempt>(("address", &pace[..])).await?;
         let counted = counted.map_or(i32::MAX, |(count,)| count);
         crate::codes::within(counted, self.settings.phone_attempts)?;
+        self.address_attempt(tx, network).await?;
         let mut bytes = [0_u8; 16];
         self.random.fill(&mut bytes);
         let code = url64(&bytes).ok_or_else(Fault::damaged)?;
@@ -199,6 +202,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             "scan 1",
             Moment::BeforeChange,
         ));
+        let named = (&browser.name, &browser.place);
         ctx.transaction_boxed(Cause::operation(operation), |tx| {
             let (text, name, hash) = (text.as_str(), approval.to_string(), &hash);
             Box::pin(async move {
@@ -220,7 +224,12 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 let added = tx.optional::<AddApproval>(values).await?;
                 added.ok_or_else(Fault::damaged)?;
                 tx.run::<AddState>((id, "open")).await?;
-                tx.run::<AddQuestion>((id, Some(phone), "browser")).await?;
+                let shown = (
+                    Some(named.0.reveal_for(&Shown).as_str()),
+                    Some(named.1.reveal_for(&Shown).as_str()),
+                );
+                let values = (id, Some(phone), "browser", shown.0, shown.1);
+                tx.run::<AddQuestion>(values).await?;
                 let taken = tx
                     .optional::<ScanWeb>((web, person, phone, id, right))
                     .await?;
