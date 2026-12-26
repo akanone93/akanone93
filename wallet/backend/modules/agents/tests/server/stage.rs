@@ -74,6 +74,28 @@ pub(crate) async fn stage(given: String) -> World {
                 "SELECT agents.report_no_cash('mov_01m8qedc00e008000000000001', '{CUSTOMER}', now())"
             )]);
         }
+        "asked" | "taken" | "own" => {
+            world.network();
+            let (outlet, helper) = match given.as_str() {
+                "asked" => (2, None),
+                "taken" => (2, Some(1)),
+                _ => (1, None),
+            };
+            let rows = crate::rebalance::request_rows(outlet, helper);
+            world.by_hand(&rows);
+            // A second request of the same kind, for the samples with another one.
+            let second: Vec<String> = rows
+                .iter()
+                .map(|row| {
+                    if row.starts_with("UPDATE") {
+                        format!("{row} WHERE state = 'open'")
+                    } else {
+                        row.replacen("000000000001'", "000000000002'", 1)
+                    }
+                })
+                .collect();
+            world.by_hand(&second);
+        }
         "shift" => {
             world.network();
             world.by_hand(&[seed::shift_row(1, ME)]);
@@ -111,6 +133,13 @@ pub(crate) async fn stage(given: String) -> World {
                              ('{CUSTOMER}', false)"
                     ),
                 ]),
+                "WLT-2057" => world.by_hand(&crate::rebalance::request_rows(2, Some(1))),
+                "WLT-2068" => {
+                    let mut rows = crate::rebalance::request_rows(1, None);
+                    let second = rows[0].replacen("000000000001'", "000000000002'", 1);
+                    rows.push(second);
+                    world.by_hand(&rows);
+                }
                 "WLT-2063" => world.by_hand(&[seed::shift_row(3, ME)]),
                 _ => {}
             }

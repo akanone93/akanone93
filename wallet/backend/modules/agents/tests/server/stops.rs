@@ -372,6 +372,22 @@ const FLOWS: &[Flow] = &[
         },
     },
     Flow {
+        name: "Rebalancing",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&crate::rebalance::request_rows(2, Some(1)));
+            world.by_hand(&["SELECT agents.errand('rb_late', request_id::text, '', \
+                             '2026-12-01T09:00:00Z') FROM agents.rebalance"
+                .to_owned()]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
         name: "WatchFloat",
         prepare: network,
         call: |world| {
@@ -422,7 +438,8 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
              FROM agents.cash_service), \
          (SELECT count(*) FROM agents.cash_entry), \
          (SELECT string_agg(concat_ws(':', amount_minor, movement_id), ',') \
-             FROM agents.commission_payout))",
+             FROM agents.commission_payout), \
+         (SELECT string_agg(state, ',') FROM agents.rebalance))",
     );
     // What is told outside, once each; an ID of this run is left out.
     let calls = world.outside.state().calls.clone();
@@ -440,6 +457,7 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
             } else {
                 told
             };
+            let told = told.split(" { request").next().unwrap_or_default();
             let told = told.split(" { amount").next().unwrap_or_default();
             let told = told.split(" { shift").next().unwrap_or_default();
             told.split(" { due").next().unwrap_or_default().to_owned()

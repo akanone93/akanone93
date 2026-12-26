@@ -25,6 +25,7 @@ mod payout;
 mod place;
 mod ports;
 mod queries;
+mod rebalance;
 mod shifts;
 mod status;
 
@@ -69,6 +70,11 @@ pub const MIGRATIONS: &[Migration] = &[
         226,
         "0226_agents_commission",
         include_str!("../../../migrations/0226_agents_commission.sql"),
+    ),
+    Migration::new(
+        227,
+        "0227_agents_rebalance",
+        include_str!("../../../migrations/0227_agents_rebalance.sql"),
     ),
 ];
 

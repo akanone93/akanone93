@@ -16,7 +16,8 @@ use crate::core::{Need, Outlet, Use, money, person};
 use crate::fault::{DAMAGED, Fault, settled};
 use crate::once::Once;
 use crate::queries::{
-    CountLookup, DayOfCustomer, Offers, OpenShiftAt, PrepareService, ServiceEnded, SetStranger,
+    CountLookup, DayOfCustomer, Offers, OpenShiftAt, PrepareService, RebalanceMoved, ServiceEnded,
+    SetStranger,
 };
 use crate::{
     AgentError, AgentModule, AgentQuote, Answer, Customer, CustomerBy, Outside,
@@ -444,7 +445,11 @@ impl<O: Outside> AgentModule<O> {
             let movement = &movement;
             Box::pin(async move {
                 let params = (quote, &**movement, completed, now, timeout);
-                Ok::<_, Fault>(tx.optional::<ServiceEnded>(params).await.map(|_| ())?)
+                tx.optional::<ServiceEnded>(params).await?;
+                if completed {
+                    tx.optional::<RebalanceMoved>((quote, movement)).await?;
+                }
+                Ok::<_, Fault>(())
             })
         })
         .await

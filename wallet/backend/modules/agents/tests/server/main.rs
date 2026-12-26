@@ -20,6 +20,7 @@ mod interface;
 mod outside;
 mod payout;
 mod preparation;
+mod rebalance;
 mod seed;
 mod shifts;
 mod stage;

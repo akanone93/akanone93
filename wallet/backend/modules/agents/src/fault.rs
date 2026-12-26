@@ -73,6 +73,9 @@ pub(crate) fn settled(outcome: &str) -> Result<(), Fault> {
         "WLT-2061" => AgentError::CashNotDue.into(),
         "WLT-2062" => AgentError::AssistantLimit.into(),
         "WLT-2063" => AgentError::ShiftRequired.into(),
+        "WLT-2057" => AgentError::RequestTaken.into(),
+        "WLT-2068" => AgentError::RebalanceLimit.into(),
+        "NEEDED" => field("neededBy"),
         _ => DAMAGED,
     })
 }

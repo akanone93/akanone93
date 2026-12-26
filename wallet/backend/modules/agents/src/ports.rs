@@ -164,6 +164,16 @@ pub struct Narrowing {
 /// What an agent is told ahead of time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
+    /// A rebalancing request that was accepted has ended (AGT-041).
+    RebalanceEnded {
+        /// The request.
+        request: String,
+    },
+    /// Cash was confirmed by one side only (AGT-043).
+    RebalanceAsked {
+        /// The request.
+        request: String,
+    },
     /// A cash-out was paid; the outlet shows it with a sound (AGT-060).
     CashOutPaid {
         /// The amount in minor units.

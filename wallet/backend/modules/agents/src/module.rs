@@ -189,11 +189,11 @@ operations! {
     reads list_visits(op::ListVisits, ListVisitsRequest) -> ListVisitsResponse;
     built_reads get_hand_over(op::GetHandOver, GetHandOverRequest) -> GetHandOverResponse = hand_over_of;
     built_acts decide_hand_over(op::DecideHandOver, DecideHandOverRequest) -> DecideHandOverResponse = decide_hand_over_of;
-    acts request_float(op::RequestFloat, RequestFloatRequest) -> RequestFloatResponse;
-    acts accept_request(op::AcceptRequest, AcceptRequestRequest) -> AcceptRequestResponse;
-    acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse;
-    acts confirm_cash(op::ConfirmCash, ConfirmCashRequest) -> ConfirmCashResponse;
-    acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse;
+    built_acts request_float(op::RequestFloat, RequestFloatRequest) -> RequestFloatResponse = request_float_of;
+    built_acts accept_request(op::AcceptRequest, AcceptRequestRequest) -> AcceptRequestResponse = accept_request_of;
+    built_acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse = update_request_of;
+    built_acts confirm_cash(op::ConfirmCash, ConfirmCashRequest) -> ConfirmCashResponse = confirm_cash_of;
+    built_acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse = cancel_request_of;
     acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse;
     acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse;
     reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse;

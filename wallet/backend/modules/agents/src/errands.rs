@@ -10,7 +10,10 @@ use kit_ids::PartyId;
 
 use crate::core::{read_id, tell};
 use crate::fault::Fault;
-use crate::queries::{CloseOverdue, DueErrands, ErrandDone, Overdue, ServiceFacts, Unanswered};
+use crate::queries::{
+    CloseOverdue, DueErrands, ErrandDone, Overdue, RebalanceEnd, RebalanceLate, ServiceFacts,
+    Unanswered,
+};
 use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Notice, Outside, Values};
 
 impl<O: Outside> AgentModule<O> {
@@ -33,6 +36,7 @@ impl<O: Outside> AgentModule<O> {
             Box::pin(async move {
                 tx.optional::<CloseOverdue>((At(before), At(now), page))
                     .await?;
+                tx.optional::<RebalanceEnd>((At(now), page)).await?;
                 Ok::<_, Fault>(())
             })
         })
@@ -107,9 +111,48 @@ impl<O: Outside> AgentModule<O> {
             "handover_due" | "handover_unanswered" => {
                 return self.handover_late(ctx, kind, subject).await;
             }
+            "rb_ended" => Notice::RebalanceEnded {
+                request: subject.to_owned(),
+            },
+            "rb_ask" => Notice::RebalanceAsked {
+                request: subject.to_owned(),
+            },
+            "rb_late" | "rb_review" => return self.rebalance_late(ctx, kind, subject).await,
             _ => return Err(crate::fault::DAMAGED),
         };
         self.tell_party(read_id(party)?, notice).await
+    }
+
+    async fn rebalance_late(
+        &self,
+        ctx: &mut Context,
+        kind: &str,
+        request: &str,
+    ) -> Result<(), Fault> {
+        let answer = self.values().await?.handover_answer_seconds;
+        let now = At(self.clock.now());
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.Tend",
+            "rebalance",
+            Moment::BeforeChange,
+        ));
+        let open = ctx
+            .transaction_boxed(Cause::operation("agent.Tend"), |tx| {
+                Box::pin(async move {
+                    let params = (request, kind, now, answer);
+                    Ok::<_, Fault>(tx.optional::<RebalanceLate>(params).await?)
+                })
+            })
+            .await?;
+        if kind == "rb_review" && open == Some((true,)) {
+            self.boundaries.step_boundary(Boundary::new(
+                "agent.Tend",
+                "review",
+                Moment::BeforeSending,
+            ));
+            self.outside.review(request).await?;
+        }
+        Ok(())
     }
 
     /// No confirmation in time: both are asked, later staff are (AGT-066).

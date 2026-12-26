@@ -2,11 +2,6 @@ Terminate
 ListAgents
 ListOutlets
 ListVisits
-RequestFloat
-AcceptRequest
-UpdateRequest
-ConfirmCash
-CancelRequest
 PrintBalance
 RecordCardHandout
 FindOutlets

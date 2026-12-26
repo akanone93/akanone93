@@ -111,4 +111,11 @@ kit_db::queries! {
     write PaidOut = "queries/paid_out.sql": (&'a str, &'a str) -> (Option<String>, Option<String>);
     read CommissionPage = "queries/commission_page.sql": (&'a str, Option<&'a str>) -> (String,);
     read StatementLines = "queries/statement_lines.sql": (&'a str, &'a str, At, i64) -> (Option<String>,);
+    write RequestFloatOf = "queries/request_float.sql": (&'a str, &'a str, &'a str, i64, At, At, i64, i64) -> (String, Option<String>);
+    write RebalanceStep = "queries/rebalance_step.sql": (&'a str, &'a str, &'a str, At, i64) -> (String, Option<String>);
+    read RebalanceSides = "queries/rebalance_sides.sql": (&'a str,) -> (String, Option<String>);
+    write RebalanceQuoted = "queries/rebalance_quoted.sql": (&'a str, &'a str, i64, &'a str) -> (i64,);
+    write RebalanceMoved = "queries/rebalance_moved.sql": (&'a str, &'a str) -> (i64,);
+    write RebalanceEnd = "queries/rebalance_end.sql": (At, i64) -> (i64,);
+    write RebalanceLate = "queries/rebalance_late.sql": (&'a str, &'a str, At, i64) -> (bool,);
 }
