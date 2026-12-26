@@ -15,7 +15,8 @@
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     clippy::indexing_slicing,
-    clippy::similar_names
+    clippy::similar_names,
+    reason = "a test of a whole program may stop, starts processes and shares its support"
 )]
 
 #[path = "../../service/tests/harness/mod.rs"]
