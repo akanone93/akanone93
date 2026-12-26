@@ -21,6 +21,7 @@
     "./proof/*": "./src/proof/*.tsx",
     "./evidence/*": "./src/evidence/*.tsx",
     "./case/*": "./src/case/*.tsx",
+    "./charts/*": "./src/charts/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },
