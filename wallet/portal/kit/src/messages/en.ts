@@ -174,4 +174,14 @@ export const en = {
     unknown: 'Not known yet',
     close: 'Close',
   },
+  table: {
+    choose: (id: string) => `Choose ${id}`,
+    all: 'Choose all rows',
+    chosen: (n: number) => `${n} chosen`,
+    clear: 'Clear',
+    more: 'Show more',
+    account: 'Account',
+    open: (name: string) => `Open ${name}`,
+    close: (name: string) => `Close ${name}`,
+  },
 } as const;

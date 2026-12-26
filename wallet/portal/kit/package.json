@@ -14,6 +14,8 @@
     "./phone": "./src/phone/PhoneSheet.tsx",
     "./text": "./src/text/Plain.tsx",
     "./work/*": "./src/work/*.tsx",
+    "./table": "./src/table/DataTable.tsx",
+    "./account-tree": "./src/table/AccountTree.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },
