@@ -15,8 +15,8 @@ function Fragile() {
   return <p>The part is back.</p>;
 }
 
-/** A blank page of a document, made here so that the sample loads nothing from elsewhere. */
-const PAGE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="white"/></svg>')}`;
+/** A blank page of a document, a file of the sample portal itself. */
+const PAGE = '/page.svg';
 
 function Parts() {
   const [log, setLog] = useState<string[]>([]);

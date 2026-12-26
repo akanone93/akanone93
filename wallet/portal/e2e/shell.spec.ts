@@ -43,6 +43,7 @@ for (const portal of PORTALS) {
     expect(look.font).toContain('IBM Plex Sans');
     expect(look.scheme).toBe('dark');
     expect(await page.evaluate(() => document.fonts.check('400 28px "IBM Plex Sans"'))).toBe(true);
+    await expect(page).toHaveTitle(`${portal.page.title} · ${portal.name}`);
     expect(faults).toEqual([]);
   });
 

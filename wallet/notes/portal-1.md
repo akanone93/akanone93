@@ -6,24 +6,26 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 # Portal kit, parts of the reference (W0-12), branch work/portal-1
 
 ## State
-Not complete. Built: money, states, signing (`sign`, `act`), `phone`, plain text, `work` (action, second
-entry, change list, decision dock, reveal, live list), frame parts (session end, level bar, environment,
-find box, page keys, part fault, past view, watermark), safety frame with Stop, one bar chart, content
-policy and first-page size checks. UIX rows of these parts are `WIP`.
+All files of the extension §4 are in the kit, texts in `messages/en.ts`, each folder with a sample and
+tests: money, states, sign, act, phone, text, work, case, table, forms, flow, proof, evidence, charts,
+viz, frame, app. UIX rows of the kit are `WIP`.
 
 ## Proven (2026-12-26)
-`bun run policy`, `lint`, `types`, `test`, `build`, both Playwright runs: all passed.
+`bun run policy`, `lint`, `types`, `test`, `build`; all sample browser tests (8 widths, both directions,
+reduced motion, access rules, content policy) and the portal browser tests passed. The words check runs
+in `build`; the list check is `table.browser.ts`; the state checks are the `*.browser.ts` of each part.
+
+## Changes against the reference
+- Money in charts and fields is whole minor units (`bigint`), formatted by the caller.
+- Left out because a tested kit part replaces them: its `Rekey`, `Reveal`, `DecisionDock`, `Digest`, `useKeys`.
+- Some inset shadows and corner values that the standard does not name became borders or standard values.
+- The reveal asks no reason from a list; the application asks before it calls the server.
 
 ## Next
-Not taken from the reference: `flow`, `proof` (proof strip, traces), `table` (10,000 rows, account tree),
-`forms`, `viz` (other charts), `evidence`, the rest of `work` (queue, workbench, signatures, difference,
-history), the full workspace frame (header, grouped side bar, subject bar) and the safety service level.
-The reference checks `list` and `states` are not carried over for them; `words` already runs in `build`.
-Copied unchanged except import paths, those `ui` files pass `tsc`; open are biome findings, texts into
-`messages/en.ts`, files over 500 lines, long functions, samples and tests.
+A review that compares the parts with the approved pictures; none was made. Some functions of the taken
+files are longer than 60 lines.
 
 ## Traps
-- The parts built here follow the look of the reference but are leaner; compare them with the pictures.
-- The content policy check covers the two portal shells, not the sample pages of the parts.
-- A part that shows a table only for screen readers wraps it in a `div.sr-only`, or it widens a phone.
+- A biome run with `--write` over a file that does not parse can damage it.
+- A table only for screen readers stands in a `div.sr-only`, or it widens a phone.
 - `Once` keeps one key per request; do not add a second send path beside it.

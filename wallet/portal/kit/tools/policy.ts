@@ -32,8 +32,6 @@ const KIT_REFUSED: [RegExp, string][] = [
 ];
 /** The one file that may keep something in the browser: display settings only. */
 const SETTINGS = 'kit/src/app/settings.ts';
-/** The title of a page is its name and the name of the portal, both fixed texts. */
-const TITLE = 'kit/src/start.tsx';
 const OTHER_PALETTE =
   /\b(bg|text|border|outline|ring|fill|stroke|from|via|to|shadow|accent|caret|decoration|divide)-(slate|gray|zinc|neutral|stone|red|yellow|lime|green|teal|cyan|indigo|purple|fuchsia|pink)-\d+/;
 const NAMED_LOOK = /(?<![-\w[])(shadow-(2xs|xs|sm|md|lg|xl|2xl)|ease-(in|out|in-out|linear)|rounded-4xl|font-serif)\b/;
@@ -56,9 +54,7 @@ export function checkApp({ path, text }: Source): string[] {
 
 /** Faults of a part of the kit that was not taken from a source: its values must be the standard's. */
 export function checkKit({ path, text }: Source, standard: string): string[] {
-  const faults = KIT_REFUSED.filter(([rule]) =>
-    rule.test(path === TITLE ? text.replace('document.title =', '') : text),
-  ).map(([, what]) => `${path}: ${what}`);
+  const faults = KIT_REFUSED.filter(([rule]) => rule.test(text)).map(([, what]) => `${path}: ${what}`);
   if (path !== SETTINGS && /\blocalStorage\b/.test(text)) faults.push(`${path}: data kept in the browser`);
   const allowed = standard.toLowerCase();
   const values = text.match(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklab|oklch)\([^)]*\)/g) ?? [];

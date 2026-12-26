@@ -7,6 +7,21 @@ import { expect, type Page, test } from '@playwright/test';
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const shots = process.env.PORTAL_SHOTS;
 
+/** The content policy of the portals (SCR-070). */
+const POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "font-src 'self'",
+  "img-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+  "require-trusted-types-for 'script'",
+  "trusted-types 'none'",
+].join('; ');
+
 export async function openSample(page: Page, name: string, dir = 'ltr') {
   const faults: string[] = [];
   page.on('pageerror', (e) => faults.push(String(e)));
@@ -46,6 +61,31 @@ export function sampleChecks(name: string) {
           .filter((a) => a.playState === 'running' && Number(a.effect?.getComputedTiming().duration) > 1).length,
     );
     expect(moving).toBe(0);
+  });
+
+  // Verifies: UIX-064.
+  test(`${name}: no refusal under the content policy`, async ({ page }) => {
+    await page.route(/\/\?page=/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': POLICY } });
+    });
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { refused: seen });
+      addEventListener('securitypolicyviolation', (e) =>
+        seen.push(
+          `${(e as SecurityPolicyViolationEvent).effectiveDirective} ${(e as SecurityPolicyViolationEvent).blockedURI}`,
+        ),
+      );
+    });
+    const faults = await openSample(page, name);
+    for (const button of await page.getByRole('button').all()) {
+      // Opening what can be opened; a press that is not possible is no fault of the policy.
+      await button.click({ timeout: 250 }).catch(() => {});
+      await page.keyboard.press('Escape');
+    }
+    expect(await page.evaluate(() => (window as unknown as { refused: string[] }).refused)).toEqual([]);
+    expect(faults.filter((f) => /Content Security Policy|Trusted/.test(f))).toEqual([]);
   });
 
   test(`${name}: accessibility rules hold`, async ({ page }) => {

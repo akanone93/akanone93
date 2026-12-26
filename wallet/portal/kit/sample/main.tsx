@@ -11,6 +11,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '../src/ui/app.css';
+import { CSPProvider } from '@base-ui/react/csp-provider';
 import { type ComponentType, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -38,7 +39,7 @@ if (root) {
           ))}
         </nav>
         <h1 className="mb-6 text-2xl font-normal leading-8">{chosen || 'Kit samples'}</h1>
-        {Page && <Page />}
+        <CSPProvider disableStyleElements>{Page && <Page />}</CSPProvider>
       </main>
     </StrictMode>,
   );
