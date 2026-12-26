@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The nonce of a pass counts once, in the database, also between two programs.
-#![allow(clippy::unwrap_used, clippy::disallowed_methods)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::disallowed_methods,
+    reason = "a test stops at what fails and takes its values from the machine"
+)]
 
 mod support;
 

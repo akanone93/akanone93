@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! A used and a refused pass and purpose stand in the chain, each with one line of a module.
-#![allow(clippy::unwrap_used, clippy::disallowed_methods)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::disallowed_methods,
+    reason = "a test stops at what fails and takes its values from the machine"
+)]
 
 mod support;
 

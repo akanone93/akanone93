@@ -38,6 +38,9 @@ tower = { version = "0.5", default-features = false }
 webpki = { package = "rustls-webpki", version = "~0.103", default-features = false, features = ["aws-lc-rs", "std"] }
 x509-parser = { version = "0.18", default-features = false }
 
+[build-dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+
 [dev-dependencies]
 configuration = { path = "../../modules/configuration" }
 kit-contract = { path = "../contract", features = ["database"] }
