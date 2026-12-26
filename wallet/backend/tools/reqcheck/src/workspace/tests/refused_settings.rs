@@ -83,6 +83,7 @@ fn refuses_code_that_no_gate_compiles() {
 }
 
 // Verifies: ARC-090.
+// Verifies: QLT-052.
 #[test]
 fn refuses_gates_that_leave_a_workspace_out() {
     let line = "WALLET_WORKSPACES := wallet/proofs wallet/backend wallet/guard wallet/watch wallet/recovery";

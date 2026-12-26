@@ -31,6 +31,7 @@ async fn every_query_fits_the_database_and_every_file_is_used() {
 }
 
 // Verifies: LED-019, LED-061.
+// Verifies: ARC-029.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_role_of_a_part_can_write_a_table() {
     let world = World::new().await;
@@ -206,4 +207,26 @@ async fn the_tables_refuse_wrong_accounts_balances_and_days() {
         let answer = refused(&world, "wallet_owner", "wallet_owner", statement);
         assert!(answer.contains(rule), "{statement}: {answer}");
     }
+}
+
+// Verifies: QLT-018. Each part of a ledger table that grows holds exactly one month.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_parts_of_growing_tables_hold_one_month_each() {
+    let world = World::new().await;
+    let parts = "FROM pg_inherits i
+         JOIN pg_class p ON p.oid = i.inhparent AND p.relkind = 'p'
+         JOIN pg_class c ON c.oid = i.inhrelid AND c.relkind IN ('r', 'p')
+         CROSS JOIN LATERAL (SELECT regexp_match(pg_get_expr(c.relpartbound, c.oid),
+             'FROM \\(''([0-9-]+)''\\) TO \\(''([0-9-]+)''\\)') AS b) x
+         WHERE p.relnamespace = 'ledger'::regnamespace";
+    let grown = world
+        .db
+        .ask(&format!("SELECT count(DISTINCT p.oid) {parts}"));
+    assert!(grown.parse::<u32>().unwrap() >= 4, "{grown}");
+    let other = world.db.ask(&format!(
+        "SELECT coalesce(string_agg(c.relname, ' '), '') {parts}
+         AND (b[1]::date = date_trunc('month', b[1]::date)::date
+             AND b[2]::date = (b[1]::date + interval '1 month')::date) IS NOT TRUE"
+    ));
+    assert_eq!(other, "");
 }
