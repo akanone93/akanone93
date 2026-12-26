@@ -16,6 +16,7 @@ mod commission;
 mod harness;
 mod limits;
 mod limits_database;
+mod module;
 mod personal;
 mod queries;
 mod races;
