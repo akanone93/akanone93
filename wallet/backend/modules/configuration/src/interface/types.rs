@@ -756,5 +756,22 @@ kit_contract::message! {
     pub struct WatchSnapshotsResponse {
         /// Snapshots in order.
         snapshots: Vec<super::ConfigSnapshot>,
+        /// Every emergency switch as it stands now.
+        switches: Vec<super::ConfigSwitchState>,
+    }
+    /// One emergency switch with what its clearing is believed by.
+    pub struct ConfigSwitchState {
+        /// The feature.
+        feature: kit_contract::Code,
+        /// Whether it is off.
+        stopped: bool,
+        /// The number of the last stop.
+        number: u64,
+        /// When the clearing was asked for.
+        asked_at: Option<kit_ids::Instant>,
+        /// Who asked for it; signs none of it.
+        asker_id: Option<kit_ids::StaffId>,
+        /// Signatures of the clearing of this number.
+        signatures: Vec<super::ConfigSignature>,
     }
 }

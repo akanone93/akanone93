@@ -376,6 +376,19 @@ impl Reader {
         self.compile.as_ref()
     }
 
+    /// Takes switches that came over the wire, by the rules of the stored ones.
+    pub(crate) fn take_switches(
+        &self,
+        states: Vec<crate::switched::StateRow>,
+        signatures: Vec<crate::switched::SignatureRow>,
+    ) -> Option<String> {
+        let mut switches = self
+            .switches
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        switches.take_in(self.trust.as_ref(), states, signatures)
+    }
+
     /// Whether the emergency switch holds a feature off.
     #[must_use]
     pub fn switched_off(&self, feature: &str) -> bool {

@@ -10,7 +10,9 @@ use kit_db::RowId;
 use crate::reader::{LoadError, Reader, Snapshot, apply, finish};
 use crate::sealed::Release;
 use crate::sign::{Member, Signature, Trust};
-use crate::{ConfigReleaseEvidence, ConfigSnapshot, base64};
+use crate::{
+    ConfigReleaseEvidence, ConfigSnapshot, ConfigSwitchState, WatchSnapshotsResponse, base64,
+};
 
 fn row(bytes: [u8; 16]) -> RowId {
     RowId::new(bytes)
@@ -71,13 +73,48 @@ fn release(snapshot: &ConfigSnapshot, trust: &dyn Trust) -> Result<Release, Load
 }
 
 impl Reader {
+    /// The first feature whose clearing this program refuses. A signature that cannot be read
+    /// is left out, so its clearing is not believed.
+    fn follow_switches(&self, found: &[ConfigSwitchState]) -> Option<String> {
+        let (mut states, mut signatures) = (Vec::new(), Vec::new());
+        for one in found {
+            let name = one.feature.as_str().to_owned();
+            let number = i64::try_from(one.number).unwrap_or(i64::MAX);
+            let asked_at = one.asked_at.map(|at| at.to_string());
+            let asker = one.asker_id.map(|id| id.to_string());
+            for s in &one.signatures {
+                if let Some(bytes) = base64::decode(s.signature.as_str()) {
+                    let (signer, key) = (s.signer_id.to_string(), s.key_id.as_str().to_owned());
+                    signatures.push((name.clone(), signer, key, bytes, s.signed_at.to_string()));
+                }
+            }
+            states.push((name, one.stopped, number, asked_at, asker));
+        }
+        self.take_switches(states, signatures)
+    }
+
     /// Takes the answer to "which snapshots follow number `after`", where `after` is the
-    /// number that was held when the question was asked. An empty answer says that nothing is
-    /// newer. Says whether a newer snapshot is in force now.
+    /// number that was held when the question was asked. No snapshot says that nothing is
+    /// newer. The switches act at once, as from the database (CFG-044). Says whether a newer
+    /// snapshot is in force now.
     ///
     /// # Errors
     /// The check that fails; the snapshot in memory stays. `Missing` if there is none at all.
-    pub fn follow(&self, answer: &[ConfigSnapshot]) -> Result<bool, LoadError> {
+    /// `Unsigned` also where the clearing of a switch is refused: that feature stays off and
+    /// all else is taken.
+    pub fn follow(&self, answer: &WatchSnapshotsResponse) -> Result<bool, LoadError> {
+        let refused = self.follow_switches(&answer.switches);
+        let taken = self.follow_snapshots(&answer.snapshots)?;
+        match refused {
+            Some(feature) => Err(LoadError::Unsigned {
+                release: format!("feature {feature}"),
+                why: "switch",
+            }),
+            None => Ok(taken),
+        }
+    }
+
+    fn follow_snapshots(&self, answer: &[ConfigSnapshot]) -> Result<bool, LoadError> {
         let held = self.snapshot();
         if answer.is_empty() {
             if held.number == 0 {

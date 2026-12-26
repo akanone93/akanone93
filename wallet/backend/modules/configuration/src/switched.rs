@@ -24,8 +24,8 @@ struct Held {
 #[derive(Default)]
 pub(crate) struct Switchboard(BTreeMap<String, Held>);
 
-type StateRow = <SwitchStates as Query>::Row;
-type SignatureRow = <SwitchSignatures as Query>::Row;
+pub(crate) type StateRow = <SwitchStates as Query>::Row;
+pub(crate) type SignatureRow = <SwitchSignatures as Query>::Row;
 
 impl Switchboard {
     pub(crate) fn off(&self, feature: &str) -> bool {
