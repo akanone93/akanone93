@@ -97,7 +97,7 @@ async fn a_request_has_one_helper_and_ends_with_the_movement() {
         "UPDATE agents.rebalance SET requester_confirmed = true, state = 'done'".to_owned(),
     ]);
     let reopen = "UPDATE agents.rebalance SET state = 'open'";
-    assert!(world.db.psql("agents_write", &[reopen]).is_err());
+    assert!(world.as_module(reopen).is_err());
 }
 
 // Verifies: AGT-041.
@@ -130,7 +130,7 @@ async fn an_expired_request_keeps_the_trace_of_the_side_that_confirmed() {
     let request = json!({"requestId": REQUEST});
     world.agent_does("ConfirmCash", 1, request).await.unwrap();
     let back = "UPDATE agents.rebalance SET helper_confirmed = false";
-    assert!(world.db.psql("agents_write", &[back]).is_err());
+    assert!(world.as_module(back).is_err());
     world.by_hand(&["UPDATE agents.rebalance SET expires_at = '2026-12-01T09:00:00Z'".to_owned()]);
     let mut context = world.context();
     for _ in 0..2 {

@@ -26,12 +26,12 @@ pub(crate) async fn counter() -> World {
     world
 }
 
-fn print(code: &str) -> Value {
+pub(crate) fn print(code: &str) -> Value {
     json!({"outletId": seed::outlet(1), "customerPhone": "+251911000000", "payerCode": code,
         "fix": fix()})
 }
 
-fn card(envelope: &str) -> Value {
+pub(crate) fn card(envelope: &str) -> Value {
     let mut request = print("123456");
     request["envelopeNumber"] = json!(envelope);
     request
@@ -74,7 +74,7 @@ async fn help_needs_the_code_of_the_customer_and_shows_no_balance() {
     let told = "SELECT count(*) FROM agents.kit_outbox WHERE kind LIKE 'agent.cardHandedOut%'";
     assert_eq!(world.db.ask(told), "1");
     let move_it = "UPDATE agents.card_handout SET envelope_number = '2'";
-    assert!(world.db.psql("agents_write", &[move_it]).is_err());
+    assert!(world.as_module(move_it).is_err());
     world.module.tend(&mut world.context(), 50).await.unwrap();
     assert_eq!(count(&world, "notify"), 1);
 }
@@ -118,7 +118,7 @@ async fn a_registration_earns_once_and_never_on_the_own_numbers() {
          VALUES ('app_01m8qedc00e008000000000009', '{ME}', '{}', 'due')",
         seed::outlet(1)
     );
-    assert!(world.db.psql("agents_write", &[&own]).is_err());
+    assert!(world.as_module(&own).is_err());
 }
 
 #[expect(

@@ -65,10 +65,7 @@ async fn a_shift_counts_the_cash_and_a_closed_day_stays() {
             seed::outlet(1)
         ),
     ] {
-        assert!(
-            world.db.psql("agents_write", &[&statement]).is_err(),
-            "{statement}"
-        );
+        assert!(world.as_module(&statement).is_err(), "{statement}");
     }
 }
 

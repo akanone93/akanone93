@@ -118,7 +118,8 @@ async fn an_end_waits_pays_once_and_never_to_a_new_account() {
     let twice = "INSERT INTO agents.termination_payout (agent_row, wallet_id, approval_no, \
                  account_ref, currency, amount_minor) SELECT agent_row, wallet_id, approval_no, \
                  account_ref, currency, amount_minor FROM agents.termination_payout";
-    assert!(world.as_module(twice).is_err());
+    let refused = world.as_module(twice).unwrap_err();
+    assert!(refused.contains("two persons approve"), "{refused}");
     assert_eq!(
         terminate(&world, 3).await.map(|_| ()),
         Err("WLT-0006".to_owned())
@@ -135,15 +136,15 @@ async fn the_own_request_to_end_pays_nothing_without_two_of_the_staff() {
     tended(&world).await;
     assert_eq!(count(&world, "pay_out") + count(&world, "close"), 0);
     assert_eq!(state(&world), "terminating");
-    let to_end = "UPDATE agents.agent SET state = 'terminated'";
-    world.by_hand(&[
-        "INSERT INTO agents.commission (movement_id, receiver_id, outlet_id, \
-                     currency, gross_minor, tax_minor, net_minor, earned_on) SELECT \
-                     'mov_01m8qedc00e008000000000005', agent_id, outlet_id, 'ETB', 10, 0, 10, \
-                     '2026-12-01' FROM agents.outlet WHERE public_name <> '' LIMIT 1"
-            .to_owned(),
-    ]);
-    assert!(world.as_module(to_end).is_err());
+    world.by_hand(&[format!(
+        "INSERT INTO agents.commission (movement_id, receiver_id, outlet_id, currency, \
+         gross_minor, tax_minor, net_minor, earned_on) VALUES \
+         ('mov_01m8qedc00e008000000000005', '{ME}', '{}', 'ETB', 10, 0, 10, '2026-12-01')",
+        seed::outlet(1)
+    )]);
+    let to_end = format!("UPDATE agents.agent SET state = 'terminated' WHERE party_id = '{ME}'");
+    let refused = world.as_module(&to_end).unwrap_err();
+    assert!(refused.contains("still open"), "{refused}");
 }
 
 // Verifies: AGT-117.

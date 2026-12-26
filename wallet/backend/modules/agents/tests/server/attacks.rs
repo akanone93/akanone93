@@ -150,8 +150,8 @@ async fn the_database_refuses_the_module_what_no_operation_may_do() {
         "UPDATE agents.outlet SET location = '{}'".to_owned(),
         format!("UPDATE agents.outlet SET number = '1234567' WHERE outlet_id = '{open}'"),
         format!(
-            "INSERT INTO agents.outlet_device (cause_id, device_id, outlet_id, bound_by) \
-             VALUES (gen_random_uuid(), '{}', '{}', 'x')",
+            "INSERT INTO agents.outlet_device (device_id, outlet_id, bound_by) \
+             VALUES ('{}', '{}', 'x')",
             seed::DEVICE,
             seed::outlet(2)
         ),

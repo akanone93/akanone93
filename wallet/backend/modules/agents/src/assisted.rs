@@ -39,7 +39,8 @@ impl<O: Outside> AgentModule<O> {
         self.offers(ctx, outlet, kind, &values).await
     }
 
-    /// Uses the customer's payer code once. A wrong code is counted for supervision.
+    /// Uses the customer's payer code once. A wrong code is counted for supervision here, a
+    /// right one with the change it approved, so that a repeat does not count it twice.
     async fn confirmed_by(
         &self,
         ctx: &mut Context,
@@ -58,7 +59,7 @@ impl<O: Outside> AgentModule<O> {
             .use_payer_code(reference, customer, code)
             .await?
         {
-            return self.signal(ctx, "code_ok", &outlet.id.to_string()).await;
+            return Ok(());
         }
         self.signal(ctx, "code_failed", &outlet.id.to_string())
             .await?;
@@ -127,7 +128,10 @@ impl<O: Outside> AgentModule<O> {
         if !sent {
             return Err(GeneralError::NotAllowed.into());
         }
+        let (id, now) = (outlet.id.to_string(), At(self.clock.now()));
+        let id = &*id;
         change!(self, ctx, once, "agent.PrintBalance", tx => {
+            tx.run::<Signal>(("code_ok", id, now)).await?;
             PrintBalanceResponse { sent: true }
         })
     }
@@ -177,6 +181,7 @@ impl<O: Outside> AgentModule<O> {
         change!(self, ctx, once, "agent.RecordCardHandout", tx => {
             let params = (envelope, id, actor, party, At(now));
             tx.optional::<HandOutCard>(params).await?.ok_or(CHANGED)?;
+            tx.run::<Signal>(("code_ok", id, At(now))).await?;
             let event = AgentCardHandedOut { party_id: handed_to, outlet_id };
             tell(tx, id, AgentEvent::CardHandedOut(event)).await?;
             RecordCardHandoutResponse { handed_out_at: now }
