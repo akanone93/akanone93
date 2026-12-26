@@ -122,6 +122,7 @@ fn standing_of(
         return Ok(None);
     };
     let fits = *party == row(claim.party.to_bytes())
+        && (subject == "guardian") == (claim.content.act() == ActCode::PhoneAdd)
         && hash.as_slice() == claim.hash
         && level == level_code(claim.level)
         && named.is_none_or(|named| row(named.to_bytes()) == *id)
@@ -177,7 +178,11 @@ fn claim_of(module: Option<Module>, request: &VerifyApprovalRequest) -> Result<C
     let other = content
         .for_party()
         .is_some_and(|named| Word::write(named) != party.to_string());
-    if !of_a_part(content.act()) || other {
+    // The one `phone_add` that is confirmed here is the yes of a guardian, for the child that
+    // `for` names (`IDN-130`); the stored question is checked against it.
+    let guardians =
+        operation == "identity.AnswerApproval" && content.act() == ActCode::PhoneAdd && other;
+    if !guardians && (!of_a_part(content.act()) || other) {
         return Err(Stop::Wrong("content"));
     }
     Ok(Claim {

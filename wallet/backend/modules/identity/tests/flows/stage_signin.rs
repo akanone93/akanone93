@@ -266,7 +266,7 @@ async fn joined(mut staged: Staged, given: &str) -> Staged {
         let party = row_id(PARTY);
         staged.world.write(&format!(
             "INSERT INTO identity.guardian (party_id, guardian_id)
-             VALUES ('{party}', gen_random_uuid())"
+             VALUES ('{party}', uuidv7())"
         ));
     }
     name(

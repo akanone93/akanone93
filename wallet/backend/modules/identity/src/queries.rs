@@ -309,6 +309,11 @@ kit_db::queries! {
     write AddGuardian = "queries/add_guardian.sql": (RowId, RowId) -> ();
     /// The guardian of a child.
     read GuardianOf = "queries/guardian_of.sql": (RowId) -> (RowId,);
+    /// Notes for which child and phone a guardian is asked.
+    write AddGuardianQuestion = "queries/add_guardian_question.sql": (RowId, RowId, &'a str) -> ();
+    /// The latest question to a guardian for a phone of a child.
+    read GuardianAsked = "queries/guardian_asked.sql":
+        (RowId, RowId, &'a str) -> (RowId, Option<String>, bool, String);
     /// Cancels the approvals of a person that still wait.
     write CancelOpenApprovals = "queries/cancel_open_approvals.sql": (RowId) -> ();
     /// Removes every phone of a person but this one.

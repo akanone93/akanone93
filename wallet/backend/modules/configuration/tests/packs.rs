@@ -152,3 +152,26 @@ fn a_newer_pack_shows_what_is_not_allowed_and_removes_no_bound_by_itself() {
     places_and_levels(day, &old, &documents, &mut findings);
     assert_eq!(findings[0].code, "place_unconfirmed");
 }
+
+// Verifies: IDN-131.
+#[test]
+fn a_pack_that_forbids_the_only_way_left_is_refused() {
+    let with = |words: &str| {
+        let pack = String::from_utf8(XT.to_vec()).unwrap().replace(
+            r#""value":"none","unit":"text","direction":"set","evidence":"defined","source":{"title":"countries/xt.md","section":"authentication"}"#,
+            &format!(r#""value":{words},"unit":"list","direction":"set","evidence":"defined","source":{{"title":"countries/xt.md","section":"authentication"}}"#),
+        );
+        assert_ne!(pack.as_bytes(), XT);
+        Pack::load(pack.as_bytes(), None)
+    };
+    assert!(with(r#"["sms_code"]"#).is_ok());
+    for words in [
+        r#"["pin"]"#,
+        r#"["device"]"#,
+        r#"["document","face"]"#,
+        r#"["no_such_way"]"#,
+    ] {
+        let faults = with(words).unwrap_err().join("\n");
+        assert!(faults.contains("no way left"), "{words}: {faults}");
+    }
+}

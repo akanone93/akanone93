@@ -15,7 +15,7 @@ use pin::{OpenRecoveryRequest, PinApi};
 use crate::complete::uuid;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
 use crate::queries::HoldRecovery;
-use crate::queries::{BindRecovery, ExpireRecoveries, FindAccess, FindSession, GuardianOf};
+use crate::queries::{BindRecovery, ExpireRecoveries, FindAccess, FindSession};
 use crate::queries::{LockAccessAlone, LockRecovery, MoveRecovery, OpenRecoveryOf, StartWaiting};
 use crate::recovery::{NOT_POSSIBLE, Recovery};
 use crate::risk::{About, Judged, RiskMoment, Verdict};
@@ -47,9 +47,6 @@ pub(crate) async fn bind(
         } else {
             IdentityError::AccessBlocked.into()
         });
-    }
-    if tx.optional::<GuardianOf>((party,)).await?.is_some() {
-        return Err(IdentityError::GuardianNeeded.into());
     }
     tx.run::<ExpireRecoveries>((party,)).await?;
     if let Some((other, state)) = tx.optional::<OpenRecoveryOf>((party,)).await?

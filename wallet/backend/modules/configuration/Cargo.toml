@@ -30,6 +30,7 @@ movement = { path = "../movement" }
 serde = { version = "1.0.230", default-features = false, features = ["std"] }
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+identity = { version = "0.0.0", path = "../identity" }
 
 [dev-dependencies]
 kit-ids = { path = "../../kit/ids", features = ["testing"] }

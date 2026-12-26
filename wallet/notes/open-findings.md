@@ -191,3 +191,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `TRS-020` waits for the module of schedules.
 - The request layer hands `trust` the signers of a lift, not their signatures; `risk` and `watch` cannot check them themselves yet (W-0022, P2 no. 2).
 - No program asks `trust` before a payment yet (trusted person, first payment), nor for the notices of the start page.
+
+## Rest of sign-in (found 2026-12-26)
+
+- `identity.SetPin` is not built, so the first PIN of a child with a guardian stays refused (`IDN-130`).
+- The question of a browser names neither browser nor place yet (`IDN-079`, `IDN-093`, `IDN-094`); held phones and changes of W-0022 P1 10 to 12 are open.
+- Flows of `identity`, `onboarding`, `staff`, `risk` and `consent` with several steps that have no stop test: see `notes/people-3.md`.
