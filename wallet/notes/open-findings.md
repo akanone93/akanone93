@@ -285,3 +285,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - Connected mode is chosen for each wallet, but the real ports to connector, guard and movement are missing and no program builds it from `wallet.mode`.
 - It refuses opening, closing, single entries, reversal and a partial release; §8 has no own codes for refusals of the provider or the guard.
 - `WAL-091`: own limits and running mandates are not converted. `WAL-092`: balances, quotes and receipts of other modules carry no second currency yet.
+
+## Rules of the workspace (found 2026-12-26)
+
+- **To correct before release:** `cargo test -p reqcheck` has four red tests, which the lead's test runs left out: `wallet/recovery` and the drafts are compiled by no gate; `kit-testdb` uses the feature `testing` of `kit-db`; floating point in `modules/lending/tests/calculation.rs`; exceptions from lints without a reason (`kit/program`, `kit/record` and others).
+- From now on every test run of the lead includes `reqcheck`.
