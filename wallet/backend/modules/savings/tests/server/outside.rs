@@ -52,6 +52,8 @@ pub(crate) struct State {
     pub(crate) closings: BTreeMap<(String, String), i64>,
     pub(crate) quotes: usize,
     pub(crate) refuse_moves: bool,
+    /// Whether the PIN was given in the USSD session.
+    pub(crate) ussd_pin: bool,
     pub(crate) barred: BTreeSet<String>,
     pub(crate) insurer: crate::insurer_fake::Insurer,
     serial: u64,
@@ -180,6 +182,7 @@ impl Default for Fake {
             closings: BTreeMap::new(),
             quotes: 0,
             refuse_moves: false,
+            ussd_pin: false,
             barred: BTreeSet::new(),
             insurer: crate::insurer_fake::Insurer::default(),
             serial: 100,
@@ -222,6 +225,14 @@ impl Fake {
 }
 
 impl Outside for Fake {
+    async fn private_pages(&self, _: PartyId) -> Answer<bool> {
+        Ok(self.state().ussd_pin)
+    }
+
+    async fn ussd_pin(&self, _: PartyId, _: kit_ids::ApprovalId, _: &str) -> Answer<bool> {
+        Ok(self.state().ussd_pin)
+    }
+
     fn settings(&self) -> Settings {
         self.state().settings.clone()
     }

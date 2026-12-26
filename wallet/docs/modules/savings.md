@@ -412,7 +412,7 @@ stateDiagram-v2
 | `SAV-066` | Investments **MUST** be shown from `investments.ListHoldings` and `ListTransactions` with value, value date, source and documents and a notice on risk; the module **MUST NOT** offer orders or recommendations. A value older than `savings.holdingMaxAge` **MUST** be marked as old. | E, U | Medium | WIP |
 | `SAV-067` | Where the holder is a child, only the guardian, checked with `party.CheckRight`, **MUST** create, lock and withdraw, the child seeing the goals; at full age the module **MUST** move control to the holder and end the guardian's rights and rules approved by the guardian. | S, F | High | WIP |
 | `SAV-068` | As `ClosureParticipant`, the module **MUST** list goals with money, open deposits, groups with membership or dues, active policies and open claims. At closing it **MUST** end rules, close empty goals and end renewal of policies. | I, E | High | WIP |
-| `SAV-069` | Where USSD is on, the module **MUST** offer goal balance, put in and take out, group contribute, balance and vote, and deposit balance, so that a member without a smartphone can take part. Balances **MUST** be private pages (`IDN-111`), and each payment and vote **MUST** need a PIN of its own ([proofs](../contracts/proofs.md) §2.5). | E | Medium | SPEC |
+| `SAV-069` | Where USSD is on, the module **MUST** offer goal balance, put in and take out, group contribute, balance and vote, and deposit balance, so that a member without a smartphone can take part. Balances **MUST** be private pages (`IDN-111`), and each payment and vote **MUST** need a PIN of its own ([proofs](../contracts/proofs.md) §2.5). | E | Medium | WIP |
 
 ## 6. Operations
 
@@ -606,3 +606,4 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | A claim is taken for an active or ended policy, for a day within the paid cover and not after today | `WLT-2022` | `SAV-065` |
 | At closing, a goal with money stays open (its rules end); nothing is paid out or cancelled for the person, it is listed as owed | Closing moves no money and asks no consent | `SAV-068` |
 | Goal charts, forecast line and draw check are not on the pages; a new goal is not offered | The phone computes nothing and no operation gives a reference for a goal name | Name the operation that stores a name |
+| `SAV-069`: on the channel USSD every read of a goal, group or deposit balance asks `identity` whether the PIN opened the private pages, and `savings.CastVote` whether the PIN of this approval was verified; until that port is joined both are refused. Put in, take out and contribute carry the PIN of `movement`. The menu belongs to the USSD gateway | `IDN-111` | Join the port with `identity` |

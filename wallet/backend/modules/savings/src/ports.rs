@@ -371,4 +371,19 @@ pub trait Outside: Send + Sync {
     fn insurance_add(&self, claim: &ClaimSent) -> impl Future<Output = Answer<()>> + Send;
     /// `insurance.GetClaim`.
     fn insurance_claim(&self, claim: &str) -> impl Future<Output = Answer<ClaimFacts>> + Send;
+    /// Whether the PIN opened the private pages of the live USSD session of this person
+    /// (`IDN-111`). Until it is joined nobody answers.
+    fn private_pages(&self, _party: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        core::future::ready(Err(Unanswered))
+    }
+    /// Whether `identity` verified the PIN of this approval, for this content alone, in a
+    /// live USSD session of this person. Until it is joined nobody answers.
+    fn ussd_pin(
+        &self,
+        _party: PartyId,
+        _approval: kit_ids::ApprovalId,
+        _content: &str,
+    ) -> impl Future<Output = Answer<bool>> + Send {
+        core::future::ready(Err(Unanswered))
+    }
 }
