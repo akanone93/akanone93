@@ -71,7 +71,11 @@ pub async fn approved<I: Confirming>(
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::unwrap_used)]
+    #![allow(
+        clippy::unwrap_used,
+        clippy::unused_async_trait_impl,
+        reason = "a failed step stops the test; the fake awaits nothing"
+    )]
 
     use std::sync::Mutex;
 
