@@ -8,10 +8,11 @@ import json
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import calls
+import rows
 import rules
 import sources
 from project import load, walk
@@ -29,11 +30,15 @@ class Truth:
     operations: dict
     callers: dict
     acts: dict
+    rows: set = field(default_factory=set)
+    open_rows: set = field(default_factory=set)
 
 
 def read_truth(wallet=WALLET):
     messages, operations = sources.read_proto(wallet)
-    return Truth(messages, operations, sources.read_callers(wallet), sources.read_acts(wallet))
+    open_rows = rows.read_open(Path(__file__).resolve().parent / "open_rows.txt")
+    return Truth(messages, operations, sources.read_callers(wallet), sources.read_acts(wallet),
+                 rows.read_rows(wallet), open_rows)
 
 
 def check_app(project, faults):
@@ -106,6 +111,9 @@ def check_plugin(truth, project, plugin, routes, faults):
         rules.check_variants(name, project, page, faults)
         rules.check_texts(name, page, faults)
         rules.check_links(name, page, routes, faults)
+        rows.check_length(name, project, page, faults)
+        rows.check_asks(name, project, page, faults)
+        rows.check_repeat(name, page, faults)
         calls.check_page_calls(truth, name, page, called, declared_sources, faults)
 
 
@@ -133,6 +141,8 @@ def check(root, truth, live=False):
     check_app(project, faults)
     check_translations(project, faults)
     check_confirm_words(project, faults)
+    rows.check_confirm_rows(project, faults)
+    rows.check_rows(project, truth.rows, truth.open_rows, faults)
     check_push(project, faults)
     check_live(project, live, faults)
     for name, document in project.documents.items():

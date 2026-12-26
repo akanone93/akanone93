@@ -25,6 +25,10 @@ def path(op):
     return '/wallet.v1.%s/%s' % (SERVICE[mod], rpc)
 
 
+def camel(key):
+    return ''.join(w.title() for w in key.split('-'))
+
+
 def instant(name):
     return name.endswith('At') or name in ('asOf', 'since', 'at', 'waitUntil')
 
@@ -37,6 +41,7 @@ def build(types, tname, msg, paths):
     have = MESSAGES[msg]
     decl, mock = [], {}
     for name, sub in tree.items():
+        assert name in have, '%s has no field %s; it has %s' % (msg, name, ' '.join(have))
         proto, many, personal = have[name].type, have[name].repeated, have[name].personal
         if proto == 'Money': typ, val = 'money', {'amount': '0.00', 'currency': 'EUR'}
         elif proto in MESSAGES:

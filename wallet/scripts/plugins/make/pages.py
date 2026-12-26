@@ -11,7 +11,9 @@ def states(src, as_of, islist):
         d = 'data.%s' % src
         loading = '%s.loading && %s.value == null' % (d, d)
         empty = '!%s.loading && %s.error == null && %s.value == null' % (d, d, d)
-        if islist:
+        if islist == '*':
+            empty = '!%s.loading && %s.error == null && size(%s.value ?? []) == 0' % (d, d, d)
+        elif islist:
             empty = '!%s.loading && %s.error == null && size(%s.value?.%s ?? []) == 0' % (d, d, d, islist)
         off = '%s.error != null && %s.error.kind == "network"' % (d, d)
         err = '(%s.error != null && %s.error.kind != "network" && %s.error.status != 403) || page.failureKind == "refused"' % (d, d, d)
@@ -43,7 +45,7 @@ def states(src, as_of, islist):
              testId='state-denied', visible=x(den)),
     ]
 pages = {}
-def page(plugin, key, title, body, src=None, as_of=False, islist=None, secure=True, params=None, state=None, init=None, also=()):
+def page(plugin, key, title, body, src=None, as_of=False, islist=None, secure=True, params=None, state=None, init=None, also=(), main=None):
     st = [{'id': nid(), 'name': 'busy', 'type': 'bool', 'default': False},
           {'id': nid(), 'name': 'failureCode', 'type': 'string', 'default': ''},
           {'id': nid(), 'name': 'failureKind', 'type': 'string', 'default': ''}]
@@ -61,6 +63,8 @@ def page(plugin, key, title, body, src=None, as_of=False, islist=None, secure=Tr
     root = node('Scaffold', slots={
         'appBar': node('AppBar', slots={'title': node('Text', {'data': title})}),
         'body': node('SingleChildScrollView', slots={'child': node('Padding', {'padding': {'all': 16.0}}, slots={'child': col})})})
+    if main:
+        root['slots']['bottomNavigationBar'] = node('SafeArea', slots={'child': node('Padding', {'padding': {'all': 16.0}}, slots={'child': main})})
     d = {'schemaVersion': '1.0.0', 'kind': 'page', 'id': nid(), 'key': key, 'route': key,
          'pageKind': 'screen', 'title': title, 'state': st, 'root': root}
     if params:

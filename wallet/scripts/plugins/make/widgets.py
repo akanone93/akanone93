@@ -56,6 +56,8 @@ def secret(purpose, label, test):
     b['x-secretInput'] = {'function': 'secret-input', 'purpose': purpose}
     return b
 def confirm(label, acts, test, steps=None, enabled=None, style='FilledButton', money=False):
+    if enabled is None and any(s['action'] == 'apiCall' for s in steps or []):
+        enabled = 'page.failureKind != "unknown"'
     b = button(label, steps or later(), style, money=money, test=test, enabled=enabled)
     b['x-confirm'] = {'function': 'confirmation', 'acts': acts, 'method': 'either', 'challenge': 'application', 'verify': 'application'}
     return b

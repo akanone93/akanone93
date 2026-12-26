@@ -8,7 +8,7 @@ from project import nodes, steps
 
 SEALED = {"function": "sealed-calls", "transport": "sealed"}
 PATH = re.compile(r"/wallet\.v1\.(\w+Service)/(\w+)")
-CONFIG = {"auth", "baseUrl", "path", "operations", "cache"}
+CONFIG = {"auth", "baseUrl", "path", "operations", "cache", "select", "pagination"}
 CUSTOMER = {"customer", "public"}
 
 
@@ -59,6 +59,19 @@ def check_type(truth, types, where, name, message, faults):
             check_type(truth, types, where, kind, known.type, faults)
 
 
+def check_answer(truth, types, where, source, response, faults):
+    """A source holds the answer, or with `select` one list of it."""
+    kind, message = source.get("type"), response
+    selected = source.get("config", {}).get("select")
+    if selected:
+        known = truth.messages.get(response, {}).get(selected)
+        if known is None or not known.repeated or not str(kind).startswith("list<"):
+            faults.append(("contract", f"{where}: {response} has no list {selected}"))
+            return
+        kind, message = kind.removeprefix("list<").removesuffix(">"), known.type
+    check_type(truth, types, where, kind, message, faults)
+
+
 def check_path(truth, where, path, faults):
     found = PATH.fullmatch(path or "")
     operation = truth.operations.get((found[1], found[2])) if found else None
@@ -84,7 +97,7 @@ def check_plugin_sources(truth, plugin, faults):
         if "operations" not in config:
             name, operation = check_path(truth, where, config.get("path"), faults)
             if operation:
-                check_type(truth, types, where, source.get("type"), operation.response, faults)
+                check_answer(truth, types, where, source, operation.response, faults)
         for key, declared in config.get("operations", {}).items():
             name, operation = check_path(truth, where, declared.get("path"), faults)
             if operation is None:

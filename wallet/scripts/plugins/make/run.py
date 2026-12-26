@@ -12,13 +12,22 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE / 'desc')]
 
 
+PLUGINS = (('access', 'Access'), ('security', 'Security'), ('starter', 'Starter'), ('home', 'Home'),
+           ('cards', 'Cards'), ('loans', 'Loans'), ('save', 'Savings'), ('insights', 'Insights'), ('inbox', 'Inbox'),
+           ('onboarding', 'Join'), ('agent-tools', 'Agent tools'), ('send', 'Send'), ('pay', 'Pay'))
+ORDER = ('access', 'security', 'starter', 'home', 'words', 'cards', 'loans', 'save', 'insights', 'inbox',
+         'onboarding', 'agent_tools', 'send', 'pay')
+
+
 def generate(root):
     import book
     book.shared()
-    for name in ('access', 'security', 'starter', 'home', 'words'):
-        importlib.import_module(name)
+    for name in ORDER:
+        if (HERE / 'desc' / (name + '.py')).exists():
+            importlib.import_module(name)
     import emit
-    emit.emit(root)
+    from pages import pages
+    emit.emit(root, [(k, n) for k, n in PLUGINS if k in pages])
 
 
 def files(root):
@@ -31,14 +40,17 @@ def main():
     parser.add_argument('root', type=Path)
     parser.add_argument('--compare', action='store_true')
     args = parser.parse_args()
-    if not args.compare:
-        for name in files(args.root):
-            (args.root / name).unlink()
-        generate(args.root)
-        return 0
     with tempfile.TemporaryDirectory() as tmp:
         generate(Path(tmp))
         made, kept = files(Path(tmp)), files(args.root)
+    if not args.compare:
+        # Nothing is touched before every description has been carried out.
+        for name in kept.keys() - made.keys():
+            (args.root / name).unlink()
+        for name, content in made.items():
+            (args.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (args.root / name).write_bytes(content)
+        return 0
     wrong = sorted(n for n in made.keys() | kept.keys() if made.get(n) != kept.get(n))
     for name in wrong:
         print(f'[made] {name}: differs from what its description writes')

@@ -2,12 +2,18 @@
 # SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 """The documents of the project, written from the pages of the descriptions."""
 
+import hashlib
 import json
+import re
 
 from book import ar, en, keys, nid
-from contract import build, flat, operation, path
+from contract import MESSAGES, build, camel, flat, operation, path
 from pages import pages
 from reads import OUT, READS
+
+
+PREFIX = '01d0c450-6c00-7000-9000-'
+DOCS = {}
 
 
 def walk(o):
@@ -23,9 +29,25 @@ def input_paths(v, prefix=''):
 def source(pid, name, config, typ, mock):
     return {'id': nid(), 'name': name, 'kind': 'rest', 'type': typ, 'mock': mock, 'route': 'plux', 'requiresAssurance': 'AL2',
             'x-transport': {'function': 'sealed-calls', 'transport': 'sealed'}, 'config': config}
+def list_source(types, key, sname, op, items, paged):
+    """A source that is one list of the answer, which the platform reads block by block."""
+    tname = camel(key) + sname[0].upper() + sname[1:]
+    wanted = [p[len(items) + 1:] for p in OUT[op].split() if p.startswith(items + '.')]
+    mock = build(types, tname, MESSAGES[operation(op).response][items].type, wanted)
+    cfg = {'auth': True, 'baseUrl': 'cellUrl', 'path': path(op), 'select': items,
+           'cache': {'policy': 'staleWhileRevalidate', 'ttlSeconds': 60, 'encrypted': True}}
+    if paged:
+        cfg['pagination'] = {'style': 'cursor', 'cursorParam': 'pageToken', 'nextCursor': 'nextPageToken',
+                             'sizeParam': 'pageSize', 'pageSize': 20}
+    return source(key, sname, cfg, 'list<%s>' % tname, [mock])
+
+
 def plugin(root, key, name):
     types, sources = [], []
-    for sname, op in READS[key].items():
+    for sname, op in READS.get(key, {}).items():
+        if isinstance(op, tuple):
+            sources.append(list_source(types, key, sname, *op))
+            continue
         mod, rpc = op.split('.')
         tname = key.title() + sname.title()
         mock = build(types, tname, operation(op).response, OUT[op].split())
@@ -45,7 +67,7 @@ def plugin(root, key, name):
     for op in sorted(calls):
         mod, rpc = op.split('.')
         req, resp = operation(op).request, operation(op).response
-        base = key.title() + mod.title() + rpc
+        base = camel(key) + mod.title() + rpc
         build(types, base + 'In', req, sorted(p for p in calls[op] if p))
         for ty in types:
             if ty['name'].startswith(base + 'In'):
@@ -63,7 +85,7 @@ def plugin(root, key, name):
         if 'x-noContract' in p: extra['x-noContract'] = p.pop('x-noContract')
     pl = {'schemaVersion': '1.0.0', 'kind': 'plugin', 'id': nid(), 'key': key, 'name': name, 'team': 'wallet',
           'icon': {'monogram': {'text': name[:2].upper(), 'background': '#1F3A5F'}},
-          'entryPage': next(p['id'] for p in ps if p['key'] in ('start', 'devices', 'fees')),
+          'entryPage': next((p['id'] for p in ps if p['key'] in ('start', 'devices', 'fees')), ps[0]['id']),
           'pages': [p['id'] for p in ps], 'x-interfaceVersion': '1.0', **extra}
     if sources:
         pl['dataSources'] = sources
@@ -75,20 +97,37 @@ def plugin(root, key, name):
     write(base / 'plugin.json', pl)
     for p in ps: write(base / 'pages' / (p['key'] + '.page.json'), p)
 def write(path_, doc):
-    path_.parent.mkdir(parents=True, exist_ok=True)
-    path_.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + '\n')
+    DOCS[path_] = doc
 
 
-def emit(root):
+def settle(root):
+    """Gives every id a value from its place, so that a new page changes no other file, and writes."""
+    names = {k['id']: 'key:' + k['key'] for k in keys}
+    for file, doc in DOCS.items():
+        place = file.relative_to(root).as_posix()
+        for n, item in enumerate(o for o in walk(doc) if str(o.get('id', '')).startswith(PREFIX)):
+            names.setdefault(item['id'], '%s:%d' % (place, n))
+        for name in ('theme',):
+            if doc.get('kind') == name:
+                names[doc['id']] = place
+    fixed = {old: PREFIX + hashlib.sha256(new.encode()).hexdigest()[:12] for old, new in names.items()}
+    assert len(set(fixed.values())) == len(fixed), 'two places share an id'
+    for file, doc in DOCS.items():
+        text = json.dumps(doc, indent=2, ensure_ascii=False) + '\n'
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(re.sub(PREFIX + '[0-9a-f]{12}', lambda m: fixed.get(m[0], m[0]), text))
+
+
+def emit(root, plugins):
     """Writes everything but platform/, which is written by hand."""
-    for k, nm in (('access', 'Access'), ('security', 'Security'), ('starter', 'Starter'), ('home', 'Home')):
+    for k, nm in plugins:
         plugin(root, k, nm)
     theme = nid()
     write(root / 'app.json', {
         'schemaVersion': '1.0.0', 'kind': 'app', 'id': nid(), 'key': 'wallet', 'name': 'Wallet',
         'icon': {'monogram': {'text': 'W', 'background': '#1F3A5F'}},
         'defaultLocale': 'en', 'supportedLocales': ['en', 'ar'], 'theme': theme, 'entryRoute': 'start',
-        'plugins': ['access', 'security', 'starter', 'home'], 'securityProfile': 'maximum', 'minRuntimeVersion': '0.6.0',
+        'plugins': [k for k, _ in plugins], 'securityProfile': 'maximum', 'minRuntimeVersion': '0.6.0',
         'requiredFeatures': 'raise', 'sync': {'activation': 'atSafePoint', 'startup': {'mode': 'useCacheThenSync'}},
         'capabilities': {'deviceApis': ['camera'], 'networkDomains': ['cell.invalid']},
         'security': {'settings': {'allowDirectDataSources': False, 'raspRootHookingResponse': 'block'}},
@@ -101,3 +140,4 @@ def emit(root):
     for loc, m, st in (('en', en, 'approved'), ('ar', ar, 'translated')):
         write(root / 'translations' / (loc + '.json'), {'schemaVersion': '1.0.0', 'kind': 'translations', 'id': nid(), 'locale': loc,
               'messages': m, 'states': {k: st for k in m}})
+    settle(root)
