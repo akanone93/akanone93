@@ -27,6 +27,8 @@ use crate::bytes::unbase64;
 
 /// The name of the simulator in the cell. It says what it is.
 pub(crate) const SAMPLE: Part = Part::Shared("connector-sample");
+/// The name under which the simulator stands for its gate.
+const SAMPLE_GATE: Part = Part::Shared("connector-sample-gate");
 const CONNECTOR_SERVICE: &str = "connector.v1.ConnectorService";
 /// The longest time of a question about the program itself.
 const ASKING: Duration = Duration::from_secs(2);
@@ -224,8 +226,9 @@ impl Remote {
         Some(HealthAnswer {
             state,
             said: Description {
-                // The simulator plays the external system itself: it is its own gate.
-                gate: self.expected(),
+                // The simulator has no gate of its own: it plays it, under this name, which
+                // no certificate proves (the database demands a name beside the program).
+                gate: self.home.identity(SAMPLE_GATE),
                 types,
                 version: text(&health, "version")?.to_owned(),
                 build_id: digest_of(&health, "buildId")?,

@@ -177,7 +177,9 @@ impl State {
             Ok(Reply::Answer {
                 status: 200, body, ..
             }) => self.answered(op, key, request, &body),
-            Ok(Reply::Answer { status: 429, .. }) => refuse("ANSWER_CLASS_BUSY", None),
+            Ok(Reply::Answer { status: 429, .. }) => {
+                refuse("ANSWER_CLASS_BUSY", Some("DETAIL_EXTERNAL_BUSY"))
+            }
             Ok(Reply::Answer { status: 401, .. }) => refuse(
                 "ANSWER_CLASS_NOT_SENT",
                 Some("DETAIL_AUTHENTICATION_FAILED"),
@@ -207,7 +209,18 @@ impl State {
         };
         // The answer names the request that the external system answered.
         let of = found.get("ref").and_then(Value::as_str).unwrap_or(key);
-        let mut answer = json!({"outcome": outcome(class, None), "request_key": of});
+        let detail = (class == "ANSWER_CLASS_BUSY").then_some("DETAIL_EXTERNAL_BUSY");
+        let mut envelope = outcome(class, detail);
+        // What is done has the reference of the external system, what is refused its code.
+        let known = [("id", "externalRef"), ("code", "externalCode")];
+        if let Some(members) = envelope.as_object_mut() {
+            for (from, to) in known {
+                if let Some(value) = found.get(from).filter(|value| value.is_string()) {
+                    members.insert(to.to_owned(), value.clone());
+                }
+            }
+        }
+        let mut answer = json!({"outcome": envelope, "request_key": of});
         if op == "Send" && class == "ANSWER_CLASS_DONE" && !self.written.contains(key) {
             let line = json!({"message_id": text(request, "message_id"),
                 "to": text(request, "to"), "text": text(request, "text")});

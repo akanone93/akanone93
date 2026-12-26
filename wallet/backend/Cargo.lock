@@ -3259,6 +3259,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "signin"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "configuration",
+ "connectors",
+ "identity",
+ "kit-class",
+ "kit-contract",
+ "kit-flow",
+ "kit-ids",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-testdb",
+ "proofs",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"

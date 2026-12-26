@@ -102,6 +102,8 @@ async fn register(
         tokio::time::sleep(AGAIN).await;
     }
     loop {
+        // A program that was started again holds nothing until it is told.
+        remote.configure(&loaded.document).await;
         let mut ctx = ports.context();
         // A check that fails leaves the health as it is, and the next one tries again.
         drop(
