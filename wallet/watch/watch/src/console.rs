@@ -6,7 +6,8 @@
 
 use aws_lc_rs::rand::{SecureRandom as _, SystemRandom};
 use proofs::Hash;
-use tokio_postgres::Transaction;
+use tokio_postgres::Client;
+use tokio_postgres::types::ToSql;
 use wallet_verify::roots::Signer;
 use wallet_verify::{Archive, Fault};
 
@@ -112,7 +113,7 @@ impl Person {
 
 /// Whether the key still counts: not ended, of a person not ended, within its time, not under a
 /// standing stop and not of a person who has touched a decoy.
-const KEY: &str = "SELECT k.staff, k.public, k.counter FROM watch.console_key k \
+const KEY: &str = "SELECT k.staff, k.public FROM watch.console_key k \
     WHERE k.credential = $1 AND NOT k.ended AND k.public IS NOT NULL \
     AND $2 BETWEEN k.first_ms AND k.last_ms \
     AND NOT EXISTS (SELECT 1 FROM watch.console_person_ended p WHERE p.staff = k.staff) \
@@ -120,8 +121,7 @@ const KEY: &str = "SELECT k.staff, k.public, k.counter FROM watch.console_key k 
         AND f.subject = 'staff:' || k.staff) \
     AND NOT EXISTS (SELECT 1 FROM watch.stop_order s WHERE s.action = 'stop' \
         AND s.scope = 'key:' || translate(replace(encode(k.credential, 'base64'), E'\\n', ''), '+/=', '-_') \
-        AND NOT EXISTS (SELECT 1 FROM watch.stop_order l WHERE l.action = 'lift' AND l.of_n = s.n)) \
-    FOR UPDATE OF k";
+        AND NOT EXISTS (SELECT 1 FROM watch.stop_order l WHERE l.action = 'lift' AND l.of_n = s.n)) ";
 const RIGHTS: &str = "SELECT name FROM watch.console_right \
     WHERE staff = $1 AND NOT ended AND name IS NOT NULL";
 
@@ -137,46 +137,83 @@ fn random() -> Result<[u8; 32], Fault> {
     Ok(bytes)
 }
 
-async fn rights(tx: &Transaction<'_>, staff: &str) -> Result<Vec<String>, Fault> {
-    let rows = tx.query(RIGHTS, &[&staff]).await.map_err(db)?;
+async fn rights(client: &Client, staff: &str) -> Result<Vec<String>, Fault> {
+    let rows = client.query(RIGHTS, &[&staff]).await.map_err(db)?;
     Ok(rows.iter().map(|r| r.get(0)).collect())
 }
 
-async fn copy(tx: &Transaction<'_>, entry: &Staffed) -> Result<(), Fault> {
-    let done = match entry {
-        Staffed::Key {
-            credential,
-            staff,
-            public,
-            valid,
-        } => {
-            let sql = "INSERT INTO watch.console_key (credential, staff, public, first_ms, last_ms) \
-                       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (credential) DO NOTHING";
-            tx.execute(sql, &[credential, staff, public, &valid.0, &valid.1])
-                .await
-        }
-        Staffed::Right { id, staff, name } => {
-            let sql = "INSERT INTO watch.console_right (id, staff, name) VALUES ($1, $2, $3) \
-                       ON CONFLICT (id) DO NOTHING";
-            tx.execute(sql, &[id, staff, name]).await
-        }
-        Staffed::KeyEnd(credential) => {
-            let sql = "INSERT INTO watch.console_key (credential, ended) VALUES ($1, true) \
-                       ON CONFLICT (credential) DO UPDATE SET ended = true";
-            tx.execute(sql, &[credential]).await
-        }
-        Staffed::RightEnd(id) => {
-            let sql = "INSERT INTO watch.console_right (id, ended) VALUES ($1, true) \
-                       ON CONFLICT (id) DO UPDATE SET ended = true";
-            tx.execute(sql, &[id]).await
-        }
-        Staffed::PersonEnd(staff) => {
-            let sql = "INSERT INTO watch.console_person_ended VALUES ($1) ON CONFLICT DO NOTHING";
-            tx.execute(sql, &[staff]).await
-        }
-    };
-    done.map(drop).map_err(db)
+/// The entries as columns. One statement writes them all, so a copy is whole or not there.
+#[derive(Default)]
+struct Columns<'a> {
+    keys: Vec<&'a [u8]>,
+    key_staff: Vec<Option<&'a str>>,
+    publics: Vec<Option<&'a [u8]>>,
+    firsts: Vec<Option<i64>>,
+    lasts: Vec<Option<i64>>,
+    keys_ended: Vec<bool>,
+    rights: Vec<&'a str>,
+    right_staff: Vec<Option<&'a str>>,
+    names: Vec<Option<&'a str>>,
+    rights_ended: Vec<bool>,
+    persons: Vec<&'a str>,
 }
+
+impl<'a> Columns<'a> {
+    fn of(entries: &'a [Staffed]) -> Self {
+        let mut all = Self::default();
+        for entry in entries {
+            match entry {
+                Staffed::Key {
+                    credential,
+                    staff,
+                    public,
+                    valid,
+                } => {
+                    all.key(credential, Some((staff, public, *valid)));
+                }
+                Staffed::KeyEnd(credential) => all.key(credential, None),
+                Staffed::Right { id, staff, name } => all.right(id, Some((staff, name))),
+                Staffed::RightEnd(id) => all.right(id, None),
+                Staffed::PersonEnd(staff) => all.persons.push(staff),
+            }
+        }
+        all
+    }
+
+    /// A key, or without its content the end of one.
+    fn key(&mut self, credential: &'a [u8], new: Option<(&'a str, &'a [u8], (i64, i64))>) {
+        self.keys.push(credential);
+        self.key_staff.push(new.map(|n| n.0));
+        self.publics.push(new.map(|n| n.1));
+        self.firsts.push(new.map(|n| n.2.0));
+        self.lasts.push(new.map(|n| n.2.1));
+        self.keys_ended.push(new.is_none());
+    }
+
+    fn right(&mut self, id: &'a str, new: Option<(&'a str, &'a str)>) {
+        self.rights.push(id);
+        self.right_staff.push(new.map(|n| n.0));
+        self.names.push(new.map(|n| n.1));
+        self.rights_ended.push(new.is_none());
+    }
+}
+
+const COPY: &str = "WITH k AS (INSERT INTO watch.console_key (credential, staff, public, first_ms, last_ms, ended) \
+    SELECT c, max(s), max(p), max(f), max(l), bool_or(e) \
+    FROM unnest($1::bytea[], $2::text[], $3::bytea[], $4::bigint[], $5::bigint[], $6::boolean[]) t(c, s, p, f, l, e) \
+    GROUP BY c ON CONFLICT (credential) DO UPDATE SET ended = console_key.ended OR excluded.ended), \
+    r AS (INSERT INTO watch.console_right (id, staff, name, ended) \
+    SELECT i, max(s), max(n), bool_or(e) \
+    FROM unnest($7::text[], $8::text[], $9::text[], $10::boolean[]) t(i, s, n, e) \
+    GROUP BY i ON CONFLICT (id) DO UPDATE SET ended = console_right.ended OR excluded.ended), \
+    p AS (INSERT INTO watch.console_person_ended SELECT * FROM unnest($11::text[]) ON CONFLICT DO NOTHING) \
+    UPDATE watch.counter SET n = greatest(n, $12) WHERE name = 'staff_copy_ms'";
+
+/// Spends the counter and opens the session in one statement: a counter that does not rise is a
+/// copy of the key, also between two sign-ins at once.
+const OPEN: &str = "WITH used AS (UPDATE watch.console_key SET counter = $2 WHERE credential = $1 \
+    AND NOT ended AND (counter < $2 OR (counter = 0 AND $2 = 0)) RETURNING credential) \
+    INSERT INTO watch.console_session SELECT $3, $4, credential, $5 FROM used";
 
 impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     async fn clock(&self) -> Result<i64, Fault> {
@@ -193,14 +230,23 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         let made = i64::try_from(made).map_err(|_| Fault::Form)?;
         // A time of the future would hide the age.
         let made = made.min(self.clock().await?);
-        let mut client = self.db.lock().await;
-        let tx = client.transaction().await.map_err(db)?;
-        for entry in &entries {
-            copy(&tx, entry).await?;
-        }
-        let newest = "UPDATE watch.counter SET n = greatest(n, $1) WHERE name = 'staff_copy_ms'";
-        tx.execute(newest, &[&made]).await.map_err(db)?;
-        tx.commit().await.map_err(db)
+        let all = Columns::of(&entries);
+        let values: [&(dyn ToSql + Sync); 12] = [
+            &all.keys,
+            &all.key_staff,
+            &all.publics,
+            &all.firsts,
+            &all.lasts,
+            &all.keys_ended,
+            &all.rights,
+            &all.right_staff,
+            &all.names,
+            &all.rights_ended,
+            &all.persons,
+            &made,
+        ];
+        let client = self.db.lock().await;
+        client.execute(COPY, &values).await.map(drop).map_err(db)
     }
 
     /// `watch.BeginSignIn`: a new challenge that can be answered once within 2 min.
@@ -234,7 +280,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         answer: &Assertion<'_>,
     ) -> Result<SignedIn, Fault> {
         let now = self.clock().await?;
-        let mut client = self.db.lock().await;
+        let client = self.db.lock().await;
         // The challenge is spent whatever follows.
         let spend = "DELETE FROM watch.console_challenge WHERE challenge = $1 AND expires_ms > $2";
         let used_up = client
@@ -245,21 +291,12 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         if used_up != 1 || !named.is_some_and(|n| assertion::names(&n, challenge)) {
             return Err(Fault::Signature);
         }
-        let tx = client.transaction().await.map_err(db)?;
-        let row = tx
-            .query_opt(KEY, &[&answer.credential, &now])
-            .await
-            .map_err(db)?;
-        let row = row.ok_or(Fault::Signature)?;
-        let (staff, public, last): (String, Vec<u8>, i64) = (row.get(0), row.get(1), row.get(2));
+        let row = client.query_opt(KEY, &[&answer.credential, &now]).await;
+        let row = row.map_err(db)?.ok_or(Fault::Signature)?;
+        let (staff, public): (String, Vec<u8>) = (row.get(0), row.get(1));
         let counter = assertion::verified(answer, site.id, &public).ok_or(Fault::Signature)?;
-        let counter = i64::from(counter);
-        // A counter that does not rise is a copy of the key.
-        if (counter != 0 || last != 0) && counter <= last {
-            return Err(Fault::Signature);
-        }
         let person = Person {
-            rights: rights(&tx, &staff).await?,
+            rights: rights(&client, &staff).await?,
             staff,
         };
         if !person.opens(Page::SecondLook) {
@@ -267,24 +304,21 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         }
         let token = random()?;
         let until = now.checked_add(SESSION_LIFE).ok_or(Fault::Form)?;
-        let count = "UPDATE watch.console_key SET counter = $2 WHERE credential = $1";
-        tx.execute(count, &[&answer.credential, &counter])
-            .await
-            .map_err(db)?;
         let old = "DELETE FROM watch.console_session WHERE expires_ms <= $1";
-        tx.execute(old, &[&now]).await.map_err(db)?;
-        let open = "INSERT INTO watch.console_session VALUES ($1, $2, $3, $4)";
+        client.execute(old, &[&now]).await.map_err(db)?;
         let hash = Hash::of(&token);
-        let values: [&(dyn tokio_postgres::types::ToSql + Sync); 4] = [
+        let values: [&(dyn ToSql + Sync); 5] = [
+            &answer.credential,
+            &i64::from(counter),
             &hash.as_bytes().as_slice(),
             &person.staff,
-            &answer.credential,
             &until,
         ];
-        tx.execute(open, &values).await.map_err(db)?;
+        if client.execute(OPEN, &values).await.map_err(db)? != 1 {
+            return Err(Fault::Signature);
+        }
         let made = "SELECT n FROM watch.counter WHERE name = 'staff_copy_ms'";
-        let made: i64 = tx.query_one(made, &[]).await.map_err(db)?.get(0);
-        tx.commit().await.map_err(db)?;
+        let made: i64 = client.query_one(made, &[]).await.map_err(db)?.get(0);
         let age = now.saturating_sub(made);
         let list_age = (age >= SHOWN_AGE)
             .then(|| u64::try_from(age).ok())
@@ -310,20 +344,21 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     /// The person of a session, with key and rights as they are now, not as at the sign-in.
     async fn person(&self, token: &[u8; 32]) -> Result<Person, Fault> {
         let now = self.clock().await?;
-        let mut client = self.db.lock().await;
-        let tx = client.transaction().await.map_err(db)?;
+        let client = self.db.lock().await;
         let sql =
             "SELECT credential FROM watch.console_session WHERE token = $1 AND expires_ms > $2";
         let hash = Hash::of(token);
-        let row = tx
+        let row = client
             .query_opt(sql, &[&hash.as_bytes().as_slice(), &now])
             .await
             .map_err(db)?;
         let credential: Vec<u8> = row.ok_or(Fault::Signature)?.get(0);
-        let row = tx.query_opt(KEY, &[&credential, &now]).await.map_err(db)?;
+        let row = client
+            .query_opt(KEY, &[&credential, &now])
+            .await
+            .map_err(db)?;
         let staff: String = row.ok_or(Fault::Signature)?.get(0);
-        let rights = rights(&tx, &staff).await?;
-        tx.commit().await.map_err(db)?;
+        let rights = rights(&client, &staff).await?;
         Ok(Person { staff, rights })
     }
 
