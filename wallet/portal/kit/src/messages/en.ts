@@ -199,4 +199,25 @@ export const en = {
     lines: (n: number, errors: number, warnings: number) =>
       `${n.toLocaleString('en-GB')} lines: ${errors ? `${errors} with errors` : 'no errors'}${warnings ? `, ${warnings} to look at` : ''}`,
   },
+  flow: {
+    mark: { done: 'done', next: 'next', later: 'later', missed: 'missed' },
+    day: (label: string, marks: string, now: string) => `${label}: ${marks}. Now ${now}.`,
+  },
+  proof: {
+    strip: 'Proofs of this movement',
+    word: { proven: 'Proven', expected: 'Expected', broken: 'Does not fit', none: 'Not needed' },
+    kind: { taken: 'in foreign hands', stopped: 'stopped', clean: 'new and clean' },
+    until: (l: string, t: string) => `${l} until ${t}`,
+    span: (l: string, from: string, to: string) => `${l}, ${from} to ${to}`,
+    fits: (t: string) => `Everything fits until ${t}`,
+    summary: (l: string, t: string, events: string) => `${l}. Everything fits until ${t}. ${events}.`,
+    legend: {
+      taken: 'In foreign hands',
+      stopped: 'Stopped',
+      clean: 'New and clean',
+      finding: 'Finding',
+      staff: 'Person',
+      system: 'Software',
+    },
+  },
 } as const;

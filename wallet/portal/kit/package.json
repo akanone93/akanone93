@@ -17,6 +17,8 @@
     "./table": "./src/table/DataTable.tsx",
     "./account-tree": "./src/table/AccountTree.tsx",
     "./forms/*": "./src/forms/*.tsx",
+    "./flow/*": "./src/flow/*.tsx",
+    "./proof/*": "./src/proof/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },
