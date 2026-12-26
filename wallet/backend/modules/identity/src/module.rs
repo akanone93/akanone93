@@ -13,6 +13,7 @@ use kit_db::{Context, DbError, RowId};
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_ids::{ApprovalId, Clock, DeviceId, Instant, PartyId, Random, SessionId, StaffId};
 
+use crate::KeyEnrolment;
 use crate::pace::Pace;
 use crate::queries::SigningKey;
 use crate::risk::{RiskFallbacks, RiskMoment, RiskQuestion};
@@ -307,7 +308,7 @@ pub trait Outside: Send + Sync {
         &self,
         party: PartyId,
         device: DeviceId,
-        enrolment: &[u8],
+        enrolment: &KeyEnrolment,
     ) -> impl Future<Output = Option<bool>> + Send;
     /// The declaration of an operation (`ARC-036`): what its module makes from the request.
     /// `None` without a declaration.

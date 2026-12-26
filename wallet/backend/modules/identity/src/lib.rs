@@ -20,6 +20,7 @@ mod confirmers;
 mod contract;
 mod decide;
 mod devices;
+mod enrolment;
 mod errors;
 mod evidence;
 mod external;
@@ -68,6 +69,7 @@ mod web;
 mod web_session;
 mod webauthn;
 
+pub use enrolment::KeyEnrolment;
 pub use errors::IdentityError;
 pub use factors::{Forbidden, WAYS, check_factors};
 pub use id_token::{Bank, BankKey, BankPublic};

@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use identity::{
-    Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, ServiceLevel, Sim,
-    StopState, TokenClaims,
+    Declaration, IdentityPinState, IdentityRole, KeyEnrolment, Outside, RiskQuestion, ServiceLevel,
+    Sim, StopState, TokenClaims,
 };
 use kit_contract::{EntityRef, PersonalText, SessionToken};
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, StaffId};
@@ -96,8 +96,13 @@ impl Outside for Ports {
         tokens::token(&self.0, claims, signer)
     }
 
-    async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
-        None
+    async fn register_key(
+        &self,
+        party: PartyId,
+        _: DeviceId,
+        enrolment: &KeyEnrolment,
+    ) -> Option<bool> {
+        self.2.register_key(party, enrolment).await
     }
 
     async fn declared(&self, _: &str, _: &[u8], _: &proofs::Binding) -> Option<Declaration> {

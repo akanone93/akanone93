@@ -15,7 +15,7 @@ use pin_fake::PinFake;
 use proofs::{Algorithm, Common, Draft, Env, PinChannel, PinProof, PinPurpose, PinWay};
 use proofs::{SignedBytes, Word};
 
-use crate::phone::{Phone, active, base64, complete, finger, row_id, trusted};
+use crate::phone::{Phone, active, base64, bytes, complete, finger, row_id, trusted};
 use crate::pin::{pin_service, text};
 use crate::sessions::{asked, renew, sign_in};
 use crate::world::{DEVICE, PARTY, PhoneKey, World, cell, public, shown};
@@ -273,6 +273,7 @@ async fn code_face_and_pin_make_a_new_phone_trusted_and_removal_ends_it() {
     let world = with_pin(world, &joining);
     let answer = finish(&world, &joining, None).await.unwrap();
     assert_eq!(answer.session.path, IdentityPath::NewDevice);
+    handed_to_the_guard(&world, &joining);
     assert_eq!(count(&world, "device WHERE state = 'trusted'"), "2");
     assert_eq!(count(&world, "pending_phone"), "0");
     assert_eq!(count(&world, "access WHERE cooling_off_until > now()"), "1");
@@ -312,6 +313,24 @@ async fn code_face_and_pin_make_a_new_phone_trusted_and_removal_ends_it() {
         E::ProofInvalid
     );
     assert_eq!(count(&world, "device"), "2");
+}
+
+/// The guard got both keys of the new phone, once, with the confirmation by PIN that names
+/// them.
+fn handed_to_the_guard(world: &World, joining: &Joining) {
+    let enrolled = world.answers.enrolled.lock().unwrap().clone();
+    let [given] = enrolled.as_slice() else {
+        panic!("one enrolment, not {}", enrolled.len());
+    };
+    let keys = &joining.keys;
+    assert_eq!(bytes(&given.phone_key), keys.phone_key.public());
+    let approval = given.approval_key.as_ref().map(bytes);
+    assert_eq!(approval, Some(keys.approval_key.public()));
+    assert_eq!(given.key, keys.phone_key.thumbprint());
+    assert!(given.pin_proof.is_some());
+    assert_eq!(bytes(&given.shown), shown().as_bytes());
+    assert_eq!(bytes(&given.challenge).len(), 32);
+    assert_eq!(bytes(&given.signature).len(), 64);
 }
 
 pub(crate) async fn joining_with(world: &World, keys: Phone) -> Joining {

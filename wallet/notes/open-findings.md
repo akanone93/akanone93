@@ -387,3 +387,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - No movement runs over the wire yet: approvals do not reach the module, and the real `wallet-risk` answers 503 to the engine (cause not found). The movement of the test passes with a screening that always allows.
 - The start check leaves out the queries of `movement`, which do not pass it. The program publishes no events of ledger and wallets. All taxes go to one account `2500`, without a sub-account by name.
 - The question to `risk` is asked inside the transaction for at most 2 s (`ARC-098` wants the step stored before).
+
+## Registration of a phone (found 2026-12-26)
+
+- `identity` hands the guard the keys and the confirmed enrolment, but its ports for attestation, SIM, face and the code by SMS have nobody behind them, the approved releases are empty, and `messages` has no book of rules. So no phone can be registered through the programs.
+- From reading: the guard would refuse a second enrolment that names a phone key it already holds, so `identity.ReplaceKey` would fail there. `guard.md` has to say which of the two is right.
