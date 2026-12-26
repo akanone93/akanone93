@@ -82,12 +82,14 @@ async fn hostile_values_change_nothing_that_the_database_can_judge() {
         .await
         .unwrap();
     // A budget keeps its version, a period its place: no second alert for it.
-    refused(
+    let version = |change: &str| {
         world.as_module(&format!(
-            "SELECT insight.hold('{PERSON}', 0); UPDATE insight.budget SET etag = 0 + 0"
-        )),
-        "a budget does not change in this way",
-    );
+            "SELECT insight.hold('{PERSON}', 0); UPDATE insight.budget SET etag = {change}"
+        ))
+    };
+    // A version that is still a number above zero, but below the one the customer read.
+    version("etag + 1").unwrap();
+    refused(version("etag - 1"), "a budget does not change in this way");
     for set in [
         "start_date = start_date - 40",
         "budget_id = gen_random_uuid()",
