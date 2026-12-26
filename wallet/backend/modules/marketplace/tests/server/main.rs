@@ -28,6 +28,7 @@ mod open_ends;
 mod others;
 mod partners;
 mod payments;
+mod places;
 mod points;
 mod referrals;
 mod seeds;

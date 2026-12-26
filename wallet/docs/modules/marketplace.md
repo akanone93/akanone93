@@ -435,6 +435,7 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `market.ReviewVersion` | `staff` | Checklist and decision | `four-eyes+reason` |
 | `market.StopMiniApp` | `partner`, `staff` | Immediate stop; a partner only its own | `approve`, `permission+reason` |
 | `market.ResumeMiniApp` | `staff` | Restart | `four-eyes+reason` |
+| `market.PutPaidPlace` | `staff` | Set or end a paid place of a live mini app | `four-eyes+reason` |
 | `market.ListMiniApps` | `customer`, `system` | Listing and index | `none` |
 | `market.OpenMiniApp` | `customer` | Open a mini app | `session` |
 | `market.RequestScopes` | `customer` | Host shows and records scope consent, returns a code | `session` |
@@ -525,13 +526,15 @@ Server calls of partners carry the partner signature of `MKT-121`; `none` means 
 | `market.referralMinAmount` | country value | above zero | Country, Institution | Four-eyes |
 | `market.referralWindow` | 30 d | 7–180 d | Institution | Four-eyes |
 | `market.endRefundDays` | 60 d | 14–180 d | Country, Institution | Four-eyes |
+| `market.paidPlacesMax` | 1 | 0–3, for each list; 0 switches paid places off | Institution | Live |
+| `market.rankingRule` | listed | each of `newest` and `youngest` at most once | Institution | Dated |
 
 ## 10. Permissions
 
 | Permission | Allows | Operations |
 |---|---|---|
 | `wallet.market.view` | Read partners, versions, payments, health, campaigns | `market.ListPartners`, `GetPartner`, `ListVersions`, `GetVersion`, `ListAccess`, `ListPayments`, `ListDataRequests`, `ListAllOffers`, `GetOfferReport`, `GetHealth`, `GetStatement` |
-| `wallet.market.partner` | Prepare or approve a partner decision | `market.DecidePartner`, `RotateKey`, `EndMandate` |
+| `wallet.market.partner` | Prepare or approve a partner decision | `market.DecidePartner`, `RotateKey`, `EndMandate`, `PutPaidPlace` |
 | `wallet.market.review` | Prepare or approve the review of a version | `market.ReviewVersion` |
 | `wallet.market.stop` | Stop a mini app or partner at once | `market.StopMiniApp`, `ResumeMiniApp` |
 | `wallet.market.offer` | Prepare or approve offers | `market.PutOffer`, `PauseOffer` |
@@ -626,7 +629,7 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | A suspended partner may still read and refund; an ended one may not | Money back harms nobody; after the end only until the time of `MKT-123` | `market.endRefundDays` |
 | `market.ListPayments` shows only requests that a person has opened | A row needs a customer number | — |
 | A charge that was sent and has no answer stays counted in the period after the mandate ends | The engine may still carry it out | — |
-| The public index shows every live mini app with its age limit; a signed-in customer sees those of the own age; nothing is paid for a place; the order is that of the IDs | Mini apps declare no level | — |
+| The public index shows every live mini app with its age limit; a signed-in customer sees those of the own age; the order and the paid places are those of the rows on `market.rankingRule` and `market.PutPaidPlace` below | Mini apps declare no level | — |
 | `market.GetHealth` covers the last 24 hours; a share of nothing is zero beside its count of zero | The document names no time span | — |
 | Offer terms reach the module only as an approved `configuration` release; it keeps a copy, and a change is `market.PutOffer` again by two of the staff | A release that is not read is no offer | The trait `Campaigns` |
 | No operation resumes a paused offer, so it stays paused; a scheduled one cannot be paused | No operation and approval is declared for a restart; §3.5 has no such step for a scheduled offer | Add an operation |
@@ -661,3 +664,13 @@ Partner pages: [business portal](../ui/business-portal.md). Staff pages: [operat
 | `market.forgetCalls` deletes signed calls an hour old; none is taken 900 seconds after its signing | `MKT-121` | — |
 | Only a live key takes a signed server call | `MKT-015`: a test key reaches no live data | A test address for server calls |
 | The database refuses a missing answer or value where money or a check depends on it | Unknown is never a yes | — |
+| The maintainer had the builder decide (2026-12-26): `market.PutPaidPlace` sets or ends a paid place, by two of the staff with a reason; no price or money is booked here | `MKT-060` needs a place to mark | Decision record |
+| `market.PutPaidPlace` needs the existing permission `wallet.market.partner` | No new right is made here | Question to the lead |
+| `paid` is true only where the entry stands at its paid position; the database computes it from the running place, and the module cannot write places | A mark says why an entry stands there | — |
+| A place counts only in the list it was set for: a category, or the list without a category; one place for each mini app and list, changed by its `etag` | No two places can overlap | — |
+| Running places above `market.paidPlacesMax` take turns by the hour of the database clock, in the order of their IDs | Fair, and the same for every person | `market.turn_place` |
+| The first page names the paid entries in its token, and later pages leave them out | No entry is shown twice or lost between pages | — |
+| A running place keeps its start; a new start is not before now; an ended place keeps its row and `etag` | No time in the past | — |
+| The order is `market.rankingRule`: `newest` (when the mini app was made) and `youngest` (lowest age limit first), then the ID; without a rule in force it is `listed`, the order of the IDs; the answer names it as `ranking_rule` | The module holds no names (they are in `parties`) and counts no openings | A new fact with its data |
+| The module holds no region of a mini app, so a place is hidden by age, stop and partner state alone | No region rule exists to apply | Question to the lead |
+| Paid places are shown to the staff alone, in `market.GetPartner` | They need the `etag`; a partner sees no places | Add an operation |

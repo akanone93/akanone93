@@ -297,6 +297,25 @@ pub(super) const RESUME_MINI_APP: Operation = Operation {
     takes_id: true,
 };
 
+/// `market.PutPaidPlace`.
+#[rustfmt::skip]
+pub(super) const PUT_PAID_PLACE: Operation = Operation {
+    name: "PutPaidPlace",
+    full_name: "market.PutPaidPlace",
+    effect: Effect::Writes,
+    access: &[
+        Access::new(Caller::Staff, &[Approval::FourEyes, Approval::Reason]),
+    ],
+    permissions: &["wallet.market.partner"],
+    feature: "",
+    assurance: Assurance::Al0,
+    steps: &["put_paid_place"],
+    acts: &[],
+    confirmation: "",
+    part: "",
+    takes_id: true,
+};
+
 /// `market.ListMiniApps`.
 #[rustfmt::skip]
 pub(super) const LIST_MINI_APPS: Operation = Operation {

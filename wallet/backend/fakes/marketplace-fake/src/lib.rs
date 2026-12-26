@@ -24,6 +24,7 @@ kit_contract::fake! {
         writes ReviewVersion fn review_version(ReviewVersionRequest) -> ReviewVersionResponse;
         writes StopMiniApp fn stop_mini_app(StopMiniAppRequest) -> StopMiniAppResponse;
         acts ResumeMiniApp fn resume_mini_app(ResumeMiniAppRequest) -> ResumeMiniAppResponse;
+        writes PutPaidPlace fn put_paid_place(PutPaidPlaceRequest) -> PutPaidPlaceResponse;
         reads ListMiniApps fn list_mini_apps(ListMiniAppsRequest) -> ListMiniAppsResponse;
         acts OpenMiniApp fn open_mini_app(OpenMiniAppRequest) -> OpenMiniAppResponse;
         acts RequestScopes fn request_scopes(RequestScopesRequest) -> RequestScopesResponse;

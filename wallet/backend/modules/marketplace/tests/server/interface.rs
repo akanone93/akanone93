@@ -105,6 +105,7 @@ impl Door for World {
             "PutMiniApp" => writes!(self, call, request, PutMiniApp, put_mini_app),
             "RequestPayment" => writes!(self, call, request, RequestPayment, request_payment),
             "ResetTestArea" => writes!(self, call, request, ResetTestArea, reset_test_area),
+            "PutPaidPlace" => writes!(self, call, request, PutPaidPlace, put_paid_place),
             "ReviewVersion" => writes!(self, call, request, ReviewVersion, review_version),
             "RotateKey" => writes!(self, call, request, RotateKey, rotate_key),
             "StartRollout" => writes!(self, call, request, StartRollout, start_rollout),

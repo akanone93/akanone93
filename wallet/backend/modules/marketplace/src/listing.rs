@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use kit_contract::{Admitted, Caller, PersonalText, Token, Wire};
 use kit_db::Context;
 use kit_flow::{Boundary, Moment};
-use kit_ids::PartyId;
+use kit_ids::{MiniAppId, PartyId};
 
 use crate::module::read_answer;
 use crate::ports::code;
@@ -20,8 +20,79 @@ use crate::{
     ListMiniAppsRequest, ListMiniAppsResponse, MarketMiniAppEntry, MarketModule, op,
 };
 
-/// Entries of one page.
+/// Entries of one page, paid places among them.
 const PAGE: usize = 100;
+
+/// Paid, the two sort keys, the mini app, the party and the entry.
+type Row = (bool, i64, i64, String, String, String);
+
+/// Where the next page begins, and which entries the first page showed as paid.
+struct Cursor {
+    first: i64,
+    second: i64,
+    after: String,
+    shown: Vec<String>,
+}
+
+impl Cursor {
+    /// A token of another rule or of another form is refused. It is the caller's own: what it
+    /// leaves out, only the caller does not see.
+    fn read(token: &str, keys: [&str; 2]) -> Result<Self, Fault> {
+        let bad = || Fault::invalid("page_token");
+        let mut parts = token.split('~');
+        let mut next = || parts.next().ok_or_else(bad);
+        if [next()?, next()?] != keys {
+            return Err(bad());
+        }
+        let first = next()?.parse().map_err(|_| bad())?;
+        let second = next()?.parse().map_err(|_| bad())?;
+        let mini_app = |text: &str| {
+            let id = MiniAppId::parse(text).map_err(|_| bad())?;
+            Ok::<_, Fault>(id.to_string())
+        };
+        let after = mini_app(next()?)?;
+        let shown = parts.map(mini_app).collect::<Result<Vec<_>, _>>()?;
+        if shown.len() > 3 {
+            return Err(bad());
+        }
+        Ok(Self {
+            first,
+            second,
+            after,
+            shown,
+        })
+    }
+
+    /// Behind the last of these rows, which is one that is not paid.
+    fn next(rows: &[Row], before: Option<Self>) -> Option<Self> {
+        let (_, first, second, after, ..) = rows.last()?;
+        let shown = before.map_or_else(
+            || {
+                let paid = rows.iter().filter(|row| row.0);
+                paid.map(|row| row.3.clone()).collect()
+            },
+            |cursor| cursor.shown,
+        );
+        Some(Self {
+            first: *first,
+            second: *second,
+            after: after.clone(),
+            shown,
+        })
+    }
+
+    fn write(&self, keys: [&str; 2]) -> String {
+        let mut token = format!(
+            "{}~{}~{}~{}~{}",
+            keys[0], keys[1], self.first, self.second, self.after
+        );
+        for id in &self.shown {
+            token.push('~');
+            token.push_str(id);
+        }
+        token
+    }
+}
 
 impl MarketModule {
     /// The age by which the list of a signed-in customer is cut; an age that is not known is
@@ -64,7 +135,27 @@ impl MarketModule {
         Ok(name)
     }
 
-    /// Live mini apps of active partners, in the order of their IDs: no place is paid.
+    /// The rule in force: its two facts for the database, and the code that names it.
+    fn ranking(&self) -> ([&'static str; 2], String) {
+        let now = self.clock.now();
+        let rules = self.settings.ranking_rules.iter();
+        let rule = rules
+            .filter(|rule| rule.from.unix_millis() <= now.unix_millis())
+            .max_by_key(|rule| rule.from.unix_millis())
+            .filter(|rule| !rule.facts.is_empty());
+        let Some(rule) = rule else {
+            return (["", ""], "listed".to_owned());
+        };
+        let mut facts = rule.facts.iter().map(|fact| fact.code());
+        let keys = [facts.next().unwrap_or(""), facts.next().unwrap_or("")];
+        let names: Vec<&str> = rule.facts.iter().map(|fact| fact.code()).collect();
+        let since = rule.from.to_string();
+        let since = since.get(..10).unwrap_or_default();
+        (keys, format!("{}:{since}", names.join(".")))
+    }
+
+    /// Live mini apps of active partners in the order of the published rule, the paid places
+    /// first. The database makes the mark.
     pub(crate) async fn listing(
         &self,
         ctx: &mut Context,
@@ -73,27 +164,64 @@ impl MarketModule {
     ) -> Result<ListMiniAppsResponse, Fault> {
         let age = self.listing_age(admitted).await?;
         let category = request.category.as_ref().map(|c| c.as_str().to_owned());
-        let after = request.page_token.as_ref().map(|t| t.as_str().to_owned());
+        let (keys, rule) = self.ranking();
+        let token = request.page_token.as_ref().map(Token::as_str);
+        let cursor = token.map(|token| Cursor::read(token, keys)).transpose()?;
         let limit = i64::try_from(PAGE).map_err(|_| Fault::Damaged("page"))?;
+        let max = i64::from(self.settings.paid_places_max);
         let (rows, categories) = ctx
             .read_boxed(|rx| {
-                let (category, after) = (category.as_deref(), after.as_deref());
+                let (category, cursor) = (category.as_deref(), cursor.as_ref());
                 Box::pin(async move {
-                    let rows = rx.all::<Listed>((category, age, after, limit)).await?;
+                    let shown: Vec<&str> = cursor
+                        .map_or(&[][..], |c| c.shown.as_slice())
+                        .iter()
+                        .map(String::as_str)
+                        .collect();
+                    let values = (
+                        category,
+                        age,
+                        keys[0],
+                        keys[1],
+                        cursor.map(|c| c.first),
+                        cursor.map(|c| c.second),
+                        cursor.map(|c| c.after.as_str()),
+                        &shown[..],
+                        max,
+                        limit,
+                    );
+                    let rows = rx.all::<Listed>(values).await?;
                     let categories = rx.all::<ListedCategories>((age,)).await?;
                     Ok::<_, kit_db::DbError>((rows, categories))
                 })
             })
             .await?;
-        let next = rows.last().filter(|_| rows.len() == PAGE);
-        let next = next.map(|row| Token::parse(&row.0));
-        let next = next.transpose().map_err(|_| Fault::Damaged("page"))?;
+        let next = Cursor::next(&rows, cursor)
+            .filter(|_| rows.len() == PAGE)
+            .map(|cursor| Token::parse(&cursor.write(keys)))
+            .transpose()
+            .map_err(|_| Fault::Damaged("page"))?;
+        Ok(ListMiniAppsResponse {
+            mini_apps: self.entries(rows, request).await?,
+            next_page_token: next,
+            as_of: self.clock.now(),
+            categories: categories.iter().filter_map(|row| code(&row.0)).collect(),
+            ranking_rule: code(&rule).ok_or(Fault::Damaged("rule"))?,
+        })
+    }
+
+    /// The entries under their names, only those that a search matches.
+    async fn entries(
+        &self,
+        rows: Vec<Row>,
+        request: &ListMiniAppsRequest,
+    ) -> Result<Vec<MarketMiniAppEntry>, Fault> {
         let search = request.search.as_ref().map(Wire::write);
         let search = search.as_ref().and_then(|text| text.as_str());
         let search = search.map(str::to_lowercase);
         let mut names = BTreeMap::new();
         let mut mini_apps = Vec::new();
-        for (_, party, entry) in rows {
+        for (.., party, entry) in rows {
             let Some(name) = self.offered_by(&mut names, &party).await? else {
                 continue;
             };
@@ -109,12 +237,7 @@ impl MarketModule {
             entry.partner_name = name;
             mini_apps.push(entry);
         }
-        Ok(ListMiniAppsResponse {
-            mini_apps,
-            next_page_token: next,
-            as_of: self.clock.now(),
-            categories: categories.iter().filter_map(|row| code(&row.0)).collect(),
-        })
+        Ok(mini_apps)
     }
 
     pub(crate) async fn statement(

@@ -478,6 +478,8 @@ kit_contract::message! {
     pub struct GetPartnerResponse {
         /// The record.
         partner: super::MarketPartner,
+        /// Paid places of its mini apps, only for the staff. At most 1000.
+        paid_places: Vec<super::MarketPaidPlace> [1000],
     }
     /// Request of `PutContacts`.
     pub struct PutContactsRequest {
@@ -687,6 +689,45 @@ kit_contract::message! {
         /// When.
         resumed_at: kit_ids::Instant,
     }
+    /// Request of `PutPaidPlace`.
+    pub struct PutPaidPlaceRequest {
+        /// The mini app.
+        mini_app_id: kit_ids::MiniAppId,
+        /// The category of the list; absent for the whole list.
+        category: Option<kit_contract::Code>,
+        /// When the place begins; absent for now, or for the start of the running place.
+        starts_at: Option<kit_ids::Instant>,
+        /// When the place ends; required unless it ends now.
+        ends_at: Option<kit_ids::Instant>,
+        /// Ends the place now; no time is given with it.
+        end_now: bool,
+        /// Of the place that is changed; zero where there is none yet.
+        etag: u32,
+        /// Why.
+        reason_code: kit_contract::Code,
+    }
+    /// Answer of `PutPaidPlace`.
+    pub struct PutPaidPlaceResponse {
+        /// Of the place as it is now.
+        etag: u32,
+        /// When it begins.
+        starts_at: kit_ids::Instant,
+        /// When it ends.
+        ends_at: kit_ids::Instant,
+    }
+    /// A paid place of a mini app.
+    pub struct MarketPaidPlace {
+        /// The mini app.
+        mini_app_id: kit_ids::MiniAppId,
+        /// The category of the list; absent for the whole list.
+        category: Option<kit_contract::Code>,
+        /// When it begins.
+        starts_at: kit_ids::Instant,
+        /// When it ends.
+        ends_at: kit_ids::Instant,
+        /// What a change of it names.
+        etag: u32,
+    }
     /// Request of `ListMiniApps`.
     pub struct ListMiniAppsRequest {
         /// Only this category.
@@ -706,6 +747,8 @@ kit_contract::message! {
         as_of: kit_ids::Instant,
         /// Categories that have an entry. At most 200.
         categories: Vec<kit_contract::Code> [200],
+        /// The rule by which the list is ordered.
+        ranking_rule: kit_contract::Code,
     }
     /// Request of `OpenMiniApp`.
     pub struct OpenMiniAppRequest {

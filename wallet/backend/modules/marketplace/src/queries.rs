@@ -46,7 +46,7 @@ queries! {
     read ListedCategories = "queries/listed_categories.sql":
         (Option<i64>,) -> (String,);
     read PartnerRecord = "queries/partner_record.sql":
-        (&'a str,) -> (String,);
+        (&'a str, bool) -> (String,);
     read ListPartners = "queries/list_partners.sql":
         (Option<&'a str>, Option<&'a str>, Option<&'a str>, i64) -> (String, String);
     write Destination = "queries/destination.sql":
@@ -209,7 +209,9 @@ queries! {
     write FinishCharge = "queries/finish_charge.sql":
         (&'a str, bool, i64, Option<&'a str>) -> (String,);
     read Listed = "queries/listed.sql":
-        (Option<&'a str>, Option<i64>, Option<&'a str>, i64) -> (String, String, String);
+        (Option<&'a str>, Option<i64>, &'a str, &'a str, Option<i64>, Option<i64>, Option<&'a str>, &'a [&'a str], i64, i64) -> (bool, i64, i64, String, String, String);
+    write PutPaidPlaceRow = "queries/put_paid_place.sql":
+        (&'a str, &'a str, Option<&'a str>, Option<&'a str>, bool, i64, &'a str, &'a str, &'a str) -> (String, Option<i32>, Option<String>, Option<String>);
     read Statement = "queries/statement.sql":
         (&'a str, &'a str, &'a str, i64) -> (String,);
     read Health = "queries/health.sql":
