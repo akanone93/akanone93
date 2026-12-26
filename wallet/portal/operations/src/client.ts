@@ -99,13 +99,15 @@ export class Client {
     // One key for one intention: a change without one is a fault of the page and is not sent.
     if (acts && !SIGN_IN.has(op) && !idempotency) return refusal(op, 'WLT-0002', '');
     const body = JSON.stringify(request);
-    const reference = idempotency ?? crypto.randomUUID();
+    // A sign-in is one intention each time it is made.
+    const once = idempotency ?? (acts ? crypto.randomUUID() : undefined);
+    const reference = once ?? crypto.randomUUID();
     const headers: Record<string, string> = {
       'content-type': 'application/json',
       'connect-protocol-version': '1',
       'wallet-pass': await passOf(this.key, this.token, op, body),
     };
-    if (idempotency) headers['idempotency-key'] = idempotency;
+    if (once) headers['idempotency-key'] = once;
     try {
       const answer = await this.transport(`/${found.service}/${op.split('.')[1]}`, { headers, body });
       const value: unknown = await answer.json();

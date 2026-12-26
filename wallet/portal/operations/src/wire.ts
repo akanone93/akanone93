@@ -12,8 +12,20 @@ export type Record_ = { [name: string]: Value };
 
 const WELL_KNOWN = new Set(['google.protobuf.Timestamp', 'google.protobuf.Duration']);
 
+/**
+ * The own permissions of the caller, for display only (STF-020). The interface description gets this
+ * member; until the tables are made from it, the reader knows it from here.
+ */
+const ADDED: Readonly<Record<string, string>> = {
+  StaffServiceFinishSignInResponse: 'rights string r code',
+  StaffServiceRenewTokenResponse: 'rights string r code',
+};
+
 export function fieldsOf(message: string): ReadonlyMap<string, Field> | null {
-  const row = MESSAGES[message];
+  const made = MESSAGES[message];
+  const more = ADDED[message];
+  const row =
+    made !== undefined && more && !made.split('|').some((f) => f.startsWith('rights ')) ? `${made}|${more}` : made;
   if (row === undefined) return null;
   return new Map(
     row

@@ -189,3 +189,7 @@ export function addressOf(id: string, rights: Rights | null): string | null {
   if (!card || !address || !may(card, rights)) return null;
   return address.replace(/:\w+/, id).replace(/\/:\w+/g, '');
 }
+
+/** The first address of a page without a part that has to be chosen. */
+export const addressOfPage = (id: string): string =>
+  PORTAL_PAGES.find((page) => page.id === id)?.addresses.find((a) => !a.includes(':')) ?? '/';

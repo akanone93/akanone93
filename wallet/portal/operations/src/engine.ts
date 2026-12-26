@@ -28,8 +28,16 @@ export function requestOf(op: string, params: Readonly<Record<string, string>>):
   return out;
 }
 
+/** Whether a right of the person opens the operation; one that names no right is for every signed-in person. */
+export function opens(op: string, rights: Rights): boolean {
+  const found = operationOf(op);
+  return !!found && (found.rights.length === 0 || found.rights.some((right) => rights.has(right)));
+}
+
+/** A part or action is shown only if a right of the person opens the operation behind it (PRT-002). */
 export function visibleReads(description: Description, rights: Rights): Read[] {
-  return description.reads.filter((read) => !read.right || rights.has(read.right)).slice(0, MOST_REQUESTS);
+  const open = description.reads.filter((read) => (!read.right || rights.has(read.right)) && opens(read.op, rights));
+  return open.slice(0, MOST_REQUESTS);
 }
 
 /** Calls each visible part at once and reports each as it arrives. */

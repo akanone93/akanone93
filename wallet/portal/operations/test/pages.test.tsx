@@ -73,8 +73,8 @@ test('text of a customer is drawn as text, and a lost connection disables every 
   const html = renderToStaticMarkup(
     <PageView
       title="Applications"
-      description={{ ...description, acts: [{ label: 'Go', op: 'x' }] }}
-      rights={new Set()}
+      description={{ ...description, acts: [{ label: 'Go', op: 'ops.TakeNext' }] }}
+      rights={new Set(['wallet.ops.queue.work'])}
       parts={new Map([['Applications', part]])}
       online={false}
       onAct={() => {}}

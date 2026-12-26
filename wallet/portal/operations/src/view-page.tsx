@@ -5,7 +5,9 @@ import { Plain } from '@wallet/portal-kit/text';
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import type { Description } from './describe';
+import { opens } from './engine';
 import { addressOf, type Rights } from './guard';
 import { actionsAllowed, type Part, sentence } from './parts';
 import type { Value } from './wire';
@@ -45,9 +47,9 @@ function shown(value: Value, rights: Rights): ReactNode {
   const text = String(value);
   const to = addressOf(text, rights);
   return to ? (
-    <a href={to}>
+    <Link to={to}>
       <Plain text={text} />
-    </a>
+    </Link>
   ) : (
     <Plain text={text} />
   );
@@ -84,11 +86,13 @@ export function PageView({ title, description, rights, parts, online, onAct }: P
           />
         ))}
       {description.reads.length === 0 ? <Empty title={description.creates} /> : null}
-      {description.acts.map((act) => (
-        <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
-          {act.label}
-        </Button>
-      ))}
+      {description.acts
+        .filter((act) => opens(act.op, rights))
+        .map((act) => (
+          <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
+            {act.label}
+          </Button>
+        ))}
     </>
   );
 }

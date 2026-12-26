@@ -4,17 +4,17 @@
  * A stand-in for the modules: answers from their cases.json, checks the pass, and refuses by the
  * permission tables. It proves the portal against the tables, not the modules themselves.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { Transport } from '../src/client';
+import { operationOf, type Transport } from '../src/client';
 
-const WALLET = resolve(import.meta.dir, '../../..');
+const WALLET = resolve(new URL('.', import.meta.url).pathname, '../../..');
 const json = (path: string) => JSON.parse(readFileSync(join(WALLET, path), 'utf8'));
-const found = (pattern: string) => [...new Bun.Glob(pattern).scanSync({ cwd: WALLET })].sort();
 
 /** Operation to the permissions that open it. */
 export const OPENED_BY = new Map<string, Set<string>>();
-for (const file of found('registers/rights/*.json')) {
+for (const name of readdirSync(join(WALLET, 'registers/rights'))) {
+  const file = `registers/rights/${name}`;
   for (const permission of json(file).permissions) {
     for (const op of permission.operations) {
       OPENED_BY.set(op, (OPENED_BY.get(op) ?? new Set()).add(permission.name));
@@ -40,7 +40,7 @@ const FOLDER: Record<string, string> = {
 export function answerOf(op: string): unknown {
   const [module = '', name] = op.split('.');
   const path = `backend/modules/${FOLDER[module] ?? module}/cases.json`;
-  const file = found(path).length > 0 ? json(path) : [];
+  const file = existsSync(join(WALLET, path)) ? json(path) : [];
   // One module keeps shared objects beside its cases.
   const cases = Array.isArray(file) ? file : file.cases;
   return cases.find((c: { operation: string; answer?: unknown }) => c.operation === name && c.answer)?.answer;
@@ -73,5 +73,72 @@ export function standIn(rights: ReadonlySet<string>, token: string, seen: string
     if (pass.token !== token || !pass.sig) return refuse('WLT-0003');
     if (![...(OPENED_BY.get(op) ?? [])].some((right) => rights.has(right))) return refuse('WLT-0005');
     return new Response(JSON.stringify(answerOf(op) ?? {}));
+  };
+}
+
+const bytes = (text: string) =>
+  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+
+/** Whether the pass is signed by the key that began the session, over exactly this body. */
+async function signedBy(key: string, pass: Record<string, string>, body: string): Promise<boolean> {
+  const { bh, iat, nonce, op, token, sig = '' } = pass;
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)));
+  if (pass.key !== key.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') || !bh) return false;
+  if (btoa(String.fromCharCode(...hash)) !== btoa(String.fromCharCode(...bytes(bh)))) return false;
+  const signed = token ? { bh, iat, nonce, op, token } : { bh, iat, nonce, op };
+  const text = new TextEncoder().encode(`wallet pass 1\0${JSON.stringify(signed)}`);
+  const curve = { name: 'ECDSA', namedCurve: 'P-256' };
+  const found = await crypto.subtle.importKey('raw', bytes(key), curve, false, ['verify']);
+  return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, found, bytes(sig), text);
+}
+
+export type World = {
+  rights: Set<string>;
+  /** Operations that were asked, with their bodies. */
+  seen: { op: string; body: string; key: string }[];
+  /** Answers that replace those of the cases; `null` loses the answer. */
+  answers: Map<string, unknown>;
+};
+
+export const world = (rights: Iterable<string>): World => ({
+  rights: new Set(rights),
+  seen: [],
+  answers: new Map(),
+});
+
+const SESSION = {
+  id: 'ses_01m8qedc00e008000000000001',
+  personId: 'stf_01m8qedc00e008000000000001',
+};
+
+/** A stand-in with sign-in, renewal and rights that can change while a page is open. */
+export function modules(state: World): Transport {
+  let browser = '';
+  const reply = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
+  const refuse = (code: string) => reply({ code: 'permission_denied', message: code }, 403);
+  return async (_path, init) => {
+    const pass = JSON.parse(init.headers['wallet-pass'] ?? '{}');
+    const op: string = pass.op;
+    state.seen.push({ op, body: init.body, key: init.headers['idempotency-key'] ?? '' });
+    if (op === 'staff.BeginSignIn') browser = JSON.parse(init.body).browserKey;
+    if (!(await signedBy(browser, pass, init.body))) return refuse('WLT-0003');
+    const rights = [...state.rights];
+    const later = '2030-01-01T00:00:00.000Z';
+    if (op === 'staff.BeginSignIn') {
+      return reply({ ceremonyId: '00000000-0000-4000-8000-000000000001', challenge: 'c2FtcGxl', expiresAt: later });
+    }
+    if (op === 'staff.FinishSignIn') return reply({ session: SESSION, token: 't', tokenExpiresAt: later, rights });
+    if (pass.token !== 't') return refuse('WLT-0003');
+    if (op === 'staff.RenewToken') return reply({ token: 't', tokenExpiresAt: later, rights });
+    // An operation of staff that declares no permission is for every signed-in person.
+    const everyone = op.startsWith('staff.') && operationOf(op)?.rights.length === 0;
+    if (!everyone && ![...(OPENED_BY.get(op) ?? [])].some((right) => state.rights.has(right)))
+      return refuse('WLT-0005');
+    if (state.answers.has(op)) {
+      const answer = state.answers.get(op);
+      if (answer === null) throw new Error('lost');
+      return reply(answer);
+    }
+    return reply(answerOf(op) ?? {});
   };
 }
