@@ -219,7 +219,7 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Lending, fourth part (found 2026-12-26)
 
-- The guarantor (`LND-104`, `LND-105`) stays refused: no operation shows amount, instalments and liability before the answer. Asked the maintainer.
+- The guarantor (`LND-104`, `LND-105`) stays refused: until W-0025 is built.
 - Stop tests are missing for `follow_reserved`, `follow_batch`, `lapse_notices`, the two steps of hardship, the shorter term, DecideApplication, SetAutoRepayment and the return of an excess.
 - `LND-121` to `LND-152` are open apart from `LND-151`.
 
