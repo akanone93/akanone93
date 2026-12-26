@@ -57,6 +57,7 @@ fn all_rows(world: &World) -> String {
 
 // Verifies: CRD-001.
 // Verifies: CRD-002.
+// Verifies: SCR-002.
 // Example: CRD-001/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_card_number_in_any_field_of_any_operation_is_refused_and_kept_nowhere() {
@@ -205,6 +206,7 @@ async fn a_request_outside_the_offer_the_names_or_the_places_is_refused() {
 }
 
 // Verifies: CRD-013.
+// Verifies: ARC-101.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_fee_is_shown_reserved_booked_or_given_back() {
     let world = World::seeded().await;

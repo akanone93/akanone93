@@ -401,9 +401,9 @@ with the correction, which another session writes.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `DLV-001` | Every requirement that is not withdrawn, every operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile **MUST** belong to exactly one step. | U | Medium | SPEC |
-| `DLV-002` | The needs of packages and steps **MUST NOT** contain a circle, and a package **MUST NOT** need a package of a later wave. | U | Medium | SPEC |
-| `DLV-003` | `make wallet-plan` **MUST** print for every step whether it is finished, claimed, free or waiting, and for what it waits. It **MUST** fail when a number stated in the plan differs from the counted one. | U | Low | SPEC |
+| `DLV-001` | Every requirement that is not withdrawn, every operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile **MUST** belong to exactly one step. | U | Medium | WIP |
+| `DLV-002` | The needs of packages and steps **MUST NOT** contain a circle, and a package **MUST NOT** need a package of a later wave. | U | Medium | WIP |
+| `DLV-003` | `make wallet-plan` **MUST** print for every step whether it is finished, claimed, free or waiting, and for what it waits. It **MUST** fail when a number stated in the plan differs from the counted one. | U | Low | WIP |
 
 ### 8.2 Interfaces
 
@@ -419,10 +419,10 @@ with the correction, which another session writes.
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `DLV-010` | A session **MUST** claim a step before it writes code: it creates the branch `feat/w<wave>-<package>-<step>` and pushes a first commit with the note of the step, which names side, branch and session. If the branch exists at the remote, then the step is taken. | U, R | Medium | SPEC |
-| `DLV-011` | The merge gate **MUST** refuse the branch of a step if its note is missing or incomplete, if the change touches a row of another step without a reason in the note, or if author and reviewer break `VER-123`. | U, S | High | SPEC |
+| `DLV-011` | The merge gate **MUST** refuse the branch of a step if its note is missing or incomplete, if the change touches a row of another step without a reason in the note, or if author and reviewer break `VER-123`. | U, S | High | WIP |
 | `DLV-012` | If a branch has had no new commit for 3 d, then another session **MAY** continue it. It **MUST** first enter itself in the note and **MUST** keep every commit that is there. | R | Low | SPEC |
 | `DLV-013` | If a step grows beyond about 800 changed lines, then it **MUST** be divided into parts with the letters a, b, c. Each part **MUST** pass `make wallet-check`, and the note **MUST** name the rows of each part. | R | Low | SPEC |
-| `DLV-014` | A row **MAY** be merged as `WIP` only if the note names the missing code and the step that brings it. When all steps of a package are merged, every row of the package **MUST** be `DONE`, except for a code that a step of wave 8 brings. | U | Medium | SPEC |
+| `DLV-014` | A row **MAY** be merged as `WIP` only if the note names the missing code and the step that brings it. When all steps of a package are merged, every row of the package **MUST** be `DONE`, except for a code that a step of wave 8 brings. | U | Medium | WIP |
 | `DLV-015` | Where a package names others under "Joins with", its last step **MUST** wait for all its other steps, replace every fake by their real programs, run the journeys of the package from end to end, and measure the intruder in its part against the row of the [breach analysis](breach-analysis.md). | U, E, S | High | SPEC |
 
 ### 8.4 Waves and sessions

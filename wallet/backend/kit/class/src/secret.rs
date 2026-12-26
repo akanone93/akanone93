@@ -19,6 +19,12 @@ use crate::Purpose;
 /// let key = kit_class::Secret::new([7_u8; 32]);
 /// let copy = key.clone();
 /// ```
+///
+/// ```compile_fail
+/// // Verifies: SCR-045.
+/// let key = kit_class::Secret::new([7_u8; 32]);
+/// let shown = format!("{key:?}");
+/// ```
 pub struct Secret<T: Zeroize> {
     value: T,
 }

@@ -113,6 +113,7 @@ fn entry(kid: &str, key: &TestKey) -> Key {
 }
 
 // Verifies: PRF-001. A name means one key, and a key has one name, one type and one part.
+// Verifies: SCR-030.
 #[test]
 fn two_entries_never_share_a_name_or_a_key() {
     let refused = |keys| Keys::new(keys).err();
@@ -234,4 +235,21 @@ proptest! {
         let refused = accept::<Permit>(&format!("{signed}.{high}"), &keys).err();
         prop_assert_eq!(refused, Some(Refusal::Signature));
     }
+}
+
+// Verifies: SCR-021. The key is the one the statement names, and its method is the registered one.
+#[test]
+fn an_unknown_key_name_or_another_method_is_refused() {
+    let cell = w(CELL);
+    let draft = Draft::new(P256.alg, &w("a"), &common(PERMIT_ID), &permit()).unwrap();
+    let signature = P256.sign(draft.bytes());
+    let signed = draft.sign(&signature).unwrap();
+    let judged = |entry: Key| {
+        let keys = Keys::new(vec![entry]).unwrap();
+        let expected = expected(&cell);
+        Permit::judge(signed.clone(), None, &expected, &keys, Register::First).map(|_| ())
+    };
+    assert_eq!(judged(entry("a", &P256)), Ok(()));
+    assert_eq!(judged(entry("b", &P256)), Err(Refusal::Key));
+    assert_eq!(judged(entry("a", &ED25519)), Err(Refusal::Key));
 }

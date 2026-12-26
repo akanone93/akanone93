@@ -189,6 +189,7 @@ async fn the_number_of_a_minute_is_not_passed_by_sending_at_once() {
 }
 
 // Verifies: GRD-073, PRF-009.
+// Verifies: SCR-042.
 // Example: GRD-073/a.
 #[tokio::test]
 async fn what_is_not_registered_does_not_leave() {

@@ -171,6 +171,7 @@ fn lift(scope: Scope, level: Option<ServiceLevel>) -> StopAction {
 }
 
 // Verifies: IDN-012, IDN-016.
+// Verifies: RCV-010.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_holds_until_two_staff_persons_lift_it() {
     let world = World::new().await;

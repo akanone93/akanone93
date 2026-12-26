@@ -111,10 +111,10 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RCH-030` | App and portals **MUST** meet WCAG 2.2 level AA and EN 301 549; every release **MUST** pass automated checks on every page and a recorded screen-reader review of the key flows. | A, R | High | SPEC |
+| `RCH-030` | App and portals **MUST** meet WCAG 2.2 level AA and EN 301 549; every release **MUST** pass automated checks on every page and a recorded screen-reader review of the key flows. | A, R | High | WIP |
 | `RCH-031` | Every function **MUST** work with TalkBack, VoiceOver and switch control in the app and with the keyboard alone in the portals, with a visible focus and a logical order. | A, E | High | SPEC |
 | `RCH-032` | Targets **MUST** be at least 48 dp in the app and 24 px in the portals; text **MUST** scale to 200% without loss of content or function; contrast **MUST** be at least 4.5:1 for text and 3:1 for large text and controls. | A | Medium | SPEC |
-| `RCH-033` | No information **MUST** be given by colour, sound or movement alone; with reduced motion on, animation **MUST** be replaced by a still state. | A | Medium | SPEC |
+| `RCH-033` | No information **MUST** be given by colour, sound or movement alone; with reduced motion on, animation **MUST** be replaced by a still state. | A | Medium | WIP |
 | `RCH-034` | A time limit that a person faces **MUST** be extendable or announced 20 s before its end; when a quote or approval expires the app **MUST** get a new quote without any input being entered again. | E, A | High | SPEC |
 | `RCH-035` | An error **MUST** be shown at the field and in text, announced by the screen reader, and leave all other input in place; charts **MUST** have a table with the same values. | A, E | Medium | SPEC |
 | `RCH-036` | The PIN pad **MUST** be usable with a screen reader that announces position and count and not the digit; digits **MUST** be spoken only if `speak_pin_digits` is on and headphones are connected, else a headphone hint is shown. | S, A | High | SPEC |

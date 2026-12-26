@@ -60,7 +60,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-015` | RI-1 with RD-1 **MUST** sustain 1,000 movements per second for 1 h and 3,000 per second for 10 min with every target of §2.1 met. | L | High | SPEC |
 | `QLT-016` | The ledger alone **MUST** post at least 10,000 journals per second on RI-1, and at least 2,000 credits per second to one single account. | L | High | SPEC |
 | `QLT-017` | One installation **MUST** support 200 cells with 10 million customers together by adding machines, without a change to the software. Load of one cell **MUST NOT** change the latency of another. | L, R | Medium | SPEC |
-| `QLT-018` | Tables that grow with use (journals, lines, movements, events, audit) **MUST** be partitioned by month. A closed partition **MUST** be movable to cheaper storage and stay readable. | I, L | Medium | SPEC |
+| `QLT-018` | Tables that grow with use (journals, lines, movements, events, audit) **MUST** be partitioned by month. A closed partition **MUST** be movable to cheaper storage and stay readable. | I, L | Medium | WIP |
 | `QLT-019` | A cell with 100,000 customers **MUST** run on three machines with 4 vCPU and 16 GB each, including its databases, and two machines with 2 vCPU and 4 GB for guard, PIN service and gates, at one tenth of RL-1 with every target of §2.1 met. | L | Medium | SPEC |
 
 ### 2.3 Availability
@@ -72,7 +72,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-022` | The loss of one process, machine or zone **MUST NOT** lose an accepted instruction, and service **MUST** return to its targets within 30 s. | F | High | SPEC |
 | `QLT-023` | Each external system **MUST** have its own limits on connections, waiting requests and time. A slow or failed system **MUST NOT** delay operations that do not need it. | F, L | High | WIP |
 | `QLT-024` | Under overload, work **MUST** be shed in this order: exports and reports, insights, search, history, marketplace, new quotes. Approved movements and sign-in are shed last. A shed request receives `WLT-0009` with a retry time. | L, F | High | WIP |
-| `QLT-025` | An institution **MUST** be able to announce maintenance or a fault of a service; the app and USSD show it before the customer starts the action. | E | Medium | SPEC |
+| `QLT-025` | An institution **MUST** be able to announce maintenance or a fault of a service; the app and USSD show it before the customer starts the action. | E | Medium | WIP |
 
 ### 2.4 Durability and recovery
 
@@ -93,7 +93,7 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 | `QLT-041` | The metrics of §3 **MUST** be exported per cell, with bounded labels and without personal data. | I | Medium | WIP |
 | `QLT-042` | Logs **MUST** be structured, carry trace, institution and movement ID, and contain no personal data, secret or message body. A test **MUST** run the end-to-end suite and scan all logs for the personal data it used. | S, E | High | WIP |
 | `QLT-043` | Every alert **MUST** name its effect on customers and link to a runbook. An alert that needs no action **MUST** be removed. | R | Medium | SPEC |
-| `QLT-044` | In `live`, a probe **MUST** send one small transfer per minute between two technical wallets of each institution through the full path. Probe movements **MUST** be marked and excluded from reports and limits. | E | Medium | SPEC |
+| `QLT-044` | In `live`, a probe **MUST** send one small transfer per minute between two technical wallets of each institution through the full path. Probe movements **MUST** be marked and excluded from reports and limits. | E | Medium | WIP |
 | `QLT-046` | Telemetry and the records of the watch **MUST** be separate in program, way and store. The loss of one **MUST NOT** affect the other, and nothing **MUST** be decided about security from telemetry alone. | F, S | High | WIP |
 | `QLT-045` | A service-level page **MUST** show, per institution, the targets of §2.3, the remaining error budget and the age of the last ledger proof, reconciliation and restore drill. | E | Medium | SPEC |
 
@@ -103,10 +103,10 @@ A payment that leaves needs in addition at most 15 ms for the guard and 5 ms for
 |---|---|---|---|---|
 | `QLT-050` | Line coverage **MUST** be at least 80% for each crate and 95% for `ledger`, `movement`, `pricing`, `identity`, `guard`, the bookkeeping of the watch, `proofs` and the shared money types. In these crates at least 90% of the faults planted by a mutation tool **MUST** be found by a test. Floors only rise. | U | Medium | SPEC |
 | `QLT-051` | Rust code **MUST** follow [rust-standards.md](rust-standards.md), and Dart and TypeScript code the standards of the platform, each checked by tools with settings that are part of the repository. | U | Low | WIP |
-| `QLT-052` | `make wallet-check` **MUST** run every check a change needs before review and finish within 10 min on a machine with 8 cores and compiled libraries. A change in one module **MUST** build and run its unit tests within 60 s. | R | Medium | SPEC |
+| `QLT-052` | `make wallet-check` **MUST** run every check a change needs before review and finish within 10 min on a machine with 8 cores and compiled libraries. A change in one module **MUST** build and run its unit tests within 60 s. | R | Medium | WIP |
 | `QLT-053` | A new movement type, fee, limit, country, biller or brand **MUST** be possible without a change to program code. A test **MUST** add one of each through configuration only. | E | High | SPEC |
 | `QLT-054` | A new connector of an existing type **MUST** need no change outside its own folder and configuration. | C | Medium | WIP |
-| `QLT-055` | Every feature switch **MUST** have an owner and a date for its removal, unless it is a setting for institutions. | U | Low | SPEC |
+| `QLT-055` | Every feature switch **MUST** have an owner and a date for its removal, unless it is a setting for institutions. | U | Low | WIP |
 | `QLT-056` | Two builders under different administration **MUST** produce the same digest for every program and image. Each release **MUST** carry a list of components, proof of origin and the signatures of both builders. A program without them **MUST NOT** start in `live`. | U, S | High | SPEC |
 
 ### 2.7 Compatibility
