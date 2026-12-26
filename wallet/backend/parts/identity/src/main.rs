@@ -7,6 +7,7 @@
 //! exist yet, the port refuses.
 
 mod absent;
+mod releases;
 mod remote;
 mod setup;
 #[cfg(test)]

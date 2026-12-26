@@ -25,14 +25,23 @@ use kit_sandbox::Rules;
 use proofs::{Keys, Word as _};
 
 use crate::absent::Ports;
+use crate::releases;
 use crate::remote::{Addresses, Peers, RemotePin};
 
-/// The settings of this program alone: where the programs that it asks listen.
-const OWN: [&str; 3] = ["pin.address", "guard.address", "people.address"];
+/// The settings of this program alone: where the programs that it asks listen, and the signed
+/// file of approved releases.
+const OWN: [&str; 4] = [
+    "pin.address",
+    "guard.address",
+    "people.address",
+    "releases.file",
+];
 
 pub(crate) struct Identity {
     common: Common,
     addresses: Addresses,
+    /// Without it no release is approved, so no confirmation of a phone holds.
+    releases: Option<PathBuf>,
 }
 
 /// An address that is not set is no fault; one that cannot be read is.
@@ -114,6 +123,23 @@ async fn publish(
     }
 }
 
+impl Identity {
+    /// A file that is named and does not hold keeps the program from serving.
+    fn approved(&self) -> Result<Vec<proofs::Release>, StartFault> {
+        let Some(file) = &self.releases else {
+            return Ok(Vec::new());
+        };
+        let home = self.common.home;
+        releases::load(
+            file,
+            &self.common.keys,
+            &home.cell.to_string(),
+            &home.env.write(),
+        )
+        .ok_or(StartFault::Keys("the signed list of releases"))
+    }
+}
+
 impl Program for Identity {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
@@ -127,11 +153,22 @@ impl Program for Identity {
             guard: address(&settings, "guard.address")?,
             people: address(&settings, "people.address")?,
         };
-        Ok(Self { common, addresses })
+        let releases = match settings.text("releases.file") {
+            Ok(_) => Some(settings.path("releases.file")?),
+            Err(_) => None,
+        };
+        Ok(Self {
+            common,
+            addresses,
+            releases,
+        })
     }
 
     fn rules(&self) -> Rules {
-        self.common.rules(&[])
+        let files: Vec<PathBuf> = self.releases.iter().cloned().collect();
+        let signatures = self.releases.iter().map(|file| releases::signature(file));
+        let files: Vec<PathBuf> = files.into_iter().chain(signatures).collect();
+        self.common.rules(&files)
     }
 
     async fn serve(self) -> Result<(), StartFault> {
@@ -152,7 +189,7 @@ impl Program for Identity {
             audience: home.identity(home.part),
             pin_keys: pin_keys(&self.common.keys, home)
                 .ok_or(StartFault::Keys("the keys of the PIN service"))?,
-            releases: Vec::new(),
+            releases: self.approved()?,
             watch_key: Vec::new(),
             web: None,
             gateway: None,
