@@ -66,3 +66,13 @@ message ConfigCalendarMissing {
   // Year.
   uint32 year = 1;
 }
+
+// config.priceChangeScheduled: fees get dearer at a set time.
+message ConfigPriceChangeScheduled {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Start. Type: instant.
+  string effective_at = 2;
+  // Documents concerned, as kind and name joined by a dot. Type: code.
+  repeated string documents = 3;
+}

@@ -27,6 +27,7 @@ kit-events = { path = "../../kit/events" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
 movement = { path = "../movement" }
+pricing-limits = { path = "../pricing-limits" }
 serde = { version = "1.0.230", default-features = false, features = ["std"] }
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }

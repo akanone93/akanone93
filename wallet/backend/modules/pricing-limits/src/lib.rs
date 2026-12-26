@@ -15,6 +15,7 @@ mod code;
 mod commission;
 mod condition;
 mod curve;
+mod document;
 mod error;
 mod exchange;
 mod facts;
@@ -24,6 +25,7 @@ mod finding;
 mod judge;
 mod limit;
 mod limit_rules;
+mod owner;
 mod period;
 mod place;
 mod queries;
@@ -44,6 +46,7 @@ pub use commission::{
     Withholding, take_back,
 };
 pub use condition::{Condition, Truth};
+pub use document::{Unreadable, commission, fees, limits, rates};
 pub use error::{LimitRefusal, PricingError, PricingRefusal, Reached};
 pub use exchange::{CheckedMargins, ExchangeQuote, MarginRule, MarginSet, MidRate, exchange};
 pub use facts::{CodeField, Facts, NEVER, NumberField};
@@ -55,6 +58,10 @@ pub use finding::{Example, Finding};
 pub use judge::{Demand, Verdict};
 pub use limit::{Effect, Group, Limit, LimitHours, LimitSet, Measure, Owner, Scope, Side};
 pub use limit_rules::{LimitRules, ReferenceRates};
+pub use owner::{
+    Checked, Documents, History, PRICE_KINDS, PastMovement, PriceDraft, PriceNotice, PriceOwner,
+    Surroundings, Unknown,
+};
 pub use period::{Calendar, DayWindow, LocalZone, Period};
 pub use place::{
     FeeMaximum, Packs, PlaceMark, PlaceRules, Places, Tax, TaxBase, TaxPayer, TaxValue,

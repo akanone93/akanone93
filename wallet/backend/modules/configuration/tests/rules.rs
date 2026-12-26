@@ -142,7 +142,7 @@ fn every_finding_is_returned_with_its_place() {
             "default",
             json!({"features": {"cash_out": {"on": true, "requires": ["agents"], "owner": "ops", "setting": true}}}),
         ),
-        ("fees", "default", json!({})),
+        ("vouchers", "default", json!({})),
     ]);
     assert_eq!(
         found(&all),
@@ -156,7 +156,7 @@ fn every_finding_is_returned_with_its_place() {
             "schema brand.default.more",
             "translation brand.default.names.xx",
             "unknown_key institution.default.values.limits.unknown",
-            "unknown_kind fees.default.kind",
+            "unknown_kind vouchers.default.kind",
             "unverified institution.default.values.limits.level1.dayMax",
         ]
     );

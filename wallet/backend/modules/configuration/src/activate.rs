@@ -6,9 +6,10 @@
 use kit_contract::{Admitted, Code, Halt, Refusal};
 use kit_db::{Cause, Context, DbError, RowId, Tx};
 use kit_errors::GeneralError;
+use kit_ids::Instant;
 
 use crate::life::Fault;
-use crate::module::{Configuration, Stop, code, database, etag_number, id, row};
+use crate::module::{Configuration, Stop, code, damaged, database, etag_number, id, row};
 use crate::queries::{Advance, Due, Hold, Members, Stale};
 use crate::{
     ConfigActivatedVersion, ConfigActivationFailed, ConfigError, ConfigEvent, ConfigState,
@@ -79,11 +80,15 @@ async fn tell(
     if documents.is_empty() {
         return Ok(());
     }
-    let event = crate::PriceChangeScheduled {
-        release_id: id(release)?.to_string(),
-        effective_at: at.to_owned(),
+    let documents = documents
+        .iter()
+        .map(|document| code(document))
+        .collect::<Result<Vec<_>, _>>()?;
+    let event = crate::ConfigEvent::PriceChangeScheduled(crate::ConfigPriceChangeScheduled {
+        release_id: id(release)?,
+        effective_at: Instant::parse(at).map_err(damaged)?,
         documents,
-    };
+    });
     kit_events::write(tx, id(release)?, &event).await?;
     Ok(())
 }

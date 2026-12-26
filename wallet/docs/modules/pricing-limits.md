@@ -259,3 +259,7 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | A counter is changed only by the functions of its owner: triggers refuse every other change, because a module role cannot have rights on single columns | The rule that protects money stands in the database | a change of the kit |
 | A trial runs over the reference data where the history is shorter than 30 days; a missing fact fails the whole trial | A trial that skips a movement proves nothing | — |
 | Reading fee, limit, rate and commission documents into rules is not built: the owner hook of `configuration` is ready, and without an owner these kinds cannot be drafted | The format of the documents is not defined yet | — |
+| A price document is read strictly: unknown field, fraction, negative amount or unknown word refuses it; `when` is a list of tests `{fact, in or notIn}` or `{fact, from, to}` that all hold; the document name is its `code` | A rule that is read differently than written moves money | Format of §2 |
+| Taxes stay in the country packs, not in `fees` documents; a `limits` document states only limits of the owners `institution` and `product` | One source for what the law sets | §2.1, §2.4 |
+| Notice (`PRL-052`) is computed for `fees` only; whether a higher exchange margin is a fee increase is open | The requirement names fee increases | - |
+| Without products, packs, calendar or movements from the host the owner gives no word, and the version stays unchecked | Unknown is refused | - |

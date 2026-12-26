@@ -7,10 +7,9 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use kit_contract::{Code, EventSet};
+use kit_contract::Code;
 use kit_db::{RowId, Tx};
 use kit_ids::Instant;
-use serde_json::{Value, json};
 
 use crate::ConfigError;
 use crate::checks::{Documents, Finding};
@@ -76,64 +75,6 @@ pub trait Owner: Send + Sync {
         known_at: Instant,
     ) -> Answer<'a, Notice>;
 }
-
-const fn missing(field: &'static str) -> kit_contract::Misfit {
-    kit_contract::Misfit {
-        field,
-        rule: kit_contract::Rule::Missing,
-    }
-}
-
-/// `config.priceChangeScheduled`: fees get dearer at a set time; customers are told before it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PriceChangeScheduled {
-    /// The release.
-    pub release_id: String,
-    /// The start.
-    pub effective_at: String,
-    /// The documents concerned, as `kind.name`.
-    pub documents: Vec<String>,
-}
-
-impl EventSet for PriceChangeScheduled {
-    const KINDS: &'static [&'static str] = &["config.priceChangeScheduled.v1"];
-
-    fn kind(&self) -> &'static str {
-        "config.priceChangeScheduled.v1"
-    }
-
-    fn data(&self) -> Value {
-        json!({
-            "release_id": self.release_id,
-            "effective_at": self.effective_at,
-            "documents": self.documents,
-        })
-    }
-
-    fn read(kind: &str, data: Value) -> Result<Option<Self>, kit_contract::Misfit> {
-        if !Self::KINDS.contains(&kind) {
-            return Ok(None);
-        }
-        let text = |name: &'static str| {
-            let found = data.get(name).and_then(Value::as_str);
-            found.map(str::to_owned).ok_or(missing(name))
-        };
-        let documents = data.get("documents").and_then(Value::as_array);
-        let documents = documents.ok_or(missing("documents"))?;
-        Ok(Some(Self {
-            release_id: text("release_id")?,
-            effective_at: text("effective_at")?,
-            documents: documents
-                .iter()
-                .filter_map(|d| d.as_str().map(str::to_owned))
-                .collect(),
-        }))
-    }
-}
-
-kit_events::published!(PriceChangeScheduled: source = "config", module = crate::Storage, subscribers = [
-    "messages" => ["config.priceChangeScheduled.v1"],
-]);
 
 fn fault(code: &'static str, kind: &str, name: &str, path: &str) -> Finding {
     Finding {

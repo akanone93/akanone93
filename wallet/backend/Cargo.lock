@@ -493,6 +493,7 @@ dependencies = [
  "kit-money",
  "kit-testdb",
  "movement",
+ "pricing-limits",
  "serde",
  "serde_json",
  "thiserror",
@@ -2623,6 +2624,7 @@ dependencies = [
  "kit-ids",
  "kit-money",
  "proptest",
+ "serde_json",
  "thiserror",
  "tokio",
 ]

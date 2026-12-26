@@ -58,11 +58,22 @@ kit_contract::message! {
         /// Year.
         year: u32,
     }
+    /// `config.priceChangeScheduled`: fees get dearer at a set time.
+    pub struct ConfigPriceChangeScheduled {
+        /// The release.
+        release_id: kit_ids::ConfigVersionId,
+        /// Start.
+        effective_at: kit_ids::Instant,
+        /// Documents concerned, as kind and name joined by a dot.
+        documents: Vec<kit_contract::Code>,
+    }
 }
 
 kit_contract::events! {
     /// An event of `configuration`.
     pub enum ConfigEvent {
+        /// `config.priceChangeScheduled`.
+        PriceChangeScheduled(ConfigPriceChangeScheduled) = "config.priceChangeScheduled.v1";
         /// `config.versionActivated`.
         VersionActivated(ConfigVersionActivated) = "config.versionActivated.v1";
         /// `config.activationFailed`.
