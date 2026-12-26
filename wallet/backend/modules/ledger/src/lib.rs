@@ -36,6 +36,7 @@ mod seal;
 mod settings;
 mod source;
 mod stored;
+mod tell;
 mod together;
 mod values;
 
@@ -53,6 +54,7 @@ pub use seal::{SealDelay, SealReport};
 pub use settings::{OutOfBounds, Settings};
 pub use source::Source;
 pub use stored::{StoredJournal, StoredLine};
+pub use tell::{EventOutbox, Storage};
 pub use together::{Change, ChangeResult};
 
 use kit_db::Migration;

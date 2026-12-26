@@ -16,7 +16,6 @@ use wallets::{CellLevel, NativeProvider, Wallets};
 
 use crate::directory::OfWallets;
 use crate::people::People;
-use crate::standing::Silent;
 
 /// What the engine gets from outside its own modules.
 pub struct Outside {
@@ -67,7 +66,7 @@ pub fn compose(
         clock.clone(),
         random.clone(),
         Arc::new(Arc::new(settings)),
-        Arc::new(Silent),
+        Arc::new(ledger::EventOutbox),
     )
     .with_chain_key(outside.chain_key);
     let wallets = Wallets::new(
@@ -75,7 +74,7 @@ pub fn compose(
         clock.clone(),
         random.clone(),
         Arc::new(wallets::Settings::new(vec![core.currency])),
-        Arc::new(Silent),
+        Arc::new(wallets::EventOutbox),
         outside.stops,
     )
     .with_levels(Arc::new(CellLevel::Normal));

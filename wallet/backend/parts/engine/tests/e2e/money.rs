@@ -9,7 +9,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use aws_lc_rs::digest::{SHA256, digest};
-use engine_part::Silent;
 use kit_contract::{
     Admitted, Approved, Assurance, Call, Caller, Channel, Code, Declared, Device, EntityRef, Hash,
     Principal, Session, Strength, UuidText,
@@ -266,7 +265,7 @@ impl Bench<'_> {
             Arc::new(SystemClock),
             Arc::new(SystemRandom),
             Arc::new(wallets::Settings::new(vec![money(0).currency()])),
-            Arc::new(Silent),
+            Arc::new(wallets::EventOutbox),
             Arc::new(NoStops),
         )
         .with_levels(Arc::new(CellLevel::Normal));
@@ -347,6 +346,16 @@ pub async fn movements(world: &mut World) {
     assert!(bench.submit(&payer, &other, first).await.is_err());
     assert_eq!(bench.movements(), "1 1");
     assert_eq!(bench.available(&payee).await, 10_000);
+
+    // What happened is in the outbox, in the transaction of the change.
+    for (schema, kind) in [
+        ("ledger", "ledger.journalPosted.v1"),
+        ("wallet", "wallet.opened.v1"),
+        ("movement", "movement.completed.v1"),
+    ] {
+        let sql = format!("SELECT count(*) FROM {schema}.kit_outbox WHERE kind = '{kind}'");
+        assert_ne!(world.db.ask(&sql), "0", "{kind}");
+    }
 
     // Two payments at once from a balance that covers one.
     let (poor, shop) = (bench.person(30_000).await, bench.person(0).await);
