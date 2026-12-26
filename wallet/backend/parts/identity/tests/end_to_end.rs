@@ -366,9 +366,9 @@ fn seed(db: &TestDb, phone: &[u8], staff_browser: &[u8]) {
         db,
         &format!(
             "INSERT INTO identity.session (id, party_id, device_id, key, channel, path, state, way, \
-             signed_in_at, sign_in_evidence, created_at, expires_at) VALUES ('{session}', \
+             signed_in_at, sign_in_evidence, created_at, expires_at, last_token_at) VALUES ('{session}', \
              '{party}', '{device}', '{key}', 'app', 'known_device', 'active', 'pin', now(), '\\x01', now(), \
-             now() + interval '1 day')"
+             now() + interval '1 day', now())"
         ),
     );
     let staff = row(StaffId::parse(STAFF).unwrap().to_bytes());
@@ -559,8 +559,8 @@ async fn a_session_that_ends_is_refused_by_every_program_within_five_seconds() {
     };
     // The pass is taken at `messages`, and only the level that no part tells yet is missing.
     assert_eq!(within(403, inbox).await, 403);
-    // Its own program takes the pass too; the stop orders are not reachable yet (503).
-    assert_eq!(within(503, sessions).await, 503);
+    // Its own program takes the pass too and, knowing of no stop order, answers.
+    assert_eq!(within(200, sessions).await, 200);
     let campaigns = async || {
         let pass = staff_person.pass(true, "message.ListCampaigns", b"{}");
         let to = (&messages, messages_part);
