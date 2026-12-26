@@ -73,6 +73,13 @@ pub trait Ports: Send + Sync {
     /// Staff are to be told that signals differ from their recalculation (`RSK-014`).
     fn signals_differ(&self, _count: i64) {}
 
+    /// Staff are to be told that the report of a confirmed fraud is due (`RSK-104`).
+    fn fraud_report_due(&self, _case: &str, _due_at: &str) {}
+
+    /// The security signal to the watch: these decisions differ from their recalculation
+    /// (`RSK-110`).
+    fn decisions_differ(&self, _decisions: &[String]) {}
+
     /// What a set of rules may name.
     fn catalog(&self) -> Catalog {
         Catalog::default()

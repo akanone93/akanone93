@@ -151,10 +151,10 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-050` | Before a version can become `checked`, it **MUST** pass a trial run over the movements of the last 30 days, or over the reference data if there are fewer, and show: number of movements affected, change in income and commission, and new refusals. | I | Medium | SPEC |
-| `PRL-051` | The module **MUST** calculate only with versions that `config` reports as active, and **MUST** switch from one version to the next at the exact time of activation. A quote made before keeps its version. | I, F | High | SPEC |
+| `PRL-050` | Before a version can become `checked`, it **MUST** pass a trial run over the movements of the last 30 days, or over the reference data if there are fewer, and show: number of movements affected, change in income and commission, and new refusals. | I | Medium | WIP |
+| `PRL-051` | The module **MUST** calculate only with versions that `config` reports as active, and **MUST** switch from one version to the next at the exact time of activation. A quote made before keeps its version. | I, F | High | WIP |
 | `PRL-052` | Where the country pack asks for notice of fee increases, the start date **MUST** respect it, and customers **MUST** be informed before it. | U, E | High | WIP |
-| `PRL-053` | Going back to an earlier version **MUST** be a new version with the old content. | U | Medium | SPEC |
+| `PRL-053` | Going back to an earlier version **MUST** be a new version with the old content. | U | Medium | WIP |
 
 ## 6. Operations
 
@@ -257,3 +257,5 @@ Fee schedules, commission plans, limits, trial runs, rates and positions: [opera
 | A rate entered or confirmed by two people also lifts a suspension; one person can suspend | Refusing needs less than allowing | — |
 | A movement that is given back in part keeps counting for its pair | Never more commission after a partial return | — |
 | A counter is changed only by the functions of its owner: triggers refuse every other change, because a module role cannot have rights on single columns | The rule that protects money stands in the database | a change of the kit |
+| A trial runs over the reference data where the history is shorter than 30 days; a missing fact fails the whole trial | A trial that skips a movement proves nothing | — |
+| Reading fee, limit, rate and commission documents into rules is not built: the owner hook of `configuration` is ready, and without an owner these kinds cannot be drafted | The format of the documents is not defined yet | — |

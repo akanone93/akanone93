@@ -148,6 +148,8 @@ kit_db::queries! {
     write EndOneKey = "queries/end_key.sql": (RowId) -> (String);
     write AddProposal = "queries/add_proposal.sql": (RowId, &'a str, &'a str) -> ();
 
+    /// The rights of the person of a live session that count now, for display.
+    read RightsNow = "queries/rights_now.sql": (RowId) -> (String);
     write Act = "queries/act.sql": (RowId, &'a [&'a str]) -> (bool);
     read HoldsHere = "queries/holds_here.sql": (RowId, &'a [&'a str]) -> (bool, String);
     read Role = "queries/role.sql": (&'a str) -> (Vec<String>, i64);

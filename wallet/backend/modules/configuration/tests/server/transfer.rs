@@ -277,7 +277,7 @@ async fn files_go_out_and_come_back_the_same_as_drafts() {
     );
 }
 
-// Verifies: CFG-052.
+// Verifies: CFG-052, PRL-053.
 // Example: CFG-052/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn going_back_makes_a_new_release_that_acts_after_its_signatures() {

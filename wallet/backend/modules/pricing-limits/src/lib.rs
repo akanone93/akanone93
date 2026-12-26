@@ -31,6 +31,7 @@ mod region;
 mod request;
 mod store;
 mod tariff;
+mod trial;
 
 pub use book::CounterBook;
 pub use calculate::{
@@ -67,3 +68,4 @@ pub use store::{
     UsableRate,
 };
 pub use tariff::{Band, BandValue, Tariff, TariffKind};
+pub use trial::{Priced, TRIAL_DAYS, Trial, TrialData, trial};

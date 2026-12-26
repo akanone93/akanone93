@@ -346,13 +346,19 @@ pub fn untried(members: &[(String, String)], found: &mut Vec<Finding>) {
     }
 }
 
+/// The kinds without a schema here, which their owner checks.
+const PRICES: &[&str] = &["limits", "fees", "commission", "rates"];
+
 /// What stops a stored snapshot from being used. A bound that a newer pack has moved does not:
 /// the stricter value applies instead (CFG-023).
 #[must_use]
 pub fn unusable(all: &Documents) -> Option<Finding> {
     let mut found = Vec::new();
     for ((kind, name), document) in all {
-        shape(kind, name, document, &mut found);
+        // The content of a price document is checked by its owner before it becomes active.
+        if schema(kind).is_some() || !PRICES.contains(&kind.as_str()) {
+            shape(kind, name, document, &mut found);
+        }
         let values = document.get("values").and_then(Value::as_object);
         for (key, raw) in values.into_iter().flatten() {
             if rule(key).and_then(|(r, _)| Setting::read(r, raw)).is_none() {

@@ -215,7 +215,7 @@ impl Configuration {
             let mut documents = Vec::new();
             let mut all = in_force(tx).await?;
             for ((kind, name), value) in documents_of(files)? {
-                crate::module::admit(&kind, &name, &value)?;
+                crate::module::admit(&kind, &name, &value, self.owned(&kind))?;
                 all.insert((kind.clone(), name.clone()), value.clone());
                 documents.push(Joining {
                     kind,

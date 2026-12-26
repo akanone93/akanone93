@@ -24,7 +24,7 @@ fn staff_only<O: Declared>() -> bool {
 
 impl World {
     /// A fraud case about this subject, with the person as its party.
-    async fn fraud(&self, key: u32, subject: &str) -> String {
+    pub(crate) async fn fraud(&self, key: u32, subject: &str) -> String {
         let call = by::<op::OpenCase>(ANNA, None, key);
         let body = request::<op::OpenCase>(serde_json::json!({
             "kind":"RISK_CASE_KIND_FRAUD","subjectId":subject,"partyIds":[PARTY]}));

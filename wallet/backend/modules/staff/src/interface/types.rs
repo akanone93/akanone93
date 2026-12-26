@@ -454,6 +454,8 @@ kit_contract::message! {
         token: kit_contract::Token,
         /// End of the token.
         token_expires_at: kit_ids::Instant,
+        /// The own permissions that count at this moment, for display only.
+        rights: Vec<kit_contract::Code>,
     }
     /// Request of `RenewToken`.
     pub struct RenewTokenRequest {
@@ -466,6 +468,8 @@ kit_contract::message! {
         token: kit_contract::Token,
         /// End of the token.
         token_expires_at: kit_ids::Instant,
+        /// The own permissions that count at this moment, for display only.
+        rights: Vec<kit_contract::Code>,
     }
     /// Request of `EndSession`.
     pub struct EndSessionRequest {

@@ -56,6 +56,7 @@ pub struct Configuration {
     pub(crate) changes: Arc<dyn Changes>,
     pub(crate) reports: Arc<dyn Reports>,
     pub(crate) persons: Option<Arc<dyn PersonValues>>,
+    pub(crate) owners: Vec<Arc<dyn crate::Owner>>,
 }
 
 impl Configuration {
@@ -74,6 +75,7 @@ impl Configuration {
             changes,
             reports: Arc::new(Unreported),
             persons: None,
+            owners: Vec::new(),
         }
     }
 
@@ -222,7 +224,7 @@ pub(crate) async fn in_force(tx: &mut Tx<'_>) -> Result<Documents, Stop> {
 }
 
 /// A document that may be stored: strict, without secrets, of a known kind and schema.
-fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
+fn accept(request: &crate::PutDraftRequest, owned: bool) -> Result<Value, Stop> {
     let bytes = base64::decode(request.content.as_str()).ok_or_else(|| invalid("document"))?;
     let value = json::parse(&bytes).ok_or_else(|| invalid("document"))?;
     let reason = Value::from(read(&request.reason));
@@ -237,12 +239,14 @@ fn accept(request: &crate::PutDraftRequest) -> Result<Value, Stop> {
     if request.schema_version != SCHEMA_VERSION {
         return Err(invalid("schema_version"));
     }
-    admit(request.kind.as_str(), request.name.as_str(), &value)?;
+    let (kind, name) = (request.kind.as_str(), request.name.as_str());
+    admit(kind, name, &value, owned)?;
     Ok(value)
 }
 
-/// A name and a document of a known kind that fits its schema and holds no secret.
-pub(crate) fn admit(kind: &str, name: &str, value: &Value) -> Result<(), Stop> {
+/// A name and a document of a known kind that fits its schema and holds no secret. A kind that
+/// an owner claims is an object that the owner checks before it can become `checked`.
+pub(crate) fn admit(kind: &str, name: &str, value: &Value, owned: bool) -> Result<(), Stop> {
     if secret::holds_secret(value) {
         return Err(ConfigError::SecretInDocument.into());
     }
@@ -250,7 +254,9 @@ pub(crate) fn admit(kind: &str, name: &str, value: &Value) -> Result<(), Stop> {
         return Err(invalid("name"));
     }
     let mut found = Vec::new();
-    checks::shape(kind, name, value, &mut found);
+    if !(owned && value.is_object()) {
+        checks::shape(kind, name, value, &mut found);
+    }
     match found.first() {
         Some(finding) => Err(invalid(&finding.place)),
         None => Ok(()),
@@ -376,7 +382,7 @@ impl Configuration {
         request: crate::PutDraftRequest,
     ) -> Result<crate::PutDraftResponse, Stop> {
         let by = author(admitted)?.to_string();
-        let value = accept(&request)?;
+        let value = accept(&request, self.owned(request.kind.as_str()))?;
         let all = in_force(tx).await?;
         self.judge(&request, &value, all)?;
         let release = self.release_for(tx, &request, &by).await?;

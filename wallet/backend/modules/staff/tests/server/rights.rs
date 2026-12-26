@@ -7,21 +7,46 @@ use kit_contract::{Code, Hash, PersonalText};
 use kit_ids::StaffId;
 use staff::{
     EndAssignmentRequest, GetListsRequest, ListPeopleRequest, ObjectChangeRequest,
-    PrepareChangeRequest, StaffApi as _, StaffChangeClass, StaffChangeEffect, StaffChangeKind,
-    StaffGroup, op,
+    PrepareChangeRequest, RenewTokenRequest, StaffApi as _, StaffChangeClass, StaffChangeEffect,
+    StaffChangeKind, StaffGroup, StaffSession, op,
 };
 
 use crate::flow::{
     CONSOLE, as_module, as_owner, assign, assign_request, content_of, held, newest, open, put_role,
     refused_with, role, role_request, row, sign_at, signed_by, waited,
 };
-use crate::world::{PORTAL, Person, World, base64, change, hex, why};
+use crate::sessions::{answer, begin, finish};
+use crate::world::{Key, PORTAL, Person, World, base64, change, hex, why};
 
 const VIEW: &str = "wallet.staff.view";
 const PREPARE: &str = "wallet.settlement.prepare";
 const APPROVE: &str = "wallet.settlement.approve";
 const HELD: &str = "SELECT count(*) FROM staff.assignment_right WHERE ended_at IS NULL \
                     AND right_name LIKE 'wallet.ops.%'";
+
+/// Signs the person in and checks the rights that the answer shows.
+async fn signed_in_with(world: &World, who: &Person, rights: &[&str]) -> StaffSession {
+    world.without_computers(1, &[]);
+    let begun = begin(world, &Key::new("browser")).await.unwrap();
+    let signed = finish(world, answer(&begun, &who.keys[0], PORTAL, 0x05))
+        .await
+        .unwrap();
+    let shown: Vec<&str> = signed.rights.iter().map(Code::as_str).collect();
+    assert_eq!(shown, rights);
+    signed.session
+}
+
+async fn renewed_rights(world: &World, who: &Person, session: &StaffSession) -> Vec<Code> {
+    let admitted = world.by::<op::RenewToken>(who.id, None);
+    let request = RenewTokenRequest {
+        session_id: session.id,
+    };
+    let done = world
+        .module
+        .renew_token(&mut world.context(), &admitted, request)
+        .await;
+    done.unwrap().rights
+}
 
 // Verifies: STF-020, STF-021, STF-025, STF-033.
 // Example: STF-020/a.
@@ -72,6 +97,8 @@ async fn a_right_counts_only_after_two_signatures_one_in_the_console_and_the_wai
     let given = assigned_now(&world, by, d.id, "viewer").await;
     assert!(held(&world, d.id, VIEW));
 
+    let session = signed_in_with(&world, &d, &[VIEW]).await;
+
     // The token names the right; only the signed lists count.
     let list = |who: StaffId| {
         let admitted = world.by::<op::ListPeople>(who, None);
@@ -105,6 +132,10 @@ async fn a_right_counts_only_after_two_signatures_one_in_the_console_and_the_wai
     change!(world, end_assignment, admitted, end).unwrap();
     assert!(!held(&world, d.id, VIEW));
     assert!(format!("{:?}", list(d.id).await.unwrap_err()).contains("STAFF_RIGHT_MISSING"));
+    assert_eq!(
+        renewed_rights(&world, &d, &session).await,
+        Vec::<Code>::new()
+    );
     let after = world
         .module
         .get_lists(&mut world.context(), &lists, GetListsRequest {})

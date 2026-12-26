@@ -26,6 +26,7 @@ mod lists;
 mod module;
 mod monitor;
 mod name;
+mod nightly;
 mod once;
 mod own;
 mod packs;
@@ -47,6 +48,7 @@ mod upkeep;
 pub use events::Incoming;
 pub use interface::*;
 pub use module::RiskModule;
+pub use nightly::Rechecked;
 pub use packs::Packs;
 pub use ports::{Later, Ports};
 pub use rating::Profile;
@@ -119,6 +121,11 @@ pub const MIGRATIONS: &[Migration] = &[
         421,
         "0421_risk_quality",
         include_str!("../../../migrations/0421_risk_quality.sql"),
+    ),
+    Migration::new(
+        423,
+        "0423_risk_deadline_recheck",
+        include_str!("../../../migrations/0423_risk_deadline_recheck.sql"),
     ),
 ];
 

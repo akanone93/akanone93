@@ -13,7 +13,9 @@ use crate::cases::{
 };
 use crate::fault::Fault;
 use crate::once::Once;
-use crate::queries::{AddClearance, MovementOpen, Prohibit, ScreeningHits, ScreeningState};
+use crate::queries::{
+    AddClearance, AddFraudDeadline, MovementOpen, Prohibit, ScreeningHits, ScreeningState,
+};
 use crate::{
     AssignCaseRequest, AssignCaseResponse, DecideCaseRequest, DecideCaseResponse, RiskCaseResult,
     RiskDecideStep, RiskError, RiskEvent, RiskModule, RiskMovementCause, RiskMovementRejected,
@@ -145,6 +147,11 @@ impl RiskModule {
         match case.kind.as_str() {
             "held_movement" => movement(tx, case, result).await?,
             "screening" => self.screened(tx, case, result, by).await?,
+            "fraud" | "customer_report" if result == "confirmed" => {
+                let hours = self.ports.settings().fraud_report_hours.unwrap_or(0);
+                tx.run::<AddFraudDeadline>((case.id, i64::from(hours)))
+                    .await?;
+            }
             _ => {}
         }
         Ok(())

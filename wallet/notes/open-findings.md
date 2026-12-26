@@ -290,3 +290,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - **To correct before release:** `cargo test -p reqcheck` has four red tests, which the lead's test runs left out: `wallet/recovery` and the drafts are compiled by no gate; `kit-testdb` uses the feature `testing` of `kit-db`; floating point in `modules/lending/tests/calculation.rs`; exceptions from lints without a reason (`kit/program`, `kit/record` and others).
 - From now on every test run of the lead includes `reqcheck`.
+
+## Price trials and rechecks (found 2026-12-26)
+
+- Fee, limit, rate and commission documents have no format yet and no program implements the owner hook, so no price can be released.
+- `config.priceChangeScheduled` is not in the table of events. The host must call `recheck` each night and `fraud_report_sent`; the ports `fraud_report_due` and `decisions_differ` do nothing until wired.
+- The nightly recheck does not compute challenges, lists and protections again (`RSK-110`).
