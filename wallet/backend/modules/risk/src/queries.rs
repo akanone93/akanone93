@@ -27,6 +27,7 @@ pub(crate) type EntryRow = (
 
 kit_db::queries! {
     module = "risk", list = ALL;
+    read RuleQuality = "queries/rule_quality.sql": (&'a [String], i32) -> (String, i64, i64, i64, i64, i64, i64, bool);
     write AddReport = "queries/add_report.sql": (RowId, &'a str) -> ();
     read OpenReports = "queries/open_reports.sql": (i64) -> (RowId, String);
     write ReportAccepted = "queries/report_accepted.sql": (RowId) -> ();

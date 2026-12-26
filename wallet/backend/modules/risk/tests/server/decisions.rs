@@ -4,7 +4,9 @@
 //! Decisions, rules and the own protection.
 
 use kit_contract::{Caller, Declared, Halt, Value, Wire};
-use risk::{RiskApi, RiskCustomerClass, RiskError, RiskOutcome, RuleSet, op};
+use risk::{
+    GetRuleQualityRequest, RiskApi, RiskCustomerClass, RiskError, RiskOutcome, RuleSet, op,
+};
 
 use crate::world::{OTHER, PARTY, World, admitted, catalog, payment, rule};
 
@@ -306,20 +308,6 @@ async fn a_challenge_is_met_only_by_all_it_asks_for() {
     assert_eq!(world.outcome(3, &request).await, RiskOutcome::Allow);
 }
 
-#[tokio::test]
-async fn an_unbuilt_operation_is_refused() {
-    let world = World::new(&[]).await;
-    let asked = admitted::<op::GetRuleQuality>(Caller::Staff, 1, &[]);
-    let request = <op::GetRuleQuality as Declared>::Request::accept(serde_json::json!({})).unwrap();
-    let mut ctx = world.context();
-    let refused = world
-        .module
-        .get_rule_quality(&mut ctx, &asked, request)
-        .await
-        .unwrap_err();
-    assert!(format!("{refused:?}").contains("WLT-0013"), "{refused:?}");
-}
-
 // Verifies: RSK-101, RSK-100.
 // Example: RSK-101/a.
 #[tokio::test]
@@ -342,4 +330,67 @@ async fn a_member_of_staff_who_acts_on_a_linked_person_is_refused_and_a_case_ins
     assert_eq!(world.outcome(2, &act(OTHER, 2)).await, RiskOutcome::Refuse);
     assert_eq!(world.outcome(3, &act(OTHER, 3)).await, RiskOutcome::Refuse);
     assert_eq!(world.db.ask(cases), "1");
+}
+
+// Verifies: RSK-102, RSK-103.
+#[tokio::test]
+async fn the_report_of_a_rule_shows_its_hits_their_results_and_a_rule_due_for_review() {
+    let when = r#"{"all":[{"field":"amount","operator":"at_least","value":1000}]}"#;
+    let big = rule("big", when, r#""decision":"refuse""#, 10);
+    let never = r#"{"all":[{"field":"amount","operator":"at_least","value":9000000}]}"#;
+    let idle = rule("idle", never, r#""decision":"refuse""#, 10);
+    let world = World::new(&[big, idle]).await;
+    for (key, movement) in [(1, 1), (2, 2), (3, 3)] {
+        world
+            .decide(
+                key,
+                &payment(movement, 5_000, "pty_01m8qedc00e008000000000002"),
+            )
+            .await;
+    }
+    let close = |movement: u32, result: &str| {
+        let subject = format!("mov_01m8qedc00e0080000000{movement:05}");
+        world.allowed(&format!(
+            "INSERT INTO risk.case_file (id, kind, subject, due_at) \
+             VALUES (gen_random_uuid(), 'fraud', '{subject}', now())"
+        ));
+        world.allowed(&format!(
+            "UPDATE risk.case_file SET state = 'decided', result = '{result}', \
+             assigned_to = 'stf_a', proposed_by = 'stf_a', decided_by = 'stf_b' \
+             WHERE subject = '{subject}'"
+        ));
+    };
+    close(1, "confirmed");
+    close(2, "false_alarm");
+    let call =
+        admitted::<op::GetRuleQuality>(Caller::Staff, 1, &[kit_contract::Approval::Permission]);
+    let request = GetRuleQualityRequest::accept(serde_json::json!({})).unwrap();
+    let mut ctx = world.context();
+    let report = world
+        .module
+        .get_rule_quality(&mut ctx, &call, request)
+        .await
+        .unwrap();
+    let big = report
+        .rules
+        .iter()
+        .find(|r| r.rule_id.as_str() == "big")
+        .unwrap();
+    assert_eq!(
+        (
+            big.hits,
+            big.confirmed,
+            big.false_hits,
+            big.open,
+            big.missed
+        ),
+        (3, 1, 1, 0, 0)
+    );
+    assert_eq!(big.value_saved.minor_units(), 5_000);
+    assert!(!big.review_due);
+    assert!(
+        report.rules.iter().any(|r| r.hits == 0 && r.review_due),
+        "{:?}",
+        report.rules
+    );
 }

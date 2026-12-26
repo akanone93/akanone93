@@ -31,6 +31,7 @@ mod own;
 mod packs;
 mod ports;
 mod protect;
+mod quality;
 mod queries;
 mod rating;
 mod rating_ops;
@@ -113,6 +114,11 @@ pub const MIGRATIONS: &[Migration] = &[
         384,
         "0384_risk_case_opening",
         include_str!("../../../migrations/0384_risk_case_opening.sql"),
+    ),
+    Migration::new(
+        421,
+        "0421_risk_quality",
+        include_str!("../../../migrations/0421_risk_quality.sql"),
     ),
 ];
 
