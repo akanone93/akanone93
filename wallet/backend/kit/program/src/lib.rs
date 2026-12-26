@@ -8,6 +8,7 @@
 
 mod admission;
 pub mod applied;
+pub mod approved;
 pub mod ask;
 pub mod client;
 pub mod config;
@@ -23,4 +24,5 @@ pub mod rights;
 pub mod run;
 pub mod server;
 pub mod signing;
+mod stopped;
 pub mod tls;

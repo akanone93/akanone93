@@ -7,6 +7,7 @@
 use aws_lc_rs::signature::ECDSA_P256_SHA256_FIXED_SIGNING;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use aws_lc_rs::aead::{AES_256_GCM, Aad, RandomizedNonceKey};
@@ -87,6 +88,8 @@ pub(crate) struct Key {
     pub(crate) id: Vec<u8>,
 }
 
+static COUNTED: AtomicU32 = AtomicU32::new(1);
+
 impl Key {
     pub(crate) fn new(id: &str) -> Self {
         let pair = EcdsaKeyPair::generate(&ECDSA_P256_SHA256_ASN1_SIGNING).unwrap();
@@ -121,7 +124,9 @@ impl Key {
         );
         let data = [
             Hash::of(PARTY.as_bytes()).as_bytes().as_slice(),
-            &[marks, 0, 0, 0, 1],
+            &[marks],
+            // A security key counts up at every use.
+            &COUNTED.fetch_add(1, Ordering::SeqCst).to_be_bytes(),
         ]
         .concat();
         let signed = [data.as_slice(), Hash::of(client.as_bytes()).as_bytes()].concat();

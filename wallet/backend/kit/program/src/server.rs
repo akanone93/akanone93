@@ -217,6 +217,7 @@ where
             key: header(ctx, "wallet-key"),
             timeout: header(ctx, "connect-timeout-ms"),
             network: header(ctx, "wallet-network"),
+            approval: header(ctx, "wallet-approval"),
         };
         let asked = self.asked(None, request, started);
         let peer = ctx.extensions().get().and_then(|o| self.peer(o, started));
@@ -490,7 +491,6 @@ where
     running.shutdown().await;
     Ok(Stopped { cut })
 }
-
 /// The address that a listener has.
 #[must_use]
 pub fn address(listener: &TcpListener) -> Option<SocketAddr> {

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use kit_contract::{Call, Caller, Channel, Code, Module, Operation, Principal, UuidText};
 use kit_errors::GeneralError;
-use kit_ids::Instant;
+use kit_ids::{ApprovalId, Instant};
 use kit_request::{
     EdgePart, LIST_OPERATIONS, Part, PassFault, Passed, Peer, Received, deadline, registered,
     staff_signatures,
@@ -32,6 +32,8 @@ pub(crate) struct Headers<'a> {
     pub(crate) timeout: Option<&'a str>,
     /// Keyed hash of the customer's network address, from a program at the edge.
     pub(crate) network: Option<&'a str>,
+    /// The ID of an approval granted on another phone (identity.md §4.7).
+    pub(crate) approval: Option<&'a str>,
 }
 
 /// A call that may be carried out.
@@ -224,6 +226,18 @@ pub(crate) async fn admit<A: Audit>(
         let field = "idempotency_key";
         let invalid = |_| GeneralError::InvalidRequest { field };
         call = call.with_key(UuidText::parse(key).map_err(invalid)?);
+    }
+    if let Some(approval) = headers.approval {
+        // Only beside the own pass of a person.
+        let person = passed
+            .as_ref()
+            .is_some_and(|pass| pass.role() != Caller::Staff);
+        if !person {
+            return Err(refused.into());
+        }
+        let field = "approval_id";
+        let invalid = |_| GeneralError::InvalidRequest { field };
+        call = call.with_approval(ApprovalId::parse(approval).map_err(invalid)?);
     }
     Ok(Admission {
         module,

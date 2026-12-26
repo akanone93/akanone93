@@ -22,6 +22,7 @@ use proofs::{
 use wallet_receiver::{LiftKeys, Receiver, Served, Source};
 
 use crate::part::hex;
+use crate::stopped::open_while_stopped;
 
 /// After this time without an answer the watch counts as not reachable: `watch.silentPart`.
 const CONTACT_MS: u64 = 10_000;
@@ -188,6 +189,8 @@ impl Orders {
         if level == ServiceLevel::Closed || (changes && level == ServiceLevel::ReadOnly) {
             return Some(Class::Unavailable);
         }
+        // A stop of a person holds no more than the documents say (`stopped.rs`).
+        let party = party.filter(|_| !open_while_stopped(operation.full_name, effect));
         let mut scopes = vec![format!("part:{}", home.part.name())];
         if let Part::Own(_, module) = home.part {
             scopes.push(format!("module:{}", module.name()));

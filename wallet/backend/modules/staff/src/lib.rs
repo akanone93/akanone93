@@ -99,6 +99,11 @@ pub const MIGRATIONS: &[Migration] = &[
         "0424_staff_provider",
         include_str!("../../../migrations/0424_staff_provider.sql"),
     ),
+    Migration::new(
+        426,
+        "0426_staff_key_counter",
+        include_str!("../../../migrations/0426_staff_key_counter.sql"),
+    ),
 ];
 
 /// Every query, for the check against the migrated database.

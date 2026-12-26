@@ -3,6 +3,8 @@
 
 //! The wire of the test: keys, programs, calls of the portal, passes and the sign-in.
 
+static COUNTED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+
 use std::io::{Read as _, Write as _};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -224,7 +226,10 @@ pub(crate) async fn sign_in(
     );
     let data = [
         Hash::of(RELYING.as_bytes()).as_bytes().as_slice(),
-        &[0x05, 0, 0, 0, 1],
+        &[0x05],
+        &COUNTED
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            .to_be_bytes(),
     ]
     .concat();
     let signed = [data.as_slice(), Hash::of(client.as_bytes()).as_bytes()].concat();

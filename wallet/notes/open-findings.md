@@ -347,8 +347,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## Stop orders and sign-in of staff (found 2026-12-26)
 
 - Staff sign in through the real programs, but the test writes the first person and key by SQL: the first signed list gives keys, not persons. No program holds the rights of staff yet, so a signed-in person reads nothing (403).
-- A stop of a person refuses every operation of this person at the door, also those that `trust.md` §4.3 leaves open (seeing the state, lifting the own stop). To be put right before customers sign in.
-- `identity` still refuses its port `stops`. A counter of a security key that goes back is not refused. A sign-in whose token cannot be signed leaves an open session.
+- A stop of a person now leaves reading, reporting and lifting open at the door of every program, but `identity` still refuses everything, as `IDN-124/a` says. `trust.md` §4.3 needs the own phone for the lift. The maintainer decides which of the two holds.
+- The counter of a security key is checked at the sign-in, not yet at approvals of changes. A sign-in whose token cannot be signed leaves an open session.
+- No path makes the first access administrators of a new cell (`staff.md`, decisions; proofs §4: the list of the ceremony names no right).
+- The header `wallet-approval` reaches the call, but no part declares its content yet and `Confirming` has no connection to `identity`, so an approval of another phone does not count anywhere yet. `identity.md` names no operation that withdraws a question.
 - The scopes `key`, `account` and `release` of a stop order have no caller at the door.
 
 ## Programs of the PIN service and the guard (found 2026-12-26)

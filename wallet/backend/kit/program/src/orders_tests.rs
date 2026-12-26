@@ -211,3 +211,26 @@ fn before_the_first_answer_of_the_watch_nothing_is_known() {
     assert_eq!(orders.stopped_keys(), None);
     assert!(!orders.watched());
 }
+
+// Verifies: TRS-012.
+#[test]
+fn a_stopped_person_reads_and_lifts_but_does_not_pay() {
+    const PARTY: &str = "pty_01m8qedc00e008000000000001";
+    let world = world("party");
+    let scope = format!("party:{PARTY}");
+    assert_eq!(
+        world.give(&order(statement(&world.watch, CELL, 1, stop(&scope)))),
+        Some(1)
+    );
+    let refused = |operations: &[Operation], name: &str| {
+        let found = operations.iter().find(|one| one.full_name == name).unwrap();
+        world.orders.refusal(home(), found, Some(PARTY))
+    };
+    let all = configuration::OPERATIONS;
+    // Any module shows the rule: its changes are refused, its reading is not.
+    for one in all {
+        let held = refused(all, one.full_name);
+        let reads = one.effect == Effect::Reads;
+        assert_eq!(held.is_none(), reads, "{}", one.full_name);
+    }
+}

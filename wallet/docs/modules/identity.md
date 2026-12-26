@@ -1078,6 +1078,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | No operation of the document enters a link, so in a running system every person is without one (`WLT-1387`) until one is named. | Who links a person decides who can sign in as that person | An operation in §6 that links a person |
 | A PIN typed on USSD is taken by `VerifyApproval` as a sealed PIN with the statement of the gateway and no signature: for the content that the acting part has sent, on the session that the person has dialled, asked of the PIN service with `approve`. Acts that proofs §2.1 keeps off USSD are refused, and so is `AnswerApproval`. | The gateway writes the page, the acting part the content; only the same bytes pass | — |
 | Under `approve+` a PIN typed on USSD counts only together with a second proof that is already there or comes in the same request; alone it is refused with `WLT-0012`, not kept. | A proof that waits is kept with its phone, and USSD has none | A column that lets a waiting proof stand without a phone |
+| The program of `identity` asks the watch orders for `party:` and `key:` (the key as the module names it) and the level; a key whose scope cannot be written gives no answer. For a person under a stop it refuses all access, as `IDN-124/a` says, also where `trust` §4.3 wants the own phone to lift | Stricter reading of two documents that differ | Maintainer: one rule for both |
 
 
 ## 15. Signals to risk and the watch
