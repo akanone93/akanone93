@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! One call to another part, whose certificate must name it.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use bytes::Bytes;
+use http_body_util::{BodyExt as _, Full, Limited};
+use hyper_util::rt::TokioIo;
+use rustls::pki_types::ServerName;
+use tokio::net::TcpStream;
+use tokio_rustls::TlsConnector;
+
+use crate::tls::Files;
+
+/// Sends one request and gives status and body; `None` where no whole answer came in time, so
+/// that nothing is known.
+pub async fn post(
+    files: &Files,
+    (address, part): (SocketAddr, String),
+    path: &str,
+    body: String,
+    time: Duration,
+) -> Option<(u16, Vec<u8>)> {
+    let config = files.client(part).ok()?;
+    let whole = async {
+        let socket = TcpStream::connect(address).await.ok()?;
+        let name = ServerName::from(address.ip());
+        let tls = TlsConnector::from(Arc::new(config));
+        let stream = tls.connect(name, socket).await.ok()?;
+        let handshake = hyper::client::conn::http1::handshake(TokioIo::new(stream));
+        let (mut sender, connection) = handshake.await.ok()?;
+        let wire = hyper::Request::post(path)
+            .header("host", address.to_string())
+            .header("content-type", "application/json")
+            .body(Full::new(Bytes::from(body)))
+            .ok()?;
+        let answered = async {
+            let answer = sender.send_request(wire).await.ok()?;
+            let status = answer.status().as_u16();
+            let body = Limited::new(answer.into_body(), 1 << 20);
+            Some((status, body.collect().await.ok()?.to_bytes().to_vec()))
+        };
+        let mut answered = std::pin::pin!(answered);
+        tokio::select! {
+            answer = answered.as_mut() => answer,
+            _ = connection => answered.await,
+        }
+    };
+    tokio::time::timeout(time, whole).await.ok().flatten()
+}
