@@ -11,6 +11,7 @@ use kit_ids::{BulkFileId, MovementId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use serde_json::Value;
 
+use crate::fault::aside;
 use crate::file_run::tell_finished;
 use crate::incoming::tell_matched;
 use crate::module::{account_id, said, tell};
@@ -94,16 +95,15 @@ impl BusinessModule {
         movement: MovementId,
     ) -> Result<(), Fault> {
         let percent = i32::from(self.settings.debit_reserve);
-        // The refund period of the day of the settlement; no answer records nothing yet.
+        // The refund period of the day of the settlement; where debits are off by now or nobody
+        // answers, the database takes that of the sending: money that came is always recorded.
         self.boundaries
             .step_boundary(Boundary::new(FLOW, "terms", Moment::BeforeSending));
         let Some(organisation) = self.debit_owner(ctx, file).await? else {
             return Ok(());
         };
-        let Ok(Some(terms)) = self.debits.terms(organisation).await else {
-            return Ok(());
-        };
-        let days = i32::from(terms.refund_days);
+        let terms = self.debits.terms(organisation).await.ok().flatten();
+        let days = terms.map(|t| i32::from(t.refund_days));
         self.boundaries
             .step_boundary(Boundary::new(FLOW, "settle", Moment::BeforeChange));
         let told = ctx
@@ -205,23 +205,29 @@ impl BusinessModule {
             })
             .await?;
         let all = parsed(&row.ok_or_else(damaged)?.0)?;
+        let mut first = None;
         for one in all.as_array().into_iter().flatten() {
-            let row = i32::try_from(units(one, "row")?).map_err(|_| damaged())?;
-            let debit = Settled::read(one, said(one, "file"), row)?;
-            let is = |key| one.get(key).and_then(Value::as_bool) == Some(true);
-            if is("book") {
-                self.book_returned(ctx, &debit, one).await?;
-            }
-            if is("release") {
-                self.release_reserve(ctx, &debit).await?;
-            }
-            if is("hold") {
-                self.hold_reserve(ctx, &debit, units(one, "reserve")?)
-                    .await?;
-            }
-            if is("poll") {
-                self.poll_return(ctx, &debit).await?;
-            }
+            aside(&mut first, self.watch_debit(ctx, one).await)?;
+        }
+        first.map_or(Ok(()), Err)
+    }
+
+    async fn watch_debit(&self, ctx: &mut Context, one: &Value) -> Result<(), Fault> {
+        let row = i32::try_from(units(one, "row")?).map_err(|_| damaged())?;
+        let debit = Settled::read(one, said(one, "file"), row)?;
+        let is = |key| one.get(key).and_then(Value::as_bool) == Some(true);
+        if is("book") {
+            self.book_returned(ctx, &debit, one).await?;
+        }
+        if is("release") {
+            self.release_reserve(ctx, &debit).await?;
+        }
+        if is("hold") {
+            self.hold_reserve(ctx, &debit, units(one, "reserve")?)
+                .await?;
+        }
+        if is("poll") {
+            self.poll_return(ctx, &debit).await?;
         }
         Ok(())
     }

@@ -189,7 +189,7 @@ async fn a_line_that_was_not_announced_in_time_is_refused_and_none_is_early() {
     assert_eq!(world.file("state", &file), "scheduled");
     for early in [
         format!("SELECT business.begin_debits('{file}')"),
-        format!("SELECT business.begin_debit('{file}', 2, 2, 365)"),
+        format!("SELECT business.begin_debit('{file}', 2, 2, 365, 30)"),
     ] {
         let said = world.as_module(&early).unwrap();
         assert!(said.contains('f') || said.contains("WAIT"), "{said}");
@@ -201,7 +201,7 @@ async fn a_line_that_was_not_announced_in_time_is_refused_and_none_is_early() {
         ));
     };
     state("executing");
-    let early = format!("SELECT business.begin_debit('{file}', 2, 2, 365)");
+    let early = format!("SELECT business.begin_debit('{file}', 2, 2, 365, 30)");
     assert!(world.as_module(&early).unwrap().contains("WAIT"));
     state("scheduled");
     // A mandate that ends before the day holds nothing any more.
@@ -613,4 +613,38 @@ async fn a_stopped_charge_sends_nothing_more_and_still_hears_what_left() {
     network.said().outcomes.insert(format!("{file}.2"), settled);
     run(&world).await;
     assert_eq!(world.lines(&file), "completed,pending,pending");
+}
+
+// Verifies: BUS-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn money_that_comes_after_debits_were_switched_off_is_recorded_with_its_reserve() {
+    let (world, _, network) = charging().await;
+    let file = sent(&world).await;
+    network.said().off = true;
+    let arrived = DebitOutcome::Settled(movement(2));
+    network.said().outcomes.insert(format!("{file}.2"), arrived);
+    run(&world).await;
+    let mark = "reserve_minor || ' ' || (reserve_until - business.today()) || ' ' || held";
+    assert_eq!(debit(&world, &file, 2, mark), "10 30 true");
+    assert_eq!(world.one(PAID), "100,0,0");
+}
+
+// Verifies: BUS-085.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_debit_with_an_impossible_report_holds_up_no_other_and_is_told() {
+    let (world, _, network) = charging().await;
+    let file = sent(&world).await;
+    network
+        .said()
+        .outcomes
+        .insert(format!("{file}.2"), back(2, 0));
+    let arrived = DebitOutcome::Settled(movement(3));
+    network.said().outcomes.insert(format!("{file}.3"), arrived);
+    let mut context = world.context();
+    assert!(world.module.run_debits(&mut context).await.is_err());
+    assert_eq!(debit(&world, &file, 3, "held"), "t");
+    // The damaged one is settled and watched again; the reserve of the other goes free.
+    lapses(&world, &file, 3);
+    assert!(world.module.run_debits(&mut context).await.is_err());
+    assert_eq!(network.said().released, [format!("{file}.3")]);
 }

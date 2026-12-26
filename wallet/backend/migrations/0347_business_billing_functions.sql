@@ -541,6 +541,8 @@ CREATE TABLE business.debit (
     signed_on date NOT NULL,
     announced_on date,
     sent_at timestamptz,
+    -- The refund period when it was sent, for a settlement that is heard without terms.
+    refund_days integer CHECK (refund_days BETWEEN 0 AND 3660),
     -- Why a line was never sent.
     why text CHECK (why IN ('day_passed', 'not_announced', 'mandate', 'collection',
         'company')),
@@ -560,6 +562,7 @@ CREATE TABLE business.debit (
     from_reserve_minor bigint CHECK (from_reserve_minor >= 0),
     booked boolean NOT NULL DEFAULT false,
     debt_minor bigint CHECK (debt_minor >= 0),
+    CONSTRAINT debit_sent CHECK (num_nulls(sent_at, refund_days) IN (0, 2)),
     CONSTRAINT debit_settlement CHECK (num_nulls(settled_on, movement_id, reserve_minor,
         reserve_until) IN (0, 4)),
     CONSTRAINT debit_return CHECK (returned_minor IS NULL OR settled_on IS NOT NULL),
@@ -650,7 +653,8 @@ BEGIN
         OLD.account_id, OLD.collection_id, OLD.line, OLD.mandate_reference, OLD.signed_on)
         OR (NEW.announced_on IS DISTINCT FROM OLD.announced_on AND (OLD.announced_on
             IS NOT NULL OR NEW.announced_on IS DISTINCT FROM business.today()))
-        OR (OLD.sent_at IS NOT NULL AND NEW.sent_at IS DISTINCT FROM OLD.sent_at) THEN
+        OR (OLD.sent_at IS NOT NULL AND (NEW.sent_at, NEW.refund_days)
+            IS DISTINCT FROM (OLD.sent_at, OLD.refund_days)) THEN
         RAISE EXCEPTION 'a debit is fixed' USING ERRCODE = 'WC003';
     ELSIF (OLD.settled_on IS NOT NULL AND (NEW.settled_on, NEW.movement_id,
             NEW.reserve_minor, NEW.reserve_until) IS DISTINCT FROM (OLD.settled_on,
@@ -846,7 +850,7 @@ END $$;
 -- was handed over, or may have been, and only its outcome is asked. No notice period or
 -- mandate life given means that the debits are off or nobody said: nothing is sent.
 CREATE FUNCTION business.begin_debit(p_file text, p_row integer, p_notice integer,
-    p_mandate_days integer) RETURNS text
+    p_mandate_days integer, p_refund_days integer) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     target business.file;
@@ -882,7 +886,7 @@ BEGIN
         WHEN NOT EXISTS (SELECT 1 FROM business.account a WHERE a.id = target.account_id
             AND a.state = 'active') THEN 'company'
     END;
-    IF v_why IS NULL AND (p_notice IS NULL OR p_mandate_days IS NULL) THEN
+    IF v_why IS NULL AND num_nulls(p_notice, p_mandate_days, p_refund_days) > 0 THEN
         RETURN 'WAIT';
     END IF;
     UPDATE business.file_line SET state = 'sending' WHERE file_id = p_file AND row_no = p_row;
@@ -892,7 +896,8 @@ BEGIN
         UPDATE business.debit SET why = v_why WHERE file_id = p_file AND row_no = p_row;
         RETURN 'REFUSED';
     END IF;
-    UPDATE business.debit SET sent_at = transaction_timestamp()
+    UPDATE business.debit SET sent_at = transaction_timestamp(),
+        refund_days = p_refund_days
     WHERE file_id = p_file AND row_no = p_row;
     RETURN 'SEND';
 END $$;
@@ -948,6 +953,7 @@ DECLARE
     sent business.file_line;
     debit business.debit;
     paid jsonb;
+    v_days integer;
 BEGIN
     -- The same order of locks as a return: the movement first.
     PERFORM pg_advisory_xact_lock(7392, hashtext(p_movement));
@@ -958,19 +964,21 @@ BEGIN
     WHERE l.file_id = p_file AND l.row_no = p_row;
     SELECT d.* INTO debit FROM business.debit d
     WHERE d.file_id = p_file AND d.row_no = p_row FOR UPDATE;
+    -- Money that came is always recorded: without terms of today those of the sending hold.
+    v_days := coalesce(p_refund_days, debit.refund_days);
     IF debit.sent_at IS NULL THEN
         RAISE EXCEPTION 'nothing was sent' USING ERRCODE = 'WC003';
     ELSIF debit.settled_on IS NOT NULL THEN
         RETURN jsonb_build_object('outcome', 'ALREADY');
     ELSIF sent.state NOT IN ('sending', 'pending') THEN
         RETURN jsonb_build_object('outcome', 'STATE');
-    ELSIF NOT coalesce(p_percent BETWEEN 0 AND 100 AND p_refund_days BETWEEN 0 AND 3660,
+    ELSIF NOT coalesce(p_percent BETWEEN 0 AND 100 AND v_days BETWEEN 0 AND 3660,
         false) THEN
         RAISE EXCEPTION 'reserve out of bounds' USING ERRCODE = 'WC003';
     END IF;
     UPDATE business.debit SET settled_on = business.today(), movement_id = p_movement,
         reserve_minor = ceil(sent.amount_minor::numeric * p_percent / 100),
-        reserve_until = business.today() + p_refund_days
+        reserve_until = business.today() + v_days
     WHERE file_id = p_file AND row_no = p_row;
     paid := business.book_payment(p_movement, target.source_wallet, sent.amount_minor,
         target.currency, (SELECT l.reference FROM business.line l
@@ -1097,7 +1105,7 @@ GRANT EXECUTE ON FUNCTION
     business.end_mandate(text, text),
     business.put_debit_lines(text, jsonb, text, integer, integer),
     business.begin_debits(text), business.debit_announced(text, integer),
-    business.begin_debit(text, integer, integer, integer), business.debit_files(integer),
+    business.begin_debit(text, integer, integer, integer, integer), business.debit_files(integer),
     business.debit_work(text), business.debit_result(text, integer, text, text),
     business.debit_settled(text, integer, text, integer, integer),
     business.debit_returned(text, integer, bigint, text), business.debit_held(text, integer),

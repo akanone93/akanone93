@@ -11,6 +11,7 @@ use kit_ids::{CalendarDate, PartyId};
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
+use crate::fault::aside;
 use crate::file_head::{Head, head};
 use crate::file_run::tell_finished;
 use crate::file_upload::hex;
@@ -96,15 +97,17 @@ impl BusinessModule {
             })
             .await?;
         let files = parsed(&row.ok_or(Fault::Damaged("answer"))?.0)?;
+        let mut first = None;
         for file in files
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(Value::as_str)
         {
-            self.debit_file(ctx, file).await?;
+            aside(&mut first, self.debit_file(ctx, file).await)?;
         }
-        self.watch_debits(ctx).await
+        aside(&mut first, self.watch_debits(ctx).await)?;
+        first.map_or(Ok(()), Err)
     }
 
     /// One charge, as far as it can go now.
@@ -138,12 +141,14 @@ impl BusinessModule {
             head: found,
             organisation,
         };
+        let mut first = None;
         for line in &work {
-            if line.sent {
-                self.read_debit(ctx, &run, line.row).await?;
+            let done = if line.sent {
+                self.read_debit(ctx, &run, line.row).await
             } else {
-                self.advance_debit(ctx, &run, line).await?;
-            }
+                self.advance_debit(ctx, &run, line).await
+            };
+            aside(&mut first, done)?;
         }
         self.boundaries
             .step_boundary(Boundary::new(FLOW, "finish", Moment::BeforeChange));
@@ -153,7 +158,8 @@ impl BusinessModule {
                 tell_finished(tx, file, done.and_then(|d| d.0)).await
             })
         })
-        .await
+        .await?;
+        first.map_or(Ok(()), Err)
     }
 
     /// Announces a line that is still in time, then sends it if its day has come.
@@ -203,13 +209,14 @@ impl BusinessModule {
         }
         let notice = terms.map(|t| i32::from(t.notice_days));
         let longest = terms.map(|t| i32::from(t.mandate_days));
+        let refund = terms.map(|t| i32::from(t.refund_days));
         self.boundaries
             .step_boundary(Boundary::new(FLOW, "mark", Moment::BeforeChange));
         let marked = ctx
             .transaction_boxed(Cause::operation(FLOW), |tx| {
                 Box::pin(async move {
                     let row = tx
-                        .optional::<BeginDebit>((file, row, notice, longest))
+                        .optional::<BeginDebit>((file, row, notice, longest, refund))
                         .await?;
                     Ok::<_, Fault>(row.ok_or(Fault::Damaged("answer"))?.0)
                 })
