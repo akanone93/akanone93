@@ -26,6 +26,7 @@ mod guardian;
 mod handed;
 mod held;
 mod interface;
+mod kill;
 mod limits;
 mod lists;
 mod measure;
