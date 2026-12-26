@@ -23,6 +23,7 @@ mod fault;
 mod following;
 mod interface;
 mod loan;
+mod loans;
 pub mod modes;
 mod module;
 mod offer;

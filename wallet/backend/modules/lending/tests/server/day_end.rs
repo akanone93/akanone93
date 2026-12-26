@@ -5,11 +5,16 @@
 //! reminders and death.
 
 use kit_contract::testing::Ask;
+use std::sync::Arc;
+use std::sync::atomic::AtomicU32;
+
 use kit_contract::{Approval, Caller};
+use kit_flow::Boundaries;
 use kit_ids::PartyId;
 use serde_json::{Value, json};
 
 use crate::fakes::PERSON;
+use crate::stops::StopAt;
 use crate::world::{World, operation};
 
 /// The loan of 100000 with instalments of 50000 and 1000 due 2026-12-31 and 2027-01-31,
@@ -188,4 +193,57 @@ async fn a_reminder_waits_for_the_day_and_charges_are_posted_once() {
     assert_eq!(outside.sent.len(), 1);
     assert_eq!(outside.sent[0].amount.minor_units(), 1000);
     assert_eq!(outside.sent[0].account, "income");
+}
+
+// Verifies: LND-081, LND-083, LND-120.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_at_any_step_of_the_day_leaves_one_effect_after_the_repeat() {
+    let shape = "SELECT (SELECT state || penalty_due || ' ' || interest_due || day_done \
+         FROM lending.loan) || (SELECT count(*) FROM lending.accrual) \
+         || (SELECT count(*) FROM lending.penalty) \
+         || (SELECT string_agg(state, ',') FROM lending.posting) \
+         || (SELECT string_agg(state || change, ',') FROM lending.allowance) \
+         || (SELECT count(*) FROM lending.reminder WHERE sent) \
+         || (SELECT count(*) FROM lending.kit_outbox)";
+    let mut whole = None;
+    for nth in 0..40_u32 {
+        let world = loan().await;
+        let mut watched = world.module.clone();
+        // The first run has no stop and says how everything has to end.
+        watched.watched_by(Boundaries::watched(Arc::new(StopAt(AtomicU32::new(nth)))));
+        let stopped = World::with(&world, watched);
+        let mut first = tokio::task::JoinSet::new();
+        first.spawn(async move {
+            day(&stopped, 1, "2027-01-10").await;
+            stopped.module.tidy(&mut stopped.context()).await.unwrap();
+        });
+        let done = first.join_next().await.unwrap();
+        day(&world, 1, "2027-01-10").await;
+        world.module.tidy(&mut world.context()).await.unwrap();
+        let found = world.db.ask(shape);
+        assert_eq!(
+            &found,
+            whole.get_or_insert_with(|| found.clone()),
+            "stop {nth}"
+        );
+        let keys = world.outside.get().movements.len();
+        assert_eq!(keys, 2, "interest and penalty, stop {nth}");
+        if nth > 0 && done.is_ok() {
+            assert!(nth > 5, "too few boundaries");
+            return;
+        }
+    }
+    panic!("never ran through");
+}
+
+// Verifies: LND-151.
+#[tokio::test]
+async fn a_lender_that_keeps_the_loans_is_not_replaced_here() {
+    let world = World::staged("offered").await;
+    world.outside.change_terms(|terms| terms.connected = true);
+    let request = json!({"applicationId": crate::world::app(1), "contractHash": "0".repeat(64),
+        "amount": {"currencyCode": "XAF", "minorUnits": "100000"}});
+    let accepted = world.keyed(1, "AcceptOffer", request).await;
+    assert_eq!(accepted, Err("WLT-1973".to_owned()));
+    assert_eq!(world.count("lending.loan"), 0);
 }

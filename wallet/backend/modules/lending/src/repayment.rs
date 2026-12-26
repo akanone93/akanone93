@@ -274,6 +274,10 @@ impl LendingModule {
         }
         open_for_payment(&loan)?;
         let (rate, terms, product) = self.rate(&loan).await?;
+        // The lender keeps the loan and only it can quote it (LND-069).
+        if terms.connected {
+            return Err(LendingError::CapabilityMissing.into());
+        }
         let (due, settle) = positions(&loan, rate, self.today()?)?;
         let due_total = due.total().ok_or(Fault::Damaged)?;
         let settlement = settle.total().ok_or(Fault::Damaged)?;

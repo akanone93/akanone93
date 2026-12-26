@@ -82,4 +82,5 @@ queries! {
     read ReadAllowance = "queries/read_allowance.sql": (&'a str,) -> (String, String);
     write ReleaseHeld = "queries/release_held.sql": (&'a str, &'a str, i64, &'a str, &'a str) -> ();
     read AllowanceState = "queries/allowance_state.sql": (&'a str, &'a str, i64, &'a str) -> (String,);
+    read LoansOf = "queries/loans_of.sql": (&'a str, &'a str, i64) -> (String,);
 }

@@ -69,6 +69,10 @@ impl LendingModule {
             return Err(Fault::invalid("businessDate"));
         }
         let terms = self.terms().await?;
+        // Loans that a lender keeps arise no charge here.
+        if terms.connected {
+            return Ok(0);
+        }
         let (mut after, mut loans, mut failed) = (String::new(), 0_u32, None);
         loop {
             let page = ctx

@@ -389,12 +389,32 @@ operations! {
                 .await;
             done.map_err(|fault| halt(fault, None))
         }
+
+        async fn get_loan(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::GetLoan>,
+            request: GetLoanRequest,
+        ) -> Result<GetLoanResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            let found = self.one_loan(ctx, admitted.principal(), &request, now);
+            found.await.map_err(refusal)
+        }
+
+        async fn list_loans(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::ListLoans>,
+            request: ListLoansRequest,
+        ) -> Result<ListLoansResponse, Refusal<LendingError>> {
+            let now = self.outside.clock.now();
+            let found = self.loans(ctx, admitted.principal(), &request, now);
+            found.await.map_err(refusal)
+        }
     }
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
-    reads list_loans(op::ListLoans, ListLoansRequest) -> ListLoansResponse;
-    reads get_loan(op::GetLoan, GetLoanRequest) -> GetLoanResponse;
     acts cancel_loan(op::CancelLoan, CancelLoanRequest) -> CancelLoanResponse;
     writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
     acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;

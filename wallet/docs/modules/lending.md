@@ -629,3 +629,4 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | Accrued interest, fees and penalties are booked by `interest` movements with the account `income` or `charity`, `_back` for a reversal | `movement` books; the database notes each charge once | Movement definitions |
 | The first allowance, and any change above the review share of the last booked one, waits | What has no comparison is large | `lending.provisionReview` |
 | A contact has the kind `call`, `visit` or `message` with the borrower; no other kind is recorded | `LND-085` | - |
+| In `connected` mode, while no copy of a loan and no payment through the lender is built, an offer is not accepted and a repayment not quoted (`WLT-1973`), a loan is not shown (`WLT-1972`) and the day-end charges nothing | What the lender has to do is not replaced here | - |

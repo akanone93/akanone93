@@ -149,6 +149,10 @@ impl World {
                      '[[\"current\",100,0]]', '{state}', NULL, NULL, gen_random_uuid())"
                 ));
             }
+            "the lender is down" => {
+                world.loan();
+                world.outside.change_terms(|terms| terms.connected = true);
+            }
             "a closed loan" => {
                 world.loan();
                 world.by_the_owner(

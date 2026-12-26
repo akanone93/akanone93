@@ -154,6 +154,7 @@ pub(crate) fn terms() -> Terms {
         provision_review: ppm(100_000),
         reminder_plan: vec![-3, 0, 1, 3, 7, 15, 30, 60, 90],
         reminder_window: (480, 1_200),
+        connected: false,
     }
 }
 
