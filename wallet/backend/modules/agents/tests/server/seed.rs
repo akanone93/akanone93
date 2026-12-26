@@ -31,7 +31,13 @@ pub(crate) fn values() -> Values {
     Values {
         classes: vec![Class {
             code: "retail".to_owned(),
-            services: vec![Kind::CashIn, Kind::CashOut],
+            services: vec![
+                Kind::CashIn,
+                Kind::CashOut,
+                Kind::CardHandout,
+                Kind::BalancePrint,
+                Kind::Registration,
+            ],
             checks: vec!["identity".to_owned()],
             deposit_minor: None,
             payout: AgentPayoutRhythm::Daily,
@@ -73,6 +79,20 @@ pub(crate) fn values() -> Values {
         rebalance_radius_metres: 3000,
         rebalance_lifetime_seconds: 14_400,
         rebalance_open_max: 2,
+        cash_class_thresholds: (1000, 5000),
+        finder_max: 50,
+        closed_reports: 3,
+        visit_interval_seconds: 15_552_000,
+        ussd_history: 5,
+        supervision: agents::Supervision {
+            inactive_days: 30,
+            failed_code_percent: 30,
+            failed_code_minimum: 5,
+            complaints: 3,
+            distance_refusals: 3,
+            outside_hours: 3,
+            round_trips: 2,
+        },
     }
 }
 

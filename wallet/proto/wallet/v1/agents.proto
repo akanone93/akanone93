@@ -744,6 +744,16 @@ enum AgentVisitResult {
   AGENT_VISIT_RESULT_FAILED = 3;
 }
 
+// Who pays cash in.
+enum AgentPayer {
+  // Not declared.
+  AGENT_PAYER_UNSPECIFIED = 0;
+  // The customer.
+  AGENT_PAYER_CUSTOMER = 1;
+  // Another person.
+  AGENT_PAYER_OTHER = 2;
+}
+
 // Decision.
 enum AgentDecision {
   // Not declared.
@@ -1674,6 +1684,8 @@ message AgentServicePrepareCashInRequest {
   optional string payer_document_type = 7;
   // Payer document number. Type: personal.
   optional string payer_document_number = 8;
+  // Payer. Who pays in; a missing value is refused.
+  AgentPayer payer = 9;
 }
 
 // Answer of PrepareCashIn.

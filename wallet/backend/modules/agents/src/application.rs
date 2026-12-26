@@ -7,7 +7,7 @@ use kit_contract::Admitted;
 use kit_db::{At, Context};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
-use kit_ids::{ApplicationId, OutletId};
+use kit_ids::OutletId;
 
 use crate::change::change;
 use crate::core::{
@@ -16,9 +16,9 @@ use crate::core::{
 use crate::fault::{CHANGED, DAMAGED, Fault, NOT_FOUND};
 use crate::once::Once;
 use crate::queries::{
-    AcceptContract, AgentByApplication, ApprovalFacts, Approve, CloseOutlets, DayTotals, Failures,
-    InsertAgent, InsertAttempt, InsertOutlet, LockAgent, LockAttempts, PassTraining, PreparedBy,
-    RecordCheck, RecordJson, SetPrepared, SetState, TrainingDone,
+    AcceptContract, ApprovalFacts, Approve, CloseOutlets, DayTotals, Failures, InsertAgent,
+    InsertAttempt, InsertOutlet, LockAgent, LockAttempts, PassTraining, PreparedBy, RecordCheck,
+    RecordJson, SetPrepared, SetState, TrainingDone,
 };
 use crate::{
     AcceptContractRequest, AcceptContractResponse, AgentDecision, AgentError, AgentFloatLevel,
@@ -448,52 +448,6 @@ impl<O: Outside> AgentModule<O> {
         })?;
         self.advance(ctx, learner).await?;
         Ok(answer)
-    }
-
-    /// What `onboarding` tells about an application: `completed` starts the checks, every
-    /// other end stops the record (AGT-001). The same news again changes nothing.
-    ///
-    /// # Errors
-    /// Where the database does not answer.
-    pub async fn onboarding_ended(
-        &self,
-        ctx: &mut Context,
-        application: ApplicationId,
-        completed: bool,
-    ) -> crate::Answer<()> {
-        let application = application.to_string();
-        self.boundaries.step_boundary(Boundary::new(
-            "agent.OnboardingEnded",
-            "store",
-            Moment::BeforeChange,
-        ));
-        ctx.transaction_boxed(kit_db::Cause::operation("agent.OnboardingEnded"), |tx| {
-            let application = &application;
-            Box::pin(async move {
-                let found = tx.optional::<AgentByApplication>((application,)).await?;
-                let Some((row, party, state)) = found else {
-                    return Ok::<_, Fault>(());
-                };
-                let (new, reason) = match (completed, state.as_str()) {
-                    (true, "applied") => ("checking", "identified"),
-                    (false, "applied" | "checking") => ("terminated", "identification_failed"),
-                    _ => return Ok(()),
-                };
-                if tx
-                    .optional::<SetState>((row, &state, new, Some(reason)))
-                    .await?
-                    .is_some()
-                {
-                    if !completed {
-                        tx.run::<CloseOutlets>((row,)).await?;
-                    }
-                    changed_state(tx, &party, &state, new, reason).await?;
-                }
-                Ok(())
-            })
-        })
-        .await
-        .map_err(|_| crate::Unanswered)
     }
 }
 

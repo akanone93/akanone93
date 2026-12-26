@@ -239,3 +239,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - Stop tests exist for the scheduled payout only; expiry and the new request (`SAV-047`), freeze, admission, votes on rules and the change of officers have no test.
 - `movement` has to check the approvals of a group request over one content and ask `risk`.
 - Insurance, `ClosureParticipant`, USSD and the transactions of `SAV-066` are open. §6 has no operation to open a dispute (`SAV-054`).
+
+## Agents, third part (found 2026-12-26)
+
+- `AGT-052` asks for the identity of another payer from a threshold on, `AGT-082` for that of every sender. Built is the stricter: always. A third value of `payer` would let the threshold work again.
+- `AGT-081`, the transfer to a person without a wallet (`AGT-082`) and the score of `AGT-111` are open; the mark of `AGT-103` needs a field.
+- USSD cash services need a shift that was opened in the app; an agent without a smartphone cannot open one.

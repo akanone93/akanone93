@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`.
+//! The operations.
 
-use core::future::{Future, ready};
 use std::sync::Arc;
 
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 use kit_flow::Boundaries;
 use kit_ids::{Clock, Random};
 
@@ -84,26 +82,6 @@ macro_rules! operation {
             done.map_err(|fault| Refusal::from(fault))
         }
     };
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Refusal<AgentError>>> + Send {
-            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Refusal<AgentError>>> + Send {
-            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
-        }
-    };
     (built_writes $method:ident($op:ty, $request:ty) -> $answer:ty = $work:ident) => {
         async fn $method(
             &self,
@@ -124,16 +102,6 @@ macro_rules! operation {
         ) -> Result<$answer, Halt<AgentError>> {
             let done = self.$work(context, admitted, request).await;
             done.map_err(|fault| Halt::from(Refusal::from(fault)))
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Halt<AgentError>>> + Send {
-            ready(Err(Refusal::from(GeneralError::FeatureDisabled).into()))
         }
     };
 }
@@ -165,7 +133,7 @@ operations! {
     built_acts replace_outlet_code(op::ReplaceOutletCode, ReplaceOutletCodeRequest) -> ReplaceOutletCodeResponse = replace_code;
     built_acts set_outlet_status(op::SetOutletStatus, SetOutletStatusRequest) -> SetOutletStatusResponse = outlet_status;
     built_acts set_agent_status(op::SetAgentStatus, SetAgentStatusRequest) -> SetAgentStatusResponse = agent_status;
-    acts terminate(op::Terminate, TerminateRequest) -> TerminateResponse;
+    built_acts terminate(op::Terminate, TerminateRequest) -> TerminateResponse = terminate_of;
     built_acts add_assistant(op::AddAssistant, AddAssistantRequest) -> AddAssistantResponse = add_assistant_of;
     built_acts update_assistant(op::UpdateAssistant, UpdateAssistantRequest) -> UpdateAssistantResponse = change_assistant;
     built_acts remove_assistant(op::RemoveAssistant, RemoveAssistantRequest) -> RemoveAssistantResponse = end_assistant;
@@ -184,9 +152,9 @@ operations! {
     built_reads get_float(op::GetFloat, GetFloatRequest) -> GetFloatResponse = float_of;
     built_reads get_commission(op::GetCommission, GetCommissionRequest) -> GetCommissionResponse = commission_of;
     built_reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse = statement_of;
-    reads list_agents(op::ListAgents, ListAgentsRequest) -> ListAgentsResponse;
-    reads list_outlets(op::ListOutlets, ListOutletsRequest) -> ListOutletsResponse;
-    reads list_visits(op::ListVisits, ListVisitsRequest) -> ListVisitsResponse;
+    built_reads list_agents(op::ListAgents, ListAgentsRequest) -> ListAgentsResponse = list_agents_of;
+    built_reads list_outlets(op::ListOutlets, ListOutletsRequest) -> ListOutletsResponse = list_outlets_of;
+    built_reads list_visits(op::ListVisits, ListVisitsRequest) -> ListVisitsResponse = list_visits_of;
     built_reads get_hand_over(op::GetHandOver, GetHandOverRequest) -> GetHandOverResponse = hand_over_of;
     built_acts decide_hand_over(op::DecideHandOver, DecideHandOverRequest) -> DecideHandOverResponse = decide_hand_over_of;
     built_acts request_float(op::RequestFloat, RequestFloatRequest) -> RequestFloatResponse = request_float_of;
@@ -194,10 +162,10 @@ operations! {
     built_acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse = update_request_of;
     built_acts confirm_cash(op::ConfirmCash, ConfirmCashRequest) -> ConfirmCashResponse = confirm_cash_of;
     built_acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse = cancel_request_of;
-    acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse;
-    acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse;
-    reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse;
-    reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse;
-    writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse;
+    built_acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse = print_balance_of;
+    built_acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse = card_handout_of;
+    built_reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse = find_outlets_of;
+    built_reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse = check_outlet_of;
+    built_writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse = report_outlet_of;
     built_acts end_payout_account(op::EndPayoutAccount, EndPayoutAccountRequest) -> EndPayoutAccountResponse = end_payout;
 }

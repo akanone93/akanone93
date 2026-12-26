@@ -96,6 +96,16 @@ pub(crate) async fn stage(given: String) -> World {
                 .collect();
             world.by_hand(&second);
         }
+        "WLT-2065" => {
+            world.network();
+            world.by_hand(&["UPDATE agents.outlet_code SET voided_at = now()".to_owned()]);
+        }
+        "counter" => {
+            world.network();
+            world.by_hand(&["UPDATE agents.outlet SET services = \
+                             '{cash_in,card_handout,balance_print}'"
+                .to_owned()]);
+        }
         "shift" => {
             world.network();
             world.by_hand(&[seed::shift_row(1, ME)]);

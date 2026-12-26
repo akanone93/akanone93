@@ -1,9 +1,0 @@
-Terminate
-ListAgents
-ListOutlets
-ListVisits
-PrintBalance
-RecordCardHandout
-FindOutlets
-CheckOutlet
-ReportOutlet

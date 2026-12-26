@@ -6,51 +6,38 @@
 
 use core::future::Future;
 use core::pin::Pin;
-use std::collections::BTreeSet;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use kit_contract::testing::Ask;
 use kit_contract::{Approval, Caller};
-use kit_flow::{Boundaries, Boundary, Watch};
 use kit_ids::PartyId;
 use serde_json::{Value, json};
 
 use crate::seed;
+use crate::stops_run::{Reached, every_stop, named_in_source};
 use crate::world::{ME, World};
 
-/// Ends the program at the given step boundary, counted from 1, and once only.
-struct StopAt(AtomicU32);
-
-impl Watch for StopAt {
-    fn reached(&self, boundary: Boundary, _: &'static std::panic::Location<'static>) {
-        let left = self.0.load(Ordering::SeqCst);
-        self.0.store(left.saturating_sub(1), Ordering::SeqCst);
-        assert!(left != 1, "stopped at {} {}", boundary.flow, boundary.step);
-    }
-}
-
-type Run = Pin<Box<dyn Future<Output = ()> + Send>>;
+pub(crate) type Run = Pin<Box<dyn Future<Output = ()> + Send>>;
 
 /// One flow: its situation and the call that runs it, which a repeat runs again.
-struct Flow {
-    name: &'static str,
-    prepare: fn(&World),
-    call: fn(Arc<World>) -> Run,
+pub(crate) struct Flow {
+    pub(crate) name: &'static str,
+    pub(crate) prepare: fn(&World),
+    pub(crate) call: fn(Arc<World>) -> Run,
 }
 
-fn send(world: Arc<World>, ask: Ask, name: &'static str, request: Value) -> Run {
+pub(crate) fn send(world: Arc<World>, ask: Ask, name: &'static str, request: Value) -> Run {
     Box::pin(async move {
         let done = world.send(ask, name, 1, request).await;
         assert!(done.is_ok(), "{name}: {done:?}");
     })
 }
 
-fn owner(name: &str, approval: &[Approval]) -> Ask {
+pub(crate) fn owner(name: &str, approval: &[Approval]) -> Ask {
     World::ask(name, Caller::Agent, approval)
 }
 
-fn staff(name: &str) -> Ask {
+pub(crate) fn staff(name: &str) -> Ask {
     World::ask(
         name,
         Caller::Staff,
@@ -58,11 +45,11 @@ fn staff(name: &str) -> Ask {
     )
 }
 
-fn outlet() -> String {
+pub(crate) fn outlet() -> String {
     seed::outlet(1)
 }
 
-fn network(world: &World) {
+pub(crate) fn network(world: &World) {
     world.network();
 }
 
@@ -400,132 +387,36 @@ const FLOWS: &[Flow] = &[
     },
 ];
 
-fn funded(world: &World) {
+pub(crate) fn funded(world: &World) {
     world.network();
     let balance = seed::wallet(1).to_string();
     world.outside.state().balances.insert(balance, 1_000_000);
 }
 
-fn money_request() -> Value {
+pub(crate) fn money_request() -> Value {
     json!({"outletId": outlet(), "amount": {"currencyCode": "ETB", "minorUnits": "100"},
         "fix": {"latitude": "9.0100", "longitude": "38.7600", "accuracyMetres": 10,
             "measuredAt": "2026-12-01T09:15:04.120Z", "source": "AGENT_LOCATION_SOURCE_DEVICE"}})
 }
 
-/// Everything that counts as an effect, without the generated IDs.
-fn shape(world: &World) -> (String, BTreeSet<String>) {
-    let database = world.db.ask(
-        "SELECT concat_ws(' | ', \
-         (SELECT string_agg(concat_ws(':', party_id, state, payout_account_ref IS NULL, \
-             training_passed_at IS NOT NULL, deposit_wallet_id, cardinality(contract_approved_by), \
-             deposit_returned_at IS NOT NULL, training_reminded_for IS NOT NULL), \
-             ',' ORDER BY party_id) FROM agents.agent), \
-         (SELECT string_agg(concat_ws(':', agent_id, state, float_wallet_id, float_restricted, \
-             float_warned), ',' ORDER BY number) FROM agents.outlet), \
-         (SELECT count(*) || ':' || count(unbound_at) FROM agents.outlet_device), \
-         (SELECT count(*) || ':' || count(voided_at) FROM agents.outlet_code), \
-         (SELECT count(*) FROM agents.visit), \
-         (SELECT string_agg(concat_ws(':', party_id, active), ',' ORDER BY party_id) \
-             FROM agents.assistant), \
-         (SELECT count(*) FROM agents.training_attempt), \
-         (SELECT count(*) FROM agents.request), \
-         (SELECT count(*) FROM agents.class_notice), \
-         (SELECT count(*) FROM agents.kit_outbox), \
-         (SELECT string_agg(concat_ws(':', party_id, close_state), ',' ORDER BY party_id) \
-             FROM agents.shift), \
-         (SELECT count(*) || ':' || count(done_at) FROM agents.errand), \
-         (SELECT string_agg(concat_ws(':', kind, state, movement_id, handover, reviewed), ',' ORDER BY quote_id) \
-             FROM agents.cash_service), \
-         (SELECT count(*) FROM agents.cash_entry), \
-         (SELECT string_agg(concat_ws(':', amount_minor, movement_id), ',') \
-             FROM agents.commission_payout), \
-         (SELECT string_agg(state, ',') FROM agents.rebalance))",
-    );
-    // What is told outside, once each; an ID of this run is left out.
-    let calls = world.outside.state().calls.clone();
-    let told = calls
-        .iter()
-        .map(|call| {
-            let told = call.split(" agt_").next().unwrap_or_default();
-            let told = if told.starts_with("quote ") {
-                "quote"
-            } else {
-                told
-            };
-            let told = if told.starts_with("pay ") {
-                "pay"
-            } else {
-                told
-            };
-            let told = told.split(" { request").next().unwrap_or_default();
-            let told = told.split(" { amount").next().unwrap_or_default();
-            let told = told.split(" { shift").next().unwrap_or_default();
-            told.split(" { due").next().unwrap_or_default().to_owned()
-        })
-        .collect();
-    (database, told)
-}
-
-async fn run(flow: &Flow, stop: u32) -> (Arc<World>, bool) {
-    let mut world = World::new().await;
-    world.outside.state().application = Some(agents::Application {
-        party: PartyId::parse(ME).unwrap(),
-        open_agent_application: true,
-    });
-    world.outside.state().score = 90;
-    (flow.prepare)(&world);
-    let watch = Arc::new(StopAt(AtomicU32::new(stop)));
-    world.module.watched_by(Boundaries::watched(watch.clone()));
-    let world = Arc::new(world);
-    let mut alone = tokio::task::JoinSet::new();
-    alone.spawn((flow.call)(Arc::clone(&world)));
-    let first = alone.join_next().await.unwrap();
-    // Only the call is stopped, never what takes up the rest.
-    watch.0.store(0, Ordering::SeqCst);
-    let stopped = match first {
-        Ok(()) => false,
-        Err(failed) => {
-            let panic = failed.into_panic();
-            let message = panic.downcast_ref::<String>().cloned().unwrap_or_default();
-            assert!(
-                message.starts_with("stopped at"),
-                "{}: {message}",
-                flow.name
-            );
-            (flow.call)(Arc::clone(&world)).await;
-            true
-        }
-    };
-    let done = world.module.tend(&mut world.context(), 10).await;
-    assert!(done.is_ok(), "{}", flow.name);
-    (world, stopped)
-}
-
-// Verifies: AGT-001, AGT-003, AGT-008, AGT-011, AGT-113.
+// Verifies: AGT-001, AGT-003, AGT-008, AGT-011, AGT-113, AGT-115, AGT-121.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_at_any_step_and_the_repeat_have_one_effect() {
+    let reached = Reached::default();
+    let mut side_by_side = tokio::task::JoinSet::new();
+    let mut waiting = FLOWS.iter().chain(crate::stops_more::FLOWS);
+    for flow in waiting.by_ref().take(6) {
+        side_by_side.spawn(every_stop(flow, Arc::clone(&reached)));
+    }
     let mut wrong = Vec::new();
-    for flow in FLOWS {
-        let whole = shape(&run(flow, 0).await.0);
-        let mut stops = 0_u32;
-        loop {
-            let (world, stopped) = run(flow, stops + 1).await;
-            if !stopped {
-                break;
-            }
-            stops += 1;
-            let left = shape(&world);
-            if left != whole {
-                wrong.push(format!(
-                    "{} stop {stops}: {left:?} not {whole:?}",
-                    flow.name
-                ));
-            }
-            assert!(stops < 40, "{} never runs through", flow.name);
-        }
-        if stops == 0 {
-            wrong.push(format!("{} has no boundary", flow.name));
+    while let Some(done) = side_by_side.join_next().await {
+        wrong.extend(done.unwrap());
+        if let Some(flow) = waiting.next() {
+            side_by_side.spawn(every_stop(flow, Arc::clone(&reached)));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let reached = reached.lock().unwrap().clone();
+    let never: Vec<_> = named_in_source().difference(&reached).cloned().collect();
+    assert!(never.is_empty(), "never stopped at: {never:?}");
 }

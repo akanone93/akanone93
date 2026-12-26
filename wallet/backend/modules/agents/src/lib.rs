@@ -8,17 +8,23 @@
 
 mod advance;
 mod application;
+mod assisted;
 mod cash;
 mod cash_out;
 mod change;
+mod closure;
 mod commission;
 mod core;
 mod errands;
 mod fault;
+mod finder;
 mod float;
 mod interface;
+mod lists;
+mod menu;
 mod module;
 mod notices;
+mod onboarding;
 mod once;
 mod outlets;
 mod payout;
@@ -26,15 +32,21 @@ mod place;
 mod ports;
 mod queries;
 mod rebalance;
+mod registration;
 mod shifts;
 mod status;
+mod supervision;
+mod termination;
+mod values;
 
 pub use interface::*;
+pub use menu::RecentService;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Class, Course, Customer, CustomerBy, Narrowing, Notice, Outside,
-    Purpose, Quote, QuoteAsk, Relation, Service, Unanswered, Values,
+    Answer, Application, Balance, Course, Credit, Customer, CustomerBy, Notice, Outside, PayOut,
+    PayOutcome, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered,
 };
+pub use values::{Class, Narrowing, Supervision, Values};
 
 kit_db::module!(
     /// The module of this crate.
@@ -75,6 +87,36 @@ pub const MIGRATIONS: &[Migration] = &[
         227,
         "0227_agents_rebalance",
         include_str!("../../../migrations/0227_agents_rebalance.sql"),
+    ),
+    Migration::new(
+        228,
+        "0228_agents_expiry",
+        include_str!("../../../migrations/0228_agents_expiry.sql"),
+    ),
+    Migration::new(
+        229,
+        "0229_agents_assisted",
+        include_str!("../../../migrations/0229_agents_assisted.sql"),
+    ),
+    Migration::new(
+        406,
+        "0406_agents_finder",
+        include_str!("../../../migrations/0406_agents_finder.sql"),
+    ),
+    Migration::new(
+        407,
+        "0407_agents_supervision",
+        include_str!("../../../migrations/0407_agents_supervision.sql"),
+    ),
+    Migration::new(
+        408,
+        "0408_agents_ending",
+        include_str!("../../../migrations/0408_agents_ending.sql"),
+    ),
+    Migration::new(
+        409,
+        "0409_agents_menu",
+        include_str!("../../../migrations/0409_agents_menu.sql"),
     ),
 ];
 
@@ -126,7 +168,8 @@ kit_contract::module_errors! {
         /// Too many open requests.
         RebalanceLimit = REBALANCE_LIMIT, FailedPrecondition, No;
         /// The amount is no multiple of the smallest amount in cash.
-        NotPayableInCash = NOT_PAYABLE_IN_CASH, FailedPrecondition, No;
+        NotPayableInCash { smaller: kit_money::Money, larger: kit_money::Money } =
+            NOT_PAYABLE_IN_CASH, FailedPrecondition, No;
     }
 }
 

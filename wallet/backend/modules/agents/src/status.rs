@@ -26,7 +26,7 @@ use crate::{
 };
 
 /// Who lifts: two persons, or nothing.
-fn two(principal: &kit_contract::Principal) -> Result<String, Fault> {
+pub(crate) fn two(principal: &kit_contract::Principal) -> Result<String, Fault> {
     let (first, second) = staff(principal)?;
     let second = second
         .filter(|s| *s != first)

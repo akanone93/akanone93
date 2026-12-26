@@ -26,7 +26,7 @@ pub(crate) fn counter(world: &World) {
 
 pub(crate) fn deposit(amount: i64) -> Value {
     json!({"outletId": seed::outlet(1), "customerPhone": "+251911000000",
-        "amount": etb(amount), "fix": fix()})
+        "payer": "AGENT_PAYER_CUSTOMER", "amount": etb(amount), "fix": fix()})
 }
 
 pub(crate) async fn ended(world: &World, quote: &Value, completed: bool) {
@@ -55,17 +55,24 @@ async fn a_deposit_is_refused_where_a_rule_says_so() {
     let world = World::new().await;
     counter(&world);
     assert_eq!(refused(&world, 1, deposit(550)).await, "WLT-2069");
-    let mut other = deposit(1_200_000);
-    other["payerName"] = json!("A Payer");
-    assert_eq!(refused(&world, 2, other).await, "WLT-0002");
-    // Split in two below the threshold, the second still asks for the document.
+    // Nothing rests on a field that is left out, and nothing contradicts itself.
+    let mut silent = deposit(500);
+    silent.as_object_mut().unwrap().remove("payer");
+    assert_eq!(refused(&world, 2, silent).await, "WLT-0002");
+    let mut both = deposit(500);
+    both["payerName"] = json!("A Payer");
+    assert_eq!(refused(&world, 3, both).await, "WLT-0002");
+    // Another person is recorded, below the threshold too.
     let mut half = deposit(600_000);
+    half["payer"] = json!("AGENT_PAYER_OTHER");
     half["payerName"] = json!("A Payer");
+    assert_eq!(refused(&world, 4, half.clone()).await, "WLT-0002");
+    half["payerDocumentType"] = json!("passport");
+    half["payerDocumentNumber"] = json!("X1");
     world
-        .agent_does("PrepareCashIn", 3, half.clone())
+        .agent_does("PrepareCashIn", 21, half.clone())
         .await
         .unwrap();
-    assert_eq!(refused(&world, 4, half.clone()).await, "WLT-0002");
     world.by_hand(&[format!(
         "INSERT INTO agents.stranger_deposit (party_id, allowed) VALUES ('{CUSTOMER}', false)"
     )]);

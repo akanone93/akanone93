@@ -11,8 +11,8 @@ use kit_ids::PartyId;
 use crate::core::{read_id, tell};
 use crate::fault::Fault;
 use crate::queries::{
-    CloseOverdue, DueErrands, ErrandDone, Overdue, RebalanceEnd, RebalanceLate, ServiceFacts,
-    Unanswered,
+    CardFacts, CloseOverdue, DueErrands, ErrandDone, Overdue, RebalanceEnd, RebalanceLate,
+    ServiceFacts, Unanswered,
 };
 use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Notice, Outside, Values};
 
@@ -87,6 +87,7 @@ impl<O: Outside> AgentModule<O> {
                 shift: subject.to_owned(),
             },
             "cash_in" => self.deposited(ctx, subject).await?,
+            "receipt" | "failed" | "served" => self.receipt(ctx, kind, subject).await?,
             "paid" | "ask" | "disputed" | "resolved" => {
                 let (amount_minor, _, _, _, _, reference) = self.facts(ctx, subject).await?;
                 match kind {
@@ -98,6 +99,23 @@ impl<O: Outside> AgentModule<O> {
                     "disputed" => Notice::HandoverDisputed { reference },
                     _ => Notice::HandoverDecided { reference },
                 }
+            }
+            "rb_trace" | "closed_report" | "visit_due" => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Tend",
+                    "review",
+                    Moment::BeforeSending,
+                ));
+                return Ok(self.outside.review(subject).await?);
+            }
+            "case" => {
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Tend",
+                    "case",
+                    Moment::BeforeSending,
+                ));
+                let agent = read_id(party)?;
+                return Ok(self.outside.open_case(subject, agent).await?);
             }
             "review" => {
                 let (.., reference) = self.facts(ctx, subject).await?;
@@ -111,6 +129,10 @@ impl<O: Outside> AgentModule<O> {
             "handover_due" | "handover_unanswered" => {
                 return self.handover_late(ctx, kind, subject).await;
             }
+            "card" => Notice::CardHandedOut {
+                outlet_number: self.card_outlet(ctx, subject).await?,
+                reference: subject.to_owned(),
+            },
             "rb_ended" => Notice::RebalanceEnded {
                 request: subject.to_owned(),
             },
@@ -121,6 +143,40 @@ impl<O: Outside> AgentModule<O> {
             _ => return Err(crate::fault::DAMAGED),
         };
         self.tell_party(read_id(party)?, notice).await
+    }
+
+    /// The receipt of a cash-out, or that a service did not go through (AGT-105).
+    async fn receipt(&self, ctx: &mut Context, kind: &str, quote: &str) -> Result<Notice, Fault> {
+        let (amount_minor, _, currency, outlet_number, outlet_name, reference) =
+            self.facts(ctx, quote).await?;
+        Ok(if kind == "served" {
+            Notice::ServiceDone {
+                outlet_number,
+                reference,
+            }
+        } else if kind == "failed" {
+            Notice::ServiceFailed {
+                outlet_number,
+                reference,
+            }
+        } else {
+            Notice::CashWithdrawn {
+                amount_minor,
+                currency,
+                outlet_number,
+                outlet_name,
+                reference,
+            }
+        })
+    }
+
+    async fn card_outlet(&self, ctx: &mut Context, handout: &str) -> Result<String, Fault> {
+        let found = ctx
+            .read_boxed(|tx| {
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<CardFacts>((handout,)).await?) })
+            })
+            .await?;
+        Ok(found.ok_or(crate::fault::DAMAGED)?.0)
     }
 
     async fn rebalance_late(

@@ -15,7 +15,7 @@ fn confirm(identity: bool) -> Value {
     json!({"movementId": MOVEMENT, "outletId": seed::outlet(1), "identityCompared": identity})
 }
 
-fn at_counter(amount: i64) -> Value {
+pub(crate) fn at_counter(amount: i64) -> Value {
     json!({"outletId": seed::outlet(1), "customerPhone": "+251911000000",
         "payerCode": "483920", "amount": etb(amount), "fix": fix()})
 }
@@ -69,10 +69,7 @@ async fn cash_is_given_only_after_the_payment_and_only_once() {
         "UPDATE agents.cash_service SET handed_by = 'someone'",
         "UPDATE agents.cash_service SET amount_minor = 1",
     ] {
-        assert!(
-            world.db.psql("agents_write", &[statement]).is_err(),
-            "{statement}"
-        );
+        assert!(world.as_module(statement).is_err(), "{statement}");
     }
 }
 
@@ -180,5 +177,5 @@ async fn commission_accrues_once_and_is_paid_once_for_a_period() {
     let sums = "SELECT concat(count(*), ':', sum(net_minor)) FROM agents.commission";
     assert_eq!(world.db.ask(sums), "2:0");
     let twice = "UPDATE agents.commission SET payout_id = NULL";
-    assert!(world.db.psql("agents_write", &[twice]).is_err());
+    assert!(world.as_module(twice).is_err());
 }

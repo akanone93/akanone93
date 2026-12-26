@@ -97,7 +97,7 @@ async fn a_request_has_one_helper_and_ends_with_the_movement() {
         "UPDATE agents.rebalance SET requester_confirmed = true, state = 'done'".to_owned(),
     ]);
     let reopen = "UPDATE agents.rebalance SET state = 'open'";
-    assert!(world.db.psql("agents_write", &[reopen]).is_err());
+    assert!(world.as_module(reopen).is_err());
 }
 
 // Verifies: AGT-041.
@@ -119,4 +119,29 @@ async fn open_requests_are_limited_and_expire() {
     world.module.tend(&mut world.context(), 50).await.unwrap();
     let ended = "SELECT count(*) FROM agents.rebalance WHERE state = 'expired'";
     assert_eq!(world.db.ask(ended), "2");
+}
+
+// Verifies: AGT-041, AGT-043.
+#[tokio::test]
+async fn an_expired_request_keeps_the_trace_of_the_side_that_confirmed() {
+    let world = World::new().await;
+    world.network();
+    world.by_hand(&request_rows(2, Some(1)));
+    let request = json!({"requestId": REQUEST});
+    world.agent_does("ConfirmCash", 1, request).await.unwrap();
+    let back = "UPDATE agents.rebalance SET helper_confirmed = false";
+    assert!(world.as_module(back).is_err());
+    world.by_hand(&["UPDATE agents.rebalance SET expires_at = '2026-12-01T09:00:00Z'".to_owned()]);
+    let mut context = world.context();
+    for _ in 0..2 {
+        world.module.tend(&mut context, 50).await.unwrap();
+    }
+    let state = world.db.ask("SELECT state FROM agents.rebalance");
+    assert_eq!(state, "expired");
+    let calls = world.outside.state().calls.clone();
+    let traces: Vec<&String> = calls.iter().filter(|c| c.starts_with("review")).collect();
+    assert_eq!(traces.len(), 1, "{calls:?}");
+    let said = format!("helper {} confirmed=t", seed::outlet(1));
+    assert!(traces[0].contains(&said), "{}", traces[0]);
+    assert!(traces[0].contains("confirmed=f"), "{}", traces[0]);
 }

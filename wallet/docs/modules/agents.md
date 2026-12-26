@@ -327,7 +327,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `AGT-022` | If the location is older than `agent.maxLocationAge`, its accuracy is above `agent.maxAccuracy`, it is absent, or the platform reports a simulated source, then the module **MUST** refuse with `WLT-2055` and say how to correct it. | U, S | High | WIP |
 | `AGT-023` | For a mobile class, the module **MUST** replace the distance check with a check that the location lies inside the area of the class, and otherwise refuse with `WLT-2054`. | U | High | WIP |
 | `AGT-024` | When the agent asks to move an outlet, the outlet **MUST** keep its old place until staff decide with a visit or evidence; on approval the module **MUST** publish `agent.outletMoved`. Services at the new place before that **MUST** be refused. | I, E | High | WIP |
-| `AGT-025` | Where `agent.ussdCashServices` is allowed, a money service on USSD **MUST** be accepted only from the registered number of the outlet after the PIN check, under the limits of the channel `ussd`; no distance check is made. | S, E | High | SPEC |
+| `AGT-025` | Where `agent.ussdCashServices` is allowed, a money service on USSD **MUST** be accepted only from the registered number of the outlet after the PIN check, under the limits of the channel `ussd`; no distance check is made. | S, E | High | WIP |
 | `AGT-026` | When a device is removed, `identity.deviceRemoved` arrives, or staff unbind it, the module **MUST** refuse services from it at once and close its open shift as `unconfirmed` for counting. | I, F | High | WIP |
 
 ### 5.4 Float
@@ -387,11 +387,11 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-080` | Registration at an outlet **MUST** use `onboarding.StartAssisted`; the module **MUST** book registration commission with one `commission_credit` per application and only after `onboarding.firstUsed`, and not for a customer registered by the same actor's own numbers. | I, P, S | High | SPEC |
+| `AGT-080` | Registration at an outlet **MUST** use `onboarding.StartAssisted`; the module **MUST** book registration commission with one `commission_credit` per application and only after `onboarding.firstUsed`, and not for a customer registered by the same actor's own numbers. | I, P, S | High | WIP |
 | `AGT-081` | For bills and airtime paid in cash the outlet page **MUST** call the payment operations with the float as source, and the customer **MUST** receive a receipt with the outlet number. The outlet page **MUST** let the actor start an emergency stop for a customer through `trust.SetEmergencyStop`, under the proof rules of that operation, and show help texts for USSD. | E | High | SPEC |
 | `AGT-082` | A transfer for a sender without a wallet **MUST** be either a cash-in to the receiver's wallet or, for a receiver without one, a `claim_transfer` from the float; the sender **MUST** always be recorded as in `AGT-052`. | E, S | High | SPEC |
-| `AGT-083` | A card hand-out **MUST** record the envelope number and the customer's payer code and publish `agent.cardHandedOut`; the outlet **MUST NOT** activate the card. | E, S | High | SPEC |
-| `AGT-084` | A balance **MUST** be given only on a printed slip or SMS to the customer, after the customer's payer code; it **MUST NOT** appear on the outlet screen or be stored by this module. | S | High | SPEC |
+| `AGT-083` | A card hand-out **MUST** record the envelope number and the customer's payer code and publish `agent.cardHandedOut`; the outlet **MUST NOT** activate the card. | E, S | High | WIP |
+| `AGT-084` | A balance **MUST** be given only on a printed slip or SMS to the customer, after the customer's payer code; it **MUST NOT** appear on the outlet screen or be stored by this module. | S | High | WIP |
 
 ### 5.10 Assistants, shifts and cash book
 
@@ -406,29 +406,29 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-100` | `agent.FindOutlets` **MUST** return `open` outlets ordered by distance with services, hours, accessibility, languages and cash class, at most `agent.finderMax`, without sign-in; the searcher's location **MUST NOT** be stored. The cash class **MUST** be `yes`, `limited` or `no`, from the expected cash of the open shift against `agent.cashClassThresholds` or the agent's own switch; an amount **MUST NOT** appear. | E, S, U | High | SPEC |
-| `AGT-102` | `agent.CheckOutlet` **MUST** return for an entered or scanned number the public name, place and state, and answer `WLT-2064` for unknown, `setup` or `closed` outlets. Each outlet **MUST** have a printable sticker with number and code ([types](../contracts/types.md) §2.1); when staff or the agent replace it with `agent.ReplaceOutletCode`, the old code **MUST** be refused with `WLT-2065`. | E, S | High | SPEC |
-| `AGT-103` | A report that an outlet is closed **MUST** be limited per person and day; `agent.closedReports` distinct reports within 24 h **MUST** mark it in the finder and send an item to `agent_review`. | S, I | Medium | SPEC |
-| `AGT-105` | Every completed service **MUST** give the customer an SMS or inbox receipt, and on request a printed one through a paired Bluetooth printer, always with reference and outlet number; a print failure **MUST NOT** change the movement. | E, F | Medium | SPEC |
+| `AGT-100` | `agent.FindOutlets` **MUST** return `open` outlets ordered by distance with services, hours, accessibility, languages and cash class, at most `agent.finderMax`, without sign-in; the searcher's location **MUST NOT** be stored. The cash class **MUST** be `yes`, `limited` or `no`, from the expected cash of the open shift against `agent.cashClassThresholds` or the agent's own switch; an amount **MUST NOT** appear. | E, S, U | High | WIP |
+| `AGT-102` | `agent.CheckOutlet` **MUST** return for an entered or scanned number the public name, place and state, and answer `WLT-2064` for unknown, `setup` or `closed` outlets. Each outlet **MUST** have a printable sticker with number and code ([types](../contracts/types.md) §2.1); when staff or the agent replace it with `agent.ReplaceOutletCode`, the old code **MUST** be refused with `WLT-2065`. | E, S | High | WIP |
+| `AGT-103` | A report that an outlet is closed **MUST** be limited per person and day; `agent.closedReports` distinct reports within 24 h **MUST** mark it in the finder and send an item to `agent_review`. | S, I | Medium | WIP |
+| `AGT-105` | Every completed service **MUST** give the customer an SMS or inbox receipt, and on request a printed one through a paired Bluetooth printer, always with reference and outlet number; a print failure **MUST NOT** change the movement. | E, F | Medium | WIP |
 
 ### 5.12 Supervision, suspension and closing
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-110` | The module **MUST** report with `risk.OpenCase` when inactivity, share of failed codes, complaints, distance refusals, services outside hours or float round trips exceed `agent.supervisionThresholds`. | I, U | High | SPEC |
-| `AGT-111` | Staff **MUST** be able to plan and record visits; an outlet without a visit for `agent.visitInterval` **MUST** appear in the work list. The score and ranking for a super-agent **MUST** use only activity, availability, complaints and compliance figures of outlets, never data of customers. | I, S | Medium | SPEC |
+| `AGT-110` | The module **MUST** report with `risk.OpenCase` when inactivity, share of failed codes, complaints, distance refusals, services outside hours or float round trips exceed `agent.supervisionThresholds`. | I, U | High | WIP |
+| `AGT-111` | Staff **MUST** be able to plan and record visits; an outlet without a visit for `agent.visitInterval` **MUST** appear in the work list. The score and ranking for a super-agent **MUST** use only activity, availability, complaints and compliance figures of outlets, never data of customers. | I, S | Medium | WIP |
 | `AGT-113` | When an agent or outlet is `suspended`, the module **MUST** refuse new services at once with `WLT-2066`, restrict the float against debit and credit with `wallet.SetRestriction`, keep the balance and commission, publish `agent.statusChanged` and tell the agent the reason code and deadline. | I, E, F | High | WIP |
-| `AGT-114` | If a suspension arrives while a service is in progress, then a movement already `authorised` or later **MUST** finish and its cash hand-over stays due; a quote not yet submitted **MUST** fail. | F, P | High | SPEC |
-| `AGT-115` | While `terminating`, the module **MUST** wait for open movements, disputes and settlement exceptions (`settlement.ListExceptions`), then pay commission to the float, pay float and deposit to the payout account with two-person approval, close wallets with `wallet.Close` and set `terminated`. If the payout of a terminating agent fails, then the money **MUST** stay in the float, the state stays `terminating` and staff are alerted; after `wallet.unclaimedAfter` the rules of wallets apply. | I, E, F | High | SPEC |
-| `AGT-117` | As a `ClosureParticipant` the module **MUST** list as obligations a float, commission or deposit that is not zero, an open hand-over, rebalancing request or dispute, and an agent or assistant role; at closing it ends assistant relations and removes preferences. | I | High | SPEC |
+| `AGT-114` | If a suspension arrives while a service is in progress, then a movement already `authorised` or later **MUST** finish and its cash hand-over stays due; a quote not yet submitted **MUST** fail. | F, P | High | WIP |
+| `AGT-115` | While `terminating`, the module **MUST** wait for open movements, disputes and settlement exceptions (`settlement.ListExceptions`), then pay commission to the float, pay float and deposit to the payout account with two-person approval, close wallets with `wallet.Close` and set `terminated`. If the payout of a terminating agent fails, then the money **MUST** stay in the float, the state stays `terminating` and staff are alerted; after `wallet.unclaimedAfter` the rules of wallets apply. | I, E, F | High | WIP |
+| `AGT-117` | As a `ClosureParticipant` the module **MUST** list as obligations a float, commission or deposit that is not zero, an open hand-over, rebalancing request or dispute, and an agent or assistant role; at closing it ends assistant relations and removes preferences. | I | High | WIP |
 
 ### 5.13 Lost connections and USSD
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-120` | The module **MUST NOT** accept a money service that was stored while offline. A service exists only when the server has answered. | S, E | High | SPEC |
-| `AGT-121` | If the connection fails after a request was sent, then the outlet page **MUST** show "Do not give cash yet", ask with the same key until a state is known and only then show the result. | F, E | High | SPEC |
-| `AGT-122` | USSD **MUST** offer agents cash-in, cash-out with code, float, commission and the last `agent.ussdHistory` transactions; every service **MUST** be followed by an SMS with state and reference (`MSG-034`), and the page of a cash-out **MUST** say that cash is given only when this SMS shows the same. | E, F | High | SPEC |
+| `AGT-120` | The module **MUST NOT** accept a money service that was stored while offline. A service exists only when the server has answered. | S, E | High | WIP |
+| `AGT-121` | If the connection fails after a request was sent, then the outlet page **MUST** show "Do not give cash yet", ask with the same key until a state is known and only then show the result. | F, E | High | WIP |
+| `AGT-122` | USSD **MUST** offer agents cash-in, cash-out with code, float, commission and the last `agent.ussdHistory` transactions; every service **MUST** be followed by an SMS with state and reference (`MSG-034`), and the page of a cash-out **MUST** say that cash is given only when this SMS shows the same. | E, F | High | WIP |
 
 ## 6. Operations
 
@@ -626,15 +626,28 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | Every outlet has its own float wallet | `wallets` gives `agent_float` to an `agt_` owner | — |
 | Only the agent adds assistants, outlets and devices; an assistant never closes an outlet for good, and nobody but the staff closes a suspended one | The stricter reading of the rights of §2.5 | — |
 | A location without the word that it comes from the device, or with accuracy 0, is not usable | `AGT-022`: what is not known is refused | — |
-| Returning the deposit lifts its debit restriction, once, for a `terminating` record that owes nothing; the module starts no payment | `AGT-009`: money moves only through `movement`, and the owner takes it by an ordinary movement | The port `owes`, `deposit_returned_at` |
 | A class narrows for an agent from the date of the change and only `agent.classNotice` after the agent was told | `AGT-013`: shown before it narrows | `agent.classNotice`; the configuration gives the class as before and the dated narrowing |
 | The daily totals of `GetAgent` are what came into and left the float on the UTC day; absent where nothing is recorded | `AGT-012`: unknown stays unknown | — |
 | The float reference is `float:` and the outlet ID | A bare ID with many digits is not a valid code | — |
-| A request with no payer field says that the customer pays in; any payer field says another person does | The request has no flag | Add a field |
 | The identity thresholds (`AGT-052`, `AGT-064`) and the limits of own deals and assistants count the sum of the day, unfinished quotes included | Splitting must not stay below a limit | Count completed services only |
 | A deal with an own wallet earns no commission, also within `agent.selfDealingLimit` | Nobody earns on the own wallet | Change `agents.accrue` |
 | An assistant without working hours is never on duty | Outside the set hours is refused | Set the hours |
 | A closed day takes no new shift; entries of services are never recorded by hand | A closed day must not change | — |
 | A deposit that completes after the shift ended is an entry without a shift | A closed shift stays | — |
-| A request whose cash one side has confirmed does not expire; it goes to `agent_review` | The trace of cash that moved must stay. Differs from `AGT-041`; to be decided | Expire it in `agents.rebalance_end` |
+| A request that reaches its expiry becomes `expired` also after one side confirmed cash or with a transfer prepared; who confirmed what goes to `agent_review`, also where a transfer completes after the end | `AGT-041` as written; the trace of cash that moved stays | — |
+| Cash-in says who pays in (`payer`); the customer comes with no payer data, another person with all of it at any amount | Nothing rests on a field left out; `AGT-082` asks for the sender always and no request tells a sender from another depositor, so `agent.payerIdThreshold` decides nothing on cash-in | Add a third value to `payer` for a sender and use the threshold for the others |
 | Staff decide an unanswered hand-over once it went to review, through `disputed` | The state diagram has no other way to `resolved` | — |
+| A customer's payer code is used at `identity` once and never kept; a card hand-out records that it was used, the envelope and the time | A code is a secret; its hash is as good as the code | — |
+| The balance slip or SMS is made by `messages`; this module never learns the figure | `AGT-084` | Port `send_balance` |
+| A registration earns once for each application and each customer; a customer who is the agent or an assistant, a relative, or has a number of one of them, earns nothing | `AGT-080`, the stricter reading of "own numbers" | — |
+| Money services on USSD, the hand-over included, ask for the registered number; they still need a shift, which is opened in the app | `AGT-025`, `AGT-091` | A shift without a device |
+| The finder's class of cash is renewed at most every 15 minutes and is the worse of the level of the expected cash and the agent's own switch; with no open shift it is `no` | `AGT-100`: asking again and again must not follow the cash | The interval in `agents.refresh_levels` |
+| The finder reaches one degree of latitude around the searcher | Every filter has an index; farther is not nearby | `agents.find_outlets` |
+| A person, or a signed-out device, counts one report for an outlet and three in all a day; a reported outlet is shown in the finder as closed for the time being with cash `no` | `AGT-103`; the interface has no field for the mark | A field `reported` in `AgentPublicOutlet` |
+| Supervision thresholds count the last 30 days; each outlet, measure and month opens one case. A failed payer code is one refused by `movement` or by the check of the code | `AGT-110` | `agent.supervisionThresholds` |
+| An outlet never visited enters the work list only when `agent.visitInterval` has passed since the approval of the agent. A score or ranking is not built: no interface carries it | `AGT-111` | `agent.visitInterval` |
+| The end of a contract pays only to the payout account noted when the end began, while it still is that account and verified. A failed payment, a changed account or money that arrives afterwards alerts staff; only a new approval pays again | `AGT-115`: never to a new account | Staff approve again |
+| The deposit restriction is lifted only as part of the end: with nothing owed and either an approved payment to a checked account or empty wallets. An activation deadline alone releases nothing | `AGT-009`, `AGT-115`: money moves only with two persons | The port `owes`, `agents.termination` |
+| A quote may be submitted only while `quote_stands` says so; a quote that is not known does not stand | `AGT-114` | `AgentModule::quote_stands` |
+| The operator menu reads `AgentModule::recent_services`: completed and failed cash services, from the registered number only; an assistant sees own ones. Every deposit also sends the actor an SMS with the reference | `AGT-122`: no operation carries the list | `agent.ussdHistory` |
+| Of `AGT-120` to `AGT-122` the module holds: a position too old is refused, one key gives one service, nothing exists without an answer. The page texts of `AGT-121` and `AGT-122` belong to the pages | A service is never taken from a store | The outlet page and the menu program |

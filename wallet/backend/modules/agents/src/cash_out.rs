@@ -15,12 +15,12 @@ use crate::core::{Need, Outlet, Use, person, read, read_id, signers};
 use crate::fault::{DAMAGED, Fault, NOT_FOUND, settled};
 use crate::once::Once;
 use crate::queries::{
-    Bound, ConfirmHandoverOf, DecideHandOverOf, HandOverJson, OutletByNumber, ReportNoCashOf,
+    ConfirmHandoverOf, DecideHandOverOf, HandOverJson, OutletByNumber, ReportNoCashOf,
 };
 use crate::{
     AgentError, AgentHandoverState, AgentModule, ConfirmHandoverRequest, ConfirmHandoverResponse,
     CustomerBy, DecideHandOverRequest, DecideHandOverResponse, GetHandOverRequest,
-    GetHandOverResponse, Outside, PrepareCashOutRequest, PrepareCashOutResponse, QuoteAsk,
+    GetHandOverResponse, Kind, Outside, PrepareCashOutRequest, PrepareCashOutResponse, QuoteAsk,
     ReportNoCashRequest, ReportNoCashResponse, Service, Values, op,
 };
 
@@ -66,7 +66,7 @@ impl<O: Outside> AgentModule<O> {
         if outlet.agent_state != "active" || outlet.state != "open" {
             return Err(AgentError::OutletNotAvailable.into());
         }
-        self.offers(ctx, &outlet, "cash_out", values).await?;
+        self.offers(ctx, &outlet, Kind::CashOut, values).await?;
         let amount = cash_amount(r.amount, values)?;
         let found = self.outside.customer(CustomerBy::Party(customer)).await?;
         let found = found.ok_or(AgentError::CustomerCannotReceive)?;
@@ -96,7 +96,7 @@ impl<O: Outside> AgentModule<O> {
         let fix = r.fix.as_ref().ok_or(missing("fix"))?;
         let code = r.payer_code.as_ref().ok_or(missing("payerCode"))?;
         let phone = r.customer_phone.as_ref().ok_or(missing("customerPhone"))?;
-        self.counter(ctx, principal, &outlet, fix, "cash_out", values)
+        self.counter(ctx, principal, &outlet, fix, Kind::CashOut, values)
             .await?;
         let amount = cash_amount(r.amount, values)?;
         let actor = person(principal)?;
@@ -151,8 +151,17 @@ impl<O: Outside> AgentModule<O> {
             outlet: asked.outlet.id,
             customer: Some(asked.customer),
             payer_code: asked.payer_code.cloned(),
+            channel: principal.channel(),
         };
-        let quote = self.quote_of(ask).await?;
+        let quoted = self.quote_of(ask).await;
+        // A code that `movement` refuses counts for supervision.
+        if asked.payer_code.is_some()
+            && matches!(quoted, Err(Fault::General(GeneralError::NotAllowed)))
+        {
+            let id = asked.outlet.id.to_string();
+            self.signal(ctx, "code_failed", &id).await?;
+        }
+        let quote = quoted?;
         let offset = values.utc_offset_seconds;
         let customer = asked.customer.to_string();
         let threshold = values.cash_out_id_threshold;
@@ -201,17 +210,8 @@ impl<O: Outside> AgentModule<O> {
             return Ok(found);
         }
         let values = self.values().await?;
-        let device = principal.device().ok_or(AgentError::DeviceNotBound)?;
-        let (device, id) = (device.id.to_string(), r.outlet_id.to_string());
-        let bound = ctx
-            .read_boxed(|tx| {
-                let (device, id) = (&device, &id);
-                Box::pin(async move { Ok::<_, Fault>(tx.optional::<Bound>((device, id)).await?) })
-            })
-            .await?;
-        if bound != Some((true,)) {
-            return Err(AgentError::DeviceNotBound.into());
-        }
+        self.at_the_outlet(ctx, principal, &outlet, &values).await?;
+        let id = r.outlet_id.to_string();
         let actor = person(principal)?;
         let movement = r.movement_id.to_string();
         let facts = serde_json::json!({
@@ -222,7 +222,6 @@ impl<O: Outside> AgentModule<O> {
         })
         .to_string();
         let now = At(self.clock.now());
-        let _ = outlet;
         let facts = &*facts;
         change!(self, ctx, once, "agent.ConfirmHandover", tx => {
             let found = tx.optional::<ConfirmHandoverOf>((facts, now)).await?;

@@ -216,6 +216,9 @@ impl<O: Outside> AgentModule<O> {
 
     async fn tend_once(&self, ctx: &mut Context, page: i64) -> Result<(), Fault> {
         let values = self.values().await?;
+        // Before the deadlines: a record that begins to end in this run is finished by a later
+        // one, so that its state is seen.
+        let ending = self.terminations(ctx, &values, page).await;
         let deadline = values.activation_deadline_seconds;
         self.boundaries.step_boundary(Boundary::new(
             "agent.Tend",
@@ -238,7 +241,10 @@ impl<O: Outside> AgentModule<O> {
         [
             self.restrictions(ctx, page).await,
             self.go_on_all(ctx, page).await,
-            self.return_deposits(ctx, page).await,
+            self.credit_registrations(ctx, &values, page).await,
+            self.public_figures(ctx, &values, page).await,
+            self.supervise(ctx, &values).await,
+            ending,
             self.remind_training(ctx, &values, page).await,
             self.tell_narrowings(ctx, &values, page).await,
             self.errands(ctx, &values, page).await,
