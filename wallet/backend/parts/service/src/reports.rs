@@ -9,14 +9,12 @@ use std::sync::Arc;
 
 use kit_db::Database;
 use kit_ids::{BusinessDate, PartyId, Random, ReportId, StaffId, SystemClock};
-use kit_program::part::{Common, Offer};
+use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use reporting::{
     Alert, Alerts, Answer, Books, Cases, DayExport, Delivery, Fact, FileKey, Files, Outside,
     PseudonymKey, ReportModule, Residence, Sent, Settings, Staff, Suspicion, Total, Unavailable,
 };
-
-use crate::setup::ModuleKeys;
 
 struct Absent;
 

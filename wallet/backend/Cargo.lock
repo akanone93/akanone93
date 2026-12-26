@@ -2871,6 +2871,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "risk-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "kit-contract",
+ "kit-flow",
+ "kit-ids",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-sandbox",
+ "kit-testdb",
+ "proofs",
+ "risk",
+ "tokio",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

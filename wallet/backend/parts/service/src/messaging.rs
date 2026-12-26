@@ -10,13 +10,11 @@ use std::time::Duration;
 use kit_contract::{Language, PersonalText};
 use kit_db::Database;
 use kit_ids::{PartyId, Random, SystemClock};
-use kit_program::part::{Common, Offer};
+use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use messages::{
     Book, Keys, MessageChannel, MessageModule, People, Reach, Rule, Timing, Waiting, Words,
 };
-
-use crate::setup::ModuleKeys;
 
 struct NoBook(Language);
 

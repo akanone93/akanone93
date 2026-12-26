@@ -3,13 +3,13 @@
 
 //! The steps of the start of this program.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use kit_contract::Module;
 use kit_ids::{Random, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
-use kit_program::part::{COMMON, Common, hex};
+use kit_program::part::{COMMON, Common, module_keys};
 use kit_program::run::{Program, StartFault};
 use kit_request::Part;
 use kit_sandbox::Rules;
@@ -28,29 +28,6 @@ enum Served {
 pub(crate) struct Service {
     common: Common,
     served: Served,
-}
-
-/// The two keys of a module: the file `module` in the folder of keys, with the lines
-/// `mark <64 hex>` and `seal <64 hex>`.
-pub(crate) struct ModuleKeys {
-    pub(crate) mark: [u8; 32],
-    pub(crate) seal: [u8; 32],
-}
-
-fn module_keys(folder: &Path) -> Option<ModuleKeys> {
-    let text = std::fs::read_to_string(folder.join("module")).ok()?;
-    let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
-    let [mark, seal] = lines.as_slice() else {
-        return None;
-    };
-    let key = |line: &str, name: &str| {
-        let value = line.strip_prefix(name)?.strip_prefix(' ')?;
-        <[u8; 32]>::try_from(hex(value)?).ok()
-    };
-    Some(ModuleKeys {
-        mark: key(mark, "mark")?,
-        seal: key(seal, "seal")?,
-    })
 }
 
 fn configured(settings: &Settings) -> Result<Service, ConfigFault> {

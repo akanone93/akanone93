@@ -13,12 +13,10 @@ use kit_contract::Code;
 use kit_db::{Database, Tx};
 use kit_ids::{PartyId, Random, SystemClock};
 use kit_money::Money;
-use kit_program::part::{Common, Offer};
+use kit_program::part::{Common, ModuleKeys, Offer};
 use kit_program::run::StartFault;
 use reach::window::{Asked, Portfolio};
 use reach::{Configuration, GapSettings, LanguageEntry, UssdSettings, WindowSettings};
-
-use crate::setup::ModuleKeys;
 
 struct Absent;
 
