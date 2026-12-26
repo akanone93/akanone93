@@ -357,6 +357,16 @@ BEGIN
     IF g.state <> 'active' THEN RETURN told::text; END IF;
     UPDATE savings.group_request SET state = 'expired'
     WHERE group_id = p_group AND state = 'approving' AND expires_at <= transaction_timestamp();
+    -- A refund that was refused, expired or failed is asked for again (SAV-050, SAV-051).
+    FOR d IN SELECT m.party_id FROM savings.member AS m
+        WHERE m.group_id = p_group AND m.state IN ('leaving', 'expelled')
+            AND NOT EXISTS (SELECT FROM savings.group_request AS r WHERE r.group_id = p_group
+                AND r.kind = 'refund' AND r.receiver_party_id = m.party_id
+                AND r.held_of IS NULL AND r.state IN ('approving', 'executing', 'paid'))
+        ORDER BY m.party_id
+    LOOP
+        PERFORM savings.settle_leaver(p_group, d.party_id, p_hours);
+    END LOOP;
     step := CASE g.rules ->> 'period'
         WHEN 'SAVINGS_RULE_PERIOD_DAILY' THEN interval '1 day'
         WHEN 'SAVINGS_RULE_PERIOD_WEEKLY' THEN interval '7 days'

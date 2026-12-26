@@ -81,7 +81,8 @@ pub(crate) async fn vote_in(tx: &mut Tx<'_>, vote: kit_db::RowId) -> Result<Valu
     Ok(value)
 }
 
-/// Whether this person is in the list of members of a view.
+/// Whether this person is a member now. Who has declined, left, was expelled or has died sees
+/// the group no more.
 pub(crate) fn belongs(view: &str, party: PartyId) -> Result<bool, Fault> {
     let value = parsed(view)?;
     let members = value
@@ -93,7 +94,10 @@ pub(crate) fn belongs(view: &str, party: PartyId) -> Result<bool, Fault> {
             .get("partyId")
             .and_then(Value::as_str)
             .ok_or(Fault::Damaged)?;
-        if id!(PartyId, text)? == party {
+        let state = member.get("state").and_then(Value::as_str);
+        let state = state.ok_or(Fault::Damaged)?;
+        let present = ["_INVITED", "_ACCEPTED", "_ACTIVE", "_LEAVING"];
+        if id!(PartyId, text)? == party && present.iter().any(|end| state.ends_with(end)) {
             return Ok(true);
         }
     }

@@ -171,11 +171,25 @@ async fn leaving_expelling_death_and_closing_leave_nothing_behind() {
     seed(&world, "an active group");
     let own = world.module.outside().state().balance(wallet("01"));
     let leave = json!({"groupId": GROUP});
-    world.approved("LeaveGroup", 1, leave).await.unwrap();
+    world
+        .approved("LeaveGroup", 1, leave.clone())
+        .await
+        .unwrap();
+    // A refused refund is asked for again.
+    let first = open_request(&world);
+    let refuse = format!(
+        "SELECT savings.decide('{first}', '{}', false, 'no', 's', 7)",
+        party_hex(B)
+    );
+    assert_eq!(last(&world, &refuse), "OK");
+    run(&world).await;
     let refund = open_request(&world);
+    assert_ne!(refund, first);
     approve_and_claim(&world, &refund, &[B, C, D]);
     run(&world).await;
     assert_eq!(state_of(&world, ME), "left");
+    let read = world.me("GetGroup", 3, leave).await;
+    assert_eq!(read, Err("WLT-0004".to_owned()));
     assert_eq!(
         world.module.outside().state().balance(wallet("01")),
         own + 5000
