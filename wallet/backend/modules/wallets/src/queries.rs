@@ -269,3 +269,12 @@ kit_db::queries! {
     /// Wallets whose balance was not read since a time.
     read WatchDue = "queries/watch_due.sql": (i64, i64) -> (RowId);
 }
+
+kit_db::queries! {
+    module = "wallet", list = BOTH;
+    /// Fixes the period in which both currencies are shown.
+    write FixPeriod = "queries/fix_period.sql": (&'a str, &'a str, &'a str) -> (String);
+    /// An amount in the other currency, inside the period.
+    read BothCurrencies = "queries/both_currencies.sql":
+        (&'a str, i64, &'a str) -> (String, String, bool, i64);
+}

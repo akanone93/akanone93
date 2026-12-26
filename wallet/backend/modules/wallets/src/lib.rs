@@ -9,6 +9,7 @@
 //! `proto/wallet/v1/wallets.proto`.
 
 mod api;
+mod both;
 mod connected;
 mod dormancy;
 mod endings;
@@ -34,6 +35,7 @@ mod unclaimed;
 mod unclaimed_rows;
 
 pub use api::NativeWallets;
+pub use both::BothAmounts;
 pub use connected::{
     BankSystem, Connected, ConnectedAccounts, ConnectedReversal, ConnectedTransfer, Enquiry,
     ExitInstruction, ExitPermit, MovementOwner, Progress, Prolonged, ProviderView, RemoteAnswer,
@@ -80,6 +82,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(68, "0068_wallet_unclaimed"),
     migration!(69, "0069_wallet_estates"),
     migration!(417, "0417_wallet_connected"),
+    migration!(418, "0418_wallet_both_currencies"),
 ];
 
 /// Every query, for the check against the migrated database.
@@ -87,6 +90,9 @@ pub const QUERIES: &[kit_db::Checked] = queries::ALL;
 
 /// The queries of connected mode.
 pub const CONNECTED_QUERIES: &[kit_db::Checked] = queries::CONNECTED;
+
+/// The queries of both currencies.
+pub const BOTH_QUERIES: &[kit_db::Checked] = queries::BOTH;
 
 use kit_contract::Code;
 use kit_errors::codes::wallets::Wallets as Codes;

@@ -6,22 +6,24 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 # wallets-9: connected mode, safeguarding, death, new currency
 
 ## State
-- WAL-050, 052, 055, 070, 091: built before this order; tests name the IDs; rows set to WIP.
-- WAL-022, 024 to 029 (connected mode): not built; rows stay SPEC.
-- WAL-092 (both currencies): not built; row stays SPEC.
+- WAL-022, 024 to 029: `src/connected/`, migration 0417. WAL-092: `src/both.rs`, 0418.
+- WAL-050, 052, 055, 070, 091: built before; tests name the IDs. All rows WIP.
 
 ## Proven
-- `tests/server/safeguarding.rs`, `estates.rs`, `endings.rs`, `replacement.rs`.
+- `tests/server/connected.rs` against the stand-in `bank.rs`: lost answers, wrong
+  statements, guard and provider refusals, a stop at every boundary.
 
 ## Open
-- WAL-091: conversion of own limits and running mandates belongs to other modules.
-- WAL-092: needs the period named by the pack, and quotes and receipts of other modules.
-- Connected mode needs the connector type `wallet_provider`, the signed `hold`
-  statement, instruction and permit of the guard exit `wallet`, and `posting_step`
-  with `last_balance` (migrations 0417 to 0420 are unused).
+- `Connected` is not yet behind the interface `WalletProvider`; `BankSystem`, `WalletExit`
+  and `MovementOwner` are ports that connectors, guard and movement do not implement yet.
+  Nothing switches on `wallet.mode`.
+- Restrictions that the provider states are not taken over as source `provider`.
+- WAL-091: own limits and running mandates belong to other modules.
+- WAL-092: the balance, quote and receipt messages have no second amount yet.
 
 ## Next
-- Connected mode, starting with the recorded step and `unknown` (WAL-024), then WAL-025.
+- The adapter of `WalletProvider` over `Connected`, then the real ports.
 
 ## Traps
-- A connected path must never decide on `last_balance` (WAL-022).
+- Amounts have no figure in their debug form: hashed contents are written field by field.
+- `last_balance` never decides anything (WAL-022).

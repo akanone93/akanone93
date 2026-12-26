@@ -59,7 +59,12 @@ fn restricted<T>(result: &Result<T, Fault>) -> bool {
 #[tokio::test(flavor = "multi_thread")]
 async fn every_query_fits_the_database_and_every_file_is_used() {
     let world = World::new().await;
-    let all = [wallets::QUERIES, wallets::CONNECTED_QUERIES].concat();
+    let all = [
+        wallets::QUERIES,
+        wallets::CONNECTED_QUERIES,
+        wallets::BOTH_QUERIES,
+    ]
+    .concat();
     let checked = check_queries(&mut world.context(), &all).await;
     assert_eq!(checked, Ok(Vec::new()));
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
