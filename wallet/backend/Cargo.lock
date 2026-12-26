@@ -1435,6 +1435,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "identity-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "identity",
+ "kit-contract",
+ "kit-db",
+ "kit-errors",
+ "kit-flow",
+ "kit-ids",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-sandbox",
+ "kit-testdb",
+ "messages",
+ "pin",
+ "proofs",
+ "staff",
+ "tokio",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3136,6 +3159,22 @@ dependencies = [
  "proofs",
  "rustix",
  "rustls",
+ "tokio",
+]
+
+[[package]]
+name = "staffing-part"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-db",
+ "kit-flow",
+ "kit-ids",
+ "kit-program",
+ "kit-request",
+ "kit-sandbox",
+ "proofs",
+ "staff",
  "tokio",
 ]
 

@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "identity-part"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "identity"
+path = "src/main.rs"
+
+[dependencies]
+kit-contract = { path = "../../kit/contract", features = ["database"] }
+kit-db = { path = "../../kit/db" }
+kit-flow = { path = "../../kit/flow" }
+kit-ids = { path = "../../kit/ids" }
+kit-program = { path = "../../kit/program" }
+kit-request = { path = "../../kit/request" }
+kit-sandbox = { path = "../../kit/sandbox" }
+proofs = { path = "../../../proofs" }
+tokio = { version = "~1.54", default-features = false, features = ["rt-multi-thread", "time"] }
+identity = { path = "../../modules/identity" }
+pin = { path = "../../modules/pin" }
+kit-errors = { path = "../../kit/errors" }
+
+[dev-dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+kit-record = { path = "../../kit/record" }
+kit-testdb = { path = "../../kit/testdb" }
+messages = { path = "../../modules/messages" }
+staff = { path = "../../modules/staff" }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "time"] }

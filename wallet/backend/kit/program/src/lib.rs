@@ -14,6 +14,7 @@ pub mod health;
 mod known;
 pub mod lists;
 pub mod part;
+pub mod publish;
 mod purposed;
 pub mod rights;
 pub mod run;
