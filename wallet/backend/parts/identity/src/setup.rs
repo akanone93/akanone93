@@ -3,6 +3,7 @@
 
 //! The steps of the start of this program.
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -17,15 +18,51 @@ use kit_program::part::{COMMON, Common, Offer, context, hex};
 use kit_program::publish::{ListSigner, PUBLISH_EVERY, watch_keys};
 use kit_program::run::{Program, StartFault};
 use kit_program::signing::TokenKeys;
+use kit_program::tls::CertificateSource;
 use kit_record::Journal;
 use kit_request::{Home, ListOwner, Part};
 use kit_sandbox::Rules;
-use proofs::Keys;
+use proofs::{Keys, Word as _};
 
-use crate::absent::{NoOutside, NoPin};
+use crate::absent::Ports;
+use crate::remote::{Addresses, Peers, RemotePin};
+
+/// The settings of this program alone: where the programs that it asks listen.
+const OWN: [&str; 3] = ["pin.address", "guard.address", "people.address"];
 
 pub(crate) struct Identity {
     common: Common,
+    addresses: Addresses,
+}
+
+/// An address that is not set is no fault; one that cannot be read is.
+fn address(settings: &Settings, name: &'static str) -> Result<Option<SocketAddr>, ConfigFault> {
+    match settings.text(name) {
+        Ok(_) => settings.address(name).map(Some),
+        Err(_) => Ok(None),
+    }
+}
+
+/// The public keys of the PIN service in the file `pin-proof`, `<name> <hex>` for each; none
+/// without the file, so that no PIN proof is taken.
+fn pin_keys(folder: &Path, home: Home) -> Option<Keys> {
+    let text = match std::fs::read_to_string(folder.join("pin-proof")) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(_) => return None,
+    };
+    let cell = proofs::CellId::read(&home.cell.to_string()).ok()?;
+    let issuer = proofs::Text::read(&home.identity(Part::Shared("pin"))).ok()?;
+    let key = |line: &str| {
+        let (name, public) = line.split_once(' ')?;
+        let name = proofs::Text::read(name).ok()?;
+        let public = hex(public)?;
+        let (issuer, cell) = (issuer.clone(), cell.clone());
+        let algorithm = proofs::Algorithm::Es256;
+        proofs::Key::new::<proofs::PinProof>(name, algorithm, issuer, cell, home.env, &public).ok()
+    };
+    let lines = text.lines().filter(|line| !line.is_empty());
+    Keys::new(lines.map(key).collect::<Option<Vec<_>>>()?).ok()
 }
 
 /// The file `module` in the folder of keys: `hash <64 hex>` and `seal <64 hex>`.
@@ -59,7 +96,7 @@ impl Giver for Own {
 async fn publish(
     database: Database,
     (home, signer): (Home, ListSigner),
-    (module, journal): (Arc<SignIn<NoPin, NoOutside>>, Journal),
+    (module, journal): (Arc<SignIn<RemotePin, Ports>>, Journal),
 ) {
     let boundaries = Boundaries::default();
     let mut told = None;
@@ -80,11 +117,17 @@ async fn publish(
 impl Program for Identity {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
-        let settings = Settings::load(&path, &COMMON)?;
+        let known: Vec<&str> = COMMON.iter().copied().chain(OWN).collect();
+        let settings = Settings::load(&path, &known)?;
         let invalid = ConfigFault::Invalid("module", "a module with a part");
         let part = Part::home(Module::Identity).ok_or(invalid)?;
         let common = Common::read(&settings, part, "identity")?;
-        Ok(Self { common })
+        let addresses = Addresses {
+            pin: address(&settings, "pin.address")?,
+            guard: address(&settings, "guard.address")?,
+            people: address(&settings, "people.address")?,
+        };
+        Ok(Self { common, addresses })
     }
 
     fn rules(&self) -> Rules {
@@ -107,19 +150,23 @@ impl Program for Identity {
             env: home.env,
             pin_issuer: home.identity(Part::Shared("pin")),
             audience: home.identity(home.part),
-            pin_keys: Keys::new(Vec::new()).map_err(|_| StartFault::Keys("no keys"))?,
+            pin_keys: pin_keys(&self.common.keys, home)
+                .ok_or(StartFault::Keys("the keys of the PIN service"))?,
             releases: Vec::new(),
             watch_key: Vec::new(),
             web: None,
             gateway: None,
             bank: None,
         };
+        let source: Arc<dyn CertificateSource> = self.common.source()?;
+        let peers = Peers::new(&source, home, self.addresses);
         let module = Arc::new(SignIn::new(
             (
-                NoPin,
-                NoOutside(
+                RemotePin::new(source.clone(), home, self.addresses.pin),
+                Ports(
                     TokenKeys::new(self.common.keys.clone(), home),
                     self.common.orders.clone(),
+                    peers,
                 ),
             ),
             secrets,

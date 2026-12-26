@@ -22,6 +22,7 @@ use crate::queries::{
     KeyByCredential, ListChangesPage, Object, OpenChange, Prepare, Sign, SignData, Withdraw,
 };
 use crate::settings::Rules;
+use crate::signin::counted;
 use crate::views::signatures;
 use crate::webauthn::{decode, genuine, signed, signed_at};
 use crate::{
@@ -263,6 +264,10 @@ impl<O: Outside + 'static> Core<O> {
             if genuine(signature, &public, &self.trust) {
                 return Err(StaffError::ChangeDiffers.into());
             }
+            return Err(refused());
+        }
+        // A counter that does not rise tells of a copy of the key or of a repeat.
+        if !counted(tx, key, signature).await? {
             return Err(refused());
         }
         let console = signed_at(signature, &challenge.write(), &self.trust.console);

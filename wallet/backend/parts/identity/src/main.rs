@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! The program of the module `identity`. It serves the module and makes the signed lists of
-//! sessions, persons and keys from which every part refuses (`IDN-054`). Where the other side
-//! of a port does not exist yet, the port refuses: nobody signs in through this program yet.
+//! sessions, persons and keys from which every part refuses (`IDN-054`). It asks the PIN
+//! service, the guard and `parties` over the network; where the other side of a port does not
+//! exist yet, the port refuses.
 
 mod absent;
+mod remote;
 mod setup;
 #[cfg(test)]
 mod token_tests;

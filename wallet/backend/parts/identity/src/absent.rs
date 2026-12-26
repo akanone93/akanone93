@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The parts that the sign-in asks and that are not reachable yet. Every port answers that it
-//! does not know, so whatever needs one of them is refused.
+//! The ports of the sign-in. One that no program serves yet answers that it does not know, so
+//! whatever needs it is refused.
 
 use std::sync::Arc;
 
@@ -10,19 +10,14 @@ use identity::{
     Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, ServiceLevel, Sim,
     StopState, TokenClaims,
 };
-use kit_contract::{
-    Admitted, EntityRef, Halt, NoStore, PersonalText, Refusal, SessionToken, Store,
-};
-use kit_errors::GeneralError;
+use kit_contract::{EntityRef, PersonalText, SessionToken};
 use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, StaffId};
 use kit_program::orders::Orders;
 use kit_program::signing::TokenKeys;
-use pin::{PinApi, PinError};
 use proofs::{Scope, Word as _};
 
+use crate::remote::Peers;
 use crate::tokens;
-
-pub(crate) struct NoPin;
 
 /// What the watch has ordered for this person and key; nothing while that is not known, also
 /// for a key whose scope cannot be written. The wider scopes of this program are asked at its
@@ -46,118 +41,25 @@ fn stops(orders: &Orders, party: Option<PartyId>, key: Option<&str>) -> Option<S
     Some(StopState { stopped, level })
 }
 
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "a refusing port awaits nothing"
-)]
-impl PinApi for NoPin {
-    type Store = NoStore;
-
-    async fn get_number(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::GetNumber>,
-        _: pin::GetNumberRequest,
-    ) -> Result<pin::GetNumberResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn check_pin(
-        &self,
-        (): &mut <NoStore as Store>::Context,
-        _: &Admitted<pin::op::CheckPin>,
-        _: pin::CheckPinRequest,
-    ) -> Result<pin::CheckPinResponse, Halt<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn set_pin(
-        &self,
-        (): &mut <NoStore as Store>::Context,
-        _: &Admitted<pin::op::SetPin>,
-        _: pin::SetPinRequest,
-    ) -> Result<pin::SetPinResponse, Halt<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn open_recovery(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::OpenRecovery>,
-        _: pin::OpenRecoveryRequest,
-    ) -> Result<pin::OpenRecoveryResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn stop_recovery(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::StopRecovery>,
-        _: pin::StopRecoveryRequest,
-    ) -> Result<pin::StopRecoveryResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn expect_person(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::ExpectPerson>,
-        _: pin::ExpectPersonRequest,
-    ) -> Result<pin::ExpectPersonResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn apply_entries(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::ApplyEntries>,
-        _: pin::ApplyEntriesRequest,
-    ) -> Result<pin::ApplyEntriesResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn get_state(
-        &self,
-        (): &mut <NoStore as Store>::Context,
-        _: &Admitted<pin::op::GetState>,
-        _: pin::GetStateRequest,
-    ) -> Result<pin::GetStateResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn end_pin(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::EndPin>,
-        _: pin::EndPinRequest,
-    ) -> Result<pin::EndPinResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-
-    async fn end_phone(
-        &self,
-        (): &mut <NoStore as Store>::Transaction<'_>,
-        _: &Admitted<pin::op::EndPhone>,
-        _: pin::EndPhoneRequest,
-    ) -> Result<pin::EndPhoneResponse, Refusal<PinError>> {
-        Err(GeneralError::StoppedForSafety.into())
-    }
-}
-
-/// Everything but the signing of tokens, which has its key, and the stop orders of the watch.
-pub(crate) struct NoOutside(pub(crate) TokenKeys, pub(crate) Arc<Orders>);
+/// The signing of tokens, which has its key, the stop orders of the watch and the other
+/// programs; what no program serves yet is absent.
+pub(crate) struct Ports(
+    pub(crate) TokenKeys,
+    pub(crate) Arc<Orders>,
+    pub(crate) Peers,
+);
 
 #[expect(
     clippy::unused_async_trait_impl,
     reason = "a refusing port awaits nothing"
 )]
-impl Outside for NoOutside {
+impl Outside for Ports {
     async fn stops(&self, party: Option<PartyId>, key: Option<&str>) -> Option<StopState> {
         stops(&self.1, party, key)
     }
 
-    async fn person_of(&self, _: &PersonalText) -> Option<PartyId> {
-        None
+    async fn person_of(&self, phone: &PersonalText) -> Option<PartyId> {
+        self.2.person_of(phone).await
     }
 
     async fn attested(&self, _: &[u8], _: &[u8]) -> Option<bool> {
@@ -168,8 +70,14 @@ impl Outside for NoOutside {
         None
     }
 
-    async fn pin_state(&self, _: PartyId) -> Option<IdentityPinState> {
-        None
+    async fn pin_state(&self, party: PartyId) -> Option<IdentityPinState> {
+        Some(match self.2.pin_state(party).await? {
+            pin::PinState::NotSet => IdentityPinState::NotSet,
+            pin::PinState::Active => IdentityPinState::Active,
+            pin::PinState::Waiting => IdentityPinState::Waiting,
+            pin::PinState::Locked => IdentityPinState::Locked,
+            pin::PinState::Ended => return None,
+        })
     }
 
     async fn sim(&self, _: &PersonalText) -> Option<Sim> {
@@ -196,8 +104,8 @@ impl Outside for NoOutside {
         None
     }
 
-    async fn end_key(&self, _: PartyId, _: DeviceId, _: &str) -> Option<bool> {
-        None
+    async fn end_key(&self, _: PartyId, _: DeviceId, thumbprint: &str) -> Option<bool> {
+        self.2.end_key(thumbprint).await
     }
 
     async fn platform_device(&self, _: &[u8]) -> Option<String> {
@@ -212,16 +120,21 @@ impl Outside for NoOutside {
         None
     }
 
-    async fn change_phone(&self, _: PartyId, _: &PersonalText, _: &str) -> Option<Instant> {
-        None
+    async fn change_phone(
+        &self,
+        party: PartyId,
+        number: &PersonalText,
+        key: &str,
+    ) -> Option<Instant> {
+        self.2.change_phone(party, number, key).await
     }
 
     async fn related_to(&self, _: StaffId, _: PartyId) -> Option<bool> {
         None
     }
 
-    async fn masked_name(&self, _: PartyId) -> Option<PersonalText> {
-        None
+    async fn masked_name(&self, party: PartyId) -> Option<PersonalText> {
+        self.2.masked_name(party).await
     }
 
     async fn approval_evidence(&self, _: ApprovalId) -> Option<Vec<u8>> {

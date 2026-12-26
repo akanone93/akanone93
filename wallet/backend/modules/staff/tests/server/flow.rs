@@ -183,3 +183,21 @@ pub(crate) fn held(world: &World, person: StaffId, right: &str) -> bool {
     ));
     found == "t"
 }
+
+// Verifies: STF-020.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_signature_of_a_change_with_a_counter_that_does_not_rise_is_refused() {
+    let (world, first, second) = open().await;
+    let request = role_request("reader", &["wallet.party.search"]);
+    put_role(&world, (&first, &second), request).await.unwrap();
+    let change = newest(&world, "staff.PutRole");
+    // The key has been used with a higher counter than the one of this signature: a copy.
+    let used = format!(
+        "UPDATE staff.credential SET sign_count = 4000000000 WHERE person_id = '{}'",
+        row(first.id)
+    );
+    as_owner(&world, &used).unwrap();
+    let signed = sign_at(&world, change, (first.id, &first.keys[0], PORTAL)).await;
+    assert!(signed.unwrap_err().contains("WLT-"));
+    assert_eq!(world.db.ask("SELECT count(*) FROM staff.signature"), "0");
+}

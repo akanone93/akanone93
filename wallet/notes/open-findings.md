@@ -375,3 +375,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - Still open: `CRD-066` (the processor sends no rate, fee or margin), `ONB-057` (the request layer hands no operator number), `LND-121`, `LND-152`, `LED-064`, `LED-091`, `TRS-020`, `STF-051`, `BUS-016`, `BUS-019`.
 - Savings over USSD refuses balances and votes until its ports `private_pages` and `ussd_pin` are joined with `identity`. The app does not yet offer the article for an error code.
 - Nothing removes entries of the ledger after `ledger.retention`; that needs its own decision.
+
+## Sign-in of customers through the programs (found 2026-12-26)
+
+- `identity` asks the PIN service, the guard and the people over the wire, but no test has run it against the real PIN service and guard. `register_key`, `check_right`, the change of a number and the code by SMS still get no answer.
+- A refused counter of a security key at a change is not recorded; the release of a setting and signatures beside a pass do not count it.
