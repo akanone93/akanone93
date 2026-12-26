@@ -562,7 +562,7 @@ The screening of a payment has its own time limit, because the answer comes from
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `RSK-100` | Every staff action that `operations` marks as sensitive **MUST** be decided as `staff_action` before it runs, with the signals of this member of staff. | I, S | High | WIP |
-| `RSK-101` | If a member of staff opens, changes or decides something about themselves or a person in `staff_link`, then the action **MUST** be refused with the neutral text, and a case of the kind `insider` **MUST** be opened, visible only with the right `wallet.risk.insider`. | S, I | High | SPEC |
+| `RSK-101` | If a member of staff opens, changes or decides something about themselves or a person in `staff_link`, then the action **MUST** be refused with the neutral text, and a case of the kind `insider` **MUST** be opened, visible only with the right `wallet.risk.insider`. | S, I | High | WIP |
 | `RSK-102` | The result of every case, fraud report and dispute **MUST** be attached to each rule that matched the act. The report per rule **MUST** show hits, confirmed, false, open and missed acts, and the value saved. | I, U | Medium | SPEC |
 | `RSK-103` | A rule without a confirmed hit for `risk.ruleReviewAge` **MUST** be listed for review with its hits and its false hits. | U | Low | SPEC |
 | `RSK-104` | When a fraud is confirmed, the case **MUST** carry the time by which the authority must be told, from `incidents.fraudReportHours` of the country pack. Staff **MUST** be alerted at half of it, until `reporting` has sent the report. | I, F | High | SPEC |
@@ -819,6 +819,7 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | The amount and the parties of a held movement come from the stored decision; without a readable amount or `risk.releaseLimit` two persons release it; the lower of the limit at the hold and now counts | `RSK-093` in the database | — |
 | A release covers the reasons known when the movement was held, never an unclear screening | `RSK-094` | — |
 | The delivered packs hold the rules that the fields and signals can express; a rule that compares two signals or needs a signal without a source is not delivered yet | Nothing is guessed | New operators and signal sources |
+| `staff_action` about a linked party is refused with the reason of an own stop, and one case `insider` about the member of staff is open at a time; `operations` reports an attempt to open such a record the same way | `RSK-101`: the text tells nothing | — |
 
 ## 15. Fields
 

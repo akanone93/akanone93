@@ -319,3 +319,27 @@ async fn an_unbuilt_operation_is_refused() {
         .unwrap_err();
     assert!(format!("{refused:?}").contains("WLT-0013"), "{refused:?}");
 }
+
+// Verifies: RSK-101, RSK-100.
+// Example: RSK-101/a.
+#[tokio::test]
+async fn a_member_of_staff_who_acts_on_a_linked_person_is_refused_and_a_case_insider_opens() {
+    let world = World::new(&[]).await;
+    let person = kit_contract::testing::STAFF;
+    world.allowed(&format!(
+        "INSERT INTO risk.staff_link (staff, own_party) VALUES ('{person}', '{OTHER}')"
+    ));
+    let act = |who: &str, key: u32| -> Value {
+        serde_json::from_str(&format!(
+            r#"{{"kind":"RISK_DECISION_KIND_STAFF_ACTION","staffId":"{person}",
+            "subjectId":"{who}","startedBy":"RISK_STARTED_BY_PERSON"}}"#
+        ))
+        .unwrap_or_else(|error| panic!("{key}: {error}"))
+    };
+    assert_eq!(world.outcome(1, &act(PARTY, 1)).await, RiskOutcome::Allow);
+    let cases = "SELECT count(*) FROM risk.case_file WHERE kind = 'insider'";
+    assert_eq!(world.db.ask(cases), "0");
+    assert_eq!(world.outcome(2, &act(OTHER, 2)).await, RiskOutcome::Refuse);
+    assert_eq!(world.outcome(3, &act(OTHER, 3)).await, RiskOutcome::Refuse);
+    assert_eq!(world.db.ask(cases), "1");
+}
