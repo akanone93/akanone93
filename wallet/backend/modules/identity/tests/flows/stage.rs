@@ -233,7 +233,7 @@ fn session_rows(id: &str, device: Option<&str>, key: &str) -> String {
 }
 
 /// A statement that no role of the module may write, behind the back of the guard.
-pub(crate) fn behind(world: &World, table: &str, statement: &str) {
+pub(crate) fn behind<P>(world: &World<P>, table: &str, statement: &str) {
     let off = format!("ALTER TABLE identity.{table} DISABLE TRIGGER USER");
     let on = format!("ALTER TABLE identity.{table} ENABLE TRIGGER USER");
     let done = world.db.psql("postgres", &[&off, statement, &on]);

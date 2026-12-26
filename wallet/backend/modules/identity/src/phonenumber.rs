@@ -12,7 +12,7 @@ use kit_flow::{Boundary, Moment};
 
 use crate::codes::digits;
 use crate::module::{Fault, Outside, SignIn, row, unanswered};
-use crate::queries::{LockPhoneCode, LockSession, NotePhoneChange, TryCode};
+use crate::queries::{LockAccessAlone, LockPhoneCode, LockSession, NotePhoneChange, TryCode};
 use crate::secrets::same;
 use crate::session::{Asking, Need};
 use crate::{ChangePhoneRequest, ChangePhoneResponse, IdentityError, op};
@@ -60,11 +60,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             .copied()
             .ok_or_else(Fault::damaged)?;
         let action = RowId::new(action);
-        let right = self
-            .code_entered(ctx, asking, &request.sms_code, &number)
-            .await?;
+        let change = (action, number);
         let word = self
-            .note_change(ctx, asking, (action, number, right))
+            .note_change(ctx, asking, &request.sms_code, change)
             .await?;
         match word.as_str() {
             // A repeat has its code used up already; a first request needs a right one.
@@ -78,54 +76,30 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             "blocked" => return Err(IdentityError::AccessBlocked.into()),
             _ => return Err(GeneralError::KeyReused.into()),
         }
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.phonenumber",
+            "change_phone 1",
+            Moment::BeforeSending,
+        ));
         let at = self.outside.change_phone(asking.party, phone, key).await;
         Ok(ChangePhoneResponse {
             takes_effect_at: at.ok_or_else(unanswered)?,
         })
     }
 
-    /// One try of the code for this new number.
-    async fn code_entered(
-        &self,
-        ctx: &mut Context,
-        asking: &Asking,
-        code: &Token,
-        number: &[u8; 32],
-    ) -> Result<bool, Fault> {
-        let id = row(asking.session.to_bytes());
-        let hash = self
-            .secrets
-            .hash("code", &[id.as_bytes(), code.as_str().as_bytes()]);
-        self.boundaries.step_boundary(Boundary::new(
-            "identity.phonenumber",
-            "code_entered 1",
-            Moment::BeforeChange,
-        ));
-        ctx.transaction_boxed(Cause::operation("identity.ChangePhone"), |tx| {
-            Box::pin(async move {
-                tx.lock::<LockSession>(&[id]).await?;
-                let open = tx.lock::<LockPhoneCode>(&[id]).await?;
-                let Some((code, stored, of, true)) = open.first() else {
-                    return Ok::<_, Fault>(false);
-                };
-                if !same(of, number) {
-                    return Ok(false);
-                }
-                let right = same(stored, &hash);
-                tx.run::<TryCode>((*code, right)).await?;
-                Ok(right)
-            })
-        })
-        .await
-    }
-
-    /// Counts and notes the change, so that one that is handed over is never lost.
+    /// One try of the code for this new number, and the change counted and noted with it: a
+    /// stop uses no code up without its change, and one that is handed over is never lost.
     async fn note_change(
         &self,
         ctx: &mut Context,
         asking: &Asking,
-        (action, number, proven): (RowId, [u8; 32], bool),
+        code: &Token,
+        (action, number): (RowId, [u8; 32]),
     ) -> Result<String, Fault> {
+        let id = row(asking.session.to_bytes());
+        let hash = self
+            .secrets
+            .hash("code", &[id.as_bytes(), code.as_str().as_bytes()]);
         let person = row(asking.party.to_bytes());
         let most = i32::from(self.settings.phone_changes);
         self.boundaries.step_boundary(Boundary::new(
@@ -135,6 +109,16 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ));
         ctx.transaction_boxed(Cause::operation("identity.ChangePhone"), |tx| {
             Box::pin(async move {
+                tx.lock::<LockAccessAlone>(&[person]).await?;
+                tx.lock::<LockSession>(&[id]).await?;
+                let open = tx.lock::<LockPhoneCode>(&[id]).await?;
+                let mut proven = false;
+                if let Some((code, stored, of, true)) = open.first()
+                    && same(of, &number)
+                {
+                    proven = same(stored, &hash);
+                    tx.run::<TryCode>((*code, proven)).await?;
+                }
                 let values = (person, action, &number[..], most, proven);
                 let word = tx.optional::<NotePhoneChange>(values).await?;
                 Ok::<_, Fault>(word.ok_or_else(Fault::damaged)?.0)

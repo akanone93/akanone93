@@ -248,7 +248,7 @@ pub(crate) fn module_error<T: core::fmt::Debug>(answer: Result<T, Halt<E>>) -> E
     }
 }
 
-pub(crate) fn count(world: &World, what: &str) -> String {
+pub(crate) fn count<P>(world: &World<P>, what: &str) -> String {
     let query = format!("SELECT count(*) FROM identity.{what}");
     world.db.ask(&query)
 }

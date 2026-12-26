@@ -13,6 +13,7 @@ use kit_ids::{ApprovalId, PartyId, StaffId};
 use pin::PinApi;
 
 use crate::module::{Fault, Outside, SignIn, row};
+use crate::once::Intention;
 use crate::presence::{LABEL, WRONG_CODE};
 use crate::queries::{AddCodeView, PersonCodeOf};
 use crate::{GetCodeOwnerRequest, GetCodeOwnerResponse, IdentityError, op};
@@ -29,6 +30,8 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         admitted: &Admitted<op::GetCodeOwner>,
         request: GetCodeOwnerRequest,
     ) -> Result<GetCodeOwnerResponse, Halt<IdentityError>> {
+        let intention = self.intention(admitted, &request);
+        let intention = intention.map_err(|fault| Halt::from(fault.refusal()))?;
         let done = async {
             let signed = admitted.evidence().signed();
             let staff = signed.ok_or(GeneralError::NotAllowed)?.staff();
@@ -39,7 +42,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             let name = self.outside.masked_name(party).await;
             let masked_name = name.ok_or_else(Fault::damaged)?;
             let reason = request.reason_code.as_str();
-            self.record_view(ctx, (recovery, party, staff), reason)
+            self.record_view(ctx, (recovery, party, staff), reason, &intention)
                 .await?;
             Ok::<_, Fault>(GetCodeOwnerResponse { masked_name })
         };
@@ -78,6 +81,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         (recovery, party, staff): (RowId, PartyId, StaffId),
         reason: &str,
+        intention: &Intention,
     ) -> Result<(), Fault> {
         self.boundaries.step_boundary(Boundary::new(
             "identity.GetCodeOwner",
@@ -89,6 +93,7 @@ impl<P: PinApi<Store = kit_contract::NoStore>, O: Outside> SignIn<P, O> {
             Box::pin(async move {
                 tx.run::<AddCodeView>((recovery, party, staff, reason))
                     .await?;
+                intention.ends_with(tx, None).await?;
                 Ok::<_, Fault>(())
             })
         })

@@ -13,6 +13,7 @@ use proofs::{Binding, Reference, Word};
 
 use crate::held::{Held, Step};
 use crate::module::{Browser, Declaration, Fault, Outside, SignIn, row, unanswered};
+use crate::once::Intention;
 use crate::op;
 use crate::queries::TrustedPhones;
 use crate::queries::{
@@ -245,11 +246,13 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         admitted: &Admitted<op::PrepareApproval>,
         request: PrepareApprovalRequest,
     ) -> Result<PrepareApprovalResponse, Halt<IdentityError>> {
+        let intention = self.intention(admitted, &request);
+        let intention = intention.map_err(|fault| Halt::from(fault.refusal()))?;
         let IdentityPlanned::Change(change) = request.planned else {
             return Err(GeneralError::InvalidRequest { field: "planned" }.into());
         };
         let principal = admitted.principal();
-        let done = self.prepare(ctx, principal, &change).await;
+        let done = self.prepare(ctx, principal, &change, &intention).await;
         done.map_err(|fault| Halt::from(fault.refusal()))
     }
 
@@ -258,6 +261,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         principal: &Principal,
         change: &IdentityPlannedChange,
+        intention: &Intention,
     ) -> Result<PrepareApprovalResponse, Fault> {
         let operation = "identity.PrepareApproval";
         let holder = self.asker(ctx, principal, operation).await?;
@@ -319,7 +323,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             until,
             held,
         };
-        let expires = self.keep_prepared(ctx, prepared, browser.as_ref()).await?;
+        let expires = self
+            .keep_prepared(ctx, prepared, browser.as_ref(), intention)
+            .await?;
         if held {
             return Err(IdentityError::UnderReview.into());
         }
@@ -339,6 +345,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         ctx: &mut Context,
         prepared: Prepared<'_>,
         browser: Option<&Browser>,
+        intention: &Intention,
     ) -> Result<Instant, Fault> {
         let lifetime = self.settings.approval_seconds;
         let lifetime = i32::try_from(lifetime).map_err(|_| Fault::damaged())?;
@@ -382,6 +389,10 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     tx.run::<AddQuestion>(values).await?;
                 }
                 let found = tx.optional::<ApprovalById>((approval,)).await?;
+                // One in review is refused, and a repeat hears that again.
+                if !prepared.held {
+                    intention.ends_with(tx, None).await?;
+                }
                 Ok::<_, Fault>(found.ok_or_else(Fault::damaged)?.8.0)
             })
         })

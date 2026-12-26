@@ -248,8 +248,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Sign-in, stop tests (found 2026-12-26)
 
-- **To correct before release:** ten stops leave another effect than none (`KNOWN` in `modules/identity/tests/flows/kill.rs`), among them a second open approval after `PrepareApproval`, a second event after `ChangePin` and a second code after `SendCode`.
-- Ten samples fail in that test even without a stop (`UNRUN`), and bank sign-in, approvals on USSD and the recovery jobs have no stop test.
+- The ten stops that left another effect are corrected. A held `PrepareApproval` can still leave a second approval in review, and `AnswerApproval` for a new phone and the job `EndPhone` have no stop test.
+- No test yet repeats a request from another person or session with the same key, or twice at once, at these stops.
 - The PIN service refuses proofs of agents, and has neither a registration nor a first PIN on USSD.
 
 ## Watch, last part (found 2026-12-26)

@@ -12,6 +12,7 @@ use kit_ids::{ApprovalId, PartyId, SessionId};
 use proofs::{PersonKey, Word};
 
 use crate::module::{Fault, Outside, SignIn, Web, row};
+use crate::once::Intention;
 use crate::op;
 use crate::queries::{AddChallenge, AddPasskeyRow, CountAttempt, EndPasskey, FindSession};
 use crate::queries::{GuardianOf, ListPasskeys, LockAccess, PasskeyOfApproval};
@@ -40,7 +41,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn get_challenge(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::GetChallenge>,
+        admitted: &Admitted<op::GetChallenge>,
         request: GetChallengeRequest,
     ) -> Result<GetChallengeResponse, Halt<IdentityError>> {
         if request.kind != IdentityChallengeKind::Passkey
@@ -53,7 +54,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
             let field = "session_id";
             return Err(GeneralError::InvalidRequest { field }.into());
         };
-        let done = self.number(ctx, session).await;
+        let intention = self.intention(admitted, &request);
+        let intention = intention.map_err(|fault| fault.halt(session))?;
+        let done = self.number(ctx, session, &intention).await;
         done.map_err(|fault| fault.halt(session))
     }
 
@@ -61,6 +64,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         session: SessionId,
+        intention: &Intention,
     ) -> Result<GetChallengeResponse, Fault> {
         self.portal()?;
         let mut bytes = [0_u8; 32];
@@ -89,7 +93,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                     crate::codes::within(counted.map_or(i32::MAX, |(count,)| count), limit)?;
                     let values = (&hash[..], id, seconds);
                     let added = tx.optional::<AddChallenge>(values).await?;
-                    Ok::<_, Fault>(added.ok_or_else(Fault::damaged)?.0)
+                    let added = added.ok_or_else(Fault::damaged)?.0;
+                    intention.ends_with(tx, None).await?;
+                    Ok::<_, Fault>(added)
                 })
             })
             .await?;

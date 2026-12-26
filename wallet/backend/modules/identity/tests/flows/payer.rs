@@ -24,7 +24,7 @@ const OTHER: &str = "agt_01m8qedc00e008000000000002";
 const NUMBER: &str = "+99955500101";
 
 /// A person with a trusted phone and an open session, and evidence for every approval.
-async fn ready() -> (World, Phone, SessionId) {
+pub(crate) async fn ready() -> (World, Phone, SessionId) {
     let world = World::new().await;
     let phone = trusted(&world);
     let session = sign_in(&world, &phone).await;
@@ -101,12 +101,17 @@ pub(crate) async fn make(
         .await
 }
 
-async fn cash(world: &World, phone: &Phone, session: SessionId, n: u8) -> CreatePayerCodeResponse {
+pub(crate) async fn cash(
+    world: &World,
+    phone: &Phone,
+    session: SessionId,
+    n: u8,
+) -> CreatePayerCodeResponse {
     let request = terms(Purpose::CashOut, Some(1000), None);
     make(world, phone, session, (n, request)).await.unwrap()
 }
 
-fn typed(digits: &str) -> IdentityPayerCodeInput {
+pub(crate) fn typed(digits: &str) -> IdentityPayerCodeInput {
     IdentityPayerCodeInput::Typed(IdentityTypedCode {
         phone: PersonalText::new(NUMBER.to_owned()),
         digits: Token::parse(digits).unwrap(),
@@ -121,7 +126,12 @@ fn other_digits(digits: &str) -> &'static str {
     }
 }
 
-fn request(input: IdentityPayerCodeInput, total: i64, at: &str, n: u8) -> RedeemPayerCodeRequest {
+pub(crate) fn request(
+    input: IdentityPayerCodeInput,
+    total: i64,
+    at: &str,
+    n: u8,
+) -> RedeemPayerCodeRequest {
     RedeemPayerCodeRequest {
         input,
         purpose: Purpose::CashOut,
@@ -150,7 +160,7 @@ async fn redeem_as(
         .await
 }
 
-async fn redeem(
+pub(crate) async fn redeem(
     world: &World,
     request: RedeemPayerCodeRequest,
 ) -> Result<RedeemPayerCodeResponse, Halt<E>> {
