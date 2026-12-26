@@ -232,7 +232,7 @@ The last three are final.
 | `CNS-002` | Every record **MUST** hold purpose, text version and language, method, proof, channel, time, receiver, scope and expiry as they were when given. | I | High | WIP |
 | `CNS-003` | If the text version shown is not the current version for the language, then `consent.Give` **MUST** refuse with `WLT-1501` and return the current version. | I | High | WIP |
 | `CNS-004` | A consent **MUST NOT** be pre-ticked, **MUST NOT** be combined with another purpose or with terms in one action, and each purpose **MUST** be given by its own action. | E, R | High | WIP |
-| `CNS-005` | A service that does not need a consent **MUST** be usable without it; a module **MUST NOT** refuse such a service when `consent.Check` answers no. | E, R | High | SPEC |
+| `CNS-005` | A service that does not need a consent **MUST** be usable without it; a module **MUST NOT** refuse such a service when `consent.Check` answers no. | E, R | High | WIP |
 | `CNS-006` | Where a record is given by approval, the module **MUST** store the approval ID and **MUST** refuse, with `WLT-1502`, an approval that was not verified for this content and party or was already used. | S | High | WIP |
 | `CNS-007` | Where a record is given with help of an agent, the module **MUST** require the proof of the person's own action (signature or one-time code) and the ID of the agent; the agent alone **MUST NOT** give it. | S, E | High | WIP |
 | `CNS-008` | `consent.Check` **MUST** answer yes only as §4 states, treating a record past `expires_at` as expired before the job has run, within 50 ms at the 95th percentile and from no cached answer older than 5 s. | P, L | High | WIP |
@@ -472,6 +472,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |
 | The keyed hash of a request and the sealed answer are kept for a repeated key | Requests and answers hold what a person wrote | `once.rs` |
 | The consent page takes the text and its version as given and does not show the exact text | No operation gives the text of a consent to a page | Name the operation, then use `TermsViewer` |
+| `CNS-005` is proven by `modules/consent/asks.tsv`: a test fails when a place asks `consent.Check` that the file does not list with what a no does | A rule about all modules | — |
 
 ## 15. Purposes
 

@@ -10,8 +10,8 @@ use kit_ids::PartyId;
 use crate::keys::{DataKey, KeyKind};
 use crate::module::row;
 use crate::queries::{
-    AddNames, AddOrganisation, CreateParty, DetectDuplicates, IdentityNumber, LockParty, SetLevel,
-    SetStatus,
+    AddNames, AddOrganisation, CreateParty, DetectDuplicates, IdentityChecked, IdentityNumber,
+    LockParty, SetLevel, SetStatus,
 };
 use crate::seal::seal;
 use crate::{
@@ -398,6 +398,12 @@ impl Parties {
             Some(("state", _)) => return Err(PartyError::StateNotAllowed.into()),
             Some(("duplicate", _)) => return Err(PartyError::DuplicateUnderReview.into()),
             _ => return Err(PartyError::PartyNotFound.into()),
+        }
+        // The level of onboarding is the new identity check that PTY-093 waits for.
+        let checked = tx.optional::<IdentityChecked>((row(party),)).await?;
+        if checked.is_some_and(|(active,)| active) {
+            self.tell_state(tx, party, ("restricted", "active"), None)
+                .await?;
         }
         Ok(SetLevelResponse {
             party_id: party,

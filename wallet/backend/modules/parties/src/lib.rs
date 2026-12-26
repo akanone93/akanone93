@@ -99,6 +99,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(97, "0097_party_organisations"),
     migration!(98, "0098_party_private"),
     migration!(99, "0099_party_kit_rights"),
+    migration!(431, "0431_party_death_reversal"),
 ];
 
 /// Every query, for the check against the migrated database.

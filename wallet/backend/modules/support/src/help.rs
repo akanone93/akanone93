@@ -86,7 +86,14 @@ impl<P: Ports> SupportModule<P> {
             .await?;
         let query = request.query.as_ref().map_or("", reveal);
         let wanted = words(query, language.as_str());
-        let found: Vec<Article> = if wanted.is_empty() {
+        // The articles that link the shown error stand for the search (SUP-002).
+        let linked: Vec<Article> = request.error_code.as_ref().map_or_else(Vec::new, |code| {
+            let links = all.iter().filter(|a| a.links.contains(code));
+            links.take(MOST).cloned().collect()
+        });
+        let found: Vec<Article> = if !linked.is_empty() {
+            linked
+        } else if wanted.is_empty() {
             // The articles that the device keeps.
             let settings = self.settings().await?;
             let most = usize::try_from(settings.offline_articles).unwrap_or(MOST);

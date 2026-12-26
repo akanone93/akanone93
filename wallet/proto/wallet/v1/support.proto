@@ -994,6 +994,8 @@ message SupportServiceSearchHelpRequest {
   optional string query = 1;
   // Language. Type: language.
   string language = 2;
+  // An error code that was shown: an article that links it is answered. Type: code.
+  optional string error_code = 3;
 }
 
 // Answer of SearchHelp.

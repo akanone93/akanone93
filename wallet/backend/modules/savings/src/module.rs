@@ -5,15 +5,16 @@
 
 use std::sync::Arc;
 
-use kit_contract::{Admitted, Caller, DbStore, Halt, Refusal, Store};
+use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
 use kit_flow::Boundaries;
-use kit_ids::{Clock, PartyId, Random};
+use kit_ids::{Clock, Random};
 
 use crate::common::{Once, person};
-use crate::fault::{Fault, NOT_FOUND, halt, refusal};
+use crate::fault::{Fault, halt, refusal};
 use crate::goal_money::{Wanted, asker, contribution, withdrawal};
 use crate::ports::Outside;
+use crate::private::{listed, reader};
 use crate::{
     AcceptInvitationRequest, AcceptInvitationResponse, AnswerClaimRequest, AnswerClaimResponse,
     BuyPolicyRequest, BuyPolicyResponse, CancelEmergencyExitRequest, CancelEmergencyExitResponse,
@@ -68,28 +69,6 @@ impl<O: Outside> SavingsModule<O> {
     /// What the module reaches outside.
     pub const fn outside(&self) -> &O {
         &self.outside
-    }
-}
-
-/// The person whose own objects a read shows; none for staff, whose permission the request
-/// layer has checked.
-fn reader<T: kit_contract::Declared>(admitted: &Admitted<T>) -> Result<Option<PartyId>, Fault> {
-    if admitted.principal().caller() == Caller::Staff {
-        return Ok(None);
-    }
-    person(admitted).map(Some)
-}
-
-/// Whose objects a list shows: of staff the named party, of a person only their own.
-fn listed<T: kit_contract::Declared>(
-    admitted: &Admitted<T>,
-    named: Option<PartyId>,
-) -> Result<PartyId, Fault> {
-    match (reader(admitted)?, named) {
-        (None, Some(party)) => Ok(party),
-        (Some(own), None) => Ok(own),
-        (Some(own), Some(party)) if own == party => Ok(own),
-        _ => Err(NOT_FOUND),
     }
 }
 
@@ -167,6 +146,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::GetGoal>,
         request: GetGoalRequest,
     ) -> Result<GetGoalResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = reader(admitted).map_err(refusal)?;
         let goal = self.get_goal_flow(ctx, party, request.goal_id).await;
         let goal = goal.map_err(refusal)?;
@@ -179,6 +159,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::ListGoals>,
         request: ListGoalsRequest,
     ) -> Result<ListGoalsResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = listed(admitted, request.party_id).map_err(refusal)?;
         self.list_goals_flow(ctx, party, request)
             .await
@@ -314,6 +295,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::GetDeposit>,
         request: GetDepositRequest,
     ) -> Result<GetDepositResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = reader(admitted).map_err(refusal)?;
         self.get_deposit_flow(ctx, party, request.deposit_id, request.closing_amount)
             .await
@@ -325,6 +307,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::ListDeposits>,
         request: ListDepositsRequest,
     ) -> Result<ListDepositsResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = listed(admitted, request.party_id).map_err(refusal)?;
         self.list_deposits_flow(ctx, party, request)
             .await
@@ -398,6 +381,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::GetGroup>,
         request: GetGroupRequest,
     ) -> Result<GetGroupResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = reader(admitted).map_err(refusal)?;
         let done = self.get_group_flow(ctx, party, request).await;
         done.map_err(refusal)
@@ -408,6 +392,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::ListGroups>,
         request: ListGroupsRequest,
     ) -> Result<ListGroupsResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = listed(admitted, request.party_id).map_err(refusal)?;
         let done = self.list_groups_flow(ctx, party, request).await;
         done.map_err(refusal)
@@ -418,6 +403,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
         admitted: &Admitted<op::ListGroupEntries>,
         request: ListGroupEntriesRequest,
     ) -> Result<ListGroupEntriesResponse, Refusal<SavingsError>> {
+        self.balances_open(admitted).await.map_err(refusal)?;
         let party = reader(admitted).map_err(refusal)?;
         let done = self.list_entries_flow(ctx, party, request).await;
         done.map_err(refusal)

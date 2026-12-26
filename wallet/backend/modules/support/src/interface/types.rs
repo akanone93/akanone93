@@ -409,6 +409,8 @@ kit_contract::message! {
         query: Option<kit_contract::PersonalText>,
         /// Language.
         language: kit_contract::Language,
+        /// An error code that was shown: an article that links it is answered.
+        error_code: Option<kit_contract::Code>,
     }
     /// Answer of `SearchHelp`.
     pub struct SearchHelpResponse {

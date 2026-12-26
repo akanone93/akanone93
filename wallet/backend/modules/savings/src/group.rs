@@ -437,6 +437,7 @@ impl<O: Outside> SavingsModule<O> {
         }
         let party = person(admitted)?;
         self.standing(party).await?;
+        self.pin_of_vote(admitted, party).await?;
         let approval = admitted.evidence().approval();
         let approval = approval.ok_or(Fault::Damaged)?.id().to_string();
         let vote: RowId = crate::common::row(&request.vote_id.to_string()).ok_or(Fault::Damaged)?;

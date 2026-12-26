@@ -33,6 +33,7 @@ mod rules;
 mod stage;
 mod stage_groups;
 mod stage_insurance;
+mod ussd;
 mod world;
 
 use kit_db::{check_queries, unused_files};

@@ -30,6 +30,7 @@ mod interface;
 mod module;
 mod ports;
 mod posting;
+mod private;
 mod queries;
 mod rules;
 mod runs;

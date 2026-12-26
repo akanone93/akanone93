@@ -177,7 +177,7 @@ async fn a_number_of_a_register_belongs_to_one_party_also_in_a_race() {
 }
 
 #[tokio::test]
-async fn a_verified_phone_is_held_once_and_later_operations_are_off() {
+async fn a_verified_phone_is_held_once() {
     let world = World::new().await;
     let one = world.person("Abe", "Kebede", "1990-04-02").await.unwrap();
     let two = world.person("Bel", "Tadesse", "1991-05-03").await.unwrap();
@@ -188,17 +188,4 @@ async fn a_verified_phone_is_held_once_and_later_operations_are_off() {
     write!(world, add_contact, system::<op::AddContact>(), phone(&one)).unwrap();
     let again = write!(world, add_contact, system::<op::AddContact>(), phone(&two));
     assert!(again.unwrap_err().starts_with("WLT-1307"));
-    let body = json!({"partyId": one, "reasonCode": "error"});
-    let later = write!(
-        world,
-        cancel_death,
-        crate::world::admitted::<op::CancelDeath>(
-            kit_contract::Caller::Staff,
-            kit_contract::Module::Support,
-            None
-        )
-        .unwrap(),
-        body
-    );
-    assert!(later.unwrap_err().contains("FEATURE_DISABLED"));
 }

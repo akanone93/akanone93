@@ -60,20 +60,6 @@ macro_rules! later_reads {
     )+};
 }
 
-/// Operations that write and are built later.
-macro_rules! later_writes {
-    ($($method:ident($request:ty) -> $answer:ty = $op:ident;)+) => {$(
-        fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<op::$op>,
-            _: $request,
-        ) -> impl Future<Output = Result<$answer, Refusal<PartyError>>> + Send {
-            ready(Err(Refusal::Passed(GeneralError::FeatureDisabled.into())))
-        }
-    )+};
-}
-
 /// Operations that pass the principal and the request on, in a transaction or on the context.
 macro_rules! passes {
     ($store:ty: $($method:ident($request:ty) -> $answer:ty = $op:ident, $inner:ident;)+) => {$(
@@ -355,7 +341,14 @@ impl PartyApi for Parties {
         export(ExportRequest) -> ExportResponse = Export;
     }
 
-    later_writes! {
-        cancel_death(CancelDeathRequest) -> CancelDeathResponse = CancelDeath;
+    async fn cancel_death(
+        &self,
+        tx: &mut <DbStore as Store>::Transaction<'_>,
+        admitted: &Admitted<op::CancelDeath>,
+        request: CancelDeathRequest,
+    ) -> Result<CancelDeathResponse, Refusal<PartyError>> {
+        self.cancel_death_in(tx, admitted.principal(), &request)
+            .await
+            .map_err(refusal)
     }
 }

@@ -369,3 +369,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - `Reader::follow` checks every release itself, but no program runs the loop yet. Notices, the state of the institution (suspended functions) and the country do not come over the wire.
 - A program that starts anew accepts the newest number it is told, since it remembers none: a taken-over `configuration` could show it an older signed snapshot until the watch notices (`CFG-049`).
+
+## Last rows of the finished modules (found 2026-12-26)
+
+- Still open: `CRD-066` (the processor sends no rate, fee or margin), `ONB-057` (the request layer hands no operator number), `LND-121`, `LND-152`, `LED-064`, `LED-091`, `TRS-020`, `STF-051`, `BUS-016`, `BUS-019`.
+- Savings over USSD refuses balances and votes until its ports `private_pages` and `ussd_pin` are joined with `identity`. The app does not yet offer the article for an error code.
+- Nothing removes entries of the ledger after `ledger.retention`; that needs its own decision.

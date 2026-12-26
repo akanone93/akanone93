@@ -17,18 +17,19 @@ use crate::{Alert, DATA_SETS, Fault, ReportModule, Sent, WarehouseMode};
 
 /// The version of the schema and its columns. A column is only ever added at the end; any
 /// other change is a new version.
-const SCHEMA: i32 = 1;
-const COLUMNS: &str = "record,person,business_date,category,currency,amount";
+pub const EXTRACT_SCHEMA: i32 = 1;
+/// The columns of the extract in their order (RPT-057).
+pub const EXTRACT_COLUMNS: &str = "record,person,business_date,category,currency,amount";
 const DELETIONS: &str = "deletion_list";
 
 /// The lines and their number for one data set.
 type File = (String, i64);
 
 fn batch(data_set: &str, day: &str, columns: &str, (lines, rows): &File) -> Value {
-    let head = format!("plux.warehouse.v1|{data_set}|{day}|{SCHEMA}|{rows}\n{columns}\n");
+    let head = format!("plux.warehouse.v1|{data_set}|{day}|{EXTRACT_SCHEMA}|{rows}\n{columns}\n");
     json!({
         "data_set": data_set,
-        "schema_version": SCHEMA,
+        "schema_version": EXTRACT_SCHEMA,
         "content": format!("{head}{lines}"),
         "row_count": rows,
     })
@@ -120,7 +121,7 @@ impl ReportModule {
             if !more {
                 let files = files.iter();
                 return Ok(files
-                    .map(|(set, file)| batch(set, day, COLUMNS, file))
+                    .map(|(set, file)| batch(set, day, EXTRACT_COLUMNS, file))
                     .collect());
             }
         }

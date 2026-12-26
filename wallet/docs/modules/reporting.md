@@ -210,7 +210,7 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-054` | Drill-down **MUST NOT** show a group of fewer than `report.minGroupSize` persons without the right for personal data, and small groups **MUST** be combined. | S, P | High | WIP |
 | `RPT-055` | The warehouse extract **MUST** carry pseudonymous IDs, never party IDs or personal values, a schema version and a control sum per file. | S, C | High | WIP |
 | `RPT-056` | On `consent.dataErased` the module **MUST** remove the person from read models and files still held and add the pseudonym to the deletion list sent with the next extract. | I | High | WIP |
-| `RPT-057` | A schema change of the extract **MUST** only add fields within a version; a breaking change **MUST** be a new version with both delivered for `report.warehouseOverlap`. | C | Medium | SPEC |
+| `RPT-057` | A schema change of the extract **MUST** only add fields within a version; a breaking change **MUST** be a new version with both delivered for `report.warehouseOverlap`. | C | Medium | WIP |
 | `RPT-058` | If the receiver of the extract is unreachable, then batches **MUST** be kept and delivered in order when it returns, without gaps. | F | Medium | WIP |
 
 ## 6. Operations
@@ -441,3 +441,4 @@ Class: O open, C confidential, S secret. Country packs add the regulator's retur
 | Small groups are combined for everybody | `report.GetFigures` proves no right for personal data | Declare `wallet.report.personal` on it |
 | The extract leaves out the data set of tax residence, carries codes, amounts and keyed pseudonyms only, and takes a day once, after the night | Places of residence are personal; a later event of that day is not extracted | Document change in §4 |
 | Lines of runs of an erased person are removed and those runs end; files that a return names and reports of suspicion stay | The law asks to keep them | — |
+| `RPT-057`: `modules/reporting/extract.tsv` records the columns and a test refuses a removed or moved one within a version; a second version is delivered beside the first only once one exists | There is one version | With version 2 |

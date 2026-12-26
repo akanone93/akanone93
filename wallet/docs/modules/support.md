@@ -235,7 +235,7 @@ sequenceDiagram
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SUP-001` | Help articles **MUST** be documents of kind `help` with one text per language of the institution; a release with a missing language **MUST** fail the check of `configuration`. | U, C | Low | WIP |
-| `SUP-002` | When an error with a code is shown and a released article links that code, the app **MUST** offer that article; otherwise it **MUST** offer the help search with the page as context. | E | Low | SPEC |
+| `SUP-002` | When an error with a code is shown and a released article links that code, the app **MUST** offer that article; otherwise it **MUST** offer the help search with the page as context. | E | Low | WIP |
 | `SUP-003` | `support.SearchHelp` **MUST** find a word with one wrong, missing or swapped letter when it has 4 to 7 letters and with two when longer, in every language, ignoring marks that the language treats as equal. | U, P | Low | WIP |
 | `SUP-004` | If a search finds nothing, then the module **MUST** record the text without digits, addresses and links in `search_miss`, count it per day, and show editors the list by count. | U, S | Medium | WIP |
 | `SUP-005` | Public articles **MUST** be readable without sign-in, and the app **MUST** keep the first `support.offlineArticles` by `offline_rank` in the chosen language for use without a connection. | E | Low | WIP |
@@ -553,7 +553,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | A dispute past its longest time gets one new date, the same time from the old one or from now | `SUP-075` names no length | A setting |
 | The expected time of `WLT-2323` comes from `movement`: the refusal has no field for it | The interface has none | A field of the error |
 | Colours of queue items (green, amber, red) are shown by the portal from the deadline each item carries | `SUP-085`: the module hands the date | — |
-| No file or voice upload; the article for an error code (`SUP-002`) is not offered yet | Upload and the page context need functions of the platform | Build the element from the platform's widget and test it on a device |
+| No file or voice upload; the app does not yet offer the article for an error code (`SUP-002`): `support.SearchHelp` with `error_code` answers it | Upload and the page context need functions of the platform | Build the element from the platform's widget and test it on a device |
 
 ## 15. Dispute kinds
 
