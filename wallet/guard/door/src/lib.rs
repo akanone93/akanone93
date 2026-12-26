@@ -4,13 +4,17 @@
 //! The door of the checking side: TLS 1.3 with certificates of both sides, one name of a part for
 //! each certificate, `POST` with JSON only, and one table that says which part may call what.
 
+mod boundary;
 mod client;
 pub mod json;
 mod server;
 mod settings;
 mod tls;
 
-pub use client::post;
+#[cfg(feature = "crash")]
+pub use boundary::Watch;
+pub use boundary::{Boundaries, Moment};
+pub use client::{post, post_at};
 pub use server::{Door, Limits, serve, stop_signal};
 pub use settings::{Settings, private};
 pub use tls::Files;
