@@ -12,7 +12,8 @@ import type { Validation } from "../problems/use-validation.ts";
  * is the runtime's for a node that fails to build (`PLX-4001`); the severity is a warning, as the canvas's scene is an
  * approximation of the device's and the device reports its own failures. A flex with flexible children under an unbounded
  * main axis is drawn as a release build draws it, but a debug build on the device fails to lay it out, so it gets its own
- * message (build log row 391). A Row, Column or other flex whose children overflow its box is cut at the box's edge,
+ * message (build log row 391). So does a widget without any limit on its size, which leaves the page blank on a device
+ * (E-A-L18). A Row, Column or other flex whose children overflow its box is cut at the box's edge,
  * where debug Flutter paints its stripes and the device reports `PLX-4001` for the same node: it is a warning too, with
  * the side and the pixels, and the canvas marks the cut edge (build log row 423). Once the device range check has
  * answered (build log row 453, `use-device-range.ts`), Problems lists those cuts across the reference devices instead,
@@ -26,6 +27,7 @@ interface Unbuilt {
   readonly type: string;
   readonly reason: string;
   readonly failsInDebug?: true;
+  readonly unsized?: true;
 }
 
 /** The widgets the layout could not build, as one sorted key: an unchanged layout keeps the same key. */
@@ -37,6 +39,7 @@ export function unbuiltKeyOf(laidOut: readonly ScreenHeight[]): string {
       type: u.type,
       reason: u.reason,
       ...(u.failsInDebug === true ? { failsInDebug: true as const } : {}),
+      ...(u.unsized === true ? { unsized: true as const } : {}),
     })),
   );
   return found.length === 0
@@ -121,15 +124,23 @@ export function flexOverflowProblems(
   });
 }
 
+/** The words for the widgets the canvas draws and a device does not. */
+export interface UnbuiltWords {
+  /** One a debug build on the device fails on: a flex with flexible children and no limit along its axis. */
+  readonly failsInDebug: (type: string) => string;
+  /** One without any limit on its size, which leaves the whole page blank on a device (E-A-L18). */
+  readonly unsized: (type: string) => string;
+}
+
 /**
- * The problems of `key` (`unbuiltKeyOf`), each at its node's pointer in the page whose id is its screen's; one a debug
- * build fails on gets `failsInDebug`'s message, when given.
+ * The problems of `key` (`unbuiltKeyOf`), each at its node's pointer in the page whose id is its screen's; one the
+ * canvas draws and a device does not gets its message of `words`, when given.
  */
 export function unbuiltProblems(
   key: string,
   documents: readonly PageDoc[],
   message: (type: string, reason: string) => string,
-  failsInDebug?: (type: string) => string,
+  words?: UnbuiltWords,
 ): Problem[] {
   if (key === "") {
     return [];
@@ -147,11 +158,18 @@ export function unbuiltProblems(
         file: page.path,
         // A node inside a component instance has no place of its own in the page: the page's root stands for it.
         path: pointerOf(page.parsed, u.id) ?? "/root",
-        message:
-          u.failsInDebug === true && failsInDebug !== undefined ? failsInDebug(u.type) : message(u.type, u.reason),
+        message: wordsFor(u, words)?.(u.type) ?? message(u.type, u.reason),
       },
     ];
   });
+}
+
+/** The message of `words` that explains `widget`; undefined when it needs none of its own. */
+function wordsFor(widget: Unbuilt, words: UnbuiltWords | undefined): ((type: string) => string) | undefined {
+  if (widget.unsized === true) {
+    return words?.unsized;
+  }
+  return widget.failsInDebug === true ? words?.failsInDebug : undefined;
 }
 
 /** `validation` with `extra` among its problems, once it has any. */

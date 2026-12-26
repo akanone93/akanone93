@@ -14,8 +14,8 @@ use kit_ids::{PartnerId, PartyId};
 use crate::module::{is_staff, read_answer, session_party};
 use crate::once::Once;
 use crate::queries::{
-    AddNotice, CodeContent, ConfirmDeletionOf, DataRequests, EndAccess, ListAccessOf, MakeCode,
-    OverdueDeletions,
+    AddNotice, CodeContent, ConfirmDeletionOf, DataRequests, DeletingPartner, EndAccess,
+    ListAccessOf, MakeCode, OverdueDeletions,
 };
 use crate::server::letters;
 use crate::{
@@ -192,12 +192,20 @@ impl MarketModule {
         admitted: &Admitted<op::ConfirmDeletion>,
         request: &ConfirmDeletionRequest,
     ) -> Result<ConfirmDeletionResponse, Fault> {
-        let partner = self.calling_in(tx, admitted).await?;
+        // An ended partner still confirms, for as long as its keys live (`MKT-123`).
+        let whom = admitted.principal().acting_for();
+        let whom = whom.ok_or(Fault::not_allowed())?.whom().to_string();
+        let customer = request.customer_no.as_str();
+        let ended = tx.optional::<DeletingPartner>((&whom, customer)).await?;
+        let partner = match ended {
+            Some((partner,)) => partner,
+            None => self.calling_in(tx, admitted).await?,
+        };
         let once = Once::of(admitted, request)?;
         if let Some(first) = once.first(tx).await? {
             return Ok(first);
         }
-        let values = (&*partner, request.customer_no.as_str());
+        let values = (&*partner, customer);
         let row = tx.optional::<ConfirmDeletionOf>(values).await?;
         if row.is_none_or(|row| row.0 != "DONE") {
             return Err(Fault::not_found());

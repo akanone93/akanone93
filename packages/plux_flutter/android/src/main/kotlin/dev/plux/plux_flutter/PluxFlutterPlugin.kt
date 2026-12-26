@@ -121,6 +121,7 @@ class PluxFlutterPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCall
                     result.success(null)
                 }
                 "share" -> device.share(call, result)
+                "dial" -> device.dial(call, result)
                 "permissionRequest" -> device.requestPermission(call, result)
                 "secureScreen" -> device.secureScreen(call, result)
                 "biometricAuth" -> device.biometricAuth(call, result)

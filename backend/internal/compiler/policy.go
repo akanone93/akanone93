@@ -54,21 +54,30 @@ func policy(u *unit) {
 
 // lintNode checks a node's accessible name and literal props.
 func (u *unit) lintNode(n *node) {
-	u.accessibleName(n)
+	if !n.offDevice {
+		u.accessibleName(n)
+	}
 	for _, p := range n.props {
 		u.lintValue(n.owner.file(), p.ptr, p.value)
+	}
+	if c := n.channel; c != nil {
+		u.lintValue(n.owner.file(), n.ptr+"/channels/ussd/label", c.label)
+		u.lintValue(n.owner.file(), n.ptr+"/channels/ussd/text", c.text)
 	}
 }
 
 // lintGraph checks a graph's literal inputs and what it sends to
-// analytics.
+// analytics and by SMS.
 func (u *unit) lintGraph(g *graph) {
-	u.redactions(g)
+	sensitive := u.redactions(g)
 	for _, s := range g.lowered {
-		for _, in := range s.inputs {
-			u.lintValue(g.file, in.ptr, in.value)
+		for _, x := range stepAndAlternative(s) {
+			for _, in := range x.inputs {
+				u.lintValue(g.file, in.ptr, in.value)
+			}
+			u.sensitiveToAnalytics(g, x)
+			u.sensitiveToSMS(g, x, sensitive)
 		}
-		u.sensitiveToAnalytics(g, s)
 	}
 }
 
@@ -169,6 +178,12 @@ func (u *unit) cost(n *node, level int) (int64, int) {
 		}
 		depth = max(depth, d)
 	}
+	// An alternative is never built on a device, so it adds no cost, but
+	// the executor walks its depth.
+	if n.alternative != nil {
+		_, d := u.cost(n.alternative, level)
+		depth = max(depth, d)
+	}
 	return total + armCost, depth
 }
 
@@ -210,10 +225,15 @@ var textNames = map[string]bool{
 	"labelText": true, "hintText": true, "helperText": true, "title": true, "retryLabel": true,
 }
 
+// selfNamed are the widgets Flutter names itself, in the app's language:
+// their button carries the tooltip "Back" or "Close" of
+// MaterialLocalizations.
+var selfNamed = map[string]bool{"BackButton": true, "CloseButton": true}
+
 // accessibleName warns when an interactive node has no semantics label
 // and no text in its subtree (A11Y-002).
 func (u *unit) accessibleName(n *node) {
-	if n.widget == nil || !n.widget.Interactive {
+	if n.widget == nil || !n.widget.Interactive || selfNamed[n.widget.Type] {
 		return
 	}
 	u.a11y.examined(checkAccessibleName)
@@ -279,7 +299,28 @@ var secretPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`xox[abprs]-[A-Za-z0-9-]{10,}`),
 	regexp.MustCompile(`[sr]k_live_[A-Za-z0-9]{16,}`),
 	regexp.MustCompile(`AIza[0-9A-Za-z_-]{35}`),
-	regexp.MustCompile(`(?i)\b(api[_-]?key|secret|password|passwd|access[_-]?token)\s*[:=]\s*\S{8,}`),
+	secretAssignment,
+}
+
+// secretAssignment matches a value written behind a name such as `password`.
+var secretAssignment = regexp.MustCompile(`(?i)\b(api[_-]?key|secret|password|passwd|access[_-]?token)\s*[:=]\s*\S{8,}`)
+
+// matchesSecret reports whether a text holds a credential of a known form.
+func matchesSecret(s string) bool {
+	return slices.ContainsFunc(secretPatterns, func(re *regexp.Regexp) bool { return re.MatchString(s) })
+}
+
+// HoldsSecret reports whether a text holds what looks like a credential:
+// one of a known form anywhere in it, or a word that is a long
+// random-looking token. It is the test behind PLX-1500, for text that must
+// not leave the server either (AI-040). What follows `password:` counts only
+// with a digit in it, because people write "password: show/hide" in prose.
+func HoldsSecret(s string) bool {
+	known := slices.ContainsFunc(secretPatterns, func(re *regexp.Regexp) bool { return re != secretAssignment && re.MatchString(s) })
+	assigned := slices.ContainsFunc(secretAssignment.FindAllString(s, -1), func(m string) bool { return strings.ContainsAny(m, "0123456789") })
+	return known || assigned || slices.ContainsFunc(strings.Fields(s), func(word string) bool {
+		return highEntropy(strings.Trim(word, "\"'`,;:()[]{}<>"))
+	})
 }
 
 // Thresholds of the entropy check (SEC-107): a token at least this long,
@@ -341,11 +382,9 @@ func (u *unit) lintValue(file, ptr string, v *value) {
 // lintString reports secret-like values (PLX-1500) and insecure URLs
 // (PLX-1502).
 func (u *unit) lintString(file, ptr, s string) {
-	for _, re := range secretPatterns {
-		if re.MatchString(s) {
-			u.report(plxerr.SecretLikeValue, file, ptr, "the value looks like a credential; bundles are readable on devices")
-			return
-		}
+	if matchesSecret(s) {
+		u.report(plxerr.SecretLikeValue, file, ptr, "the value looks like a credential; bundles are readable on devices")
+		return
 	}
 	if highEntropy(s) {
 		u.report(plxerr.SecretLikeValue, file, ptr, "the value is a long random-looking token, like a key or a password; bundles are readable on devices")

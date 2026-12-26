@@ -12,6 +12,8 @@ starts and stops. The API it serves is in [api.md](api.md).
 | `api` | The ConnectRPC services, the manifest and artifact endpoints, health and metrics | database, object storage, cache | public, behind ingress |
 | `gateway` | Only the secure gateway: its services, its streaming route and its published keys, behind device authentication (`SEC-030`, [gateway.md](gateway.md)); the `api` role serves the gateway too | database, cache, token signing | public, behind ingress |
 | `worker` | The publish, delta, asset and retention jobs | database, object storage, signing keys | internal only |
+| `ai` | The requests of people who are authoring, on the queue `ai`: asks a model and leaves a proposal (`AI-001`, [ADR-0134](../adr/0134-the-ai-role-and-the-way-to-providers.md)) | database, cache, opening the credentials of providers; never a signer | none: it opens no listener, and reaches a model through `egress` only |
+| `egress` | The way out of `fnrunner` and `ai`: a CONNECT-only proxy with allowlists (`FN-013`, `FN-017`) | nothing | internal only, mTLS |
 | `fnrunner` | WebAssembly function sandboxes (P7) | nothing | internal only, mTLS |
 
 A process runs any subset; `[api, worker]` is the default and serves a
@@ -19,7 +21,8 @@ single-node installation. The role decides what is built at all: a process
 without `worker` is given only envelope encryption — wrapping and unwrapping
 the data keys of stored secrets — and never a signer, so a bug in a handler
 cannot sign anything (L-3). With Vault, give an api-only process a token
-whose policy allows only `encrypt` and `decrypt` on the wrapping key.
+whose policy allows only `encrypt` and `decrypt` on the wrapping key, and a
+process that is only `ai` one that allows only `decrypt`.
 `fnrunner` is refused by the configuration until P7.
 
 ## 2. Commands
@@ -151,6 +154,15 @@ retention:
   developmentReleaseDays: 90
   snapshotDays: 90              # at least 90 (SRV-031)
   trashDays: 30                 # at least 30 (GOV-031)
+  aiProposalDays: 30            # the prompt and the proposal of an AI request (AI-043)
+ai:                             # AI generation, for people who are authoring only (AI-044); docs/guides/ai-setup.md
+  enabled: false                # permits AI; read by the api and ai roles. Providers, models and policies are data, not configuration
+  egressAddr: ""                # the egress role, the ai role's only way to a model; required with the ai role
+  internalTLS: { caFile: "", certFile: "", keyFile: "" }  # the ai role's identity, whose name egress.ai.clientName holds
+egress:
+  ai:                           # what the ai role may do beyond a function (ADR-0134); read by the egress, api and ai roles
+    clientName: "plux-ai"       # the DNS name in the ai role's client certificate
+    privateHosts: []            # local models as "host:port", which the ai role alone may reach at a private address; set, egress logs a warning
 assets:
   malwareScanner: ""            # ClamAV clamd, tcp://host:3310 or unix:///path; empty scans nothing (SRV-060)
   svgCompiler: /usr/local/bin/plux-svgc          # compiles SVGs to vector_graphics (CMP-031); empty, or not installed, fails SVG assets
@@ -332,6 +344,16 @@ hash and marks the asset ready; content transcoded before is reused, and
 an image the codecs refuse is marked failed with a diagnostic
 ([ADR-0027](../adr/0027-asset-pipeline.md)). Only the worker role compiles
 the codecs.
+
+The ai role works the `ai` queue, which no other role serves: the test of a
+new model, and the requests of people who are authoring (`AI-001`). A
+request is claimed for 30 seconds and the claim renewed while the process
+lives, so that another process takes over the work of one that died, from the
+last answer of the model. A request that finds its person or its organisation
+at the limit of concurrent ones is put off and uses up no attempt. A process
+that stops hands its requests back. The sweep below deletes proposals past
+`retention.aiProposalDays` (`AI-043`) and queues requests again whose process
+is gone.
 
 The worker role runs the maintenance sweep hourly and once at start, on
 the `maintenance` queue: it purges trash past `retention.trashDays`

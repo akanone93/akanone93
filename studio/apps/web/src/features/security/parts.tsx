@@ -16,6 +16,7 @@ export function Frame({
   failed,
   error,
   nav,
+  actions,
   children,
 }: {
   readonly id: string;
@@ -26,6 +27,8 @@ export function Frame({
   readonly error?: unknown;
   /** The area's pages, along the foot of the header. */
   readonly nav?: ReactNode;
+  /** The header's controls, such as the environment the page is about. */
+  readonly actions?: ReactNode;
   readonly children: ReactNode;
 }): ReactElement {
   const m = securityMessages(useLingui().i18n);
@@ -34,6 +37,7 @@ export function Frame({
       id={id}
       title={title}
       caption={caption}
+      actions={actions}
       loading={loading}
       failed={failed}
       error={error}
@@ -75,6 +79,7 @@ export function SecurityTabs(): ReactElement {
       tabs={[
         { href: base, label: m.profileTitle, icon: "shield", exact: true },
         { href: `${base}/capabilities`, label: m.capsTitle, icon: "plug" },
+        { href: `${base}/plugins`, label: m.pluginGrantsTitle, icon: "puzzle-piece" },
         { href: `${base}/keys`, label: m.keysTitle, icon: "key" },
         { href: `${base}/pins`, label: m.pinsTitle, icon: "push-pin" },
       ]}

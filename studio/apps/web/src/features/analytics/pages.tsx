@@ -6,6 +6,7 @@ import { MetricStrip } from "@plux/ui";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { useApps } from "../approvals/use-approvals.ts";
 import { Frame } from "../releases/frame.tsx";
 import { Table } from "../security/parts.tsx";
 import { type AnalyticsMessages, analyticsMessages } from "./analytics.messages.ts";
@@ -29,6 +30,7 @@ export function AnalyticsOverviewPage(): ReactElement {
   const m = analyticsMessages(useLingui().i18n);
   const { app, env, range } = useAnalyticsScope();
   const overview = useOverview(range);
+  const names = new Map(useApps().data?.apps.map((a) => [a.id, a.name || a.key]));
   const views = useRollups(app, env, "screen_view", range);
   const mine = overview.data?.find((a) => a.appId === app);
   const days = dailyEvents(views.data ?? []);
@@ -63,7 +65,13 @@ export function AnalyticsOverviewPage(): ReactElement {
         heads={[m.appColumn, m.sessions, m.screenViews, m.errorsLabel, m.firingAlerts]}
         rows={(overview.data ?? []).map((a) => ({
           key: a.appId,
-          cells: [a.appId, a.sessions.toString(), a.screenViews.toString(), a.errors.toString(), a.firingAlerts],
+          cells: [
+            names.get(a.appId) ?? a.appId,
+            a.sessions.toString(),
+            a.screenViews.toString(),
+            a.errors.toString(),
+            a.firingAlerts,
+          ],
         }))}
       />
     </Frame>

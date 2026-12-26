@@ -41,6 +41,9 @@ if command -v pg_ctlcluster >/dev/null 2>&1; then
   su postgres -c "psql -q -v ON_ERROR_STOP=1" <<'SQL' || true
 SELECT 'CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD ''plux'''
   WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'plux') \gexec
+SELECT 'CREATE ROLE plux_ussd NOLOGIN'
+  WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'plux_ussd') \gexec
+GRANT plux_ussd TO plux;
 SELECT 'CREATE DATABASE plux_test OWNER plux'
   WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'plux_test') \gexec
 SQL

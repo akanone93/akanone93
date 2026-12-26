@@ -9,7 +9,7 @@ package bundle
 // name, for the verifier (ADR-0002).
 var tableLayouts = [...]tableLayout{
 	0: {name: "Actions", fields: []fieldLayout{
-		{name: "graphs", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 30, required: false},
+		{name: "graphs", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 33, required: false},
 	}},
 	1: {name: "Asset", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
@@ -43,130 +43,164 @@ var tableLayouts = [...]tableLayout{
 	}},
 	6: {name: "Capabilities", fields: []fieldLayout{
 		{name: "network_domains", id: 0, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
-		{name: "functions", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 29, required: false},
+		{name: "functions", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 32, required: false},
 		{name: "device_apis", id: 2, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 		{name: "native_routes", id: 3, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
-		{name: "network_pins", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 17, required: false},
+		{name: "network_pins", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 20, required: false},
+		{name: "messaging", id: 5, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 	}},
-	7: {name: "Collection", fields: []fieldLayout{
+	7: {name: "ChannelMenuEntry", fields: []fieldLayout{
+		{name: "plugin", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
+		{name: "page", id: 1, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
+		{name: "label", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+	}},
+	8: {name: "ChannelRiskLimit", fields: []fieldLayout{
+		{name: "data_source", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "operation", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "currency", id: 2, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "max_amount", id: 3, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "max_amount_unverified_sim", id: 4, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "per_day", id: 5, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
+		{name: "in_app_approval", id: 6, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+	}},
+	9: {name: "ChannelSettings", fields: []fieldLayout{
+		{name: "channel", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "features", id: 1, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
+		{name: "label", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "entry_page", id: 3, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
+		{name: "pages", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 55, required: false},
+		{name: "text_only", id: 5, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "title", id: 6, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "home_menu", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 7, required: false},
+		{name: "user_data", id: 8, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "slow_call", id: 9, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "consent", id: 10, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "app_link", id: 11, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "handoff", id: 12, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "more_label", id: 13, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "back_label", id: 14, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "home_label", id: 15, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "risk_limits", id: 16, kind: fieldVectorTable, size: 0, align: 0, table: 8, required: false},
+	}},
+	10: {name: "Collection", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "fields", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
+		{name: "fields", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
 		{name: "primary_key", id: 3, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "indexes", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 34, required: false},
+		{name: "indexes", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 37, required: false},
 		{name: "version", id: 5, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "migrations", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 8, required: false},
+		{name: "migrations", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 11, required: false},
 	}},
-	8: {name: "CollectionMigration", fields: []fieldLayout{
+	11: {name: "CollectionMigration", fields: []fieldLayout{
 		{name: "from", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "rename", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 24, required: false},
+		{name: "rename", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 27, required: false},
 		{name: "drop", id: 2, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "reset", id: 3, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	9: {name: "Component", fields: []fieldLayout{
+	12: {name: "Component", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "version", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "props", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
-		{name: "slots", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 12, required: false},
-		{name: "events", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 11, required: false},
-		{name: "state", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 65, required: false},
-		{name: "nodes", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 45, required: false},
+		{name: "props", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
+		{name: "slots", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 15, required: false},
+		{name: "events", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 14, required: false},
+		{name: "state", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 71, required: false},
+		{name: "nodes", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 48, required: false},
 		{name: "strings", id: 8, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
-		{name: "forms", id: 9, kind: fieldVectorTable, size: 0, align: 0, table: 26, required: false},
+		{name: "forms", id: 9, kind: fieldVectorTable, size: 0, align: 0, table: 29, required: false},
 	}},
-	10: {name: "ComponentEntry", fields: []fieldLayout{
+	13: {name: "ComponentEntry", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	11: {name: "ComponentEvent", fields: []fieldLayout{
+	14: {name: "ComponentEvent", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "payload", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	12: {name: "ComponentSlot", fields: []fieldLayout{
+	15: {name: "ComponentSlot", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "required", id: 1, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "multiple", id: 2, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	13: {name: "DataSource", fields: []fieldLayout{
+	16: {name: "DataSource", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "name", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "kind", id: 2, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "type", id: 3, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "config", id: 4, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "config", id: 4, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	14: {name: "DeepLinkRoute", fields: []fieldLayout{
+	17: {name: "DeepLinkRoute", fields: []fieldLayout{
 		{name: "path", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "route", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	15: {name: "DeepLinks", fields: []fieldLayout{
+	18: {name: "DeepLinks", fields: []fieldLayout{
 		{name: "hosts", id: 0, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 		{name: "schemes", id: 1, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
-		{name: "routes", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 14, required: false},
+		{name: "routes", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 17, required: false},
 	}},
-	16: {name: "DeviceFunction", fields: []fieldLayout{
+	19: {name: "DeviceFunction", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "index", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "version", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "timeout_ms", id: 3, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "memory_bytes", id: 4, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	17: {name: "DomainPins", fields: []fieldLayout{
+	20: {name: "DomainPins", fields: []fieldLayout{
 		{name: "host", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "pins", id: 1, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 	}},
-	18: {name: "DynamicAsset", fields: []fieldLayout{
+	21: {name: "DynamicAsset", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
 		{name: "asset", id: 1, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 	}},
-	19: {name: "Entry", fields: []fieldLayout{
+	22: {name: "Entry", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	20: {name: "EnvironmentValue", fields: []fieldLayout{
+	23: {name: "EnvironmentValue", fields: []fieldLayout{
 		{name: "environment", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	21: {name: "ExperimentDefaults", fields: []fieldLayout{
+	24: {name: "ExperimentDefaults", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
 		{name: "control", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "props", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 22, required: false},
+		{name: "props", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 25, required: false},
 	}},
-	22: {name: "ExperimentProp", fields: []fieldLayout{
+	25: {name: "ExperimentProp", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "variants", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 23, required: false},
+		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "variants", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 26, required: false},
 	}},
-	23: {name: "ExperimentVariantValue", fields: []fieldLayout{
+	26: {name: "ExperimentVariantValue", fields: []fieldLayout{
 		{name: "variant", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	24: {name: "FieldRename", fields: []fieldLayout{
+	27: {name: "FieldRename", fields: []fieldLayout{
 		{name: "to", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "from", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	25: {name: "Flag", fields: []fieldLayout{
+	28: {name: "Flag", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
 		{name: "type", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "default", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "default", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	26: {name: "Form", fields: []fieldLayout{
+	29: {name: "Form", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "name", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "fields", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 27, required: false},
+		{name: "fields", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 30, required: false},
 	}},
-	27: {name: "FormField", fields: []fieldLayout{
+	30: {name: "FormField", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "type", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "initial", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "validators", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 28, required: false},
+		{name: "initial", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "validators", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 31, required: false},
 		{name: "sensitive", id: 4, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	28: {name: "FormValidator", fields: []fieldLayout{
+	31: {name: "FormValidator", fields: []fieldLayout{
 		{name: "kind", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "message", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "min", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "max", id: 3, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "min", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "max", id: 3, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "pattern", id: 4, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "region", id: 5, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "max_scale", id: 6, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
@@ -174,9 +208,9 @@ var tableLayouts = [...]tableLayout{
 		{name: "rule", id: 8, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "graph", id: 9, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "debounce_ms", id: 10, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "message_ref", id: 11, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "message_ref", id: 11, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	29: {name: "FunctionGrant", fields: []fieldLayout{
+	32: {name: "FunctionGrant", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "function", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "alias", id: 2, kind: fieldString, size: 0, align: 0, table: -1, required: false},
@@ -184,69 +218,69 @@ var tableLayouts = [...]tableLayout{
 		{name: "requires_attestation", id: 4, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "requires_sca", id: 5, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	30: {name: "Graph", fields: []fieldLayout{
+	33: {name: "Graph", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "page", id: 2, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "exported", id: 3, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "inputs", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
+		{name: "inputs", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
 		{name: "output", id: 5, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "steps", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 66, required: false},
-		{name: "state", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 65, required: false},
+		{name: "steps", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 72, required: false},
+		{name: "state", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 71, required: false},
 	}},
-	31: {name: "Handler", fields: []fieldLayout{
+	34: {name: "Handler", fields: []fieldLayout{
 		{name: "event", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "graph", id: 1, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "concurrency", id: 2, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "interval_ms", id: 3, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "detached", id: 4, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	32: {name: "HostEvent", fields: []fieldLayout{
+	35: {name: "HostEvent", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
 		{name: "direction", id: 1, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "fields", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 33, required: false},
+		{name: "fields", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 36, required: false},
 	}},
-	33: {name: "HostEventField", fields: []fieldLayout{
+	36: {name: "HostEventField", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "type", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	34: {name: "Index", fields: []fieldLayout{
+	37: {name: "Index", fields: []fieldLayout{
 		{name: "fields", id: 0, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	35: {name: "Keyframe", fields: []fieldLayout{
+	38: {name: "Keyframe", fields: []fieldLayout{
 		{name: "at_us", id: 0, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
-		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "curve", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "cubic", id: 3, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	36: {name: "Limit", fields: []fieldLayout{
+	39: {name: "Limit", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
 		{name: "value", id: 1, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 	}},
-	37: {name: "Locale", fields: []fieldLayout{
+	40: {name: "Locale", fields: []fieldLayout{
 		{name: "tag", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "messages", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 40, required: false},
+		{name: "messages", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 43, required: false},
 		{name: "data", id: 2, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "flutter", id: 3, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "tag_resolved", id: 4, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	38: {name: "LocalisationSettings", fields: []fieldLayout{
+	41: {name: "LocalisationSettings", fields: []fieldLayout{
 		{name: "calendar", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "secondary_calendar", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "numbering_systems", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 47, required: false},
+		{name: "numbering_systems", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
 	}},
-	39: {name: "Location", fields: []fieldLayout{
+	42: {name: "Location", fields: []fieldLayout{
 		{name: "section", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "index", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "file", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "pointer", id: 3, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	40: {name: "Message", fields: []fieldLayout{
+	43: {name: "Message", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "text", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "ast", id: 2, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	41: {name: "Meta", fields: []fieldLayout{
+	44: {name: "Meta", fields: []fieldLayout{
 		{name: "kind", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "id", id: 1, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 2, kind: fieldString, size: 0, align: 0, table: -1, required: false},
@@ -257,161 +291,178 @@ var tableLayouts = [...]tableLayout{
 		{name: "required_features", id: 7, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 		{name: "min_runtime", id: 8, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "capabilities", id: 9, kind: fieldTable, size: 0, align: 0, table: 6, required: false},
-		{name: "limits", id: 10, kind: fieldVectorTable, size: 0, align: 0, table: 36, required: false},
-		{name: "pages", id: 11, kind: fieldVectorTable, size: 0, align: 0, table: 50, required: false},
+		{name: "limits", id: 10, kind: fieldVectorTable, size: 0, align: 0, table: 39, required: false},
+		{name: "pages", id: 11, kind: fieldVectorTable, size: 0, align: 0, table: 55, required: false},
 		{name: "entry_page", id: 12, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "fallback_page", id: 13, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "plugins", id: 14, kind: fieldVectorStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "default_locale", id: 15, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "supported_locales", id: 16, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 		{name: "entry_route", id: 17, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "flags", id: 18, kind: fieldVectorTable, size: 0, align: 0, table: 25, required: false},
+		{name: "flags", id: 18, kind: fieldVectorTable, size: 0, align: 0, table: 28, required: false},
 		{name: "native_catalogue", id: 19, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "security_profile", id: 20, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "telemetry_sampling", id: 21, kind: fieldVectorTable, size: 0, align: 0, table: 57, required: false},
+		{name: "telemetry_sampling", id: 21, kind: fieldVectorTable, size: 0, align: 0, table: 62, required: false},
 		{name: "not_found_route", id: 22, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "shells", id: 23, kind: fieldVectorTable, size: 0, align: 0, table: 60, required: false},
-		{name: "deep_links", id: 24, kind: fieldTable, size: 0, align: 0, table: 15, required: false},
-		{name: "push", id: 25, kind: fieldTable, size: 0, align: 0, table: 55, required: false},
-		{name: "components", id: 26, kind: fieldVectorTable, size: 0, align: 0, table: 10, required: false},
-		{name: "triggers", id: 27, kind: fieldVectorTable, size: 0, align: 0, table: 75, required: false},
-		{name: "host_events", id: 28, kind: fieldVectorTable, size: 0, align: 0, table: 32, required: false},
-		{name: "localisation", id: 29, kind: fieldTable, size: 0, align: 0, table: 38, required: false},
-		{name: "experiments", id: 30, kind: fieldVectorTable, size: 0, align: 0, table: 21, required: false},
-		{name: "dynamic_assets", id: 31, kind: fieldVectorTable, size: 0, align: 0, table: 18, required: false},
+		{name: "shells", id: 23, kind: fieldVectorTable, size: 0, align: 0, table: 65, required: false},
+		{name: "deep_links", id: 24, kind: fieldTable, size: 0, align: 0, table: 18, required: false},
+		{name: "push", id: 25, kind: fieldTable, size: 0, align: 0, table: 60, required: false},
+		{name: "components", id: 26, kind: fieldVectorTable, size: 0, align: 0, table: 13, required: false},
+		{name: "triggers", id: 27, kind: fieldVectorTable, size: 0, align: 0, table: 82, required: false},
+		{name: "host_events", id: 28, kind: fieldVectorTable, size: 0, align: 0, table: 35, required: false},
+		{name: "localisation", id: 29, kind: fieldTable, size: 0, align: 0, table: 41, required: false},
+		{name: "experiments", id: 30, kind: fieldVectorTable, size: 0, align: 0, table: 24, required: false},
+		{name: "dynamic_assets", id: 31, kind: fieldVectorTable, size: 0, align: 0, table: 21, required: false},
+		{name: "channels", id: 32, kind: fieldVectorTable, size: 0, align: 0, table: 9, required: false},
+		{name: "sms_templates", id: 33, kind: fieldVectorTable, size: 0, align: 0, table: 68, required: false},
 	}},
-	42: {name: "NativeActionDecl", fields: []fieldLayout{
+	45: {name: "NativeActionDecl", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "inputs", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
+		{name: "inputs", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
 		{name: "output", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	43: {name: "NativeRouteDecl", fields: []fieldLayout{
+	46: {name: "NativeRouteDecl", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "params", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
+		{name: "params", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
 		{name: "result", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	44: {name: "NativeSlotDecl", fields: []fieldLayout{
+	47: {name: "NativeSlotDecl", fields: []fieldLayout{
 		{name: "type", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "props", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
-		{name: "events", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 11, required: false},
+		{name: "props", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
+		{name: "events", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 14, required: false},
 	}},
-	45: {name: "Node", fields: []fieldLayout{
+	48: {name: "Node", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "widget", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "component", id: 2, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "component_version", id: 3, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "props", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 54, required: false},
-		{name: "handlers", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 31, required: false},
+		{name: "props", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 59, required: false},
+		{name: "handlers", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 34, required: false},
 		{name: "children", id: 6, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "slots", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 62, required: false},
-		{name: "visible", id: 8, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "semantics", id: 9, kind: fieldTable, size: 0, align: 0, table: 59, required: false},
+		{name: "slots", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 67, required: false},
+		{name: "visible", id: 8, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "semantics", id: 9, kind: fieldTable, size: 0, align: 0, table: 64, required: false},
 		{name: "test_id", id: 10, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "overrides", id: 11, kind: fieldVectorTable, size: 0, align: 0, table: 48, required: false},
+		{name: "overrides", id: 11, kind: fieldVectorTable, size: 0, align: 0, table: 52, required: false},
 		{name: "hints", id: 12, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "type_arguments", id: 13, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "native_slot", id: 14, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "animation", id: 15, kind: fieldTable, size: 0, align: 0, table: 46, required: false},
+		{name: "animation", id: 15, kind: fieldTable, size: 0, align: 0, table: 49, required: false},
 		{name: "direction", id: 16, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "variant", id: 17, kind: fieldTable, size: 0, align: 0, table: 78, required: false},
+		{name: "variant", id: 17, kind: fieldTable, size: 0, align: 0, table: 85, required: false},
+		{name: "channels", id: 18, kind: fieldVectorTable, size: 0, align: 0, table: 50, required: false},
 	}},
-	46: {name: "NodeAnimation", fields: []fieldLayout{
+	49: {name: "NodeAnimation", fields: []fieldLayout{
 		{name: "duration_us", id: 0, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "curve", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "delay_us", id: 2, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "props", id: 3, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "reduce_motion", id: 4, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "enter", id: 5, kind: fieldTable, size: 0, align: 0, table: 74, required: false},
-		{name: "exit", id: 6, kind: fieldTable, size: 0, align: 0, table: 74, required: false},
-		{name: "hero", id: 7, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "enter", id: 5, kind: fieldTable, size: 0, align: 0, table: 81, required: false},
+		{name: "exit", id: 6, kind: fieldTable, size: 0, align: 0, table: 81, required: false},
+		{name: "hero", id: 7, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "cubic", id: 8, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	47: {name: "NumberingSystemEntry", fields: []fieldLayout{
+	50: {name: "NodeChannel", fields: []fieldLayout{
+		{name: "channel", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "hide", id: 1, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "label", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "text", id: 3, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "alternative", id: 4, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
+	}},
+	51: {name: "NumberingSystemEntry", fields: []fieldLayout{
 		{name: "locale", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "system", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	48: {name: "Override", fields: []fieldLayout{
+	52: {name: "Override", fields: []fieldLayout{
 		{name: "kind", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "props", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 54, required: false},
+		{name: "props", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 59, required: false},
 	}},
-	49: {name: "Page", fields: []fieldLayout{
+	53: {name: "Page", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "route", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "kind", id: 3, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "title", id: 4, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "params", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
-		{name: "state", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 65, required: false},
-		{name: "data_sources", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 13, required: false},
-		{name: "lifecycle", id: 8, kind: fieldVectorTable, size: 0, align: 0, table: 31, required: false},
+		{name: "title", id: 4, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "params", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
+		{name: "state", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 71, required: false},
+		{name: "data_sources", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 16, required: false},
+		{name: "lifecycle", id: 8, kind: fieldVectorTable, size: 0, align: 0, table: 34, required: false},
 		{name: "transition", id: 9, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "guards", id: 10, kind: fieldVectorStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "secure", id: 11, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "requires_assurance", id: 12, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "nodes", id: 13, kind: fieldVectorTable, size: 0, align: 0, table: 45, required: false},
+		{name: "nodes", id: 13, kind: fieldVectorTable, size: 0, align: 0, table: 48, required: false},
 		{name: "strings", id: 14, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 		{name: "result", id: 15, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "triggers", id: 16, kind: fieldVectorTable, size: 0, align: 0, table: 75, required: false},
-		{name: "forms", id: 17, kind: fieldVectorTable, size: 0, align: 0, table: 26, required: false},
+		{name: "triggers", id: 16, kind: fieldVectorTable, size: 0, align: 0, table: 82, required: false},
+		{name: "forms", id: 17, kind: fieldVectorTable, size: 0, align: 0, table: 29, required: false},
 		{name: "transition_timeline", id: 18, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
+		{name: "channels", id: 19, kind: fieldVectorTable, size: 0, align: 0, table: 54, required: false},
 	}},
-	50: {name: "PageEntry", fields: []fieldLayout{
+	54: {name: "PageChannel", fields: []fieldLayout{
+		{name: "channel", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "exclude", id: 1, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "only", id: 2, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "title", id: 3, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+	}},
+	55: {name: "PageEntry", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "key", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "route", id: 2, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	51: {name: "Param", fields: []fieldLayout{
+	56: {name: "Param", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "name", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "type", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "required", id: 3, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "default", id: 4, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "default", id: 4, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "sensitive", id: 5, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "environment_values", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 20, required: false},
+		{name: "environment_values", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 23, required: false},
 	}},
-	52: {name: "Program", fields: []fieldLayout{
+	57: {name: "Program", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "code", id: 1, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	53: {name: "Programs", fields: []fieldLayout{
-		{name: "programs", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 52, required: false},
+	58: {name: "Programs", fields: []fieldLayout{
+		{name: "programs", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 57, required: false},
 	}},
-	54: {name: "Prop", fields: []fieldLayout{
+	59: {name: "Prop", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "value", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	55: {name: "Push", fields: []fieldLayout{
+	60: {name: "Push", fields: []fieldLayout{
 		{name: "enabled", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "payload_key", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	56: {name: "Retry", fields: []fieldLayout{
+	61: {name: "Retry", fields: []fieldLayout{
 		{name: "count", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "backoff_ms", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "max_backoff_ms", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "jitter", id: 3, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "on", id: 4, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	57: {name: "Sampling", fields: []fieldLayout{
+	62: {name: "Sampling", fields: []fieldLayout{
 		{name: "event", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
 		{name: "rate", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	58: {name: "Schemas", fields: []fieldLayout{
-		{name: "types", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 76, required: false},
-		{name: "state", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 65, required: false},
-		{name: "data_sources", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 13, required: false},
-		{name: "collections", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 7, required: false},
-		{name: "variables", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
-		{name: "user_context", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
-		{name: "native_routes", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 43, required: false},
-		{name: "native_slots", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 44, required: false},
-		{name: "native_actions", id: 8, kind: fieldVectorTable, size: 0, align: 0, table: 42, required: false},
+	63: {name: "Schemas", fields: []fieldLayout{
+		{name: "types", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 83, required: false},
+		{name: "state", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 71, required: false},
+		{name: "data_sources", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 16, required: false},
+		{name: "collections", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 10, required: false},
+		{name: "variables", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
+		{name: "user_context", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
+		{name: "native_routes", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 46, required: false},
+		{name: "native_slots", id: 7, kind: fieldVectorTable, size: 0, align: 0, table: 47, required: false},
+		{name: "native_actions", id: 8, kind: fieldVectorTable, size: 0, align: 0, table: 45, required: false},
 		{name: "dropped_collections", id: 9, kind: fieldVectorStruct, size: 16, align: 8, table: -1, required: false},
 	}},
-	59: {name: "Semantics", fields: []fieldLayout{
-		{name: "label", id: 0, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "hint", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "value", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+	64: {name: "Semantics", fields: []fieldLayout{
+		{name: "label", id: 0, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "hint", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "value", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "header", id: 3, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "button", id: 4, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "live_region", id: 5, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
@@ -421,35 +472,41 @@ var tableLayouts = [...]tableLayout{
 		{name: "heading_level", id: 9, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "decorative", id: 10, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 	}},
-	60: {name: "Shell", fields: []fieldLayout{
+	65: {name: "Shell", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "tabs", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 61, required: false},
+		{name: "tabs", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 66, required: false},
 	}},
-	61: {name: "ShellTab", fields: []fieldLayout{
+	66: {name: "ShellTab", fields: []fieldLayout{
 		{name: "key", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: false},
-		{name: "label", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "icon", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "label", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "icon", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "initial_route", id: 3, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	62: {name: "SlotFill", fields: []fieldLayout{
+	67: {name: "SlotFill", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "nodes", id: 1, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	63: {name: "SourceMap", fields: []fieldLayout{
-		{name: "files", id: 0, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
-		{name: "nodes", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 39, required: false},
-		{name: "steps", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 39, required: false},
+	68: {name: "SmsTemplate", fields: []fieldLayout{
+		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
+		{name: "key", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
+		{name: "params", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
+		{name: "text", id: 3, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	64: {name: "Spring", fields: []fieldLayout{
+	69: {name: "SourceMap", fields: []fieldLayout{
+		{name: "files", id: 0, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
+		{name: "nodes", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 42, required: false},
+		{name: "steps", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 42, required: false},
+	}},
+	70: {name: "Spring", fields: []fieldLayout{
 		{name: "stiffness", id: 0, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "damping", id: 1, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "mass", id: 2, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 	}},
-	65: {name: "StateEntry", fields: []fieldLayout{
+	71: {name: "StateEntry", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "name", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "type", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "default", id: 3, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "default", id: 3, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "computed", id: 4, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "persistence", id: 5, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "sensitive", id: 6, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
@@ -460,35 +517,43 @@ var tableLayouts = [...]tableLayout{
 		{name: "migration_reset", id: 11, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "migration_type", id: 12, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	66: {name: "Step", fields: []fieldLayout{
+	72: {name: "Step", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "action", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "input", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 54, required: false},
+		{name: "input", id: 2, kind: fieldVectorTable, size: 0, align: 0, table: 59, required: false},
 		{name: "next", id: 3, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "on_success", id: 4, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "on_error", id: 5, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "branches", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 5, required: false},
-		{name: "retry", id: 7, kind: fieldTable, size: 0, align: 0, table: 56, required: false},
+		{name: "retry", id: 7, kind: fieldTable, size: 0, align: 0, table: 61, required: false},
 		{name: "timeout_ms", id: 8, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "redact", id: 9, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
+		{name: "channels", id: 10, kind: fieldVectorTable, size: 0, align: 0, table: 73, required: false},
 	}},
-	67: {name: "Strings", fields: []fieldLayout{
+	73: {name: "StepChannel", fields: []fieldLayout{
+		{name: "channel", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "hide", id: 1, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
+		{name: "action", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
+		{name: "input", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 59, required: false},
+		{name: "redact", id: 4, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
+	}},
+	74: {name: "Strings", fields: []fieldLayout{
 		{name: "strings", id: 0, kind: fieldVectorString, size: 0, align: 0, table: -1, required: false},
 	}},
-	68: {name: "Style", fields: []fieldLayout{
+	75: {name: "Style", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "type", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "value", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "value", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 	}},
-	69: {name: "Styles", fields: []fieldLayout{
-		{name: "styles", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 68, required: false},
-		{name: "tokens", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 72, required: false},
+	76: {name: "Styles", fields: []fieldLayout{
+		{name: "styles", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 75, required: false},
+		{name: "tokens", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 79, required: false},
 	}},
-	70: {name: "Timeline", fields: []fieldLayout{
+	77: {name: "Timeline", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "duration_us", id: 1, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "repeat", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "tracks", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 73, required: false},
+		{name: "tracks", id: 3, kind: fieldVectorTable, size: 0, align: 0, table: 80, required: false},
 		{name: "name", id: 4, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "page", id: 5, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "delay_us", id: 6, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
@@ -501,41 +566,41 @@ var tableLayouts = [...]tableLayout{
 		{name: "driver", id: 13, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "driver_node", id: 14, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "driver_extent", id: 15, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
-		{name: "spring", id: 16, kind: fieldTable, size: 0, align: 0, table: 64, required: false},
+		{name: "spring", id: 16, kind: fieldTable, size: 0, align: 0, table: 70, required: false},
 	}},
-	71: {name: "Timelines", fields: []fieldLayout{
-		{name: "timelines", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 70, required: false},
+	78: {name: "Timelines", fields: []fieldLayout{
+		{name: "timelines", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 77, required: false},
 	}},
-	72: {name: "Token", fields: []fieldLayout{
+	79: {name: "Token", fields: []fieldLayout{
 		{name: "path", id: 0, kind: fieldString, size: 0, align: 0, table: -1, required: true},
-		{name: "light", id: 1, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
-		{name: "dark", id: 2, kind: fieldTable, size: 0, align: 0, table: 77, required: false},
+		{name: "light", id: 1, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
+		{name: "dark", id: 2, kind: fieldTable, size: 0, align: 0, table: 84, required: false},
 		{name: "type", id: 3, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 	}},
-	73: {name: "Track", fields: []fieldLayout{
+	80: {name: "Track", fields: []fieldLayout{
 		{name: "prop", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "keyframes", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 35, required: false},
+		{name: "keyframes", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 38, required: false},
 		{name: "node", id: 2, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 	}},
-	74: {name: "Transition", fields: []fieldLayout{
+	81: {name: "Transition", fields: []fieldLayout{
 		{name: "kind", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "duration_us", id: 1, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "curve", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "cubic", id: 3, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	75: {name: "Trigger", fields: []fieldLayout{
+	82: {name: "Trigger", fields: []fieldLayout{
 		{name: "kind", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "name", id: 1, kind: fieldString, size: 0, align: 0, table: -1, required: false},
 		{name: "interval_ms", id: 2, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "repeat", id: 3, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
-		{name: "handler", id: 4, kind: fieldTable, size: 0, align: 0, table: 31, required: false},
+		{name: "handler", id: 4, kind: fieldTable, size: 0, align: 0, table: 34, required: false},
 	}},
-	76: {name: "TypeDecl", fields: []fieldLayout{
+	83: {name: "TypeDecl", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "fields", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 51, required: false},
+		{name: "fields", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 56, required: false},
 		{name: "members", id: 2, kind: fieldVectorScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	77: {name: "Value", fields: []fieldLayout{
+	84: {name: "Value", fields: []fieldLayout{
 		{name: "kind", id: 0, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "i", id: 1, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "offset", id: 2, kind: fieldScalar, size: 2, align: 2, table: -1, required: false},
@@ -544,23 +609,23 @@ var tableLayouts = [...]tableLayout{
 		{name: "unscaled", id: 5, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "scale", id: 6, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "uuid", id: 7, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
-		{name: "items", id: 8, kind: fieldVectorTable, size: 0, align: 0, table: 77, required: false},
-		{name: "entries", id: 9, kind: fieldVectorTable, size: 0, align: 0, table: 19, required: false},
+		{name: "items", id: 8, kind: fieldVectorTable, size: 0, align: 0, table: 84, required: false},
+		{name: "entries", id: 9, kind: fieldVectorTable, size: 0, align: 0, table: 22, required: false},
 	}},
-	78: {name: "Variant", fields: []fieldLayout{
+	85: {name: "Variant", fields: []fieldLayout{
 		{name: "experiment", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "arms", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 79, required: false},
+		{name: "arms", id: 1, kind: fieldVectorTable, size: 0, align: 0, table: 86, required: false},
 	}},
-	79: {name: "VariantArm", fields: []fieldLayout{
+	86: {name: "VariantArm", fields: []fieldLayout{
 		{name: "name", id: 0, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 		{name: "node", id: 1, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
 	}},
-	80: {name: "WasmModule", fields: []fieldLayout{
+	87: {name: "WasmModule", fields: []fieldLayout{
 		{name: "id", id: 0, kind: fieldStruct, size: 16, align: 8, table: -1, required: false},
 		{name: "hash", id: 1, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "module", id: 2, kind: fieldVectorScalar, size: 1, align: 1, table: -1, required: false},
 		{name: "abi_version", id: 3, kind: fieldScalar, size: 4, align: 4, table: -1, required: false},
-		{name: "functions", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 16, required: false},
+		{name: "functions", id: 4, kind: fieldVectorTable, size: 0, align: 0, table: 19, required: false},
 	}},
 }
 
@@ -568,15 +633,15 @@ var tableLayouts = [...]tableLayout{
 var rootLayouts = map[string]int{
 	"PXAC": 0,  // Actions
 	"PXAS": 2,  // AssetIndex
-	"PXCO": 9,  // Component
-	"PXEX": 53, // Programs
-	"PXLN": 37, // Locale
-	"PXMT": 41, // Meta
-	"PXPG": 49, // Page
-	"PXSC": 58, // Schemas
-	"PXSG": 67, // Strings
-	"PXSM": 63, // SourceMap
-	"PXST": 69, // Styles
-	"PXTL": 71, // Timelines
-	"PXWM": 80, // WasmModule
+	"PXCO": 12, // Component
+	"PXEX": 58, // Programs
+	"PXLN": 40, // Locale
+	"PXMT": 44, // Meta
+	"PXPG": 53, // Page
+	"PXSC": 63, // Schemas
+	"PXSG": 74, // Strings
+	"PXSM": 69, // SourceMap
+	"PXST": 76, // Styles
+	"PXTL": 78, // Timelines
+	"PXWM": 87, // WasmModule
 }

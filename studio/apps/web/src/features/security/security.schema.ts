@@ -12,4 +12,7 @@ export const devicesSearchSchema = z.object({
 /** A33-A36 search: `?env`. */
 export const envSearchSchema = z.object({ env: z.string().optional().catch(undefined) });
 
+/** What each plugin asks for: `?env&plugin`. */
+export const pluginGrantsSearchSchema = envSearchSchema.extend({ plugin: z.string().optional().catch(undefined) });
+
 export const defaultEnvironment = "development";

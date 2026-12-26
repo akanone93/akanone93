@@ -23,6 +23,13 @@
     "role": "button",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "input",
+      "input": "pin"
+    }
+  },
   "props": [
     {
       "name": "length",

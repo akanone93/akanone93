@@ -4,8 +4,11 @@
 import { useLingui } from "@lingui/react";
 import { Button, Dialog, Field, Icon, Input, Select, Tabs } from "@plux/ui";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { UnsavedChangesDialog } from "../../components/dialogs/unsaved-changes-dialog.tsx";
 import { FieldGrid, SheetLayout, SheetSection } from "../../components/editor-sheet.tsx";
 import { PageHeader } from "../../components/page.tsx";
+import { designerMessages } from "../designers/designers.messages.ts";
+import { useDiscardGuard } from "../designers/parts.tsx";
 import { useCanEdit } from "../editor/editor-provider.tsx";
 import { RustMonacoView } from "./lazy-view.tsx";
 import type { Diagnostic } from "./lsp-client.ts";
@@ -15,6 +18,9 @@ import { DependenciesPanel, TestsPanel } from "./rust-panels.tsx";
 import { RustSession, type SessionBridge, type SessionState } from "./rust-session.ts";
 import { starterTemplates } from "./templates.ts";
 import { idleRun, runStoredTests, type TestRunState, type TestsClient } from "./test-runner.ts";
+
+/** The source the editor opens on: the first starter template. */
+const initialSource = starterTemplates[0]?.source ?? "";
 
 /** The manifest a new function starts with; dependencies are written below its `[dependencies]` table. */
 export const initialManifest = `[package]
@@ -130,7 +136,9 @@ function useRustEditor(props: RustEditorOverlayProps) {
   const m = useMemo(() => rustEditorMessages(i18n), [i18n]);
   const canEdit = useCanEdit();
   const [sourceId, setSourceId] = useState("");
-  const [text, setText] = useState(starterTemplates[0]?.source ?? "");
+  const [text, setText] = useState(initialSource);
+  // The template the source started from: the text differs from it once the person writes.
+  const [started, setStarted] = useState(initialSource);
   const [manifest, setManifest] = useState(initialManifest);
   const [templateId, setTemplateId] = useState<string>(starterTemplates[0]?.id ?? "");
   const { open, initialSourceId } = props;
@@ -139,6 +147,14 @@ function useRustEditor(props: RustEditorOverlayProps) {
       setSourceId(initialSourceId);
     }
   }, [open, initialSourceId]);
+  // The editor holds the source and the manifest only while it is open: the next time it opens on the template again.
+  useEffect(() => {
+    if (!open) {
+      setText(initialSource);
+      setStarted(initialSource);
+      setManifest(initialManifest);
+    }
+  }, [open]);
   const server = useRustSession(props.open, props.createBridge);
   const tests = useTestRun(props.open, props.tests);
   const markers = useMemo(() => markersOfDiagnostics(server.diagnostics), [server.diagnostics]);
@@ -148,6 +164,11 @@ function useRustEditor(props: RustEditorOverlayProps) {
   const edit = (next: string) => {
     setText(next);
     server.change(next);
+  };
+  const applyTemplate = () => {
+    const source = starterTemplates.find((t) => t.id === templateId)?.source ?? text;
+    setStarted(source);
+    edit(source);
   };
 
   return {
@@ -167,6 +188,8 @@ function useRustEditor(props: RustEditorOverlayProps) {
     trimmed,
     busy,
     edit,
+    applyTemplate,
+    changed: open && (text !== started || manifest !== initialManifest),
   };
 }
 
@@ -175,7 +198,7 @@ type RustEditor = ReturnType<typeof useRustEditor>;
 /** The editor itself: Monaco over the session, tests and dependencies beside it. */
 function RustEditorBody({ e }: { readonly e: RustEditor }) {
   const { open, m, canEdit, sourceId, setSourceId, text, manifest, setManifest, templateId, setTemplateId } = e;
-  const { server, tests, markers, trimmed, busy, edit } = e;
+  const { server, tests, markers, trimmed, busy, edit, applyTemplate } = e;
   const ready = server.state.phase === "ready";
   return (
     <SheetLayout
@@ -231,11 +254,7 @@ function RustEditorBody({ e }: { readonly e: RustEditor }) {
               {m.stop}
             </Button>
           )}
-          <Button
-            variant="secondary"
-            disabled={!canEdit}
-            onClick={() => edit(starterTemplates.find((t) => t.id === templateId)?.source ?? text)}
-          >
+          <Button variant="secondary" disabled={!canEdit} onClick={applyTemplate}>
             <Icon name="file" />
             {m.useTemplate}
           </Button>
@@ -263,12 +282,19 @@ function RustEditorBody({ e }: { readonly e: RustEditor }) {
 /** The Rust editor V3 (FN-033): Monaco over the canvas, rust-analyzer through the bridge, tests and dependencies beside it. */
 export function RustEditorOverlay(props: RustEditorOverlayProps) {
   const e = useRustEditor(props);
+  const { i18n } = useLingui();
+  // The source and the manifest are stored nowhere yet: closing with changes to them, or leaving the page, asks first.
+  const guard = useDiscardGuard(e.changed, props.onClose, {
+    ...designerMessages(i18n),
+    discardTitle: e.m.discardTitle,
+    discardBody: e.m.discardBody,
+  });
   return (
     <Dialog
       open={props.open}
       onOpenChange={(open) => {
         if (!open) {
-          props.onClose();
+          guard.requestClose();
         }
       }}
       size="full"
@@ -278,6 +304,7 @@ export function RustEditorOverlay(props: RustEditorOverlayProps) {
       flush
     >
       <RustEditorBody e={e} />
+      {guard.confirm}
     </Dialog>
   );
 }
@@ -289,6 +316,7 @@ export function RustEditorPage(props: Omit<RustEditorOverlayProps, "open" | "onC
     <section className="page-frame h-full min-h-0" aria-labelledby="rust-editor-title">
       <PageHeader id="rust-editor-title" icon="code" title={e.m.title} />
       <RustEditorBody e={e} />
+      <UnsavedChangesDialog dirty={e.changed} />
     </section>
   );
 }

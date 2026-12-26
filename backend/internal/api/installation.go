@@ -20,9 +20,10 @@ type HealthResult struct {
 	Healthy bool
 }
 
-// JobDepth is how many jobs wait in one queue.
+// JobDepth is how many jobs of one queue are in one state.
 type JobDepth struct {
 	Queue string
+	State string
 	Count int64
 }
 
@@ -97,7 +98,7 @@ func (s Installation) GetInstallationStorage(ctx context.Context, _ *connect.Req
 	})
 }
 
-// ListInstallationJobs counts the jobs waiting in each queue.
+// ListInstallationJobs counts the jobs of each queue by state.
 func (s Installation) ListInstallationJobs(ctx context.Context, _ *connect.Request[pluxv1.ListInstallationJobsRequest]) (*connect.Response[pluxv1.ListInstallationJobsResponse], error) {
 	return read(ctx, func(ctx context.Context) (*pluxv1.ListInstallationJobsResponse, error) {
 		r, err := s.administrator(ctx)
@@ -110,7 +111,7 @@ func (s Installation) ListInstallationJobs(ctx context.Context, _ *connect.Reque
 		}
 		out := &pluxv1.ListInstallationJobsResponse{}
 		for _, d := range depths {
-			out.Jobs = append(out.Jobs, &pluxv1.JobCount{Queue: d.Queue, State: "waiting", Count: d.Count})
+			out.Jobs = append(out.Jobs, &pluxv1.JobCount{Queue: d.Queue, State: d.State, Count: d.Count})
 		}
 		return out, nil
 	})

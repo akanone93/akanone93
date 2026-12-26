@@ -62,7 +62,9 @@ describe("[STU-074] D4 type-to-confirm", () => {
 describe("[GOV-024] D5 justification", () => {
   test("submit needs a non-empty trimmed justification", async () => {
     const onSubmit = mock((_text: string) => undefined);
-    renderWith(<JustificationDialog open onOpenChange={() => undefined} description="Why" onSubmit={onSubmit} />);
+    renderWith(
+      <JustificationDialog open onOpenChange={() => undefined} title="Revoke" description="Why" onSubmit={onSubmit} />,
+    );
     const field = await screen.findByLabelText("Justification");
     const button = screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement;
     fireEvent.change(field, { target: { value: "   " } });

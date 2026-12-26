@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Icon, type IconName, Tooltip } from "@plux/ui";
+import { Button, Icon, type IconName, Tooltip } from "@plux/ui";
 import type { Problem } from "@plux/validator";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { channelMessages } from "../channels/channels.messages.ts";
+import { flowOf, isChannelProblem } from "../channels/model.ts";
 import { problemsMessages } from "./problems.messages.ts";
 import { countProblems, groupByFile, splitNotes } from "./project-files.ts";
 import type { Validation } from "./use-validation.ts";
@@ -71,6 +73,8 @@ export function ProblemCounts({
 /** A list of findings grouped by file, each with its severity icon. */
 function ProblemGroups(props: {
   readonly problems: readonly Problem[];
+  /** Headed groups instead of the files. */
+  readonly groups?: readonly (readonly [string, readonly Problem[]])[] | undefined;
   readonly label: Record<Problem["severity"], string>;
   readonly project: string;
   readonly help?: ((p: Problem) => ReactNode) | undefined;
@@ -78,7 +82,7 @@ function ProblemGroups(props: {
 }) {
   return (
     <div className="flex flex-col gap-3">
-      {groupByFile(props.problems).map(([file, list]) => (
+      {(props.groups ?? groupByFile(props.problems)).map(([file, list]) => (
         <section key={file} aria-label={file === "" ? props.project : file}>
           <h3 className="font-mono text-caption text-muted-foreground">{file === "" ? props.project : file}</h3>
           <ul className="mt-1 flex flex-col gap-1">
@@ -116,6 +120,21 @@ function ProblemGroups(props: {
   );
 }
 
+/** The channel findings by the flow that reaches them (CHN-005). */
+function byFlow(
+  problems: readonly Problem[],
+  head: (flow: string) => string,
+  other: string,
+): readonly (readonly [string, readonly Problem[]])[] {
+  const groups = new Map<string, Problem[]>();
+  for (const p of problems) {
+    const flow = flowOf(p.message);
+    const key = flow === "" ? other : head(flow);
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  return [...groups];
+}
+
 /**
  * The body of the Problems tab: the errors and warnings the chip counts, grouped by file; then the notes, folded under
  * their own count (`splitNotes`, #226), so the chip's figure is the number of problems listed.
@@ -131,7 +150,8 @@ export function ProblemsContent({
   /** What a finding means and the buttons that fix it (P1); absent where no fix can run. */
   readonly help?: ((p: Problem) => ReactNode) | undefined;
 }) {
-  const m = problemsMessages(useLingui().i18n);
+  const { i18n } = useLingui();
+  const m = problemsMessages(i18n);
   const label: Record<Problem["severity"], string> = {
     error: m.severityError,
     warning: m.severityWarning,
@@ -148,29 +168,74 @@ export function ProblemsContent({
             {m.unavailable}
           </p>
         );
-      case "done": {
-        const { issues, notes } = splitNotes(validation.problems);
-        return (
-          <div className="flex flex-col gap-3">
-            {issues.length === 0 ? (
-              <p className="text-body text-muted-foreground">{m.none}</p>
-            ) : (
-              <ProblemGroups problems={issues} label={label} project={m.project} help={help} select={select} />
-            )}
-            {notes.length > 0 && (
-              <details className="border-t border-border pt-2">
-                <summary className="cursor-pointer select-none text-caption font-medium text-muted-foreground">
-                  {m.notes(notes.length)}
-                </summary>
-                <div className="mt-2">
-                  <ProblemGroups problems={notes} label={label} project={m.project} help={help} select={select} />
-                </div>
-              </details>
-            )}
-          </div>
-        );
-      }
+      case "done":
+        return <Findings problems={validation.problems} label={label} help={help} select={select} />;
     }
   };
   return body();
+}
+
+/** The findings of a finished validation, with the channel filter when there is a channel finding. */
+function Findings({
+  problems,
+  label,
+  help,
+  select,
+}: {
+  readonly problems: readonly Problem[];
+  readonly label: Record<Problem["severity"], string>;
+  readonly help?: ((p: Problem) => ReactNode) | undefined;
+  readonly select?: ((p: Problem) => (() => void) | undefined) | undefined;
+}) {
+  const { i18n } = useLingui();
+  const m = problemsMessages(i18n);
+  const channel = channelMessages(i18n);
+  const [ussdOnly, setUssdOnly] = useState(false);
+  const split = splitNotes(problems);
+  const hasChannel = problems.some(isChannelProblem);
+  const only = ussdOnly && hasChannel;
+  const issues = only ? split.issues.filter(isChannelProblem) : split.issues;
+  const notes = only ? split.notes.filter(isChannelProblem) : split.notes;
+  return (
+    <div className="flex flex-col gap-3">
+      {hasChannel && (
+        // biome-ignore lint/a11y/useSemanticElements: a labelled pair of toggles, not a form's fieldset
+        <div role="group" aria-label={channel.filter} className="flex gap-1">
+          {[false, true].map((ussd) => (
+            <Button
+              key={String(ussd)}
+              size="sm"
+              variant={only === ussd ? "secondary" : "ghost"}
+              aria-pressed={only === ussd}
+              onClick={() => setUssdOnly(ussd)}
+            >
+              {ussd ? channel.filterUssd : channel.filterAll}
+            </Button>
+          ))}
+        </div>
+      )}
+      {issues.length === 0 ? (
+        <p className="text-body text-muted-foreground">{m.none}</p>
+      ) : (
+        <ProblemGroups
+          problems={issues}
+          groups={only ? byFlow(issues, channel.reachedBy, channel.otherFindings) : undefined}
+          label={label}
+          project={m.project}
+          help={help}
+          select={select}
+        />
+      )}
+      {notes.length > 0 && (
+        <details className="border-t border-border pt-2">
+          <summary className="cursor-pointer select-none text-caption font-medium text-muted-foreground">
+            {m.notes(notes.length)}
+          </summary>
+          <div className="mt-2">
+            <ProblemGroups problems={notes} label={label} project={m.project} help={help} select={select} />
+          </div>
+        </details>
+      )}
+    </div>
+  );
 }

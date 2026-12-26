@@ -1,0 +1,72 @@
+{
+  "events": [
+    "\"edit\"",
+    "null",
+    "0"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "# Profile",
+        "# Safety"
+      ],
+      "choices": [
+        "Edit",
+        "Name",
+        "PIN",
+        "Home",
+        "Stars *"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "menu edit",
+        "# Profile",
+        "# Safety"
+      ],
+      "choices": [
+        "Edit",
+        "Name",
+        "PIN",
+        "Home",
+        "Stars *"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "pin",
+        "# Profile",
+        "# Safety"
+      ],
+      "choices": [
+        "Edit",
+        "Name",
+        "PIN",
+        "Home",
+        "Stars *"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "# Profile",
+        "# Safety"
+      ],
+      "choices": [
+        "Edit",
+        "Name",
+        "PIN",
+        "Home *",
+        "Stars"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

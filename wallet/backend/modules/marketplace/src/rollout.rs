@@ -10,9 +10,10 @@ use kit_ids::{MiniAppId, PartyId};
 
 use crate::module::{read_answer, session_party};
 use crate::once::Once;
+use crate::ports::code;
 use crate::queries::{
     AppOwner, DueSteps, Gate, GoLive, LockApp, LockVersion, NextStep, Offered, RetireOlder,
-    RollingOther, StartRollout,
+    RollingOther, StartRollout, WaysOf,
 };
 use crate::standing::removed;
 use crate::stop::stop_version;
@@ -173,7 +174,11 @@ impl MarketModule {
                 if now.number != offer.number || now.artifact != offer.artifact {
                     return Err(Fault::changed());
                 }
-                let answer = self.opening(&now)?;
+                let mut answer = self.opening(&now)?;
+                let ways = tx.optional::<WaysOf>((&now.partner,)).await?;
+                let (contact, complaints) = ways.ok_or(Fault::Damaged("partner"))?;
+                answer.contact_ref = contact.as_deref().and_then(code);
+                answer.complaint_channel_ref = complaints.as_deref().and_then(code);
                 once.keep(tx, &answer).await?;
                 Ok::<_, Fault>(answer)
             })

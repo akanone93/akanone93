@@ -18,7 +18,7 @@ export function conditionMessages(i18n: I18n) {
     }),
     visiblePlaceholder: i18n._({
       id: "condition.visiblePlaceholder",
-      message: "Always (e.g. page.items.isNotEmpty)",
+      message: "Always (e.g. !isEmpty(page.items))",
       comment: "Placeholder of the visibility condition field when it is empty.",
     }),
     condition: i18n._({ id: "condition.condition", message: "Condition", comment: "An If widget's condition." }),

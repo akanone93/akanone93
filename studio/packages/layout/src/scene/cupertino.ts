@@ -28,8 +28,6 @@ import {
   cupertinoTabBar,
   cupertinoTabScaffold,
   cupertinoTextField,
-  cupertinoTextTheme,
-  type EdgeInsets,
   kNavBarLargeTitleHeightExtension,
   kSlidingSegmentFontSize,
   kSlidingSegmentFontWeight,
@@ -47,17 +45,18 @@ import {
 import {
   type CupertinoContext,
   type Defaults,
-  label,
   numberProp,
   only,
   scaled,
   slotOf,
   str,
   withDefaultText,
+  withIconSize,
 } from "./cupertino-common.ts";
 import { buildCupertinoDatePicker, cupertinoDatePickerTypes } from "./cupertino-date-picker.ts";
 import { buildCupertinoDialog, cupertinoDialogMultiChildTypes, cupertinoDialogTypes } from "./cupertino-dialog.ts";
-import type { SceneNode } from "./scene.ts";
+import { buildStyled, cupertinoStyles, label } from "./cupertino-text.ts";
+import { alignment, type SceneNode } from "./scene.ts";
 
 export type { CupertinoContext } from "./cupertino-common.ts";
 
@@ -121,13 +120,14 @@ function navSlots(node: SceneNode): Map<string, SceneNode> {
 
 function buildNavigationBar(node: SceneNode, ctx: CupertinoContext): RenderBox {
   const slots = navSlots(node);
+  const styles = cupertinoStyles(ctx);
   const side = (name: string, edge: "start" | "end"): RenderBox | null => {
     const slot = slots.get(name);
     if (slot === undefined) {
       return null;
     }
     const text = scaled(ctx.text, navBarClampedScale);
-    const child = ctx.build(withDefaultText(slot, cupertinoTextTheme.textStyle), text);
+    const child = buildStyled(ctx, slot, styles.textStyle, text);
     return navBarEdge(child, edge, ctx.textDirection);
   };
   const middleSlot = slots.get("middle");
@@ -135,15 +135,14 @@ function buildNavigationBar(node: SceneNode, ctx: CupertinoContext): RenderBox {
   const middle =
     middleSlot === undefined
       ? null
-      : ctx.build(
-          withDefaultText(middleSlot, cupertinoTextTheme.navTitleTextStyle),
-          scaled(ctx.text, navBarClampedScale),
-        );
+      : buildStyled(ctx, middleSlot, styles.navTitleTextStyle, scaled(ctx.text, navBarClampedScale));
   const largeTitle =
     largeSlot === undefined
       ? null
-      : ctx.build(
-          withDefaultText(largeSlot, { ...cupertinoTextTheme.navLargeTitleTextStyle, maxLines: 1, ellipsis: true }),
+      : buildStyled(
+          ctx,
+          largeSlot,
+          { ...styles.navLargeTitleTextStyle, maxLines: 1, ellipsis: true },
           scaled(ctx.text, (factor) => navBarLargeTitleScale(factor)),
         );
   const box = cupertinoNavigationBar({
@@ -151,7 +150,8 @@ function buildNavigationBar(node: SceneNode, ctx: CupertinoContext): RenderBox {
     middle,
     trailing: side("trailing", "end"),
     largeTitle,
-    safeTop: numberProp(node, "safeTop", 0),
+    // The bar pads itself by the status bar (`MediaQuery.padding.top`), as an `AppBar` does.
+    safeTop: numberProp(node, "safeTop", ctx.text?.viewPadding?.top ?? 0),
     textDirection: ctx.textDirection,
   });
   return box;
@@ -166,41 +166,53 @@ function buildListTile(node: SceneNode, ctx: CupertinoContext): RenderBox {
   if (title === undefined) {
     throw new Error(`node "${node.id}" of type CupertinoListTile needs a title slot`);
   }
+  const { textStyle } = cupertinoStyles(ctx);
   const titleDefaults: Defaults = {
+    ...textStyle,
     fontSize: !base && subtitle !== undefined && leading === undefined ? 16 : 17,
     ...(!base && subtitle !== undefined ? { fontWeight: 600 } : {}),
     maxLines: 1,
     ellipsis: true,
   };
   const build = (slot: SceneNode | undefined, defaults: Defaults | null): RenderBox | null =>
-    slot === undefined ? null : ctx.build(defaults === null ? slot : withDefaultText(slot, defaults), ctx.text);
+    slot === undefined ? null : defaults === null ? ctx.build(slot, ctx.text) : buildStyled(ctx, slot, defaults);
   return cupertinoListTile({
     type,
     title: build(title, titleDefaults) as RenderBox,
-    subtitle: build(subtitle, { fontSize: base ? 12 : 14, maxLines: 1, ellipsis: true }),
-    additionalInfo: build(slotOf(node, "additionalInfo"), { fontSize: 17, maxLines: 1 }),
+    subtitle: build(subtitle, { ...textStyle, fontSize: base ? 12 : 14, maxLines: 1, ellipsis: true }),
+    additionalInfo: build(slotOf(node, "additionalInfo"), { ...textStyle, maxLines: 1 }),
     leading: build(leading, null),
     trailing: build(slotOf(node, "trailing"), null),
     padding: node.props["padding"] === undefined ? null : ctx.padding(node.props["padding"]),
+    leadingSize: optional(node.props["leadingSize"]),
+    leadingToTitle: optional(node.props["leadingToTitle"]),
     textDirection: ctx.textDirection,
   });
 }
+
+const optional = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
 function buildListSection(node: SceneNode, ctx: CupertinoContext): RenderBox {
   const type = str(node, "type", "base") as CupertinoListType;
   const base = type === "base";
   const header = slotOf(node, "header");
   const footer = slotOf(node, "footer");
-  const rows = (node.children ?? []).filter((child) => child.type === "CupertinoListTile");
+  // Every child but the header and footer slots is a row.
+  const rows = (node.children ?? []).filter((child) => child.type !== "CupertinoSlot");
   const build = (slot: SceneNode | undefined, defaults: Defaults | null): RenderBox | null =>
-    slot === undefined ? null : ctx.build(defaults === null ? slot : withDefaultText(slot, defaults), ctx.text);
+    slot === undefined ? null : defaults === null ? ctx.build(slot, ctx.text) : buildStyled(ctx, slot, defaults);
+  const { textStyle } = cupertinoStyles(ctx);
   return cupertinoListSection({
     type,
-    header: build(header, base ? { fontSize: 13 } : { fontSize: 20, fontWeight: 700 }),
-    footer: build(footer, base ? { fontSize: 13 } : { fontSize: 17 }),
+    header: build(header, { ...textStyle, ...(base ? { fontSize: 13 } : { fontSize: 20, fontWeight: 700 }) }),
+    footer: build(footer, { ...textStyle, ...(base ? { fontSize: 13 } : {}) }),
     rows: rows.map((row) => ctx.build(row, ctx.text)),
     hasLeading: node.props["hasLeading"] !== false,
-    topMargin: typeof node.props["topMargin"] === "number" ? node.props["topMargin"] : null,
+    topMargin: optional(node.props["topMargin"]),
+    margin: node.props["margin"] === undefined ? null : ctx.padding(node.props["margin"]),
+    dividerMargin: optional(node.props["dividerMargin"]),
+    additionalDividerMargin: optional(node.props["additionalDividerMargin"]),
+    parts: ctx.text?.parts === true ? node.id : null,
     devicePixelRatio: ctx.text?.devicePixelRatio ?? 1,
     textDirection: ctx.textDirection,
   });
@@ -210,19 +222,19 @@ function buildGroup1(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
   let box: RenderBox;
   switch (node.type) {
     case "CupertinoButton": {
-      const size = str(node, "size", "large") as CupertinoButtonSize;
-      const child = ctx.build(
-        withDefaultText(
-          only(node),
-          size === "small" ? cupertinoTextTheme.actionSmallTextStyle : cupertinoTextTheme.actionTextStyle,
-        ),
-        ctx.text,
-      );
+      const size = str(node, "sizeStyle", str(node, "size", "large")) as CupertinoButtonSize;
+      const least = node.props["minimumSize"] as { width?: unknown; height?: unknown } | undefined;
+      const side = (own: unknown, plain: unknown) =>
+        typeof own === "number" ? own : typeof plain === "number" ? plain : null;
+      const { actionSmallTextStyle, actionTextStyle } = cupertinoStyles(ctx);
+      const style = size === "small" ? actionSmallTextStyle : actionTextStyle;
+      const child = buildStyled(ctx, withIconSize(only(node), style.fontSize * 1.2), style);
       box = cupertinoButton({
         size,
         padding: node.props["padding"] === undefined ? null : ctx.padding(node.props["padding"]),
-        minWidth: typeof node.props["minWidth"] === "number" ? node.props["minWidth"] : null,
-        minHeight: typeof node.props["minHeight"] === "number" ? node.props["minHeight"] : null,
+        minWidth: side(least?.width, node.props["minWidth"]),
+        minHeight: side(least?.height, node.props["minHeight"]),
+        ...(node.props["alignment"] === undefined ? {} : { alignment: alignment(node.props["alignment"]) }),
         textDirection: ctx.textDirection,
         child,
       });
@@ -318,7 +330,7 @@ function buildGroup4(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
     case "CupertinoTextField": {
       const text = str(node, "text", "");
       const shown = text !== "" ? text : str(node, "placeholder", "");
-      const line = label(ctx, shown === "" ? "A" : shown, { ...cupertinoTextTheme.textStyle, maxLines: 1 });
+      const line = label(ctx, shown === "" ? "A" : shown, { ...cupertinoStyles(ctx).textStyle, maxLines: 1 });
       box = cupertinoTextField({
         line,
         padding: node.props["padding"] === undefined ? null : ctx.padding(node.props["padding"]),
@@ -341,7 +353,7 @@ function buildGroup4(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
 
 /** Picker rows: the node's children, or `Item i` labels (id `<picker>.item<i>`) in the picker text style (21 pt). */
 function buildPicker(node: SceneNode, ctx: CupertinoContext): RenderBox {
-  const defaults: Defaults = { fontSize: 21 };
+  const defaults = cupertinoStyles(ctx).pickerTextStyle;
   const rows =
     node.children === undefined || node.children.length === 0
       ? Array.from({ length: numberProp(node, "itemCount", 3) }, (_, i) => {
@@ -349,7 +361,7 @@ function buildPicker(node: SceneNode, ctx: CupertinoContext): RenderBox {
           item.debugId = `${node.id}.item${i}`;
           return item;
         })
-      : node.children.map((child) => ctx.build(withDefaultText(child, defaults), ctx.text));
+      : node.children.map((child) => buildStyled(ctx, child, defaults));
   return cupertinoPicker({
     rows: listRows(rows),
     selectedItem: numberProp(node, "selectedItem", 0),
@@ -364,11 +376,31 @@ function clearIds(box: RenderObject): void {
   box.visitChildren(clearIds);
 }
 
+/**
+ * The index of the segment a sliding control highlights, -1 for none: a document names it by its value among `values`,
+ * a scene by its index. A momentary control highlights none (`_Segment.shouldHighlightContent`).
+ */
+function highlightedSegment(props: SceneNode["props"]): number {
+  const grouped = props["groupValue"];
+  if (props["isMomentary"] === true) {
+    return -1;
+  }
+  if (Array.isArray(props["values"])) {
+    return grouped === undefined ? -1 : props["values"].indexOf(grouped);
+  }
+  return grouped === undefined ? 0 : typeof grouped === "number" ? grouped : -1;
+}
+
 function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): RenderBox {
-  const grouped = node.props["groupValue"];
-  const highlighted = grouped === undefined ? 0 : typeof grouped === "number" ? grouped : -1;
+  const highlighted = highlightedSegment(node.props);
   const segments = (node.children ?? []).map((child, index) => {
     const style = { fontSize: kSlidingSegmentFontSize };
+    // The copy that only holds the highlighted width is built first: a text is drawn in the style it was built in last.
+    const highlightedContent = ctx.build(
+      withDefaultText(child, { ...style, fontWeight: kSlidingSegmentHighlightedFontWeight }),
+      ctx.text,
+    );
+    clearIds(highlightedContent);
     const content = ctx.build(
       withDefaultText(child, {
         ...style,
@@ -376,18 +408,16 @@ function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): R
       }),
       ctx.text,
     );
-    const highlightedContent = ctx.build(
-      withDefaultText(child, { ...style, fontWeight: kSlidingSegmentHighlightedFontWeight }),
-      ctx.text,
-    );
-    clearIds(highlightedContent);
-    return cupertinoSlidingSegment({ content, highlightedContent, textDirection: ctx.textDirection });
+    const segment = cupertinoSlidingSegment({ content, highlightedContent, textDirection: ctx.textDirection });
+    // The thumb covers the selected segment, not its label alone.
+    segment.debugId = ctx.text?.parts === true ? `${node.id}#segment${index}` : null;
+    return segment;
   });
   const padding = node.props["padding"];
   return cupertinoSlidingSegmentedControl({
     segments,
     proportionalWidth: node.props["proportionalWidth"] === true,
-    padding: padding === undefined ? null : (ctx.padding(padding) as EdgeInsets),
+    padding: padding === undefined ? null : ctx.padding(padding),
     textDirection: ctx.textDirection,
   });
 }
@@ -395,6 +425,7 @@ function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): R
 /** `CupertinoSliverNavigationBar`: the bar's slots like `CupertinoNavigationBar`; without a middle the large title is the toolbar's title. */
 function buildSliverNavigationBar(node: SceneNode, ctx: CupertinoContext): RenderSliver {
   const slots = navSlots(node);
+  const styles = cupertinoStyles(ctx);
   const largeSlot = slots.get("largeTitle");
   if (largeSlot === undefined) {
     throw new Error(`node "${node.id}" of type CupertinoSliverNavigationBar needs a largeTitle slot`);
@@ -404,21 +435,20 @@ function buildSliverNavigationBar(node: SceneNode, ctx: CupertinoContext): Rende
     return slot === undefined
       ? null
       : navBarEdge(
-          ctx.build(withDefaultText(slot, cupertinoTextTheme.textStyle), scaled(ctx.text, navBarClampedScale)),
+          buildStyled(ctx, slot, styles.textStyle, scaled(ctx.text, navBarClampedScale)),
           edge,
           ctx.textDirection,
         );
   };
   const middleSlot = slots.get("middle") ?? largeSlot;
-  const middle = ctx.build(
-    withDefaultText(middleSlot, cupertinoTextTheme.navTitleTextStyle),
-    scaled(ctx.text, navBarClampedScale),
-  );
+  const middle = buildStyled(ctx, middleSlot, styles.navTitleTextStyle, scaled(ctx.text, navBarClampedScale));
   if (middleSlot === largeSlot) {
     clearIds(middle);
   }
-  const largeTitle = ctx.build(
-    withDefaultText(largeSlot, { ...cupertinoTextTheme.navLargeTitleTextStyle, maxLines: 1, ellipsis: true }),
+  const largeTitle = buildStyled(
+    ctx,
+    largeSlot,
+    { ...styles.navLargeTitleTextStyle, maxLines: 1, ellipsis: true },
     scaled(ctx.text, navBarLargeTitleScale),
   );
   const factor = ctx.text === null ? 1 : ctx.text.textScaler.textScaleFactor;
@@ -487,7 +517,7 @@ function buildGroup7(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
     case "CupertinoTabBar": {
       const items = (node.children ?? []).map((item) => {
         const text = item.props["label"];
-        const line = typeof text === "string" ? label(ctx, text, cupertinoTextTheme.tabLabelTextStyle) : null;
+        const line = typeof text === "string" ? label(ctx, text, cupertinoStyles(ctx).tabLabelTextStyle) : null;
         if (line !== null && ctx.text?.parts === true) {
           // On a painted screen, the label's rect, which the bar's painter writes the label in.
           line.debugId = `${item.id}#label`;

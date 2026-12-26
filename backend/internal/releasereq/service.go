@@ -50,13 +50,28 @@ type Releaser interface {
 	// Create makes an app release of the built versions, one per plugin key,
 	// in an environment, and returns its sequence.
 	Create(ctx context.Context, p auth.Principal, appID, environmentID string, versions map[string]int64, notes string) (int64, error)
-	// Promote points a channel at the release; approvalRequestID is the
-	// request's own approval request, whose decisions count for the
-	// promotion when they satisfy its policies (build log row 331).
-	Promote(ctx context.Context, p auth.Principal, appID string, sequence int64, environmentID, channel, approvalRequestID string) error
+	// Promote gives the release to a channel: at once, or as the rollout its
+	// plan describes. Repeating it changes nothing.
+	Promote(ctx context.Context, p auth.Principal, in Promotion) error
+	// CheckPlan says why a rollout plan could not be carried out on the
+	// channel as it stands, or nil when it could; it makes nothing.
+	CheckPlan(ctx context.Context, p auth.Principal, appID, environmentID, channel string, plan []byte) error
 	// Check says why the versions could not be made a release in the
 	// environment (PLX-8050), or nil when they could; it makes nothing.
 	Check(ctx context.Context, p auth.Principal, appID, environmentID string, versions map[string]int64) error
+}
+
+// Promotion is what the release step asks of a Releaser.
+type Promotion struct {
+	AppID                  string
+	Sequence               int64
+	EnvironmentID, Channel string
+	// ApprovalRequestID is the request's own approval request, whose
+	// decisions count for a promotion at once when they satisfy its policies
+	// (build log row 331).
+	ApprovalRequestID string
+	// Plan is the request's rollout plan as a JSON object (rollout.ParsePlan).
+	Plan []byte
 }
 
 // RenderQueue enqueues render jobs in the caller's transaction, so that a job

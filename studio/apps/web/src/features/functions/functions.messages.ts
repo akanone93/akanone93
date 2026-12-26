@@ -18,7 +18,12 @@ export function functionsMessages(i18n: I18n) {
       comment: "Shown when there is no function.",
     }),
     colName: i18n._({ id: "functions.colName", message: "Function", comment: "Column heading." }),
-    colVersion: i18n._({ id: "functions.colVersion", message: "Latest version", comment: "Column heading." }),
+    colLatestVersion: i18n._({ id: "functions.colVersion", message: "Latest version", comment: "Column heading." }),
+    colVersion: i18n._({
+      id: "functions.colOneVersion",
+      message: "Version",
+      comment: "Column heading over the version of a function, or of a library it is built with.",
+    }),
     colPlacement: i18n._({ id: "functions.colPlacement", message: "Placement", comment: "Column heading." }),
     colTests: i18n._({ id: "functions.colTests", message: "Tests", comment: "Column heading." }),
     colCreated: i18n._({ id: "functions.colCreated", message: "Created", comment: "Column heading." }),

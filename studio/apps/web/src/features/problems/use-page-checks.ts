@@ -11,6 +11,7 @@
 
 import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { sameList } from "../../lib/steady.ts";
 import type { Validation } from "./use-validation.ts";
 
 /** How long the checks wait after an edit, so a burst of edits is checked once. */
@@ -38,6 +39,17 @@ export function mergedProblems(
     seen.add(k);
     return true;
   });
+}
+
+/** Whether two checks found the same in the same pages: checking a page again after an edit mostly does (STU-121). */
+function sameFindings(a: ReadonlyMap<string, readonly Problem[]>, b: ReadonlyMap<string, readonly Problem[]>): boolean {
+  return (
+    a.size === b.size &&
+    [...a].every(([page, problems]) => {
+      const now = b.get(page);
+      return now !== undefined && sameList(problems, now);
+    })
+  );
 }
 
 export function usePageChecks(validation: Validation, documents: readonly PageDoc[]): Validation {
@@ -71,7 +83,8 @@ export function usePageChecks(validation: Validation, documents: readonly PageDo
       )
         .then((entries) => {
           if (live) {
-            setFound(new Map(entries));
+            const next = new Map(entries);
+            setFound((was) => (sameFindings(was, next) ? was : next));
           }
         })
         .catch(() => undefined);

@@ -266,7 +266,7 @@ function scopeProblems(d: Draft): DraftProblem[] {
  */
 export function problems(d: Draft, declared?: ReadonlySet<string>): readonly DraftProblem[] {
   const found: DraftProblem[] = [];
-  if (!/^[a-z][a-zA-Z0-9_]*$/.test(d.key)) {
+  if (!/^[a-z][a-zA-Z0-9]*$/.test(d.key)) {
     found.push("key");
   }
   if (Math.abs(d.variants.reduce((sum, v) => sum + v.weight, 0) - 100) > 1e-9) {

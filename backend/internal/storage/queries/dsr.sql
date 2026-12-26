@@ -189,6 +189,67 @@ SELECT jsonb_build_object('id', id, 'moment', moment, 'releaseSequence', release
 -- name: DsrEraseReconstructions :execrows
 DELETE FROM reconstructions WHERE organization_id = $1 AND device_id = $2;
 
+-- name: DsrExportSmsMessages :many
+-- What was sent to a number. The text and the number are sealed while a
+-- message waits and gone afterwards, so a document has neither.
+SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'plugin', plugin, 'template', template, 'channel', channel,
+                          'state', state, 'reason', reason, 'segments', segments, 'providerId', provider_id, 'attempts', attempts,
+                          'createdAt', created_at, 'updatedAt', updated_at, 'expiresAt', expires_at)::jsonb AS document
+  FROM sms_messages
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ ORDER BY id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseSmsMessages :execrows
+DELETE FROM sms_messages WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+
+-- name: DsrExportTextEvents :many
+SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'channel', channel, 'name', name, 'time', time,
+                          'releaseSequence', release_sequence, 'pluginKey', plugin_key, 'route', route, 'fields', fields,
+                          'receivedAt', received_at, 'locale', locale, 'category', category)::jsonb AS document
+  FROM analytics_text_events
+ WHERE organization_id = $1 AND app_id = $2 AND user_hash = $3
+ ORDER BY time, id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseTextEvents :execrows
+DELETE FROM analytics_text_events WHERE organization_id = $1 AND app_id = $2 AND user_hash = $3;
+
+-- name: DsrExportTestNumbers :many
+SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'label', label, 'expiresAt', expires_at,
+                          'createdAt', created_at)::jsonb AS document
+  FROM ussd_test_numbers
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ ORDER BY id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseTestNumbers :execrows
+DELETE FROM ussd_test_numbers WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+
+-- name: DsrExportUssdPushes :many
+-- What was pushed to a number. The number and the parameters are sealed while
+-- a push waits and gone afterwards, so a document has neither.
+SELECT jsonb_build_object('id', id, 'environmentId', environment_id, 'use', push_use, 'plugin', plugin, 'page', page,
+                          'shortCode', short_code, 'asksPin', pin_until IS NOT NULL, 'state', state, 'reason', reason,
+                          'createdAt', created_at, 'updatedAt', updated_at)::jsonb AS document
+  FROM ussd_pushes
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ ORDER BY id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseUssdPushes :execrows
+DELETE FROM ussd_pushes WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+
+-- name: DsrExportUssdPushActions :many
+SELECT jsonb_build_object('environmentId', environment_id, 'actedAt', acted_at)::jsonb AS document
+  FROM ussd_push_actions
+ WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3
+ ORDER BY environment_id
+ LIMIT sqlc.arg(row_limit);
+
+-- name: DsrEraseUssdPushActions :execrows
+DELETE FROM ussd_push_actions WHERE organization_id = $1 AND app_id = $2 AND number_hash = $3;
+
 -- name: DsrExportSessionReplays :many
 SELECT jsonb_build_object('id', id, 'appId', app_id, 'environmentId', environment_id, 'startedAt', started_at,
                           'durationMs', duration_ms, 'eventCount', event_count, 'bytes', bytes,

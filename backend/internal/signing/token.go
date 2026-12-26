@@ -65,10 +65,14 @@ type TokenSigner interface {
 
 // TokenKeyID is the stable identifier of a token key: the first sixteen
 // bytes of the SHA-256 of its PKIX encoding, in unpadded base64url.
-func TokenKeyID(pub *ecdsa.PublicKey) (string, error) {
+func TokenKeyID(pub *ecdsa.PublicKey) (string, error) { return pkixKeyID(pub) }
+
+// pkixKeyID is TokenKeyID for any public key with a PKIX encoding, so that
+// a P-256 key has one identifier whether it signs or agrees.
+func pkixKeyID(pub any) (string, error) {
 	der, err := x509.MarshalPKIXPublicKey(pub)
 	if err != nil {
-		return "", fmt.Errorf("signing: encode a token public key: %w", err)
+		return "", fmt.Errorf("signing: encode a public key: %w", err)
 	}
 	sum := sha256.Sum256(der)
 	return base64.RawURLEncoding.EncodeToString(sum[:16]), nil

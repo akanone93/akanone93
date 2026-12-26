@@ -3,7 +3,7 @@
 
 import { useLingui } from "@lingui/react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactElement, useEffect } from "react";
 import { PageEmpty, PageHeader, PageStatus } from "../../components/page.tsx";
 import { useEnvironment, useScope } from "../security/use-security.ts";
@@ -63,7 +63,20 @@ export function PublishStartPage(): ReactElement {
           error={started.error ?? summaries.error}
           labels={{ loading: m.starting, loadFailed: m.startFailed }}
         />
-        {nothing && <PageEmpty icon="paper-plane-tilt" text={m.nothing} />}
+        {nothing && (
+          <PageEmpty
+            icon="paper-plane-tilt"
+            text={m.nothing}
+            action={
+              <>
+                <p>{m.nothingHint}</p>
+                <Link to="/o/$org/apps/$app/releases" params={{ org, app } as never} className="underline">
+                  {m.openReleases}
+                </Link>
+              </>
+            }
+          />
+        )}
       </div>
     </section>
   );

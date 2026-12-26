@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { Button } from "@plux/ui";
 import { type ReactElement, useState } from "react";
 import { StepUpDialog } from "../../components/dialogs/index.ts";
+import { EnvironmentPicker } from "../releases/environment-picker.tsx";
 import { Frame, SecurityTabs, Table } from "./parts.tsx";
 import { securityMessages } from "./security.messages.ts";
 import {
@@ -37,7 +38,8 @@ export function SecurityProfilePage(): ReactElement {
   const setProfile = useSetProfile();
   const stepUp = useStepUp();
   const can = usePermissions().has("app.manage");
-  const [chosen, setChosen] = useState<string>();
+  // Kept with its environment: a choice made for one is not carried to the next when the environment changes.
+  const [chosen, setChosen] = useState<{ env: string; profile: string }>();
   const [challenge, setChallenge] = useState<{ requestId: string; options: CredentialRequestOptions }>();
   const [failed, setFailed] = useState(false);
   const names: Record<string, string> = {
@@ -46,7 +48,7 @@ export function SecurityProfilePage(): ReactElement {
     maximum: m.profileMaximum,
   };
   const current = config.data?.profile ?? "";
-  const target = chosen ?? current;
+  const target = chosen?.env === env ? chosen.profile : current;
   const begin = () => {
     setFailed(false);
     stepUp.begin().then(setChallenge, () => setFailed(true));
@@ -66,6 +68,7 @@ export function SecurityProfilePage(): ReactElement {
       id="security-title"
       title={m.profileTitle}
       caption={m.profileCaption}
+      actions={<EnvironmentPicker />}
       loading={environment.loading || config.isPending}
       failed={environment.failed || config.isError}
       error={config.error}
@@ -82,7 +85,7 @@ export function SecurityProfilePage(): ReactElement {
               variant={p === target ? "primary" : "secondary"}
               aria-pressed={p === target}
               disabled={!can}
-              onClick={() => setChosen(p)}
+              onClick={() => setChosen({ env, profile: p })}
             >
               {names[p] ?? p}
             </Button>

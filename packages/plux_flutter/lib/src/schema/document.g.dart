@@ -157,10 +157,96 @@ enum AnimTransitionKind {
   String toJson() => json;
 }
 
+/// The app's settings on a text channel. Short codes, gateways and delegates
+/// are run-time configuration and not part of the document.
+final class AppChannel {
+  const AppChannel({this.flutter, this.title, this.homeMenu, this.userData, this.slowCall, this.consent, this.appLink, this.handoff, this.controls, this.riskLimits});
+
+  /// Decodes a JSON object.
+  factory AppChannel.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return AppChannel(
+      flutter: m['flutter'] == null ? null : m['flutter']! as bool,
+      title: m.containsKey('title') ? JsonValue(m['title']) : null,
+      homeMenu: m['homeMenu'] == null ? null : [for (final e in m['homeMenu']! as List<Object?>) ChannelMenuEntry.fromJson(e!)],
+      userData: m['userData'] == null ? null : UserDataMode.fromJson(m['userData']!),
+      slowCall: m['slowCall'] == null ? null : SlowCallPolicy.fromJson(m['slowCall']!),
+      consent: m['consent'] == null ? null : m['consent']! as bool,
+      appLink: m['appLink'] == null ? null : m['appLink']! as String,
+      handoff: m['handoff'] == null ? null : m['handoff']! as bool,
+      controls: m['controls'] == null ? null : ChannelControls.fromJson(m['controls']!),
+      riskLimits: m['riskLimits'] == null ? null : [for (final e in m['riskLimits']! as List<Object?>) ChannelRiskLimit.fromJson(e!)],
+    );
+  }
+
+  /// `false` makes the app one that is used through text channels only
+  /// (USSD-035).
+  final bool? flutter;
+  /// The first line of the home menu; absent means the app's name.
+  final JsonValue? title;
+  /// The home menu in order; absent means every enabled plugin (USSD-014).
+  final List<ChannelMenuEntry>? homeMenu;
+  /// Where text channels keep what a phone would store: with Plux, or behind
+  /// the institution's storage delegate. A plugin that uses storage needs a
+  /// choice (CHN-015).
+  final UserDataMode? userData;
+  /// What happens when a call outlasts the time budget: the run goes on and its
+  /// result comes by SMS, or the session ends (CHN-020); absent means `end`.
+  final SlowCallPolicy? slowCall;
+  /// Asks for telemetry consent at the first contact (CHN-021).
+  final bool? consent;
+  /// The link the "available in the app" screen offers by SMS (CHN-008).
+  final String? appLink;
+  /// Lets the app offer to continue over USSD when the phone has no data
+  /// connection (USSD-036).
+  final bool? handoff;
+  /// The app's own labels of the channel's controls (USSD-015).
+  final ChannelControls? controls;
+  /// The sensitive operations the channel may run, each within its limits; none
+  /// is allowed without an entry (USSD-025).
+  final List<ChannelRiskLimit>? riskLimits;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (flutter != null) 'flutter': flutter!,
+        if (title != null) 'title': title!.value,
+        if (homeMenu != null) 'homeMenu': [for (final e in homeMenu!) e.toJson()],
+        if (userData != null) 'userData': userData!.toJson(),
+        if (slowCall != null) 'slowCall': slowCall!.toJson(),
+        if (consent != null) 'consent': consent!,
+        if (appLink != null) 'appLink': appLink!,
+        if (handoff != null) 'handoff': handoff!,
+        if (controls != null) 'controls': controls!.toJson(),
+        if (riskLimits != null) 'riskLimits': [for (final e in riskLimits!) e.toJson()],
+      };
+}
+
+/// The app on text channels (spec §36).
+final class AppChannels {
+  const AppChannels({this.ussd});
+
+  /// Decodes a JSON object.
+  factory AppChannels.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return AppChannels(
+      ussd: m['ussd'] == null ? null : AppChannel.fromJson(m['ussd']!),
+    );
+  }
+
+  /// The app's settings on a text channel. Short codes, gateways and delegates
+  /// are run-time configuration and not part of the document.
+  final AppChannel? ussd;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (ussd != null) 'ussd': ussd!.toJson(),
+      };
+}
+
 /// An app: its plugins, theme, locales, environments, shared data and policies
 /// (SCH-020). File: `app.json`.
 final class AppDocument {
-  const AppDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.defaultLocale, required this.supportedLocales, required this.theme, required this.entryRoute, this.navigation, required this.plugins, this.capabilities, required this.environments, this.variables, this.dataSources, this.nativeCatalogue, required this.securityProfile, this.security, required this.sync, required this.minRuntimeVersion, this.requiredFeatures, this.flags, this.types, this.state, this.collections, this.droppedCollections, this.userContext, this.hostEvents, this.telemetry, this.push, this.triggers, this.localisation, this.goldens});
+  const AppDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.defaultLocale, required this.supportedLocales, required this.theme, required this.entryRoute, this.navigation, required this.plugins, this.capabilities, required this.environments, this.variables, this.dataSources, this.nativeCatalogue, required this.securityProfile, this.security, required this.sync, required this.minRuntimeVersion, this.requiredFeatures, this.flags, this.types, this.state, this.collections, this.droppedCollections, this.userContext, this.hostEvents, this.telemetry, this.push, this.triggers, this.localisation, this.goldens, this.channels});
 
   /// Decodes a JSON object.
   factory AppDocument.fromJson(Object json) {
@@ -201,6 +287,7 @@ final class AppDocument {
       triggers: m['triggers'] == null ? null : Triggers.fromJson(m['triggers']!),
       localisation: m['localisation'] == null ? null : LocalisationSettings.fromJson(m['localisation']!),
       goldens: m['goldens'] == null ? null : GoldenSettings.fromJson(m['goldens']!),
+      channels: m['channels'] == null ? null : AppChannels.fromJson(m['channels']!),
     );
   }
 
@@ -284,6 +371,8 @@ final class AppDocument {
   final LocalisationSettings? localisation;
   /// Golden-image test policy (TST-003).
   final GoldenSettings? goldens;
+  /// The app on text channels (spec §36).
+  final AppChannels? channels;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -322,6 +411,7 @@ final class AppDocument {
         if (triggers != null) 'triggers': triggers!.toJson(),
         if (localisation != null) 'localisation': localisation!.toJson(),
         if (goldens != null) 'goldens': goldens!.toJson(),
+        if (channels != null) 'channels': channels!.toJson(),
       };
 }
 
@@ -391,7 +481,7 @@ final class AppSecuritySettings {
 /// when listed, narrow what plugins may declare. Native routes are approved by
 /// the host's registration, not here.
 final class ApprovedCapabilities {
-  const ApprovedCapabilities({this.deviceApis, this.networkDomains, this.networkPins, this.functions});
+  const ApprovedCapabilities({this.deviceApis, this.networkDomains, this.networkPins, this.functions, this.messaging});
 
   /// Decodes a JSON object.
   factory ApprovedCapabilities.fromJson(Object json) {
@@ -401,6 +491,7 @@ final class ApprovedCapabilities {
       networkDomains: m['networkDomains'] == null ? null : [for (final e in m['networkDomains']! as List<Object?>) e! as String],
       networkPins: m['networkPins'] == null ? null : {for (final e in (m['networkPins']! as Map<String, Object?>).entries) e.key: [for (final e in e.value! as List<Object?>) e! as String]},
       functions: m['functions'] == null ? null : [for (final e in m['functions']! as List<Object?>) e! as String],
+      messaging: m['messaging'] == null ? null : [for (final e in m['messaging']! as List<Object?>) MessagingCapability.fromJson(e!)],
     );
   }
 
@@ -414,6 +505,9 @@ final class ApprovedCapabilities {
   /// has a pinned key, and fails closed otherwise (`PLX-6020`).
   final Map<String, List<String>>? networkPins;
   final List<String>? functions;
+  /// What the app approves for its plugins to send (CHN-027, USSD-029); absent
+  /// means nothing.
+  final List<MessagingCapability>? messaging;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -421,6 +515,7 @@ final class ApprovedCapabilities {
         if (networkDomains != null) 'networkDomains': [for (final e in networkDomains!) e],
         if (networkPins != null) 'networkPins': {for (final e in networkPins!.entries) e.key: [for (final e in e.value) e]},
         if (functions != null) 'functions': [for (final e in functions!) e],
+        if (messaging != null) 'messaging': [for (final e in messaging!) e.toJson()],
       };
 }
 
@@ -736,7 +831,7 @@ final class CanvasRoutePosition {
 
 /// Capabilities the plugin requests; everything else is denied (SEC-080).
 final class Capabilities {
-  const Capabilities({this.networkDomains, this.functions, this.deviceApis, this.nativeRoutes});
+  const Capabilities({this.networkDomains, this.functions, this.deviceApis, this.nativeRoutes, this.messaging});
 
   /// Decodes a JSON object.
   factory Capabilities.fromJson(Object json) {
@@ -746,6 +841,7 @@ final class Capabilities {
       functions: m['functions'] == null ? null : [for (final e in m['functions']! as List<Object?>) FunctionGrant.fromJson(e!)],
       deviceApis: m['deviceApis'] == null ? null : [for (final e in m['deviceApis']! as List<Object?>) DeviceAPI.fromJson(e!)],
       nativeRoutes: m['nativeRoutes'] == null ? null : [for (final e in m['nativeRoutes']! as List<Object?>) e! as String],
+      messaging: m['messaging'] == null ? null : [for (final e in m['messaging']! as List<Object?>) MessagingCapability.fromJson(e!)],
     );
   }
 
@@ -753,6 +849,10 @@ final class Capabilities {
   final List<FunctionGrant>? functions;
   final List<DeviceAPI>? deviceApis;
   final List<String>? nativeRoutes;
+  /// What the plugin may send: `sms` to the person's own number,
+  /// `sms.anyRecipient` to any number, `ussd.push` for sessions the server
+  /// starts (CHN-027, USSD-029).
+  final List<MessagingCapability>? messaging;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -760,6 +860,117 @@ final class Capabilities {
         if (functions != null) 'functions': [for (final e in functions!) e.toJson()],
         if (deviceApis != null) 'deviceApis': [for (final e in deviceApis!) e.toJson()],
         if (nativeRoutes != null) 'nativeRoutes': [for (final e in nativeRoutes!) e],
+        if (messaging != null) 'messaging': [for (final e in messaging!) e.toJson()],
+      };
+}
+
+/// The app's own labels of the channel's controls (USSD-015).
+final class ChannelControls {
+  const ChannelControls({this.more, this.back, this.home});
+
+  /// Decodes a JSON object.
+  factory ChannelControls.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return ChannelControls(
+      more: m.containsKey('more') ? JsonValue(m['more']) : null,
+      back: m.containsKey('back') ? JsonValue(m['back']) : null,
+      home: m.containsKey('home') ? JsonValue(m['home']) : null,
+    );
+  }
+
+  /// A prop value: a literal of the prop's type, or a binding (SCH-011).
+  /// Literal objects and lists may contain bindings in their fields and items.
+  final JsonValue? more;
+  /// A prop value: a literal of the prop's type, or a binding (SCH-011).
+  /// Literal objects and lists may contain bindings in their fields and items.
+  final JsonValue? back;
+  /// A prop value: a literal of the prop's type, or a binding (SCH-011).
+  /// Literal objects and lists may contain bindings in their fields and items.
+  final JsonValue? home;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (more != null) 'more': more!.value,
+        if (back != null) 'back': back!.value,
+        if (home != null) 'home': home!.value,
+      };
+}
+
+/// An entry of the home menu: a plugin, or a page through its route.
+final class ChannelMenuEntry {
+  const ChannelMenuEntry({this.plugin, this.route, this.label, this.hidden});
+
+  /// Decodes a JSON object.
+  factory ChannelMenuEntry.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return ChannelMenuEntry(
+      plugin: m['plugin'] == null ? null : m['plugin']! as String,
+      route: m['route'] == null ? null : m['route']! as String,
+      label: m.containsKey('label') ? JsonValue(m['label']) : null,
+      hidden: m['hidden'] == null ? null : m['hidden']! as bool,
+    );
+  }
+
+  /// Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
+  final String? plugin;
+  /// App-wide unique route name (SCH-025).
+  final String? route;
+  /// The entry's text; absent means the plugin's label or the page's title.
+  final JsonValue? label;
+  /// Keeps the entry out of the menu.
+  final bool? hidden;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (plugin != null) 'plugin': plugin!,
+        if (route != null) 'route': route!,
+        if (label != null) 'label': label!.value,
+        if (hidden != null) 'hidden': hidden!,
+      };
+}
+
+/// The limits of one signed operation on the channel.
+final class ChannelRiskLimit {
+  const ChannelRiskLimit({required this.dataSource, required this.operation, required this.currency, required this.maxAmount, this.maxAmountUnverifiedSim, required this.perDay, this.inAppApproval});
+
+  /// Decodes a JSON object.
+  factory ChannelRiskLimit.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return ChannelRiskLimit(
+      dataSource: m['dataSource']! as String,
+      operation: m['operation']! as String,
+      currency: m['currency']! as String,
+      maxAmount: m['maxAmount']! as String,
+      maxAmountUnverifiedSim: m['maxAmountUnverifiedSim'] == null ? null : m['maxAmountUnverifiedSim']! as String,
+      perDay: (m['perDay']! as num).toInt(),
+      inAppApproval: m['inAppApproval'] == null ? null : m['inAppApproval']! as bool,
+    );
+  }
+
+  /// Identifier used in PXL and generated code: lowerCamelCase.
+  final String dataSource;
+  /// Identifier used in PXL and generated code: lowerCamelCase.
+  final String operation;
+  final String currency;
+  /// The largest amount of one transaction.
+  final String maxAmount;
+  /// The largest amount when the operator gives no SIM-swap answer and
+  /// `ussdSimSwapUnknown` is `limits`; absent means none.
+  final String? maxAmountUnverifiedSim;
+  /// Transactions per person and day.
+  final int perDay;
+  /// Also needs the person's approval in the registered app (USSD-028).
+  final bool? inAppApproval;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'dataSource': dataSource,
+        'operation': operation,
+        'currency': currency,
+        'maxAmount': maxAmount,
+        if (maxAmountUnverifiedSim != null) 'maxAmountUnverifiedSim': maxAmountUnverifiedSim!,
+        'perDay': perDay,
+        if (inAppApproval != null) 'inAppApproval': inAppApproval!,
       };
 }
 
@@ -2698,6 +2909,26 @@ enum MediaType {
   String toJson() => json;
 }
 
+/// What a plugin may send: SMS to the person's own number, SMS to any number,
+/// or USSD sessions the server starts (CHN-027, USSD-029).
+enum MessagingCapability {
+  sms('sms'),
+  smsAnyRecipient('sms.anyRecipient'),
+  ussdPush('ussd.push');
+
+  const MessagingCapability(this.json);
+
+  /// Decodes a JSON value.
+  factory MessagingCapability.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown MessagingCapability', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
 /// Which change of the metric is an improvement.
 enum MetricDirection {
   increase('increase'),
@@ -2965,7 +3196,7 @@ final class NavigationPolicy {
 /// the reserved type `Variant`, the subtrees of an experiment's variants
 /// (SCH-023, ABT-001).
 final class Node {
-  const Node({required this.id, this.type, this.component, this.props, this.events, this.children, this.slots, this.visible, this.semantics, this.testId, this.responsive, this.animation, this.direction, this.localeOverrides, this.a11yWaivers, this.experiment, this.control, this.variants});
+  const Node({required this.id, this.type, this.component, this.props, this.events, this.children, this.slots, this.visible, this.semantics, this.testId, this.responsive, this.animation, this.direction, this.localeOverrides, this.a11yWaivers, this.channels, this.experiment, this.control, this.variants});
 
   /// Decodes a JSON object.
   factory Node.fromJson(Object json) {
@@ -2986,6 +3217,7 @@ final class Node {
       direction: m['direction'] == null ? null : TextDirection.fromJson(m['direction']!),
       localeOverrides: m['localeOverrides'] == null ? null : {for (final e in (m['localeOverrides']! as Map<String, Object?>).entries) e.key: {for (final e in (e.value! as Map<String, Object?>).entries) e.key: e.value}},
       a11yWaivers: m['a11yWaivers'] == null ? null : {for (final e in (m['a11yWaivers']! as Map<String, Object?>).entries) e.key: e.value! as String},
+      channels: m['channels'] == null ? null : NodeChannels.fromJson(m['channels']!),
       experiment: m['experiment'] == null ? null : m['experiment']! as String,
       control: m['control'] == null ? null : Node.fromJson(m['control']!),
       variants: m['variants'] == null ? null : {for (final e in (m['variants']! as Map<String, Object?>).entries) e.key: Node.fromJson(e.value!)},
@@ -3023,6 +3255,9 @@ final class Node {
   final Map<String, Map<String, Object?>>? localeOverrides;
   /// Accessibility checks waived, each with its justification (A11Y-008).
   final Map<String, String>? a11yWaivers;
+  /// The node's settings for text channels; the Flutter channel ignores them
+  /// (CHN-006).
+  final NodeChannels? channels;
   /// On a `Variant` node: the key of the experiment whose assigned variant this
   /// node shows (ABT-001, ABT-002).
   final String? experiment;
@@ -3050,6 +3285,7 @@ final class Node {
         if (direction != null) 'direction': direction!.toJson(),
         if (localeOverrides != null) 'localeOverrides': {for (final e in localeOverrides!.entries) e.key: {for (final e in e.value.entries) e.key: e.value}},
         if (a11yWaivers != null) 'a11yWaivers': {for (final e in a11yWaivers!.entries) e.key: e.value},
+        if (channels != null) 'channels': channels!.toJson(),
         if (experiment != null) 'experiment': experiment!,
         if (control != null) 'control': control!.toJson(),
         if (variants != null) 'variants': {for (final e in variants!.entries) e.key: e.value.toJson()},
@@ -3113,6 +3349,65 @@ final class NodeAnimation {
       };
 }
 
+/// How a text channel shows a node. Without settings the class of its widget
+/// decides (CHN-002).
+final class NodeChannel {
+  const NodeChannel({this.hide, this.label, this.text, this.alternative});
+
+  /// Decodes a JSON object.
+  factory NodeChannel.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return NodeChannel(
+      hide: m['hide'] == null ? null : m['hide']! as bool,
+      label: m.containsKey('label') ? JsonValue(m['label']) : null,
+      text: m.containsKey('text') ? JsonValue(m['text']) : null,
+      alternative: m['alternative'] == null ? null : Node.fromJson(m['alternative']!),
+    );
+  }
+
+  /// Leaves the node and its children out of the channel.
+  final bool? hide;
+  /// The text of the node's choice or prompt on the channel; absent means the
+  /// widget's own text.
+  final JsonValue? label;
+  /// What the channel shows in place of the node's content.
+  final JsonValue? text;
+  /// A node that takes this node's place on the channel only. It is checked in
+  /// the same scope (CHN-006).
+  final Node? alternative;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (hide != null) 'hide': hide!,
+        if (label != null) 'label': label!.value,
+        if (text != null) 'text': text!.value,
+        if (alternative != null) 'alternative': alternative!.toJson(),
+      };
+}
+
+/// The node's settings for text channels; the Flutter channel ignores them
+/// (CHN-006).
+final class NodeChannels {
+  const NodeChannels({this.ussd});
+
+  /// Decodes a JSON object.
+  factory NodeChannels.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return NodeChannels(
+      ussd: m['ussd'] == null ? null : NodeChannel.fromJson(m['ussd']!),
+    );
+  }
+
+  /// How a text channel shows a node. Without settings the class of its widget
+  /// decides (CHN-002).
+  final NodeChannel? ussd;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (ussd != null) 'ussd': ussd!.toJson(),
+      };
+}
+
 /// `latn` for Western digits, `native` for the locale's own (I18N-011).
 enum NumberingSystem {
   latn('latn'),
@@ -3131,10 +3426,61 @@ enum NumberingSystem {
   String toJson() => json;
 }
 
+/// How a text channel treats the page.
+final class PageChannel {
+  const PageChannel({this.exclude, this.only, this.title});
+
+  /// Decodes a JSON object.
+  factory PageChannel.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return PageChannel(
+      exclude: m['exclude'] == null ? null : m['exclude']! as bool,
+      only: m['only'] == null ? null : m['only']! as bool,
+      title: m.containsKey('title') ? JsonValue(m['title']) : null,
+    );
+  }
+
+  /// Leaves the page out of the channel; a route to it ends on the "available
+  /// in the app" screen (CHN-008).
+  final bool? exclude;
+  /// Shows the page on the channel only: device runtimes never open it.
+  final bool? only;
+  /// The first line of the page's screens; absent means the page's title.
+  final JsonValue? title;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (exclude != null) 'exclude': exclude!,
+        if (only != null) 'only': only!,
+        if (title != null) 'title': title!.value,
+      };
+}
+
+/// The page's settings for text channels (CHN-007).
+final class PageChannels {
+  const PageChannels({this.ussd});
+
+  /// Decodes a JSON object.
+  factory PageChannels.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return PageChannels(
+      ussd: m['ussd'] == null ? null : PageChannel.fromJson(m['ussd']!),
+    );
+  }
+
+  /// How a text channel treats the page.
+  final PageChannel? ussd;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (ussd != null) 'ussd': ussd!.toJson(),
+      };
+}
+
 /// A page: route, parameters, state, data, lifecycle and node tree (SCH-022).
 /// File: `plugins/<plugin>/pages/<key>.page.json`.
 final class PageDocument {
-  const PageDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, this.route, required this.pageKind, required this.title, this.description, this.params, this.result, this.state, this.dataSources, this.lifecycle, this.triggers, this.routeOptions, this.security, required this.root, this.forms, this.animations, this.a11yWaivers});
+  const PageDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, this.route, required this.pageKind, required this.title, this.description, this.params, this.result, this.state, this.dataSources, this.lifecycle, this.triggers, this.routeOptions, this.security, required this.root, this.forms, this.animations, this.a11yWaivers, this.channels});
 
   /// Decodes a JSON object.
   factory PageDocument.fromJson(Object json) {
@@ -3160,6 +3506,7 @@ final class PageDocument {
       forms: m['forms'] == null ? null : [for (final e in m['forms']! as List<Object?>) Form.fromJson(e!)],
       animations: m['animations'] == null ? null : [for (final e in m['animations']! as List<Object?>) Timeline.fromJson(e!)],
       a11yWaivers: m['a11yWaivers'] == null ? null : {for (final e in (m['a11yWaivers']! as Map<String, Object?>).entries) e.key: e.value! as String},
+      channels: m['channels'] == null ? null : PageChannels.fromJson(m['channels']!),
     );
   }
 
@@ -3206,6 +3553,8 @@ final class PageDocument {
   final List<Timeline>? animations;
   /// Accessibility checks waived, each with its justification (A11Y-008).
   final Map<String, String>? a11yWaivers;
+  /// The page's settings for text channels (CHN-007).
+  final PageChannels? channels;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -3229,6 +3578,7 @@ final class PageDocument {
         if (forms != null) 'forms': [for (final e in forms!) e.toJson()],
         if (animations != null) 'animations': [for (final e in animations!) e.toJson()],
         if (a11yWaivers != null) 'a11yWaivers': {for (final e in a11yWaivers!.entries) e.key: e.value},
+        if (channels != null) 'channels': channels!.toJson(),
       };
 }
 
@@ -3364,10 +3714,62 @@ enum Placement {
   String toJson() => json;
 }
 
+/// The plugin on a text channel.
+final class PluginChannel {
+  const PluginChannel({required this.enabled, this.label, this.entryPage});
+
+  /// Decodes a JSON object.
+  factory PluginChannel.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return PluginChannel(
+      enabled: m['enabled']! as bool,
+      label: m.containsKey('label') ? JsonValue(m['label']) : null,
+      entryPage: m['entryPage'] == null ? null : m['entryPage']! as String,
+    );
+  }
+
+  /// Whether the channel offers the plugin. All its pages take part, except
+  /// those that exclude themselves.
+  final bool enabled;
+  /// The plugin's entry in the home menu; absent means its name.
+  final JsonValue? label;
+  /// The page the home menu opens; absent means the plugin's entry page.
+  final String? entryPage;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'enabled': enabled,
+        if (label != null) 'label': label!.value,
+        if (entryPage != null) 'entryPage': entryPage!,
+      };
+}
+
+/// The text channels the plugin can be used through; none without an entry
+/// (CHN-007).
+final class PluginChannels {
+  const PluginChannels({this.ussd});
+
+  /// Decodes a JSON object.
+  factory PluginChannels.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return PluginChannels(
+      ussd: m['ussd'] == null ? null : PluginChannel.fromJson(m['ussd']!),
+    );
+  }
+
+  /// The plugin on a text channel.
+  final PluginChannel? ussd;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (ussd != null) 'ussd': ussd!.toJson(),
+      };
+}
+
 /// A plugin: its pages, state, collections and requested capabilities
 /// (SCH-021). File: `plugins/<key>/plugin.json`.
 final class PluginDocument {
-  const PluginDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.team, required this.entryPage, required this.pages, this.fallbackPage, this.capabilities, this.tags, this.dynamicIcons, this.dynamicAssets, this.types, this.state, this.collections, this.droppedCollections, this.dataSources, this.triggers});
+  const PluginDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.team, required this.entryPage, required this.pages, this.fallbackPage, this.capabilities, this.tags, this.dynamicIcons, this.dynamicAssets, this.types, this.state, this.collections, this.droppedCollections, this.dataSources, this.triggers, this.channels, this.smsTemplates});
 
   /// Decodes a JSON object.
   factory PluginDocument.fromJson(Object json) {
@@ -3394,6 +3796,8 @@ final class PluginDocument {
       droppedCollections: m['droppedCollections'] == null ? null : [for (final e in m['droppedCollections']! as List<Object?>) e! as String],
       dataSources: m['dataSources'] == null ? null : [for (final e in m['dataSources']! as List<Object?>) DataSource.fromJson(e!)],
       triggers: m['triggers'] == null ? null : Triggers.fromJson(m['triggers']!),
+      channels: m['channels'] == null ? null : PluginChannels.fromJson(m['channels']!),
+      smsTemplates: m['smsTemplates'] == null ? null : [for (final e in m['smsTemplates']! as List<Object?>) SmsTemplate.fromJson(e!)],
     );
   }
 
@@ -3446,6 +3850,11 @@ final class PluginDocument {
   /// owner's error handler (ACT-020). A page's runs are cancelled with the
   /// page; a plugin's and the app's run while the release is active.
   final Triggers? triggers;
+  /// The text channels the plugin can be used through; none without an entry
+  /// (CHN-007).
+  final PluginChannels? channels;
+  /// The SMS the plugin can send with `sendSms` (CHN-027).
+  final List<SmsTemplate>? smsTemplates;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -3470,6 +3879,8 @@ final class PluginDocument {
         if (droppedCollections != null) 'droppedCollections': [for (final e in droppedCollections!) e],
         if (dataSources != null) 'dataSources': [for (final e in dataSources!) e.toJson()],
         if (triggers != null) 'triggers': triggers!.toJson(),
+        if (channels != null) 'channels': channels!.toJson(),
+        if (smsTemplates != null) 'smsTemplates': [for (final e in smsTemplates!) e.toJson()],
       };
 }
 
@@ -4514,6 +4925,62 @@ final class SlotFill {
   Object? toJson() => many == null ? one!.toJson() : [for (final e in many!) e.toJson()];
 }
 
+/// What a text channel does with a call that outlasts its time budget
+/// (CHN-020).
+enum SlowCallPolicy {
+  sms('sms'),
+  end('end');
+
+  const SlowCallPolicy(this.json);
+
+  /// Decodes a JSON value.
+  factory SlowCallPolicy.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown SlowCallPolicy', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
+/// A message with typed parameters, translated like any other text.
+final class SmsTemplate {
+  const SmsTemplate({required this.id, required this.key, this.description, this.params, required this.text});
+
+  /// Decodes a JSON object.
+  factory SmsTemplate.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return SmsTemplate(
+      id: m['id']! as String,
+      key: m['key']! as String,
+      description: m['description'] == null ? null : m['description']! as String,
+      params: m['params'] == null ? null : [for (final e in m['params']! as List<Object?>) Param.fromJson(e!)],
+      text: m['text'],
+    );
+  }
+
+  /// Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
+  final String id;
+  /// Human-readable lower-kebab slug, unique within its parent (SCH-002). Files
+  /// in the Git layout are named after it.
+  final String key;
+  /// Human-readable description.
+  final String? description;
+  final List<Param>? params;
+  /// The message. A translation takes the parameters by name.
+  final Object? text;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'key': key,
+        if (description != null) 'description': description!,
+        if (params != null) 'params': [for (final e in params!) e.toJson()],
+        'text': text,
+      };
+}
+
 /// A spring that moves the timeline instead of its duration (ANI-006).
 final class Spring {
   const Spring({this.stiffness, this.damping, this.mass});
@@ -4716,7 +5183,7 @@ final class StateWatcher {
 
 /// One step of an action graph; edges name other steps (§14.1).
 final class Step {
-  const Step({required this.id, required this.action, this.input, this.next, this.onSuccess, this.onError, this.branches, this.retry, this.timeoutMs, this.description});
+  const Step({required this.id, required this.action, this.input, this.next, this.onSuccess, this.onError, this.branches, this.retry, this.timeoutMs, this.channels, this.description});
 
   /// Decodes a JSON object.
   factory Step.fromJson(Object json) {
@@ -4731,6 +5198,7 @@ final class Step {
       branches: m['branches'] == null ? null : {for (final e in (m['branches']! as Map<String, Object?>).entries) e.key: e.value! as String},
       retry: m['retry'] == null ? null : Retry.fromJson(m['retry']!),
       timeoutMs: m['timeoutMs'] == null ? null : (m['timeoutMs']! as num).toInt(),
+      channels: m['channels'] == null ? null : StepChannels.fromJson(m['channels']!),
       description: m['description'] == null ? null : m['description']! as String,
     );
   }
@@ -4751,6 +5219,9 @@ final class Step {
   /// Retry policy of a step (ACT-006).
   final Retry? retry;
   final int? timeoutMs;
+  /// The step's settings for text channels; the Flutter channel ignores them
+  /// (CHN-006).
+  final StepChannels? channels;
   /// Human-readable description.
   final String? description;
 
@@ -4765,7 +5236,86 @@ final class Step {
         if (branches != null) 'branches': {for (final e in branches!.entries) e.key: e.value},
         if (retry != null) 'retry': retry!.toJson(),
         if (timeoutMs != null) 'timeoutMs': timeoutMs!,
+        if (channels != null) 'channels': channels!.toJson(),
         if (description != null) 'description': description!,
+      };
+}
+
+/// An action that runs on the channel in the step's place. It has the step's
+/// edges, so its branches must be among them, and its output must have the type
+/// the original's has when a later step reads it.
+final class StepAlternative {
+  const StepAlternative({required this.action, this.input});
+
+  /// Decodes a JSON object.
+  factory StepAlternative.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return StepAlternative(
+      action: m['action']! as String,
+      input: m['input'] == null ? null : {for (final e in (m['input']! as Map<String, Object?>).entries) e.key: e.value},
+    );
+  }
+
+  /// Action name from the catalogue (Appendix D).
+  final String action;
+  /// Prop values by prop name.
+  final Map<String, Object?>? input;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'action': action,
+        if (input != null) 'input': {for (final e in input!.entries) e.key: e.value},
+      };
+}
+
+/// How a text channel runs a step: skipped, or with another action on the same
+/// edges.
+final class StepChannel {
+  const StepChannel({this.hide, this.alternative});
+
+  /// Decodes a JSON object.
+  factory StepChannel.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return StepChannel(
+      hide: m['hide'] == null ? null : m['hide']! as bool,
+      alternative: m['alternative'] == null ? null : StepAlternative.fromJson(m['alternative']!),
+    );
+  }
+
+  /// Skips the step on the channel: the run goes on with `onSuccess` or `next`.
+  final bool? hide;
+  /// An action that runs on the channel in the step's place. It has the step's
+  /// edges, so its branches must be among them, and its output must have the
+  /// type the original's has when a later step reads it.
+  final StepAlternative? alternative;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (hide != null) 'hide': hide!,
+        if (alternative != null) 'alternative': alternative!.toJson(),
+      };
+}
+
+/// The step's settings for text channels; the Flutter channel ignores them
+/// (CHN-006).
+final class StepChannels {
+  const StepChannels({this.ussd});
+
+  /// Decodes a JSON object.
+  factory StepChannels.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return StepChannels(
+      ussd: m['ussd'] == null ? null : StepChannel.fromJson(m['ussd']!),
+    );
+  }
+
+  /// How a text channel runs a step: skipped, or with another action on the
+  /// same edges.
+  final StepChannel? ussd;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        if (ussd != null) 'ussd': ussd!.toJson(),
       };
 }
 
@@ -5489,4 +6039,22 @@ final class TypeDecl {
         if (fields != null) 'fields': [for (final e in fields!) e.toJson()],
         if (enumValue != null) 'enum': [for (final e in enumValue!) e],
       };
+}
+
+/// Who keeps the user data of text channels (CHN-016, CHN-017).
+enum UserDataMode {
+  plux('plux'),
+  institution('institution');
+
+  const UserDataMode(this.json);
+
+  /// Decodes a JSON value.
+  factory UserDataMode.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown UserDataMode', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
 }

@@ -71,7 +71,7 @@ func (s AnalyticsHandler) GetFunnelResult(ctx context.Context, req *connect.Requ
 			return nil, err
 		}
 		m := req.Msg
-		f, steps, err := s.h.Analytics.FunnelResult(ctx, p, m.GetId(), m.GetFrom().AsTime(), m.GetTo().AsTime())
+		f, steps, err := s.h.Analytics.FunnelResult(ctx, p, m.GetId(), m.GetChannel(), m.GetFrom().AsTime(), m.GetTo().AsTime())
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}

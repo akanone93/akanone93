@@ -10,6 +10,7 @@ import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { lockTransport } from "../editor/lock-transport.ts";
+import { projectDocumentsKey } from "../plugin-canvas/use-plugin-documents.ts";
 import { defaultEnvironment } from "./security.schema.ts";
 import { assertionFields, requestOptions } from "./step-up.ts";
 
@@ -167,5 +168,7 @@ export function useSaveCapabilities() {
       await lock.release(editing, { keepalive: false }).catch(() => undefined);
     }
     await session.queryClient.invalidateQueries({ queryKey: ["app-document", app] });
+    // The editors read the project's documents under their own key; they check a plugin against what the app approves.
+    await session.queryClient.invalidateQueries({ queryKey: projectDocumentsKey(app) });
   };
 }

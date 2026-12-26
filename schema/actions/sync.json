@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "plux",
   "description": "Checks for new plugin releases now instead of waiting for the next scheduled sync.",
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "effects": [
     "network"
   ]

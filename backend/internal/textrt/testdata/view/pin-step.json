@@ -1,0 +1,75 @@
+{
+  "events": [
+    "null",
+    "null"
+  ],
+  "problems": [
+    "the core banking system does not answer"
+  ],
+  "screens": [
+    {
+      "body": [
+        "Protected"
+      ],
+      "choices": [
+        "Show",
+        "Card"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "Show the balance",
+        "! What you type can be seen on the screen."
+      ],
+      "prompt": "secret|pin|PIN|",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "Show the balance",
+        "! What you type can be seen on the screen."
+      ],
+      "error": "The PIN was not accepted.",
+      "prompt": "secret|pin|PIN|",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "Show the balance",
+        "! What you type can be seen on the screen."
+      ],
+      "error": "The PIN was not accepted.",
+      "prompt": "secret|pin|PIN|",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "shown",
+        "Protected"
+      ],
+      "choices": [
+        "Show",
+        "Card"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "card",
+        "Protected"
+      ],
+      "choices": [
+        "Show",
+        "Card"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

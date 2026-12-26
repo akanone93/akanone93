@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Lets the user pick files.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD cannot send a file."
+    }
+  },
   "inputs": [
     {
       "name": "mimeTypes",

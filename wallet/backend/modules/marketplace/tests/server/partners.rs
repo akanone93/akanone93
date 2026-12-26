@@ -73,7 +73,9 @@ async fn an_application_is_queued_and_needs_two_persons() {
     let money = json!({ "currencyCode": "XAF", "minorUnits": "100" });
     let approve = json!({ "partnerId": done["partnerId"], "decision": "MARKET_DECISION_APPROVE",
         "reasonCode": "complete", "feeCode": "partner.share",
-        "limits": { "perPayment": money, "perDay": money, "perMandate": money } });
+        "limits": { "perPayment": money, "perDay": money, "perMandate": money },
+        "serviceLevels": { "availability": { "value": 990_000 }, "errors": { "value": 10_000 },
+            "paymentSuccess": { "value": 900_000 }, "complaints": "3" } });
     let alone =
         caller("DecidePartner", Caller::Staff).showing(&[Approval::Permission, Approval::Reason]);
     let tried = world.ask(&alone, "DecidePartner", 3, approve.clone()).await;
@@ -86,6 +88,9 @@ async fn an_application_is_queued_and_needs_two_persons() {
     assert!(twice.is_err());
     world.staff_do("DecidePartner", 4, approve).await.unwrap();
     assert_eq!(world.one("SELECT state FROM market.partner"), "active");
+    let levels = "SELECT concat_ws(' ', level_availability, level_errors, level_success,
+        level_complaints) FROM market.partner";
+    assert_eq!(world.one(levels), "990000 10000 900000 3");
 }
 
 // Verifies: MKT-003, MKT-006.

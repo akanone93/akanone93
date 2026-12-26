@@ -31,6 +31,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "native",
+      "mapping": "choice"
+    }
+  },
   "typeParameters": [],
   "props": [
     {

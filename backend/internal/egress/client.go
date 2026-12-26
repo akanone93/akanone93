@@ -92,9 +92,11 @@ func handshake(ctx context.Context, conn net.Conn, timeout time.Duration, addr, 
 	defer stop()
 
 	req := "CONNECT " + addr + " HTTP/1.1\r\nHost: " + addr + "\r\n" +
-		HeaderAllow + ": " + allow + "\r\n" +
-		HeaderFunction + ": " + function + "\r\n\r\n"
-	if _, err := io.WriteString(conn, req); err != nil {
+		HeaderAllow + ": " + allow + "\r\n"
+	if function != "" {
+		req += HeaderFunction + ": " + function + "\r\n"
+	}
+	if _, err := io.WriteString(conn, req+"\r\n"); err != nil {
 		return nil, fmt.Errorf("egress.Dial: send CONNECT: %w", err)
 	}
 	br := bufio.NewReader(conn)
@@ -130,6 +132,18 @@ func replyError(resp *http.Response) error {
 		return fmt.Errorf("%w: %s", ErrLimited, text)
 	}
 	return fmt.Errorf("egress.Dial: the proxy answered %d: %s", resp.StatusCode, text)
+}
+
+// ModelTransport returns the transport of the ai role to the host of one
+// provider (ADR-0134). It waits for an answer without a limit of its own,
+// because a local model may read a long prompt for minutes; the caller
+// watches for silence. Build one per job and close its idle connections
+// when the job ends: the proxy closes a tunnel once it is as old as the
+// longest job.
+func (d *Dialer) ModelTransport(host string) *http.Transport {
+	t := d.Transport([]string{host}, "")
+	t.ResponseHeaderTimeout = 0
+	return t
 }
 
 // Transport returns an HTTP transport whose every connection is a tunnel

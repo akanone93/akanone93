@@ -23,6 +23,12 @@
     "role": "image",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD cannot show an image. Show the code as text or send it by SMS."
+    }
+  },
   "package": "plux_scanner",
   "props": [
     {

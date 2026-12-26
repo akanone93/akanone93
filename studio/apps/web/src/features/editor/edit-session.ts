@@ -3,6 +3,7 @@
 
 import { enablePatches, type Patch, produceWithPatches } from "immer";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { mergeInto } from "../json-editor/merge.ts";
 import { emptySelection, type Selection } from "../plugin-canvas/select/selection.ts";
 import { applyPatch, changedPaths, diffPaths, type JsonPatchOp, type JsonValue, toJsonPatch } from "./json-patch.ts";
 
@@ -211,9 +212,12 @@ export class EditSession {
     if (t !== undefined && (t.queue.length > 0 || t.inFlight !== null || t.paused || doc.revision < t.base.revision)) {
       return;
     }
+    // The saved edit read back says what the document says already: its content keeps its identity, so nothing is
+    // drawn or worked out again for it (STU-121).
+    const held = t !== undefined && JSON.stringify(t.local) === JSON.stringify(doc.content) ? t.local : doc.content;
     this.tracks.set(doc.path, {
-      base: doc,
-      local: doc.content,
+      base: { ...doc, content: held },
+      local: held,
       queue: [],
       inFlight: null,
       timer: t?.timer,
@@ -362,6 +366,25 @@ export class EditSession {
   }
 
   /**
+   * Takes the version of a document the server wrote on the person's behalf (an accepted proposal of the assistant) as
+   * part of undo `step`. `before` is what the document said when the write was asked for: the change from it to `doc`
+   * is recorded as an edit is, so undoing the step reverts it, and nothing is saved again.
+   */
+  receive(before: JsonValue, doc: ServerDocument, step: string): void {
+    this.open(doc);
+    const after = doc.content;
+    if (!(isObject(before) && isObject(after))) {
+      return;
+    }
+    const [, patches, inversePatches] = produceWithPatches<DocumentDraft>(before, (draft) =>
+      mergeInto(draft, after as Record<string, unknown>),
+    );
+    if (patches.length > 0) {
+      this.options.onEdit?.({ path: doc.path, patches, inversePatches, group: undefined, step });
+    }
+  }
+
+  /**
    * Deletes a document at the revision this session holds. Refused while edits of it are unsaved or in
    * flight, so a delete never races the one save in flight.
    */
@@ -383,13 +406,28 @@ export class EditSession {
       t.inFlight = null;
       return { ok: false, reason: this.options.transport.classify(error) };
     }
+    this.drop(path, t);
+    return { ok: true };
+  }
+
+  /**
+   * Forgets a document a change set deleted on the user's behalf (a renamed flow's old file), as `adopt` opens one the
+   * server created: its path is free again for a document of that name. One with edits of its own stays.
+   */
+  forget(path: string): void {
+    const t = this.tracks.get(path);
+    if (t !== undefined && t.queue.length === 0 && t.inFlight === null && !t.paused) {
+      this.drop(path, t);
+    }
+  }
+
+  private drop(path: string, t: Track): void {
     this.clearTimer(t);
     this.tracks.delete(path);
     this.store.setState((s) => {
       const { [path]: _gone, ...docs } = s.docs;
       return { docs };
     });
-    return { ok: true };
   }
 
   /**

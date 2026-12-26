@@ -392,6 +392,40 @@
       "error": "PLX-3010"
     },
     {
+      "name": "ussd",
+      "signed": "eyJhcHAiOiIwMWEwYzQ1MC02YzAwLTcwMTAtODAwMC0wMDAwMDAwMWVlZjAiLCJhcHBCdW5kbGUiOnsiaGFzaCI6InNoYTI1NjpjZWM2ZTgyNmMxYjI4ZWEwMjkyNjJhMjlkYmMxYzVjNzcxZjc0ZmNhNTU0YTRmMjk5YTRiMDUyYWQ3ZTAwOWU4IiwibWluUnVudGltZSI6IjAuMS4wIiwicmVxdWlyZWRGZWF0dXJlcyI6WyJweGwudjEiXSwic2l6ZSI6NDgyMTN9LCJjaGFubmVsIjoicHJvZHVjdGlvbiIsImNvbnRyb2wiOnsiYXBwS2lsbFN3aXRjaCI6ZmFsc2UsImtpbGxTd2l0Y2hlcyI6W10sIm1hbmRhdG9yeSI6ZmFsc2UsIm1lc3NhZ2UiOiIifSwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwiZXhwZXJpbWVudHMiOltdLCJleHBpcmVzIjoiMjAyNi0xMC0wMlQxMDowMDowMFoiLCJpc3N1ZWRBdCI6IjIwMjYtMDktMjVUMTA6MDA6MDBaIiwicGx1Z2lucyI6W3siaGFzaCI6InNoYTI1NjowNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3Iiwia2V5IjoibG9hbnMiLCJtaW5SdW50aW1lIjoiMC4xLjAiLCJyZXF1aXJlZEZlYXR1cmVzIjpbInB4bC52MSIsIndpZGdldC5UZXh0LnYxIl0sInNpemUiOjE4MjMzNCwidmVyc2lvbiI6MTR9XSwicmVsZWFzZVNlcXVlbmNlIjoyMzEsInJvbGUiOiJ0YXJnZXRzIiwic3BlY1ZlcnNpb24iOjEsInR5cGUiOiJtYW5pZmVzdCIsInVzc2QiOnsiZGlhbCI6Iio4NDcjIiwicGFnZXMiOlt7ImRpYWwiOiIqODQ3KjIqMSMiLCJwYWdlIjoibG9hbnMvYXBwbHkiLCJwbHVnaW4iOiIifSx7ImRpYWwiOiIqODQ3KjIjIiwicGFnZSI6IiIsInBsdWdpbiI6ImxvYW5zIn1dfX0=",
+      "signatures": [
+        {
+          "keyid": "34750f98bd59fcfc946da45aaabe933b",
+          "alg": "ed25519",
+          "sig": "+OPY2MrvDrKhY6tIBI7RA6hEPTXU0h2lk7k6i1m/etD6HYwzn9ptUYxs8OIxB0QNtgZSIx9NQB2VVdzA0Ir4Aw=="
+        }
+      ],
+      "app": "01a0c450-6c00-7010-8000-00000001eef0",
+      "environment": "production",
+      "channel": "production",
+      "now": "2026-09-28T12:00:00Z",
+      "highestAccepted": 230,
+      "runtime": "0.1.0"
+    },
+    {
+      "name": "ussd-invalid-dial",
+      "signed": "eyJhcHAiOiIwMWEwYzQ1MC02YzAwLTcwMTAtODAwMC0wMDAwMDAwMWVlZjAiLCJhcHBCdW5kbGUiOnsiaGFzaCI6InNoYTI1NjpjZWM2ZTgyNmMxYjI4ZWEwMjkyNjJhMjlkYmMxYzVjNzcxZjc0ZmNhNTU0YTRmMjk5YTRiMDUyYWQ3ZTAwOWU4IiwibWluUnVudGltZSI6IjAuMS4wIiwicmVxdWlyZWRGZWF0dXJlcyI6WyJweGwudjEiXSwic2l6ZSI6NDgyMTN9LCJjaGFubmVsIjoicHJvZHVjdGlvbiIsImNvbnRyb2wiOnsiYXBwS2lsbFN3aXRjaCI6ZmFsc2UsImtpbGxTd2l0Y2hlcyI6W10sIm1hbmRhdG9yeSI6ZmFsc2UsIm1lc3NhZ2UiOiIifSwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwiZXhwZXJpbWVudHMiOltdLCJleHBpcmVzIjoiMjAyNi0xMC0wMlQxMDowMDowMFoiLCJpc3N1ZWRBdCI6IjIwMjYtMDktMjVUMTA6MDA6MDBaIiwicGx1Z2lucyI6W3siaGFzaCI6InNoYTI1NjowNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3Iiwia2V5IjoibG9hbnMiLCJtaW5SdW50aW1lIjoiMC4xLjAiLCJyZXF1aXJlZEZlYXR1cmVzIjpbInB4bC52MSIsIndpZGdldC5UZXh0LnYxIl0sInNpemUiOjE4MjMzNCwidmVyc2lvbiI6MTR9XSwicmVsZWFzZVNlcXVlbmNlIjoyMzEsInJvbGUiOiJ0YXJnZXRzIiwic3BlY1ZlcnNpb24iOjEsInR5cGUiOiJtYW5pZmVzdCIsInVzc2QiOnsiZGlhbCI6Iio4NDcjIiwicGFnZXMiOlt7ImRpYWwiOiIqODQ3KkEjIiwicGFnZSI6IiIsInBsdWdpbiI6ImNhcmRzIn0seyJkaWFsIjoiKjg0NzsyIyIsInBhZ2UiOiIiLCJwbHVnaW4iOiJsb2FucyJ9LHsiZGlhbCI6Iio4NDcjKjIjIiwicGFnZSI6IiIsInBsdWdpbiI6InBheSJ9XX19",
+      "signatures": [
+        {
+          "keyid": "34750f98bd59fcfc946da45aaabe933b",
+          "alg": "ed25519",
+          "sig": "ClbBm6KtKblhAFpNUPIzYoxN95+KOo2vxHKcQ3FrzwX7olhsj1KdecNjPiseoqgi2tJDQSJsf4/yQmQelh2RAw=="
+        }
+      ],
+      "app": "01a0c450-6c00-7010-8000-00000001eef0",
+      "environment": "production",
+      "channel": "production",
+      "now": "2026-09-28T12:00:00Z",
+      "highestAccepted": 230,
+      "runtime": "0.1.0"
+    },
+    {
       "name": "kill-switch",
       "signed": "eyJhcHAiOiIwMWEwYzQ1MC02YzAwLTcwMTAtODAwMC0wMDAwMDAwMWVlZjAiLCJhcHBCdW5kbGUiOnsiaGFzaCI6InNoYTI1NjpjZWM2ZTgyNmMxYjI4ZWEwMjkyNjJhMjlkYmMxYzVjNzcxZjc0ZmNhNTU0YTRmMjk5YTRiMDUyYWQ3ZTAwOWU4IiwibWluUnVudGltZSI6IjAuMS4wIiwicmVxdWlyZWRGZWF0dXJlcyI6WyJweGwudjEiXSwic2l6ZSI6NDgyMTN9LCJjaGFubmVsIjoicHJvZHVjdGlvbiIsImNvbnRyb2wiOnsiYXBwS2lsbFN3aXRjaCI6ZmFsc2UsImtpbGxTd2l0Y2hlcyI6WyJsb2FucyJdLCJtYW5kYXRvcnkiOmZhbHNlLCJtZXNzYWdlIjoiTWFpbnRlbmFuY2UifSwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwiZXhwZXJpbWVudHMiOltdLCJleHBpcmVzIjoiMjAyNi0xMC0wMlQxMDowMDowMFoiLCJpc3N1ZWRBdCI6IjIwMjYtMDktMjVUMTA6MDA6MDBaIiwicGx1Z2lucyI6W3siaGFzaCI6InNoYTI1NjowNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3MDcwNzA3Iiwia2V5IjoibG9hbnMiLCJtaW5SdW50aW1lIjoiMC4xLjAiLCJyZXF1aXJlZEZlYXR1cmVzIjpbInB4bC52MSIsIndpZGdldC5UZXh0LnYxIl0sInNpemUiOjE4MjMzNCwidmVyc2lvbiI6MTR9XSwicmVsZWFzZVNlcXVlbmNlIjoyMzEsInJvbGUiOiJ0YXJnZXRzIiwic3BlY1ZlcnNpb24iOjEsInR5cGUiOiJtYW5pZmVzdCJ9",
       "signatures": [

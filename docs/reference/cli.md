@@ -173,6 +173,48 @@ same bytes.
 `validate` and `build` work fully offline against a local directory, so CI can check a change without a server (`CLI-005`). They run the compiler described in [compiler.md](compiler.md) with the registry's default limits and record the binary's version in every bundle.
 
 `build` writes the app bundle to `<out-dir>/app/<key>.pxb` and one bundle per plugin to `<out-dir>/plugins/<key>.pxb`. A release build also writes each bundle's source map beside it as `<key>.sourcemap` (`CMP-041`); `--dev` builds development bundles, which embed their source maps instead. Files are written through a temporary file and a rename, so a reader never sees a partial bundle. Nothing is written when the project has errors.
+| `plux ussd codes list\|register\|prove\|confirm\|release` | The organisation's short codes: list, register (`--country`, `--description`), print the number that proves ownership, or record the operator's written confirmation (`--reference`) (`CLI-010`). |
+| `plux ussd codes routes show\|set` | What a short code opens. `set` reads the file `show --json` printed and names the version that was read, so a change in between is refused (`PLX-1030`). |
+| `plux ussd adapters profiles\|list\|create\|update\|delete\|switch` | Connections to operators. `--file` holds `{"values":{},"secrets":{},"networks":[]}`; secrets can come from `--secrets-file` or stdin (`-`), never from an argument, and are never printed. |
+| `plux ussd adapters test --profile id --config file` | Runs the adapter contract suite against a sandbox or live provider from this machine; you play the person at the prompts. `--report file` writes the result; exit 1 when a case fails (`CLI-011`). |
+| `plux ussd runtimes list\|show\|enrol\|scopes\|rotate\|revoke` | Server runtimes. Changes need a step-up, which the command runs (`CLI-012`). |
+| `plux ussd simulate` | Plays the project on a simulated operator; see the [USSD simulator guide](../guides/ussd-simulator.md) (`CLI-009`). |
+| `plux sms templates [--json] [dir]` | Lists and checks the SMS templates of a local project: parameters with types, languages present and missing, encoding (GSM-7 or UCS-2), and segments with empty and with typical parameters. Exit 1 on a compiler problem (`CLI-014`). |
+
+### Delivery, governance and operations
+
+`plux <command> -h` lists the flags of each. A command that needs a step-up prints the page on which to confirm it with a security key, and waits.
+
+| Command | Does |
+|---|---|
+| `plux l10n pull\|push\|export\|import\|status\|extract\|pseudo` | Moves an app's translations between the project, the server and translators' files, reports their completeness, extracts literal text into keys and writes a pseudo-locale ([guide](../guides/localisation.md)). |
+| `plux golden run\|approve\|status` | Runs an app's golden (visual regression) tests, approves new baselines and shows where they stand ([guide](../guides/testing.md)). |
+| `plux render-worker serve` | Serves the visual-diff renders of release requests; the render worker image runs it. |
+| `plux release report [--kind accessibility\|localisation] [--format json\|html] [--out file] <sequence>` | Writes a release's accessibility or localisation report. |
+| `plux rollout create\|show\|pause\|resume\|abort\|list` | Schedules a release on a channel in stages with health gates, and controls it. |
+| `plux control get\|kill\|unkill\|mandatory\|rollback` | Reads a channel's control document, switches a plugin, page, action graph, data source or function off and on, makes a release mandatory, and forces devices back to an earlier release. |
+| `plux flags list\|get\|set\|delete --env key` | Manages an environment's feature flags. |
+| `plux experiment create\|list\|get\|delete\|start\|stop\|results\|holdout\|promote` | Runs experiments: from a document to its results, and makes a variant the app. |
+| `plux policies list\|show\|put\|delete\|export` | Manages approval policies. |
+| `plux approvals list\|show\|approve\|reject` | Lists and decides requests for approval; nobody decides a change they asked for or made (`GOV-021`). |
+| `plux breakglass list\|review` | Lists emergency actions and completes their reviews. |
+| `plux freeze list\|put\|delete` | Manages change-freeze windows (enterprise). |
+| `plux compliance report\|verify` | Produces a signed compliance report, and verifies one offline. |
+| `plux sessions list\|revoke` | Lists the sessions and tokens of the organisation's members, and ends one. |
+| `plux tokens revoke <id>` | Revokes an access token at once. |
+| `plux notifications inbox\|read\|read-all\|types\|subscribe\|unsubscribe\|subscriptions\|channels\|channel-add\|channel-delete\|channel-test\|deliveries` | Reads the inbox, and manages subscriptions and channels ([guide](../guides/notifications.md)). |
+| `plux webhooks list\|create\|delete\|rotate\|deliveries` | Manages outbound webhooks ([guide](../guides/notifications.md)). |
+| `plux analytics query\|retention\|export\|files\|alerts\|errors` | Queries the rollups, shows and changes retention, and manages exports and alerts. |
+| `plux dsr export\|erase\|status\|map` | Runs data subject requests, and maps where personal data is stored. |
+| `plux audit reconstruct\|reconstructions` | Reconstructs what a user saw as a signed, read-only release. |
+| `plux ai page [--plugin key \| --document path] [--detach] <prompt>`, `plugin [--plugin key]`, `graph [--plugin key \| --document path]`, `mock --document path` | Asks a model for a new page, the pages of a plugin with the way from one to the next, a new action graph, or mock data for the data sources of a document; `--document` names the page or the graph to change instead of making a new one (`AI-010`). Tells the progress on standard error and shows the proposal with its numbered changes (`AI-005`). A prompt of `-` is read from standard input. Nothing is in the draft until `accept`. A request that fails exits 1; an interrupt leaves it running. |
+| `plux ai refine <proposal> <prompt>`, `list`, `show <proposal>`, `cancel <proposal>` | Asks for a change of a proposal, lists your own, shows one (`--json`: with the values before and after), stops a request that is still running. |
+| `plux ai accept <proposal> [--changes numbers \| --skip-security]`, `reject <proposal>` | Writes the changes to the draft as one step, or closes the proposal. Changes that touch security are accepted by number only (`AI-042`): without either flag, a proposal that has some is a usage error that lists them. |
+| `plux ai status`, `usage [--from day] [--to day]` | What you can use in an app, why not the rest, and what is left of your limits; what was used, by person, task and model (`AI-041`). |
+| `plux ai provider list\|add\|set\|remove`, `plux ai model add\|set\|test\|use\|remove`, `plux ai policy [off\|local\|any]` | Sets up the providers, their models, the model of each task and what the organisation allows ([setup guide](../guides/ai-setup.md)). `--installation` works on the installation's providers; a credential comes from standard input with `--credential-stdin`. |
+| `plux search [--kind kinds] <query>` | Searches apps, plugins, pages, components, templates, translation keys and functions. |
+| `plux git export configure\|status\|run` | Pushes an app's source to a Git repository after each publish. |
+| `plux git import <dir\|url>` | Reads an app's source from a Git repository. |
 
 ## Server, organisation and app
 

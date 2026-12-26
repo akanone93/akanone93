@@ -195,6 +195,29 @@ describe("keyboard, nudge, edits [STU-067]", () => {
       ["y", "ny"],
     ]);
   });
+  test("[STU-067] a copy keeps the names of its action steps, its literal data and the component it shows (SCH-030)", () => {
+    const card = {
+      id: "card",
+      type: "Card",
+      events: { onTap: { steps: [{ id: "tell", action: "showSnackbar", next: "leave" }, { id: "leave" }] } },
+      props: { items: [{ id: "tomato", label: "Tomato" }], focusNext: "field" },
+      children: [
+        { id: "field", type: "TextField" },
+        { id: "hero", type: "ComponentInstance", component: { id: "hero-component", version: "1.0.0" } },
+      ],
+    };
+    const d = { id: "r", children: [card] };
+    duplicateRecipe("card", (old) => `${old}-copy`)(d);
+    expect(d.children[1]).toEqual({
+      ...card,
+      id: "card-copy",
+      props: { items: [{ id: "tomato", label: "Tomato" }], focusNext: "field-copy" },
+      children: [
+        { id: "field-copy", type: "TextField" },
+        { id: "hero-copy", type: "ComponentInstance", component: { id: "hero-component", version: "1.0.0" } },
+      ],
+    });
+  });
 });
 
 describe("resize, reparent target [STU-067]", () => {

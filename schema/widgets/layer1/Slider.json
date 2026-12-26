@@ -31,6 +31,13 @@
     "role": "slider",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "input",
+      "input": "number"
+    }
+  },
   "props": [
     {
       "name": "value",

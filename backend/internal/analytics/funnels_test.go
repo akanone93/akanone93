@@ -9,8 +9,8 @@ import (
 )
 
 func TestCountSessionsOrdered_ANL_020(t *testing.T) {
-	a, b := [16]byte{1}, [16]byte{2}
-	ev := func(d [16]byte, name string) funnelEvent { return funnelEvent{device: d, name: name} }
+	a, b := "device-a", "person-b"
+	ev := func(d, name string) funnelEvent { return funnelEvent{device: d, name: name} }
 	steps := []string{"cart", "pay", "done"}
 	for _, c := range []struct {
 		name   string

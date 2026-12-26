@@ -64,6 +64,11 @@ func isConfidential(b SignedBundle) bool {
 	return slices.Contains(b.RequiredFeatures, bundle.FeatureConfidential)
 }
 
+// confidential reports whether a bundle of the manifest is delivered sealed.
+func (m SignedManifest) confidential() bool {
+	return isConfidential(m.AppBundle) || slices.ContainsFunc(m.Plugins, func(p SignedPlugin) bool { return isConfidential(p.SignedBundle) })
+}
+
 // confidentialSetting is the environment's confidentialBundles setting:
 // "off", "optional" or "required", as the caller's transaction sees it.
 // Without a security configuration service it is the standard profile's
@@ -265,13 +270,25 @@ func (s *Service) contentKey(ctx context.Context, r ManifestRequest, doc SignedM
 	if err != nil {
 		return nil, fmt.Errorf("release: %w", err)
 	}
-	var (
-		releaseID string
-		sealedKey []byte
-	)
-	err = s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: r.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
+	_, key, err := s.openContentKey(ctx, r.OrganizationID, r.AppID, doc.ReleaseSequence)
+	if err != nil {
+		return nil, err
+	}
+	defer clear(key)
+	w, err := bundle.WrapContentKey(key, recipient, bundle.KeyInfo(r.DeviceID, doc.App, doc.Environment, doc.ReleaseSequence), nil)
+	if err != nil {
+		return nil, fmt.Errorf("release: %w", err)
+	}
+	return &w, nil
+}
+
+// openContentKey opens the content key of a release, and returns it with the
+// release's identifier. The caller clears it.
+func (s *Service) openContentKey(ctx context.Context, organizationID, appID string, sequence int64) (releaseID string, key []byte, err error) {
+	var sealedKey []byte
+	err = s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: organizationID}, func(ctx context.Context, tx pgx.Tx) error {
 		q := dbgen.New(tx)
-		rel, err := q.GetRelease(ctx, dbgen.GetReleaseParams{AppID: storage.MustUUID(r.AppID), Sequence: doc.ReleaseSequence})
+		rel, err := q.GetRelease(ctx, dbgen.GetReleaseParams{AppID: storage.MustUUID(appID), Sequence: sequence})
 		if err != nil {
 			return failure(err, "release")
 		}
@@ -282,20 +299,14 @@ func (s *Service) contentKey(ctx context.Context, r ManifestRequest, doc SignedM
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("release: %w", err)
+		return "", nil, fmt.Errorf("release: %w", err)
 	}
 	sealed, err := signing.DecodeSealed(sealedKey)
 	if err != nil {
-		return nil, fmt.Errorf("release: %w", err)
+		return "", nil, fmt.Errorf("release: %w", err)
 	}
-	key, err := signing.Open(ctx, s.o.Crypter, sealed, contentKeyBinding(releaseID))
-	if err != nil {
-		return nil, fmt.Errorf("release: %w", err)
+	if key, err = signing.Open(ctx, s.o.Crypter, sealed, contentKeyBinding(releaseID)); err != nil {
+		return "", nil, fmt.Errorf("release: %w", err)
 	}
-	defer clear(key)
-	w, err := bundle.WrapContentKey(key, recipient, bundle.KeyInfo(r.DeviceID, doc.App, doc.Environment, doc.ReleaseSequence), nil)
-	if err != nil {
-		return nil, fmt.Errorf("release: %w", err)
-	}
-	return &w, nil
+	return releaseID, key, nil
 }

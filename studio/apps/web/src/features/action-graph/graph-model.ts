@@ -76,6 +76,8 @@ export interface StepField {
   readonly type: string;
   readonly required: boolean;
   readonly description: string;
+  /** What a string input names, such as an event its component declares (`componentEvent`). */
+  readonly ref?: string;
 }
 
 export type CatalogueGroup = "builtin" | "custom" | "function" | "flow";
@@ -113,6 +115,8 @@ export interface Extras {
   readonly functions: readonly string[];
   /** The plugin's flows: action graph documents that name no page (ACT-061). */
   readonly flows: readonly string[];
+  /** The host events a plugin may send (HST-013); undefined while the app's document is not known. */
+  readonly hostEvents?: DeclaredNames[string];
 }
 
 export const noExtras: Extras = { custom: [], functions: [], flows: [] };
@@ -123,6 +127,7 @@ const fieldOf = (i: InputDescriptor, prefix: readonly string[] = []): StepField 
   type: i.type,
   required: i.required,
   description: i.description ?? "",
+  ...(i.ref === undefined ? {} : { ref: i.ref }),
 });
 
 /** The entry of a built-in action; the inputs the action's wrapper fixes (`function`, `flow`, `action`) are not editable fields. */
@@ -200,6 +205,36 @@ export function buildCatalogue(extras: Extras = noExtras): readonly CatalogueEnt
   ];
 }
 
+/**
+ * The entries a person can add: every one but the bare `invokeFunction` and `callNative`. The function or native action
+ * they call is fixed by the entries of the project's own functions and actions, so no field of the bare step sets it and
+ * the step could never be completed (E-A-x3-01); a `callFlow` step chooses its flow on the step.
+ */
+export const offeredEntries = (catalogue: readonly CatalogueEntry[]): readonly CatalogueEntry[] =>
+  catalogue.filter((e) => e.group !== "builtin" || (e.action !== "invokeFunction" && e.action !== "callNative"));
+
+/** What a step calls by name: the input that names it, the one it names now ("" for none) and the ones it can name. */
+export interface CalleeChoice {
+  readonly group: "flow" | "function";
+  readonly field: string;
+  readonly now: string;
+  readonly names: readonly string[];
+}
+
+/** The flows a `callFlow` step can run, or the functions an `invokeFunction` step can call; undefined for any other. */
+export function calleeChoice(step: Step, catalogue: readonly CatalogueEntry[]): CalleeChoice | undefined {
+  if (step.action !== "callFlow" && step.action !== "invokeFunction") {
+    return undefined;
+  }
+  const group = step.action === "callFlow" ? "flow" : "function";
+  const field = wrapper[step.action];
+  const value = step.input?.[field];
+  const now = typeof value === "string" ? value : "";
+  const own = catalogue.filter((e) => e.group === group).map((e) => e.label);
+  // A flow of another plugin, or a flow or function that is gone, stays shown as it is.
+  return { group, field, now, names: now === "" || own.includes(now) ? own : [...own, now] };
+}
+
 /** The catalogue entry a step is, so a custom, function or flow step shows its own name and inputs. */
 export function entryOf(step: Step, catalogue: readonly CatalogueEntry[]): CatalogueEntry | undefined {
   const via = step.action in wrapper ? wrapper[step.action as keyof typeof wrapper] : undefined;
@@ -207,6 +242,36 @@ export function entryOf(step: Step, catalogue: readonly CatalogueEntry[]): Catal
   const group = step.action === "callNative" ? "custom" : step.action === "invokeFunction" ? "function" : "flow";
   const own = typeof name === "string" ? catalogue.find((e) => e.key === `${group}:${name}`) : undefined;
   return own ?? catalogue.find((e) => e.group === "builtin" && e.action === step.action);
+}
+
+/** The type parameter an event step's payload has: the type its event declares. */
+const PAYLOAD_TYPE = "E";
+
+/** The names a document declares for an input's `ref`, each with the type of what it carries, if anything. */
+export type DeclaredNames = Readonly<
+  Record<string, readonly { readonly name: string; readonly payload?: string }[] | undefined>
+>;
+
+/**
+ * The inputs of a step as its form shows them: a payload has the type the chosen event declares, and is left out
+ * where that event carries none.
+ */
+export function fieldsOf(entry: CatalogueEntry | undefined, step: Step, names: DeclaredNames): readonly StepField[] {
+  const fields = entry?.fields ?? [];
+  const naming = fields.find((f) => f.ref !== undefined && names[f.ref] !== undefined);
+  const event = names[naming?.ref ?? ""]?.find((e) => naming !== undefined && e.name === inputAt(step, naming.path));
+  if (event === undefined) {
+    return fields;
+  }
+  return fields.flatMap((f) =>
+    f.type !== PAYLOAD_TYPE
+      ? [f]
+      : event.payload !== undefined
+        ? [{ ...f, type: event.payload }]
+        : inputAt(step, f.path) === undefined
+          ? []
+          : [f],
+  );
 }
 
 /** An output of a step and where it leads. */
@@ -218,18 +283,30 @@ export interface Port {
   readonly type: string;
 }
 
+/** The steps that always leave by one of their branches: nothing follows them on `next` or `onSuccess`. */
+const ALWAYS_BRANCH: ReadonlySet<string> = new Set([
+  "biometricAuth",
+  "condition",
+  "requestPermission",
+  "switch",
+  "validateForm",
+]);
+
+/** The steps that run their branches first and then continue (ACT-005): their own port comes last. */
+const RUNS_BRANCHES: ReadonlySet<string> = new Set(["forEach", "parallel"]);
+
 /**
- * The ports of a step (§5): a step with branches has one per branch, a step with an output continues on
- * `onSuccess`, any other on `next`; every step has `onError`. Branches that the step's list input names
+ * The ports of a step (§5): one per branch; `onSuccess` for a step with an output, `next` for any other, unless
+ * the step always takes a branch; and `onError` for every step. Branches that the step's list input names
  * (`branchesFrom`) come from the document.
  */
 export function portsOf(entry: CatalogueEntry | undefined, step: Step): readonly Port[] {
-  const named = branchNames(entry, step);
+  const branches: Port[] = branchNames(entry, step).map((name) => ({ name, kind: "branch", type: "" }));
   const out = entry?.output ?? "";
-  const first: Port[] =
-    named.length > 0
-      ? named.map((name) => ({ name, kind: "branch", type: "" }))
-      : [{ name: out === "" ? "next" : "onSuccess", kind: out === "" ? "next" : "onSuccess", type: out }];
+  const own: Port[] = ALWAYS_BRANCH.has(step.action)
+    ? []
+    : [{ name: out === "" ? "next" : "onSuccess", kind: out === "" ? "next" : "onSuccess", type: out }];
+  const first = RUNS_BRANCHES.has(step.action) ? [...branches, ...own] : [...own, ...branches];
   return [...first, { name: "onError", kind: "onError", type: "" }];
 }
 
@@ -409,6 +486,9 @@ export function addStepRecipe(
   at?: Point,
 ): Recipe {
   return withSteps(loc, (steps) => {
+    if (loc.kind === "graph" && steps.length === 1 && isPlaceholder(steps[0])) {
+      steps.pop();
+    }
     const step = newStep(entry, id, at);
     const prev = after === undefined ? undefined : steps.find((s) => s["id"] === after);
     steps.push(step);
@@ -421,14 +501,15 @@ export function addStepRecipe(
   });
 }
 
-/** The document form of a new step: the entry's fixed inputs, a neutral value for each required one, and where it is drawn. */
+/** The document form of a new step: the entry's fixed inputs, the required ones with a neutral value, and where it is drawn. */
 function newStep(entry: CatalogueEntry, id: string, at: Point | undefined): Obj {
   const step: Obj = { id, action: entry.action };
   const input: Obj = { ...entry.preset };
   for (const f of entry.fields.filter((x) => x.required && x.path.length === 1)) {
     const name = f.path[0];
-    if (name !== undefined && !(name in input)) {
-      input[name] = defaultFor(f.type);
+    const value = defaultFor(f.type);
+    if (name !== undefined && !(name in input) && value !== undefined) {
+      input[name] = value;
     }
   }
   if (Object.keys(input).length > 0) {
@@ -446,18 +527,18 @@ function firstFreePort(prev: Obj, catalogue: readonly CatalogueEntry[]): Port | 
   return ports.find((p) => targetOf(step, p) === undefined);
 }
 
-/** A neutral value of a type, so a new step starts valid where a required input has an obvious one. */
+/**
+ * A neutral value of a type, so a new step starts valid where a required input has an obvious one. Any other is left
+ * out, so that the compiler says it is missing: an empty text or key compiles and fails on the device (E-A-L12).
+ */
 function defaultFor(type: string): unknown {
-  if (type === "string") {
-    return "";
-  }
   if (type === "bool") {
     return false;
   }
   if (type === "int" || type === "double" || type === "number") {
     return 0;
   }
-  return null;
+  return undefined;
 }
 
 function connect(step: Obj, port: Port, to: string | undefined): void {
@@ -512,9 +593,9 @@ function unlink(step: Obj, id: string): void {
   }
 }
 
-/** Removes a step and every edge that led to it. */
+/** Removes a step and every edge that led to it; with the last step goes the event's handler (ACT-001). */
 export function removeStepRecipe(loc: GraphLocation, id: string): Recipe {
-  return withSteps(loc, (steps) => {
+  const remove = withSteps(loc, (steps) => {
     const at = steps.findIndex((s) => s["id"] === id);
     if (at < 0) {
       return;
@@ -524,6 +605,31 @@ export function removeStepRecipe(loc: GraphLocation, id: string): Recipe {
       unlink(s, id);
     }
   });
+  return (doc) => {
+    remove(doc);
+    if (ensureSteps(doc, loc)?.length === 0) {
+      dropHandler(doc, loc);
+    }
+  };
+}
+
+/** The step an action graph document without any other has, since it needs one (SCH-023): it ends the run. */
+export const placeholderStep = (): Obj => ({ id: "end", action: "stop" });
+
+const isPlaceholder = (step: Obj | undefined): boolean =>
+  step?.["id"] === "end" && step["action"] === "stop" && step["input"] === undefined;
+
+/** Deletes an event's handler; a graph of its own has no event to leave, so it keeps the step that ends it. */
+function dropHandler(doc: Parameters<Recipe>[0], loc: GraphLocation): void {
+  if (loc.kind === "inline") {
+    const node = findNodeIn((doc as Obj)["root"], loc.nodeId);
+    delete (node?.["events"] as Obj | undefined)?.[loc.event];
+  } else if (loc.kind === "handler") {
+    const [event] = loc.pointer.slice(-1);
+    delete objectAt(doc as Obj, loc.pointer.slice(0, -1), false)?.[event ?? ""];
+  } else {
+    ensureSteps(doc, loc)?.push(placeholderStep());
+  }
 }
 
 /** Makes a step the entry: the first step of a graph is where it starts (§5). */
@@ -538,6 +644,36 @@ export function makeEntryRecipe(loc: GraphLocation, id: string): Recipe {
 }
 
 /** Sets (or, with `undefined`, clears) the value at `path` below a step's `input`. */
+export function changeStepRecipe(
+  loc: GraphLocation,
+  id: string,
+  change: (step: Record<string, unknown>) => void,
+): Recipe {
+  return (draft) => {
+    const step = stepsAt(draft, loc).find((s) => s.id === id);
+    if (step !== undefined) {
+      change(step as unknown as Record<string, unknown>);
+    }
+  };
+}
+
+/** Appends a step for `entry` and continues to it from `port` of `from`, as one change. */
+export function addAfterPortRecipe(
+  loc: GraphLocation,
+  entry: CatalogueEntry,
+  id: string,
+  catalogue: readonly CatalogueEntry[],
+  from: string,
+  port: Port,
+): Recipe {
+  const add = addStepRecipe(loc, entry, id, catalogue);
+  const link = connectRecipe(loc, from, port, id);
+  return (draft) => {
+    add(draft);
+    link(draft);
+  };
+}
+
 export function setInputRecipe(loc: GraphLocation, id: string, path: readonly string[], value: unknown): Recipe {
   return withSteps(loc, (steps) => {
     const step = steps.find((s) => s["id"] === id);
@@ -618,8 +754,28 @@ export function resolveLocation(
   const inline: GraphLocation = { kind: "inline", path: pagePath, nodeId, event };
   const node = findNodeIn(isObj(docs[pagePath]) ? (docs[pagePath] as Obj)["root"] : undefined, nodeId);
   const handler = node !== undefined && isObj(node["events"]) ? node["events"][event] : undefined;
+  return locate(docs, handler, inline);
+}
+
+/** A page lifecycle event's steps (ACT-002, SCH-022): in the page's `lifecycle`, or the graph its handler names. */
+export function resolveLifecycle(
+  docs: Readonly<Record<string, unknown>>,
+  pagePath: string,
+  event: string,
+): GraphLocation | undefined {
+  const page = docs[pagePath];
+  const lifecycle = isObj(page) && isObj(page["lifecycle"]) ? page["lifecycle"] : undefined;
+  return locate(docs, lifecycle?.[event], { kind: "handler", path: pagePath, pointer: ["lifecycle", event] });
+}
+
+/** `own`, unless the handler names an action graph document with `$graph`. */
+function locate(
+  docs: Readonly<Record<string, unknown>>,
+  handler: unknown,
+  own: GraphLocation,
+): GraphLocation | undefined {
   if (!isObj(handler) || typeof handler["$graph"] !== "string") {
-    return inline;
+    return own;
   }
   const ref = handler["$graph"];
   const found = Object.entries(docs).find(
@@ -675,11 +831,30 @@ function grantedFunctions(doc: Obj): string[] {
   });
 }
 
+/** The host events an app declares for its plugins to send, each with its fields written as the payload's type (HST-013). */
+function sentHostEvents(app: Obj): NonNullable<DeclaredNames[string]> {
+  const events = Array.isArray(app["hostEvents"]) ? app["hostEvents"].filter(isObj) : [];
+  return events.flatMap((e) => {
+    if (typeof e["name"] !== "string" || e["direction"] === "toPlux") {
+      return [];
+    }
+    const fields = Array.isArray(e["fields"]) ? e["fields"].filter(isObj) : [];
+    const payload = fields.map((f) => `${String(f["name"])}: ${String(f["type"])}`).join(", ");
+    return [{ name: e["name"], ...(fields.length === 0 ? {} : { payload: `{ ${payload} }` }) }];
+  });
+}
+
 /** What a project offers besides the built-in actions: its plugin flows (graphs without a page, ACT-061) and the functions its capabilities grant (FN-012). */
 export function extrasOf(contents: readonly unknown[], custom: readonly CustomAction[]): Extras {
   const objects = contents.filter(isObj);
   const flows = objects.flatMap((d) =>
     d["kind"] === "actionGraph" && d["page"] === undefined && typeof d["key"] === "string" ? [d["key"]] : [],
   );
-  return { custom, functions: [...new Set(objects.flatMap(grantedFunctions))], flows };
+  const app = objects.find((d) => d["kind"] === "app");
+  return {
+    custom,
+    functions: [...new Set(objects.flatMap(grantedFunctions))],
+    flows,
+    ...(app === undefined ? {} : { hostEvents: sentHostEvents(app) }),
+  };
 }

@@ -77,7 +77,7 @@ func EngineFeatures() []EngineFeature {
 	for name, runtimes := range pxlFeatureRuntimes {
 		add(EngineFeature{Name: name, Runtime: runtimes[0]})
 	}
-	for _, marker := range []string{"pxl.v1", bundle.FeatureWasm, bundle.FeatureConfidential} {
+	for _, marker := range []string{"pxl.v1", messagingSMSFeature + ".v1", bundle.FeatureWasm, bundle.FeatureConfidential} {
 		add(EngineFeature{Name: marker})
 	}
 	slices.SortFunc(out, func(a, b EngineFeature) int { return strings.Compare(a.Name, b.Name) })

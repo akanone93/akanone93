@@ -21,7 +21,8 @@ export type EditorKind =
   | "alignment"
   | "enum"
   | "object"
-  | "list";
+  | "list"
+  | "map";
 
 export interface Obj {
   id?: unknown;
@@ -70,14 +71,30 @@ export function editorKind(type: string, enumNames: ReadonlySet<string>): Editor
   if (t === "Alignment") {
     return "alignment";
   }
+  if (t === "money") {
+    return "object";
+  }
   if (t.startsWith("list<")) {
     return "list";
+  }
+  if (t.startsWith("map<")) {
+    return "map";
   }
   if (enumNames.has(t)) {
     return "enum";
   }
   return valueTypes.some((v) => v.name === t) ? "object" : "text";
 }
+
+/**
+ * The texts that may hold several lines: what `Text`, `SelectableText` and a `TextSpan` show, and the Markdown of
+ * `MarkdownView` and `TermsViewer`, whose headings and lists start on lines of their own.
+ */
+const TEXTS_WITH_LINES: ReadonlySet<string> = new Set(["data", "source", "text"]);
+
+/** Whether the text of this property is edited over several lines. */
+export const hasLines = (type: string, name: string): boolean =>
+  type.replace(/\?$/, "") === "string" && TEXTS_WITH_LINES.has(name);
 
 /** The unit shown beside a number: durations in ms, ratios and counts without one, everything else dp. */
 export function unitOf(prop: PropDescriptor): string {

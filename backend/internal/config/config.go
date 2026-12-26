@@ -34,6 +34,14 @@ const (
 	// credential: the worker hands it a source and signs what it returns
 	// (FN-016, ADR-0063).
 	RoleBuilder Role = "builder"
+	// RoleUSSD serves USSD sessions to the gateways of the operators. It
+	// holds no signing key and no upstream credential, and a database role
+	// of its own (L-8, USSD-001, DEP-063).
+	RoleUSSD Role = "ussd"
+	// RoleAI asks models on behalf of people who are authoring. It takes
+	// its work from the database, has no listener and no signer, and
+	// reaches providers through the egress role only (AI-001, ADR-0134).
+	RoleAI Role = "ai"
 )
 
 // Config is the whole configuration (Appendix H.1).
@@ -59,6 +67,9 @@ type Config struct {
 	Gateway Gateway `json:"gateway"`
 	// Egress configures the egress role (FN-017, ADR-0064).
 	Egress Egress `json:"egress"`
+	// AI permits AI generation and configures the ai role (AI-001,
+	// ADR-0134).
+	AI AI `json:"ai"`
 	// Functions configures how the api role reaches the function runner
 	// (FN-020, ADR-0064).
 	Functions Functions `json:"functions"`
@@ -68,6 +79,8 @@ type Config struct {
 	// Builder configures the builder role, and the worker's route to it
 	// (FN-016, ADR-0063).
 	Builder Builder `json:"builder"`
+	// USSD configures the ussd role (USSD-001, ADR-0123).
+	USSD USSD `json:"ussd"`
 	// RenderWorker configures the worker role's route to the render worker
 	// of the visual diffs (O-9, ADR-0097).
 	RenderWorker RenderWorker `json:"renderWorker"`
@@ -192,6 +205,9 @@ type Egress struct {
 	MaxTunnels int `json:"maxTunnels"`
 	// Ports are the destination ports a function may reach.
 	Ports []int `json:"ports"`
+	// AI configures what the ai role may reach beyond a function
+	// (ADR-0134).
+	AI EgressAI `json:"ai"`
 	// AllowLoopback lets functions reach loopback addresses. It is for
 	// tests and development only; a production installation refuses it
 	// and every other start with it set logs a warning.
@@ -505,6 +521,11 @@ type SigningKeys struct {
 	// others. The key is online and limited to control documents; the root
 	// delegates to it (ADR-0077).
 	Control string `json:"control"`
+	// RuntimeProof and RuntimeAgreement are the keys of the server runtime a
+	// process with the ussd role is: one signs the proofs of its calls to the
+	// api role, the other opens the content keys wrapped for it (USSD-032).
+	RuntimeProof     string `json:"runtimeProof"`
+	RuntimeAgreement string `json:"runtimeAgreement"`
 }
 
 // Vault is a HashiCorp Vault Transit engine (SEC-120).
@@ -642,6 +663,9 @@ type MaintenanceWindow struct {
 
 // Retention is how long history is kept.
 type Retention struct {
+	// AIProposalDays is how long the prompt and the proposal of an AI
+	// request are kept (AI-043).
+	AIProposalDays         int `json:"aiProposalDays"`
 	AuditYears             int `json:"auditYears"`
 	DevelopmentReleaseDays int `json:"developmentReleaseDays"`
 	SnapshotDays           int `json:"snapshotDays"`
@@ -662,6 +686,21 @@ func (c *Config) NoDataAccess() bool {
 	}
 	for _, r := range c.Server.Roles {
 		if r != RoleEgress && r != RoleFnRunner && r != RoleBuilder {
+			return false
+		}
+	}
+	return true
+}
+
+// NoMainDatabase reports whether no role of the process uses the main
+// database, the object storage or a signing key: the roles of NoDataAccess,
+// and ussd, which connects with a database role of its own (L-8, DEP-063).
+func (c *Config) NoMainDatabase() bool {
+	if len(c.Server.Roles) == 0 {
+		return false
+	}
+	for _, r := range c.Server.Roles {
+		if r != RoleUSSD && r != RoleEgress && r != RoleFnRunner && r != RoleBuilder {
 			return false
 		}
 	}

@@ -5,11 +5,13 @@ package server
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/nightCode42/plux3/backend/internal/egress"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
 // buildEgress prepares the egress role: the CONNECT-only proxy that is
@@ -28,6 +30,7 @@ func (s *Server) buildEgress() error {
 	if s.metrics != nil {
 		reg = s.metrics.Registry()
 	}
+	aiDuration, _ := limits.Lookup(limits.AiJobDuration)
 	proxy, err := egress.New(egress.Options{
 		Listen:            e.Listen,
 		TLS:               tlsConfig,
@@ -38,8 +41,14 @@ func (s *Server) buildEgress() error {
 		MaxTunnelDuration: e.MaxTunnelDuration.Duration(),
 		MaxTunnelBytes:    e.MaxTunnelBytes,
 		MaxTunnels:        e.MaxTunnels,
-		Log:               s.log.With("component", "egress"),
-		Registerer:        reg,
+		// A model thinks for minutes without sending anything: the tunnels
+		// of the ai role live as long as a request may (ADR-0134).
+		AI: egress.AI{
+			ClientName: e.AI.ClientName, PrivateHosts: e.AI.PrivateHosts,
+			MaxTunnelDuration: time.Duration(aiDuration.Max) * time.Millisecond,
+		},
+		Log:        s.log.With("component", "egress"),
+		Registerer: reg,
 	})
 	if err != nil {
 		return fmt.Errorf("server: %w", err)

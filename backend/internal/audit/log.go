@@ -67,7 +67,7 @@ func (l *Log) Append(ctx context.Context, tx pgx.Tx, e Entry) (Entry, error) {
 		return Entry{}, fmt.Errorf("audit: lock the chain: %w", err)
 	}
 	e.Sequence, e.PreviousHash = 1, ""
-	last, err := q.LastAuditEntry(ctx, org)
+	last, err := q.LastAuditLink(ctx, org)
 	switch {
 	case err == nil:
 		e.Sequence, e.PreviousHash = last.Sequence+1, last.EntryHash
@@ -88,7 +88,7 @@ func (l *Log) Append(ctx context.Context, tx pgx.Tx, e Entry) (Entry, error) {
 	if err != nil {
 		return Entry{}, fmt.Errorf("audit: %w", err)
 	}
-	row, err := q.AppendAuditEntry(ctx, dbgen.AppendAuditEntryParams{
+	err = q.AppendAuditEntry(ctx, dbgen.AppendAuditEntryParams{
 		ID:             entryID,
 		OrganizationID: org,
 		Sequence:       e.Sequence,
@@ -111,7 +111,7 @@ func (l *Log) Append(ctx context.Context, tx pgx.Tx, e Entry) (Entry, error) {
 	if err != nil {
 		return Entry{}, fmt.Errorf("audit: append: %w", err)
 	}
-	return fromRow(row), nil
+	return e, nil
 }
 
 // List returns entries of a chain after a sequence number, in order;

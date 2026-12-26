@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of insights. The envelope is the same for every event and
+// stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+
+// insight.categoryAssigned: a category was set or changed.
+message InsightCategoryAssigned {
+  // Party ID. Type: pty_.
+  string party_id = 1;
+  // Entry ID. Type: uuid.
+  string entry_id = 2;
+  // Category code. Type: code.
+  string category = 3;
+}
+
+// insight.budgetReached: 80% or 100% of a limit.
+message InsightBudgetReached {
+  // Party ID. Type: pty_.
+  string party_id = 1;
+  // Budget ID. Type: uuid.
+  string budget_id = 2;
+  // Threshold in percent.
+  uint32 threshold = 3;
+  // Amount spent.
+  Money spent = 4;
+  // Amount of the limit.
+  Money limit = 5;
+}
+
+// insight.balanceWarning: a low balance is expected.
+message InsightBalanceWarning {
+  // Party ID. Type: pty_.
+  string party_id = 1;
+  // Account ID. Type: entity.
+  string account_id = 2;
+  // Date. Type: calendar date.
+  string date = 3;
+  // Expected amount.
+  Money expected_amount = 4;
+}
+
+// insight.priceIncreased: a recurring amount rose.
+message InsightPriceIncreased {
+  // Party ID. Type: pty_.
+  string party_id = 1;
+  // Recurring ID. Type: uuid.
+  string recurring_id = 2;
+  // Old amount.
+  Money old_amount = 3;
+  // New amount.
+  Money new_amount = 4;
+}
+
+// insight.resultsDeleted: the deletion is finished.
+message InsightResultsDeleted {
+  // Party ID. Type: pty_.
+  string party_id = 1;
+}

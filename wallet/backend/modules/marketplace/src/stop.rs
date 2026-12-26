@@ -11,7 +11,7 @@ use kit_ids::{Instant, MiniAppId, PartnerId};
 use crate::module::{is_staff, one_staff, two_staff};
 use crate::once::Once;
 use crate::queries::{
-    AddReport, AppOwner, JoinStoppers, LockApp, LockPartner, MarkResumed, ResumeApp,
+    AddReport, AppOwner, JoinStoppers, LevelsAlert, LockApp, LockPartner, MarkResumed, ResumeApp,
     ResumeVersions, RollingConflict, StopApp, StopVersion, StopVersions, Stoppers, Window,
 };
 use crate::standing::removed;
@@ -353,10 +353,18 @@ impl MarketModule {
             i64::from(report.errors),
             i64::from(report.complaints),
         );
-        if tx.run::<AddReport>(values).await? == 0 || !stoppers.is_empty() {
+        let window = i64::from(self.settings.stop_window_seconds);
+        if tx.run::<AddReport>(values).await? == 0 {
             return Ok(false);
         }
-        let window = i64::from(self.settings.stop_window_seconds);
+        // The service levels of the partner, over all its mini apps (`MKT-065`).
+        let told = tx.optional::<LevelsAlert>((&partner, window)).await?;
+        if told.ok_or(Fault::Damaged("levels"))?.0 {
+            self.tell(tx, "service_level_missed", &partner).await?;
+        }
+        if !stoppers.is_empty() {
+            return Ok(false);
+        }
         let sums = tx.optional::<Window>((&app, window)).await?;
         let (calls, errors, complaints) = sums.ok_or(Fault::Damaged("window"))?;
         if calls < i64::from(self.settings.stop_min_calls) {

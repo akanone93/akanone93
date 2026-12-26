@@ -17,6 +17,7 @@ import {
   type Pin,
   padOf,
   type Sizing,
+  setPropsRecipe,
   sizingOf,
 } from "./layout-model.ts";
 import { type LayoutMessages, layoutMessages } from "./layout-panel.messages.ts";
@@ -285,6 +286,7 @@ function AxisSizing(p: {
   const sizing = sizingOf(p.node, item, axis);
   const prop = axis === "horizontal" ? "width" : "height";
   const along = item.kind === "flex" && item.axis === axis;
+  const sized = item.kind === "flex" ? item.sized : undefined;
   const props = (p.node["props"] ?? {}) as Obj;
   const options = [
     { value: "hug" as const, label: m.hug },
@@ -299,15 +301,17 @@ function AxisSizing(p: {
         value={sizing}
         disabled={p.disabled}
         options={options}
-        onChange={(s) => p.structure(p.recipes.sizing(axis, s, num(props[prop]) ?? 120))}
+        onChange={(s) => p.structure(p.recipes.sizing(axis, s, num(props[prop] ?? sized?.props[prop]) ?? 120))}
       />
       {sizing === "fixed" && (
         <NumberField
           name={prop}
           label={axis === "horizontal" ? m.width : m.height}
-          value={props[prop]}
+          value={props[prop] ?? sized?.props[prop]}
           disabled={p.disabled}
-          onChange={(v) => p.apply({ [prop]: v })}
+          onChange={(v) =>
+            sized === undefined ? p.apply({ [prop]: v }) : p.structure(setPropsRecipe(sized.id, { [prop]: v }))
+          }
         />
       )}
       {sizing === "fill" && item.kind === "flex" && item.wrapper !== undefined && (

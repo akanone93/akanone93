@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plux.dev/schema/v1/ai/operations.schema.json",
+  "title": "AI answer",
+  "description": "What a model answers (ADR-0017): the items it needs in full, or the operations that do what was asked.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/need"
+    },
+    {
+      "$ref": "#/$defs/final"
+    }
+  ],
+  "$defs": {
+    "need": {
+      "type": "object",
+      "description": "The model asks for items of the index in full.",
+      "properties": {
+        "kind": {
+          "const": "need"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Names from the index."
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "final": {
+      "type": "object",
+      "description": "The answer.",
+      "properties": {
+        "kind": {
+          "const": "final"
+        },
+        "summary": {
+          "type": "string",
+          "description": "One or two sentences on what was done, for the person who asked."
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "summary",
+        "operations"
+      ],
+      "additionalProperties": false
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/createDocument"
+        },
+        {
+          "$ref": "#/$defs/insertNode"
+        },
+        {
+          "$ref": "#/$defs/replaceNode"
+        },
+        {
+          "$ref": "#/$defs/moveNode"
+        },
+        {
+          "$ref": "#/$defs/setValue"
+        },
+        {
+          "$ref": "#/$defs/unsetValue"
+        },
+        {
+          "$ref": "#/$defs/deleteNode"
+        },
+        {
+          "$ref": "#/$defs/upsertEntry"
+        },
+        {
+          "$ref": "#/$defs/removeEntry"
+        }
+      ]
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^(@[A-Za-z][A-Za-z0-9_-]{0,63}|[a-z][0-9]+)$",
+      "description": "An existing entity by its alias, such as `n12`, or a new one by a name of the model's choice, such as `@header`."
+    },
+    "node": {
+      "type": "object",
+      "description": "A subtree as in a page document; every identifier is an alias."
+    },
+    "slot": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A slot of the parent; absent for its children."
+    },
+    "index": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "The position among the siblings; absent for the end."
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^/",
+      "description": "A JSON Pointer inside the target, such as `/props/title`."
+    },
+    "list": {
+      "type": "string",
+      "description": "A list of named entries, such as `state` or `steps`."
+    },
+    "createDocument": {
+      "type": "object",
+      "description": "Adds a page, an action graph or a component.",
+      "properties": {
+        "op": {
+          "const": "createDocument"
+        },
+        "plugin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key of the plugin; absent for a component of the app."
+        },
+        "document": {
+          "type": "object",
+          "description": "The whole document, with `kind` and `key`."
+        }
+      },
+      "required": [
+        "op",
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "insertNode": {
+      "type": "object",
+      "description": "Adds a subtree below a node.",
+      "properties": {
+        "op": {
+          "const": "insertNode"
+        },
+        "parent": {
+          "$ref": "#/$defs/alias"
+        },
+        "slot": {
+          "$ref": "#/$defs/slot"
+        },
+        "index": {
+          "$ref": "#/$defs/index"
+        },
+        "node": {
+          "$ref": "#/$defs/node"
+        }
+      },
+      "required": [
+        "op",
+        "parent",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "replaceNode": {
+      "type": "object",
+      "description": "Puts a subtree in place of a node. Nodes that stay keep their alias.",
+      "properties": {
+        "op": {
+          "const": "replaceNode"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        },
+        "node": {
+          "$ref": "#/$defs/node"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "moveNode": {
+      "type": "object",
+      "description": "Moves a node with its subtree inside its document; it keeps its identity.",
+      "properties": {
+        "op": {
+          "const": "moveNode"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        },
+        "parent": {
+          "$ref": "#/$defs/alias"
+        },
+        "slot": {
+          "$ref": "#/$defs/slot"
+        },
+        "index": {
+          "$ref": "#/$defs/index"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "parent"
+      ],
+      "additionalProperties": false
+    },
+    "setValue": {
+      "type": "object",
+      "description": "Sets one value of an entity.",
+      "properties": {
+        "op": {
+          "const": "setValue"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "value": {
+          "description": "Any JSON value the document schema allows at the path."
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "path",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "unsetValue": {
+      "type": "object",
+      "description": "Removes one value of an entity.",
+      "properties": {
+        "op": {
+          "const": "unsetValue"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "deleteNode": {
+      "type": "object",
+      "description": "Removes a node with its subtree.",
+      "properties": {
+        "op": {
+          "const": "deleteNode"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        }
+      },
+      "required": [
+        "op",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "upsertEntry": {
+      "type": "object",
+      "description": "Adds an entry to a named list, or replaces the one of that name.",
+      "properties": {
+        "op": {
+          "const": "upsertEntry"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        },
+        "list": {
+          "$ref": "#/$defs/list"
+        },
+        "index": {
+          "$ref": "#/$defs/index"
+        },
+        "entry": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "list",
+        "entry"
+      ],
+      "additionalProperties": false
+    },
+    "removeEntry": {
+      "type": "object",
+      "description": "Removes the entry of that name from a named list.",
+      "properties": {
+        "op": {
+          "const": "removeEntry"
+        },
+        "target": {
+          "$ref": "#/$defs/alias"
+        },
+        "list": {
+          "$ref": "#/$defs/list"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "list",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

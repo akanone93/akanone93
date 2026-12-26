@@ -5,6 +5,11 @@
   "phase": "P8",
   "category": "app",
   "description": "Changes the app's theme mode.",
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "inputs": [
     {
       "name": "mode",

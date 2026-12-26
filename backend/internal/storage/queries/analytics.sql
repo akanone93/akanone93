@@ -12,6 +12,15 @@ INSERT INTO analytics_events (id, organization_id, app_id, environment_id, devic
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 ON CONFLICT (id, time) DO NOTHING;
 
+-- name: InsertTextEvent :batchexec
+INSERT INTO analytics_text_events (id, organization_id, app_id, environment_id, channel, user_hash, name, time,
+                                   release_sequence, plugin_key, route, fields, locale, category)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+ON CONFLICT (id, time) DO NOTHING;
+
+-- name: DeleteTextEventsBefore :execrows
+DELETE FROM analytics_text_events WHERE organization_id = $1 AND time < $2;
+
 -- name: GetDeviceDimensions :one
 SELECT device_class, locale FROM devices WHERE id = $1;
 
@@ -27,7 +36,7 @@ DELETE FROM analytics_events WHERE organization_id = $1 AND time < $2;
 -- The five-minute buckets that events received in (after, until] fall in.
 -- name: TouchedBuckets :many
 SELECT DISTINCT date_bin('5 minutes', time, TIMESTAMPTZ '2000-01-01 00:00:00+00')::timestamptz AS bucket
-  FROM analytics_events
+  FROM analytics_all_events
  WHERE organization_id = $1 AND received_at > sqlc.arg(after)::timestamptz AND received_at <= sqlc.arg(until)::timestamptz
  ORDER BY 1;
 
@@ -38,17 +47,17 @@ SELECT DISTINCT date_bin('5 minutes', time, TIMESTAMPTZ '2000-01-01 00:00:00+00'
 -- health gates read (plux_event_series, REL-053).
 -- name: AggregateRawEvents :many
 SELECT date_bin('5 minutes', e.time, TIMESTAMPTZ '2000-01-01 00:00:00+00')::timestamptz AS bucket,
-       e.app_id, e.environment_id, s.series::text AS name, e.release_sequence, e.plugin_key, e.route AS page, e.device_class, e.locale,
+       e.app_id, e.environment_id, s.series::text AS name, e.release_sequence, e.plugin_key, e.route AS page, e.device_class, e.locale, e.channel,
        COALESCE(plux_value_bucket(plux_event_value(e.name, e.fields)), -1)::integer AS hist_bucket,
        count(*)::bigint AS events,
        count(plux_event_value(e.name, e.fields))::bigint AS value_count,
        COALESCE(sum(plux_event_value(e.name, e.fields)), 0)::double precision AS value_sum,
        COALESCE(min(plux_event_value(e.name, e.fields)), 0)::double precision AS value_min,
        COALESCE(max(plux_event_value(e.name, e.fields)), 0)::double precision AS value_max
-  FROM analytics_events e
+  FROM analytics_all_events e
  CROSS JOIN LATERAL unnest(plux_event_series(e.name, e.fields)) AS s(series)
  WHERE e.organization_id = $1 AND e.time >= sqlc.arg(from_time)::timestamptz AND e.time < sqlc.arg(to_time)::timestamptz
- GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10;
+ GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11;
 
 -- name: DeleteRollups :exec
 DELETE FROM analytics_rollups
@@ -56,9 +65,9 @@ DELETE FROM analytics_rollups
 
 -- name: UpsertRollup :exec
 INSERT INTO analytics_rollups (organization_id, app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key,
-                               page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-ON CONFLICT (app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale)
+                               page, device_class, locale, events, value_count, value_sum, value_min, value_max, histogram, channel)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+ON CONFLICT (app_id, environment_id, granularity, event_name, bucket, release_sequence, plugin_key, page, device_class, locale, channel)
 DO UPDATE SET events = EXCLUDED.events, value_count = EXCLUDED.value_count, value_sum = EXCLUDED.value_sum,
               value_min = EXCLUDED.value_min, value_max = EXCLUDED.value_max, histogram = EXCLUDED.histogram;
 
@@ -70,6 +79,7 @@ SELECT * FROM analytics_rollups
 SELECT * FROM analytics_rollups
  WHERE app_id = $1 AND granularity = $2 AND event_name = $3
    AND (sqlc.narg(environment_id)::uuid IS NULL OR environment_id = sqlc.narg(environment_id)::uuid)
+   AND (sqlc.arg(channel)::text = '' OR channel = sqlc.arg(channel)::text)
    AND bucket >= sqlc.arg(from_time)::timestamptz AND bucket < sqlc.arg(to_time)::timestamptz
  ORDER BY bucket
  LIMIT sqlc.arg(row_limit);

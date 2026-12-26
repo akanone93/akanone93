@@ -20,22 +20,18 @@ import type {
   TextStyle,
 } from "canvaskit-wasm";
 import { color4f } from "./batch.ts";
-import type { ClipSpec, ColorRgba, GradientSpec, ImageFitSpec, RectSpec, TextRunSpec, TextSpec } from "./protocol.ts";
-
-/** Whether `spec` needs the painted path: anything a batched rounded rectangle cannot draw. */
-export function isPainted(spec: RectSpec): boolean {
-  return (
-    spec.radii !== undefined ||
-    spec.oval === true ||
-    spec.gradient !== undefined ||
-    spec.shadows !== undefined ||
-    spec.sides !== undefined ||
-    spec.opacity !== undefined ||
-    spec.clips !== undefined ||
-    spec.imageFit !== undefined ||
-    spec.arc !== undefined
-  );
-}
+import { undoTurn } from "./geometry.ts";
+import type {
+  ClipSpec,
+  ColorRgba,
+  GradientSpec,
+  ImageFitSpec,
+  RectSpec,
+  TextRunSpec,
+  TextSpec,
+  TurnSpec,
+} from "./protocol.ts";
+import { blurSigma } from "./scene.ts";
 
 /** The decoded image of a key, or null while it is missing. */
 export type ImageLookup = (key: string) => CkImage | null;
@@ -145,11 +141,6 @@ export function blendModeOf(ck: Pick<CanvasKit, "BlendMode">, name: string | und
   return (key === "" ? undefined : modes[key]) ?? ck.BlendMode.SrcIn;
 }
 
-/** Flutter's `Shadow.convertRadiusToSigma`: the blur radius of a box shadow as a Gaussian sigma. */
-export function blurSigma(radius: number): number {
-  return radius > 0 ? radius * 0.57735 + 0.5 : 0;
-}
-
 /** `rgba` with its alpha multiplied by `opacity`. */
 export function faded(rgba: ColorRgba, opacity: number): ColorRgba {
   return opacity >= 1 ? rgba : ((rgba & 0xffffff00) | Math.round((rgba & 0xff) * Math.max(0, opacity))) >>> 0;
@@ -180,10 +171,34 @@ function grown(corners: Corners | "oval", by: number): Corners | "oval" {
   return corners === "oval" ? corners : (corners.map((r) => Math.max(0, r + by)) as unknown as Corners);
 }
 
-/** Clips `canvas` to `clips`, each in world units. */
-export function clipTo(ck: CanvasKit, canvas: Canvas, clips: readonly ClipSpec[] | undefined): void {
+/** `turn` as CanvasKit takes a matrix, row by row. */
+function matrixOf([a, b, c, d, tx, ty]: TurnSpec): number[] {
+  return [a, c, tx, b, d, ty, 0, 0, 1];
+}
+
+/** Clips `canvas` to `clips`, each in world units under its own turn. */
+function clipTo(ck: CanvasKit, canvas: Canvas, clips: readonly ClipSpec[] | undefined): void {
   for (const c of clips ?? []) {
-    canvas.clipRRect(rrect(c.x, c.y, c.w, c.h, cornersOf(c)), ck.ClipOp.Intersect, true);
+    const shape = rrect(c.x, c.y, c.w, c.h, cornersOf(c));
+    if (c.turn !== undefined) {
+      canvas.concat(matrixOf(c.turn));
+    }
+    canvas.clipRRect(shape, ck.ClipOp.Intersect, true);
+    if (c.turn !== undefined) {
+      canvas.concat(matrixOf(undoTurn(c.turn)));
+    }
+  }
+}
+
+/** Clips `canvas` to the clips of `spec`, then turns it by the item's turn: what is drawn next is drawn upright. */
+export function enterItem(
+  ck: CanvasKit,
+  canvas: Canvas,
+  spec: { readonly clips?: readonly ClipSpec[]; readonly turn?: TurnSpec },
+): void {
+  clipTo(ck, canvas, spec.clips);
+  if (spec.turn !== undefined) {
+    canvas.concat(matrixOf(spec.turn));
   }
 }
 
@@ -277,8 +292,12 @@ function drawArc(
   if (arc.width !== undefined) {
     paint.setStyle(ck.PaintStyle.Stroke);
     paint.setStrokeWidth(arc.width);
+    if (arc.cap !== undefined) {
+      paint.setStrokeCap(arc.cap === "round" ? ck.StrokeCap.Round : ck.StrokeCap.Square);
+    }
   }
   canvas.drawArc(oval, arc.start, arc.sweep, arc.width === undefined, paint);
+  paint.setStrokeCap(ck.StrokeCap.Butt);
   paint.setStyle(ck.PaintStyle.Fill);
 }
 
@@ -322,7 +341,7 @@ export function drawPainted(ck: CanvasKit, canvas: Canvas, spec: RectSpec, paint
   const opacity = spec.opacity ?? 1;
   const corners = cornersOf(spec);
   canvas.save();
-  clipTo(ck, canvas, spec.clips);
+  enterItem(ck, canvas, spec);
   paint.setAntiAlias(true);
   paint.setStyle(ck.PaintStyle.Fill);
   drawShadows(ck, canvas, spec, corners, paint, opacity);
@@ -333,9 +352,9 @@ export function drawPainted(ck: CanvasKit, canvas: Canvas, spec: RectSpec, paint
   return 1 + drawn + (spec.shadows?.length ?? 0);
 }
 
-/** Whether a text needs clipping or fading before it is drawn. */
+/** Whether a text needs clipping, turning or fading before it is drawn. */
 export function textNeedsLayer(spec: TextSpec): boolean {
-  return spec.clips !== undefined || (spec.opacity !== undefined && spec.opacity < 1);
+  return spec.clips !== undefined || spec.turn !== undefined || (spec.opacity !== undefined && spec.opacity < 1);
 }
 
 const WEIGHTS = [

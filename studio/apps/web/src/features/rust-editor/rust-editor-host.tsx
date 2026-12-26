@@ -4,6 +4,7 @@
 import { createClient } from "@connectrpc/connect";
 import { FunctionAdminService, LanguageServerService } from "@plux/api";
 import { useMemo } from "react";
+import { whileOpen } from "../../lib/steady.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { LanguageBridge } from "./lsp-bridge.ts";
 import { RustEditorOverlay } from "./rust-editor-overlay.tsx";
@@ -15,7 +16,7 @@ export interface RustEditorHostProps {
 }
 
 /** The Rust editor of the plugin canvas, talking to the server through the session's transport. */
-export function RustEditorHost({ open, onClose, sourceId }: RustEditorHostProps) {
+export const RustEditorHost = whileOpen(function RustEditorHost({ open, onClose, sourceId }: RustEditorHostProps) {
   const { session } = useApp();
   const language = useMemo(() => createClient(LanguageServerService, session.transport), [session.transport]);
   const tests = useMemo(() => createClient(FunctionAdminService, session.transport), [session.transport]);
@@ -29,4 +30,4 @@ export function RustEditorHost({ open, onClose, sourceId }: RustEditorHostProps)
       initialSourceId={sourceId}
     />
   );
-}
+});

@@ -62,7 +62,7 @@ func (s *SCA) CreateInvocation(ctx context.Context, d device.Identity, t Functio
 	if err != nil {
 		return Challenge{}, err
 	}
-	return s.issue(ctx, d, functionScope, t.operation(), merged, nil, lifetime)
+	return s.issue(ctx, DeviceCaller(d), functionScope, t.operation(), merged, nil, lifetime)
 }
 
 // VerifyInvocation accepts the confirmation of a function invocation: the
@@ -73,7 +73,7 @@ func (s *SCA) CreateInvocation(ctx context.Context, d device.Identity, t Functio
 // spends the challenge first, so a second call with it fails whatever the
 // first did.
 func (s *SCA) VerifyInvocation(ctx context.Context, d device.Identity, t FunctionTransaction, input []byte, challengeID string, signature []byte, lifetime time.Duration) error {
-	rec, err := s.spend(ctx, d, challengeID, functionScope, t.operation(), nil, lifetime)
+	rec, err := s.spend(ctx, DeviceCaller(d), challengeID, functionScope, t.operation(), nil, lifetime)
 	if err != nil {
 		return err
 	}

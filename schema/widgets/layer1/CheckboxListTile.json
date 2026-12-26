@@ -31,6 +31,12 @@
     "role": "checkbox",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "native",
+      "mapping": "choice"
+    }
+  },
   "props": [
     {
       "name": "value",

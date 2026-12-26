@@ -223,7 +223,7 @@ func (*Service) funnelWithEnvironment(ctx context.Context, q *dbgen.Queries, row
 // sessions, or out of order, do not convert. The scan reads at most
 // analytics.funnelScanEvents events and fails with PLX-1320 beyond them. It
 // needs analytics.read on the funnel's app.
-func (s *Service) FunnelResult(ctx context.Context, p auth.Principal, funnelID string, from, to time.Time) (Funnel, []FunnelStep, error) {
+func (s *Service) FunnelResult(ctx context.Context, p auth.Principal, funnelID, channel string, from, to time.Time) (Funnel, []FunnelStep, error) {
 	id, err := storage.UUID(funnelID)
 	if err != nil {
 		return Funnel{}, nil, plxerr.New(plxerr.InvalidFormat, "the funnel identifier is not valid")
@@ -245,7 +245,7 @@ func (s *Service) FunnelResult(ctx context.Context, p auth.Principal, funnelID s
 			env = storage.MustUUID(f.EnvironmentID)
 		}
 		rows, err := q.ListFunnelEvents(ctx, dbgen.ListFunnelEventsParams{
-			OrganizationID: storage.MustUUID(p.OrganizationID), AppID: storage.MustUUID(f.AppID), EnvironmentID: env,
+			OrganizationID: storage.MustUUID(p.OrganizationID), AppID: storage.MustUUID(f.AppID), EnvironmentID: env, Channel: channel,
 			FromTime: storage.Timestamp(from), ToTime: storage.Timestamp(to),
 			Names: append([]string{sessionStartEvent}, f.Steps...), RowLimit: int32(min(maxScan+1, math.MaxInt32)), //nolint:gosec // bounded above.
 		})
@@ -257,7 +257,7 @@ func (s *Service) FunnelResult(ctx context.Context, p auth.Principal, funnelID s
 		}
 		events = make([]funnelEvent, len(rows))
 		for i, r := range rows {
-			events[i] = funnelEvent{device: r.DeviceID.Bytes, name: r.Name}
+			events[i] = funnelEvent{device: r.Subject, name: r.Name}
 		}
 		return nil
 	})
@@ -275,10 +275,10 @@ func (s *Service) FunnelResult(ctx context.Context, p auth.Principal, funnelID s
 	return f, steps, nil
 }
 
-// funnelEvent is one event a funnel result reads: the device it came from
-// and its name.
+// funnelEvent is one event a funnel result reads: who it came from, a
+// device or the person of a text session, and its name.
 type funnelEvent struct {
-	device [16]byte
+	device string
 	name   string
 }
 
@@ -287,7 +287,7 @@ type funnelEvent struct {
 // An event advances a session by one step at most.
 func countSessions(steps []string, events []funnelEvent) []int64 {
 	reached := make([]int64, len(steps))
-	progress := map[[16]byte]int{}
+	progress := map[string]int{}
 	end := func(n int) {
 		for i := range n {
 			reached[i]++

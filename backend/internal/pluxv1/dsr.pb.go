@@ -34,6 +34,10 @@ const (
 	SubjectKind_SUBJECT_KIND_DEVICE SubjectKind = 1
 	// SUBJECT_KIND_USER is a pseudonymous user identifier.
 	SubjectKind_SUBJECT_KIND_USER SubjectKind = 2
+	// SUBJECT_KIND_END_USER is a person who uses an app over a text channel,
+	// by the identity the institution's auth delegate gives them (CHN-018). It
+	// needs app_id.
+	SubjectKind_SUBJECT_KIND_END_USER SubjectKind = 3
 )
 
 // Enum value maps for SubjectKind.
@@ -42,11 +46,13 @@ var (
 		0: "SUBJECT_KIND_UNSPECIFIED",
 		1: "SUBJECT_KIND_DEVICE",
 		2: "SUBJECT_KIND_USER",
+		3: "SUBJECT_KIND_END_USER",
 	}
 	SubjectKind_value = map[string]int32{
 		"SUBJECT_KIND_UNSPECIFIED": 0,
 		"SUBJECT_KIND_DEVICE":      1,
 		"SUBJECT_KIND_USER":        2,
+		"SUBJECT_KIND_END_USER":    3,
 	}
 )
 
@@ -80,8 +86,12 @@ func (SubjectKind) EnumDescriptor() ([]byte, []int) {
 type ExportSubjectRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  SubjectKind            `protobuf:"varint,1,opt,name=kind,proto3,enum=plux.v1.SubjectKind" json:"kind,omitempty"`
-	// subject_id is the device or user identifier (a UUID).
-	SubjectId     string `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	// subject_id is the device or user identifier (a UUID), or the end user's
+	// identity as the institution gives it.
+	SubjectId string `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	// app_id is the app an end user belongs to; empty for the other kinds. The
+	// request covers all environments of the app.
+	AppId         string `protobuf:"bytes,3,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -126,6 +136,13 @@ func (x *ExportSubjectRequest) GetKind() SubjectKind {
 func (x *ExportSubjectRequest) GetSubjectId() string {
 	if x != nil {
 		return x.SubjectId
+	}
+	return ""
+}
+
+func (x *ExportSubjectRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
 	}
 	return ""
 }
@@ -192,9 +209,11 @@ func (x *ExportSubjectResponse) GetRowCount() int64 {
 }
 
 type EraseSubjectRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          SubjectKind            `protobuf:"varint,1,opt,name=kind,proto3,enum=plux.v1.SubjectKind" json:"kind,omitempty"`
-	SubjectId     string                 `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Kind      SubjectKind            `protobuf:"varint,1,opt,name=kind,proto3,enum=plux.v1.SubjectKind" json:"kind,omitempty"`
+	SubjectId string                 `protobuf:"bytes,2,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	// app_id is the app an end user belongs to; empty for the other kinds.
+	AppId         string `protobuf:"bytes,3,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -239,6 +258,13 @@ func (x *EraseSubjectRequest) GetKind() SubjectKind {
 func (x *EraseSubjectRequest) GetSubjectId() string {
 	if x != nil {
 		return x.SubjectId
+	}
+	return ""
+}
+
+func (x *EraseSubjectRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
 	}
 	return ""
 }
@@ -750,8 +776,11 @@ type PersonalDataStore struct {
 	PersonalFields []string `protobuf:"bytes,5,rep,name=personal_fields,json=personalFields,proto3" json:"personal_fields,omitempty"`
 	Retention      string   `protobuf:"bytes,6,opt,name=retention,proto3" json:"retention,omitempty"`
 	// erase is "delete", "aggregate", "retained" or "account".
-	Erase         string `protobuf:"bytes,7,opt,name=erase,proto3" json:"erase,omitempty"`
-	Note          string `protobuf:"bytes,8,opt,name=note,proto3" json:"note,omitempty"`
+	Erase string `protobuf:"bytes,7,opt,name=erase,proto3" json:"erase,omitempty"`
+	Note  string `protobuf:"bytes,8,opt,name=note,proto3" json:"note,omitempty"`
+	// end_user_key names the column that selects an end user of an app; empty
+	// when the store is not keyed by one.
+	EndUserKey    string `protobuf:"bytes,9,opt,name=end_user_key,json=endUserKey,proto3" json:"end_user_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -842,24 +871,33 @@ func (x *PersonalDataStore) GetNote() string {
 	return ""
 }
 
+func (x *PersonalDataStore) GetEndUserKey() string {
+	if x != nil {
+		return x.EndUserKey
+	}
+	return ""
+}
+
 var File_plux_v1_dsr_proto protoreflect.FileDescriptor
 
 const file_plux_v1_dsr_proto_rawDesc = "" +
 	"\n" +
-	"\x11plux/v1/dsr.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"_\n" +
+	"\x11plux/v1/dsr.proto\x12\aplux.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14plux/v1/common.proto\"v\n" +
 	"\x14ExportSubjectRequest\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.plux.v1.SubjectKindR\x04kind\x12\x1d\n" +
 	"\n" +
-	"subject_id\x18\x02 \x01(\tR\tsubjectId\"m\n" +
+	"subject_id\x18\x02 \x01(\tR\tsubjectId\x12\x15\n" +
+	"\x06app_id\x18\x03 \x01(\tR\x05appId\"m\n" +
 	"\x15ExportSubjectResponse\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x18\n" +
 	"\aarchive\x18\x02 \x01(\fR\aarchive\x12\x1b\n" +
-	"\trow_count\x18\x03 \x01(\x03R\browCount\"^\n" +
+	"\trow_count\x18\x03 \x01(\x03R\browCount\"u\n" +
 	"\x13EraseSubjectRequest\x12(\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x14.plux.v1.SubjectKindR\x04kind\x12\x1d\n" +
 	"\n" +
-	"subject_id\x18\x02 \x01(\tR\tsubjectId\"\x89\x01\n" +
+	"subject_id\x18\x02 \x01(\tR\tsubjectId\x12\x15\n" +
+	"\x06app_id\x18\x03 \x01(\tR\x05appId\"\x89\x01\n" +
 	"\x14EraseSubjectResponse\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12+\n" +
@@ -892,7 +930,7 @@ const file_plux_v1_dsr_proto_rawDesc = "" +
 	"\x04page\x18\x02 \x01(\v2\x13.plux.v1.PageResultR\x04page\"\x1b\n" +
 	"\x19GetPersonalDataMapRequest\"P\n" +
 	"\x1aGetPersonalDataMapResponse\x122\n" +
-	"\x06stores\x18\x01 \x03(\v2\x1a.plux.v1.PersonalDataStoreR\x06stores\"\xf4\x01\n" +
+	"\x06stores\x18\x01 \x03(\v2\x1a.plux.v1.PersonalDataStoreR\x06stores\"\x96\x02\n" +
 	"\x11PersonalDataStore\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1d\n" +
@@ -902,11 +940,14 @@ const file_plux_v1_dsr_proto_rawDesc = "" +
 	"\x0fpersonal_fields\x18\x05 \x03(\tR\x0epersonalFields\x12\x1c\n" +
 	"\tretention\x18\x06 \x01(\tR\tretention\x12\x14\n" +
 	"\x05erase\x18\a \x01(\tR\x05erase\x12\x12\n" +
-	"\x04note\x18\b \x01(\tR\x04note*[\n" +
+	"\x04note\x18\b \x01(\tR\x04note\x12 \n" +
+	"\fend_user_key\x18\t \x01(\tR\n" +
+	"endUserKey*v\n" +
 	"\vSubjectKind\x12\x1c\n" +
 	"\x18SUBJECT_KIND_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SUBJECT_KIND_DEVICE\x10\x01\x12\x15\n" +
-	"\x11SUBJECT_KIND_USER\x10\x022\xae\x03\n" +
+	"\x11SUBJECT_KIND_USER\x10\x02\x12\x19\n" +
+	"\x15SUBJECT_KIND_END_USER\x10\x032\xae\x03\n" +
 	"\x12DataSubjectService\x12P\n" +
 	"\rExportSubject\x12\x1d.plux.v1.ExportSubjectRequest\x1a\x1e.plux.v1.ExportSubjectResponse\"\x00\x12M\n" +
 	"\fEraseSubject\x12\x1c.plux.v1.EraseSubjectRequest\x1a\x1d.plux.v1.EraseSubjectResponse\"\x00\x12G\n" +

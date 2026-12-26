@@ -4,6 +4,7 @@
 import type { Document } from "@plux/api";
 import type { Problem } from "@plux/validator";
 import { useParams } from "@tanstack/react-router";
+import { memo } from "react";
 import { useCanEdit, useEditSession } from "../editor/index.ts";
 import { HistoryOverlay } from "../history/index.ts";
 import { LocalisationHost } from "../localisation/index.ts";
@@ -21,7 +22,7 @@ export interface ExtraOverlaysProps {
 }
 
 /** The localisation table V4, the state designer V5 and the history V9 over the plugin canvas (STU-063). */
-export function ExtraOverlays(props: ExtraOverlaysProps) {
+export const ExtraOverlays = memo(function ExtraOverlays(props: ExtraOverlaysProps) {
   const session = useEditSession();
   const editable = useCanEdit();
   const { plugin } = useParams({ strict: false }) as { plugin?: string };
@@ -47,4 +48,4 @@ export function ExtraOverlays(props: ExtraOverlaysProps) {
       />
     </>
   );
-}
+});

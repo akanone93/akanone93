@@ -24,6 +24,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "paged-text"
+    }
+  },
   "package": "plux_markdown",
   "props": [
     {

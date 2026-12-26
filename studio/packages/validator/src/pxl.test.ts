@@ -29,6 +29,7 @@ async function wasmEngine(): Promise<ValidatorEngine> {
     pluxPxlSites: (file: string, data: string) => string;
     pluxImport: (kind: string, files: readonly { file: string; data: string }[]) => string;
     pluxCollectionsPreview: (previous: string, current: string, dropped: string) => string;
+    pluxCheckPlugin: (file: string, data: string, app: string) => string;
   };
   return {
     load: (files) => g.pluxValidatePage(files, "", ""),
@@ -38,7 +39,9 @@ async function wasmEngine(): Promise<ValidatorEngine> {
     tool: (name, args) =>
       name === "import"
         ? g.pluxImport(args[0] ?? "", JSON.parse(args[1] ?? "[]"))
-        : g.pluxCollectionsPreview(args[0] ?? "[]", args[1] ?? "[]", args[2] ?? ""),
+        : name === "plugin"
+          ? g.pluxCheckPlugin(args[0] ?? "", args[1] ?? "", args[2] ?? "")
+          : g.pluxCollectionsPreview(args[0] ?? "[]", args[1] ?? "[]", args[2] ?? ""),
   };
 }
 

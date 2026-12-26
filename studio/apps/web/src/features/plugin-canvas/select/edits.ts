@@ -13,6 +13,13 @@ export type EditFn = (
   options?: { group?: string; step?: string },
 ) => void;
 
+/** As `EditFn`, over the page's whole document: its forms and settings as well as its widgets. */
+export type EditPageFn = (
+  docId: string,
+  recipe: (page: Record<string, unknown>) => void,
+  options?: { group?: string; step?: string },
+) => void;
+
 interface Obj {
   type?: unknown;
   left?: unknown;
@@ -286,32 +293,46 @@ export function unwrapRecipe(id: string): (draft: unknown) => void {
   };
 }
 
-/** Clones `node` with every ID replaced by `fresh(oldId)`; also returns the old-to-new map. */
+/**
+ * The fields of a node whose `id`s are not node identifiers: the steps of an inline action graph have names, unique in
+ * their graph; literal data may have any `id`; a component reference names a component document (SCH-030).
+ */
+const NOT_NODES: ReadonlySet<string> = new Set(["events", "props", "component", "components"]);
+
+/**
+ * Clones `node` with the ID of every node in it replaced by `fresh(oldId)`, and what refers to those nodes inside the
+ * copy with them; also returns the old-to-new map.
+ */
 export function cloneWithFreshIds(
   node: unknown,
   fresh: (oldId: string) => string,
 ): { node: unknown; map: Map<string, string> } {
   const map = new Map<string, string>();
-  const walk = (n: unknown): unknown => {
+  const collect = (n: unknown): void => {
     if (Array.isArray(n)) {
-      return n.map(walk);
-    }
-    if (!isObj(n)) {
-      return n;
-    }
-    const out: Obj = {};
-    for (const [k, v] of Object.entries(n)) {
-      if (k === "id" && typeof v === "string") {
-        const next = fresh(v);
-        map.set(v, next);
-        out[k] = next;
-      } else {
-        out[k] = walk(v);
+      n.forEach(collect);
+    } else if (isObj(n)) {
+      if (typeof n["id"] === "string") {
+        map.set(n["id"], fresh(n["id"]));
+      }
+      for (const [k, v] of Object.entries(n)) {
+        if (!NOT_NODES.has(k)) {
+          collect(v);
+        }
       }
     }
-    return out;
   };
-  return { node: walk(node), map };
+  const copy = (n: unknown): unknown => {
+    if (typeof n === "string") {
+      return map.get(n) ?? n;
+    }
+    if (Array.isArray(n)) {
+      return n.map(copy);
+    }
+    return isObj(n) ? Object.fromEntries(Object.entries(n).map(([k, v]) => [map.get(k) ?? k, copy(v)])) : n;
+  };
+  collect(node);
+  return { node: copy(node), map };
 }
 
 /** Duplicate: inserts a copy with fresh IDs right after `id` (children lists only). */

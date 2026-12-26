@@ -11,13 +11,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const appendAuditEntry = `-- name: AppendAuditEntry :one
+const appendAuditEntry = `-- name: AppendAuditEntry :exec
 INSERT INTO audit_log (
     id, organization_id, sequence, occurred_at, actor_kind, actor_id, actor_display,
     action, target_kind, target_id, source_ip, user_agent, request_id,
     before_hash, after_hash, previous_hash, entry_hash, detail)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
-RETURNING id, organization_id, sequence, occurred_at, actor_kind, actor_id, actor_display, action, target_kind, target_id, source_ip, user_agent, request_id, before_hash, after_hash, previous_hash, entry_hash, detail
 `
 
 type AppendAuditEntryParams struct {
@@ -41,8 +40,8 @@ type AppendAuditEntryParams struct {
 	Detail         string
 }
 
-func (q *Queries) AppendAuditEntry(ctx context.Context, arg AppendAuditEntryParams) (AuditLog, error) {
-	row := q.db.QueryRow(ctx, appendAuditEntry,
+func (q *Queries) AppendAuditEntry(ctx context.Context, arg AppendAuditEntryParams) error {
+	_, err := q.db.Exec(ctx, appendAuditEntry,
 		arg.ID,
 		arg.OrganizationID,
 		arg.Sequence,
@@ -62,28 +61,7 @@ func (q *Queries) AppendAuditEntry(ctx context.Context, arg AppendAuditEntryPara
 		arg.EntryHash,
 		arg.Detail,
 	)
-	var i AuditLog
-	err := row.Scan(
-		&i.ID,
-		&i.OrganizationID,
-		&i.Sequence,
-		&i.OccurredAt,
-		&i.ActorKind,
-		&i.ActorID,
-		&i.ActorDisplay,
-		&i.Action,
-		&i.TargetKind,
-		&i.TargetID,
-		&i.SourceIp,
-		&i.UserAgent,
-		&i.RequestID,
-		&i.BeforeHash,
-		&i.AfterHash,
-		&i.PreviousHash,
-		&i.EntryHash,
-		&i.Detail,
-	)
-	return i, err
+	return err
 }
 
 const getAuditEntry = `-- name: GetAuditEntry :one
@@ -189,6 +167,27 @@ func (q *Queries) LastAuditEntry(ctx context.Context, organizationID pgtype.UUID
 		&i.EntryHash,
 		&i.Detail,
 	)
+	return i, err
+}
+
+const lastAuditLink = `-- name: LastAuditLink :one
+SELECT sequence, entry_hash FROM audit_log
+ WHERE organization_id IS NOT DISTINCT FROM $1::uuid
+ ORDER BY sequence DESC
+ LIMIT 1
+`
+
+type LastAuditLinkRow struct {
+	Sequence  int64
+	EntryHash string
+}
+
+// What the next entry extends. The ussd role may read these columns only
+// (DEP-063).
+func (q *Queries) LastAuditLink(ctx context.Context, organizationID pgtype.UUID) (LastAuditLinkRow, error) {
+	row := q.db.QueryRow(ctx, lastAuditLink, organizationID)
+	var i LastAuditLinkRow
+	err := row.Scan(&i.Sequence, &i.EntryHash)
 	return i, err
 }
 

@@ -1,7 +1,7 @@
 Plux {{ .Chart.AppVersion }} is installed as release "{{ .Release.Name }}" in {{ .Release.Namespace }}.
 
   API         {{ include "plux.fullname" . }}-api:{{ .Values.api.service.port }}  (public base URL: {{ .Values.server.publicBaseURL }})
-  Roles       api x{{ .Values.api.replicas }}, worker x{{ .Values.worker.replicas }}{{ if .Values.functions.enabled }}, fnrunner x{{ .Values.fnrunner.replicas }}, egress x{{ .Values.egress.replicas }}{{ if .Values.builder.enabled }}, builder x{{ .Values.builder.replicas }}{{ end }}{{ end }}{{ if .Values.renderWorker.enabled }}, render-worker x{{ .Values.renderWorker.replicas }}{{ end }}
+  Roles       api x{{ .Values.api.replicas }}, worker x{{ .Values.worker.replicas }}{{ if .Values.functions.enabled }}, fnrunner x{{ .Values.fnrunner.replicas }}{{ if .Values.builder.enabled }}, builder x{{ .Values.builder.replicas }}{{ end }}{{ end }}{{ if .Values.ai.enabled }}, ai x{{ .Values.ai.replicas }}{{ end }}{{ if or .Values.functions.enabled .Values.ai.enabled }}, egress x{{ .Values.egress.replicas }}{{ end }}{{ if .Values.renderWorker.enabled }}, render-worker x{{ .Values.renderWorker.replicas }}{{ end }}
   PostgreSQL  {{ .Values.postgresql.mode }}    Valkey  {{ .Values.valkey.mode }}    Object storage  {{ .Values.objectStorage.mode }}
 
 Check it:    helm test {{ .Release.Name }} --namespace {{ .Release.Namespace }}
@@ -21,6 +21,18 @@ session share one address's rate limit, and the audit log records the pod's
 address as the source of every Studio action. List the BFF pods' range (your
 cluster's pod CIDR, or a narrower one) and the ingress in front of the api role
 in server.trustedProxies (ADR-0114, build log row 194).
+{{- end }}
+{{- if and .Values.ai.enabled (eq .Values.signing.backend "vault") (empty .Values.ai.vaultTokenSecret.name) }}
+
+WARNING: the ai role uses the Vault token of the api and worker roles, which can
+sign. It only opens the credentials of providers: give it a token that allows
+only decrypt on the wrapping key, in ai.vaultTokenSecret.
+{{- end }}
+{{- if and .Values.ai.enabled .Values.ai.privateHosts .Values.networkPolicy.enabled (empty .Values.networkPolicy.extraEgress.egress) }}
+
+WARNING: ai.privateHosts names model servers of your own ({{ join ", " .Values.ai.privateHosts }}), but
+networkPolicy.extraEgress.egress is empty, so the egress role cannot reach
+them at a private address: every call ends with PLX-9002. Add a rule there.
 {{- end }}
 {{- if not .Values.server.production }}
 

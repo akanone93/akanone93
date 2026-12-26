@@ -31,6 +31,12 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "text"
+    }
+  },
   "package": "plux_components",
   "props": [
     {

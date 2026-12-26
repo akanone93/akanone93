@@ -2,7 +2,7 @@
 
 Installs Plux Server in high availability on Kubernetes (`DEP-003`, `DEP-004`; ADR-0083):
 the `api` and `worker` roles, and with `functions.enabled` the `fnrunner`, `egress` and
-`builder` roles, with `renderWorker.enabled` the render worker of visual diffs, with PostgreSQL through CloudNativePG, Valkey with Sentinel and SeaweedFS,
+`builder` roles, with `ai.enabled` the `ai` and `egress` roles, with `renderWorker.enabled` the render worker of visual diffs, with PostgreSQL through CloudNativePG, Valkey with Sentinel and SeaweedFS,
 or external services for each.
 
 ## Install
@@ -27,6 +27,7 @@ wrong kind fails `helm install`.
 | `signing.backend` | `vault` (Transit) or `file` | `vault` |
 | `internalTLS.mode` | `generate` or `existing` (supply `internalTLS.existingSecrets.<role>`, including `worker` and `renderWorker` for the render worker) | `generate` |
 | `renderWorker.enabled` | the render worker of visual diffs (`STU-100`, `O-9`; image `renderWorkerImage`, `deploy/render-worker/Dockerfile`); the worker role is given `renderWorker.address` and mutual TLS | `false` |
+| `ai.enabled` | the `ai` role (`AI-001`), which reaches a model through `egress`; `ai.privateHosts` lists model servers of your own | `false` |
 | `license.existingSecret` | a Secret holding the enterprise licence file (key `license.key`, default `license.json`), mounted read-only into the api and worker roles; `license.file` is set to it | none |
 
 Every role runs at least two replicas with PodDisruptionBudgets, horizontal autoscaling and
@@ -46,6 +47,20 @@ package cache of the image into an `emptyDir` of `renderWorker.sdkSize` first, s
 at run time. It needs no `functions.enabled`, and it is independent of the other roles; size it
 (`renderWorker.resources`, `concurrency`) like any build host: a render saturates the CPU it is given. The image
 has not been run on a cluster yet (needs Docker and a registry): `make helm-lint` checks the rendering only.
+
+## AI role
+
+With `ai.enabled` the chart runs the `ai` role (`templates/ai.yaml`,
+[ADR-0134](../../../docs/adr/0134-the-ai-role-and-the-way-to-providers.md)) and the `egress` role, also
+without `functions.enabled`. The role opens no listener, gets no object-store key and signs nothing. Its
+NetworkPolicy leads to PostgreSQL, Valkey and `egress`, never to the internet; a Vault, or a database or
+cache that the chart does not run, needs a rule in `networkPolicy.extraEgress.ai`. It opens the credentials
+of providers with the signing backend: with Vault, give it a token of its own that allows only `decrypt` on
+the wrapping key (`ai.vaultTokenSecret`), since the token of the other roles can also sign.
+
+For a model server of your own, list it in `ai.privateHosts` (`ollama.models.svc:11434`) and allow its address
+in `networkPolicy.extraEgress.egress`; the notes of the release warn when the second is missing. Nothing is sent
+anywhere until an administrator adds a provider and chooses a policy: [setup guide](../../../docs/guides/ai-setup.md).
 
 ## Studio state secret
 

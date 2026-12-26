@@ -8,21 +8,23 @@ use kit_contract::{Admitted, Code, EntityRef};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{PartnerId, PartyId, ShopId};
+use kit_money::Ppm;
 
 use crate::module::{one_row, read_answer, two_staff};
 use crate::once::Once;
 use crate::ports::Organisation;
 use crate::queries::{
-    ActivatePartner, ApprovePartner, CheckPartner, EndPartner, InsertPartner, ListPartners,
-    LockPartner, PartnerApps, PartnerOwner, PartnerRecord, PutContacts, RetirePartner,
-    RetirePartnerRolling, ReviewPartner,
+    ActivatePartner, ApprovePartner, BeginEnd, CheckPartner, EndPartner, InsertPartner,
+    ListPartners, LockPartner, PartnerApps, PartnerOwner, PartnerRecord, PutContacts,
+    RetirePartner, RetirePartnerRolling, ReviewPartner,
 };
 use crate::standing::{removed, status_changed};
 use crate::{
     ApplyAsPartnerRequest, ApplyAsPartnerResponse, DecidePartnerRequest, DecidePartnerResponse,
-    Fault, GetPartnerRequest, GetPartnerResponse, ListPartnersRequest, ListPartnersResponse,
-    MarketDecision, MarketError, MarketEvent, MarketModule, MarketPartnerApproved,
-    MarketPartnerState, PutContactsRequest, PutContactsResponse, Standing, op,
+    Fault, GetPartnerRequest, GetPartnerResponse, Levels, ListPartnersRequest,
+    ListPartnersResponse, MarketDecision, MarketError, MarketEvent, MarketModule,
+    MarketPartnerApproved, MarketPartnerState, PutContactsRequest, PutContactsResponse, Standing,
+    op,
 };
 
 /// Entries of one page.
@@ -58,6 +60,21 @@ struct Locked {
     state: String,
     stoppers: Vec<String>,
     overdue: bool,
+}
+
+/// Service levels in the order of the statement (`MKT-065`).
+fn levels(agreed: &Levels) -> Result<[i64; 4], Fault> {
+    let wrong = || Fault::invalid("service_levels");
+    let share = |ppm: Ppm| {
+        let value = i64::from(ppm.parts());
+        (0..=1_000_000).contains(&value).then_some(value)
+    };
+    Ok([
+        share(agreed.availability).ok_or_else(wrong)?,
+        share(agreed.errors).ok_or_else(wrong)?,
+        share(agreed.payment_success).ok_or_else(wrong)?,
+        i64::try_from(agreed.complaints).map_err(|_| wrong())?,
+    ])
 }
 
 async fn lock(tx: &mut Tx<'_>, id: &str) -> Result<Locked, Fault> {
@@ -285,6 +302,7 @@ impl MarketModule {
             {
                 return Err(Fault::invalid("limits"));
             }
+            let levels = request.service_levels.as_ref().map(levels).transpose()?;
             let values = (
                 id,
                 staff,
@@ -295,6 +313,7 @@ impl MarketModule {
                 limits.per_day.minor_units(),
                 limits.per_mandate.minor_units(),
                 fee.as_str(),
+                levels.as_ref().map(<[i64; 4]>::as_slice),
             );
             tx.run::<ApprovePartner>(values).await?;
         }
@@ -327,6 +346,8 @@ impl MarketModule {
                 removed(tx, &mini_app, Some(number), reason).await?;
             }
         }
+        let days = i64::from(self.settings.end_refund_days);
+        tx.optional::<BeginEnd>((id, days)).await?;
         status_changed(tx, id, MarketPartnerState::Ended, reason).await?;
         Ok(MarketPartnerState::Ended)
     }
@@ -385,6 +406,7 @@ impl MarketModule {
             request.incident_contacts_ref.as_str(),
             request.complaint_channel_ref.as_str(),
             &*hours,
+            request.contact_ref.as_ref().map(Code::as_str),
         );
         if tx.run::<PutContacts>(values).await? == 0 {
             return Err(Fault::not_found());

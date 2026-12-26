@@ -1,0 +1,52 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000501",
+  "key": "bank",
+  "kind": "app",
+  "name": "Bank",
+  "schemaVersion": "1.0.0",
+  "defaultLocale": "en",
+  "supportedLocales": [
+    "en",
+    "am"
+  ],
+  "minRuntimeVersion": "0.6.0",
+  "entryRoute": "balance",
+  "plugins": [
+    "wallet",
+    "loans"
+  ],
+  "icon": {
+    "monogram": {
+      "background": "#0B6E4F",
+      "text": "B"
+    }
+  },
+  "channels": {
+    "ussd": {
+      "title": "Abay Bank"
+    }
+  },
+  "securityProfile": "standard",
+  "sync": {
+    "activation": "atSafePoint",
+    "startup": {
+      "mode": "useCacheThenSync"
+    }
+  },
+  "theme": "01f0c450-6c00-7000-8000-000000000502",
+  "environments": [
+    {
+      "key": "development",
+      "name": "Development",
+      "values": {
+        "apiBaseUrl": "https://api.bank.example"
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name": "apiBaseUrl",
+      "type": "string"
+    }
+  ]
+}

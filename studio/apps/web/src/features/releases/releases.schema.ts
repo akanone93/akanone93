@@ -3,17 +3,22 @@
 
 import { z } from "zod";
 
-/** A3 search: `?env&channel`. Bad values fall back to the defaults. */
+/** A3 to A5 search: `?env&channel`. Bad values fall back to the defaults. */
 export const releasesSearchSchema = z.object({
   env: z.string().optional().catch(undefined),
   channel: z.string().optional().catch(undefined),
 });
 
-/** A4 and A5 search: `?env`. */
+/** Search of the pages that are per environment but not per channel, as the experiments and flags: `?env`. */
 export const releaseEnvSearchSchema = z.object({ env: z.string().optional().catch(undefined) });
 
 /** The channel the timeline and the controls act on when `?channel` is absent. */
 export const defaultChannel = "production";
+
+/** A release's sequence from its address; zero, which no release has, for anything that is not a number. */
+export function sequenceOf(param: string | undefined): bigint {
+  return /^\d{1,18}$/.test(param ?? "") ? BigInt(param ?? "0") : 0n;
+}
 
 /** The health figures of a rollout's newest check (REL-053), as the server stores them. */
 export const checkSchema = z.object({

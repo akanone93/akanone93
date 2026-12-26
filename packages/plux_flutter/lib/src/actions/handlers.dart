@@ -14,6 +14,7 @@ import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/actions/clock.dart';
 import 'package:plux_flutter/src/actions/control.dart';
 import 'package:plux_flutter/src/actions/graph.dart';
+import 'package:plux_flutter/src/actions/send_sms.dart';
 import 'package:plux_flutter/src/actions/state_handlers.dart';
 import 'package:plux_flutter/src/animation/handlers.dart';
 import 'package:plux_flutter/src/data/handlers.dart';
@@ -247,6 +248,7 @@ final class StepContext {
     this.sync,
     this.emitEvent,
     this.run,
+    this.sensitiveInputs = const {},
     this.data,
     this.logout,
     this.services = const {},
@@ -306,8 +308,19 @@ final class StepContext {
   final Iterable<String> wiredBranches;
 
   /// This context for a step that wires [branches].
-  StepContext forStep(Iterable<String> branches, [StepExecution? execution]) =>
-      _copy(wiredBranches: branches, execution: execution);
+  StepContext forStep(
+    Iterable<String> branches, [
+    StepExecution? execution,
+    Set<String>? sensitiveInputs,
+  ]) => _copy(
+    wiredBranches: branches,
+    execution: execution,
+    sensitiveInputs: sensitiveInputs,
+  );
+
+  /// The names of the running step's inputs that read sensitive values
+  /// (SCH-012), for a handler that must not send them on.
+  final Set<String> sensitiveInputs;
 
   /// The identity of the running step's execution, which its retries share;
   /// null where the engine does not provide one.
@@ -357,6 +370,7 @@ final class StepContext {
     Iterable<String>? wiredBranches,
     String? pluginKey,
     StepExecution? execution,
+    Set<String>? sensitiveInputs,
   }) => StepContext(
     navigator: navigator,
     emit: emit,
@@ -375,6 +389,7 @@ final class StepContext {
     device: device,
     pluginKey: pluginKey ?? this.pluginKey,
     execution: execution ?? this.execution,
+    sensitiveInputs: sensitiveInputs ?? this.sensitiveInputs,
     reconstruction: reconstruction,
   );
 }
@@ -492,6 +507,7 @@ final Map<String, ActionHandler> builtInHandlers = {
   ...dbHandlers,
   ...securityHandlers,
   ...functionHandlers,
+  ...messagingHandlers,
   ...a11yHandlers,
 };
 

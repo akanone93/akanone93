@@ -314,15 +314,17 @@ const curveEnum = "Curve"
 
 // tokenValue checks a design-token reference.
 func (u *unit) tokenValue(c vctx, path string, t *texpr) *value {
-	tok, ok := u.tokens[path]
-	if !ok {
+	typ := roleType(path)
+	if tok, ok := u.tokens[path]; ok {
+		typ = tok.typ
+	} else if typ == "" {
 		return nil // reported by resolve
 	}
-	if want := tokenPropType(tok.typ); want != t.name {
-		u.report(c.code, c.file, c.ptr+"/$token", "token %q is a %s token, which cannot be a %s", path, tok.typ, t)
+	if want := tokenPropType(typ); want != t.name {
+		u.report(c.code, c.file, c.ptr+"/$token", "token %q is a %s token, which cannot be a %s", path, typ, t)
 		return nil
 	}
-	if tok.typ == "cubicBezier" {
+	if typ == "cubicBezier" {
 		u.useRevision(animFeature, animRuntimes, 2, c)
 	}
 	return &value{kind: fbs.ValueKindToken, s: path}
@@ -598,6 +600,7 @@ func (u *unit) checkValueType(c vctx, v any, vt *registry.ValueType) *value {
 			u.internalError("registry field %s.%s: %v", vt.Name, f.Name, err)
 			return nil
 		}
+		te.nullable = te.nullable || (!f.Required && isExpr(raw))
 		x := u.check(c.at(f.Name), raw, te)
 		if x == nil {
 			return nil
@@ -615,6 +618,15 @@ func (u *unit) checkValueType(c vctx, v any, vt *registry.ValueType) *value {
 		return nil
 	}
 	return out
+}
+
+// isExpr reports whether a decoded value is a `$expr` binding. Bound to one,
+// an optional field of a value type may be null, as an optional prop may
+// (boundType): the runtime reads an absent field as null, so null leaves it
+// unset.
+func isExpr(v any) bool {
+	obj, ok := v.(map[string]any)
+	return ok && obj["$expr"] != nil
 }
 
 // enumName is the name of registry enum typ's value id.

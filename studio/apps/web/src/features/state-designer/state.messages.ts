@@ -124,6 +124,11 @@ export function stateMessages(i18n: I18n) {
       message: "Sensitive",
       comment: "Label of the checkbox that marks the entry as holding personal or secret data.",
     }),
+    defaultForm: i18n._({
+      id: "state.defaultForm",
+      message: "Default",
+      comment: "Name of the fields in which the default value of an entry of a declared type is filled in.",
+    }),
     defaultValue: i18n._({
       id: "state.default",
       message: "Default (JSON)",

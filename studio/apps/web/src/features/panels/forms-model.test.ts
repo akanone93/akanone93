@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
+import { widget } from "@plux/schema";
 import { designScopes, formKey } from "../plugin-canvas/design-scope.ts";
 import {
   addFieldRecipe,
@@ -9,11 +10,14 @@ import {
   addValidatorRecipe,
   bindFieldRecipe,
   boundField,
+  FIELD_TYPES,
   formState,
   formsOf,
+  INPUT_TYPES,
   ibanValid,
   removeValidatorRecipe,
   sampleValue,
+  setFieldTypeRecipe,
   setValidatorRecipe,
   type ValidatorTexts,
   validateField,
@@ -107,7 +111,7 @@ describe("PC-26 forms at design time [STA-020]", () => {
       type: "Column",
       children: [{ id: "tf", type: "TextField", props: { decoration: { labelText: "Name" } } }],
     };
-    bindFieldRecipe("tf", "signup", "name")(root);
+    bindFieldRecipe("tf", "signup", "name")({ root });
     const tf = root.children[0] as Record<string, unknown>;
     expect(tf["props"]).toEqual({
       value: { $expr: "page.signup.values.name" },
@@ -115,5 +119,85 @@ describe("PC-26 forms at design time [STA-020]", () => {
     });
     expect(JSON.stringify(tf["events"])).toContain("page.signup.touched.name");
     expect(boundField(tf)).toEqual({ form: "signup", field: "name" });
+  });
+
+  test("every input binds with its own property and event [STU-065]", () => {
+    const bind = (type: string): Record<string, unknown> => {
+      const root: Record<string, unknown> = { id: "in", type };
+      bindFieldRecipe("in", "signup", "x")({ root });
+      expect(boundField(root)).toEqual({ form: "signup", field: "x" });
+      return root;
+    };
+    const write = (value: string) => ({
+      steps: [{ id: "write", action: "setState", input: { path: "page.signup.values.x", value: { $expr: value } } }],
+    });
+    const read = { $expr: "page.signup.values.x" };
+    expect(FIELD_TYPES).toContain("money?");
+    for (const type of ["PhoneInput", "IbanInput", "AmountInput", "SecureTextField", "SwitchListTile"]) {
+      expect(bind(type)).toEqual({ id: "in", type, props: { value: read }, events: { onChanged: write("event") } });
+    }
+    for (const type of ["Radio", "RadioListTile"]) {
+      const node = bind(type);
+      expect(node["props"]).toEqual({ groupValue: read });
+      expect(node["events"]).toEqual({ onChanged: write('event ?? ""') });
+    }
+    for (const type of ["Checkbox", "CheckboxListTile"]) {
+      expect(bind(type)["events"]).toEqual({ onChanged: write("event ?? false") });
+    }
+    for (const type of ["CountryPicker", "CurrencyPicker"]) {
+      expect(bind(type)).toEqual({ id: "in", type, props: { value: read }, events: { onSelected: write("event") } });
+    }
+  });
+
+  test("a field a secure text field writes is sensitive (E-A-L15) [SCH-012] [SEC-092]", () => {
+    const bound = (type: string, field: string) => {
+      const draft = structuredClone({ ...page, root: { id: "in", type } }) as Record<string, unknown>;
+      const before = structuredClone(draft["forms"]);
+      bindFieldRecipe("in", "signup", field)(draft);
+      expect(boundField(draft["root"] as Record<string, unknown>)).toEqual({ form: "signup", field });
+      const marked = formsOf(draft)[0]?.fields.filter((f) => f.sensitive === true);
+      return { before, after: draft["forms"], marked: marked?.map((f) => f.name) };
+    };
+    expect(bound("SecureTextField", "name").marked).toEqual(["name"]);
+    const plain = bound("TextField", "name");
+    expect(plain.after).toEqual(plain.before);
+  });
+
+  test("a field takes the mark of the registry's event that writes it (E-A-f5-01) [SCH-012] [SEC-092]", () => {
+    // The secure text field's registry entry says so in words only.
+    const inWords = ["SecureTextField"];
+    const marked = Object.keys(INPUT_TYPES).filter((type) => {
+      const draft = {
+        root: { id: "in", type },
+        forms: [{ id: "f", name: "g", fields: [{ name: "x", type: "string" }] }],
+      };
+      bindFieldRecipe("in", "g", "x")(draft);
+      return formsOf(draft)[0]?.fields[0]?.sensitive === true;
+    });
+    const declared = Object.entries(INPUT_TYPES)
+      .filter(([type, b]) => widget(type)?.events?.find((e) => e.name === b.event)?.sensitive === true)
+      .map(([type]) => type);
+    expect(declared).toContain("IbanInput");
+    expect(marked.sort()).toEqual([...declared, ...inWords].sort());
+  });
+
+  test("a sensitive field stays so, whatever input it is bound to (E-A-L15) [SCH-012]", () => {
+    for (const type of ["SecureTextField", "TextField"]) {
+      const forms = [{ id: "f", name: "signup", fields: [{ name: "pin", type: "string", sensitive: true }] }];
+      const draft = { root: { id: "in", type }, forms: structuredClone(forms) };
+      bindFieldRecipe("in", "signup", "pin")(draft);
+      expect([type, draft.forms]).toEqual([type, forms]);
+    }
+  });
+
+  test("a new type takes an initial value that fits it [STA-020]", () => {
+    const page = { forms: [{ id: "f", name: "signup", fields: [{ name: "x", type: "string", initial: "" }] }] };
+    const retype = (type: string) => {
+      setFieldTypeRecipe(0, 0, type)(page as unknown as Record<string, unknown>);
+      return (page.forms[0] as (typeof page.forms)[number]).fields[0];
+    };
+    expect(retype("date?")).toEqual({ name: "x", type: "date?" } as never);
+    expect(retype("bool")).toEqual({ name: "x", type: "bool", initial: false } as never);
+    expect(retype("string")).toEqual({ name: "x", type: "string", initial: "" });
   });
 });

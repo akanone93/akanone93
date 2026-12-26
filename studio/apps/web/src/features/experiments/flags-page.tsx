@@ -6,6 +6,7 @@ import { FlagType } from "@plux/api";
 import { Button, Field, Input, Select } from "@plux/ui";
 import { type ReactElement, useState } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { withReason } from "../../components/refusal.tsx";
 import { EnvironmentPicker } from "../releases/environment-picker.tsx";
 import { Frame } from "../releases/frame.tsx";
 import { ExperimentsTabs } from "../releases/tabs.tsx";
@@ -226,13 +227,13 @@ export function FlagsPage(): ReactElement {
   const actions = useExperimentActions(app, environment.environment?.id ?? "");
   const allowed = usePermissions().has("flags.manage");
   const [form, setForm] = useState<Form>(blank);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
   const names = typeNames(m);
   const valid = form.key !== "" && validJson(form.defaultJson) && validSegments(form.segments);
   const warning = declarationWarning(m, form, declared);
   const unset = (declared ?? []).filter((d) => !(flags.data?.flags ?? []).some((f) => f.key === d.name));
   const save = () => {
-    setFailed(false);
+    setFailure(null);
     const spec = {
       type: form.type,
       description: form.description,
@@ -240,10 +241,7 @@ export function FlagsPage(): ReactElement {
       segments: form.segments.map((r) => ({ segment: r.segment, valueJson: r.valueJson })),
     };
     const call = form.existing ? actions.updateFlag(form.key, spec) : actions.createFlag(form.key, spec);
-    call.then(
-      () => setForm(blank),
-      () => setFailed(true),
-    );
+    call.then(() => setForm(blank), setFailure);
   };
   return (
     <Frame
@@ -295,7 +293,7 @@ export function FlagsPage(): ReactElement {
                   variant="secondary"
                   disabled={!allowed}
                   aria-label={m.deleteNamed(f.key)}
-                  onClick={() => void actions.deleteFlag(f.key).catch(() => setFailed(true))}
+                  onClick={() => void actions.deleteFlag(f.key).catch(setFailure)}
                 >
                   {m.deleteFlag}
                 </Button>
@@ -349,9 +347,9 @@ export function FlagsPage(): ReactElement {
         </p>
       )}
       <SegmentValues m={m} form={form} setForm={setForm} />
-      {failed && (
+      {failure !== null && (
         <p role="alert" className="text-body text-danger">
-          {m.actionFailed}
+          {withReason(m.actionFailed, failure)}
         </p>
       )}
       <Button disabled={!allowed || !valid} onClick={save}>

@@ -30,6 +30,11 @@
     "role": "none",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "package": "plux_components",
   "props": [
     {
@@ -105,7 +110,7 @@
     },
     {
       "flutter": "controller",
-      "reason": "controller\u2192state",
+      "reason": "controller→state",
       "note": "The runtime owns the controller and binds it to state."
     },
     {

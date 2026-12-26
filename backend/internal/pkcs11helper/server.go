@@ -40,6 +40,10 @@ type Options struct {
 	// MaxConns bounds the connections served at once; 0 uses
 	// DefaultMaxConns. Further clients wait in the listen backlog.
 	MaxConns int
+	// AgreementKeys are the labels of the keys that agree on secrets
+	// (USSD-032). Only these derive, and none of them signs; with none
+	// listed the helper refuses every derivation.
+	AgreementKeys []string
 	// Log receives failures, never keys or PINs; nil discards.
 	Log *slog.Logger
 }
@@ -49,12 +53,21 @@ type Server struct {
 	token    Token
 	timeout  time.Duration
 	maxConns int
-	log      *slog.Logger
+	// agreement is the set of AgreementKeys; it is not changed after
+	// NewServer.
+	agreement map[string]bool
+	log       *slog.Logger
 }
 
 // NewServer returns a server over a token.
 func NewServer(token Token, opts Options) *Server {
-	s := &Server{token: token, timeout: opts.Timeout, maxConns: opts.MaxConns, log: opts.Log}
+	s := &Server{
+		token: token, timeout: opts.Timeout, maxConns: opts.MaxConns,
+		agreement: make(map[string]bool, len(opts.AgreementKeys)), log: opts.Log,
+	}
+	for _, label := range opts.AgreementKeys {
+		s.agreement[label] = true
+	}
 	if s.timeout <= 0 {
 		s.timeout = DefaultTimeout
 	}
@@ -117,6 +130,7 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 		return
 	}
 	resp := s.Respond(ctx, &req)
+	defer clear(resp.GetDerive().GetSecret())
 	if err := conn.SetWriteDeadline(time.Now().Add(writeGrace)); err != nil {
 		return
 	}
@@ -150,8 +164,10 @@ func (s *Server) respond(ctx context.Context, req *pkcs11pb.Request) *pkcs11pb.R
 		return s.wrap(ctx, r.Wrap)
 	case *pkcs11pb.Request_Unwrap:
 		return s.unwrap(ctx, r.Unwrap)
+	case *pkcs11pb.Request_Derive:
+		return s.derive(ctx, r.Derive)
 	default:
-		return failure(pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST, "the request names no operation")
+		return failure(pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST, pkcs11wire.UnknownOperation)
 	}
 }
 
@@ -177,6 +193,13 @@ func (s *Server) sign(ctx context.Context, req *pkcs11pb.SignRequest) *pkcs11pb.
 	if err != nil {
 		return failure(pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST, err.Error())
 	}
+	private, agrees, fail := s.privateKey(ctx, sel)
+	if fail != nil {
+		return fail
+	}
+	if agrees {
+		return failure(pkcs11pb.ErrorCode_ERROR_CODE_KEY_USE_REFUSED, "a key-agreement key does not sign")
+	}
 	pub, fail := s.publicOf(ctx, sel)
 	if fail != nil {
 		return fail
@@ -184,7 +207,7 @@ func (s *Server) sign(ctx context.Context, req *pkcs11pb.SignRequest) *pkcs11pb.
 	if pub.Algorithm != alg {
 		return failure(pkcs11pb.ErrorCode_ERROR_CODE_UNSUPPORTED_ALGORITHM, "the algorithm does not match the key")
 	}
-	sig, err := s.token.Sign(sel, alg, req.GetDigest())
+	sig, err := s.token.Sign(private, alg, req.GetDigest())
 	if err != nil {
 		return s.tokenFailure(ctx, "sign", err)
 	}
@@ -236,8 +259,8 @@ func (s *Server) publicOf(ctx context.Context, sel Selector) (Public, *pkcs11pb.
 	return pub, nil
 }
 
-// tokenFailure maps a token error to a response. Only the two selector
-// errors are described to the client; anything else is logged here and
+// tokenFailure maps a token error to a response. Only the errors this
+// package defines are described to the client; anything else is logged here and
 // reported as an internal failure, so token detail stays in the helper.
 func (s *Server) tokenFailure(ctx context.Context, op string, err error) *pkcs11pb.Response {
 	switch {
@@ -245,6 +268,8 @@ func (s *Server) tokenFailure(ctx context.Context, op string, err error) *pkcs11
 		return failure(pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND, "no such key")
 	case errors.Is(err, ErrAmbiguousKey):
 		return failure(pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST, "the key reference matches more than one key")
+	case errors.Is(err, ErrKeyUse):
+		return failure(pkcs11pb.ErrorCode_ERROR_CODE_KEY_USE_REFUSED, "the token does not allow this use of the key")
 	case errors.Is(err, ErrDecryptFailed):
 		return failure(pkcs11pb.ErrorCode_ERROR_CODE_DECRYPT_FAILED, "the wrapped key does not decrypt")
 	default:

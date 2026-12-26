@@ -9,13 +9,20 @@ SELECT * FROM audit_log
  ORDER BY sequence DESC
  LIMIT 1;
 
--- name: AppendAuditEntry :one
+-- What the next entry extends. The ussd role may read these columns only
+-- (DEP-063).
+-- name: LastAuditLink :one
+SELECT sequence, entry_hash FROM audit_log
+ WHERE organization_id IS NOT DISTINCT FROM sqlc.narg(organization_id)::uuid
+ ORDER BY sequence DESC
+ LIMIT 1;
+
+-- name: AppendAuditEntry :exec
 INSERT INTO audit_log (
     id, organization_id, sequence, occurred_at, actor_kind, actor_id, actor_display,
     action, target_kind, target_id, source_ip, user_agent, request_id,
     before_hash, after_hash, previous_hash, entry_hash, detail)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
-RETURNING *;
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18);
 
 -- name: ListAuditEntries :many
 SELECT * FROM audit_log

@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "localDb",
   "description": "Reads a value from the plugin's key-value store.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "T",

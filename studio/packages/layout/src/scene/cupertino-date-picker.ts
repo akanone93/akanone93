@@ -10,7 +10,8 @@
  */
 
 import { cupertinoDatePicker, kDatePickerItemExtent, type RenderBox, TextDirection, TextScaler } from "../index.ts";
-import { type CupertinoContext, label, numberProp, str } from "./cupertino-common.ts";
+import { type CupertinoContext, numberProp, str } from "./cupertino-common.ts";
+import { cupertinoStyles, label } from "./cupertino-text.ts";
 import type { SceneNode } from "./scene.ts";
 
 /** The node types of this file. */
@@ -130,7 +131,7 @@ export function buildCupertinoDatePicker(node: SceneNode, ctx: CupertinoContext)
   const mode = str(node, "mode", "dateAndTime");
   const text = ctx.text === null ? null : { ...ctx.text, textScaler: TextScaler.noScaling };
   const unscaled: CupertinoContext = { ...ctx, text };
-  const row = (value: string): RenderBox => label(unscaled, value, { fontSize: 21 });
+  const row = (value: string): RenderBox => label(unscaled, value, cupertinoStyles(unscaled).dateTimePickerTextStyle);
   const { pickers, widths } = columnsFor(
     mode,
     node.props["use24hFormat"] === true,

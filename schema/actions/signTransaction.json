@@ -5,6 +5,12 @@
   "phase": "P6",
   "category": "security",
   "description": "Signs a transaction for strong customer authentication with dynamic linking of amount and payee (SEC-027).",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "sca"
+    }
+  },
   "inputs": [
     {
       "name": "transaction",

@@ -5,6 +5,12 @@
   "phase": "P8",
   "category": "feedback",
   "description": "Has the screen reader announce a message without moving focus (A11Y-006).",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "line-next-screen"
+    }
+  },
   "inputs": [
     {
       "name": "message",

@@ -339,8 +339,28 @@ func (rcv *Page) MutateTransitionTimeline(n uint32) bool {
 	return rcv._tab.MutateUint32Slot(40, n)
 }
 
+func (rcv *Page) Channels(obj *PageChannel, j int) bool {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(42))
+	if o != 0 {
+		x := rcv._tab.Vector(o)
+		x += flatbuffers.UOffsetT(j) * 4
+		x = rcv._tab.Indirect(x)
+		obj.Init(rcv._tab.Bytes, x)
+		return true
+	}
+	return false
+}
+
+func (rcv *Page) ChannelsLength() int {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(42))
+	if o != 0 {
+		return rcv._tab.VectorLen(o)
+	}
+	return 0
+}
+
 func PageStart(builder *flatbuffers.Builder) {
-	builder.StartObject(19)
+	builder.StartObject(20)
 }
 func PageAddId(builder *flatbuffers.Builder, id flatbuffers.UOffsetT) {
 	builder.PrependStructSlot(0, flatbuffers.UOffsetT(id), 0)
@@ -425,6 +445,12 @@ func PageStartFormsVector(builder *flatbuffers.Builder, numElems int) flatbuffer
 }
 func PageAddTransitionTimeline(builder *flatbuffers.Builder, transitionTimeline uint32) {
 	builder.PrependUint32Slot(18, transitionTimeline, 0)
+}
+func PageAddChannels(builder *flatbuffers.Builder, channels flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(19, flatbuffers.UOffsetT(channels), 0)
+}
+func PageStartChannelsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+	return builder.StartVector(4, numElems, 4)
 }
 func PageEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@plux/ui";
 import { Button, buttonVariants } from "@plux/ui/components/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@plux/ui/components/empty";
 import { Spinner } from "@plux/ui/components/spinner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { assertionFields, requestOptions } from "../features/security/step-up.ts";
@@ -93,6 +93,13 @@ export function Refusal({
   const org = (useParams({ strict: false }) as { org?: string }).org;
   const [busy, setBusy] = useState(false);
   const [stepUpFailed, setStepUpFailed] = useState(false);
+  // A person without any factor cannot sign in with one: they are sent to add it instead of to sign out.
+  const factors = useQuery({
+    queryKey: ["factors"],
+    queryFn: () => createClient(IdentityService, session.transport).listFactors({}),
+    enabled: kind === "second-factor",
+  });
+  const noFactor = factors.data !== undefined && !factors.data.factors.some((f) => f.confirmed);
   const again = () => queryClient.refetchQueries({ type: "active" });
 
   const confirm = async () => {
@@ -117,7 +124,7 @@ export function Refusal({
 
   const words = {
     "step-up": [m.stepUpTitle, m.stepUpBody],
-    "second-factor": [m.secondFactorTitle, m.secondFactorBody],
+    "second-factor": noFactor ? [m.noKeyTitle, m.noKeyBody] : [m.secondFactorTitle, m.secondFactorBody],
     licence: [m.licenceTitle, m.licenceBody],
     permission: [m.permissionTitle, m.permissionBody],
     failed: [failedTitle ?? m.failedTitle, m.failedBody],
@@ -138,6 +145,12 @@ export function Refusal({
             {busy ? <Spinner data-icon="inline-start" /> : <Icon name="key" data-icon="inline-start" />}
             {m.stepUpAction}
           </Button>
+        )}
+        {kind === "second-factor" && noFactor && (
+          <Link to="/me/security-keys" className={buttonVariants({ variant: "default" })}>
+            <Icon name="key" data-icon="inline-start" />
+            {m.noKeyAction}
+          </Link>
         )}
         {stepUpFailed && <p className="text-sm text-destructive">{m.stepUpFailed}</p>}
         {kind === "licence" && org !== undefined && (

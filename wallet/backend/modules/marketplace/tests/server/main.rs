@@ -13,16 +13,26 @@
 
 mod access;
 mod apps;
+mod coupons;
 mod crash;
 mod database;
+mod ending;
+mod histories;
+mod hostile;
 mod interface;
+mod keys;
 mod listing;
 mod mandates;
+mod offers;
+mod open_ends;
 mod others;
 mod partners;
 mod payments;
+mod points;
+mod referrals;
 mod seeds;
 mod stops;
+mod targets;
 mod world;
 
 use kit_db::{check_queries, unused_files};

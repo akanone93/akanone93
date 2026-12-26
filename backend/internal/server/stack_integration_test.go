@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"maps"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -111,19 +113,32 @@ func deviceAddr(fixed string) string {
 // freeAddr returns a loopback address nothing listens on, which the caller
 // is about to bind. A fixed port would let a second process (another test
 // run, another checkout) answer the readiness probe of a server that never
-// got the port, and every call would then reach the wrong installation.
+// got the port, and every call would then reach the wrong installation. The
+// port lies below those the system gives outgoing connections (32768 and up),
+// since one of these could take it before the caller binds it.
 func freeAddr(t *testing.T) string {
 	t.Helper()
-	l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	for range 100 {
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(20000+rand.IntN(12000))) //nolint:gosec // G404: a port, not a secret
+		if _, taken := handedOut.LoadOrStore(addr, true); taken {
+			continue
+		}
+		l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", addr)
+		if err != nil {
+			continue
+		}
+		if err := l.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return addr
 	}
-	addr := l.Addr().String()
-	if err := l.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return addr
+	t.Fatal("no free port")
+	return ""
 }
+
+// handedOut holds the addresses freeAddr returned, so that no two tests of
+// the process share one.
+var handedOut sync.Map
 
 // startStack starts the stack listening on addr; "127.0.0.1:0" picks a
 // free port, which st.server then names. With
@@ -193,7 +208,8 @@ func startStackWith(t *testing.T, addr string, o stackOptions) *stack {
 		t.Fatalf("Build: %v", err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- built.Server.Run(ctx) }()
+	// Closed after the result, so the cleanup returns when a check took it.
+	go func() { done <- built.Server.Run(ctx); close(done) }()
 	t.Cleanup(func() { cancel(); <-done; built.Close() })
 	waitReady(t, server)
 	select {

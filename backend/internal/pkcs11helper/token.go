@@ -27,9 +27,12 @@ var (
 	// ErrDecryptFailed is returned by a Token when a ciphertext does not
 	// decrypt: the wrong key, or an altered ciphertext or tag.
 	ErrDecryptFailed = errors.New("pkcs11helper: the ciphertext does not decrypt")
+	// ErrKeyUse is returned by a Token when the key's own attributes do not
+	// permit the operation.
+	ErrKeyUse = errors.New("pkcs11helper: the token does not permit this use of the key")
 )
 
-// Token is a PKCS#11 token as the server needs it: two operations, and
+// Token is a PKCS#11 token as the server needs it: a few operations, and
 // no way to read a private key. An implementation is safe for concurrent
 // use. Errors must not contain a PIN or key material.
 type Token interface {
@@ -49,6 +52,15 @@ type Token interface {
 	// Decrypt reverses Encrypt. A ciphertext that does not authenticate
 	// is ErrDecryptFailed.
 	Decrypt(sel Selector, iv, sealed []byte) ([]byte, error)
+	// PrivateLabel returns the label (CKA_LABEL) of the private key the
+	// selector names, so that a key reached by its identifier alone is
+	// still held to what its label allows.
+	PrivateLabel(sel Selector) (string, error)
+	// Derive returns the ECDH secret, 32 bytes, of the P-256 private key
+	// the selector names and the peer's uncompressed point, using
+	// CKM_ECDH1_DERIVE with CKD_NULL. The derived object must not outlive
+	// the call. A key that may not derive is ErrKeyUse.
+	Derive(sel Selector, peer []byte) ([]byte, error)
 }
 
 // PublicAttributes are the PKCS#11 attributes of an elliptic-curve

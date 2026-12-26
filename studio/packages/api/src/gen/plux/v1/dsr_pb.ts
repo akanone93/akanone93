@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/dsr.proto.
  */
 export const file_plux_v1_dsr: GenFile = /*@__PURE__*/
-  fileDesc("ChFwbHV4L3YxL2Rzci5wcm90bxIHcGx1eC52MSJOChRFeHBvcnRTdWJqZWN0UmVxdWVzdBIiCgRraW5kGAEgASgOMhQucGx1eC52MS5TdWJqZWN0S2luZBISCgpzdWJqZWN0X2lkGAIgASgJIk8KFUV4cG9ydFN1YmplY3RSZXNwb25zZRISCgpyZXF1ZXN0X2lkGAEgASgJEg8KB2FyY2hpdmUYAiABKAwSEQoJcm93X2NvdW50GAMgASgDIk0KE0VyYXNlU3ViamVjdFJlcXVlc3QSIgoEa2luZBgBIAEoDjIULnBsdXgudjEuU3ViamVjdEtpbmQSEgoKc3ViamVjdF9pZBgCIAEoCSJnChRFcmFzZVN1YmplY3RSZXNwb25zZRISCgpyZXF1ZXN0X2lkGAEgASgJEiMKBmVyYXNlZBgCIAMoCzITLnBsdXgudjEuU3RvcmVDb3VudBIWCg5hbHJlYWR5X2VyYXNlZBgDIAEoCCIpCgpTdG9yZUNvdW50Eg0KBXN0b3JlGAEgASgJEgwKBHJvd3MYAiABKAMi/gEKEkRhdGFTdWJqZWN0UmVxdWVzdBIKCgJpZBgBIAEoCRIOCgZhY3Rpb24YAiABKAkSIgoEa2luZBgDIAEoDjIULnBsdXgudjEuU3ViamVjdEtpbmQSFAoMc3ViamVjdF9oYXNoGAQgASgJEg0KBWFjdG9yGAUgASgJEhEKCXJvd19jb3VudBgGIAEoAxIVCg1hcmNoaXZlX2J5dGVzGAcgASgDEjAKDHJlcXVlc3RlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASJwoKdG9tYnN0b25lcxgJIAMoCzITLnBsdXgudjEuU3RvcmVDb3VudCIfChFHZXRSZXF1ZXN0UmVxdWVzdBIKCgJpZBgBIAEoCSJCChJHZXRSZXF1ZXN0UmVzcG9uc2USLAoHcmVxdWVzdBgBIAEoCzIbLnBsdXgudjEuRGF0YVN1YmplY3RSZXF1ZXN0IjIKE0xpc3RSZXF1ZXN0c1JlcXVlc3QSGwoEcGFnZRgBIAEoCzINLnBsdXgudjEuUGFnZSJoChRMaXN0UmVxdWVzdHNSZXNwb25zZRItCghyZXF1ZXN0cxgBIAMoCzIbLnBsdXgudjEuRGF0YVN1YmplY3RSZXF1ZXN0EiEKBHBhZ2UYAiABKAsyEy5wbHV4LnYxLlBhZ2VSZXN1bHQiGwoZR2V0UGVyc29uYWxEYXRhTWFwUmVxdWVzdCJIChpHZXRQZXJzb25hbERhdGFNYXBSZXNwb25zZRIqCgZzdG9yZXMYASADKAsyGi5wbHV4LnYxLlBlcnNvbmFsRGF0YVN0b3JlIqUBChFQZXJzb25hbERhdGFTdG9yZRIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhIKCmRldmljZV9rZXkYAyABKAkSEAoIdXNlcl9rZXkYBCABKAkSFwoPcGVyc29uYWxfZmllbGRzGAUgAygJEhEKCXJldGVudGlvbhgGIAEoCRINCgVlcmFzZRgHIAEoCRIMCgRub3RlGAggASgJKlsKC1N1YmplY3RLaW5kEhwKGFNVQkpFQ1RfS0lORF9VTlNQRUNJRklFRBAAEhcKE1NVQkpFQ1RfS0lORF9ERVZJQ0UQARIVChFTVUJKRUNUX0tJTkRfVVNFUhACMqQDChJEYXRhU3ViamVjdFNlcnZpY2USTgoNRXhwb3J0U3ViamVjdBIdLnBsdXgudjEuRXhwb3J0U3ViamVjdFJlcXVlc3QaHi5wbHV4LnYxLkV4cG9ydFN1YmplY3RSZXNwb25zZRJLCgxFcmFzZVN1YmplY3QSHC5wbHV4LnYxLkVyYXNlU3ViamVjdFJlcXVlc3QaHS5wbHV4LnYxLkVyYXNlU3ViamVjdFJlc3BvbnNlEkUKCkdldFJlcXVlc3QSGi5wbHV4LnYxLkdldFJlcXVlc3RSZXF1ZXN0GhsucGx1eC52MS5HZXRSZXF1ZXN0UmVzcG9uc2USSwoMTGlzdFJlcXVlc3RzEhwucGx1eC52MS5MaXN0UmVxdWVzdHNSZXF1ZXN0Gh0ucGx1eC52MS5MaXN0UmVxdWVzdHNSZXNwb25zZRJdChJHZXRQZXJzb25hbERhdGFNYXASIi5wbHV4LnYxLkdldFBlcnNvbmFsRGF0YU1hcFJlcXVlc3QaIy5wbHV4LnYxLkdldFBlcnNvbmFsRGF0YU1hcFJlc3BvbnNlQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChFwbHV4L3YxL2Rzci5wcm90bxIHcGx1eC52MSJeChRFeHBvcnRTdWJqZWN0UmVxdWVzdBIiCgRraW5kGAEgASgOMhQucGx1eC52MS5TdWJqZWN0S2luZBISCgpzdWJqZWN0X2lkGAIgASgJEg4KBmFwcF9pZBgDIAEoCSJPChVFeHBvcnRTdWJqZWN0UmVzcG9uc2USEgoKcmVxdWVzdF9pZBgBIAEoCRIPCgdhcmNoaXZlGAIgASgMEhEKCXJvd19jb3VudBgDIAEoAyJdChNFcmFzZVN1YmplY3RSZXF1ZXN0EiIKBGtpbmQYASABKA4yFC5wbHV4LnYxLlN1YmplY3RLaW5kEhIKCnN1YmplY3RfaWQYAiABKAkSDgoGYXBwX2lkGAMgASgJImcKFEVyYXNlU3ViamVjdFJlc3BvbnNlEhIKCnJlcXVlc3RfaWQYASABKAkSIwoGZXJhc2VkGAIgAygLMhMucGx1eC52MS5TdG9yZUNvdW50EhYKDmFscmVhZHlfZXJhc2VkGAMgASgIIikKClN0b3JlQ291bnQSDQoFc3RvcmUYASABKAkSDAoEcm93cxgCIAEoAyL+AQoSRGF0YVN1YmplY3RSZXF1ZXN0EgoKAmlkGAEgASgJEg4KBmFjdGlvbhgCIAEoCRIiCgRraW5kGAMgASgOMhQucGx1eC52MS5TdWJqZWN0S2luZBIUCgxzdWJqZWN0X2hhc2gYBCABKAkSDQoFYWN0b3IYBSABKAkSEQoJcm93X2NvdW50GAYgASgDEhUKDWFyY2hpdmVfYnl0ZXMYByABKAMSMAoMcmVxdWVzdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBInCgp0b21ic3RvbmVzGAkgAygLMhMucGx1eC52MS5TdG9yZUNvdW50Ih8KEUdldFJlcXVlc3RSZXF1ZXN0EgoKAmlkGAEgASgJIkIKEkdldFJlcXVlc3RSZXNwb25zZRIsCgdyZXF1ZXN0GAEgASgLMhsucGx1eC52MS5EYXRhU3ViamVjdFJlcXVlc3QiMgoTTGlzdFJlcXVlc3RzUmVxdWVzdBIbCgRwYWdlGAEgASgLMg0ucGx1eC52MS5QYWdlImgKFExpc3RSZXF1ZXN0c1Jlc3BvbnNlEi0KCHJlcXVlc3RzGAEgAygLMhsucGx1eC52MS5EYXRhU3ViamVjdFJlcXVlc3QSIQoEcGFnZRgCIAEoCzITLnBsdXgudjEuUGFnZVJlc3VsdCIbChlHZXRQZXJzb25hbERhdGFNYXBSZXF1ZXN0IkgKGkdldFBlcnNvbmFsRGF0YU1hcFJlc3BvbnNlEioKBnN0b3JlcxgBIAMoCzIaLnBsdXgudjEuUGVyc29uYWxEYXRhU3RvcmUiuwEKEVBlcnNvbmFsRGF0YVN0b3JlEgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSEgoKZGV2aWNlX2tleRgDIAEoCRIQCgh1c2VyX2tleRgEIAEoCRIXCg9wZXJzb25hbF9maWVsZHMYBSADKAkSEQoJcmV0ZW50aW9uGAYgASgJEg0KBWVyYXNlGAcgASgJEgwKBG5vdGUYCCABKAkSFAoMZW5kX3VzZXJfa2V5GAkgASgJKnYKC1N1YmplY3RLaW5kEhwKGFNVQkpFQ1RfS0lORF9VTlNQRUNJRklFRBAAEhcKE1NVQkpFQ1RfS0lORF9ERVZJQ0UQARIVChFTVUJKRUNUX0tJTkRfVVNFUhACEhkKFVNVQkpFQ1RfS0lORF9FTkRfVVNFUhADMqQDChJEYXRhU3ViamVjdFNlcnZpY2USTgoNRXhwb3J0U3ViamVjdBIdLnBsdXgudjEuRXhwb3J0U3ViamVjdFJlcXVlc3QaHi5wbHV4LnYxLkV4cG9ydFN1YmplY3RSZXNwb25zZRJLCgxFcmFzZVN1YmplY3QSHC5wbHV4LnYxLkVyYXNlU3ViamVjdFJlcXVlc3QaHS5wbHV4LnYxLkVyYXNlU3ViamVjdFJlc3BvbnNlEkUKCkdldFJlcXVlc3QSGi5wbHV4LnYxLkdldFJlcXVlc3RSZXF1ZXN0GhsucGx1eC52MS5HZXRSZXF1ZXN0UmVzcG9uc2USSwoMTGlzdFJlcXVlc3RzEhwucGx1eC52MS5MaXN0UmVxdWVzdHNSZXF1ZXN0Gh0ucGx1eC52MS5MaXN0UmVxdWVzdHNSZXNwb25zZRJdChJHZXRQZXJzb25hbERhdGFNYXASIi5wbHV4LnYxLkdldFBlcnNvbmFsRGF0YU1hcFJlcXVlc3QaIy5wbHV4LnYxLkdldFBlcnNvbmFsRGF0YU1hcFJlc3BvbnNlQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common]);
 
 /**
  * @generated from message plux.v1.ExportSubjectRequest
@@ -29,11 +29,20 @@ export type ExportSubjectRequest = Message<"plux.v1.ExportSubjectRequest"> & {
   kind: SubjectKind;
 
   /**
-   * subject_id is the device or user identifier (a UUID).
+   * subject_id is the device or user identifier (a UUID), or the end user's
+   * identity as the institution gives it.
    *
    * @generated from field: string subject_id = 2;
    */
   subjectId: string;
+
+  /**
+   * app_id is the app an end user belongs to; empty for the other kinds. The
+   * request covers all environments of the app.
+   *
+   * @generated from field: string app_id = 3;
+   */
+  appId: string;
 };
 
 /**
@@ -85,6 +94,13 @@ export type EraseSubjectRequest = Message<"plux.v1.EraseSubjectRequest"> & {
    * @generated from field: string subject_id = 2;
    */
   subjectId: string;
+
+  /**
+   * app_id is the app an end user belongs to; empty for the other kinds.
+   *
+   * @generated from field: string app_id = 3;
+   */
+  appId: string;
 };
 
 /**
@@ -372,6 +388,14 @@ export type PersonalDataStore = Message<"plux.v1.PersonalDataStore"> & {
    * @generated from field: string note = 8;
    */
   note: string;
+
+  /**
+   * end_user_key names the column that selects an end user of an app; empty
+   * when the store is not keyed by one.
+   *
+   * @generated from field: string end_user_key = 9;
+   */
+  endUserKey: string;
 };
 
 /**
@@ -405,6 +429,15 @@ export enum SubjectKind {
    * @generated from enum value: SUBJECT_KIND_USER = 2;
    */
   USER = 2,
+
+  /**
+   * SUBJECT_KIND_END_USER is a person who uses an app over a text channel,
+   * by the identity the institution's auth delegate gives them (CHN-018). It
+   * needs app_id.
+   *
+   * @generated from enum value: SUBJECT_KIND_END_USER = 3;
+   */
+  END_USER = 3,
 }
 
 /**
@@ -415,9 +448,9 @@ export const SubjectKindSchema: GenEnum<SubjectKind> = /*@__PURE__*/
 
 /**
  * DataSubjectService serves data subject requests (SEC-162): the export and
- * the erasure of everything an organisation holds about a device or a
- * pseudonymous user, and the map of where personal data is stored. Every
- * call needs the dsr.manage permission.
+ * the erasure of everything an organisation holds about a device, a
+ * pseudonymous user or an end user of an app, and the map of where personal
+ * data is stored. Every call needs the dsr.manage permission.
  *
  * @generated from service plux.v1.DataSubjectService
  */

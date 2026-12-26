@@ -365,6 +365,49 @@ func (v *Valkey) SetNX(ctx context.Context, key string, value []byte, ttl time.D
 	return reply != nil, nil
 }
 
+// The scripts of the conditional writes. A script runs alone on the server,
+// so nothing comes between the comparison and the write; the key and the
+// values are arguments and never part of the script's text.
+const (
+	swapScript = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+return 1`
+	deleteScript = `if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+return redis.call('DEL', KEYS[1])`
+)
+
+// CompareAndSwap stores a value if the key still holds old.
+func (v *Valkey) CompareAndSwap(ctx context.Context, key string, old, value []byte, ttl time.Duration) (bool, error) {
+	if old == nil {
+		return v.SetNX(ctx, key, value, ttl)
+	}
+	if ttl <= 0 {
+		return false, errors.New("cache: a value needs a lifetime")
+	}
+	return v.eval(ctx, swapScript, key, string(old), string(value), seconds(ttl))
+}
+
+// CompareAndDelete removes a key if it still holds old.
+func (v *Valkey) CompareAndDelete(ctx context.Context, key string, old []byte) (bool, error) {
+	if old == nil {
+		return false, nil
+	}
+	return v.eval(ctx, deleteScript, key, string(old))
+}
+
+// eval runs a script on one key that answers 1 for done and 0 for not.
+func (v *Valkey) eval(ctx context.Context, script, key string, args ...string) (bool, error) {
+	reply, err := v.call(ctx, append([]string{"EVAL", script, "1", key}, args...)...)
+	if err != nil {
+		return false, err
+	}
+	n, ok := reply.(int64)
+	if !ok {
+		return false, errors.New("cache: EVAL did not return a number")
+	}
+	return n == 1, nil
+}
+
 // Increment adds one to a counter and sets its lifetime when it is
 // created.
 func (v *Valkey) Increment(ctx context.Context, key string, ttl time.Duration) (int64, error) {

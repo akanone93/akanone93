@@ -48,7 +48,7 @@ export function PluginReport({ evidence }: { readonly evidence: PluginEvidence }
         {accessibility.length === 0 ? (
           <StatusPill status="success" label={m.a11yNone} />
         ) : (
-          <StatusPill status="warning" label={m.a11yFindings(String(accessibility.length))} />
+          <StatusPill status="warning" label={m.a11yFindings(accessibility.length)} />
         )}
       </div>
       {accessibility.length > 0 && (
@@ -155,9 +155,7 @@ export function JsonDiff({ evidence }: { readonly evidence: readonly PluginEvide
           </p>
         ) : (
           <details key={e.pluginKey} open={e.changes.length > 0}>
-            <summary className="text-body">
-              {m.jsonDiffSummary(bundleName(e.pluginKey, app), String(e.changes.length))}
-            </summary>
+            <summary className="text-body">{m.jsonDiffSummary(bundleName(e.pluginKey, app), e.changes.length)}</summary>
             {e.changes.length === 0 ? (
               <p className="text-body text-muted-foreground">{m.jsonDiffNone}</p>
             ) : (

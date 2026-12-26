@@ -1,0 +1,301 @@
+{
+  "module": "business",
+  "permissions": [
+    {
+      "allows": "Read company accounts, users, orders, files and actions, with personal values masked",
+      "name": "wallet.business.view",
+      "operations": [
+        "business.ListAccounts",
+        "business.GetAccount",
+        "business.ListUsers",
+        "business.GetAudit",
+        "business.ListOrders",
+        "business.GetOrder",
+        "business.ListFiles",
+        "business.GetFile"
+      ],
+      "text": "`business.ListAccounts`, `GetAccount`, `ListUsers`, `GetAudit`, `ListOrders`, `GetOrder`, `ListFiles`, `GetFile`"
+    },
+    {
+      "allows": "Suspend or restore a company account with a reason",
+      "name": "wallet.business.suspend",
+      "operations": [
+        "business.SetAccountStatus"
+      ],
+      "text": "`business.SetAccountStatus`"
+    },
+    {
+      "allows": "Restore an administrator after proof from the organisation, with a second person",
+      "name": "wallet.business.reset",
+      "operations": [
+        "business.ResetAdministrator"
+      ],
+      "text": "`business.ResetAdministrator`"
+    }
+  ],
+  "rights": [
+    {
+      "allows": "See the company, what waits for the own person, messages, help; report fraud",
+      "name": "company.user",
+      "operations": [
+        "business.GetAccount",
+        "business.ListWaiting",
+        "business.AddComment"
+      ],
+      "text": "`business.GetAccount`, `ListWaiting`, `AddComment`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `support.UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `GetDispute`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports`, `GetEmergencyStop`, `KeepStop`"
+    },
+    {
+      "allows": "Accounts, entries, orders, standing orders, payees, limits",
+      "name": "company.payments.view",
+      "operations": [
+        "business.ListOrders",
+        "business.GetOrder"
+      ],
+      "text": "`account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `business.ListOrders`, `GetOrder`, `transfer.ListPayees`, `ListSchedules`, `ListRequests`, `ListRecalls`, `payment.ListBillers`, `ListProducts`, `ListSavedBillers`, `pricing.GetRemainingLimits`"
+    },
+    {
+      "allows": "See who may charge the account; confirm, block, allow, take back",
+      "name": "company.debits",
+      "operations": [],
+      "text": "`payment.ListDebits`, `AnswerDebitMandate`, `BlockDebits`, `AllowDebits`, `ReclaimDebit`"
+    },
+    {
+      "allows": "Prepare payments, standing orders, bills and requests for money; withdraw the own ones",
+      "name": "company.payments.create",
+      "operations": [
+        "business.PreparePayment",
+        "business.WithdrawOrder"
+      ],
+      "text": "`business.PreparePayment`, `WithdrawOrder`, `movement.Quote`, `Submit`, `ApproveWithPin`, `transfer.ResolveReceiver`, `CheckPayee`, `Prepare`, `AddPayee`, `RemovePayee`, `CreateSchedule`, `ChangeSchedule`, `PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CreateRequest`, `AnswerRequest`, `RemindRequest`, `CancelRequest`, `RequestRecall`, `AnswerRecall`, `EscalateRecall`, `payment.GetBill`, `ReportBillMismatch`, `PrepareBill`, `PrepareAirtime`, `PrepareMerchant`, `SaveBiller`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite`, `SetAutoPay`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay`, `trust.GetWarning`, `AnswerWarning`"
+    },
+    {
+      "allows": "Decide on payments and standing orders",
+      "name": "company.payments.approve",
+      "operations": [
+        "business.DecideApproval",
+        "business.GetOrder"
+      ],
+      "text": "`business.DecideApproval`, `GetOrder`, `trust.GetWarning`, `AnswerWarning`"
+    },
+    {
+      "allows": "Files for suppliers, refunds and collections",
+      "name": "company.files.view",
+      "operations": [
+        "business.ListFiles",
+        "business.GetFile"
+      ],
+      "text": "`business.ListFiles`, `GetFile`, `movement.GetContainer`"
+    },
+    {
+      "allows": "Upload, correct, send, stop and repeat such files",
+      "name": "company.files.create",
+      "operations": [
+        "business.UploadFile",
+        "business.CheckFile",
+        "business.CorrectLine",
+        "business.SubmitFile",
+        "business.StopFile",
+        "business.RepeatFailedLines"
+      ],
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `movement.SubmitContainer`"
+    },
+    {
+      "allows": "Decide on such files",
+      "name": "company.files.approve",
+      "operations": [
+        "business.DecideApproval",
+        "business.StopFile"
+      ],
+      "text": "`business.DecideApproval`, `StopFile`"
+    },
+    {
+      "allows": "Salary files with names and amounts",
+      "name": "company.salary.view",
+      "operations": [
+        "business.ListFiles",
+        "business.GetFile"
+      ],
+      "text": "`business.ListFiles`, `GetFile`, `movement.GetContainer`"
+    },
+    {
+      "allows": "The same work for salary files",
+      "name": "company.salary.create",
+      "operations": [
+        "business.UploadFile",
+        "business.CheckFile",
+        "business.CorrectLine",
+        "business.SubmitFile",
+        "business.StopFile",
+        "business.RepeatFailedLines"
+      ],
+      "text": "`business.UploadFile`, `CheckFile`, `CorrectLine`, `SubmitFile`, `StopFile`, `RepeatFailedLines`, `movement.SubmitContainer`"
+    },
+    {
+      "allows": "Decide on salary files, together with `company.salary.view`",
+      "name": "company.salary.approve",
+      "operations": [
+        "business.DecideApproval",
+        "business.StopFile"
+      ],
+      "text": "`business.DecideApproval`, `StopFile`"
+    },
+    {
+      "allows": "Supplier list",
+      "name": "company.suppliers.view",
+      "operations": [
+        "business.ListSuppliers"
+      ],
+      "text": "`business.ListSuppliers`"
+    },
+    {
+      "allows": "Add, change and remove suppliers",
+      "name": "company.suppliers.create",
+      "operations": [
+        "business.AddSupplier",
+        "business.ChangeSupplier",
+        "business.RemoveSupplier"
+      ],
+      "text": "`business.AddSupplier`, `ChangeSupplier`, `RemoveSupplier`"
+    },
+    {
+      "allows": "Confirm a supplier as second person",
+      "name": "company.suppliers.approve",
+      "operations": [
+        "business.ConfirmSupplier"
+      ],
+      "text": "`business.ConfirmSupplier`"
+    },
+    {
+      "allows": "Invoices, credit notes, payments without an invoice",
+      "name": "company.invoices.view",
+      "operations": [
+        "business.ListInvoices",
+        "business.GetInvoice",
+        "business.ListUnmatched"
+      ],
+      "text": "`business.ListInvoices`, `GetInvoice`, `ListUnmatched`"
+    },
+    {
+      "allows": "Write, send and cancel invoices, match payments",
+      "name": "company.invoices.create",
+      "operations": [
+        "business.CreateInvoice",
+        "business.ChangeInvoice",
+        "business.SendInvoice",
+        "business.CancelInvoice",
+        "business.CreateCreditNote",
+        "business.MatchPayment"
+      ],
+      "text": "`business.CreateInvoice`, `ChangeInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment`"
+    },
+    {
+      "allows": "Collections with their payers",
+      "name": "company.collections.view",
+      "operations": [
+        "business.ListCollections",
+        "business.GetCollection"
+      ],
+      "text": "`business.ListCollections`, `GetCollection`"
+    },
+    {
+      "allows": "Start, change and close collections",
+      "name": "company.collections.create",
+      "operations": [
+        "business.CreateCollection",
+        "business.ChangeCollection",
+        "business.CloseCollection"
+      ],
+      "text": "`business.CreateCollection`, `ChangeCollection`, `CloseCollection`"
+    },
+    {
+      "allows": "Statements and letters",
+      "name": "company.statements.view",
+      "operations": [
+        "business.ListDeliveries"
+      ],
+      "text": "`account.RequestStatement`, `GetStatement`, `PrepareDocument`, `business.ListDeliveries`"
+    },
+    {
+      "allows": "Files for accounting",
+      "name": "company.statements.export",
+      "operations": [
+        "business.RequestExport",
+        "business.GetExport"
+      ],
+      "text": "`business.RequestExport`, `GetExport`"
+    },
+    {
+      "allows": "Cash position with its scenarios",
+      "name": "company.position.view",
+      "operations": [
+        "business.GetPosition"
+      ],
+      "text": "`business.GetPosition`"
+    },
+    {
+      "allows": "Offers, applications, loans",
+      "name": "company.loans.view",
+      "operations": [],
+      "text": "`lending.ListProducts`, `CheckEligibility`, `GetApplication`, `ListLoans`, `GetLoan`"
+    },
+    {
+      "allows": "Prepare applications and repayments",
+      "name": "company.loans.create",
+      "operations": [],
+      "text": "`lending.StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `OpenOffer`, `RequestReview`, `PrepareRepayment`, `RequestHardship`"
+    },
+    {
+      "allows": "Versions, payments, data requests, health, statement of the partner",
+      "name": "company.partner.view",
+      "operations": [],
+      "text": "`market.GetPartner`, `ListVersions`, `GetVersion`, `ListPayments`, `ListDataRequests`, `GetHealth`, `GetStatement`, `GetTestArea`"
+    },
+    {
+      "allows": "Put up versions, work in the test area, keep contacts",
+      "name": "company.partner.create",
+      "operations": [],
+      "text": "`market.PutMiniApp`, `SubmitVersion`, `ResetTestArea`, `PutContacts`"
+    },
+    {
+      "allows": "Start a rollout, stop a version, change keys",
+      "name": "company.partner.approve",
+      "operations": [],
+      "text": "`market.StartRollout`, `StopMiniApp`, `RotateKey`, `EndMandate`"
+    },
+    {
+      "allows": "Users, rules, technical users, delivery, own values, record of actions, protection of the company",
+      "name": "company.manage",
+      "operations": [
+        "business.ListUsers",
+        "business.ListSignIns",
+        "business.GetAudit",
+        "business.AddUser",
+        "business.ChangeUser",
+        "business.SuspendUser",
+        "business.RemoveUser",
+        "business.SetSubstitute",
+        "business.ConfirmUsers",
+        "business.TryRules",
+        "business.SetRules",
+        "business.ListChanges",
+        "business.DecideChange",
+        "business.WithdrawChange",
+        "business.SetOptions",
+        "business.SetAlertFloor",
+        "business.SetDelivery",
+        "business.CreateTechnicalUser",
+        "business.RevokeTechnicalUser",
+        "business.ListTechnicalUsers"
+      ],
+      "text": "`business.ListUsers`, `ListSignIns`, `GetAudit`, `AddUser`, `ChangeUser`, `SuspendUser`, `RemoveUser`, `SetSubstitute`, `ConfirmUsers`, `TryRules`, `SetRules`, `ListChanges`, `DecideChange`, `WithdrawChange`, `SetOptions`, `SetAlertFloor`, `SetDelivery`, `CreateTechnicalUser`, `RevokeTechnicalUser`, `ListTechnicalUsers`, `trust.GetSecurityOverview`, `PutOffPoint`, `SetEmergencyStop`, `LiftEmergencyStop`, `GetProtection`, `SetProtection`, `party.AddRelation`, `AcceptRelation`, `EndRelation`"
+    },
+    {
+      "allows": "Contracts and the end of the company account",
+      "name": "company.owner",
+      "operations": [
+        "business.RequestClosure"
+      ],
+      "text": "`business.RequestClosure`, `market.ApplyAsPartner`, `merchant.Apply`, `Upgrade`, `AcceptContract`, `lending.AcceptOffer`, `CancelLoan`, `SetAutoRepayment`, `AcceptHardshipOption`, `risk.GetInformationRequest`, `AnswerInformationRequest`"
+    }
+  ]
+}

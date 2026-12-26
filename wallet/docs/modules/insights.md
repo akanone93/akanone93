@@ -105,66 +105,66 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-001` | While `consent.Check` for `insights` does not answer yes, the module **MUST NOT** read history, calculate or store a result, and every operation except the explanation **MUST** answer `WLT-2350`. | S, I | High | SPEC |
-| `INS-002` | Without consent, the page **MUST** show what would be calculated, from which data and how to give consent, using example figures marked as examples. | E | Medium | SPEC |
-| `INS-003` | When consent is withdrawn or expires, the module **MUST** delete every classification, rule, budget, forecast, warning, score view and summary within `insight.eraseWithin` and publish `insight.resultsDeleted`. | I, F | High | SPEC |
-| `INS-004` | If deletion fails or the process stops, then the module **MUST** resume it, refuse all reading with `WLT-2350` meanwhile and alert staff when the time of `INS-003` is near. | F | High | SPEC |
-| `INS-005` | The module **MUST NOT** give results to lending, marketing or a partner unless the customer has given the separate consent that the use needs. | S | High | SPEC |
-| `INS-006` | For a party below `party.majorityAge`, the module **MUST** work only while the consent given by a guardian holds, and **MUST NOT** show a credit score. | S | High | SPEC |
-| `INS-007` | A principal **MUST** see only the own results; a request for another party's result **MUST** answer `WLT-0004`. | S | High | SPEC |
+| `INS-001` | While `consent.Check` for `insights` does not answer yes, the module **MUST NOT** read history, calculate or store a result, and every operation except the explanation **MUST** answer `WLT-2350`. | S, I | High | WIP |
+| `INS-002` | Without consent, the page **MUST** show what would be calculated, from which data and how to give consent, using example figures marked as examples. | E | Medium | WIP |
+| `INS-003` | When consent is withdrawn or expires, the module **MUST** delete every classification, rule, budget, forecast, warning, score view and summary within `insight.eraseWithin` and publish `insight.resultsDeleted`. | I, F | High | WIP |
+| `INS-004` | If deletion fails or the process stops, then the module **MUST** resume it, refuse all reading with `WLT-2350` meanwhile and alert staff when the time of `INS-003` is near. | F | High | WIP |
+| `INS-005` | The module **MUST NOT** give results to lending, marketing or a partner unless the customer has given the separate consent that the use needs. | S | High | WIP |
+| `INS-006` | For a party below `party.majorityAge`, the module **MUST** work only while the consent given by a guardian holds, and **MUST NOT** show a credit score. | S | High | WIP |
+| `INS-007` | A principal **MUST** see only the own results; a request for another party's result **MUST** answer `WLT-0004`. | S | High | WIP |
 
 ### 5.2 Categories
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-010` | The module **MUST** give each entry one category of §15, chosen in the order: customer's rule for the receiver, movement type, merchant category, biller kind, payee, words of the label, else `other.uncategorised`. | U, P | Medium | SPEC |
-| `INS-011` | Own transfers, refunds, returns and reversals **MUST NOT** count as spending or income; a refund or reversal **MUST** reduce the category of the original in the period of the original. | U, P | Medium | SPEC |
-| `INS-012` | A cash withdrawal **MUST** have the category `cash.withdrawal`; the customer **MUST** be able to divide it by hand into parts whose sum is its amount, else `WLT-2353`. | U, P | Medium | SPEC |
-| `INS-013` | A correction **MUST** apply to the one entry or to all entries of the same receiver, past and future, as the customer chooses; a later automatic rule **MUST NOT** change a customer's choice. | U, I | Medium | SPEC |
-| `INS-014` | If two corrections of one entry arrive together, then the later-stored one with a current `etag` **MUST** win and the other **MUST** receive `WLT-0006`. | I | Low | SPEC |
-| `INS-015` | On a delivered test set, at least 90% of value **MUST** be assigned to the correct category; a new version of `insight.categoryRules` below that **MUST** be refused with `WLT-2356`. | U, I | Medium | SPEC |
-| `INS-016` | When a category is set or changes, the module **MUST** publish `insight.categoryAssigned` so that history shows the same category. | I | Low | SPEC |
-| `INS-017` | If an entry is delivered twice, out of order or in a new state, then the module **MUST** keep one classification and count it once; a `failed` entry **MUST** count as nothing. | P, F | Medium | SPEC |
+| `INS-010` | The module **MUST** give each entry one category of §15, chosen in the order: customer's rule for the receiver, movement type, merchant category, biller kind, payee, words of the label, else `other.uncategorised`. | U, P | Medium | WIP |
+| `INS-011` | Own transfers, refunds, returns and reversals **MUST NOT** count as spending or income; a refund or reversal **MUST** reduce the category of the original in the period of the original. | U, P | Medium | WIP |
+| `INS-012` | A cash withdrawal **MUST** have the category `cash.withdrawal`; the customer **MUST** be able to divide it by hand into parts whose sum is its amount, else `WLT-2353`. | U, P | Medium | WIP |
+| `INS-013` | A correction **MUST** apply to the one entry or to all entries of the same receiver, past and future, as the customer chooses; a later automatic rule **MUST NOT** change a customer's choice. | U, I | Medium | WIP |
+| `INS-014` | If two corrections of one entry arrive together, then the later-stored one with a current `etag` **MUST** win and the other **MUST** receive `WLT-0006`. | I | Low | WIP |
+| `INS-015` | On a delivered test set, at least 90% of value **MUST** be assigned to the correct category; a new version of `insight.categoryRules` below that **MUST** be refused with `WLT-2356`. | U, I | Medium | WIP |
+| `INS-016` | When a category is set or changes, the module **MUST** publish `insight.categoryAssigned` so that history shows the same category. | I | Low | WIP |
+| `INS-017` | If an entry is delivered twice, out of order or in a new state, then the module **MUST** keep one classification and count it once; a `failed` entry **MUST** count as nothing. | P, F | Medium | WIP |
 
 ### 5.3 Views
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-020` | The module **MUST** show spending by month, category, sub-category and receiver, with the difference from the average of the three full months before. | U, E | Medium | SPEC |
-| `INS-021` | Where fewer than three full months exist, the module **MUST** show no average and say from which date a comparison is possible. | U | Low | SPEC |
-| `INS-022` | The module **MUST** show income and spending side by side, one set per currency, and **MUST NOT** convert or add currencies. | U, P | Medium | SPEC |
-| `INS-023` | The customer **MUST** be able to export the classified entries of up to 24 months as CSV; a text that starts like a spreadsheet formula **MUST** be written as text. | S, E | Medium | SPEC |
+| `INS-020` | The module **MUST** show spending by month, category, sub-category and receiver, with the difference from the average of the three full months before. | U, E | Medium | WIP |
+| `INS-021` | Where fewer than three full months exist, the module **MUST** show no average and say from which date a comparison is possible. | U | Low | WIP |
+| `INS-022` | The module **MUST** show income and spending side by side, one set per currency, and **MUST NOT** convert or add currencies. | U, P | Medium | WIP |
+| `INS-023` | The customer **MUST** be able to export the classified entries of up to 24 months as CSV; a text that starts like a spreadsheet formula **MUST** be written as text. | S, E | Medium | WIP |
 
 ### 5.4 Budgets
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-030` | A customer **MUST** be able to set budgets per category or total, per calendar month from a chosen day or per own period, at most `insight.maxBudgets`; a second active budget for the same category, currency and overlapping period **MUST** be refused with `WLT-2352`. | U, I | Medium | SPEC |
-| `INS-031` | When spending in a period first reaches 80% and first reaches 100% of the limit, the module **MUST** publish `insight.budgetReached` once per threshold, also when several entries arrive together. | P, I | Medium | SPEC |
-| `INS-032` | Where carry-over is chosen, the unused amount **MUST** be added to the next period, at most one period's amount; overspending **MUST NOT** be carried. | U, P | Low | SPEC |
-| `INS-033` | If a late correction moves spending after a threshold was announced, then the figures **MUST** change, and no second alert for that threshold and period **MUST** be sent. | U | Low | SPEC |
+| `INS-030` | A customer **MUST** be able to set budgets per category or total, per calendar month from a chosen day or per own period, at most `insight.maxBudgets`; a second active budget for the same category, currency and overlapping period **MUST** be refused with `WLT-2352`. | U, I | Medium | WIP |
+| `INS-031` | When spending in a period first reaches 80% and first reaches 100% of the limit, the module **MUST** publish `insight.budgetReached` once per threshold, also when several entries arrive together. | P, I | Medium | WIP |
+| `INS-032` | Where carry-over is chosen, the unused amount **MUST** be added to the next period, at most one period's amount; overspending **MUST NOT** be carried. | U, P | Low | WIP |
+| `INS-033` | If a late correction moves spending after a threshold was announced, then the figures **MUST** change, and no second alert for that threshold and period **MUST** be sent. | U | Low | WIP |
 
 ### 5.5 Recurring payments and forecast
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-040` | When at least three payments to one receiver have similar intervals (weekly, monthly, yearly within `insight.intervalTolerance`) and amounts within `insight.amountTolerance`, the module **MUST** list them as recurring with the next expected date. | U, P | Medium | SPEC |
-| `INS-041` | When a recurring payment rises above the usual amount by more than `insight.priceRise`, the module **MUST** send one message with old and new amount. | U | Low | SPEC |
-| `INS-042` | The module **MUST** make for each account with owner right a forecast of 30 days as in §4, renewed at least daily and after a new entry. | U, I | Medium | SPEC |
-| `INS-043` | If a source of upcoming items or the balance does not answer, then the forecast **MUST** be marked as incomplete or old, name what is missing and send no warning. | F | Medium | SPEC |
-| `INS-044` | Where fewer than 30 days of history exist, the module **MUST NOT** forecast and **MUST** say when it will. | U | Low | SPEC |
-| `INS-045` | When the expected balance falls below `insight.lowBalance` on a day at least 2 days ahead, the module **MUST** publish `insight.balanceWarning` and send a message, at most one per account in 7 days. | U, P, E | Medium | SPEC |
-| `INS-046` | The module **MUST** compare each forecast with the real balance on days 7 and 30, keep the error and alert staff when the median error of a week exceeds `insight.forecastAlert`. | I | Low | SPEC |
+| `INS-040` | When at least three payments to one receiver have similar intervals (weekly, monthly, yearly within `insight.intervalTolerance`) and amounts within `insight.amountTolerance`, the module **MUST** list them as recurring with the next expected date. | U, P | Medium | WIP |
+| `INS-041` | When a recurring payment rises above the usual amount by more than `insight.priceRise`, the module **MUST** send one message with old and new amount. | U | Low | WIP |
+| `INS-042` | The module **MUST** make for each account with owner right a forecast of 30 days as in §4, renewed at least daily and after a new entry. | U, I | Medium | WIP |
+| `INS-043` | If a source of upcoming items or the balance does not answer, then the forecast **MUST** be marked as incomplete or old, name what is missing and send no warning. | F | Medium | WIP |
+| `INS-044` | Where fewer than 30 days of history exist, the module **MUST NOT** forecast and **MUST** say when it will. | U | Low | WIP |
+| `INS-045` | When the expected balance falls below `insight.lowBalance` on a day at least 2 days ahead, the module **MUST** publish `insight.balanceWarning` and send a message, at most one per account in 7 days. | U, P, E | Medium | WIP |
+| `INS-046` | The module **MUST** compare each forecast with the real balance on days 7 and 30, keep the error and alert staff when the median error of a week exceeds `insight.forecastAlert`. | I | Low | WIP |
 
 ### 5.6 Score, summary and tips
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-050` | The module **MUST** ask `credit_bureau` `RequestReport` for a score only after `consent.Check` answers yes for `bureau_request`, else `WLT-2354`, and only as the customer's own view, which does not lower the score. | S, C | High | SPEC |
-| `INS-051` | A score **MUST** be shown with its scale, date, main factors in plain words, what helps, and the way to correct wrong data. | E | Medium | SPEC |
-| `INS-052` | The customer **MUST** be able to request `insight.scorePerMonth` free views per calendar month; more **MUST** be refused with `WLT-2355` and the last view shown. | U, I | Medium | SPEC |
-| `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | SPEC |
-| `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | SPEC |
+| `INS-050` | The module **MUST** ask `credit_bureau` `RequestReport` for a score only after `consent.Check` answers yes for `bureau_request`, else `WLT-2354`, and only as the customer's own view, which does not lower the score. | S, C | High | WIP |
+| `INS-051` | A score **MUST** be shown with its scale, date, main factors in plain words, what helps, and the way to correct wrong data. | E | Medium | WIP |
+| `INS-052` | The customer **MUST** be able to request `insight.scorePerMonth` free views per calendar month; more **MUST** be refused with `WLT-2355` and the last view shown. | U, I | Medium | WIP |
+| `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | WIP |
+| `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | WIP |
 | `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | SPEC |
 | `INS-062` | Texts of views, alerts and tips **MUST** state facts and **MUST NOT** judge the customer or the way money is spent. | R | Medium | SPEC |
 
@@ -172,9 +172,9 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `INS-070` | The module **MUST** update results from new entries within `insight.syncInterval` and when a page is opened with older data, and **MUST** allow a complete recalculation that keeps customer corrections and budgets. | I, P | Medium | SPEC |
+| `INS-070` | The module **MUST** update results from new entries within `insight.syncInterval` and when a page is opened with older data, and **MUST** allow a complete recalculation that keeps customer corrections and budgets. | I, P | Medium | WIP |
 | `INS-071` | Pages **MUST** answer within 300 ms at the 95th percentile on the reference installation. | L | Medium | SPEC |
-| `INS-072` | If history cannot be read, then the module **MUST** show the last results with their time and retry. | F | Low | SPEC |
+| `INS-072` | If history cannot be read, then the module **MUST** show the last results with their time and retry. | F | Low | WIP |
 
 ## 6. Operations
 
@@ -289,6 +289,14 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | A second score view in a month is refused, not sold | The module takes no money | `insight.scorePerMonth` |
 | The band is 80% from the spread of daily spending | Simple to explain and to measure | — |
 | Refunds reduce the original period | The purchase did not happen | — |
+| Every customer operation asks assurance level AL2 | The document names none; account history asks the same | Name a level in §6 |
+| Only completed entries count in sums; a failed entry is final | A pending entry can still fail | — |
+| A consent that is only barred (restriction, objection) refuses and keeps the results; withdrawn, expired or closed deletes; a silent answer refuses and deletes nothing | A restriction forbids use, deletion cannot be taken back | — |
+| A consent record other than the one the analysis began with ends the analysis and deletes | An end that was not heard of must not leave old results | — |
+| Staff is alerted when less than a quarter of `insight.eraseWithin` is left | "Near" has no number | — |
+| `GetOverview` answers without consent; its amounts are marked as examples | It is the explanation of `INS-001` | — |
+| `WLT-2352` names the largest number only, not the existing budget | A list shows the budgets | — |
+| A budget counts from the period in which it was made; at most 24 past periods are computed again | Older figures are history of the account, not of the budget | — |
 
 ## 15. Category tree
 
@@ -310,3 +318,24 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | `other` | `business_expense`, `government`, `transfers_out`, `uncategorised` |
 
 A code is written as main and sub with a point, for example `food.groceries`. `income` sub-categories apply to incoming entries only.
+| Each forecast figure is rounded to the nearest minor unit, half up; the spread is that of all days of the window, days without spending included | The document states no rounding; the example of §4 comes out to the cent | — |
+| With less than 90 days of history the mean and spread are those of the days that exist | Days before the history are not days without spending | — |
+| A payment is one of a recurring series when its amount is within `insight.amountTolerance`; only such payments are taken out of the daily spending | Other purchases at the same receiver stay spending | — |
+| A recurring series begins with outgoing payments only; known income comes from the upcoming sources | §4 names payments | — |
+| A forecast without all three sources (schedules, bills, lending) is incomplete, also where one is not joined | A source that is not there is not a source with nothing due | — |
+| An item of another person, or of another currency than the account, marks its source as missing | Such a source is not believed | — |
+| A price rise older than 35 days is stored as the usual amount without a message | History that is read late is not news | — |
+| `insight.lowBalance` and `insight.priceRise` are the institution's only | No operation takes a customer's value | Add one to §6 |
+| The error of a forecast is compared as a share of the real balance on that day | `insight.forecastAlert` is a percentage of the balance | — |
+| A minor gets `WLT-0005` for a score, and no answer about the age refuses | §8 names no code; `INS-006` | Name a code in §8 |
+| Showing the last view asks the same two consents as a new one | `WLT-2354` says the consent is needed to show the score | — |
+| A view is reserved before the bureau is asked and counts while asked (two minutes) and once shown; an attempt without a usable answer counts for nothing, and its key is never asked again | `INS-052`, `INS-053` | — |
+| Only the latest view keeps its figures | No more is needed to show the last view | — |
+| A tip rule is one of two kinds, both about the person's own budgets and recurring payments; categories of `finance` and `income` have none | `INS-061`: no advice on investments or products | Add a kind |
+| Months of expenses saved are given for the institution's currency only, and left out where six full months or one balance is missing | A part of the figures gives a wrong number | — |
+| No tip can be dismissed: §6 has no operation for it (open) | Who may call what stands in the document | Add `insight.DismissTip` to §6 |
+| A recalculation is asked under the person's consent and only drops the entries that the customer did not correct; views answer `WLT-2351` until the history is read again | Corrections and budgets stay (`INS-070`); a part of the history gives no sum | — |
+| An opened overview or spending page reads at most two pages of older history, the job the rest; a person never read is left to the job | The page answers in time (`INS-071`) | — |
+| `SetBudget` and `DeleteBudget` answer `WLT-2351` until the history is read to its end, and thresholds are judged only then | Their answer has no field that says a sum is partial (`INS-031`) | Add such a field |
+| Staff figures count only analyses that are building or ready, from counts that the database keeps for each person | An ended consent is read by nobody (`INS-004`); no page reads every entry | — |
+| The answers of consent, age and history are awaited no longer than other parts; after accounts are asked, consent is asked again before anything is answered | Silence is no yes, and a consent may end meanwhile (`INS-001`) | — |

@@ -1,0 +1,738 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package plux.v1;
+
+import "google/protobuf/timestamp.proto";
+import "plux/v1/common.proto";
+import "plux/v1/devevents.proto";
+
+option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
+
+// UssdService serves the short codes of an organisation, what each of them
+// opens, and an app's run-time settings on the USSD channel (USSD-012 to
+// USSD-014, CHN-024, ADR-0131). They are run-time configuration: a change is
+// audited and takes effect without a release.
+service UssdService {
+  // RegisterShortCode records a short code of the organisation. It opens
+  // nothing until its ownership is proven and an installation administrator
+  // has approved it (USSD-012). PLX-3205 when another organisation has it.
+  rpc RegisterShortCode(RegisterShortCodeRequest) returns (RegisterShortCodeResponse) {}
+  // ListShortCodes lists the organisation's short codes.
+  rpc ListShortCodes(ListShortCodesRequest) returns (ListShortCodesResponse) {}
+  // StartShortCodeProof returns a one-time number to dial after the short
+  // code, such as *847*402913#. The dial proves the code when it arrives
+  // through the code's adapter (USSD-012).
+  rpc StartShortCodeProof(StartShortCodeProofRequest) returns (StartShortCodeProofResponse) {}
+  // ConfirmShortCode records that the operator has confirmed the route in
+  // writing, in place of a dial. It is for an installation administrator
+  // (USSD-012).
+  rpc ConfirmShortCode(ConfirmShortCodeRequest) returns (ConfirmShortCodeResponse) {}
+  // DecideShortCode approves or refuses a proven short code. It is for an
+  // installation administrator (USSD-012).
+  rpc DecideShortCode(DecideShortCodeRequest) returns (DecideShortCodeResponse) {}
+  // ReleaseShortCode gives a short code up; its routes are removed.
+  rpc ReleaseShortCode(ReleaseShortCodeRequest) returns (ReleaseShortCodeResponse) {}
+  // GetShortCodeRoutes returns what a short code and its sub-codes open.
+  rpc GetShortCodeRoutes(GetShortCodeRoutesRequest) returns (GetShortCodeRoutesResponse) {}
+  // SetShortCodeRoutes replaces the routes of a short code (USSD-013).
+  // PLX-3201 when a target is missing, or when the code itself would open a
+  // plugin; PLX-1030 when the routes changed since expected_version.
+  rpc SetShortCodeRoutes(SetShortCodeRoutesRequest) returns (SetShortCodeRoutesResponse) {}
+  // GetUssdSettings returns an app's settings on the channel in one
+  // environment.
+  rpc GetUssdSettings(GetUssdSettingsRequest) returns (GetUssdSettingsResponse) {}
+  // SetUssdSettings replaces them. Pausing the channel leaves every other
+  // channel as it is (CHN-024).
+  rpc SetUssdSettings(SetUssdSettingsRequest) returns (SetUssdSettingsResponse) {}
+  // GetUssdUsage returns what was metered per app, environment, channel and
+  // day (CHN-030).
+  rpc GetUssdUsage(GetUssdUsageRequest) returns (GetUssdUsageResponse) {}
+  // AllowUssdTestNumber lets the dev tools follow the sessions of a number
+  // for at most 24 hours (USSD-038). It needs a step-up.
+  rpc AllowUssdTestNumber(AllowUssdTestNumberRequest) returns (AllowUssdTestNumberResponse) {}
+  rpc ListUssdTestNumbers(ListUssdTestNumbersRequest) returns (ListUssdTestNumbersResponse) {}
+  rpc RemoveUssdTestNumber(RemoveUssdTestNumberRequest) returns (RemoveUssdTestNumberResponse) {}
+  // ReadUssdDebugEvents returns the dev events of the sessions of the test
+  // numbers after a sequence; a client that follows calls it again.
+  rpc ReadUssdDebugEvents(ReadUssdDebugEventsRequest) returns (ReadUssdDebugEventsResponse) {}
+}
+
+// ShortCodeState is how far a short code has come (USSD-012).
+enum ShortCodeState {
+  SHORT_CODE_STATE_UNSPECIFIED = 0;
+  // SHORT_CODE_STATE_UNPROVEN waits for a proof of ownership.
+  SHORT_CODE_STATE_UNPROVEN = 1;
+  // SHORT_CODE_STATE_PROVEN waits for an installation administrator.
+  SHORT_CODE_STATE_PROVEN = 2;
+  // SHORT_CODE_STATE_ACTIVE serves its routes.
+  SHORT_CODE_STATE_ACTIVE = 3;
+  // SHORT_CODE_STATE_REFUSED was refused by an installation administrator.
+  SHORT_CODE_STATE_REFUSED = 4;
+}
+
+// ShortCodeProof is how the ownership of a short code was shown.
+enum ShortCodeProof {
+  SHORT_CODE_PROOF_UNSPECIFIED = 0;
+  // SHORT_CODE_PROOF_DIAL is a dial of the one-time number.
+  SHORT_CODE_PROOF_DIAL = 1;
+  // SHORT_CODE_PROOF_OPERATOR is the operator's confirmation.
+  SHORT_CODE_PROOF_OPERATOR = 2;
+}
+
+message ShortCode {
+  string id = 1;
+  string org_id = 2;
+  // code is the short code without its star and hash, such as "847".
+  string code = 3;
+  // country is the ISO 3166-1 code of the country the code is dialled in;
+  // the same code may belong to two organisations in two countries.
+  string country = 4;
+  // adapter_id names the active connection that serves the code, empty when
+  // there is none yet; a code has one at a time (USSD-010).
+  string adapter_id = 5;
+  ShortCodeState state = 6;
+  ShortCodeProof proof = 7;
+  string description = 8;
+  // decision_note is the administrator's reason for a refusal.
+  string decision_note = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp proven_at = 11;
+  google.protobuf.Timestamp decided_at = 12;
+}
+
+message RegisterShortCodeRequest {
+  string org_id = 1;
+  string code = 2;
+  string country = 3;
+  string description = 4;
+}
+message RegisterShortCodeResponse {
+  ShortCode short_code = 1;
+}
+
+message ListShortCodesRequest {
+  // org_id is the organisation; an installation administrator may leave it
+  // empty to list the codes that wait for a decision in every one.
+  string org_id = 1;
+  Page page = 2;
+}
+message ListShortCodesResponse {
+  repeated ShortCode short_codes = 1;
+  PageResult page = 2;
+}
+
+message StartShortCodeProofRequest {
+  string short_code_id = 1;
+}
+message StartShortCodeProofResponse {
+  // dial is what to dial, such as "*847*402913#".
+  string dial = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message ConfirmShortCodeRequest {
+  string short_code_id = 1;
+  // reference names the operator's confirmation, such as a contract number.
+  string reference = 2;
+}
+message ConfirmShortCodeResponse {
+  ShortCode short_code = 1;
+}
+
+message DecideShortCodeRequest {
+  string short_code_id = 1;
+  bool approve = 2;
+  // note is required for a refusal.
+  string note = 3;
+}
+message DecideShortCodeResponse {
+  ShortCode short_code = 1;
+}
+
+message ReleaseShortCodeRequest {
+  string short_code_id = 1;
+}
+message ReleaseShortCodeResponse {}
+
+// ShortCodeRoutes is what a short code opens.
+message ShortCodeRoutes {
+  string short_code_id = 1;
+  // version counts the changes; SetShortCodeRoutes names the one it
+  // replaces.
+  int64 version = 2;
+  // app is what the code itself opens when it belongs to one app.
+  UssdAppTarget app = 3;
+  // menu lists the apps of a shared code, in order; it is empty when app is
+  // set (USSD-013, USSD-014).
+  repeated UssdMenuEntry menu = 4;
+  // menu_title is the first line of the menu, by language.
+  map<string, string> menu_title = 5;
+  // sub_codes are the codes after the short code.
+  repeated UssdSubCode sub_codes = 6;
+}
+
+// UssdAppTarget is an app in one environment.
+message UssdAppTarget {
+  string app_id = 1;
+  string environment = 2;
+}
+
+// UssdMenuEntry is an app in the menu of a shared short code.
+message UssdMenuEntry {
+  UssdAppTarget app = 1;
+  // label is the entry's text by language; an absent language has the app's
+  // name.
+  map<string, string> label = 2;
+  bool hidden = 3;
+}
+
+// UssdSubCode is what follows a short code and where it leads (USSD-013).
+message UssdSubCode {
+  // code is digits separated by stars, such as "1" or "2*5".
+  string code = 1;
+  UssdAppTarget app = 2;
+  // plugin is the key of a plugin that the app has enabled for USSD; empty
+  // opens the app's home menu.
+  string plugin = 3;
+  // route is the route of a page, in place of plugin.
+  string route = 4;
+}
+
+message GetShortCodeRoutesRequest {
+  string short_code_id = 1;
+}
+message GetShortCodeRoutesResponse {
+  ShortCodeRoutes routes = 1;
+}
+
+message SetShortCodeRoutesRequest {
+  ShortCodeRoutes routes = 1;
+  int64 expected_version = 2;
+}
+message SetShortCodeRoutesResponse {
+  ShortCodeRoutes routes = 1;
+}
+
+// UssdSettings are an app's run-time settings on the channel.
+message UssdSettings {
+  string app_id = 1;
+  string environment = 2;
+  int64 version = 3;
+  // paused ends every session of the app on the channel and answers new ones
+  // with paused_message (CHN-024).
+  bool paused = 4;
+  // paused_message is the text by language; an absent language has the
+  // channel's own.
+  map<string, string> paused_message = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message GetUssdSettingsRequest {
+  string app_id = 1;
+  string environment = 2;
+}
+message GetUssdSettingsResponse {
+  UssdSettings settings = 1;
+}
+
+message SetUssdSettingsRequest {
+  UssdSettings settings = 1;
+  int64 expected_version = 2;
+}
+message SetUssdSettingsResponse {
+  UssdSettings settings = 1;
+}
+
+// UssdAdapterService serves the connections to operators and providers
+// (USSD-002, USSD-010, ADR-0129).
+service UssdAdapterService {
+  // ListGatewayProfiles lists the operator profiles of this installation.
+  rpc ListGatewayProfiles(ListGatewayProfilesRequest) returns (ListGatewayProfilesResponse) {}
+  // CreateUssdAdapter configures a connection from a profile. Secrets are
+  // stored sealed and never returned (SEC-106).
+  rpc CreateUssdAdapter(CreateUssdAdapterRequest) returns (CreateUssdAdapterResponse) {}
+  // UpdateUssdAdapter changes a connection. An absent secret stays as it is
+  // and an empty one is removed. While the connection serves an active short
+  // code, a change of more than its name and region is approved as a switch
+  // is (USSD-010).
+  rpc UpdateUssdAdapter(UpdateUssdAdapterRequest) returns (UpdateUssdAdapterResponse) {}
+  // ListUssdAdapters lists an organisation's connections with their state.
+  rpc ListUssdAdapters(ListUssdAdaptersRequest) returns (ListUssdAdaptersResponse) {}
+  // DeleteUssdAdapter removes a connection that serves no short code.
+  rpc DeleteUssdAdapter(DeleteUssdAdapterRequest) returns (DeleteUssdAdapterResponse) {}
+  // SwitchShortCodeAdapter makes another connection the active one of a
+  // short code. It is never automatic; the change is approved where the
+  // environment's controls ask for it, and audited (USSD-010).
+  rpc SwitchShortCodeAdapter(SwitchShortCodeAdapterRequest) returns (SwitchShortCodeAdapterResponse) {}
+}
+
+// GatewayProfile is what is known about an operator's gateway.
+message GatewayProfile {
+  // id is the profile's name, such as "ethio-telecom-smpp".
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  // kind is the protocol: "http", "smpp", "africastalking" or "simulator".
+  string kind = 4;
+  string country = 5;
+  repeated string capabilities = 6;
+  // fields are the values to fill in for a connection.
+  repeated GatewayProfileField fields = 7;
+}
+
+// GatewayProfileField is a value of a connection.
+message GatewayProfileField {
+  string name = 1;
+  string label = 2;
+  string description = 3;
+  // type is "string", "integer", "boolean", "duration" or "secret".
+  string type = 4;
+  bool required = 5;
+  // default is the profile's own value, empty when there is none.
+  string default = 6;
+}
+
+message ListGatewayProfilesRequest {}
+message ListGatewayProfilesResponse {
+  repeated GatewayProfile profiles = 1;
+}
+
+message UssdAdapter {
+  string id = 1;
+  string org_id = 2;
+  string name = 3;
+  string profile = 4;
+  // values are the fields that are not secret, by name.
+  map<string, string> values = 5;
+  // secrets_set names the secret fields that have a value.
+  repeated string secrets_set = 6;
+  // allowed_networks are the CIDR ranges the gateway calls from (USSD-011).
+  repeated string allowed_networks = 7;
+  // region is the ISO 3166-1 code of the country the endpoint is declared to
+  // stand in (USSD-037).
+  string region = 8;
+  bool enabled = 9;
+  // short_code_ids are the codes the connection serves now.
+  repeated string short_code_ids = 10;
+  // ready says whether an instance has a working connection, and problem
+  // why not.
+  bool ready = 11;
+  string problem = 12;
+  // outside_residency_region warns that region is not the installation's
+  // data-residency region (USSD-037).
+  bool outside_residency_region = 13;
+  int64 version = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+}
+
+message CreateUssdAdapterRequest {
+  string org_id = 1;
+  string name = 2;
+  string profile = 3;
+  map<string, string> values = 4;
+  // secrets are the values of the secret fields. They appear in no response,
+  // log or audit entry (SEC-092).
+  map<string, string> secrets = 5;
+  repeated string allowed_networks = 6;
+  string region = 7;
+}
+message CreateUssdAdapterResponse {
+  UssdAdapter adapter = 1;
+  // callback_path is the path the operator calls, for a kind it calls over
+  // HTTP. Its last part is a secret of 256 bits that is shown this once and
+  // kept as a hash (USSD-011).
+  string callback_path = 2;
+}
+
+message UpdateUssdAdapterRequest {
+  string id = 1;
+  string name = 2;
+  map<string, string> values = 3;
+  map<string, string> secrets = 4;
+  repeated string allowed_networks = 5;
+  string region = 6;
+  bool enabled = 7;
+  int64 expected_version = 8;
+}
+message UpdateUssdAdapterResponse {
+  // adapter is the connection as it is now: unchanged while the update waits.
+  UssdAdapter adapter = 1;
+  // pending_approval names the approval the update waits for; empty when it
+  // took effect. The same request takes effect once the approval is given.
+  string pending_approval = 2;
+}
+
+message ListUssdAdaptersRequest {
+  string org_id = 1;
+  Page page = 2;
+}
+message ListUssdAdaptersResponse {
+  repeated UssdAdapter adapters = 1;
+  PageResult page = 2;
+}
+
+message DeleteUssdAdapterRequest {
+  string id = 1;
+}
+message DeleteUssdAdapterResponse {}
+
+message SwitchShortCodeAdapterRequest {
+  string short_code_id = 1;
+  string adapter_id = 2;
+  // reason is kept in the audit log.
+  string reason = 3;
+}
+message SwitchShortCodeAdapterResponse {
+  ShortCode short_code = 1;
+  // pending_approval_id names the approval the change waits for; empty when
+  // it took effect.
+  string pending_approval_id = 2;
+}
+
+message GetUssdUsageRequest {
+  string org_id = 1;
+  // app_id restricts the result to one app; empty for all of them.
+  string app_id = 2;
+  // from and to are days as YYYY-MM-DD in UTC, both included.
+  string from = 3;
+  string to = 4;
+}
+message UssdUsage {
+  string app_id = 1;
+  string environment = 2;
+  string channel = 3;
+  string day = 4;
+  int64 sessions = 5;
+  int64 screens = 6;
+  int64 pushes = 7;
+  int64 sms_segments = 8;
+}
+message GetUssdUsageResponse {
+  repeated UssdUsage usage = 1;
+}
+
+message UssdTestNumber {
+  string id = 1;
+  string label = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+message AllowUssdTestNumberRequest {
+  string app_id = 1;
+  string environment = 2;
+  // number is in E.164. Only its keyed hash is stored.
+  string number = 3;
+  string label = 4;
+  // ttl_seconds is how long, at most 86400; zero means 86400.
+  int64 ttl_seconds = 5;
+}
+message AllowUssdTestNumberResponse {
+  UssdTestNumber test_number = 1;
+}
+message ListUssdTestNumbersRequest {
+  string app_id = 1;
+  string environment = 2;
+}
+message ListUssdTestNumbersResponse {
+  repeated UssdTestNumber test_numbers = 1;
+}
+message RemoveUssdTestNumberRequest {
+  string app_id = 1;
+  string environment = 2;
+  string id = 3;
+}
+message RemoveUssdTestNumberResponse {}
+message ReadUssdDebugEventsRequest {
+  string app_id = 1;
+  string environment = 2;
+  // after is the last sequence already read; zero starts with what is kept.
+  uint64 after = 3;
+}
+message ReadUssdDebugEventsResponse {
+  // events carry their sequence, as in a device's dev session.
+  repeated DevEvent events = 1;
+}
+
+// UssdPushService serves the sessions an app starts from the network's side
+// (USSD-029, ADR-0130). Every use is off until it is switched on with an
+// approval.
+service UssdPushService {
+  // GetUssdPushSettings returns what an app may push in one environment.
+  rpc GetUssdPushSettings(GetUssdPushSettingsRequest) returns (GetUssdPushSettingsResponse) {}
+  // SetUssdPushSettings replaces the settings. Switching a use on waits for
+  // the approval of somebody else, and so does another name or other quiet
+  // hours while a use stays on. Switching off takes effect at once.
+  rpc SetUssdPushSettings(SetUssdPushSettingsRequest) returns (SetUssdPushSettingsResponse) {}
+  // SendUssdPrompt shows a page of the live release on a person's phone. It
+  // names a page and its parameters, never a text. PLX-6308 when the use is
+  // off or consent, quiet hours, the daily limit or the PIN window do not
+  // allow it; the detail `reason` says which. PLX-3203 when the operator's
+  // connection cannot push.
+  rpc SendUssdPrompt(SendUssdPromptRequest) returns (SendUssdPromptResponse) {}
+  // ListUssdPushes lists what became of recent pushes, without number or
+  // parameters.
+  rpc ListUssdPushes(ListUssdPushesRequest) returns (ListUssdPushesResponse) {}
+}
+
+// UssdQuietHours are the part of the day nobody is called in.
+message UssdQuietHours {
+  // start and end are times of the day, such as "21:00". The hours are over
+  // at end, on the next day when end is the earlier one.
+  string start = 1;
+  string end = 2;
+  // time_zone is the IANA name of the zone they are meant in, such as
+  // "Africa/Addis_Ababa".
+  string time_zone = 3;
+}
+
+// UssdPushSettings are what an app may push in one environment.
+message UssdPushSettings {
+  string app_id = 1;
+  string environment = 2;
+  // confirmation lets the app confirm what a person has just started.
+  bool confirmation = 3;
+  // server_prompt lets the app's own servers start a session.
+  bool server_prompt = 4;
+  // pin_in_push lets either of them ask for the PIN, shortly after an action
+  // of the person (`ussdPushPinWindowSeconds`).
+  bool pin_in_push = 5;
+  // registered_name is what every pushed screen begins with.
+  string registered_name = 6;
+  UssdQuietHours quiet_hours = 7;
+  // version counts the changes; it is zero until the first.
+  int64 version = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message GetUssdPushSettingsRequest {
+  string app_id = 1;
+  string environment = 2;
+}
+message GetUssdPushSettingsResponse {
+  UssdPushSettings settings = 1;
+}
+
+message SetUssdPushSettingsRequest {
+  UssdPushSettings settings = 1;
+  int64 expected_version = 2;
+}
+message SetUssdPushSettingsResponse {
+  // settings are those in force: unchanged while the change waits.
+  UssdPushSettings settings = 1;
+  // pending_approval names the approval the change waits for; empty when it
+  // took effect. The same request takes effect once the approval is given.
+  string pending_approval = 2;
+}
+
+message SendUssdPromptRequest {
+  string app_id = 1;
+  string environment = 2;
+  // recipient is the person. Neither form appears in a log or audit entry.
+  oneof recipient {
+    // number is a phone number in E.164.
+    string number = 3;
+    // end_user_id is the institution's identifier of the person.
+    string end_user_id = 4;
+  }
+  // plugin is the key of a plugin, and page the key or the route of a page in
+  // it.
+  string plugin = 5;
+  string page = 6;
+  // params are the parameters the page declares, as text.
+  map<string, string> params = 7;
+  // asks_pin says that the session may ask for the PIN.
+  bool asks_pin = 8;
+  // idempotency_key makes a repeated call one push to the person (SRV-005).
+  string idempotency_key = 9;
+}
+message SendUssdPromptResponse {
+  // push_id names the push in ListUssdPushes.
+  string push_id = 1;
+}
+
+// UssdPushUse is what a push is for.
+enum UssdPushUse {
+  USSD_PUSH_USE_UNSPECIFIED = 0;
+  // USSD_PUSH_USE_CONFIRMATION confirms what the person started.
+  USSD_PUSH_USE_CONFIRMATION = 1;
+  // USSD_PUSH_USE_SERVER_PROMPT was started by a server of the app.
+  USSD_PUSH_USE_SERVER_PROMPT = 2;
+}
+
+// UssdPushState is what became of a push.
+enum UssdPushState {
+  USSD_PUSH_STATE_UNSPECIFIED = 0;
+  USSD_PUSH_STATE_QUEUED = 1;
+  // USSD_PUSH_STATE_SENT was accepted by the operator.
+  USSD_PUSH_STATE_SENT = 2;
+  USSD_PUSH_STATE_FAILED = 3;
+  // USSD_PUSH_STATE_EXPIRED could not be handed over in time.
+  USSD_PUSH_STATE_EXPIRED = 4;
+}
+
+// UssdPush is the record of a push. It holds neither its number nor its
+// parameters.
+message UssdPush {
+  string id = 1;
+  UssdPushUse use = 2;
+  string plugin = 3;
+  string page = 4;
+  bool asks_pin = 5;
+  UssdPushState state = 6;
+  // reason is a stable code or word for a push that did not arrive.
+  string reason = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ListUssdPushesRequest {
+  string app_id = 1;
+  string environment = 2;
+  Page page = 3;
+}
+message ListUssdPushesResponse {
+  repeated UssdPush pushes = 1;
+  PageResult page = 2;
+}
+
+// UssdSimulatorService plays an app's USSD flows beside the canvas (USSD-003,
+// STU-135). A simulated session runs the draft, or a release, compiled as a
+// development preview: data sources have their design-time values, no API is
+// called, no credential is used, every PIN is right and nothing is stored. It
+// needs ussd.simulate and belongs to the person who started it.
+service UssdSimulatorService {
+  // SimulateStart dials an app. It ends the caller's earlier session. A draft
+  // that does not compile gives diagnostics and no session; PLX-9500 for an
+  // unknown profile and PLX-4502 for an app that is not on the channel.
+  rpc SimulateStart(SimulateStartRequest) returns (SimulateStartResponse) {}
+  // SimulateStep answers the last screen. PLX-4500 when the session is over,
+  // was never begun or is somebody else's.
+  rpc SimulateStep(SimulateStepRequest) returns (SimulateStepResponse) {}
+  // SimulateEnd hangs up. A session that is over already is no error.
+  rpc SimulateEnd(SimulateEndRequest) returns (SimulateEndResponse) {}
+}
+
+message SimulateStartRequest {
+  string app_id = 1;
+  string environment_id = 2;
+  // release_sequence is the release to play, zero for the draft.
+  int64 release_sequence = 3;
+  // profile is the ID of the gateway profile whose limits apply; empty for
+  // the registry's.
+  string profile = 4;
+  // locale is the person's language, empty for one who has chosen none and is
+  // asked when the app has several.
+  string locale = 5;
+  // dial is what is dialled, such as "*847#". The digits after the short code
+  // choose from the first screens.
+  string dial = 6;
+}
+message SimulateStartResponse {
+  // session_id is empty when the draft does not compile, or when the first
+  // screen was the last.
+  string session_id = 1;
+  SimulatedScreen screen = 2;
+  repeated Diagnostic diagnostics = 3;
+  // expires_at is when the session ends unless there is a reply.
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message SimulateStepRequest {
+  string session_id = 1;
+  // reply is what the person types. It may be a PIN and is kept nowhere.
+  string reply = 2;
+}
+message SimulateStepResponse {
+  SimulatedScreen screen = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message SimulateEndRequest {
+  string session_id = 1;
+}
+message SimulateEndResponse {}
+
+// SimulatedScreenKind is what a screen asks for.
+enum SimulatedScreenKind {
+  SIMULATED_SCREEN_KIND_UNSPECIFIED = 0;
+  // SIMULATED_SCREEN_KIND_INFO asks for nothing; any reply goes on.
+  SIMULATED_SCREEN_KIND_INFO = 1;
+  // SIMULATED_SCREEN_KIND_CHOICE asks for the number of an option.
+  SIMULATED_SCREEN_KIND_CHOICE = 2;
+  // SIMULATED_SCREEN_KIND_INPUT asks for a typed value.
+  SIMULATED_SCREEN_KIND_INPUT = 3;
+  // SIMULATED_SCREEN_KIND_SECRET asks for a PIN or another secret, which USSD
+  // cannot hide while it is typed (USSD-039).
+  SIMULATED_SCREEN_KIND_SECRET = 4;
+  // SIMULATED_SCREEN_KIND_END is the last screen of the session.
+  SIMULATED_SCREEN_KIND_END = 5;
+}
+
+// SimulatedScreen is what the phone shows and what a developer wants to know
+// about it.
+message SimulatedScreen {
+  string text = 1;
+  SimulatedScreenKind kind = 2;
+  // encoding is "gsm7" or "ucs2"; characters is what the text takes of it, and
+  // characters_allowed what the operator has room for (USSD-016).
+  string encoding = 3;
+  int32 characters = 4;
+  int32 characters_allowed = 5;
+  // part counts from zero the parts of a screen that is too long for one, and
+  // more says that another follows.
+  int32 part = 6;
+  bool more = 7;
+  // back_reply and home_reply are what to type to go there; empty when it
+  // leads nowhere.
+  string back_reply = 8;
+  string home_reply = 9;
+  // plugin_key, page_key, page_id and route name the page; they are empty on
+  // the home menu and the other screens around the pages.
+  string plugin_key = 10;
+  string page_key = 11;
+  string page_id = 12;
+  string route = 13;
+  // left_out are the elements of the page that the channel does not show.
+  repeated SimulatedLeftOut left_out = 14;
+  // traces are the action graphs that ran in this step. Sensitive values are
+  // redacted (ACT-031).
+  repeated SimulatedTrace traces = 15;
+  // problems are the codes of what went wrong in this step.
+  repeated string problems = 16;
+}
+
+// SimulatedLeftOut is an element of a page that is not on its screen.
+message SimulatedLeftOut {
+  string node_id = 1;
+  // element is the type of the widget; empty for a component.
+  string element = 2;
+  // reason is "hidden", "replaced", "blocked" or "silent".
+  string reason = 3;
+  // detail explains a blocked element.
+  string detail = 4;
+}
+
+// SimulatedTrace is the record of an action graph that ran (ACT-030).
+message SimulatedTrace {
+  string graph_id = 1;
+  string trigger = 2;
+  // status is "ok", "failed", "cancelled" or "waiting".
+  string status = 3;
+  string error_code = 4;
+  repeated SimulatedTraceStep steps = 5;
+}
+
+message SimulatedTraceStep {
+  string step_id = 1;
+  string action = 2;
+  string status = 3;
+  string error_code = 4;
+  // note says what the channel did differently from a device.
+  string note = 5;
+  // inputs and output are JSON, with a sensitive value redacted.
+  map<string, string> inputs = 6;
+  string output = 7;
+}

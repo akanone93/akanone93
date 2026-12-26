@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "control",
   "description": "Runs a reusable named action graph with typed input and returns its output (ACT-061).",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "I",

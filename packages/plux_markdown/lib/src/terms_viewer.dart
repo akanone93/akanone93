@@ -48,7 +48,16 @@ final class PluxTermsViewer extends StatefulWidget {
 }
 
 final class _PluxTermsViewerState extends State<PluxTermsViewer> {
+  // Its own: a page that scrolls keeps the primary controller to itself, and a
+  // scrollbar without a position throws as soon as a mouse moves it.
+  final ScrollController _scroll = ScrollController();
   bool _atEnd = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(PluxTermsViewer old) {
@@ -83,7 +92,9 @@ final class _PluxTermsViewerState extends State<PluxTermsViewer> {
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (n) => _metrics(n.metrics),
                     child: Scrollbar(
+                      controller: _scroll,
                       child: SingleChildScrollView(
+                        controller: _scroll,
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: PluxMarkdownView(
                           source: widget.source,

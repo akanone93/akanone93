@@ -72,3 +72,13 @@ describe("[STU-005] [STA-020] Material 3 text fields as Flutter's input decorato
     expect(paint.glyphs[0]).toMatchObject({ name: "search", x: 16 });
   });
 });
+
+describe("[STU-005] a text field shows what the device shows of its value", () => {
+  test("obscured characters, the initial value, the counter and a forced error", () => {
+    expect(fieldModel({ value: "abc", obscureText: true }).value).toBe("\u2022\u2022\u2022");
+    expect(fieldModel({ value: "ab", obscureText: true, obscuringCharacter: "*" }).value).toBe("**");
+    expect(fieldModel({ initialValue: "Ada" }).value).toBe("Ada");
+    expect(fieldModel({ value: "abc", maxLength: 10 }).counter).toBe("3/10");
+    expect(fieldModel({ errorText: "a", forceErrorText: "b" }).error).toBe("b");
+  });
+});

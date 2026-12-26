@@ -148,6 +148,7 @@ func (u *unit) checkNode(n *node) {
 	if sem := n.doc.Semantics; sem != nil {
 		n.semantics = u.checkSemantics(n, sem, c)
 	}
+	u.checkNodeChannel(n, c)
 	u.noteCalendar(n.doc.Props)
 	u.noteLocaleUse(n.doc)
 	u.localeOverrides(n, sh, c)
@@ -215,6 +216,12 @@ func (u *unit) missingProps(n *node, sh *shape, raw map[string]json.RawMessage, 
 		if m.with != "" && givenRaw(raw, m.with) && !givenRaw(raw, m.name) {
 			u.report(plxerr.MissingRequiredProp, file, n.ptr, "%s: %s is required when %s is set", sh.what, m.name, m.with)
 		}
+	}
+	// A grid takes one of the two, and the runtime cannot lay it out with
+	// neither (WGT-012).
+	if w := sh.widget; w != nil && (w.Type == "GridView" || w.Type == "SliverGrid") &&
+		!givenRaw(raw, "crossAxisCount") && !givenRaw(raw, "maxCrossAxisExtent") {
+		u.report(plxerr.MissingRequiredProp, file, n.ptr, "%s needs prop crossAxisCount or maxCrossAxisExtent", sh.what)
 	}
 }
 

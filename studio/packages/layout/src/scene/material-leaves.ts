@@ -9,7 +9,7 @@
  */
 
 import { BoxConstraints } from "../flutter/constraints.ts";
-import { Alignment, EdgeInsets } from "../flutter/geometry.ts";
+import { Alignment, EdgeInsets, type EdgeInsetsGeometry } from "../flutter/geometry.ts";
 import {
   kMinInteractiveDimension,
   MaterialTapTargetSize,
@@ -17,11 +17,14 @@ import {
   VisualDensity,
 } from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
+import { RenderLimitedBox } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
+import type { TextStyle } from "../flutter/text-style.ts";
 import { TextScaledBox } from "../measured-text.ts";
-import { type MaterialContext, style } from "./material-scene.ts";
+import { type MaterialContext, materialFontFamily, style } from "./material-scene.ts";
 import { padding, type SceneNode } from "./scene.ts";
+import { ownFields } from "./tiles.ts";
 
 type LeafBuilder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
 
@@ -35,11 +38,14 @@ function tight(width: number, height: number): RenderBox {
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }) });
 }
 
+/** Whether a control's tap target is shrink-wrapped, by its `materialTapTargetSize`. */
+const shrinks = (node: SceneNode): boolean =>
+  (node.props["materialTapTargetSize"] ?? node.props["tapTargetSize"]) === "shrinkWrap";
+
 /** The side of a selection control's tap target: 48 padded, 40 shrink-wrapped, less the density's adjustment. */
 function targetSide(node: SceneNode): number {
-  const shrink =
-    node.props["tapTargetSize"] === "shrinkWrap" ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded;
-  const density = VisualDensity.named(node.props["density"]);
+  const shrink = shrinks(node) ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded;
+  const density = VisualDensity.named(node.props["visualDensity"] ?? node.props["density"]);
   const base = shrink === MaterialTapTargetSize.shrinkWrap ? kMinInteractiveDimension - 8 : kMinInteractiveDimension;
   return base + density.baseSizeAdjustmentX;
 }
@@ -59,12 +65,12 @@ const selection: LeafBuilder = (node) => {
   return tight(side, side);
 };
 
-/** `Switch`: 60 by 48 padded. */
-const switchControl: LeafBuilder = (node) =>
-  tight(
-    60 + VisualDensity.named(node.props["density"]).baseSizeAdjustmentX,
-    node.props["tapTargetSize"] === "shrinkWrap" ? 40 : 48,
-  );
+/** `Switch`: its 52-pixel track with its `padding` (4 each side by default), 48 high, 40 shrink-wrapped. */
+const switchControl: LeafBuilder = (node, ctx) => {
+  const own = node.props["padding"];
+  const insets = own === undefined ? EdgeInsets.symmetric({ horizontal: 4 }) : padding(own).resolve(ctx.direction);
+  return tight(52 + insets.horizontal, (shrinks(node) ? 40 : 48) + insets.vertical);
+};
 
 /**
  * A `SearchBar`, and the bar that opens a `SearchAnchor`'s view: 56 high, or as high as its line of `bodyLarge` where a
@@ -81,6 +87,70 @@ const searchBar: LeafBuilder = (_node, ctx) => {
   );
 };
 
+/** `Badge.padding`: 4 across by default. */
+const badgePadding = (value: unknown): EdgeInsetsGeometry =>
+  typeof value === "object" && value !== null ? padding(value) : EdgeInsets.symmetric({ horizontal: 4 });
+
+/**
+ * A badge's label style: its `textStyle` in place of `labelSmall` (`textStyle ?? defaults.textStyle`), over the role
+ * only when it starts from a typography token.
+ */
+function badgeText(given: unknown, ctx: MaterialContext): TextStyle {
+  if (typeof given !== "object" || given === null) {
+    return style("labelSmall");
+  }
+  const themed = "$token" in given || "base" in given;
+  const under = themed
+    ? style("labelSmall")
+    : { fontFamily: materialFontFamily, fontSize: 14, fontWeight: 400, letterSpacing: 0 };
+  return { ...under, ...ownFields(given, ctx) };
+}
+
+/** A tile is its icon and label box with the selected font size of padding around them, at least 56. */
+function bottomNavigationHeight(props: Record<string, unknown>): number {
+  const given = (name: string, fallback: number) =>
+    typeof props[name] === "number" ? (props[name] as number) : fallback;
+  const font = given("selectedFontSize", 14);
+  return Math.max(56, font + given("iconSize", 24) + Math.round((font * 10) / 7));
+}
+
+/** What a `Container` without a child holds: as much as it may take, unless its constraints are tight. */
+function emptyContainer(constraints: BoxConstraints): RenderBox | null {
+  return constraints.isTight
+    ? null
+    : new RenderLimitedBox({
+        maxWidth: 0,
+        maxHeight: 0,
+        child: new RenderConstrainedBox({ additionalConstraints: BoxConstraints.expand() }),
+      });
+}
+
+/** `CircleAvatar`'s diameter: 40, or between twice its `minRadius` and `maxRadius` (`radius` sets both). */
+function avatarConstraints(props: Record<string, unknown>): BoxConstraints {
+  const given = (name: string) => (typeof props[name] === "number" ? (props[name] as number) : undefined);
+  const radius = given("radius");
+  const low = given("minRadius");
+  const high = given("maxRadius");
+  if (radius === undefined && low === undefined && high === undefined) {
+    return BoxConstraints.tightFor({ width: 40, height: 40 });
+  }
+  const min = 2 * (radius ?? low ?? 0);
+  const max = 2 * (radius ?? high ?? Number.POSITIVE_INFINITY);
+  return new BoxConstraints({ minWidth: min, minHeight: min, maxWidth: max, maxHeight: max });
+}
+
+/** A `BoxConstraints` value: unset minimums are 0, unset maximums unbounded. */
+export function boxConstraints(value: unknown): BoxConstraints {
+  const sides = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  const side = (name: string, unset: number) => (typeof sides[name] === "number" ? sides[name] : unset);
+  return new BoxConstraints({
+    minWidth: side("minWidth", 0),
+    maxWidth: side("maxWidth", Number.POSITIVE_INFINITY),
+    minHeight: side("minHeight", 0),
+    maxHeight: side("maxHeight", Number.POSITIVE_INFINITY),
+  });
+}
+
 /** The leaf builders, merged into the Material composites. */
 export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   // `BackButton` and `CloseButton` are `IconButton`s: 48 by 48.
@@ -89,8 +159,8 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   // M3 `SearchBar`: 56 high, 360 to 800 wide, as wide as its parent allows.
   SearchBar: searchBar,
   SearchAnchor: searchBar,
-  // A `BottomNavigationBar` is 58 high: the bar's 56 and its 2-px border.
-  BottomNavigationBar: () => expanding("horizontal", 58),
+  // A `BottomNavigationBar` is as high as its tiles; `paint/bottom-nav.ts` draws them.
+  BottomNavigationBar: (node) => expanding("horizontal", bottomNavigationHeight(node.props)),
   // A slider is as wide as it may be and 48 high (its tap target).
   Slider: () => expanding("horizontal", kMinInteractiveDimension),
   RangeSlider: () => expanding("horizontal", kMinInteractiveDimension),
@@ -101,18 +171,28 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   VerticalDivider: (node) => expanding("vertical", number(node, "width", 16)),
   /** A circle of the radius, its child (initials, an icon) centred in it as Flutter's avatar centres it. */
   CircleAvatar: (node, ctx) => {
-    const side = 2 * number(node, "radius", 20);
     const child = node.children?.find((c) => (c.slot ?? "child") === "child");
+    const constraints = avatarConstraints(node.props);
     return new RenderConstrainedBox({
-      additionalConstraints: BoxConstraints.tightFor({ width: side, height: side }),
+      additionalConstraints: constraints,
       child:
         child === undefined
-          ? null
+          ? emptyContainer(constraints)
           : new RenderPositionedBox({ alignment: Alignment.center, child: ctx.build(child, style("titleMedium")) }),
     });
   },
-  CircularProgressIndicator: () =>
-    new RenderConstrainedBox({ additionalConstraints: new BoxConstraints({ minWidth: 36, minHeight: 36 }) }),
+  /** Its `constraints` (at least 36 square by default), inside its `padding`. */
+  CircularProgressIndicator: (node, ctx) => {
+    const own = node.props["constraints"];
+    const box = new RenderConstrainedBox({
+      additionalConstraints:
+        own === undefined ? new BoxConstraints({ minWidth: 36, minHeight: 36 }) : boxConstraints(own),
+    });
+    const around = node.props["padding"];
+    return around === undefined
+      ? box
+      : new RenderPadding({ padding: padding(around), textDirection: ctx.direction, child: box });
+  },
   LinearProgressIndicator: (node) => expanding("horizontal", number(node, "minHeight", 4)),
   Card: (node, ctx) => {
     const child = node.children?.find((c) => (c.slot ?? "child") === "child");
@@ -141,14 +221,15 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
     }
     const side = number(node, "largeSize", 16);
     return new RenderConstrainedBox({
-      additionalConstraints: new BoxConstraints({ minWidth: side, minHeight: side, maxHeight: side }),
+      additionalConstraints: new BoxConstraints({ minWidth: side, minHeight: side }),
       child: new RenderPadding({
-        padding: EdgeInsets.symmetric({ horizontal: 4 }),
+        padding: badgePadding(node.props["padding"]),
         textDirection: ctx.direction,
         child: new RenderPositionedBox({
           alignment: Alignment.center,
           widthFactor: 1,
-          child: ctx.build(label, style("labelSmall")),
+          heightFactor: 1,
+          child: ctx.build(label, badgeText(node.props["textStyle"], ctx)),
         }),
       }),
     });

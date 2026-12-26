@@ -30,6 +30,12 @@
     "role": "slider",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "A range needs two values at once. Use two number inputs on USSD."
+    }
+  },
   "props": [
     {
       "name": "values",

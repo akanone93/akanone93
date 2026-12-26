@@ -30,6 +30,12 @@
     "role": "button",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "option"
+    }
+  },
   "props": [
     {
       "name": "focusColor",

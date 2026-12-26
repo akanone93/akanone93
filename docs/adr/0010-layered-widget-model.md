@@ -83,3 +83,9 @@ Maximal breadth with little authoring, but it would expose plumbing widgets and 
 ### Option 3 — a Plux-only vocabulary
 
 Full control and stability, but Flutter developers could not transfer their knowledge, documentation would have to be written from scratch, and Studio users could not map a design to Flutter concepts.
+
+## Revision (2026-12-22, P17: channel classes)
+
+Every widget descriptor, like every action descriptor, states its class for each text channel in
+`channels` ([ADR-0123](0123-text-channels-and-ussd.md)). The field describes the element, so changing it is no
+revision of the widget.

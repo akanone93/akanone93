@@ -24,6 +24,13 @@
     "interactive": true,
     "minTarget": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "input",
+      "input": "iban"
+    }
+  },
   "package": "plux_components",
   "props": [
     {

@@ -10,6 +10,7 @@ import { useParams } from "@tanstack/react-router";
 import { type FormEvent, type KeyboardEvent, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { extrasOf } from "../action-graph/graph-model.ts";
+import { aiMessages } from "../ai/index.ts";
 import { type DesignerDocument, useDocumentValue } from "../designers/use-document.ts";
 import { useCanEdit, useEditSession } from "../editor/editor-provider.tsx";
 import type { ScreenCost } from "../plugin-canvas/screen-costs.ts";
@@ -66,7 +67,7 @@ function StateRow({
     name,
     names.filter((n) => n !== entry.name),
   );
-  const defaultBad = parseDefault(text) === undefined;
+  const defaultBad = parseDefault(text, entry.type) === undefined;
   const commit = (field: string, value: unknown) => {
     if (path !== undefined) {
       session.edit(path, setFieldRecipe(entry.id, field, value), { group: `state:${entry.id}:${field}` });
@@ -78,7 +79,7 @@ function StateRow({
     }
   };
   const commitDefault = () => {
-    const parsed = parseDefault(text);
+    const parsed = parseDefault(text, entry.type);
     if (parsed !== undefined && text !== entry.defaultText) {
       commit("default", parsed === null ? undefined : parsed.value);
     }
@@ -183,8 +184,16 @@ export function StateTab({ documents, onOpen }: SummaryTabProps) {
 }
 
 /** The Data tab of the left panel (STU-061): data sources, mocks and collections, opening the data source designer. */
-export function DataTab({ documents, onOpen }: SummaryTabProps) {
-  const m = tabMessages(useLingui().i18n);
+export function DataTab({
+  documents,
+  onOpen,
+  onAskAi,
+}: SummaryTabProps & {
+  /** Opens the assistant to fill the mocks (AI-010); the button shows once there is a data source to fill. */
+  readonly onAskAi?: (() => void) | undefined;
+}) {
+  const { i18n } = useLingui();
+  const m = tabMessages(i18n);
   const doc = useDocumentValue(documents, "plugin.json").value;
   const sources = objects(doc?.["dataSources"]);
   const mocks = sources.filter((s) => s["mock"] !== undefined).length;
@@ -218,6 +227,12 @@ export function DataTab({ documents, onOpen }: SummaryTabProps) {
           {m.openData}
         </Button>
       )}
+      {onAskAi !== undefined && sources.length > 0 && (
+        <Button variant="ghost" size="sm" onClick={onAskAi}>
+          <Icon name="sparkle" />
+          {aiMessages(i18n).dataWithAi}
+        </Button>
+      )}
     </div>
   );
 }
@@ -230,10 +245,12 @@ export function DataPane({
   documents,
   onOpenState,
   onOpenData,
+  onAskForData,
 }: {
   readonly documents: readonly DesignerDocument[] | undefined;
   readonly onOpenState: (() => void) | undefined;
   readonly onOpenData: (() => void) | undefined;
+  readonly onAskForData?: (() => void) | undefined;
 }) {
   const m = tabMessages(useLingui().i18n);
   const doc = useDocumentValue(documents, "plugin.json").value;
@@ -244,7 +261,7 @@ export function DataPane({
           <StateTab documents={documents} onOpen={onOpenState} />
         </DockSection>
         <DockSection id="data" label={m.dataList} icon="database" count={objects(doc?.["dataSources"]).length}>
-          <DataTab documents={documents} onOpen={onOpenData} />
+          <DataTab documents={documents} onOpen={onOpenData} onAskAi={onAskForData} />
         </DockSection>
       </div>
     </FoldList>

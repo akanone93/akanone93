@@ -1,0 +1,23 @@
+{
+  "id": "01f0c450-6c00-7000-8000-000000000020",
+  "key": "loans",
+  "kind": "plugin",
+  "name": "Loans",
+  "schemaVersion": "1.0.0",
+  "team": "t",
+  "icon": {
+    "monogram": {
+      "text": "L",
+      "background": "#101010"
+    }
+  },
+  "entryPage": "01f0c450-6c00-7000-8000-000000000021",
+  "pages": [
+    "01f0c450-6c00-7000-8000-000000000021"
+  ],
+  "channels": {
+    "ussd": {
+      "enabled": true
+    }
+  }
+}

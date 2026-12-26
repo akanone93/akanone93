@@ -47,6 +47,11 @@ func (v *Vault) SignToken(ctx context.Context, class TokenClass, signingInput []
 	if err != nil {
 		return nil, "", err
 	}
+	return v.signES256(ctx, name, signingInput)
+}
+
+// signES256 signs a JWS signing input with a named ecdsa-p256 Transit key.
+func (v *Vault) signES256(ctx context.Context, name string, signingInput []byte) ([]byte, string, error) {
 	if err := v.ensure(ctx, name, vaultTokenKind); err != nil {
 		return nil, "", err
 	}

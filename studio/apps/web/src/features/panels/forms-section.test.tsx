@@ -46,6 +46,41 @@ describe("PC-26 form editors [STA-020]", () => {
     expect(formsOf(draft).map((f) => f.name)).toEqual(["signup", "form"]);
   });
 
+  test("a field's type is one the app or the plugin declares, empty until it is chosen (E-A-f4-03) [SCH-010]", async () => {
+    const change = mock((_r: (d: Record<string, unknown>) => void, _f: string) => undefined);
+    wrap(<FormsSection pageId="p" page={page} types={["Priority"]} canEdit change={change} newId={() => "id"} />);
+    fireEvent.click(await screen.findByRole("combobox", { name: "Type" }));
+    const option = await screen.findByRole("option", { name: "Priority?" });
+    await new Promise((done) => setTimeout(done, 400));
+    for (const type of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const) {
+      fireEvent[type](option);
+    }
+    const draft: Record<string, unknown> = structuredClone(page);
+    change.mock.calls.at(-1)?.[0](draft);
+    expect(formsOf(draft)[0]?.fields[0]?.type).toBe("Priority?");
+  });
+
+  test("a field is marked sensitive, and is not again [SCH-012]", async () => {
+    const change = mock((_r: (d: Record<string, unknown>) => void, _f: string) => undefined);
+    const shown = (p: Record<string, unknown>) => (
+      <FormsSection pageId="p" page={p} canEdit change={change} newId={() => "id"} />
+    );
+    const draft: Record<string, unknown> = structuredClone(page);
+    wrap(shown(draft));
+    const box = (await screen.findByRole("checkbox", { name: "Sensitive" })) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    change.mock.calls.at(-1)?.[0](draft);
+    expect(formsOf(draft)[0]?.fields[0]?.sensitive).toBe(true);
+    cleanup();
+    wrap(shown(draft));
+    const on = (await screen.findByRole("checkbox", { name: "Sensitive" })) as HTMLInputElement;
+    expect(on.checked).toBe(true);
+    fireEvent.click(on);
+    change.mock.calls.at(-1)?.[0](draft);
+    expect(draft).toEqual(page);
+  });
+
   test("an input binds to a form field from the field panel", async () => {
     const bind = mock((_f: string, _x: string) => undefined);
     wrap(

@@ -7,6 +7,8 @@ import type { Problem } from "@plux/validator";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
+import { ChannelFixes } from "../channels/channel-fixes.tsx";
+import { isChannelProblem } from "../channels/model.ts";
 import type { EditSession } from "../editor/edit-session.ts";
 import { uploadAsset } from "../panels/upload-asset.ts";
 import { helpFor, type ProblemFix, withoutPlugin, withPlugin } from "../problems/problem-help.ts";
@@ -30,16 +32,18 @@ export interface FixContext {
 export function ProblemFixes({
   problem,
   ctx,
+  onDone,
 }: {
   readonly problem: Problem;
   readonly ctx: FixContext;
+  readonly onDone?: (() => void) | undefined;
 }): ReactElement | null {
   const m = problemsMessages(useLingui().i18n);
   const queries = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const help = helpFor(problem, ctx.editable);
-  if (help.why === undefined && help.fixes.length === 0) {
+  if (help.why === undefined && help.fixes.length === 0 && !isChannelProblem(problem)) {
     return null;
   }
   const why = {
@@ -92,6 +96,7 @@ export function ProblemFixes({
   return (
     <span className="problem-help">
       {help.why !== undefined && <span className="text-caption text-muted-foreground">{why[help.why]}</span>}
+      {isChannelProblem(problem) && <ChannelFixes problem={problem} onDone={onDone} />}
       <span className="flex flex-wrap gap-1.5">
         {help.fixes.map((fix) => {
           switch (fix.kind) {

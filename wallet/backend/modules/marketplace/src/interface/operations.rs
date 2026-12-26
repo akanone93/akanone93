@@ -756,7 +756,7 @@ pub(super) const REDEEM_POINTS: Operation = Operation {
     acts: &["points_redeem"],
     confirmation: "",
     part: "",
-    takes_id: false,
+    takes_id: true,
 };
 
 /// `market.CreateReferral`.

@@ -55,6 +55,16 @@
 {{- $_ := set $spec "externalClusters" (list (dict "name" $source "barmanObjectStore" (include "plux.backup.store" (dict "root" . "serverName" $source "archive" false) | fromJson))) }}
 {{- end }}
 {{- if $conf }}{{ $_ := set $spec "postgresql" $conf }}{{ end }}
+{{- if .Values.ussd.enabled }}
+{{- /* The login role of the ussd server role (DEP-063). It is created before
+the first migration, which grants its rights, and the operator keeps its
+password. */ -}}
+{{- if not $pg.restore.enabled }}
+{{- $_ := set $spec.bootstrap.initdb "postInitApplicationSQL" (list "CREATE ROLE plux_ussd LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB") }}
+{{- end }}
+{{- $role := dict "name" "plux_ussd" "ensure" "present" "login" true "superuser" false "createdb" false "createrole" false "bypassrls" false "passwordSecret" (dict "name" (include "plux.ussdDBSecretName" .)) }}
+{{- $_ := set $spec "managed" (dict "roles" (list $role)) }}
+{{- end }}
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:

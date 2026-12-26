@@ -6,7 +6,8 @@
 # (docs/engineering/testing.md): a throwaway PostgreSQL container with
 # the plux_test database owned by the role plux, which is neither a
 # superuser nor BYPASSRLS, so row-level security binds it (SRV-022). The
-# tests create and migrate their own schemas in it. Prints the
+# tests create and migrate their own schemas in it. plux may act as
+# plux_ussd, whose rights a test checks (DEP-063). Prints the
 # PLUX_TEST_DATABASE_URL to export.
 #
 #   test-db.sh up     start it, or reuse it when it runs
@@ -33,6 +34,8 @@ up)
 		done
 		docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres <<'SQL'
 CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD 'plux';
+CREATE ROLE plux_ussd NOLOGIN;
+GRANT plux_ussd TO plux;
 CREATE DATABASE plux_test OWNER plux;
 SQL
 	fi

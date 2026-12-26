@@ -21,7 +21,7 @@ import {
   MainAxisSize,
   RenderFlex,
 } from "../flex.ts";
-import { Alignment, EdgeInsets, Offset, Size, TextDirection } from "../geometry.ts";
+import { Alignment, EdgeInsets, type EdgeInsetsGeometry, Offset, Size, TextDirection } from "../geometry.ts";
 import { RenderConstrainedBox } from "../proxy-box.ts";
 import type { RenderBox } from "../render-box.ts";
 import {
@@ -31,6 +31,7 @@ import {
   RenderShiftedBox,
   setChildOffset,
 } from "../shifted-box.ts";
+import { RenderStack, StackFit } from "../stack.ts";
 import { kToolbarHeight } from "./theme.ts";
 
 /** `NavigationToolbar.kMiddleSpacing`. */
@@ -172,7 +173,11 @@ export interface AppBarOptions {
   leadingIsIconButton: boolean;
   title: RenderBox | null;
   actions: RenderBox[];
+  /** `actionsPadding`, around the row of actions (zero in Material 3). */
+  actionsPadding?: EdgeInsetsGeometry;
   bottom: RenderBox | null;
+  /** `flexibleSpace`: behind the toolbar and the bottom, in the bar's whole box; absent and null are none. */
+  flexibleSpace?: RenderBox | null;
   toolbarHeight: number;
   centerTitle: boolean;
   titleSpacing: number;
@@ -207,7 +212,8 @@ export function buildAppBar(o: AppBarOptions): RenderBox {
     o.actions.length === 0
       ? null
       : new RenderPadding({
-          padding: EdgeInsets.zero,
+          padding: o.actionsPadding ?? EdgeInsets.zero,
+          textDirection: o.textDirection,
           child: new RenderFlex({
             direction: Axis.horizontal,
             mainAxisAlignment: MainAxisAlignment.end,
@@ -235,7 +241,7 @@ export function buildAppBar(o: AppBarOptions): RenderBox {
       children: [limited, o.bottom],
     });
   }
-  return new RenderPositionedBox({
+  const bar = new RenderPositionedBox({
     alignment: Alignment.topCenter,
     textDirection: o.textDirection,
     child: new RenderPadding({
@@ -246,4 +252,8 @@ export function buildAppBar(o: AppBarOptions): RenderBox {
       child: appBar,
     }),
   });
+  const space = o.flexibleSpace ?? null;
+  return space === null
+    ? bar
+    : new RenderStack({ fit: StackFit.passthrough, textDirection: o.textDirection, children: [space, bar] });
 }

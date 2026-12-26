@@ -71,6 +71,9 @@ func TestAllowlistChecksTheExactVersion_FN_016(t *testing.T) {
 	allow := Allowlist{"serde": {"1.0.228": strings.Repeat("a", 64)}}
 	err := checkAllowlist([]byte(metadataJSON), built("serde 1.0.229"), map[string]string{"serde 1.0.229": strings.Repeat("a", 64)}, allow)
 	wantCode(t, err, plxerr.FunctionBuildScriptRefused)
+	if !strings.Contains(err.Error(), "the allowlist has serde 1.0.228") {
+		t.Errorf("error %v; want the version to use", err)
+	}
 }
 
 // Verifies: FN-016.

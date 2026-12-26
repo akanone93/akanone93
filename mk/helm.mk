@@ -15,7 +15,7 @@ HELM_DIR := deploy/helm
 E2E_IMAGE ?= plux-server:e2e
 E2E_BUILDER_IMAGE ?= plux-builder:e2e
 
-# Verifies: DEP-003, DEP-004, DEP-010, OBS-004, OBS-005.
+# Verifies: DEP-003, DEP-004, DEP-010, DEP-062, DEP-064, OBS-004, OBS-005.
 helm-lint: ## Lint the Helm chart, render it for every ci/*-values.yaml and validate the output (Kubernetes and CloudNativePG schemas, Pod Security, L-4), and check the alert rules, runbooks and dashboards
 	HELM="$(HELM)" KUBECONFORM="$(KUBECONFORM)" $(HELM_DIR)/lint.sh
 	cd tools && $(GO) test -count=1 ./internal/observability/

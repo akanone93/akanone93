@@ -53,6 +53,7 @@ type PKCS11 struct {
 	socket   string
 	tokenKey string
 	wrapKey  string
+	runtime  runtimeNames
 	timeout  time.Duration
 
 	mu sync.Mutex
@@ -80,6 +81,13 @@ type PKCS11Options struct {
 	// WrapKey is the label of the AES key that wraps data keys (SEC-106);
 	// "" uses "plux-secrets".
 	WrapKey string
+	// RuntimeProofKey is the label of the ECDSA P-256 key that signs a
+	// server runtime's proofs; "" uses "plux-runtime-proof".
+	RuntimeProofKey string
+	// RuntimeAgreementKey is the label of the runtime's P-256
+	// key-agreement key; "" uses "plux-runtime-agreement". The helper must
+	// be started with the same label as an --agreement-key.
+	RuntimeAgreementKey string
 	// Timeout bounds one call to the helper; 0 uses 15 seconds.
 	Timeout time.Duration
 }
@@ -104,11 +112,19 @@ func NewPKCS11(opts PKCS11Options) (*PKCS11, error) {
 	if !keyRef.MatchString(wrap) {
 		return nil, fmt.Errorf("signing: %q is not a valid key reference", wrap)
 	}
+	runtime, err := newRuntimeNames(opts.RuntimeProofKey, opts.RuntimeAgreementKey,
+		wrap, prefix+"-"+string(TokenProduction), prefix+"-"+string(TokenDevelopment))
+	if err != nil {
+		return nil, err
+	}
 	timeout := opts.Timeout
 	if timeout <= 0 {
 		timeout = pkcs11Timeout
 	}
-	return &PKCS11{socket: opts.Socket, tokenKey: prefix, wrapKey: wrap, timeout: timeout, public: map[string]pkcs11Public{}}, nil
+	return &PKCS11{
+		socket: opts.Socket, tokenKey: prefix, wrapKey: wrap, runtime: runtime,
+		timeout: timeout, public: map[string]pkcs11Public{},
+	}, nil
 }
 
 // Name identifies the backend.
@@ -206,6 +222,11 @@ func (p *PKCS11) SignToken(ctx context.Context, class TokenClass, signingInput [
 	if err != nil {
 		return nil, "", err
 	}
+	return p.signES256(ctx, label, signingInput)
+}
+
+// signES256 signs a JWS signing input with the P-256 key labelled label.
+func (p *PKCS11) signES256(ctx context.Context, label string, signingInput []byte) ([]byte, string, error) {
 	pub, err := p.ecKey(ctx, label)
 	if err != nil {
 		return nil, "", err
@@ -422,10 +443,17 @@ func (p *PKCS11) call(ctx context.Context, req *pkcs11pb.Request) (*pkcs11pb.Res
 }
 
 // pkcs11Error maps the helper's error to the package's errors: a key
-// that does not exist is ErrNoKey.
+// that does not exist is ErrNoKey, one asked to do what it is not for is
+// ErrKeyUse, and a request the helper does not know means that it is older
+// than the server.
 func pkcs11Error(e *pkcs11pb.Error) error {
-	if e.GetCode() == pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND {
+	switch {
+	case e.GetCode() == pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND:
 		return ErrNoKey
+	case e.GetCode() == pkcs11pb.ErrorCode_ERROR_CODE_KEY_USE_REFUSED:
+		return fmt.Errorf("%w: the pkcs11 helper refused: %s", ErrKeyUse, e.GetMessage())
+	case e.GetMessage() == pkcs11wire.UnknownOperation:
+		return ErrHelperTooOld
 	}
 	return fmt.Errorf("signing: the pkcs11 helper refused (%s): %s", e.GetCode(), e.GetMessage())
 }

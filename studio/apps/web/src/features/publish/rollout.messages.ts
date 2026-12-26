@@ -87,22 +87,22 @@ export function rolloutMessages(i18n: I18n) {
     }),
     crashFreeDrop: i18n._({
       id: "publish.rollout.crashFreeDrop",
-      message: "Largest drop in crash-free sessions (basis points, 0: off)",
+      message: "Largest drop in crash-free sessions (%, 0: off)",
       comment: "Label of the crash-free threshold.",
     }),
     errorRateIncrease: i18n._({
       id: "publish.rollout.errorRateIncrease",
-      message: "Largest rise in error rate (basis points, 0: off)",
+      message: "Largest rise in error rate (%, 0: off)",
       comment: "Label of the error rate threshold.",
     }),
     actionErrorRateIncrease: i18n._({
       id: "publish.rollout.actionErrorRateIncrease",
-      message: "Largest rise in action error rate (basis points, 0: off)",
+      message: "Largest rise in action error rate (%, 0: off)",
       comment: "Label of the action error rate threshold.",
     }),
     functionErrorRateIncrease: i18n._({
       id: "publish.rollout.functionErrorRateIncrease",
-      message: "Largest rise in function error rate (basis points, 0: off)",
+      message: "Largest rise in function error rate (%, 0: off)",
       comment: "Label of the function error rate threshold.",
     }),
     customLegend: i18n._({
@@ -117,7 +117,7 @@ export function rolloutMessages(i18n: I18n) {
     }),
     customMax: i18n._({
       id: "publish.rollout.customMax",
-      message: "Largest rise per session (basis points)",
+      message: "Largest rise per session (%)",
       comment: "Label of the custom gate threshold.",
     }),
     addCustom: i18n._({
@@ -164,8 +164,8 @@ export function rolloutMessages(i18n: I18n) {
     }),
     endBeforeStart: i18n._({
       id: "publish.rollout.endBeforeStart",
-      message: "The end must come after the start.",
-      comment: "Error when the rollout ends before it starts.",
+      message: "The end must come after the start and must not have passed.",
+      comment: "Error when the rollout ends before it starts, or ends in the past.",
     }),
     negative: i18n._({
       id: "publish.rollout.negative",

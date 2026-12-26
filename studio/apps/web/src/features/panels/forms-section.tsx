@@ -22,6 +22,7 @@ import {
   removeValidatorRecipe,
   renameFormRecipe,
   setFieldKeyRecipe,
+  setFieldTypeRecipe,
   setValidatorRecipe,
   VALIDATOR_KINDS,
   VALIDATOR_OPTIONS,
@@ -171,6 +172,7 @@ function FieldRow(p: {
   readonly f: FormField;
   readonly at: readonly [number, number];
   readonly only: boolean;
+  readonly types: readonly string[];
   readonly m: FormsMessages;
   readonly canEdit: boolean;
   readonly change: Change;
@@ -193,10 +195,13 @@ function FieldRow(p: {
         <div className="form-type">
           <Select
             label={p.m.fieldType}
-            options={[...new Set([...FIELD_TYPES, p.f.type])].map((t) => ({ value: t, label: t }))}
+            options={[...new Set([...FIELD_TYPES, ...p.types.map((t) => `${t}?`), p.f.type])].map((t) => ({
+              value: t,
+              label: t,
+            }))}
             value={p.f.type}
             disabled={ro}
-            onValueChange={(t) => p.change(setFieldKeyRecipe(form, field, "type", t), key("type"))}
+            onValueChange={(t) => p.change(setFieldTypeRecipe(form, field, t), key("type"))}
           />
         </div>
         {!p.only && !ro && (
@@ -217,6 +222,17 @@ function FieldRow(p: {
         readOnly={ro}
         onCommit={(t) => p.change(setFieldKeyRecipe(form, field, "initial", valueOfText(p.f.type, t)), key("initial"))}
       />
+      <label className="form-sensitive">
+        <input
+          type="checkbox"
+          checked={p.f.sensitive === true}
+          disabled={ro}
+          onChange={(e) =>
+            p.change(setFieldKeyRecipe(form, field, "sensitive", e.target.checked ? true : undefined), key("sensitive"))
+          }
+        />
+        {p.m.sensitive}
+      </label>
       <div className="form-checks">
         {p.f.validators.map((v, i) => (
           <ValidatorChip
@@ -254,6 +270,7 @@ function FormCard(p: {
   readonly page: string;
   readonly form: Form;
   readonly index: number;
+  readonly types: readonly string[];
   readonly m: FormsMessages;
   readonly canEdit: boolean;
   readonly change: Change;
@@ -288,6 +305,7 @@ function FormCard(p: {
           f={f}
           at={[index, i]}
           only={form.fields.length === 1}
+          types={p.types}
           m={m}
           canEdit={p.canEdit}
           change={p.change}
@@ -332,6 +350,8 @@ function freshName(taken: readonly string[], base: string): string {
 export function FormsSection(p: {
   readonly pageId: string;
   readonly page: unknown;
+  /** The types the plugin and the app declare (SCH-010); a field offers them nullable, as it starts without a value. */
+  readonly types?: readonly string[];
   readonly canEdit: boolean;
   readonly change: Change;
   readonly newId: () => string;
@@ -341,7 +361,16 @@ export function FormsSection(p: {
   return (
     <div className="forms-section">
       {forms.map((f, i) => (
-        <FormCard key={f.id} page={p.pageId} form={f} index={i} m={m} canEdit={p.canEdit} change={p.change} />
+        <FormCard
+          key={f.id}
+          page={p.pageId}
+          form={f}
+          index={i}
+          types={p.types ?? []}
+          m={m}
+          canEdit={p.canEdit}
+          change={p.change}
+        />
       ))}
       {p.canEdit && (
         <button

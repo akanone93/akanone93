@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
 import { Table } from "../security/parts.tsx";
 import { approvalsMessages } from "./approvals.messages.ts";
+import { CHANNELS_REPORT, ChannelScreens, readChannels } from "./channel-screens.tsx";
 
 const decoder = new TextDecoder();
 
@@ -83,9 +84,16 @@ export function readDiff(bytes: Uint8Array): Diff {
   return { kind: "text", text };
 }
 
-function DiffBody({ diff }: { readonly diff: Diff }): ReactElement {
+/** The changed documents of a release as a table, the change and the kind in the person's language (REL-081). */
+export function ChangesTable({
+  caption,
+  changes,
+}: {
+  readonly caption: string;
+  readonly changes: readonly DiffChange[];
+}): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
-  const changes: Readonly<Record<string, string>> = {
+  const words: Readonly<Record<string, string>> = {
     added: m.changeAdded,
     removed: m.changeRemoved,
     changed: m.changeChanged,
@@ -93,22 +101,29 @@ function DiffBody({ diff }: { readonly diff: Diff }): ReactElement {
   const kinds: Readonly<Record<string, string>> = {
     page: m.kindPage,
     action: m.kindAction,
+    dataSource: m.kindDataSource,
+    function: m.kindFunction,
     translation: m.kindTranslation,
   };
+  return (
+    <Table
+      caption={caption}
+      heads={[m.colChange, m.colKind, m.colPlugin, m.colName]}
+      rows={changes.map((c) => ({
+        key: `${c.Kind}:${c.PluginKey}:${c.Name}`,
+        cells: [words[c.Change] ?? c.Change, kinds[c.Kind] ?? c.Kind, c.PluginKey, c.Name],
+      }))}
+    />
+  );
+}
+
+function DiffBody({ diff }: { readonly diff: Diff }): ReactElement {
+  const m = approvalsMessages(useLingui().i18n);
   switch (diff.kind) {
     case "empty":
       return <PageEmpty icon="check-circle" text={m.noDiff} />;
     case "changes":
-      return (
-        <Table
-          caption={m.diffHeading}
-          heads={[m.colChange, m.colKind, m.colPlugin, m.colName]}
-          rows={diff.changes.map((c) => ({
-            key: `${c.Kind}:${c.PluginKey}:${c.Name}`,
-            cells: [changes[c.Change] ?? c.Change, kinds[c.Kind] ?? c.Kind, c.PluginKey, c.Name],
-          }))}
-        />
-      );
+      return <ChangesTable caption={m.diffHeading} changes={diff.changes} />;
     case "parts":
       return (
         <Table
@@ -166,12 +181,16 @@ function GoldenPair({ image }: { readonly image: ReviewImage }): ReactElement {
 /** Reports, golden-image differences, install base and changelog: what an approver reads before deciding. */
 export function EvidenceBlocks({ review }: { readonly review: GetApprovalReviewResponse }): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
+  const sent = review.reports.find((r) => r.kind === CHANNELS_REPORT);
+  const channels = sent === undefined ? undefined : readChannels(sent.content);
+  const reports = channels === undefined ? review.reports : review.reports.filter((r) => r !== sent);
   return (
     <>
-      {review.reports.length > 0 && (
+      {channels !== undefined && <ChannelScreens report={channels} />}
+      {reports.length > 0 && (
         <section className="flex flex-col gap-2">
           <Heading>{m.reportsHeading}</Heading>
-          {review.reports.map((r) => (
+          {reports.map((r) => (
             <details key={r.kind}>
               <summary className="font-mono text-tag">{r.kind}</summary>
               <pre className="overflow-auto rounded-sm bg-raised p-3 font-mono text-tag">

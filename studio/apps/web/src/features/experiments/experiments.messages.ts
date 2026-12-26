@@ -169,6 +169,11 @@ export function experimentsMessages(i18n: I18n) {
       message: "A layer name starts with a lower-case letter and has only letters and digits.",
       comment: "Shown when the layer is not a valid name.",
     }),
+    invalidKey: i18n._({
+      id: "experiments.invalidKey",
+      message: "An experiment key starts with a lower-case letter and has only letters and digits.",
+      comment: "Shown when the experiment key is not a valid name.",
+    }),
     weightLabel: i18n._({
       id: "experiments.weightLabel",
       message: "Share in percent",

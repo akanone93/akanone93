@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createStudioI18n } from "@plux/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { produce } from "immer";
 import { I18nProvider } from "../../../i18n-provider.tsx";
 import { CommandsProvider, createRegistry, useCommands } from "../../../lib/commands/index.ts";
@@ -17,7 +17,6 @@ import { InstanceOverrides } from "./instance-overrides.tsx";
 import { TemplateStartField } from "./template-start.tsx";
 import { useLibraryActions } from "./use-library-actions.tsx";
 
-configure({ asyncUtilTimeout: 5000 });
 afterEach(cleanup);
 
 const N0 = "01900000-0000-7000-8000-000000000010";

@@ -5,6 +5,11 @@
   "phase": "P7",
   "category": "compute",
   "description": "Calls a Plux Function with typed input and output, on the device or the server according to its placement.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "I",

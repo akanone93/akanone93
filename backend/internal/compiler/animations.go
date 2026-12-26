@@ -186,6 +186,9 @@ func subtreeSize(n *node) int {
 			total += 1 + subtreeSize(c)
 		}
 	}
+	if n.alternative != nil {
+		total += 1 + subtreeSize(n.alternative)
+	}
 	return total
 }
 

@@ -1,0 +1,89 @@
+{
+  "description": "The notice that a PIN is visible stands with its prompt, and the PIN is taken only there.",
+  "screen": {
+    "title": "Confirm",
+    "body": [
+      {
+        "kind": "text",
+        "text": "Send 250.00 ETB to Abebe Kebede, account ending 1234, for the invoice of this month."
+      },
+      {
+        "kind": "notice",
+        "text": "Your PIN is visible as you type. Do not let others see your screen."
+      }
+    ],
+    "prompt": {
+      "kind": "secret",
+      "label": "Enter PIN",
+      "input": "pin"
+    },
+    "locale": "en",
+    "canBack": true,
+    "canHome": true
+  },
+  "budget": {
+    "gsm7": 130,
+    "ucs2": 60,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "Confirm\nSend 250.00 ETB to Abebe Kebede, account ending 1234, for the invoice of this month.\n98 More\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Confirm\nYour PIN is visible as you type. Do not let others see your screen.\nEnter PIN\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "part": 1
+      }
+    },
+    {
+      "part": 0,
+      "sent": "1234",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 1,
+      "sent": "1234",
+      "expect": {
+        "reply": "secret",
+        "text": "1234",
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "98",
+      "expect": {
+        "reply": "secret",
+        "text": "98",
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "0",
+      "expect": {
+        "part": 0
+      }
+    },
+    {
+      "part": 1,
+      "sent": "00",
+      "expect": {
+        "reply": "home",
+        "part": 1
+      }
+    }
+  ]
+}

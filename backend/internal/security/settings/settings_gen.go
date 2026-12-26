@@ -248,13 +248,44 @@ const (
 	// RiskMetricMaxAL3: The highest platform risk metric, such as recent app
 	// activity, that still qualifies a device for assurance level AL3. (SEC-007)
 	RiskMetricMaxAL3 Key = "riskMetricMaxAL3"
+	// RuntimeKeyBackend: Which signing backend may hold a server runtime's keys:
+	// any, any but the file backend, or PKCS#11 only. (USSD-032, SEC-182)
+	RuntimeKeyBackend Key = "runtimeKeyBackend"
 	// ScreenshotBlockingDefault: Whether every screen blocks screenshots and
 	// screen recording, as a secure page does. A page cannot opt out: protection
 	// is the default and only a configuration change lifts it. (SEC-091)
 	ScreenshotBlockingDefault Key = "screenshotBlockingDefault"
+	// SmsAnyRecipient: Whether an app may be approved to send SMS to numbers
+	// other than the caller's own. (CHN-027, SEC-182)
+	SmsAnyRecipient Key = "smsAnyRecipient"
 	// Tls12Allowed: Whether connections may negotiate TLS 1.2 instead of
 	// requiring TLS 1.3. (SEC-040)
 	Tls12Allowed Key = "tls12Allowed"
+	// UssdChannel: Whether an app may use USSD, or only with an approved
+	// exception. (USSD-026, SEC-182)
+	UssdChannel Key = "ussdChannel"
+	// UssdInAppApproval: Whether high-risk USSD actions can require, or always
+	// require, approval in the registered app. (USSD-028, SEC-182)
+	UssdInAppApproval Key = "ussdInAppApproval"
+	// UssdPinLockoutSeconds: How long a number stays locked after too many wrong
+	// PINs. (USSD-023, SEC-182)
+	UssdPinLockoutSeconds Key = "ussdPinLockoutSeconds"
+	// UssdPinMaxAttempts: Wrong PINs in a row after which a number is locked for
+	// the app. (USSD-023, SEC-182)
+	UssdPinMaxAttempts Key = "ussdPinMaxAttempts"
+	// UssdPushPinWindowSeconds: How long after an action of the user a push may
+	// ask for a PIN; 0 allows no PIN in a push. (USSD-029, SEC-182)
+	UssdPushPinWindowSeconds Key = "ussdPushPinWindowSeconds"
+	// UssdSessionTokenLifetime: Longest lifetime of an end-user token of a USSD
+	// session. (USSD-022, SEC-182)
+	UssdSessionTokenLifetime Key = "ussdSessionTokenLifetime"
+	// UssdSimSwapBlockHours: Hours after a SIM swap in which sensitive USSD
+	// actions are refused. (USSD-024, SEC-182)
+	UssdSimSwapBlockHours Key = "ussdSimSwapBlockHours"
+	// UssdSimSwapUnknown: What happens to a sensitive USSD action when the
+	// operator gives no SIM-swap answer: allowed, allowed within the reduced
+	// risk limits, or refused. (USSD-024, SEC-182)
+	UssdSimSwapUnknown Key = "ussdSimSwapUnknown"
 )
 
 // All returns every setting in key order. The result is a fresh slice that
@@ -496,16 +527,86 @@ func All() []Setting {
 			Description: "The highest platform risk metric, such as recent app activity, that still qualifies a device for assurance level AL3.",
 		},
 		{
+			Key: RuntimeKeyBackend, Type: TypeEnum, Tighter: TighterOrder,
+			Values:          []string{"any", "noFile", "pkcs11"},
+			Defaults:        Defaults{Standard: TextValue("any"), Strict: TextValue("noFile"), Maximum: TextValue("pkcs11")},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-032", "SEC-182"},
+			Description: "Which signing backend may hold a server runtime's keys: any, any but the file backend, or PKCS#11 only.",
+		},
+		{
 			Key: ScreenshotBlockingDefault, Type: TypeBool, Tighter: TighterTrue,
 			Defaults:        Defaults{Standard: BoolValue(false), Strict: BoolValue(false), Maximum: BoolValue(true)},
 			TravelsToDevice: true, Phase: "P6", Requirements: []string{"SEC-091"},
 			Description: "Whether every screen blocks screenshots and screen recording, as a secure page does. A page cannot opt out: protection is the default and only a configuration change lifts it.",
 		},
 		{
+			Key: SmsAnyRecipient, Type: TypeEnum, Tighter: TighterOrder,
+			Values:          []string{"approval", "off"},
+			Defaults:        Defaults{Standard: TextValue("approval"), Strict: TextValue("approval"), Maximum: TextValue("off")},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"CHN-027", "SEC-182"},
+			Description: "Whether an app may be approved to send SMS to numbers other than the caller's own.",
+		},
+		{
 			Key: Tls12Allowed, Type: TypeBool, Tighter: TighterFalse,
 			Defaults:        Defaults{Standard: BoolValue(false), Strict: BoolValue(false), Maximum: BoolValue(false)},
 			TravelsToDevice: false, Phase: "P6", Requirements: []string{"SEC-040"},
 			Description: "Whether connections may negotiate TLS 1.2 instead of requiring TLS 1.3.",
+		},
+		{
+			Key: UssdChannel, Type: TypeEnum, Tighter: TighterOrder,
+			Values:          []string{"allowed", "exceptionOnly"},
+			Defaults:        Defaults{Standard: TextValue("allowed"), Strict: TextValue("allowed"), Maximum: TextValue("exceptionOnly")},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-026", "SEC-182"},
+			Description: "Whether an app may use USSD, or only with an approved exception.",
+		},
+		{
+			Key: UssdInAppApproval, Type: TypeEnum, Tighter: TighterOrder,
+			Values:          []string{"off", "optional", "required"},
+			Defaults:        Defaults{Standard: TextValue("off"), Strict: TextValue("optional"), Maximum: TextValue("optional")},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-028", "SEC-182"},
+			Description: "Whether high-risk USSD actions can require, or always require, approval in the registered app.",
+		},
+		{
+			Key: UssdPinLockoutSeconds, Type: TypeSeconds, Tighter: TighterHigher,
+			Min: 60, Max: 2592000,
+			Defaults:        Defaults{Standard: IntValue(1800), Strict: IntValue(3600), Maximum: IntValue(86400)},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-023", "SEC-182"},
+			Description: "How long a number stays locked after too many wrong PINs.",
+		},
+		{
+			Key: UssdPinMaxAttempts, Type: TypeCount, Tighter: TighterLower,
+			Min: 1, Max: 10,
+			Defaults:        Defaults{Standard: IntValue(5), Strict: IntValue(3), Maximum: IntValue(3)},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-023", "SEC-182"},
+			Description: "Wrong PINs in a row after which a number is locked for the app.",
+		},
+		{
+			Key: UssdPushPinWindowSeconds, Type: TypeSeconds, Tighter: TighterLower,
+			Min: 0, Max: 600,
+			Defaults:        Defaults{Standard: IntValue(120), Strict: IntValue(60), Maximum: IntValue(0)},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-029", "SEC-182"},
+			Description: "How long after an action of the user a push may ask for a PIN; 0 allows no PIN in a push.",
+		},
+		{
+			Key: UssdSessionTokenLifetime, Type: TypeSeconds, Tighter: TighterLower,
+			Min: 30, Max: 900,
+			Defaults:        Defaults{Standard: IntValue(300), Strict: IntValue(180), Maximum: IntValue(120)},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-022", "SEC-182"},
+			Description: "Longest lifetime of an end-user token of a USSD session.",
+		},
+		{
+			Key: UssdSimSwapBlockHours, Type: TypeCount, Tighter: TighterHigher,
+			Min: 1, Max: 720,
+			Defaults:        Defaults{Standard: IntValue(24), Strict: IntValue(48), Maximum: IntValue(72)},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-024", "SEC-182"},
+			Description: "Hours after a SIM swap in which sensitive USSD actions are refused.",
+		},
+		{
+			Key: UssdSimSwapUnknown, Type: TypeEnum, Tighter: TighterOrder,
+			Values:          []string{"allow", "limits", "deny"},
+			Defaults:        Defaults{Standard: TextValue("allow"), Strict: TextValue("limits"), Maximum: TextValue("deny")},
+			TravelsToDevice: false, Phase: "P17", Requirements: []string{"USSD-024", "SEC-182"},
+			Description: "What happens to a sensitive USSD action when the operator gives no SIM-swap answer: allowed, allowed within the reduced risk limits, or refused.",
 		},
 	}
 }

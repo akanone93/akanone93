@@ -123,6 +123,9 @@ func TestMetricsExposeTheCatalogue(t *testing.T) {
 	m.PublishStage("encode", 5*time.Millisecond)
 	m.QueueDepth("publish", 3)
 	m.ReplayCacheFallback()
+	m.AIRequest("page", "ready", 40*time.Second, 1)
+	m.AICall(true, 12*time.Second, 500, 300, 70)
+	m.AICall(false, time.Second, 0, 0, 0)
 
 	rec := httptest.NewRecorder()
 	m.Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/metrics", nil))
@@ -132,6 +135,9 @@ func TestMetricsExposeTheCatalogue(t *testing.T) {
 		"plux_delta_bytes", "plux_delta_generation_seconds", "plux_publish_jobs_total",
 		"plux_publish_duration_seconds", "plux_jobs_queue_depth",
 		"plux_dpop_replay_cache_degraded", "plux_dpop_replay_cache_fallback_total",
+		`plux_ai_requests_total{result="ready",task="page"} 1`, "plux_ai_request_seconds", `plux_ai_call_seconds_count{result="failed"} 1`,
+		`plux_ai_tokens_total{direction="input"} 500`, `plux_ai_tokens_total{direction="cached"} 300`, `plux_ai_tokens_total{direction="output"} 70`,
+		"plux_ai_repairs_total 1",
 	} {
 		if !strings.Contains(body, name) {
 			t.Errorf("%s is missing from /metrics", name)

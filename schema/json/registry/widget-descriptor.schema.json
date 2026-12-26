@@ -16,7 +16,8 @@
     "description",
     "platforms",
     "cost",
-    "accessibility"
+    "accessibility",
+    "channels"
   ],
   "properties": {
     "$schema": {
@@ -114,6 +115,9 @@
         }
       },
       "additionalProperties": false
+    },
+    "channels": {
+      "$ref": "common.schema.json#/$defs/channels"
     },
     "typeParameters": {
       "type": "array",

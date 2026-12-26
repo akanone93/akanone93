@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 export { AccessPage } from "./access-page.tsx";
+export { AiPage } from "./ai-page.tsx";
 export { AuditPage } from "./audit-page.tsx";
 export { CompliancePage } from "./compliance-page.tsx";
 export { EnvironmentsPage } from "./environments-page.tsx";

@@ -64,9 +64,9 @@ func newPKI(t *testing.T) *pki {
 	return &pki{cert: cert, key: key, pem: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), serial: 1}
 }
 
-// issue creates a certificate for 127.0.0.1, usable as server and client
-// certificate, and returns it with its PEM files.
-func (p *pki) issue(t *testing.T, dir, name string) (cert tls.Certificate, certFile, keyFile string) {
+// issue creates a certificate for 127.0.0.1 and the DNS names, usable as
+// server and client certificate, and returns it with its PEM files.
+func (p *pki) issue(t *testing.T, dir, name string, dns ...string) (cert tls.Certificate, certFile, keyFile string) {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -79,6 +79,7 @@ func (p *pki) issue(t *testing.T, dir, name string) (cert tls.Certificate, certF
 		KeyUsage:    x509.KeyUsageDigitalSignature,
 		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth},
 		IPAddresses: []net.IP{net.ParseIP("127.0.0.1")},
+		DNSNames:    dns,
 	}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, p.cert, &key.PublicKey, p.key)
 	if err != nil {

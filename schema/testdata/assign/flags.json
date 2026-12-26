@@ -1,0 +1,188 @@
+{
+  "description": "The value of a flag (ABT-006), as JSON, on the facts of rules.json; null when the flag cannot be used and the release's default stands.",
+  "flags": [
+    {
+      "name": "the default",
+      "flag": {
+        "key": "wide",
+        "type": "bool",
+        "default": "false"
+      },
+      "value": "false"
+    },
+    {
+      "name": "the first segment that matches",
+      "flag": {
+        "key": "wide",
+        "type": "bool",
+        "default": "false",
+        "segments": [
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "x"
+              ]
+            },
+            "value": "false"
+          },
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "true"
+          },
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "false"
+          }
+        ]
+      },
+      "value": "true"
+    },
+    {
+      "name": "a value of another type is passed over",
+      "flag": {
+        "key": "rows",
+        "type": "number",
+        "default": "3",
+        "segments": [
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "\"4\""
+          },
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "5"
+          }
+        ]
+      },
+      "value": "5"
+    },
+    {
+      "name": "a rule that cannot be read is passed over",
+      "flag": {
+        "key": "rows",
+        "type": "number",
+        "default": "3",
+        "segments": [
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "age",
+              "operator": "eq",
+              "valueType": "number",
+              "values": [
+                "old"
+              ]
+            },
+            "value": "4"
+          }
+        ]
+      },
+      "value": "3"
+    },
+    {
+      "name": "a text",
+      "flag": {
+        "key": "greeting",
+        "type": "string",
+        "default": "\"Hi\"",
+        "segments": [
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "\"Selam\""
+          }
+        ]
+      },
+      "value": "\"Selam\""
+    },
+    {
+      "name": "any JSON",
+      "flag": {
+        "key": "menu",
+        "type": "json",
+        "default": "null",
+        "segments": [
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "{\"rows\":[1,2]}"
+          }
+        ]
+      },
+      "value": "{\"rows\":[1,2]}"
+    },
+    {
+      "name": "a default of another type",
+      "flag": {
+        "key": "wide",
+        "type": "bool",
+        "default": "1",
+        "segments": [
+          {
+            "segment": "s",
+            "rule": {
+              "attribute": "tier",
+              "operator": "eq",
+              "valueType": "string",
+              "values": [
+                "gold"
+              ]
+            },
+            "value": "true"
+          }
+        ]
+      },
+      "value": null
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { Button, Dialog, Field, Icon, Input, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
 import { useMemo, useRef, useState } from "react";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetSection } from "../../components/editor-sheet.tsx";
+import { whileOpen } from "../../lib/steady.ts";
 import { LockBanner } from "../editor/lock-ui.tsx";
 import type { AppSession } from "../localisation/l10n-sessions.tsx";
 import { type DesignerMessages, designerMessages } from "./designers.messages.ts";
@@ -102,7 +103,7 @@ function Swatches({ rows, m }: { rows: readonly TokenRow[]; m: DesignerMessages 
 }
 
 /** The theme editor V8 (STU-063): every change goes through the edit pipeline at once, so the canvas shows it as you type. */
-export function ThemeOverlay(props: ThemeOverlayProps) {
+export const ThemeOverlay = whileOpen(function ThemeOverlay(props: ThemeOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => designerMessages(i18n), [i18n]);
   const { path, value } = useDocumentValue(props.documents, "theme.json", props.app);
@@ -309,4 +310,4 @@ export function ThemeOverlay(props: ThemeOverlayProps) {
       </SheetLayout>
     </Dialog>
   );
-}
+});

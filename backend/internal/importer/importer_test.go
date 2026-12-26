@@ -207,6 +207,15 @@ func TestImportWithoutAReadOperationWritesNoSource_DAT_002(t *testing.T) {
 	}
 }
 
+// TestImportGraphQLAsksForOperations_DAT_002 imports a schema alone: nothing is
+// wrong with it, so the diagnostic names what is missing instead of the query's variables.
+func TestImportGraphQLAsksForOperations_DAT_002(t *testing.T) {
+	r := ImportGraphQL(Source{"schema.graphql", read(t, "schema.graphql")}, nil)
+	if len(r.Diagnostics) != 1 || !strings.Contains(r.Diagnostics[0].Message, "no operations are given") {
+		t.Fatalf("diagnostics = %+v", r.Diagnostics)
+	}
+}
+
 func TestImportGraphQLRejectsABrokenSchema_DAT_002(t *testing.T) {
 	r := ImportGraphQL(Source{"s.graphql", []byte("type Query {")}, nil)
 	if r.Fragment != nil || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != plxerr.ImportDocumentInvalid {
@@ -291,5 +300,15 @@ func TestMockIsDeterministicForASeed_TST_004(t *testing.T) {
 func TestMockRejectsInvalidDocuments_TST_004(t *testing.T) {
 	if m, diags := NewMock(t.Context(), "x.json", []byte("{"), 1); m != nil || len(diags) != 1 {
 		t.Errorf("%v %v", m, diags)
+	}
+}
+
+// The runtime reads the "data" of a GraphQL response itself, so a select
+// that names it finds nothing and every request of an imported source
+// failed on the device with PLX-5104 (E-A-L22).
+func TestImportGraphQLSelectsNothingAboveData_DAT_002(t *testing.T) {
+	r := ImportGraphQL(Source{"schema.graphql", read(t, "schema.graphql")}, []Source{{"ops.graphql", read(t, "ops.graphql")}})
+	if frag := mustJSON(t, r); bytes.Contains(frag, []byte(`"select"`)) {
+		t.Fatalf("the import selects a path in the response:\n%s", frag)
 	}
 }

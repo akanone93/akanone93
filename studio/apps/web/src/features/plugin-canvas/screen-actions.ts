@@ -5,6 +5,7 @@
 
 import type { EditSession, WholeWrite } from "../editor/edit-session.ts";
 import type { JsonValue } from "../editor/json-patch.ts";
+import { themeTokens } from "./paint-theme.ts";
 import {
   type Blocker,
   blankPage,
@@ -87,7 +88,9 @@ export async function createScreen(
   kind: NewPageKind = "screen",
 ): Promise<ScreenResult> {
   const c = context(ctx);
-  const page = blankPage(title, c.names, newId, kind);
+  const typography = themeTokens(ctx.app)["typography"];
+  const has = (role: string) => typeof typography === "object" && typography !== null && role in typography;
+  const page = blankPage(title, c.names, newId, kind, has);
   const written = await session.create(`${c.prefix}pages/${String(page["key"])}.page.json`, page as JsonValue);
   if (written.ok) {
     await register(session, c.pluginDoc?.path, String(page["id"]));

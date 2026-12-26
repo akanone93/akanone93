@@ -13,7 +13,14 @@
 
 import { BoxConstraints } from "../constraints.ts";
 import { Axis, CrossAxisAlignment, FlexFit, FlexParentData, MainAxisSize, RenderFlex } from "../flex.ts";
-import { Alignment, EdgeInsetsDirectional, Size, type TextDirection } from "../geometry.ts";
+import {
+  Alignment,
+  type AlignmentGeometry,
+  type EdgeInsets,
+  EdgeInsetsDirectional,
+  Size,
+  TextDirection,
+} from "../geometry.ts";
 import { RenderConstrainedBox } from "../proxy-box.ts";
 import type { RenderBox } from "../render-box.ts";
 import {
@@ -103,6 +110,12 @@ export interface ButtonOptions {
   tapTargetSize: MaterialTapTargetSize;
   density: VisualDensity;
   textDirection: TextDirection;
+  /** The style's padding, over the kind's own; the density still adjusts it. */
+  padding?: EdgeInsets;
+  /** The style's minimum and maximum size, over the kind's own minimum. */
+  size?: BoxConstraints;
+  /** Where the label sits when the button is larger than it. */
+  alignment?: AlignmentGeometry;
   /** `MediaQuery.textScalerOf(context).scale(14) / 14`. */
   textScale: number;
 }
@@ -141,7 +154,13 @@ export function buildButton(o: ButtonOptions): RenderBox {
       children: o.iconAlignment === "end" ? [o.label, o.icon as RenderBox] : [o.icon as RenderBox, o.label],
     });
   }
-  const [s, t, e, b] = stebPadding(o.kind, hasIcon, o.textScale);
+  const own = o.padding;
+  const [s, t, e, b] =
+    own === undefined
+      ? stebPadding(o.kind, hasIcon, o.textScale)
+      : o.textDirection === TextDirection.rtl
+        ? [own.right, own.top, own.left, own.bottom]
+        : [own.left, own.top, own.right, own.bottom];
   const dx = Math.max(0, o.density.baseSizeAdjustmentX);
   const dy = o.density.baseSizeAdjustmentY;
   const padded = new RenderPadding({
@@ -153,7 +172,8 @@ export function buildButton(o: ButtonOptions): RenderBox {
     ),
     textDirection: o.textDirection,
     child: new RenderPositionedBox({
-      alignment: Alignment.center,
+      alignment: o.alignment ?? Alignment.center,
+      textDirection: o.textDirection,
       widthFactor: 1,
       heightFactor: 1,
       child: content,
@@ -161,7 +181,9 @@ export function buildButton(o: ButtonOptions): RenderBox {
   });
   const min = o.kind === "icon" ? 40 : 64;
   const constrained = new RenderConstrainedBox({
-    additionalConstraints: o.density.effectiveConstraints(new BoxConstraints({ minWidth: min, minHeight: 40 })),
+    additionalConstraints: o.density.effectiveConstraints(
+      o.size ?? new BoxConstraints({ minWidth: min, minHeight: 40 }),
+    ),
     child: padded,
   });
   return new RenderInputPadding(tapTargetMinSize(o.tapTargetSize, o.density), constrained);
@@ -218,6 +240,9 @@ export interface FabOptions {
   label?: RenderBox | null;
   tapTargetSize: MaterialTapTargetSize;
   textDirection: TextDirection;
+  /** An extended FAB's `extendedPadding`, and the gap between its icon and label (8). */
+  padding?: EdgeInsets;
+  spacing?: number;
 }
 
 /** `FloatingActionButton.build` (M3 defaults) around `RawMaterialButton`. */
@@ -237,14 +262,15 @@ export function buildFab(o: FabOptions): RenderBox {
       const spaced: RenderBox[] = [];
       for (const [i, part] of parts.entries()) {
         if (i > 0) {
-          spaced.push(new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: 8 }) }));
+          const gap = BoxConstraints.tightFor({ width: o.spacing ?? 8 });
+          spaced.push(new RenderConstrainedBox({ additionalConstraints: gap }));
         }
         spaced.push(part);
       }
       content = new RenderChildOverflowBox(
         o.textDirection,
         new RenderPadding({
-          padding: EdgeInsetsDirectional.only({ start: o.child !== null ? 16 : 20, end: 20 }),
+          padding: o.padding ?? EdgeInsetsDirectional.only({ start: o.child !== null ? 16 : 20, end: 20 }),
           textDirection: o.textDirection,
           child: new RenderFlex({
             direction: Axis.horizontal,

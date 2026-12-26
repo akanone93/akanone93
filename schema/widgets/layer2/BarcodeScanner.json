@@ -23,6 +23,12 @@
     "role": "image",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD has no camera. Ask for the number under the code."
+    }
+  },
   "package": "plux_scanner",
   "props": [
     {

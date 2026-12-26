@@ -29,6 +29,11 @@ export function formsMessages(i18n: I18n) {
       message: "Initial value",
       comment: "Label of a form field's initial value.",
     }),
+    sensitive: i18n._({
+      id: "forms.sensitive",
+      message: "Sensitive",
+      comment: "Check box of a form field: its value never reaches logs, traces or analytics.",
+    }),
     addField: i18n._({ id: "forms.addField", message: "Add a field", comment: "Button that adds a field to a form." }),
     removeField: (name: string) =>
       i18n._({

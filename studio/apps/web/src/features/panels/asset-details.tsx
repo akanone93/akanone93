@@ -26,6 +26,10 @@ export function AssetDetails(p: {
   readonly thumb: string | undefined;
   readonly size: string;
   readonly uses: number;
+  /** How many of the uses are widgets, which can be selected; a key the plugin lists is a use without one. */
+  readonly widgets: number;
+  /** Whether a use names the asset by its key, which moves to the file that replaces it. */
+  readonly byKey: boolean;
   readonly canReplace: boolean;
   readonly busy: boolean;
   readonly note: string | undefined;
@@ -114,7 +118,7 @@ export function AssetDetails(p: {
         <span className="asset-uses" data-unused={p.uses === 0 || undefined}>
           {p.uses === 0 ? m.unused : m.uses(p.uses)}
         </span>
-        {p.uses > 0 && (
+        {p.widgets > 0 && (
           <Button size="sm" variant="secondary" onClick={p.onSelectUses}>
             <Icon name="crosshair" size="pill" />
             {m.selectUses}
@@ -142,7 +146,9 @@ export function AssetDetails(p: {
           </>
         )}
       </div>
-      {(p.canReplace || p.note !== undefined) && <p className="asset-details-hint">{p.note ?? m.replaceHint}</p>}
+      {(p.canReplace || p.note !== undefined) && (
+        <p className="asset-details-hint">{p.note ?? (p.byKey ? m.replaceKeyHint : m.replaceHint)}</p>
+      )}
     </section>
   );
 }

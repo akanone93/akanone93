@@ -43,6 +43,44 @@ enum PluxLimit {
   /// Steps one action run trace records; later steps are counted but not
   /// recorded.
   actionTraceSteps('action.traceSteps', PluxLimitUnit.count, 200, 0, 10000),
+  /// AI requests of one organisation that run at the same time; more wait.
+  aiConcurrentPerOrganization('ai.concurrentPerOrganization', PluxLimitUnit.count, 10, 0, 1000),
+  /// AI requests of one person that run at the same time; more wait.
+  aiConcurrentPerUser('ai.concurrentPerUser', PluxLimitUnit.count, 2, 0, 20),
+  /// The whole conversation with a model for one request, as sent.
+  aiConversationBytes('ai.conversationBytes', PluxLimitUnit.bytes, 1048576, 0, 8388608),
+  /// Terms in an organisation's translation glossary and do-not-translate list.
+  aiGlossaryTerms('ai.glossaryTerms', PluxLimitUnit.count, 2000, 0, 50000),
+  /// One image a person attaches to an AI request.
+  aiImageBytes('ai.imageBytes', PluxLimitUnit.bytes, 5242880, 0, 20971520),
+  /// Images a person attaches to one AI request.
+  aiImagesPerRequest('ai.imagesPerRequest', PluxLimitUnit.count, 4, 0, 10),
+  /// Wall time of one AI request, all calls to the model included.
+  aiJobDuration('ai.jobDuration', PluxLimitUnit.milliseconds, 600000, 0, 1500000),
+  /// Models of one AI provider.
+  aiModelsPerProvider('ai.modelsPerProvider', PluxLimitUnit.count, 20, 0, 200),
+  /// Times a model may ask for the details of widgets, actions and items before
+  /// it has to answer.
+  aiNeedRounds('ai.needRounds', PluxLimitUnit.count, 4, 0, 10),
+  /// Edit operations in the answers to one AI request.
+  aiOperationsPerProposal('ai.operationsPerProposal', PluxLimitUnit.operations, 2000, 0, 20000),
+  /// Tokens of one answer of a model.
+  aiOutputTokens('ai.outputTokens', PluxLimitUnit.count, 32000, 0, 200000),
+  /// The text a person writes for one AI request.
+  aiPromptBytes('ai.promptBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// AI providers one organisation sets up.
+  aiProvidersPerOrganization('ai.providersPerOrganization', PluxLimitUnit.count, 10, 0, 100),
+  /// AI requests of one organisation that wait for their turn.
+  aiQueuedPerOrganization('ai.queuedPerOrganization', PluxLimitUnit.count, 100, 0, 10000),
+  /// Times a model may repair an answer that does not pass the validators.
+  aiRepairAttempts('ai.repairAttempts', PluxLimitUnit.count, 3, 0, 3),
+  /// AI requests one person starts per hour.
+  aiRequestsPerHourPerUser('ai.requestsPerHourPerUser', PluxLimitUnit.count, 60, 0, 10000),
+  /// Input and output tokens of one person's AI requests per day (UTC).
+  aiTokensPerDayPerUser('ai.tokensPerDayPerUser', PluxLimitUnit.count, 2000000, 0, 1000000000),
+  /// Input and output tokens of an organisation's AI requests per calendar
+  /// month (UTC).
+  aiTokensPerMonthPerOrganization('ai.tokensPerMonthPerOrganization', PluxLimitUnit.count, 100000000, 0, 1000000000000),
   /// Raw events one funnel result may scan; a result that would scan more fails
   /// and asks for a narrower range.
   analyticsFunnelScanEvents('analytics.funnelScanEvents', PluxLimitUnit.count, 500000, 0, 5000000),
@@ -552,6 +590,16 @@ enum PluxLimit {
   securityConfigBytes('securityConfig.bytes', PluxLimitUnit.bytes, 65536, 0, 1048576),
   /// Bytes of a security configuration patch, encoded.
   securityConfigPatchBytes('securityConfig.patchBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// SMS one app may send per minute.
+  smsPerAppPerMinute('sms.perAppPerMinute', PluxLimitUnit.count, 600, 0, 100000),
+  /// SMS one phone number may receive per day and app.
+  smsPerNumberPerDay('sms.perNumberPerDay', PluxLimitUnit.count, 10, 0, 1000),
+  /// Segments of one SMS after its parameters are filled in.
+  smsSegmentsPerMessage('sms.segmentsPerMessage', PluxLimitUnit.count, 3, 0, 10),
+  /// Characters of an SMS template in one language, its parameters excluded.
+  smsTemplateChars('sms.templateChars', PluxLimitUnit.codepoints, 459, 0, 1530),
+  /// SMS templates one plugin may declare.
+  smsTemplatesPerPlugin('sms.templatesPerPlugin', PluxLimitUnit.count, 100, 0, 1000),
   /// Bytes the persisted state of one app may take in the runtime's local store
   /// (plain; secure state is the encrypted one, plan p5 B6); writes beyond it
   /// stay in memory and are reported.
@@ -634,6 +682,71 @@ enum PluxLimit {
   /// Size of one update metadata file (root, snapshot or timestamp) a device
   /// accepts and the server serves.
   updateMetadataBytes('updateMetadata.bytes', PluxLimitUnit.bytes, 1048576, 0, 4194304),
+  /// Plux-hosted user data of one person and app.
+  userDataBytesPerUser('userData.bytesPerUser', PluxLimitUnit.bytes, 262144, 0, 16777216),
+  /// Size of one reply of an institution's storage delegate.
+  userDataDelegateResponseBytes('userData.delegateResponseBytes', PluxLimitUnit.bytes, 262144, 0, 4194304),
+  /// Time one call to an institution's storage delegate may take.
+  userDataDelegateTimeout('userData.delegateTimeout', PluxLimitUnit.milliseconds, 2000, 0, 10000),
+  /// Size of one record of the user-data store.
+  userDataRecordBytes('userData.recordBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// Records of one person in one collection of the user-data store.
+  userDataRecordsPerCollection('userData.recordsPerCollection', PluxLimitUnit.count, 1000, 0, 100000),
+  /// Days without use after which a person's Plux-hosted user data is deleted.
+  userDataRetentionDays('userData.retentionDays', PluxLimitUnit.count, 365, 0, 3650),
+  /// Gateway adapter configurations of one organisation.
+  ussdAdaptersPerOrganization('ussd.adaptersPerOrganization', PluxLimitUnit.count, 20, 0, 1000),
+  /// Time a USSD key press may wait for customer APIs before the slow-call
+  /// policy applies.
+  ussdApiBudget('ussd.apiBudget', PluxLimitUnit.milliseconds, 5000, 0, 30000),
+  /// Open gateway connections or SMPP binds per adapter and instance.
+  ussdConnectionsPerAdapter('ussd.connectionsPerAdapter', PluxLimitUnit.count, 64, 0, 1024),
+  /// Size of one reply of an institution's auth delegate.
+  ussdDelegateResponseBytes('ussd.delegateResponseBytes', PluxLimitUnit.bytes, 65536, 0, 262144),
+  /// Open or active USSD exceptions of one app.
+  ussdExceptionsPerApp('ussd.exceptionsPerApp', PluxLimitUnit.count, 20, 0, 200),
+  /// Size of one request from an HTTP gateway.
+  ussdGatewayRequestBytes('ussd.gatewayRequestBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// Entries of an app's USSD home menu or of an organisation's menu for a
+  /// shared code.
+  ussdHomeMenuItems('ussd.homeMenuItems', PluxLimitUnit.count, 9, 0, 50),
+  /// Characters of one typed USSD reply that are read; a longer reply is
+  /// refused.
+  ussdInputChars('ussd.inputChars', PluxLimitUnit.codepoints, 64, 0, 182),
+  /// Numbered choices on one USSD screen; the rest follows on the next.
+  ussdMenuItemsPerScreen('ussd.menuItemsPerScreen', PluxLimitUnit.count, 8, 0, 9),
+  /// USSD pushes one phone number may receive per day and app.
+  ussdPushPerNumberPerDay('ussd.pushPerNumberPerDay', PluxLimitUnit.count, 5, 0, 100),
+  /// Releases per app the server executor keeps decoded in memory.
+  ussdReleasesCached('ussd.releasesCached', PluxLimitUnit.count, 3, 0, 64),
+  /// Gateway requests per second one short code accepts; above it new sessions
+  /// end with a short message.
+  ussdRequestsPerSecondPerCode('ussd.requestsPerSecondPerCode', PluxLimitUnit.count, 1000, 0, 20000),
+  /// Plux's own share of the time one USSD response takes.
+  ussdResponseBudget('ussd.responseBudget', PluxLimitUnit.milliseconds, 2000, 0, 10000),
+  /// Enrolled server runtimes that are not revoked.
+  ussdRuntimesPerInstallation('ussd.runtimesPerInstallation', PluxLimitUnit.count, 16, 0, 256),
+  /// Characters of one USSD screen in the GSM-7 alphabet; a character of the
+  /// extension table counts twice.
+  ussdScreenCharsGsm('ussd.screenCharsGsm', PluxLimitUnit.codepoints, 182, 0, 182),
+  /// UTF-16 code units of one USSD screen in UCS-2.
+  ussdScreenCharsUnicode('ussd.screenCharsUnicode', PluxLimitUnit.codepoints, 80, 0, 80),
+  /// Screens one USSD session may show before it is ended.
+  ussdScreensPerSession('ussd.screensPerSession', PluxLimitUnit.count, 60, 0, 1000),
+  /// How long the state of a text session is kept after its last step.
+  ussdSessionLifetime('ussd.sessionLifetime', PluxLimitUnit.milliseconds, 180000, 0, 600000),
+  /// Size of the encrypted state of one text session.
+  ussdSessionStateBytes('ussd.sessionStateBytes', PluxLimitUnit.bytes, 16384, 0, 262144),
+  /// USSD sessions one phone number may start per hour and app.
+  ussdSessionsPerNumberPerHour('ussd.sessionsPerNumberPerHour', PluxLimitUnit.count, 30, 0, 1000),
+  /// Short codes one organisation may register.
+  ussdShortCodesPerOrganization('ussd.shortCodesPerOrganization', PluxLimitUnit.count, 20, 0, 1000),
+  /// Action steps one key press may run on the server.
+  ussdStepsPerKeypress('ussd.stepsPerKeypress', PluxLimitUnit.count, 500, 0, 10000),
+  /// Levels of a sub-code, such as 2*1 in *878*2*1#.
+  ussdSubCodeDepth('ussd.subCodeDepth', PluxLimitUnit.count, 4, 0, 8),
+  /// Phone numbers an app may allowlist for the live session stream.
+  ussdTestNumbersPerApp('ussd.testNumbersPerApp', PluxLimitUnit.count, 20, 0, 200),
   /// Outbound webhook endpoints one organisation may configure.
   webhooksPerOrg('webhooks.perOrg', PluxLimitUnit.count, 50, 0, 1000);
 

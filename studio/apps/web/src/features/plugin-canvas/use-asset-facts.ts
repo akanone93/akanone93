@@ -10,6 +10,8 @@ import { useApp } from "../../lib/use-app.tsx";
 import { KEYS_PATH } from "../localisation/l10n-model.ts";
 import { APP_DESIGNER_PATHS, useAppSession } from "../localisation/l10n-sessions.tsx";
 import { assetsMessages } from "../panels/assets.messages.ts";
+import { documentsNaming } from "./asset-uses.ts";
+import { assetIdsByKey } from "./dynamic-assets.ts";
 import type { FixContext } from "./problem-fixes.tsx";
 
 /**
@@ -43,16 +45,13 @@ export function useAssetElsewhere(
     queryFn: async () => (await createClient(AppService, session.transport).getApp({ id: appId })).app,
   });
   return useMemo(() => {
-    const decoder = new TextDecoder();
-    const others = (documents ?? [])
-      .filter((d) => d.pluginId !== pluginId && d.path !== "assets/index.json")
-      .map((d) => ({ path: d.path, text: decoder.decode(d.content) }));
+    const others = documentsNaming(
+      (documents ?? []).filter((d) => d.pluginId !== pluginId && d.path !== "assets/index.json"),
+      assetIdsByKey(documents ?? []),
+    );
     const icon = record.data?.iconAssetId ?? "";
     const label = assetsMessages(i18n).appIcon;
-    return (id: string) => [
-      ...(icon === id ? [label] : []),
-      ...others.filter((d) => d.text.includes(id)).map((d) => d.path),
-    ];
+    return (id: string) => [...(icon === id ? [label] : []), ...others(id)];
   }, [documents, pluginId, record.data, i18n]);
 }
 

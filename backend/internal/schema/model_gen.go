@@ -142,6 +142,47 @@ func (v AnimTransitionKind) Valid() bool {
 	return false
 }
 
+// AppChannel — The app's settings on a text channel. Short codes, gateways
+// and delegates are run-time configuration and not part of the document.
+type AppChannel struct {
+	// Flutter: `false` makes the app one that is used through text channels only
+	// (USSD-035).
+	Flutter *bool `json:"flutter,omitempty"`
+	// Title: The first line of the home menu; absent means the app's name.
+	Title json.RawMessage `json:"title,omitempty"`
+	// HomeMenu: The home menu in order; absent means every enabled plugin
+	// (USSD-014).
+	HomeMenu []ChannelMenuEntry `json:"homeMenu,omitempty"`
+	// UserData: Where text channels keep what a phone would store: with Plux, or
+	// behind the institution's storage delegate. A plugin that uses storage
+	// needs a choice (CHN-015).
+	UserData UserDataMode `json:"userData,omitempty"`
+	// SlowCall: What happens when a call outlasts the time budget: the run goes
+	// on and its result comes by SMS, or the session ends (CHN-020); absent
+	// means `end`.
+	SlowCall SlowCallPolicy `json:"slowCall,omitempty"`
+	// Consent: Asks for telemetry consent at the first contact (CHN-021).
+	Consent *bool `json:"consent,omitempty"`
+	// AppLink: The link the "available in the app" screen offers by SMS
+	// (CHN-008).
+	AppLink string `json:"appLink,omitempty"`
+	// Handoff: Lets the app offer to continue over USSD when the phone has no
+	// data connection (USSD-036).
+	Handoff *bool `json:"handoff,omitempty"`
+	// Controls: The app's own labels of the channel's controls (USSD-015).
+	Controls *ChannelControls `json:"controls,omitempty"`
+	// RiskLimits: The sensitive operations the channel may run, each within its
+	// limits; none is allowed without an entry (USSD-025).
+	RiskLimits []ChannelRiskLimit `json:"riskLimits,omitempty"`
+}
+
+// AppChannels — The app on text channels (spec §36).
+type AppChannels struct {
+	// Ussd: The app's settings on a text channel. Short codes, gateways and
+	// delegates are run-time configuration and not part of the document.
+	Ussd *AppChannel `json:"ussd,omitempty"`
+}
+
 // AppDocument — An app: its plugins, theme, locales, environments, shared
 // data and policies (SCH-020). File: `app.json`.
 type AppDocument struct {
@@ -227,6 +268,8 @@ type AppDocument struct {
 	Localisation *LocalisationSettings `json:"localisation,omitempty"`
 	// Goldens: Golden-image test policy (TST-003).
 	Goldens *GoldenSettings `json:"goldens,omitempty"`
+	// Channels: The app on text channels (spec §36).
+	Channels *AppChannels `json:"channels,omitempty"`
 }
 
 // AppSecurity — App-level security settings (SEC-181).
@@ -268,6 +311,9 @@ type ApprovedCapabilities struct {
 	// chain has a pinned key, and fails closed otherwise (`PLX-6020`).
 	NetworkPins map[string][]string `json:"networkPins,omitempty"`
 	Functions   []string            `json:"functions,omitempty"`
+	// Messaging: What the app approves for its plugins to send (CHN-027,
+	// USSD-029); absent means nothing.
+	Messaging []MessagingCapability `json:"messaging,omitempty"`
 }
 
 // AssetDelivery — How devices get an asset's file (AST-005, ADR-0122):
@@ -444,6 +490,58 @@ type Capabilities struct {
 	Functions      []FunctionGrant `json:"functions,omitempty"`
 	DeviceApis     []DeviceAPI     `json:"deviceApis,omitempty"`
 	NativeRoutes   []string        `json:"nativeRoutes,omitempty"`
+	// Messaging: What the plugin may send: `sms` to the person's own number,
+	// `sms.anyRecipient` to any number, `ussd.push` for sessions the server
+	// starts (CHN-027, USSD-029).
+	Messaging []MessagingCapability `json:"messaging,omitempty"`
+}
+
+// ChannelControls — The app's own labels of the channel's controls
+// (USSD-015).
+type ChannelControls struct {
+	// More: A prop value: a literal of the prop's type, or a binding (SCH-011).
+	// Literal objects and lists may contain bindings in their fields and items.
+	More json.RawMessage `json:"more,omitempty"`
+	// Back: A prop value: a literal of the prop's type, or a binding (SCH-011).
+	// Literal objects and lists may contain bindings in their fields and items.
+	Back json.RawMessage `json:"back,omitempty"`
+	// Home: A prop value: a literal of the prop's type, or a binding (SCH-011).
+	// Literal objects and lists may contain bindings in their fields and items.
+	Home json.RawMessage `json:"home,omitempty"`
+}
+
+// ChannelMenuEntry — An entry of the home menu: a plugin, or a page through
+// its route.
+type ChannelMenuEntry struct {
+	// Plugin: Immutable UUIDv7 identifier in canonical lower-case form
+	// (SCH-002).
+	Plugin string `json:"plugin,omitempty"`
+	// Route: App-wide unique route name (SCH-025).
+	Route string `json:"route,omitempty"`
+	// Label: The entry's text; absent means the plugin's label or the page's
+	// title.
+	Label json.RawMessage `json:"label,omitempty"`
+	// Hidden: Keeps the entry out of the menu.
+	Hidden *bool `json:"hidden,omitempty"`
+}
+
+// ChannelRiskLimit — The limits of one signed operation on the channel.
+type ChannelRiskLimit struct {
+	// DataSource: Identifier used in PXL and generated code: lowerCamelCase.
+	DataSource string `json:"dataSource"`
+	// Operation: Identifier used in PXL and generated code: lowerCamelCase.
+	Operation string `json:"operation"`
+	Currency  string `json:"currency"`
+	// MaxAmount: The largest amount of one transaction.
+	MaxAmount string `json:"maxAmount"`
+	// MaxAmountUnverifiedSim: The largest amount when the operator gives no
+	// SIM-swap answer and `ussdSimSwapUnknown` is `limits`; absent means none.
+	MaxAmountUnverifiedSim string `json:"maxAmountUnverifiedSim,omitempty"`
+	// PerDay: Transactions per person and day.
+	PerDay int64 `json:"perDay"`
+	// InAppApproval: Also needs the person's approval in the registered app
+	// (USSD-028).
+	InAppApproval *bool `json:"inAppApproval,omitempty"`
 }
 
 // Collection — A local database collection (DB-004).
@@ -1416,6 +1514,27 @@ func (v MediaType) Valid() bool {
 	return false
 }
 
+// MessagingCapability — What a plugin may send: SMS to the person's own
+// number, SMS to any number, or USSD sessions the server starts (CHN-027,
+// USSD-029).
+type MessagingCapability string
+
+// Values of MessagingCapability.
+const (
+	MessagingCapabilitySms             MessagingCapability = "sms"
+	MessagingCapabilitySmsAnyRecipient MessagingCapability = "sms.anyRecipient"
+	MessagingCapabilityUssdPush        MessagingCapability = "ussd.push"
+)
+
+// Valid reports whether v is one of the values of MessagingCapability.
+func (v MessagingCapability) Valid() bool {
+	switch v {
+	case MessagingCapabilitySms, MessagingCapabilitySmsAnyRecipient, MessagingCapabilityUssdPush:
+		return true
+	}
+	return false
+}
+
 // MetricDirection — Which change of the metric is an improvement.
 type MetricDirection string
 
@@ -1572,6 +1691,9 @@ type Node struct {
 	// A11yWaivers: Accessibility checks waived, each with its justification
 	// (A11Y-008).
 	A11yWaivers map[string]string `json:"a11yWaivers,omitempty"`
+	// Channels: The node's settings for text channels; the Flutter channel
+	// ignores them (CHN-006).
+	Channels *NodeChannels `json:"channels,omitempty"`
 	// Experiment: On a `Variant` node: the key of the experiment whose assigned
 	// variant this node shows (ABT-001, ABT-002).
 	Experiment string `json:"experiment,omitempty"`
@@ -1611,6 +1733,29 @@ type NodeAnimation struct {
 	ReduceMotion ReduceMotion `json:"reduceMotion,omitempty"`
 }
 
+// NodeChannel — How a text channel shows a node. Without settings the class
+// of its widget decides (CHN-002).
+type NodeChannel struct {
+	// Hide: Leaves the node and its children out of the channel.
+	Hide *bool `json:"hide,omitempty"`
+	// Label: The text of the node's choice or prompt on the channel; absent
+	// means the widget's own text.
+	Label json.RawMessage `json:"label,omitempty"`
+	// Text: What the channel shows in place of the node's content.
+	Text json.RawMessage `json:"text,omitempty"`
+	// Alternative: A node that takes this node's place on the channel only. It
+	// is checked in the same scope (CHN-006).
+	Alternative *Node `json:"alternative,omitempty"`
+}
+
+// NodeChannels — The node's settings for text channels; the Flutter channel
+// ignores them (CHN-006).
+type NodeChannels struct {
+	// Ussd: How a text channel shows a node. Without settings the class of its
+	// widget decides (CHN-002).
+	Ussd *NodeChannel `json:"ussd,omitempty"`
+}
+
 // NumberingSystem — `latn` for Western digits, `native` for the locale's
 // own (I18N-011).
 type NumberingSystem string
@@ -1628,6 +1773,24 @@ func (v NumberingSystem) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// PageChannel — How a text channel treats the page.
+type PageChannel struct {
+	// Exclude: Leaves the page out of the channel; a route to it ends on the
+	// "available in the app" screen (CHN-008).
+	Exclude *bool `json:"exclude,omitempty"`
+	// Only: Shows the page on the channel only: device runtimes never open it.
+	Only *bool `json:"only,omitempty"`
+	// Title: The first line of the page's screens; absent means the page's
+	// title.
+	Title json.RawMessage `json:"title,omitempty"`
+}
+
+// PageChannels — The page's settings for text channels (CHN-007).
+type PageChannels struct {
+	// Ussd: How a text channel treats the page.
+	Ussd *PageChannel `json:"ussd,omitempty"`
 }
 
 // PageDocument — A page: route, parameters, state, data, lifecycle and node
@@ -1677,6 +1840,8 @@ type PageDocument struct {
 	// A11yWaivers: Accessibility checks waived, each with its justification
 	// (A11Y-008).
 	A11yWaivers map[string]string `json:"a11yWaivers,omitempty"`
+	// Channels: The page's settings for text channels (CHN-007).
+	Channels *PageChannels `json:"channels,omitempty"`
 }
 
 // PageKind — How the page is presented (SCH-022).
@@ -1766,6 +1931,25 @@ func (v Placement) Valid() bool {
 	return false
 }
 
+// PluginChannel — The plugin on a text channel.
+type PluginChannel struct {
+	// Enabled: Whether the channel offers the plugin. All its pages take part,
+	// except those that exclude themselves.
+	Enabled bool `json:"enabled"`
+	// Label: The plugin's entry in the home menu; absent means its name.
+	Label json.RawMessage `json:"label,omitempty"`
+	// EntryPage: The page the home menu opens; absent means the plugin's entry
+	// page.
+	EntryPage string `json:"entryPage,omitempty"`
+}
+
+// PluginChannels — The text channels the plugin can be used through; none
+// without an entry (CHN-007).
+type PluginChannels struct {
+	// Ussd: The plugin on a text channel.
+	Ussd *PluginChannel `json:"ussd,omitempty"`
+}
+
 // PluginDocument — A plugin: its pages, state, collections and requested
 // capabilities (SCH-021). File: `plugins/<key>/plugin.json`.
 type PluginDocument struct {
@@ -1822,6 +2006,11 @@ type PluginDocument struct {
 	// the owner's error handler (ACT-020). A page's runs are cancelled with the
 	// page; a plugin's and the app's run while the release is active.
 	Triggers *Triggers `json:"triggers,omitempty"`
+	// Channels: The text channels the plugin can be used through; none without
+	// an entry (CHN-007).
+	Channels *PluginChannels `json:"channels,omitempty"`
+	// SmsTemplates: The SMS the plugin can send with `sendSms` (CHN-027).
+	SmsTemplates []SmsTemplate `json:"smsTemplates,omitempty"`
 }
 
 // PolicyDocument — An approval policy: which changes it applies to and what
@@ -2367,6 +2556,40 @@ func (s *SlotFill) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, s.One)
 }
 
+// SlowCallPolicy — What a text channel does with a call that outlasts its
+// time budget (CHN-020).
+type SlowCallPolicy string
+
+// Values of SlowCallPolicy.
+const (
+	SlowCallPolicySms SlowCallPolicy = "sms"
+	SlowCallPolicyEnd SlowCallPolicy = "end"
+)
+
+// Valid reports whether v is one of the values of SlowCallPolicy.
+func (v SlowCallPolicy) Valid() bool {
+	switch v {
+	case SlowCallPolicySms, SlowCallPolicyEnd:
+		return true
+	}
+	return false
+}
+
+// SmsTemplate — A message with typed parameters, translated like any other
+// text.
+type SmsTemplate struct {
+	// ID: Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
+	ID string `json:"id"`
+	// Key: Human-readable lower-kebab slug, unique within its parent (SCH-002).
+	// Files in the Git layout are named after it.
+	Key string `json:"key"`
+	// Description: Human-readable description.
+	Description string  `json:"description,omitempty"`
+	Params      []Param `json:"params,omitempty"`
+	// Text: The message. A translation takes the parameters by name.
+	Text json.RawMessage `json:"text"`
+}
+
 // Spring — A spring that moves the timeline instead of its duration
 // (ANI-006).
 type Spring struct {
@@ -2478,8 +2701,41 @@ type Step struct {
 	// Retry: Retry policy of a step (ACT-006).
 	Retry     *Retry `json:"retry,omitempty"`
 	TimeoutMs *int64 `json:"timeoutMs,omitempty"`
+	// Channels: The step's settings for text channels; the Flutter channel
+	// ignores them (CHN-006).
+	Channels *StepChannels `json:"channels,omitempty"`
 	// Description: Human-readable description.
 	Description string `json:"description,omitempty"`
+}
+
+// StepAlternative — An action that runs on the channel in the step's place.
+// It has the step's edges, so its branches must be among them, and its output
+// must have the type the original's has when a later step reads it.
+type StepAlternative struct {
+	// Action: Action name from the catalogue (Appendix D).
+	Action string `json:"action"`
+	// Input: Prop values by prop name.
+	Input map[string]json.RawMessage `json:"input,omitempty"`
+}
+
+// StepChannel — How a text channel runs a step: skipped, or with another
+// action on the same edges.
+type StepChannel struct {
+	// Hide: Skips the step on the channel: the run goes on with `onSuccess` or
+	// `next`.
+	Hide *bool `json:"hide,omitempty"`
+	// Alternative: An action that runs on the channel in the step's place. It
+	// has the step's edges, so its branches must be among them, and its output
+	// must have the type the original's has when a later step reads it.
+	Alternative *StepAlternative `json:"alternative,omitempty"`
+}
+
+// StepChannels — The step's settings for text channels; the Flutter channel
+// ignores them (CHN-006).
+type StepChannels struct {
+	// Ussd: How a text channel runs a step: skipped, or with another action on
+	// the same edges.
+	Ussd *StepChannel `json:"ussd,omitempty"`
 }
 
 // SyncPolicy — Sync policy (§10.4).
@@ -2845,4 +3101,23 @@ type TypeDecl struct {
 	Description string   `json:"description,omitempty"`
 	Fields      []Field  `json:"fields,omitempty"`
 	Enum        []string `json:"enum,omitempty"`
+}
+
+// UserDataMode — Who keeps the user data of text channels (CHN-016,
+// CHN-017).
+type UserDataMode string
+
+// Values of UserDataMode.
+const (
+	UserDataModePlux        UserDataMode = "plux"
+	UserDataModeInstitution UserDataMode = "institution"
+)
+
+// Valid reports whether v is one of the values of UserDataMode.
+func (v UserDataMode) Valid() bool {
+	switch v {
+	case UserDataModePlux, UserDataModeInstitution:
+		return true
+	}
+	return false
 }

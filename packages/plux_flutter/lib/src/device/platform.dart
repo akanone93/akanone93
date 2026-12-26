@@ -9,6 +9,7 @@ library;
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:plux_flutter/src/device/types.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,6 +31,20 @@ final class PlatformUrlOpener implements UrlOpener {
   @override
   Future<bool> open(Uri uri) =>
       launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
+/// Opens the phone's dialler with [code], a USSD string, without calling it
+/// (USSD-036); whether it did. Only Android can: iOS opens no `tel:` link
+/// with a star or a hash.
+Future<bool> openDialler(String code) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return false;
+  try {
+    return await _channel.invokeMethod<bool>('dial', {'code': code}) ?? false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
 }
 
 /// Opens a link of the app as one of its routes (NAV-008).

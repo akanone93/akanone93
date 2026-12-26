@@ -212,14 +212,14 @@ export function AssetsTab({
   readonly session: string;
   /** Called after the list changed (an upload or a delete), for the canvas and the pickers to see it. */
   readonly onChanged?: () => void;
-  /** The widgets of the plugin's pages that show each asset, by asset id (PC-36). */
+  /** The widgets of the plugin's pages that show each asset, and its listing in the plugin, by asset id (PC-36). */
   readonly uses?: ReadonlyMap<string, readonly AssetUse[]>;
   /** The places outside this plugin that use an asset (the app icon, app.json, other plugins' documents). */
   readonly elsewhere?: (assetId: string) => readonly string[];
   /** Selects widgets on the canvas. */
   readonly onSelectUses?: (nodes: readonly string[]) => void;
   /** Points the plugin's uses of one asset at another, after a replacement was uploaded. */
-  readonly onReplaceUses?: (from: string, to: string) => void;
+  readonly onReplaceUses?: (from: string, to: string) => Promise<void> | void;
   /** How each asset is delivered, read from and written to the asset index (AST-005). */
   readonly delivery?: DeliveryControl | undefined;
 }): ReactElement {
@@ -315,6 +315,15 @@ export function AssetsTab({
     await refresh(true);
   };
 
+  /** Points the uses of `old` at `made`, and what to say of it. */
+  const moveUses = async (old: Asset, made: Asset): Promise<string> => {
+    try {
+      await onReplaceUses?.(old.id, made.id);
+      return m.replaced(made.name);
+    } catch (error) {
+      return withReason(m.replaceFailed(made.name), error);
+    }
+  };
   // Replace (PC-36): the new file is uploaded, then the plugin's uses of the old one point at it; the old file stays.
   const replace = async (old: Asset, file: File) => {
     if (!fits(file)) {
@@ -330,8 +339,7 @@ export function AssetsTab({
         () => undefined,
       );
       if (made !== undefined) {
-        onReplaceUses?.(old.id, made.id);
-        setNote(m.replaced(made.name));
+        setNote(await moveUses(old, made));
       }
       await refresh(true);
     } catch (err) {
@@ -366,12 +374,15 @@ export function AssetsTab({
     };
   };
   const usesOf = (id: string) => uses?.get(id) ?? [];
-  // What a delete leaves without an image: this plugin's widgets, and anything outside it that names the asset.
+  const widgetsOf = (id: string) => usesOf(id).flatMap((u) => (u.node === undefined ? [] : [u.node]));
+  // What a delete leaves without the file: this plugin's widgets, the key the plugin lists for its expressions, and
+  // anything outside the plugin that names the asset.
   const deleteWords = (a: Asset) => {
     const outside = elsewhere?.(a.id) ?? [];
-    const here = usesOf(a.id).length;
+    const here = widgetsOf(a.id).length;
     const words = [
       ...(here > 0 ? [m.deleteUsed(a.name, here)] : []),
+      ...(usesOf(a.id).length > here ? [m.deleteListed(a.name)] : []),
       ...(outside.length > 0 ? [m.usedElsewhere(a.name, outside.join(", "))] : []),
     ];
     return words.length === 0 ? m.deleteBody(a.name) : words.join(" ");
@@ -403,6 +414,8 @@ export function AssetsTab({
           thumb={isPicture(assetKind(open)) ? previewUrlOf(open) : undefined}
           size={kb(Number(open.size))}
           uses={usesOf(open.id).length}
+          widgets={widgetsOf(open.id).length}
+          byKey={usesOf(open.id).some((u) => u.byKey)}
           canReplace={onReplaceUses !== undefined}
           busy={replacing}
           note={note}
@@ -411,7 +424,7 @@ export function AssetsTab({
             setOpen(null);
             setNote(undefined);
           }}
-          onSelectUses={() => onSelectUses?.(usesOf(open.id).map((u) => u.node))}
+          onSelectUses={() => onSelectUses?.(widgetsOf(open.id))}
           onReplace={(file) => void replace(open, file)}
         />
       )}

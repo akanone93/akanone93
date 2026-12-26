@@ -43,9 +43,37 @@ pub trait People: Send + Sync {
         person: PartyId,
         scopes: &'a [MarketScope],
     ) -> Work<'a, MarketProfile, Unavailable>;
+    /// Whether this registration made the person a customer for the first time; nothing if
+    /// unknown.
+    fn newcomer(&self, person: PartyId) -> Work<'_, Option<bool>, Unavailable>;
+    /// Everything that the two share (`MKT-114`); nothing if it cannot be told.
+    fn ties(&self, referrer: PartyId, referee: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable>;
+    /// Whether this signature over the text holds under the public key; nothing if it cannot
+    /// be told.
+    fn verifies<'a>(
+        &'a self,
+        public_key: &'a str,
+        text: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, Option<bool>, Unavailable>;
     /// The registered name of an organisation, if it is known.
     fn registered_name(&self, organisation: PartyId)
     -> Work<'_, Option<PersonalText>, Unavailable>;
+}
+
+/// What two persons share, which refuses the reward of a referral (`MKT-114`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tie {
+    /// A device.
+    Device,
+    /// An identity document.
+    Document,
+    /// An account relation.
+    Account,
+    /// The history of a phone number.
+    PhoneHistory,
+    /// The referred person was a customer before.
+    CustomerBefore,
 }
 
 /// What the server of a partner is told. It carries no data of a person.
@@ -144,6 +172,34 @@ pub struct ChargeAsk {
     pub fee_code: String,
 }
 
+/// The movements that benefits, points and coupons need (`MKT-075`, `MKT-080`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RewardKind {
+    /// Money from the institution: `promotion_credit`.
+    PromotionCredit,
+    /// Points to the person: `points_earn`.
+    PointsEarn,
+    /// Points from the person: `points_redeem`, with or without a money part.
+    PointsRedeem,
+}
+
+/// One movement of a benefit, of an expiry or of a redemption.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RewardAsk {
+    /// The movement, under which it is made once.
+    pub movement: MovementId,
+    /// Its type.
+    pub kind: RewardKind,
+    /// The person.
+    pub party: PartyId,
+    /// The shop that is credited in place of the person.
+    pub shop: Option<ShopId>,
+    /// The money part.
+    pub money: Option<Money>,
+    /// The points part.
+    pub points: Option<Money>,
+}
+
 /// The decision of the engine about what was sent to it.
 pub enum Sent {
     /// Taken; its end is told to the module later.
@@ -160,6 +216,11 @@ pub trait Engine: Send + Sync {
     fn refund<'a>(&'a self, ask: &'a RefundAsk) -> Work<'a, Sent, Unavailable>;
     /// A charge under a mandate, by role `system` (`MKT-052`).
     fn charge<'a>(&'a self, ask: &'a ChargeAsk) -> Work<'a, Sent, Unavailable>;
+    /// A `promotion_credit`, `points_earn` or `points_redeem` (`MKT-075`, `MKT-081`).
+    fn reward<'a>(&'a self, ask: &'a RewardAsk) -> Work<'a, Sent, Unavailable>;
+    /// The fee that the person paid on this completed movement; nothing if the movement is
+    /// not completed, has no fee or is not the person's.
+    fn fee_of(&self, movement: MovementId, payer: PartyId) -> Work<'_, Option<Money>, Unavailable>;
     /// `movement.PutMandate`.
     fn put_mandate<'a>(&'a self, mandate: &'a MandateAsk) -> Work<'a, (), Unavailable>;
     /// `movement.EndMandate`; no charge of it is taken afterwards.

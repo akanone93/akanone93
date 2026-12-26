@@ -15,10 +15,11 @@ import (
 // the permission it needs; a principal that does not hold it is refused
 // (SEC-102). The catalogue, with each permission's description, risk,
 // step-up flag and scope, is permissions.json (GOV-002); a test keeps the
-// constants below and in rbac_p9.go equal to it.
+// constants below, in rbac_p9.go and in rbac_p17.go equal to it.
 type Permission string
 
-// The permissions of phases 2 to 8; those of phase 9 are in rbac_p9.go.
+// The permissions of phases 2 to 8; those of phases 9 to 11 are in
+// rbac_p9.go, those of phase 17 in rbac_p17.go.
 const (
 	OrganizationRead   Permission = "organization.read"
 	OrganizationManage Permission = "organization.manage"

@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
@@ -38,9 +39,11 @@ var (
 type fakeHelper struct {
 	path string
 
-	mu    sync.Mutex
-	keys  map[string]any // ed25519.PrivateKey or *ecdsa.PrivateKey, by label
-	calls []*pkcs11pb.Request
+	mu   sync.Mutex
+	keys map[string]any // ed25519.PrivateKey or *ecdsa.PrivateKey, by label
+	// agreement are the labels that derive and do not sign.
+	agreement map[string]bool
+	calls     []*pkcs11pb.Request
 	// override, when set, answers instead of the honest logic; returning
 	// nil falls back to it.
 	override func(*pkcs11pb.Request) *pkcs11pb.Response
@@ -51,8 +54,7 @@ type fakeHelper struct {
 }
 
 // newFakeHelper starts a helper holding Ed25519 keys "targets-env" and
-// "other" and P-256 keys "plux-tokens-development" and
-// "plux-tokens-production".
+// "other" and the P-256 keys of tokens and of a server runtime.
 func newFakeHelper(t *testing.T) *fakeHelper {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "p11")
@@ -60,7 +62,10 @@ func newFakeHelper(t *testing.T) *fakeHelper {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	f := &fakeHelper{path: filepath.Join(dir, "h.sock"), keys: map[string]any{}}
+	f := &fakeHelper{
+		path: filepath.Join(dir, "h.sock"), keys: map[string]any{},
+		agreement: map[string]bool{"plux-runtime-agreement": true},
+	}
 	for _, label := range []string{"targets-env", "other"} {
 		_, priv, err := ed25519.GenerateKey(rand.Reader)
 		if err != nil {
@@ -70,7 +75,9 @@ func newFakeHelper(t *testing.T) *fakeHelper {
 	}
 	f.keys["plux-secrets"] = bytes.Repeat([]byte{1}, 32)
 	f.keys["other-secrets"] = bytes.Repeat([]byte{2}, 32)
-	for _, label := range []string{"plux-tokens-development", "plux-tokens-production"} {
+	for _, label := range []string{
+		"plux-tokens-development", "plux-tokens-production", "plux-runtime-proof", "plux-runtime-agreement",
+	} {
 		priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 		if err != nil {
 			t.Fatal(err)
@@ -135,6 +142,8 @@ func (f *fakeHelper) answer(req *pkcs11pb.Request) *pkcs11pb.Response {
 		return f.wrap(r.Wrap)
 	case *pkcs11pb.Request_Unwrap:
 		return f.unwrap(r.Unwrap)
+	case *pkcs11pb.Request_Derive:
+		return f.derive(r.Derive)
 	}
 	return helperError(pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST)
 }
@@ -175,7 +184,34 @@ func (f *fakeHelper) publicKey(ref string) *pkcs11pb.Response {
 	return &pkcs11pb.Response{Response: &pkcs11pb.Response_PublicKey{PublicKey: &pkcs11pb.PublicKeyResponse{PublicKeyDer: der, Algorithm: alg, KeyId: id}}}
 }
 
+// derive is the ECDH exchange, with the agreement keys only.
+func (f *fakeHelper) derive(req *pkcs11pb.DeriveRequest) *pkcs11pb.Response {
+	key, ok := f.key(req.GetKeyRef())
+	if !ok {
+		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND)
+	}
+	if !f.agreement[strings.TrimPrefix(req.GetKeyRef(), "pkcs11:object=")] {
+		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_KEY_USE_REFUSED)
+	}
+	peer, err := ecdh.P256().NewPublicKey(req.GetPeerPublicKey())
+	if err != nil {
+		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST)
+	}
+	private, err := key.(*ecdsa.PrivateKey).ECDH()
+	if err != nil {
+		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_INTERNAL)
+	}
+	secret, err := private.ECDH(peer)
+	if err != nil {
+		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_INTERNAL)
+	}
+	return &pkcs11pb.Response{Response: &pkcs11pb.Response_Derive{Derive: &pkcs11pb.DeriveResponse{Secret: secret}}}
+}
+
 func (f *fakeHelper) sign(req *pkcs11pb.SignRequest) *pkcs11pb.Response {
+	if f.agreement[strings.TrimPrefix(req.GetKeyRef(), "pkcs11:object=")] {
+		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_KEY_USE_REFUSED)
+	}
 	key, ok := f.key(req.GetKeyRef())
 	if !ok {
 		return helperError(pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND)

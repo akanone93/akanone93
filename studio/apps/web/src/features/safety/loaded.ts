@@ -32,3 +32,14 @@ export function pluginRefs(docs: readonly LoadedDoc[]): PluginRef[] {
       return { id: d.pluginId, label: name };
     });
 }
+
+/** The app's documents: the open plugin's as its own, newer list has them, the others as the project's. */
+export function projectOf(
+  own: readonly Document[] | undefined,
+  app: readonly Document[] | undefined,
+  pluginId: string,
+): LoadedDoc[] {
+  const mine = loadedDocs(own ?? []).map((d) => ({ ...d, pluginId }));
+  const paths = new Set(mine.map((d) => d.path));
+  return [...mine, ...loadedDocs(app ?? []).filter((d) => d.pluginId !== pluginId && !paths.has(d.path))];
+}

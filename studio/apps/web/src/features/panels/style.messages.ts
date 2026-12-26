@@ -171,6 +171,25 @@ export function styleMessages(i18n: I18n) {
       comment: "Below the web address field of the image picker.",
     }),
     imageWeb: i18n._({ id: "style.imageWeb", message: "Web image", comment: "An image source that is a web address." }),
+    pickFile: (field: string) =>
+      i18n._({
+        id: "style.pickFile",
+        message: "Choose a file of the app for {field}",
+        values: { field },
+        comment:
+          "Button beside a media widget's address that opens a list of the app's video, audio or animation files. {field} is a property name such as url.",
+      }),
+    fileEmpty: i18n._({
+      id: "style.fileEmpty",
+      message: "The app has no file this widget plays yet. Upload one.",
+      comment: "Shown in the list of media files when the app has none of the kind the widget plays.",
+    }),
+    fileRefused: i18n._({
+      id: "style.fileRefused",
+      message: "The file is in Assets now, but this widget does not play files of its kind.",
+      comment:
+        "Shown when a file uploaded for a media widget is of a kind it does not play, such as a video for an audio player.",
+    }),
     statesOf: (field: string) =>
       i18n._({
         id: "style.statesOf",

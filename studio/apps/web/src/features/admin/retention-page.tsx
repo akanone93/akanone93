@@ -33,7 +33,7 @@ export function RetentionPage(): ReactElement {
         empty={m.nothing}
         rows={settings.map((s) => ({
           key: s.dataClass,
-          cells: [s.dataClass, String(s.days), s.isDefault ? m.yes : m.no],
+          cells: [m.dataClass(s.dataClass), m.keptFor(s.days), s.isDefault ? m.yes : m.no],
         }))}
       />
       <CreateForm
@@ -41,7 +41,7 @@ export function RetentionPage(): ReactElement {
           {
             name: "dataClass",
             label: m.colClass,
-            options: settings.map((s) => ({ value: s.dataClass, label: s.dataClass })),
+            options: settings.map((s) => ({ value: s.dataClass, label: m.dataClass(s.dataClass) })),
           },
           { name: "days", label: m.setDays, type: "number", required: true },
           {
@@ -73,7 +73,7 @@ export function RetentionPage(): ReactElement {
         empty={m.nothing}
         rows={(retention.data?.scheduled ?? []).map((c) => ({
           key: c.id,
-          cells: [c.dataClass, String(c.days), c.state, fmt(c.applyAt, m.never)],
+          cells: [m.dataClass(c.dataClass), m.keptFor(c.days), m.retentionState(c.state), fmt(c.applyAt, m.never)],
         }))}
       />
     </Frame>

@@ -300,6 +300,9 @@ final class _AppTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${app.name}, $status',
+      enabled: !opening,
+      // Passed on because `excludeSemantics` drops the card's own tap.
+      onTap: opening ? null : onTap,
       excludeSemantics: true,
       child: DevCard(
         key: Key('app-${app.id}'),

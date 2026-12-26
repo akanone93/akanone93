@@ -195,6 +195,9 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
     asked market.refund;
 BEGIN
+    IF p_done IS NULL THEN
+        RAISE EXCEPTION 'an unknown answer decides nothing' USING ERRCODE = 'WC003';
+    END IF;
     PERFORM 1 FROM market.payment_request AS r WHERE r.id =
         (SELECT f.request_id FROM market.refund AS f WHERE f.movement_id = p_movement)
     FOR UPDATE;

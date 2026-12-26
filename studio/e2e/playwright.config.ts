@@ -30,6 +30,7 @@ export default defineConfig({
         "a11y-sweep.spec.ts",
         "keyboard.spec.ts",
         "plugin-canvas-interaction.spec.ts",
+        "ai.spec.ts",
       ],
       use: {
         ...devices["Desktop Chrome"],

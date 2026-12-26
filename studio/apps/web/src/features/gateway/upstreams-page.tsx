@@ -1,21 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { create, fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
+import { create } from "@bufbuild/protobuf";
 import { useLingui } from "@lingui/react";
 import {
   type Upstream,
   UpstreamApiKeySchema,
   UpstreamMtlsSchema,
   UpstreamOAuthClientCredentialsSchema,
-  UpstreamOperationSchema,
   UpstreamSchema,
 } from "@plux/api";
 import { Dialog, Field, Input, Select, Textarea } from "@plux/ui";
 import { Checkbox } from "@plux/ui/components/checkbox";
 import { type ReactElement, useId, useState } from "react";
 import { DataTable } from "../../components/page.tsx";
+import { withReason } from "../../components/refusal.tsx";
 import { type GatewayMessages, gatewayMessages } from "./gateway.messages.ts";
+import { type OperationDraft, OperationsEditor, operationDraft } from "./operations-editor.tsx";
 import { ChangeButton, GatewayFrame, linesOf, RemoveDialog, useGatewayScope } from "./parts.tsx";
 import { useGatewayChanges, useUpstreams } from "./use-gateway.ts";
 
@@ -23,7 +24,7 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 const LEVELS = ["AL0", "AL1", "AL2", "AL3"] as const;
 type AuthKind = "none" | "apiKey" | "oauth" | "mtls";
 
-/** An upstream as the dialog edits it: every field as text, the operations as their JSON list. */
+/** An upstream as the dialog edits it: every field as text, the operations as rows. */
 export interface UpstreamDraft {
   readonly id: string;
   readonly name: string;
@@ -39,7 +40,7 @@ export interface UpstreamDraft {
   readonly timeoutMs: string;
   readonly audience: string;
   readonly allowPrivate: boolean;
-  readonly operations: string;
+  readonly operations: readonly OperationDraft[];
 }
 
 export const emptyDraft: UpstreamDraft = {
@@ -57,7 +58,7 @@ export const emptyDraft: UpstreamDraft = {
   timeoutMs: "",
   audience: "",
   allowPrivate: false,
-  operations: "",
+  operations: [],
 };
 
 /** The sign-in fields of a stored upstream's `auth`. */
@@ -85,7 +86,6 @@ function authDraftOf(
 
 /** The draft of a stored upstream. */
 export function draftOf(u: Upstream): UpstreamDraft {
-  const operations = u.operations.map((o) => toJson(UpstreamOperationSchema, o));
   return {
     ...emptyDraft,
     ...authDraftOf(u.auth),
@@ -97,7 +97,7 @@ export function draftOf(u: Upstream): UpstreamDraft {
     timeoutMs: u.timeoutMs === 0 ? "" : String(u.timeoutMs),
     audience: u.audience,
     allowPrivate: u.allowPrivateAddresses,
-    operations: operations.length === 0 ? "" : JSON.stringify(operations, null, 2),
+    operations: u.operations.map(operationDraft),
   };
 }
 
@@ -132,17 +132,8 @@ export function upstreamOf(
   if (d.name.trim() === "" || d.baseUrl.trim() === "" || d.methods.length === 0) {
     return { error: "required" };
   }
-  let operations: Upstream["operations"] = [];
-  if (d.operations.trim() !== "") {
-    try {
-      const list: unknown = JSON.parse(d.operations);
-      if (!Array.isArray(list)) {
-        return { error: "operations" };
-      }
-      operations = list.map((o) => fromJson(UpstreamOperationSchema, o as JsonValue));
-    } catch {
-      return { error: "operations" };
-    }
+  if (d.operations.some((o) => o.value.name === "")) {
+    return { error: "operations" };
   }
   const timeout = Number.parseInt(d.timeoutMs, 10);
   return {
@@ -157,7 +148,7 @@ export function upstreamOf(
       timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : 0,
       allowedMethods: [...d.methods],
       requiresAssurance: d.assurance === "AL0" ? "" : d.assurance,
-      operations,
+      operations: d.operations.map((o) => o.value),
       audience: d.audience.trim(),
     }),
   };
@@ -178,9 +169,16 @@ export function UpstreamsPage(): ReactElement {
     oauthClientCredentials: m.authOAuth,
     mtls: m.authMtls,
   };
-  const run = (work: Promise<unknown>) => {
+  const run = (work: Promise<unknown>, refused?: () => void) => {
     setSaveError(undefined);
-    work.catch((e: unknown) => setSaveError(e));
+    work.catch((e: unknown) => {
+      setSaveError(e);
+      refused?.();
+    });
+  };
+  const edit = (d: UpstreamDraft) => {
+    setSaveError(undefined);
+    setDraft(d);
   };
   const upstreams = list.data?.upstreams ?? [];
   return (
@@ -194,7 +192,7 @@ export function UpstreamsPage(): ReactElement {
       saveError={saveError}
     >
       <div>
-        <ChangeButton can={can} label={m.addUpstream} onClick={() => setDraft(emptyDraft)} />
+        <ChangeButton can={can} label={m.addUpstream} onClick={() => edit(emptyDraft)} />
       </div>
       <DataTable
         caption={m.upstreamsTitle}
@@ -214,7 +212,7 @@ export function UpstreamsPage(): ReactElement {
             u.allowedMethods.join(", "),
             String(u.operations.length),
             <span key="a" className="inline-flex gap-1">
-              <ChangeButton can={can} size="sm" variant="ghost" label={m.edit} onClick={() => setDraft(draftOf(u))} />
+              <ChangeButton can={can} size="sm" variant="ghost" label={m.edit} onClick={() => edit(draftOf(u))} />
               <ChangeButton can={can} size="sm" variant="ghost" label={m.remove} onClick={() => setRemoving(u)} />
             </span>,
           ],
@@ -223,11 +221,13 @@ export function UpstreamsPage(): ReactElement {
       {draft !== undefined && environmentId !== undefined && (
         <UpstreamDialog
           draft={draft}
+          refusal={saveError}
           m={m}
           onClose={() => setDraft(undefined)}
-          onSave={(u) => {
+          onSave={(u, typed) => {
+            // The form makes way for the security key; a refused change brings it back as it was typed.
             setDraft(undefined);
-            run(changes.saveUpstream(u));
+            run(changes.saveUpstream(u), () => setDraft(typed));
           }}
           app={app}
           environmentId={environmentId}
@@ -289,24 +289,26 @@ function AuthFields(props: {
 /** The dialog that adds or edits an upstream. */
 function UpstreamDialog(props: {
   readonly draft: UpstreamDraft;
+  /** Why the server refused the change this form was sent for. */
+  readonly refusal: unknown;
   readonly m: GatewayMessages;
   readonly app: string;
   readonly environmentId: string;
   readonly onClose: () => void;
-  readonly onSave: (upstream: Upstream) => void;
+  readonly onSave: (upstream: Upstream, typed: UpstreamDraft) => void;
 }): ReactElement {
   const { m } = props;
   const [d, setD] = useState(props.draft);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<"required" | "operations" | undefined>(undefined);
   const privateId = useId();
   const set = (change: Partial<UpstreamDraft>) => setD({ ...d, ...change });
   const save = () => {
     const made = upstreamOf(d, props.app, props.environmentId);
     if ("error" in made) {
-      setError(made.error === "required" ? m.required : m.operationsInvalid);
+      setError(made.error);
       return;
     }
-    props.onSave(made.upstream);
+    props.onSave(made.upstream, d);
   };
   const toggle = (method: string) =>
     set({ methods: d.methods.includes(method) ? d.methods.filter((x) => x !== method) : [...d.methods, method] });
@@ -322,10 +324,10 @@ function UpstreamDialog(props: {
       description={m.upstreamDialogDescription}
       labels={{ close: m.close }}
     >
-      <Field label={m.fieldName} {...(error === m.required && d.name.trim() === "" ? { error } : {})}>
+      <Field label={m.fieldName} {...(error === "required" && d.name.trim() === "" ? { error: m.required } : {})}>
         <Input value={d.name} onChange={(e) => set({ name: e.target.value })} />
       </Field>
-      <Field label={m.fieldBaseUrl}>
+      <Field label={m.fieldBaseUrl} {...(error === "required" && d.baseUrl.trim() === "" ? { error: m.required } : {})}>
         <Input dir="ltr" value={d.baseUrl} onChange={(e) => set({ baseUrl: e.target.value })} />
       </Field>
       <Field label={m.fieldAuth}>
@@ -356,6 +358,11 @@ function UpstreamDialog(props: {
             </span>
           ))}
         </div>
+        {error === "required" && d.methods.length === 0 && (
+          <p role="alert" className="text-caption text-danger">
+            {m.required}
+          </p>
+        )}
       </fieldset>
       <Field label={m.fieldAssurance}>
         <Select
@@ -386,18 +393,19 @@ function UpstreamDialog(props: {
           </p>
         )}
       </div>
-      <Field label={m.fieldOperations} {...(error === m.operationsInvalid ? { error } : {})}>
-        <Textarea
-          spellCheck={false}
-          dir="ltr"
-          rows={6}
-          value={d.operations}
-          onChange={(e) => set({ operations: e.target.value })}
-        />
-      </Field>
-      {error === m.required && (
-        <p role="alert" className="text-caption text-danger">
-          {m.required}
+      <OperationsEditor
+        value={d.operations}
+        methods={d.methods}
+        levels={LEVELS}
+        app={props.app}
+        environmentId={props.environmentId}
+        nameError={error === "operations" ? m.required : undefined}
+        m={m}
+        onChange={(operations) => set({ operations })}
+      />
+      {props.refusal !== undefined && (
+        <p role="alert" className="text-body text-danger">
+          {withReason(m.saveFailed, props.refusal)}
         </p>
       )}
       <div className="flex justify-end gap-2">

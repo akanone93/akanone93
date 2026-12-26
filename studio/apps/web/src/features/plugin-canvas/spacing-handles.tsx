@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from "react";
+import { type CSSProperties, memo, type PointerEvent, type ReactNode, useRef } from "react";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 import type { Node } from "./plugin-model.ts";
 import type { EditFn } from "./select/edits.ts";
@@ -83,7 +83,7 @@ interface Drag {
  * between its children. Dragging one changes the padding of that side (Alt: both sides of the axis, Shift: all four)
  * or the gap, live, as one undo step; the value snaps to a spacing token near it.
  */
-export function SpacingHandles(props: {
+export const SpacingHandles = memo(function SpacingHandles(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly selection: Selection;
@@ -207,4 +207,4 @@ export function SpacingHandles(props: {
       ))}
     </div>
   );
-}
+});

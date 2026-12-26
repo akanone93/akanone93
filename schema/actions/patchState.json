@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "state",
   "description": "Merges fields into an object state entry; with optimistic set, the patch is rolled back if a later step of the run fails (ACT-007).",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "T",

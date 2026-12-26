@@ -171,6 +171,11 @@ export function historyMessages(i18n: I18n) {
         values: { when },
         comment: "Body of the confirmation before a snapshot is restored; the placeholder is the snapshot's time.",
       }),
+    fromAi: i18n._({
+      id: "history.fromAi",
+      message: "Made with AI",
+      comment: "Mark of a change that came from accepting an AI proposal.",
+    }),
     cancel: i18n._({
       id: "history.cancel",
       message: "Cancel",

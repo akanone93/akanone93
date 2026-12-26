@@ -23,6 +23,11 @@
     "role": "none",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "props": [
     {
       "name": "name",

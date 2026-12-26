@@ -39,8 +39,10 @@ func check(r *Registry, p *problems) {
 	uniqueIDs(p, r.Types, func(t *ValueType) (string, string, uint32) { return t.File, t.Name, t.ID })
 	uniqueIDs(p, r.Enums, func(e *Enum) (string, string, uint32) { return e.File, e.Name, e.ID })
 	uniqueIDs(p, r.Actions, func(a *Action) (string, string, uint32) { return a.File, a.Name, a.ID })
+	checkChannels(p, r.Channels)
 	for _, w := range r.Widgets {
 		ix.checkWidget(w, p)
+		checkClasses(p, w.File, r.Channels, w.Channels)
 	}
 	for _, t := range r.Types {
 		ix.checkValueType(t, p)
@@ -56,6 +58,7 @@ func check(r *Registry, p *problems) {
 	}
 	for _, a := range r.Actions {
 		ix.checkAction(a, p)
+		checkClasses(p, a.File, r.Channels, a.Channels)
 	}
 	r.Coverage, r.EnumCoverage = coverage(r, p)
 }
@@ -267,7 +270,7 @@ var (
 	}
 	categories = []string{
 		"navigation", "feedback", "state", "forms", "data", "localDb", "compute", "control", "analytics", "app",
-		"device", "security", "animation", "component", "host", "plux", "payments",
+		"device", "security", "animation", "component", "host", "messaging", "plux", "payments",
 	}
 	effects = []string{"navigation", "state", "network", "storage", "device", "ui", "telemetry", "security", "host"}
 )

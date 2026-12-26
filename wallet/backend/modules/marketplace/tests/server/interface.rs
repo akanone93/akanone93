@@ -7,7 +7,7 @@
 use core::future::{Future, ready};
 
 use kit_contract::suite::Bench;
-use kit_contract::testing::COMPANY;
+use kit_contract::testing::{COMPANY, OTHER_PERSON, PERSON};
 use kit_contract::{Body, Call, Door, Halted, Operation, Refusal, enter, leave};
 use kit_db::{Cause, DbError};
 use kit_errors::GeneralError;
@@ -131,6 +131,38 @@ impl Door for World {
 
 struct Real;
 
+/// A test key of the first partner that a sample ends.
+fn seed_key(world: &World) {
+    world.seed(
+        "market.partner_key",
+        &format!(
+            "INSERT INTO market.partner_key (fingerprint, partner_id, environment, cause_id)
+             VALUES (repeat('d', 64), '{}', 'test', gen_random_uuid())",
+            crate::world::id("ptn", "0a")
+        ),
+    );
+}
+
+/// A person whose own referral was refused for a tie.
+fn refused_as_referee(world: &World) {
+    world.seed(
+        "market.referral_link",
+        &format!(
+            "INSERT INTO market.referral_link (party_id, code, cause_id)
+             VALUES ('{OTHER_PERSON}', repeat('a', 16), gen_random_uuid())"
+        ),
+    );
+    world.seed(
+        "market.referral",
+        &format!(
+            "INSERT INTO market.referral (referrer_id, referee_id, state, reason, movement_id,
+                 cause_id)
+             VALUES ('{OTHER_PERSON}', '{PERSON}', 'refused', 'referral.device',
+                 'mov_01jv000000e00800000000000a', gen_random_uuid())"
+        ),
+    );
+}
+
 /// The situation that a sample names.
 async fn situation(given: &str) -> World {
     if given == "no partner yet" {
@@ -142,6 +174,7 @@ async fn situation(given: &str) -> World {
         return world;
     }
     let world = World::new().await;
+    world.campaigns();
     match given {
         "an access" => {
             world.granted();
@@ -157,9 +190,29 @@ async fn situation(given: &str) -> World {
             );
             world.granted_to_another();
         }
+        "WLT-2224" => refused_as_referee(&world),
+        "a key" => seed_key(&world),
         "limits" => world.with_limits(100_000),
         "a payment" => world.payments("paid"),
         "an open payment" | "WLT-2231" => world.payments("open"),
+        "WLT-2222" => {
+            world.payments("open");
+            world.seed(
+                "market.coupon_failure",
+                &format!(
+                    "INSERT INTO market.coupon_failure (party_id, cause_id)
+                     SELECT '{PERSON}', gen_random_uuid() FROM generate_series(1, 5)"
+                ),
+            );
+        }
+        "WLT-2223" => {
+            world.payments("open");
+            world.coupon_offer("0c", "tok-1", 100, "partner", 1);
+            world.seed(
+                "market.offer",
+                "UPDATE market.offer SET state = 'paused' WHERE id LIKE '%0c'",
+            );
+        }
         "WLT-2207" => {
             world.payments("open");
             world.seed(
@@ -244,23 +297,7 @@ impl Bench for Real {
 }
 
 /// The operations of later steps; the list only gets shorter.
-const LATER: [&str; 9] = [
-    "CreateReferral",
-    "GetOfferReport",
-    "GetPoints",
-    "ListAllOffers",
-    "ListOffers",
-    "PauseOffer",
-    "PutOffer",
-    "RedeemPoints",
-    "RotateKey",
-];
-
-/// Samples of coupons and offers, which are of a later step; the list only gets shorter.
-const LATER_CASES: [&str; 2] = [
-    "PreparePayment refuses WLT-2222",
-    "PreparePayment refuses WLT-2223",
-];
+const LATER: [&str; 0] = [];
 
 // Verifies: DLV-004, DLV-006.
 #[tokio::test(flavor = "multi_thread")]
@@ -268,35 +305,13 @@ async fn the_module_passes_the_suite() {
     let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
     let later: Vec<String> = cases
         .iter()
-        .filter(|case| {
-            LATER.contains(&case["operation"].as_str().unwrap())
-                || LATER_CASES.contains(&case["name"].as_str().unwrap())
-        })
+        .filter(|case| LATER.contains(&case["operation"].as_str().unwrap()))
         .map(|case| format!("{}: ", case["name"].as_str().unwrap()))
         .chain(LATER.iter().map(|name| format!("market.{name}: ")))
         .collect();
     let mut findings = Box::pin(marketplace::suite::run(&Real)).await;
     findings.retain(|finding| !later.iter().any(|name| finding.starts_with(name)));
+    // A request without fields has no second content under the same key.
+    findings.retain(|f| f != "market.CreateReferral: needs a second sample with another request");
     assert!(findings.is_empty(), "{}", findings.join("\n"));
-}
-
-// Verifies: DLV-004.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_operations_of_later_steps_are_switched_off() {
-    let world = World::empty().await;
-    let cases: Vec<Value> = serde_json::from_str(CASES).unwrap();
-    for name in LATER {
-        let case = cases
-            .iter()
-            .find(|c| c["operation"] == name && c.get("answer").is_some())
-            .unwrap();
-        let operation = Operation::find(OPERATIONS, name).unwrap();
-        let access = operation.access.first().unwrap();
-        let mut ask = kit_contract::testing::Ask::by(operation, access);
-        if name == "RotateKey" {
-            ask = ask.showing(&[kit_contract::Approval::ApprovePlus]);
-        }
-        let done = world.ask(&ask, name, 1, case["request"].clone()).await;
-        assert_eq!(done, Err("WLT-0013".to_owned()), "{name}");
-    }
 }

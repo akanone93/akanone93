@@ -72,7 +72,7 @@ export function HomePage() {
                 {entries.isSuccess && (
                   <p className="text-2xl font-medium tracking-tight text-muted-foreground md:text-3xl">
                     <RisingWords
-                      text={pulse.apps === 0 ? m.heroEmpty : m.heroCount(pulse.apps, devices)}
+                      text={pulse.apps === 0 ? m.heroEmpty : m.heroCount(pulse.apps, Number(pulse.devices), devices)}
                       from={title.split(" ").length}
                     />
                   </p>

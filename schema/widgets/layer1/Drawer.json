@@ -30,6 +30,12 @@
     "role": "none",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "menu"
+    }
+  },
   "props": [
     {
       "name": "backgroundColor",

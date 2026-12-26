@@ -4,7 +4,7 @@
 import { useLingui } from "@lingui/react";
 import { widget } from "@plux/schema";
 import { Icon, type IconName, Menu, type MenuEntry, Tooltip } from "@plux/ui";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { type CSSProperties, memo, type ReactElement, type ReactNode } from "react";
 import {
   addAfterRecipe,
   convertKeepsChildren,
@@ -120,12 +120,58 @@ function entriesFor(t: Target, m: Messages, act: (recipe: (d: unknown) => void, 
   return { wrap, convert, add, align };
 }
 
+/** The toolbar's tools: they change with the widget, not with where the canvas has it as it moves and zooms. */
+const ToolbarTools = memo(function ToolbarTools(props: {
+  readonly id: string;
+  readonly node: Node;
+  readonly doc: string;
+  readonly parent: Node | undefined;
+  readonly index: NodeIndex;
+  readonly selectionStore: SelectionStore;
+  readonly edit: EditFn;
+  readonly onAction: () => void;
+  readonly onDelete: () => void;
+}): ReactNode {
+  const { id, node, doc, parent } = props;
+  const m = pluginCanvasMessages(useLingui().i18n);
+  const inList = parent?.children?.some((c) => c.id === id) === true;
+  const act = (recipe: (d: unknown) => void, select?: string) => {
+    props.edit(doc, recipe, { group: `toolbar:${id}:${Date.now()}` });
+    if (select !== undefined) {
+      props.selectionStore.set({ ids: [select], anchor: select, scope: props.index.parent.get(id) ?? null });
+    }
+  };
+  const { wrap, convert, add, align } = entriesFor({ id, node, doc, parent, inList }, m, act);
+  const events = widget(node.type ?? "")?.events ?? [];
+  return (
+    <>
+      <span className="pc-toolbar-name">{node.type}</span>
+      <MenuTool icon="frame" label={m.wrapIn} entries={wrap} />
+      <MenuTool icon="arrow-clockwise" label={m.convertTo} entries={convert} />
+      <MenuTool icon="plus" label={m.addSibling} entries={add} />
+      <MenuTool icon="columns" label={m.alignInParent} entries={align} />
+      {inList && (
+        <ToolButton icon="copy" label={m.duplicateCommand} onClick={() => act(duplicateRecipe(id, () => uuidv7()))} />
+      )}
+      {node.type === "NavigationBar" && parent !== undefined && adaptiveState(parent, id) === "ready" && (
+        <ToolButton
+          icon="panel-start-open"
+          label={m.adaptiveNavigation}
+          onClick={() => act(adaptiveNavigationRecipe(id, () => uuidv7()))}
+        />
+      )}
+      {events.length > 0 && <ToolButton icon="lightning" label={m.addAction} onClick={props.onAction} />}
+      <ToolButton icon="trash" label={m.deleteSelection} danger onClick={props.onDelete} />
+    </>
+  );
+});
+
 /**
  * The context toolbar of the selected widget (PC-19, STU-067): a bar above it — wrap it in a container, convert it to
  * a related widget, add a sibling after it, align it in its row or column, duplicate it, give it an action, delete it.
  * Each change is one undo step; the new widget (a wrapper, a sibling, a copy) is selected after it.
  */
-export function ContextToolbar(props: {
+export const ContextToolbar = memo(function ContextToolbar(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly selectionStore: SelectionStore;
@@ -167,21 +213,12 @@ export function ContextToolbar(props: {
     return null;
   }
   const parent = props.nodeOf(parentId);
-  const inList = parent?.children?.some((c) => c.id === id) === true;
-  const act = (recipe: (d: unknown) => void, select?: string) => {
-    props.edit(doc, recipe, { group: `toolbar:${id}:${Date.now()}` });
-    if (select !== undefined) {
-      props.selectionStore.set({ ids: [select], anchor: select, scope: props.index.parent.get(id) ?? null });
-    }
-  };
-  const { wrap, convert, add, align } = entriesFor({ id, node, doc, parent, inList }, m, act);
   const v = surface.viewport;
   const above = (box.t - v.y) * v.zoom > 96;
   const style = {
     "--x": ((box.l + box.r) / 2 - v.x) * v.zoom,
     "--y": ((above ? box.t : box.b) - v.y) * v.zoom,
   } as CSSProperties;
-  const events = widget(node.type ?? "")?.events ?? [];
   return (
     <div
       className="pc-toolbar"
@@ -190,23 +227,17 @@ export function ContextToolbar(props: {
       data-place={above ? "above" : "below"}
       style={style}
     >
-      <span className="pc-toolbar-name">{node.type}</span>
-      <MenuTool icon="frame" label={m.wrapIn} entries={wrap} />
-      <MenuTool icon="arrow-clockwise" label={m.convertTo} entries={convert} />
-      <MenuTool icon="plus" label={m.addSibling} entries={add} />
-      <MenuTool icon="columns" label={m.alignInParent} entries={align} />
-      {inList && (
-        <ToolButton icon="copy" label={m.duplicateCommand} onClick={() => act(duplicateRecipe(id, () => uuidv7()))} />
-      )}
-      {node.type === "NavigationBar" && parent !== undefined && adaptiveState(parent, id) === "ready" && (
-        <ToolButton
-          icon="panel-start-open"
-          label={m.adaptiveNavigation}
-          onClick={() => act(adaptiveNavigationRecipe(id, () => uuidv7()))}
-        />
-      )}
-      {events.length > 0 && <ToolButton icon="lightning" label={m.addAction} onClick={props.onAction} />}
-      <ToolButton icon="trash" label={m.deleteSelection} danger onClick={props.onDelete} />
+      <ToolbarTools
+        id={id}
+        node={node}
+        doc={doc}
+        parent={parent}
+        index={props.index}
+        selectionStore={props.selectionStore}
+        edit={props.edit}
+        onAction={props.onAction}
+        onDelete={props.onDelete}
+      />
     </div>
   );
-}
+});

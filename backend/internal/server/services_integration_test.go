@@ -69,6 +69,11 @@ func TestMaintenanceSweep(t *testing.T) {
 	if (Maintenance{}).Kind() != "maintenance.sweep" || (Maintenance{}).InsertOpts().Queue != jobs.QueueMaintenance {
 		t.Error("the sweep is not on the maintenance queue")
 	}
+	// The next hour's sweep is the retry of a failed one, so failed sweeps
+	// do not pile up behind a cause that lasts.
+	if n := (Maintenance{}).InsertOpts().MaxAttempts; n != 3 {
+		t.Errorf("a failed sweep is tried %d times, want 3", n)
+	}
 	w := &maintenanceWorker{svc: svc, log: discard()}
 	if err := w.Work(ctx, nil); err != nil {
 		t.Errorf("Work: %v", err)

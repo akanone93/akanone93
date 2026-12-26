@@ -3,16 +3,17 @@
 
 import { useLingui } from "@lingui/react";
 import type { Document } from "@plux/api";
-import { AlertDialog, Button, Dialog, Field, Input, Select } from "@plux/ui";
+import { AlertDialog, Button, Dialog, Field, Icon, Input, Select } from "@plux/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
+import { useHandler, WhileOpen } from "../../lib/steady.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { aiMessages, useShowsChanges } from "../ai/index.ts";
 import { useEditSession, useLock } from "../editor/editor-provider.tsx";
 import { instantiateScreen, TemplateStartField } from "../library/canvas/template-start.tsx";
-import type { Validation } from "../problems/use-validation.ts";
 import {
   BlockedDeletePanel,
   buildWhereUsed,
@@ -82,7 +83,6 @@ export interface ScreensControllerProps {
   readonly appDocuments: readonly Document[] | undefined;
   readonly screens: readonly { readonly id: string; readonly title: string }[];
   readonly entryPage: string | undefined;
-  readonly validation: Validation;
   readonly percent: number;
   /** The canvas, whose zoom the zoom controls follow as it changes. */
   readonly surface?: (() => { readonly viewport: { readonly zoom: number } } | null) | undefined;
@@ -125,6 +125,8 @@ export interface ScreensControllerProps {
   readonly onBadges?: (on: boolean) => void;
   /** Arrange by flow in the top bar (#241). */
   readonly onArrange?: () => void;
+  /** Opens the assistant to make a new screen from a description (AI-010). */
+  readonly onAskAi?: () => void;
 }
 
 /**
@@ -175,6 +177,45 @@ function PageKindField({
   );
 }
 
+/** Which of the dialogs a dialogue opens: at most one, and all of them stay closed without one. */
+function openDialogs(dialogue: Dialogue, blocked: boolean, production: boolean) {
+  const kind = dialogue?.kind;
+  const deletes = kind === "delete" && !blocked;
+  return {
+    name: kind === "new" || kind === "rename",
+    blocked,
+    move: kind === "move",
+    redirect: kind === "redirect",
+    confirm: deletes && !production,
+    confirmByName: deletes && production,
+  };
+}
+
+/** What the bar's screen controls do, each under one identity so the bar renders only for what it shows (STU-121). */
+function useBarActions(
+  props: Pick<ScreensControllerProps, "onShowScreen" | "onPageExperiment">,
+  current: string | undefined,
+  setPicked: (id: string) => void,
+  open: (kind: "new" | "rename" | "move" | "delete") => void,
+) {
+  // The picker reports its value again as it settles: only a different screen is a pick.
+  const pick = useHandler((id: string) => {
+    if (id !== current) {
+      setPicked(id);
+      props.onShowScreen?.(id);
+    }
+  });
+  const newScreen = useHandler(() => open("new"));
+  const act = useHandler((action: "rename" | "move" | "delete" | "experiment") => {
+    if (action !== "experiment") {
+      open(action);
+    } else if (current !== undefined) {
+      props.onPageExperiment?.(current);
+    }
+  });
+  return { pick, newScreen, act };
+}
+
 /**
  * The action bar, the screen dialogs and the screen commands of one open plugin (S2.7), with the
  * safety rules of F13: every delete checks the where-used index and opens the blocked-delete panel
@@ -182,8 +223,10 @@ function PageKindField({
  * deleting in an app with a production release asks for the name (STU-074), and a screen moves to
  * another plugin as one change set (D23).
  */
-export function ScreensController(props: ScreensControllerProps): ReactNode {
-  const m = pluginCanvasMessages(useLingui().i18n);
+function Controller(props: ScreensControllerProps): ReactNode {
+  const { i18n } = useLingui();
+  const m = pluginCanvasMessages(i18n);
+  const ai = aiMessages(i18n);
   const { session: app } = useApp();
   const transport = app.transport;
   const session = useEditSession();
@@ -203,6 +246,8 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
   const [templateId, setTemplateId] = useState("");
   const [newKind, setNewKind] = useState<NewPageKind>("screen");
   const [message, setMessage] = useState<string | null>(null);
+  // What the canvas shows of a proposal is not in the draft: copied or moved from there it would get in unasked (AI-005).
+  const held = useShowsChanges() ? ai.decideFirst : undefined;
   const current = currentScreen(props, picked);
   const currentTitle = props.screens.find((s) => s.id === current)?.title ?? "";
   const ctx: ScreenContext = useMemo(
@@ -250,13 +295,16 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
 
   const open = useCallback(
     (kind: "new" | "rename" | "delete" | "move", screen?: string) => {
-      setMessage(null);
+      setMessage(held ?? null);
+      if (held !== undefined) {
+        return;
+      }
       setTemplateId("");
       const named = screen === undefined ? currentTitle : (props.screens.find((x) => x.id === screen)?.title ?? "");
       setTitle(kind === "new" ? m.untitled : kind === "rename" ? named : "");
       setDialogue({ kind });
     },
-    [m.untitled, currentTitle, props.screens],
+    [held, m.untitled, currentTitle, props.screens],
   );
   const request = props.request;
   /** Runs a request: a duplicate or a new entry at once, a rename in place unless its route changes, else a dialogue. */
@@ -281,7 +329,9 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
   // Only a new request acts; the screens changing under an open dialogue must not reopen it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the request alone
   useEffect(() => {
-    if (request !== undefined && props.screens.some((x) => x.id === request.screen)) {
+    if (request !== undefined && held !== undefined) {
+      setMessage(held);
+    } else if (request !== undefined && props.screens.some((x) => x.id === request.screen)) {
       setPicked(request.screen);
       run(request);
     }
@@ -293,28 +343,23 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
     }
   }, [session, ctx, current, finish, m.copySuffix]);
 
-  const commands = useMemo<readonly Command[]>(
-    () => [
-      { id: "screen.new", title: m.newScreen, group: "screens", permission: "plugin.edit", run: () => open("new") },
-      { id: "screen.duplicate", title: m.duplicateScreen, group: "screens", permission: "plugin.edit", run: duplicate },
-      {
-        id: "screen.rename",
-        title: m.renameScreen,
-        group: "screens",
-        permission: "plugin.edit",
-        run: () => open("rename"),
-      },
-      { id: "screen.move", title: m.moveScreen, group: "screens", permission: "plugin.edit", run: () => open("move") },
-      {
-        id: "screen.delete",
-        title: m.deleteScreen,
-        group: "screens",
-        permission: "plugin.edit",
-        run: () => open("delete"),
-      },
-    ],
-    [m.newScreen, m.duplicateScreen, m.renameScreen, m.moveScreen, m.deleteScreen, open, duplicate],
-  );
+  const commands = useMemo<readonly Command[]>(() => {
+    const command = (id: string, title: string, run: () => void): Command => ({
+      id: `screen.${id}`,
+      title,
+      group: "screens",
+      permission: "plugin.edit",
+      ...(held === undefined ? {} : { disabledReason: held }),
+      run,
+    });
+    return [
+      command("new", m.newScreen, () => open("new")),
+      command("duplicate", m.duplicateScreen, duplicate),
+      command("rename", m.renameScreen, () => open("rename")),
+      command("move", m.moveScreen, () => open("move")),
+      command("delete", m.deleteScreen, () => open("delete")),
+    ];
+  }, [m.newScreen, m.duplicateScreen, m.renameScreen, m.moveScreen, m.deleteScreen, held, open, duplicate]);
   useScopedCommands("screens", commands);
 
   const submit = async () => {
@@ -373,6 +418,9 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
     }
   };
 
+  const { pick, newScreen, act } = useBarActions(props, current, setPicked, open);
+  const shows = openDialogs(dialogue, blocked, production);
+
   const labels = { close: m.close };
   const titleField = (
     <form
@@ -390,6 +438,18 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
       )}
       <RenameWarning effects={effects} />
       <Button type="submit">{dialogue?.kind === "new" ? m.create : m.rename}</Button>
+      {dialogue?.kind === "new" && props.onAskAi !== undefined && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setDialogue(null);
+            props.onAskAi?.();
+          }}
+        >
+          <Icon name="sparkle" />
+          {ai.fromPrompt}
+        </Button>
+      )}
     </form>
   );
 
@@ -407,7 +467,6 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
         badges={props.badges}
         onBadges={props.onBadges}
         onArrange={props.onArrange}
-        validation={props.validation}
         percent={props.percent}
         surface={props.surface}
         onZoom={props.onZoom}
@@ -415,24 +474,12 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
         viewMap={props.viewMap}
         screens={props.screens}
         current={current}
-        onCurrent={(id) => {
-          // The picker reports its value again as it settles: only a different screen is a pick.
-          if (id !== current) {
-            setPicked(id);
-            props.onShowScreen?.(id);
-          }
-        }}
+        onCurrent={pick}
         onZoomReset={props.onZoomReset}
         identity={props.identity}
         status={props.status}
-        onNewScreen={() => open("new")}
-        onScreenAction={(action) => {
-          if (action !== "experiment") {
-            open(action);
-          } else if (current !== undefined) {
-            props.onPageExperiment?.(current);
-          }
-        }}
+        onNewScreen={newScreen}
+        onScreenAction={act}
         canExperiment={props.onPageExperiment !== undefined}
         onHistory={props.onHistory}
         preview={props.preview}
@@ -440,69 +487,84 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
         canPublish={props.canPublish}
         onPublish={props.onPublish}
       />
-      {message !== null && (
+      {message !== null && (held !== undefined || message !== ai.decideFirst) && (
         <p role="alert" className="absolute inset-x-0 bottom-20 text-center text-body">
           {message}
         </p>
       )}
-      <Dialog
-        open={dialogue?.kind === "new" || dialogue?.kind === "rename"}
-        onOpenChange={(o) => !o && setDialogue(null)}
-        title={dialogue?.kind === "new" ? m.newScreen : m.renameScreen}
-        labels={labels}
-      >
-        {titleField}
-      </Dialog>
+      <WhileOpen open={shows.name}>
+        <Dialog
+          open={shows.name}
+          onOpenChange={(o) => !o && setDialogue(null)}
+          title={dialogue?.kind === "new" ? m.newScreen : m.renameScreen}
+          labels={labels}
+        >
+          {titleField}
+        </Dialog>
+      </WhileOpen>
       {check !== undefined && (
-        <BlockedDeletePanel
-          open={blocked}
-          check={check}
-          onNavigate={goTo}
-          onRedirect={() => setDialogue({ kind: "redirect" })}
+        <WhileOpen open={shows.blocked}>
+          <BlockedDeletePanel
+            open={shows.blocked}
+            check={check}
+            onNavigate={goTo}
+            onRedirect={() => setDialogue({ kind: "redirect" })}
+            onOpenChange={(o) => !o && setDialogue(null)}
+          />
+        </WhileOpen>
+      )}
+      <WhileOpen open={shows.move}>
+        <TargetPicker
+          open={shows.move}
+          title={m.moveScreen}
+          label={m.moveTarget}
+          options={otherPlugins.map((p) => ({ value: p.id, label: p.label }))}
+          action={m.move}
+          onConfirm={doMove}
           onOpenChange={(o) => !o && setDialogue(null)}
         />
-      )}
-      <TargetPicker
-        open={dialogue?.kind === "move"}
-        title={m.moveScreen}
-        label={m.moveTarget}
-        options={otherPlugins.map((p) => ({ value: p.id, label: p.label }))}
-        action={m.move}
-        onConfirm={doMove}
-        onOpenChange={(o) => !o && setDialogue(null)}
-      />
-      <TargetPicker
-        open={dialogue?.kind === "redirect"}
-        title={m.redirectTitle}
-        label={m.redirectTarget}
-        options={[...index.pages.values()]
-          .filter((p) => p.id !== current)
-          .map((p) => ({ value: p.route, label: p.title }))}
-        action={m.redirect}
-        onConfirm={(route) => {
-          if (page !== undefined && check !== undefined) {
-            void applyAndClose(redirectIncoming(loaded, check.incoming, page, route));
-          }
-        }}
-        onOpenChange={(o) => !o && setDialogue(null)}
-      />
-      <AlertDialog
-        open={dialogue?.kind === "delete" && !blocked && !production}
-        onOpenChange={(o) => !o && setDialogue(null)}
-        title={m.deleteScreen}
-        description={m.confirmDelete(currentTitle)}
-        labels={{ cancel: m.cancel, confirm: m.delete }}
-        onConfirm={doDelete}
-      />
-      <TypeToConfirmDialog
-        open={dialogue?.kind === "delete" && !blocked && production}
-        title={m.deleteScreen}
-        description={m.deleteProductionNote(currentTitle)}
-        name={page?.key ?? currentTitle}
-        action={m.deleteConfirmAction}
-        onConfirm={doDelete}
-        onOpenChange={(o) => !o && setDialogue(null)}
-      />
+      </WhileOpen>
+      <WhileOpen open={shows.redirect}>
+        <TargetPicker
+          open={shows.redirect}
+          title={m.redirectTitle}
+          label={m.redirectTarget}
+          options={[...index.pages.values()]
+            .filter((p) => p.id !== current)
+            .map((p) => ({ value: p.route, label: p.title }))}
+          action={m.redirect}
+          onConfirm={(route) => {
+            if (page !== undefined && check !== undefined) {
+              void applyAndClose(redirectIncoming(loaded, check.incoming, page, route));
+            }
+          }}
+          onOpenChange={(o) => !o && setDialogue(null)}
+        />
+      </WhileOpen>
+      <WhileOpen open={shows.confirm}>
+        <AlertDialog
+          open={shows.confirm}
+          onOpenChange={(o) => !o && setDialogue(null)}
+          title={m.deleteScreen}
+          description={m.confirmDelete(currentTitle)}
+          labels={{ cancel: m.cancel, confirm: m.delete }}
+          onConfirm={doDelete}
+        />
+      </WhileOpen>
+      <WhileOpen open={shows.confirmByName}>
+        <TypeToConfirmDialog
+          open={shows.confirmByName}
+          title={m.deleteScreen}
+          description={m.deleteProductionNote(currentTitle)}
+          name={page?.key ?? currentTitle}
+          action={m.deleteConfirmAction}
+          onConfirm={doDelete}
+          onOpenChange={(o) => !o && setDialogue(null)}
+        />
+      </WhileOpen>
     </>
   );
 }
+
+/** The controller, rendered only when what it is given changes (STU-121). */
+export const ScreensController = memo(Controller);

@@ -61,6 +61,10 @@ final class PageStateNotifier extends Notifier<Map<String, Object?>>
   Map<String, Object?> build() => instance.model == null
       ? instance.initial
       : initialValues(keep: instance.keep);
+
+  /// Whether the state still exists: it ends with its page, or with the
+  /// container when the runtime closes first.
+  bool get live => ref.mounted;
 }
 
 /// The state of each page, component and run instance, disposed with it.

@@ -188,3 +188,46 @@ async fn only_enough_calls_of_the_own_mini_app_can_stop_it() {
     assert!(!counted(&world, report("after", "0g", 1, 1, 0)).await);
     assert_eq!(world.may_use("0g", 1).await, "ok");
 }
+
+// Verifies: MKT-065.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missed_service_level_is_shown_and_told_once() {
+    let world = World::new().await;
+    let missed = |world: &World| {
+        let told = world.others.alerts();
+        told.iter()
+            .filter(|a| **a == "service_level_missed")
+            .count()
+    };
+    // Without agreed levels nothing is missed.
+    counted(&world, report("before", "0a", 100, 50, 0)).await;
+    assert_eq!(missed(&world), 0);
+    world.seed("market.health_report", "DELETE FROM market.health_report");
+    world.seed(
+        "market.partner",
+        "UPDATE market.partner SET level_availability = 990000, level_errors = 10000,
+            level_success = 900000, level_complaints = 3",
+    );
+    counted(&world, report("good", "0a", 100, 1, 3)).await;
+    assert_eq!(missed(&world), 0, "the levels themselves are met");
+    counted(&world, report("bad", "0a", 10, 1, 0)).await;
+    counted(&world, report("worse", "0a", 10, 1, 0)).await;
+    assert_eq!(missed(&world), 1);
+    let body = json!({ "partnerId": id("ptn", "0a") });
+    let shown = world.partner_does("GetHealth", 1, body).await.unwrap();
+    assert_eq!(shown["missed"], json!(["availability", "errors"]));
+    assert_eq!(shown["serviceLevels"]["complaints"], "3");
+    // A new kind of miss is told, and after a good time the same one again.
+    counted(&world, report("loud", "0a", 1, 0, 9)).await;
+    assert_eq!(missed(&world), 2);
+    world.seed("market.health_report", "DELETE FROM market.health_report");
+    counted(&world, report("calm", "0a", 100, 0, 0)).await;
+    counted(&world, report("again", "0a", 10, 9, 0)).await;
+    assert_eq!(missed(&world), 3);
+    let alone = world.as_module("UPDATE market.partner SET level_errors = 1000000");
+    let alone = alone.unwrap_err();
+    assert!(
+        alone.contains("service levels come with the approval"),
+        "{alone}"
+    );
+}

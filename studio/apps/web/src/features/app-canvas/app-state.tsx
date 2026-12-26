@@ -16,7 +16,7 @@ import { StateDesignerOverlay } from "../state-designer/index.ts";
 /**
  * The app's own state on the app canvas (#283): the State designer a plugin has, on `app.json`'s `state`, edited by
  * the app canvas's session under the app lock and checked against the whole project. Mounted only while open, so the
- * validator starts only when it is used. The app's types are edited in its JSON (#260); the designer offers them.
+ * validator starts only when it is used. The app's types have a form of their own (`AppTypes`); the designer offers them.
  */
 export function AppStateDesigner(props: {
   readonly appId: string;

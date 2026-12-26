@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -189,7 +188,7 @@ func (s *Service) GetManifest(ctx context.Context, r ManifestRequest) (ServedMan
 	if err := s.deliverConfig(ctx, r, pinned, &out); err != nil {
 		return ServedManifest{}, err
 	}
-	if slices.ContainsFunc(slices.Collect(maps.Values(targets)), isConfidential) {
+	if out.Document.confidential() {
 		if out.ContentKey, err = s.contentKey(ctx, r, out.Document); err != nil {
 			return ServedManifest{}, err
 		}

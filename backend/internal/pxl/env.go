@@ -6,6 +6,7 @@ package pxl
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -33,6 +34,9 @@ type TypeSpec struct {
 	// nullable ones, such as a registry value type's fields that are not
 	// required; the receiver gives them their defaults.
 	Optional []string `json:"optional,omitempty"`
+	// Absent says, for a field the type does not have but an expression may
+	// look for, why it has none; reading it reports that.
+	Absent map[string]string `json:"absent,omitempty"`
 }
 
 // Env is a checked EnvSpec. It is immutable and safe for concurrent use.
@@ -85,7 +89,7 @@ func (e *Env) declare(types map[string]TypeSpec) []error {
 			for _, f := range ts.Optional {
 				optional[f] = true
 			}
-			e.types[name] = &NamedType{Name: name, Fields: map[string]*Type{}, FieldOrder: sortedKeys(ts.Fields), Optional: optional}
+			e.types[name] = &NamedType{Name: name, Fields: map[string]*Type{}, FieldOrder: sortedKeys(ts.Fields), Optional: optional, Absent: maps.Clone(ts.Absent)}
 		default:
 			errs = append(errs, fmt.Errorf("type %q: declare either enum members or fields", name))
 		}

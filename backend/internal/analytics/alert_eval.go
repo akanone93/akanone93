@@ -155,6 +155,8 @@ func groupValue(g Group, d Dimension) string {
 		return g.DeviceClass
 	case ByLocale:
 		return g.Locale
+	case ByChannel:
+		return g.Channel
 	case ByEnvironment:
 		return g.EnvironmentID
 	}

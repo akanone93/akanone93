@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { Button, Dialog } from "@plux/ui";
 import { type ReactElement, useState } from "react";
 import { useStore } from "zustand";
+import { WhileOpen } from "../../lib/steady.ts";
 import type { EditSession } from "./edit-session.ts";
 import { editorMessages } from "./editor.messages.ts";
 
@@ -41,68 +42,72 @@ export function ConflictDialog({ session }: { readonly session: EditSession }): 
   const [copied, setCopied] = useState(false);
   return (
     <>
-      <Dialog
-        open={conflict !== null}
-        title={m.conflictTitle}
-        description={m.conflictBody}
-        size="lg"
-        labels={{ close: m.close }}
-        disablePointerDismissal
-      >
-        {conflict !== null && (
-          <>
-            <PathList title={m.conflictDifferences} paths={conflict.differences} />
-            <PathList title={m.conflictWouldDrop} paths={conflict.wouldDrop} />
-            {copied && (
-              <p role="status" className="mt-3 text-body text-muted-foreground">
-                {m.copied}
-              </p>
-            )}
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  void navigator.clipboard
-                    .writeText(JSON.stringify(conflict.mine, null, 2))
-                    .then(() => setCopied(true));
-                }}
-              >
-                {m.copyMine}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setCopied(false);
-                  session.takeServer();
-                }}
-              >
-                {m.takeServer}
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setCopied(false);
-                  setDropped(session.keepMine());
-                }}
-              >
-                {m.keepMine}
-              </Button>
-            </div>
-          </>
-        )}
-      </Dialog>
-      <Dialog
-        open={dropped.length > 0}
-        title={m.conflictDropped}
-        labels={{ close: m.close }}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDropped([]);
-          }
-        }}
-      >
-        <PathList title={m.conflictDropped} paths={dropped} />
-      </Dialog>
+      <WhileOpen open={conflict !== null}>
+        <Dialog
+          open={conflict !== null}
+          title={m.conflictTitle}
+          description={m.conflictBody}
+          size="lg"
+          labels={{ close: m.close }}
+          disablePointerDismissal
+        >
+          {conflict !== null && (
+            <>
+              <PathList title={m.conflictDifferences} paths={conflict.differences} />
+              <PathList title={m.conflictWouldDrop} paths={conflict.wouldDrop} />
+              {copied && (
+                <p role="status" className="mt-3 text-body text-muted-foreground">
+                  {m.copied}
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    void navigator.clipboard
+                      .writeText(JSON.stringify(conflict.mine, null, 2))
+                      .then(() => setCopied(true));
+                  }}
+                >
+                  {m.copyMine}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setCopied(false);
+                    session.takeServer();
+                  }}
+                >
+                  {m.takeServer}
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setCopied(false);
+                    setDropped(session.keepMine());
+                  }}
+                >
+                  {m.keepMine}
+                </Button>
+              </div>
+            </>
+          )}
+        </Dialog>
+      </WhileOpen>
+      <WhileOpen open={dropped.length > 0}>
+        <Dialog
+          open={dropped.length > 0}
+          title={m.conflictDropped}
+          labels={{ close: m.close }}
+          onOpenChange={(open) => {
+            if (!open) {
+              setDropped([]);
+            }
+          }}
+        >
+          <PathList title={m.conflictDropped} paths={dropped} />
+        </Dialog>
+      </WhileOpen>
     </>
   );
 }

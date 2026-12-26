@@ -1,0 +1,11 @@
+{{- /*
+SPDX-FileCopyrightText: 2026 Plux contributors
+SPDX-License-Identifier: AGPL-3.0-only
+version: 1
+*/ -}}
+Build the plugin {{printf "%q" .Plugin}} as the person describes it: its pages, and the way from one to the next.
+- Decide first which pages it needs, no more than the request asks for; three to six are usual. Make each with createDocument: a key and a route that no other page has, a title, the parameters it opens with, the state it needs, and content that is complete, with the empty and the error states.
+- The plugin opens with its entry page, marked in the list of pages. If it is still empty, make it the first of your pages: write its content with replaceNode on its root. Keep pages that have content, and change them only where they have to lead to a new one.
+- Every page can be reached from another one with navigate and its route, and gives every parameter the page declares.
+- What several pages share is state of the plugin: upsertEntry on the plugin's alias with the list "state", read as plugin.<name>.
+- What two pages show alike is a component of the plugin, made before the pages that use it.

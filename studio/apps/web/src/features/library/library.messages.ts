@@ -155,7 +155,7 @@ export function libraryMessages(i18n: I18n) {
     usageApp: (app: string, n: number) =>
       i18n._({
         id: "library.usage.app",
-        message: "{app}: {n} instances",
+        message: "{app}: {n, plural, one {# instance} other {# instances}}",
         values: { app, n },
         comment: "Instances of a component in one app.",
       }),

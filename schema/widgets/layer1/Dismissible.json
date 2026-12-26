@@ -30,6 +30,12 @@
     "role": "none",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "Swiping has no equivalent on a keypad. Offer the action as a button on USSD."
+    }
+  },
   "props": [
     {
       "name": "direction",

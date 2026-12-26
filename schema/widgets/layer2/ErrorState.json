@@ -23,6 +23,12 @@
     "role": "none",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "text"
+    }
+  },
   "props": [
     {
       "name": "icon",

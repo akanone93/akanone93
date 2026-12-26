@@ -1,0 +1,73 @@
+{
+  "description": "An end screen has no controls but the way to its next part.",
+  "screen": {
+    "title": "Done",
+    "body": [
+      {
+        "kind": "text",
+        "text": "Your transfer of 250.00 was sent. The reference is AB12CD34. You will get a message when the receiver has the money. Keep this reference for your records."
+      }
+    ],
+    "locale": "en",
+    "canBack": true,
+    "canHome": true,
+    "end": true
+  },
+  "budget": {
+    "gsm7": 100,
+    "ucs2": 60,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "Done\nYour transfer of 250.00 was sent. The reference is AB12CD34. You will get a message\n98 More",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Done\nwhen the receiver has the money. Keep this reference for your records.",
+      "encoding": "gsm7",
+      "end": true
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "part": 1
+      }
+    },
+    {
+      "part": 0,
+      "sent": "",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 0,
+      "sent": "00",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 1,
+      "sent": "",
+      "expect": {
+        "reply": "continue",
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "0",
+      "expect": {
+        "part": 1,
+        "invalid": true
+      }
+    }
+  ]
+}

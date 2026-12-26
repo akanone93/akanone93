@@ -36,6 +36,8 @@ export type LayoutItem =
       readonly kind: "flex";
       readonly axis: Axis;
       readonly parent: string;
+      /** The `SizedBox` that gives the widget its fixed size, where it declares no width or height of its own. */
+      readonly sized?: { readonly id: string; readonly props: Readonly<Obj> };
       /** The `Expanded` or `Flexible` the widget sits in, with its flex factor. */
       readonly wrapper?: { readonly id: string; readonly type: string; readonly flex: number };
     }
@@ -65,12 +67,23 @@ function boxOf(node: Obj): LayoutBox | undefined {
   return type === "Wrap" ? { kind: "wrap", type, axis: axisOf(node), props } : undefined;
 }
 
+/** The box that sizes a widget stands for it: the widget is laid out as that box is. */
+function sizedItem(root: unknown, box: Obj): LayoutItem | undefined {
+  const id = String(box["id"]);
+  const around = itemOf(root, findNode(root, id)?.parent ?? null);
+  const props = isObj(box["props"]) ? box["props"] : {};
+  return around?.kind === "flex" ? { ...around, sized: { id, props } } : undefined;
+}
+
 function itemOf(root: unknown, parent: Obj | null): LayoutItem | undefined {
   if (parent === null) {
     return undefined;
   }
   const ptype = String(parent["type"]);
   const pid = String(parent["id"]);
+  if (ptype === "SizedBox") {
+    return sizedItem(root, parent);
+  }
   if (FLEXES.has(ptype)) {
     return { kind: "flex", axis: axisOf(parent), parent: pid };
   }
@@ -158,8 +171,9 @@ export function sizingOf(node: Obj, item: LayoutItem | undefined, axis: Axis): S
   if (item?.kind === "flex" && item.axis === axis && item.wrapper !== undefined) {
     return "fill";
   }
-  const props = isObj(node["props"]) ? node["props"] : {};
-  return props[sizeProp(axis)] === undefined ? "hug" : "fixed";
+  const own = isObj(node["props"]) ? node["props"] : {};
+  const sized = item?.kind === "flex" ? item.sized?.props : undefined;
+  return own[sizeProp(axis)] === undefined && sized?.[sizeProp(axis)] === undefined ? "hug" : "fixed";
 }
 
 /** Replaces a one-child wrapper by its child, in its parent's list or slot. */
@@ -186,22 +200,42 @@ export function sizingRecipe(
 ): (root: unknown) => void {
   return (root) => {
     const ctx = layoutContextOf(root, id);
-    const along = ctx.item?.kind === "flex" && ctx.item.axis === axis;
-    const wrapper = ctx.item?.kind === "flex" && along ? ctx.item.wrapper : undefined;
-    setPropsRecipe(id, { [sizeProp(axis)]: undefined })(root);
-    if (sizing === "fill") {
-      if (wrapper === undefined && along) {
-        replaceAt(root, id, (node) => wrapperOf("Expanded", wrapperId, node));
-      }
-      return;
+    const flex = ctx.item?.kind === "flex" ? ctx.item : undefined;
+    const sized = flex?.sized;
+    const prop = sizeProp(axis);
+    setPropsRecipe(id, { [prop]: undefined })(root);
+    if (sized !== undefined) {
+      setPropsRecipe(sized.id, { [prop]: sizing === "fixed" ? size : undefined })(root);
     }
-    if (wrapper !== undefined) {
-      unwrapOne(root, wrapper.id);
+    if (flex?.axis === axis) {
+      // The widget's place in the flex is that of the box that sizes it, where it has one.
+      fillOrNot(root, sized?.id ?? id, sizing === "fill", flex.wrapper?.id, wrapperId);
     }
-    if (sizing === "fixed") {
-      fixSize(root, id, sizeProp(axis), wrapperId, size);
+    if (sized !== undefined) {
+      unwrapUnsized(root, sized.id);
+    } else if (sizing === "fixed") {
+      fixSize(root, id, prop, wrapperId, size);
     }
   };
+}
+
+/** Puts `placed` in an `Expanded` to fill its flex, or takes the wrapper it has away. */
+function fillOrNot(root: unknown, placed: string, fill: boolean, wrapper: string | undefined, fresh: string): void {
+  if (fill && wrapper === undefined) {
+    replaceAt(root, placed, (node) => wrapperOf("Expanded", fresh, node));
+  }
+  if (!fill && wrapper !== undefined) {
+    unwrapOne(root, wrapper);
+  }
+}
+
+/** Takes a sizing box away once it gives neither a width nor a height. */
+function unwrapUnsized(root: unknown, boxId: string): void {
+  const box = findNode(root, boxId)?.node as Obj | undefined;
+  const props = isObj(box?.["props"]) ? box["props"] : {};
+  if (box !== undefined && props["width"] === undefined && props["height"] === undefined) {
+    unwrapOne(root, boxId);
+  }
 }
 
 /** Gives node `id` a fixed `prop` of `size`: its own when its widget has one, else a `SizedBox` around it. */

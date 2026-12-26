@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { AlertDialog, Button, Dialog } from "@plux/ui";
 import { type ReactElement, useEffect, useState } from "react";
 import { useStore } from "zustand";
+import { WhileOpen } from "../../lib/steady.ts";
 import type { EditSession } from "./edit-session.ts";
 import { lockMessages } from "./lock.messages.ts";
 import type { LockController } from "./lock-controller.ts";
@@ -139,39 +140,41 @@ export function LockLostDialog({
   const unsent = Object.entries(docs).filter(([, d]) => d.waiting > 0);
   const count = unsent.reduce((n, [, d]) => n + d.waiting, 0);
   return (
-    <Dialog
-      open={state.status === "lost"}
-      title={m.lostTitle}
-      description={state.lost === "takeover" ? m.lostTakeover(state.lock?.holder ?? "") : m.lostExpired}
-      labels={{ close: m.close }}
-      disablePointerDismissal
-    >
-      <p className="text-body">{m.unsaved(count)}</p>
-      {state.retakeFailed && (
-        <p role="alert" className="mt-2 text-body text-muted-foreground">
-          {m.retakeFailed}
-        </p>
-      )}
-      {comparing && (
-        <ul className="mt-2 max-h-40 overflow-auto font-mono text-body" dir="ltr">
-          {unsent.map(([path, d]) => (
-            <li key={path}>
-              {path} ({d.waiting})
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={() => void lock.discard()}>
-          {m.discard}
-        </Button>
-        <Button variant="secondary" onClick={() => setComparing((c) => !c)}>
-          {m.compare}
-        </Button>
-        <Button variant="primary" disabled={state.lock !== null} onClick={() => void lock.retake()}>
-          {m.retake}
-        </Button>
-      </div>
-    </Dialog>
+    <WhileOpen open={state.status === "lost"}>
+      <Dialog
+        open={state.status === "lost"}
+        title={m.lostTitle}
+        description={state.lost === "takeover" ? m.lostTakeover(state.lock?.holder ?? "") : m.lostExpired}
+        labels={{ close: m.close }}
+        disablePointerDismissal
+      >
+        <p className="text-body">{m.unsaved(count)}</p>
+        {state.retakeFailed && (
+          <p role="alert" className="mt-2 text-body text-muted-foreground">
+            {m.retakeFailed}
+          </p>
+        )}
+        {comparing && (
+          <ul className="mt-2 max-h-40 overflow-auto font-mono text-body" dir="ltr">
+            {unsent.map(([path, d]) => (
+              <li key={path}>
+                {path} ({d.waiting})
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" onClick={() => void lock.discard()}>
+            {m.discard}
+          </Button>
+          <Button variant="secondary" onClick={() => setComparing((c) => !c)}>
+            {m.compare}
+          </Button>
+          <Button variant="primary" disabled={state.lock !== null} onClick={() => void lock.retake()}>
+            {m.retake}
+          </Button>
+        </div>
+      </Dialog>
+    </WhileOpen>
   );
 }

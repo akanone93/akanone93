@@ -7,13 +7,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard};
 
 use kit_contract::shared::queue::QueueItem;
-use kit_contract::{Code, Hash, PersonalText, Refused};
+use kit_contract::{Code, Hash, PersonalText, Refused, Token};
 use kit_db::{DbError, Tx, Work};
-use kit_ids::{Instant, MandateId, MiniAppId, PartnerId, PartyId, QuoteId, ShopId};
+use kit_ids::{
+    Instant, MandateId, MiniAppId, MovementId, OfferId, PartnerId, PartyId, QuoteId, ShopId,
+};
+use kit_money::Money;
 use marketplace::{
     Alert, Company, Consents, MarketAutomaticCheck, MarketProfile, MarketScope, Notice, Notices,
-    Organisation, Outside, People, Standing, Submitted, Unavailable,
+    Organisation, Outside, People, Standing, Submitted, Tie, Unavailable,
 };
+use marketplace::{Audience, Campaigns, OfferTerms, PointRate, Profile, RewardAsk};
 use marketplace::{ChargeAsk, Engine, MandateAsk, Quote, QuoteAsk, RefundAsk, Sent};
 
 pub(crate) const SHOP: &str = "sto_01jv000000e00800000000000a";
@@ -47,6 +51,28 @@ pub(crate) struct Said {
     pub(crate) no_cover: bool,
     /// The engine does not answer.
     pub(crate) engine_down: bool,
+    /// The approved releases of `configuration` by their code.
+    pub(crate) terms: BTreeMap<String, OfferTerms>,
+    /// What `parties` knows for audiences; nothing is unknown.
+    pub(crate) profile: Option<Profile>,
+    pub(crate) audience: Vec<PartyId>,
+    /// Who consents to marketing.
+    pub(crate) marketing: BTreeSet<PartyId>,
+    pub(crate) marketed: Vec<(PartyId, OfferId)>,
+    pub(crate) not_granted: Vec<(PartyId, OfferId)>,
+    pub(crate) codes: Vec<(PartyId, OfferId, String)>,
+    pub(crate) rate: Option<PointRate>,
+    pub(crate) reports: Vec<(Money, Money)>,
+    pub(crate) rewards: Vec<RewardAsk>,
+    /// The fees that `movement` knows, by movement and payer.
+    pub(crate) fees: BTreeMap<(MovementId, PartyId), Money>,
+    /// What `parties` says of new persons and of what two share.
+    pub(crate) newcomer: Option<bool>,
+    pub(crate) ties: Option<Vec<Tie>>,
+    /// The signature that holds.
+    pub(crate) signature: Option<Vec<u8>>,
+    /// The marketing channel does not answer.
+    pub(crate) market_down: bool,
 }
 
 pub(crate) struct Others(Mutex<Said>);
@@ -74,6 +100,21 @@ impl Others {
             mandates_ended: Vec::new(),
             no_cover: false,
             engine_down: false,
+            terms: BTreeMap::new(),
+            profile: None,
+            audience: Vec::new(),
+            marketing: BTreeSet::new(),
+            marketed: Vec::new(),
+            not_granted: Vec::new(),
+            codes: Vec::new(),
+            rate: None,
+            reports: Vec::new(),
+            rewards: Vec::new(),
+            fees: BTreeMap::new(),
+            market_down: false,
+            signature: Some(b"good".to_vec()),
+            newcomer: Some(true),
+            ties: Some(Vec::new()),
         }))
     }
 
@@ -179,6 +220,23 @@ impl People for Others {
         })
     }
 
+    fn newcomer(&self, _: PartyId) -> Work<'_, Option<bool>, Unavailable> {
+        done(self.said().newcomer)
+    }
+
+    fn ties(&self, _: PartyId, _: PartyId) -> Work<'_, Option<Vec<Tie>>, Unavailable> {
+        done(self.said().ties.clone())
+    }
+
+    fn verifies<'a>(
+        &'a self,
+        _: &'a str,
+        _: &'a str,
+        signature: &'a [u8],
+    ) -> Work<'a, Option<bool>, Unavailable> {
+        done(self.said().signature.as_ref().map(|good| good == signature))
+    }
+
     fn registered_name(&self, _: PartyId) -> Work<'_, Option<PersonalText>, Unavailable> {
         done(Some(PersonalText::new("A sample name".to_owned())))
     }
@@ -226,6 +284,23 @@ impl Engine for Others {
         done(Sent::Accepted)
     }
 
+    fn reward<'a>(&'a self, ask: &'a RewardAsk) -> Work<'a, Sent, Unavailable> {
+        let mut said = self.said();
+        if said.engine_down {
+            return Box::pin(core::future::ready(Err(Unavailable)));
+        }
+        if said.no_cover {
+            let refused = Refused::of(NoCover::Funds);
+            return done(Sent::Refused(Box::new(refused)));
+        }
+        said.rewards.push(*ask);
+        done(Sent::Accepted)
+    }
+
+    fn fee_of(&self, movement: MovementId, payer: PartyId) -> Work<'_, Option<Money>, Unavailable> {
+        done(self.said().fees.get(&(movement, payer)).copied())
+    }
+
     fn put_mandate<'a>(&'a self, _: &'a MandateAsk) -> Work<'a, (), Unavailable> {
         done(())
     }
@@ -255,4 +330,76 @@ impl Company for Others {
         self.said().alerts.push(alert);
         done(())
     }
+}
+
+impl Campaigns for Others {
+    fn terms<'a>(&'a self, terms: &'a Code) -> Work<'a, Option<OfferTerms>, Unavailable> {
+        done(self.said().terms.get(terms.as_str()).cloned())
+    }
+
+    fn audience_of(&self, _: PartyId) -> Work<'_, Option<Profile>, Unavailable> {
+        done(self.said().profile.clone())
+    }
+
+    fn audience_page<'a>(
+        &'a self,
+        _: &'a Audience,
+        after: Option<PartyId>,
+    ) -> Work<'a, Vec<PartyId>, Unavailable> {
+        let said = self.said();
+        let later = said.audience.iter().copied();
+        done(later.filter(|p| after.is_none_or(|a| *p > a)).collect())
+    }
+
+    fn may_market(&self, person: PartyId) -> Work<'_, bool, Unavailable> {
+        done(self.said().marketing.contains(&person))
+    }
+
+    fn market(&self, person: PartyId, offer: OfferId) -> Work<'_, (), Unavailable> {
+        if self.said().market_down {
+            return Box::pin(core::future::ready(Err(Unavailable)));
+        }
+        self.said().marketed.push((person, offer));
+        done(())
+    }
+
+    fn not_granted(&self, person: PartyId, offer: OfferId) -> Work<'_, (), Unavailable> {
+        self.said().not_granted.push((person, offer));
+        done(())
+    }
+
+    fn hand_code<'a>(
+        &'a self,
+        person: PartyId,
+        offer: OfferId,
+        code: &'a Token,
+    ) -> Work<'a, (), Unavailable> {
+        let code = code.as_str().to_owned();
+        self.said().codes.push((person, offer, code));
+        done(())
+    }
+
+    fn keyed_hash<'a>(&'a self, text: &'a str) -> Work<'a, Hash, Unavailable> {
+        done(keyed(text))
+    }
+
+    fn point_rate(&self) -> Work<'_, Option<PointRate>, Unavailable> {
+        done(self.said().rate)
+    }
+
+    fn report_points(&self, _: Instant, open: Money, pending: Money) -> Work<'_, (), Unavailable> {
+        self.said().reports.push((open, pending));
+        done(())
+    }
+}
+
+/// The keyed hash of the tests: not a secret, only stable and different for each text.
+pub(crate) fn keyed(text: &str) -> Hash {
+    use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+    let part = |seed: u8| {
+        let mut hasher = DefaultHasher::new();
+        (seed, text).hash(&mut hasher);
+        format!("{:016x}", hasher.finish())
+    };
+    Hash::parse(&[1, 2, 3, 4].map(part).concat()).unwrap()
 }

@@ -1,0 +1,107 @@
+{
+  "name": "material-list-tile-controls",
+  "root": {
+    "id": "frame",
+    "type": "Align",
+    "props": {
+      "alignment": {
+        "start": -1,
+        "y": -1
+      }
+    },
+    "children": [
+      {
+        "id": "col",
+        "type": "Column",
+        "props": {
+          "crossAxisAlignment": "start",
+          "mainAxisSize": "min"
+        },
+        "children": [
+          {
+            "id": "check",
+            "type": "CheckboxListTile",
+            "props": {
+              "controlAffinity": "leading",
+              "materialTapTargetSize": "padded",
+              "horizontalTitleGap": 4
+            },
+            "children": [
+              {
+                "id": "check-secondary",
+                "type": "Text",
+                "props": {
+                  "text": "S"
+                },
+                "slot": "secondary"
+              },
+              {
+                "id": "check-title",
+                "type": "Text",
+                "props": {
+                  "text": "Alerts"
+                },
+                "slot": "title"
+              }
+            ]
+          },
+          {
+            "id": "switch",
+            "type": "SwitchListTile",
+            "props": {
+              "controlAffinity": "leading",
+              "contentPadding": {
+                "start": 0,
+                "end": 0
+              }
+            },
+            "children": [
+              {
+                "id": "switch-secondary",
+                "type": "Text",
+                "props": {
+                  "text": "S"
+                },
+                "slot": "secondary"
+              },
+              {
+                "id": "switch-title",
+                "type": "Text",
+                "props": {
+                  "text": "Alerts"
+                },
+                "slot": "title"
+              }
+            ]
+          },
+          {
+            "id": "radio",
+            "type": "RadioListTile",
+            "props": {
+              "controlAffinity": "trailing",
+              "visualDensity": "comfortable"
+            },
+            "children": [
+              {
+                "id": "radio-secondary",
+                "type": "Text",
+                "props": {
+                  "text": "S"
+                },
+                "slot": "secondary"
+              },
+              {
+                "id": "radio-title",
+                "type": "Text",
+                "props": {
+                  "text": "Alerts"
+                },
+                "slot": "title"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -27,6 +27,11 @@
     "role": "image",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "package": "plux_lottie",
   "props": [
     {

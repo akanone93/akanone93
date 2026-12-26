@@ -693,6 +693,28 @@
       "description": "The highest platform risk metric, such as recent app activity, that still qualifies a device for assurance level AL3."
     },
     {
+      "key": "runtimeKeyBackend",
+      "type": "enum",
+      "values": [
+        "any",
+        "noFile",
+        "pkcs11"
+      ],
+      "tighter": "order",
+      "defaults": {
+        "standard": "any",
+        "strict": "noFile",
+        "maximum": "pkcs11"
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-032",
+        "SEC-182"
+      ],
+      "description": "Which signing backend may hold a server runtime's keys: any, any but the file backend, or PKCS#11 only."
+    },
+    {
       "key": "screenshotBlockingDefault",
       "type": "bool",
       "tighter": "true",
@@ -709,6 +731,27 @@
       "description": "Whether every screen blocks screenshots and screen recording, as a secure page does. A page cannot opt out: protection is the default and only a configuration change lifts it."
     },
     {
+      "key": "smsAnyRecipient",
+      "type": "enum",
+      "values": [
+        "approval",
+        "off"
+      ],
+      "tighter": "order",
+      "defaults": {
+        "standard": "approval",
+        "strict": "approval",
+        "maximum": "off"
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "CHN-027",
+        "SEC-182"
+      ],
+      "description": "Whether an app may be approved to send SMS to numbers other than the caller's own."
+    },
+    {
       "key": "tls12Allowed",
       "type": "bool",
       "tighter": "false",
@@ -723,6 +766,176 @@
         "SEC-040"
       ],
       "description": "Whether connections may negotiate TLS 1.2 instead of requiring TLS 1.3."
+    },
+    {
+      "key": "ussdChannel",
+      "type": "enum",
+      "values": [
+        "allowed",
+        "exceptionOnly"
+      ],
+      "tighter": "order",
+      "defaults": {
+        "standard": "allowed",
+        "strict": "allowed",
+        "maximum": "exceptionOnly"
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-026",
+        "SEC-182"
+      ],
+      "description": "Whether an app may use USSD, or only with an approved exception."
+    },
+    {
+      "key": "ussdInAppApproval",
+      "type": "enum",
+      "values": [
+        "off",
+        "optional",
+        "required"
+      ],
+      "tighter": "order",
+      "defaults": {
+        "standard": "off",
+        "strict": "optional",
+        "maximum": "optional"
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-028",
+        "SEC-182"
+      ],
+      "description": "Whether high-risk USSD actions can require, or always require, approval in the registered app."
+    },
+    {
+      "key": "ussdPinLockoutSeconds",
+      "type": "seconds",
+      "tighter": "higher",
+      "defaults": {
+        "standard": 1800,
+        "strict": 3600,
+        "maximum": 86400
+      },
+      "bounds": {
+        "min": 60,
+        "max": 2592000
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-023",
+        "SEC-182"
+      ],
+      "description": "How long a number stays locked after too many wrong PINs."
+    },
+    {
+      "key": "ussdPinMaxAttempts",
+      "type": "count",
+      "tighter": "lower",
+      "defaults": {
+        "standard": 5,
+        "strict": 3,
+        "maximum": 3
+      },
+      "bounds": {
+        "min": 1,
+        "max": 10
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-023",
+        "SEC-182"
+      ],
+      "description": "Wrong PINs in a row after which a number is locked for the app."
+    },
+    {
+      "key": "ussdPushPinWindowSeconds",
+      "type": "seconds",
+      "tighter": "lower",
+      "defaults": {
+        "standard": 120,
+        "strict": 60,
+        "maximum": 0
+      },
+      "bounds": {
+        "min": 0,
+        "max": 600
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-029",
+        "SEC-182"
+      ],
+      "description": "How long after an action of the user a push may ask for a PIN; 0 allows no PIN in a push."
+    },
+    {
+      "key": "ussdSessionTokenLifetime",
+      "type": "seconds",
+      "tighter": "lower",
+      "defaults": {
+        "standard": 300,
+        "strict": 180,
+        "maximum": 120
+      },
+      "bounds": {
+        "min": 30,
+        "max": 900
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-022",
+        "SEC-182"
+      ],
+      "description": "Longest lifetime of an end-user token of a USSD session."
+    },
+    {
+      "key": "ussdSimSwapBlockHours",
+      "type": "count",
+      "tighter": "higher",
+      "defaults": {
+        "standard": 24,
+        "strict": 48,
+        "maximum": 72
+      },
+      "bounds": {
+        "min": 1,
+        "max": 720
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-024",
+        "SEC-182"
+      ],
+      "description": "Hours after a SIM swap in which sensitive USSD actions are refused."
+    },
+    {
+      "key": "ussdSimSwapUnknown",
+      "type": "enum",
+      "values": [
+        "allow",
+        "limits",
+        "deny"
+      ],
+      "tighter": "order",
+      "defaults": {
+        "standard": "allow",
+        "strict": "limits",
+        "maximum": "deny"
+      },
+      "travelsToDevice": false,
+      "phase": "P17",
+      "requirements": [
+        "USSD-024",
+        "SEC-182"
+      ],
+      "description": "What happens to a sensitive USSD action when the operator gives no SIM-swap answer: allowed, allowed within the reduced risk limits, or refused."
     }
   ]
 }

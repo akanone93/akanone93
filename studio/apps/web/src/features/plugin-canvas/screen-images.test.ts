@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, mock, test } from "bun:test";
-import { assetRefsOf, type ImageAsset, imageUrlOf, loadAssetImages } from "./screen-images.ts";
+import { assetRefsOf, type ImageAsset, imageUrlOf, loadAssetImages, pickableImages } from "./screen-images.ts";
 
 const asset = (id: string, mediaType: string, variants: ImageAsset["variants"]): ImageAsset => ({
   id,
@@ -63,4 +63,22 @@ describe("[AST-002] the images the canvas loads", () => {
     expect(got).toEqual([{ key: "asset:s", bytes: new Uint8Array([137, 80]) }]);
     expect(fetchBytes.mock.calls.map((c) => c[0])).toEqual(["/s.svg", "/t.svg"]);
   });
+});
+
+test("the image picker offers the app's images, not the ones Studio made itself (AST-002, STU-134)", () => {
+  const asset = (id: string, name: string) => ({
+    id,
+    name,
+    mediaType: "image/png",
+    variants: [{ kind: "png", density: 1, artifact: { urls: [`/a/${id}`] } }],
+  });
+  const listed = [
+    asset("1", "images/loaf.png"),
+    asset("2", "thumbnails/page.png"),
+    asset("3", "previews/slot.png"),
+    asset("4", "l10n-context/key.png"),
+  ];
+  expect(pickableImages(listed as unknown as Parameters<typeof pickableImages>[0]).map((i) => i.name)).toEqual([
+    "images/loaf.png",
+  ]);
 });

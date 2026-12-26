@@ -5,8 +5,11 @@ package document_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -256,4 +259,33 @@ func TestApplyChangeSetRefusals(t *testing.T) {
 		}
 	}
 	f.unchanged(ctx, t)
+}
+
+// Verifies: AI-005, STU-055.
+// What runs with a change set is stored with it or not at all: its error
+// leaves every draft as it was.
+func TestApplyChangeSetThen_AI_005(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := newChangeSetFixture(t)
+	refused := errors.New("the decision was made elsewhere")
+	seen := false
+	_, err := f.docs.ApplyChangeSetThen(ctx, f.owner, f.app, document.Tag{}, f.move(), func(ctx context.Context, tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM documents WHERE path = $1)`, movedTo).Scan(&seen); err != nil {
+			return err
+		}
+		return refused
+	})
+	if !errors.Is(err, refused) || !seen {
+		t.Errorf("the function saw the writes: %t; its error: %v", seen, err)
+	}
+	if _, err := f.docs.GetDocument(ctx, f.owner, f.app, f.cards, movedTo); err == nil {
+		t.Error("the change set was written in spite of the error")
+	}
+	if _, err := f.docs.ApplyChangeSetThen(ctx, f.owner, f.app, document.Tag{}, f.move(), func(context.Context, pgx.Tx) error { return nil }); err != nil {
+		t.Errorf("the same change set again: %v", err)
+	}
+	if _, err := f.docs.GetDocument(ctx, f.owner, f.app, f.cards, movedTo); err != nil {
+		t.Errorf("the moved page: %v", err)
+	}
 }

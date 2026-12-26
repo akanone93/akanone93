@@ -4,13 +4,15 @@
 import { useLingui } from "@lingui/react";
 import { Button, Dialog, Field, Icon, Input, Tooltip, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
+import { whileOpen } from "../../lib/steady.ts";
 import { jsonEqual } from "../editor/json-patch.ts";
 import type { LoadPublished } from "../json-editor/use-published.ts";
 import type { ValidatorClient } from "../problems/validator-client.ts";
+import { baseTypes, declaredTypes } from "../state-designer/state-model.ts";
 import { type DesignerMessages, designerMessages } from "./designers.messages.ts";
-import { ProblemList, Status } from "./parts.tsx";
+import { ProblemList, Status, useDiscardGuard } from "./parts.tsx";
 import {
   type DesignerDocument,
   hasErrors,
@@ -26,6 +28,8 @@ export interface DbSchemaOverlayProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly documents: readonly DesignerDocument[] | undefined;
+  /** The app's documents: a field may have a type the app declares. */
+  readonly appDocuments: readonly DesignerDocument[] | undefined;
   readonly validatePage: ((file: string, data: string) => Promise<readonly Problem[]>) | undefined;
   /** The Go migration planner (L-12). */
   readonly tool: ValidatorClient["tool"];
@@ -195,11 +199,14 @@ function CollectionEditor(props: {
   collection: Json;
   onChange: (c: Json) => void;
   canEdit: boolean;
+  /** The type names a field's type is offered from (SCH-010). */
+  types: readonly string[];
   m: DesignerMessages;
   /** The collection's own actions, in its section's header (remove). */
   actions?: React.ReactNode;
 }) {
   const { collection: c, onChange, canEdit, m } = props;
+  const typeList = useId();
   const fields = objects(c["fields"]);
   const plans = objects(c["migrations"]);
   const set = (patch: Json) => onChange({ ...c, ...patch });
@@ -255,6 +262,11 @@ function CollectionEditor(props: {
           </Button>
         }
       >
+        <datalist id={typeList}>
+          {props.types.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
         <div className="sheet-table" data-columns="field">
           <div className="sheet-table-head" aria-hidden="true">
             <span>{m.dbFieldName}</span>
@@ -275,6 +287,7 @@ function CollectionEditor(props: {
               />
               <Input
                 aria-label={m.dbFieldType}
+                list={typeList}
                 value={String(f["type"] ?? "")}
                 dir="ltr"
                 disabled={!canEdit}
@@ -386,10 +399,12 @@ function tidyPlan(p: Json): Json {
 }
 
 /** The DB schema designer V7 (STU-063): collections and fields of the on-device database, with the migration preview from the Go planner (DB-005). */
-export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
+export const DbSchemaOverlay = whileOpen(function DbSchemaOverlay(props: DbSchemaOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => designerMessages(i18n), [i18n]);
   const { path, value } = useDocumentValue(props.documents, "plugin.json");
+  const appValue = useDocumentValue(props.appDocuments, "app.json").value;
+  const types = useMemo(() => [...declaredTypes(value, appValue), ...baseTypes], [value, appValue]);
   const { canEdit, apply } = useApply(path, "db-schema");
   const [collections, setCollections] = useState<Json[]>([]);
   const [selected, setSelected] = useState(0);
@@ -425,12 +440,13 @@ export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
     ]);
     setSelected(collections.length);
   };
+  const guard = useDiscardGuard(changed && canEdit, props.onClose, m);
   return (
     <Dialog
       open={props.open}
       onOpenChange={(open) => {
         if (!open) {
-          props.onClose();
+          guard.requestClose();
         }
       }}
       size="full"
@@ -512,6 +528,7 @@ export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
           <CollectionEditor
             collection={current}
             canEdit={canEdit}
+            types={types}
             m={m}
             onChange={(c) => setCollections((all) => all.map((x, i) => (i === selected ? c : x)))}
             actions={
@@ -531,6 +548,7 @@ export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
           />
         )}
       </SheetLayout>
+      {guard.confirm}
     </Dialog>
   );
-}
+});

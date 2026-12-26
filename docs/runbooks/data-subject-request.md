@@ -27,9 +27,11 @@ personal-data map says so.
 
 1. Confirm who is asking, with the person or their representative, before any action. This is the
    organisation's step; the request itself carries only the subject identifier.
-2. Identify the subject: a device identifier, or the pseudonymous user reference the host app set.
-   The subject is identified in tombstones and audit entries by a hash of its organisation, kind and
-   identifier, so the identifier itself is needed only for the request.
+2. Identify the subject: a device identifier, the pseudonymous user reference the host app set, or,
+   for a person who uses an app over a text channel, the app and the identity the institution gives
+   them (kind `SUBJECT_KIND_END_USER` with `app_id`). The subject is identified in tombstones and audit
+   entries by a hash of its organisation, kind and identifier, so the identifier itself is needed only
+   for the request.
 3. Read the personal-data map with `DataSubjectService.GetPersonalDataMap` to see which stores the
    organisation's data is in, and what each store does on erasure.
 

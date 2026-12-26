@@ -1,12 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { Code } from "@connectrpc/connect";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { rememberApp } from "../../lib/current-app.ts";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // The app last opened lives in the browser's storage; each test starts without one.
+  globalThis.localStorage?.clear();
+});
 
 const base = `/o/${orgA}/admin`;
 const all = [
@@ -38,6 +43,12 @@ async function choose(option: HTMLElement): Promise<void> {
 }
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
+
+async function chooseRole(name: string): Promise<void> {
+  fireEvent.click(screen.getByRole("combobox", { name: "Role to grant" }));
+  await choose(await screen.findByRole("option", { name }));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Role to grant" }).textContent).toContain(name));
+}
 
 describe("[STU-116] organisation administration", () => {
   test("O15 renames the organisation and the area's navigation lists every page", async () => {
@@ -87,6 +98,37 @@ describe("[STU-116] organisation administration", () => {
     );
   });
 
+  test("O32 opens on the app in use and keeps the chosen app and environment in the address", async () => {
+    const state: Upstream = {
+      permissions: [...all, "app.read", "secrets.manage"],
+      admin: {
+        calls: [],
+        apps: [
+          { id: "app1", name: "Demo" },
+          { id: "app2", name: "Harbour" },
+        ],
+        secrets: { "env-prod": [{ key: "LIVE_KEY", hint: "…x9Qa" }] },
+      },
+    };
+    rememberApp(orgA, "app2");
+    const { router } = renderApp(`${base}/environments`, state);
+    const app = () => screen.getByRole("combobox", { name: "App" }).textContent;
+    await waitFor(() => expect(app()).toContain("Harbour"));
+    expect(screen.getByRole("button", { name: "App: Harbour. Switch app" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "App" }));
+    await choose(await screen.findByRole("option", { name: "Demo" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ app: "app1" }));
+    // The sidebar names the app whose secrets the page sets.
+    await screen.findByRole("button", { name: "App: Demo. Switch app" });
+    fireEvent.click(await screen.findByRole("button", { name: "Show secrets" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ app: "app1", env: "production" }));
+    const address = router.state.location.href;
+    cleanup();
+    renderApp(address, state);
+    await screen.findByText("LIVE_KEY");
+    expect(app()).toContain("Demo");
+  });
+
   test("O32 creates an environment, and only with environment.manage", async () => {
     const state: Upstream = { admin: { calls: [], apps: [{ id: "app1", name: "Apply Register" }] } };
     renderApp(`${base}/environments`, { permissions: [...all, "secrets.manage", "environment.manage"], ...state });
@@ -115,6 +157,42 @@ describe("[STU-116] organisation administration", () => {
     await screen.findByText("Your role does not include the permission this page needs.");
   });
 
+  test("O16 preselects no role and asks for one before inviting", async () => {
+    const state: Upstream = { admin: { calls: [], roles: [{ key: "admin", name: "Admin", permissions: [] }] } };
+    open("/members", state);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    expect(screen.getByRole("combobox", { name: "Role to grant" }).textContent).toContain("Choose a role");
+    type("Email address to invite", "new@example.org");
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("alert").textContent).toContain("Choose a role");
+    expect(calls(state)).toEqual([]);
+  });
+
+  test("O16 says that an address is already a member, links to them and changes nothing", async () => {
+    const state: Upstream = {
+      admin: {
+        calls: [],
+        roles: [{ key: "viewer", name: "Viewer", permissions: [] }],
+        members: [{ userId: "u2", displayName: "Grace", email: "grace@example.org", role: "admin" }],
+      },
+    };
+    open("/members", state);
+    await screen.findByRole("link", { name: "Grace" });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Invite" }).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    await chooseRole("Viewer");
+    type("Email address to invite", " Grace@Example.org ");
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    const link = await screen.findByRole("link", { name: "Open this member" });
+    expect(link.getAttribute("href")).toBe(`${base}/members/u2`);
+    expect(screen.getByRole("alert").textContent).toContain("already a member");
+    expect(calls(state)).toEqual([]);
+  });
+
   test("O16 lists members and shows an invitation once, never again", async () => {
     const state: Upstream = {
       admin: {
@@ -131,12 +209,25 @@ describe("[STU-116] organisation administration", () => {
     );
     // A member's role reads as its name, not its key (build log row 312).
     await screen.findByRole("cell", { name: "Editor" });
+    const { happyDOM } = window as unknown as { readonly happyDOM: { readonly setURL: (url: string) => void } };
+    const before = window.location.href;
+    happyDOM.setURL("https://studio.example.org/");
+    await chooseRole("Editor");
     type("Email address to invite", "new@example.org");
     fireEvent.click(screen.getByRole("button", { name: "Invite" }));
-    await screen.findByText("invite-secret-1");
+    // The link to send, not the bare code, with a word on what it is for and a way to copy it.
+    const link = "https://studio.example.org/invite/invite-secret-1";
+    await screen.findByText(link);
+    expect(screen.getByText(/Send this link to the person you invited/)).toBeDefined();
+    const copy = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await screen.findByText("Link copied");
+    expect(copy).toHaveBeenCalledWith(link);
+    copy.mockRestore();
     expect(calls(state)).toEqual(['addMember:{"email":"new@example.org","role":"editor"}']);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    await waitFor(() => expect(screen.queryByText("invite-secret-1") === null).toBe(true));
+    await waitFor(() => expect(screen.queryByText(link) === null).toBe(true));
+    happyDOM.setURL(before);
   });
 
   test("O16 removes a member only after the person types the confirmation", async () => {
@@ -552,6 +643,19 @@ describe("[STU-116] organisation administration", () => {
     expect(await screen.findByText("A second factor is required")).toBeTruthy();
   });
 
+  test("a page that needs a second factor leads a person who has none to add a security key [SEC-103]", async () => {
+    open("/restrictions", {
+      identity: { factors: [], calls: [] },
+      admin: {
+        calls: [],
+        refused: { listRestrictions: [Code.PermissionDenied, "PLX-8011: a second factor is required"] },
+      },
+    });
+    expect(await screen.findByText("Add a security key to open this page")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add a security key" }).getAttribute("href")).toBe("/me/security-keys");
+    expect(screen.queryByText("A second factor is required")).toBeNull();
+  });
+
   test("O27 sends the action and resource filters to the server and filters the actor in the browser", async () => {
     const state: Upstream = {
       admin: {
@@ -582,6 +686,75 @@ describe("[STU-116] organisation administration", () => {
     expect(within(screen.getByRole("main")).queryByText("Ada")).toBeNull();
     expect(calls(state)[0]).toBe('listAuditEntries:{"filter":"action = \\"role.create\\"","orderBy":"sequence desc"}');
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeTruthy();
+  });
+
+  /** An audit log of `count` entries, one a day from 1 January 2026 on, read in pages of `size`. */
+  const auditLog = (count: number, size: number): Upstream => ({
+    admin: {
+      calls: [],
+      auditPageSize: size,
+      audit: Array.from({ length: count }, (_, i) => ({
+        id: `a${i + 1}`,
+        action: "role.create",
+        actor: "Grace",
+        targetKind: "role",
+        targetId: `role-${i + 1}`,
+        atMs: Date.UTC(2026, 0, 1 + i, 12),
+      })),
+    },
+  });
+  const auditReads = (state: Upstream) => calls(state).filter((c) => c.startsWith("listAuditEntries")).length;
+
+  test("O27 reads on through the log until the chosen dates are covered [SEC-140]", async () => {
+    const state = auditLog(12, 2);
+    open("/audit?from=2026-01-04&to=2026-01-05", state);
+    expect(await screen.findByRole("cell", { name: "role role-5" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "role role-4" })).toBeTruthy();
+    expect(screen.queryByRole("cell", { name: "role role-6" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    // 12 to 11, 10 to 9, 8 to 7, 6 to 5 and 4 to 3, whose last entry is older than the range: the last page is not read.
+    expect(auditReads(state)).toBe(5);
+  });
+
+  test("O27 exports every entry of the filters, not only the loaded rows [SEC-140]", async () => {
+    const files: Blob[] = [];
+    const created = spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      files.push(blob as Blob);
+      return "blob:audit";
+    });
+    try {
+      open("/audit?actor=grace", auditLog(450, 100));
+      await screen.findByRole("cell", { name: "role role-450" });
+      expect(screen.queryByRole("cell", { name: "role role-1" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      await waitFor(() => expect(files.length).toBe(1));
+      const rows = (await files[0]?.text())?.split("\r\n") ?? [];
+      expect(rows.length).toBe(451);
+      expect(rows.at(-1)).toContain('"role role-1"');
+      expect(screen.queryByText(/The file is not complete/)).toBeNull();
+    } finally {
+      created.mockRestore();
+    }
+  });
+
+  test("O27 says so when a search or an export stops before the end of the log [SEC-140]", async () => {
+    const created = spyOn(URL, "createObjectURL").mockReturnValue("blob:audit");
+    try {
+      const state = auditLog(500, 1);
+      open("/audit?to=2026-01-01", state);
+      expect(await screen.findByText(/The search stopped before the end of the log/)).toBeTruthy();
+      expect(auditReads(state)).toBe(200);
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      expect(await screen.findByText(/The file is not complete/)).toBeTruthy();
+      expect(auditReads(state)).toBe(400);
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(auditReads(state)).toBe(600));
+      fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      expect(await screen.findByRole("cell", { name: "role role-1" })).toBeTruthy();
+      expect(screen.queryByText(/The search stopped before the end of the log/)).toBeNull();
+    } finally {
+      created.mockRestore();
+    }
   });
 
   test("O27 says why the export destinations are not shown instead of showing none", async () => {
@@ -648,11 +821,41 @@ describe("[STU-116] organisation administration", () => {
     const state: Upstream = { admin: { calls: [], retention: [{ dataClass: "telemetry", days: 30 }] } };
     open("/retention", state);
     await screen.findAllByText("telemetry");
-    fireEvent.change(screen.getByLabelText("Days to keep"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Days to keep (0: no limit)"), { target: { value: "60" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(calls(state)).toEqual(['setRetention:{"dataClass":"telemetry","days":60,"immediate":false}']),
     );
+  });
+
+  test("O29 names the data classes, and says when one is kept without limit", async () => {
+    const settings = [
+      { dataClass: "raw_events", days: 395 },
+      { dataClass: "rollups", days: 0 },
+      { dataClass: "audit_production", days: 3653 },
+    ];
+    open("/retention", { admin: { retention: settings } });
+    const table = await screen.findByRole("table", { name: "Retention" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(
+      rows.map((r) =>
+        within(r)
+          .getAllByRole("cell")
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
+      ["Raw events", "395 days", "Yes"],
+      ["Rollups", "No limit", "Yes"],
+      ["Production audit log", "3,653 days", "Yes"],
+    ]);
+    expect(screen.getByRole("combobox", { name: "Data class" }).textContent).toContain("Raw events");
+  });
+
+  test("O30 says that there is no licence, without an expiry or other empty lines", async () => {
+    open("/license", { admin: { license: { state: "absent" } } });
+    await screen.findByText("No licence");
+    expect(screen.queryByText("absent") === null).toBe(true);
+    expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["State"]);
   });
 
   test("O30 shows the licence and disables the upload for anyone but an installation administrator", async () => {

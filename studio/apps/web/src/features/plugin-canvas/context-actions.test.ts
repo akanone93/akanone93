@@ -11,6 +11,7 @@ import {
   crossAlignRecipe,
   siblingOf,
   wrapInRecipe,
+  wrapTypes,
 } from "./context-actions.ts";
 
 const text = (id: string) => ({ id, type: "Text", props: { data: id } });
@@ -33,6 +34,17 @@ describe("PC-19 the context toolbar [STU-067]", () => {
     });
     wrapInRecipe("w1", "w2", "Row")(root);
     expect(root.children[0]).toMatchObject({ id: "w2", type: "Row", children: [{ id: "w1" }] });
+  });
+
+  test("content that runs past the screen can be wrapped in a scroll view", () => {
+    expect(wrapTypes).toContain("SingleChildScrollView");
+    const root = { id: "r", type: "Scaffold", slots: { body: { id: "c", type: "Column", children: [] } } };
+    wrapInRecipe("c", "w", "SingleChildScrollView")(root);
+    expect(root.slots.body).toEqual({
+      id: "w",
+      type: "SingleChildScrollView",
+      slots: { child: { id: "c", type: "Column", children: [] } },
+    } as never);
   });
 
   test("converting keeps the props both widgets declare and the children in the form the new one takes", () => {

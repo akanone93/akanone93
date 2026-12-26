@@ -30,6 +30,12 @@
     "role": "text",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "native",
+      "mapping": "text"
+    }
+  },
   "props": [
     {
       "name": "textSpan",

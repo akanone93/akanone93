@@ -359,7 +359,7 @@ describe("a painted text is drawn at the size it was measured at [A11Y-005] [STU
         });
         const axisOf = (scale?: number) =>
           [...itemsOf(root, scale).values()].filter(
-            (i): i is TextSpec => i.kind === "text" && i.id.startsWith("s/c#paintt"),
+            (i): i is TextSpec => i.kind === "text" && i.id.startsWith("s/c#paintt") && labels.includes(i.text),
           );
         expect(axisOf().map((t) => [t.text, t.size])).toEqual(labels.map((l) => [l, 11]));
         const axis = axisOf(2);
@@ -369,6 +369,12 @@ describe("a painted text is drawn at the size it was measured at [A11Y-005] [STU
           ["March", 22],
           ["May", 22],
         ]);
+        const numbers = [...itemsOf(root, 2).values()].filter(
+          (i): i is TextSpec => i.kind === "text" && i.id.startsWith("s/c#paintt") && !labels.includes(i.text),
+        );
+        expect(numbers.map((t) => [t.text, t.size, drawn(t).lines])).toEqual(
+          ["0", "2", "4", "6"].map((n) => [n, 22, 1]),
+        );
         const box = measured(root, "c", 2);
         const marks = [...itemsOf(root, 2).values()].flatMap((i) =>
           i.kind === "rect" && /^s\/c#paint\d/.test(i.id) ? [i.y + i.h] : [],

@@ -143,7 +143,9 @@ func Recompile(m *Memo, p *schema.Project, opts Options, dirty []string) (res *R
 	}
 	// A page experiment folds pages across the documents an incremental
 	// compilation would keep; such a project is compiled whole.
-	if hasPageExperiments(p) {
+	// Reachability on a text channel spans the whole project, so such a
+	// project is compiled whole too.
+	if hasPageExperiments(p) || hasTextChannel(p) {
 		return nil, nil, false
 	}
 	focus, ok := m.focusOf(p, dirty)

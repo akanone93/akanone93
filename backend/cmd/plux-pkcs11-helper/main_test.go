@@ -10,6 +10,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -18,12 +19,13 @@ import (
 func TestParseArgsRequiresTheTokenAndTheSocket(t *testing.T) {
 	t.Parallel()
 	for name, args := range map[string][]string{
-		"nothing":     {},
-		"no module":   {"--token-label", "t", "--socket", "/s"},
-		"no label":    {"--module", "/m.so", "--socket", "/s"},
-		"no socket":   {"--module", "/m.so", "--token-label", "t"},
-		"unknown":     {"--module", "/m.so", "--token-label", "t", "--socket", "/s", "--pin", "1234"},
-		"a PIN value": {"--module", "/m.so", "--token-label", "t", "--socket", "/s", "-pin=1234"},
+		"nothing":             {},
+		"no module":           {"--token-label", "t", "--socket", "/s"},
+		"no label":            {"--module", "/m.so", "--socket", "/s"},
+		"no socket":           {"--module", "/m.so", "--token-label", "t"},
+		"unknown":             {"--module", "/m.so", "--token-label", "t", "--socket", "/s", "--pin", "1234"},
+		"empty agreement key": {"--module", "/m.so", "--token-label", "t", "--socket", "/s", "--agreement-key", ""},
+		"a PIN value":         {"--module", "/m.so", "--token-label", "t", "--socket", "/s", "-pin=1234"},
 	} {
 		if _, err := parseArgs(args, &bytes.Buffer{}); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -32,6 +34,20 @@ func TestParseArgsRequiresTheTokenAndTheSocket(t *testing.T) {
 	o, err := parseArgs([]string{"--module", "/m.so", "--token-label", "t", "--socket", "/s", "--pin-file", "/p"}, &bytes.Buffer{})
 	if err != nil || o.module != "/m.so" || o.tokenLabel != "t" || o.socket != "/s" || o.pinFile != "/p" {
 		t.Errorf("parseArgs = %+v, %v", o, err)
+	}
+	if len(o.agreementKeys) != 0 {
+		t.Errorf("agreement keys nobody named: %q", o.agreementKeys)
+	}
+}
+
+// Verifies: USSD-032.
+func TestParseArgsCollectsTheAgreementKeys_USSD_032(t *testing.T) {
+	t.Parallel()
+	o, err := parseArgs([]string{
+		"--module", "/m.so", "--token-label", "t", "--socket", "/s", "--agreement-key", "a", "--agreement-key=b",
+	}, &bytes.Buffer{})
+	if err != nil || !slices.Equal(o.agreementKeys, []string{"a", "b"}) {
+		t.Errorf("agreement keys = %q, %v", o.agreementKeys, err)
 	}
 }
 

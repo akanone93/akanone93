@@ -223,6 +223,8 @@ An account with its masked number and balance; flipping shows the back.
 
 ID 169 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90 µs · role button · interactive
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `name` | 1 | `string`, required | — | The account's name. |
@@ -240,6 +242,8 @@ ID 169 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90
 A chip that triggers an action related to primary content.
 
 ID 61 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ActionChip` · android, ios · cost 25 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -277,6 +281,8 @@ Aligns its child within itself and optionally sizes itself based on the child.
 
 ID 8 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Align` · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `alignment` | 1 | `Alignment` | `"center"` |  |
@@ -292,6 +298,8 @@ ID 8 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Align` · androi
 A money entry field: the locale's group and decimal separators, the currency's minor units, and a range.
 
 ID 159 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90 µs · role textField · interactive
+
+Text channels: USSD mapped → input (amount)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -311,6 +319,8 @@ ID 159 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90
 Animates its child's alignment.
 
 ID 141 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedAlign` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -333,6 +343,8 @@ ID 141 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedAlign`
 A `Container` that animates to new values of its props.
 
 ID 139 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedContainer` · android, ios · cost 40 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -364,6 +376,8 @@ Cross-fades between two children, sizing to the one shown.
 
 ID 148 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedCrossFade` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `crossFadeState` | 1 | `CrossFadeState`, required | — |  |
@@ -391,6 +405,8 @@ Animates its child's opacity.
 
 ID 140 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedOpacity` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `opacity` | 1 | `double`, required | — | Must be at least 0 and at most 1. |
@@ -412,6 +428,8 @@ Animates the padding around its child.
 
 ID 142 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedPadding` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `padding` | 1 | `EdgeInsets`, required | — |  |
@@ -431,6 +449,8 @@ ID 142 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedPaddin
 Animates the position of its child in a `Stack`.
 
 ID 143 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedPositioned` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -457,6 +477,8 @@ Animates its child's rotation, in turns.
 
 ID 145 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedRotation` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `turns` | 1 | `double`, required | — |  |
@@ -478,6 +500,8 @@ ID 145 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedRotati
 Animates its child's scale.
 
 ID 144 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedScale` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -501,6 +525,8 @@ Animates its own size to its child's.
 
 ID 149 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedSize` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `alignment` | 1 | `Alignment` | `"center"` |  |
@@ -523,6 +549,8 @@ Animates its child's offset, in multiples of its size.
 
 ID 146 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedSlide` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `offset` | 1 | `Offset`, required | — |  |
@@ -543,6 +571,8 @@ Cross-fades between its old and new child when the child changes.
 
 ID 147 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedSwitcher` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `duration` | 1 | `duration`, required | — | The animation's length in milliseconds; zero when the platform asks for reduced motion (ANI-007). |
@@ -559,6 +589,8 @@ ID 147 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `AnimatedSwitch
 A Material top app bar.
 
 ID 87 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `AppBar` · android, ios · cost 40 µs · role header
+
+Text channels: USSD mapped → title
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -601,6 +633,8 @@ Sizes its child to a specific aspect ratio.
 
 ID 14 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `AspectRatio` · android, ios · cost 6 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `aspectRatio` | 1 | `double`, required | — |  |
@@ -614,6 +648,8 @@ ID 14 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `AspectRatio` ·
 Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.
 
 ID 204 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1000 µs · role group · interactive
+
+Text channels: USSD blocked: USSD cannot play sound.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -636,6 +672,8 @@ A text field that offers the `options` containing the typed text, ignoring case.
 
 ID 124 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Autocomplete` · android, ios · cost 20 µs · role textField · interactive
 
+Text channels: USSD mapped → choice
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `options` | 1 | `list<string>`, required | — |  |
@@ -653,6 +691,8 @@ A back-arrow button that pops the current route.
 
 ID 84 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `BackButton` · android, ios · cost 20 µs · role button · interactive
 
+Text channels: USSD mapped → option
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `color` | 1 | `color` | — |  |
@@ -667,6 +707,8 @@ ID 84 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `BackButton` · 
 Blurs everything painted behind its child (WGT-020).
 
 ID 112 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `BackdropFilter` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -683,6 +725,8 @@ ID 112 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `BackdropFilter
 A small label, typically a count, on top of its child.
 
 ID 62 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Badge` · android, ios · cost 10 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -707,6 +751,8 @@ Bars per series over shared labels. Screen readers get a text summary per series
 
 ID 194 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 400 µs · role image
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `series` | 1 | `list<ChartSeries>`, required | — | The series; they share the labels. |
@@ -720,6 +766,8 @@ ID 194 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40
 A live camera preview that reads QR codes and one-dimensional barcodes of the chosen formats. Needs the `camera` device API: the plugin declares it, the app approves it (SEC-080), and the host declares the camera usage description. Ships in `plux_scanner`.
 
 ID 200 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 400 µs · role image
+
+Text channels: USSD blocked: USSD has no camera. Ask for the number under the code.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -742,6 +790,8 @@ Positions its child according to the child's baseline.
 
 ID 16 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Baseline` · android, ios · cost 6 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `baseline` | 1 | `double`, required | — |  |
@@ -756,6 +806,8 @@ ID 16 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Baseline` · an
 A button that triggers a biometric step-up (SEC-027).
 
 ID 107 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 80 µs · role button · interactive
+
+Text channels: USSD mapped → pin-step
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -772,6 +824,8 @@ ID 107 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 80
 A Material bottom app bar.
 
 ID 88 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `BottomAppBar` · android, ios · cost 25 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -793,6 +847,8 @@ ID 88 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `BottomAppBar` �
 A bar of two or more items along the bottom; tapping one fires `onTap` with its index.
 
 ID 129 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `BottomNavigationBar` · android, ios · cost 20 µs · role tab · interactive
+
+Text channels: USSD mapped → menu
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -819,6 +875,8 @@ A month grid for picking a date in the Gregorian calendar.
 
 ID 125 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `CalendarDatePicker` · android, ios · cost 20 µs · role group · interactive
 
+Text channels: USSD mapped → input (date)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `initialDate` | 1 | `date`, required | — |  |
@@ -836,6 +894,8 @@ ID 125 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `CalendarDatePi
 A Material card: a panel with slightly rounded corners and an elevation shadow.
 
 ID 54 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Card` · android, ios · cost 15 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -859,6 +919,8 @@ Pages of children swiped horizontally, with page indicators and optional autopla
 
 ID 184 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 100 µs · role list
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `autoplay` | 1 | `bool` | `false` | Advances on its own. |
@@ -877,6 +939,8 @@ Takes a list of `children` (at least 1).
 The lines, subtotal, tax and total of a cart, with a checkout action.
 
 ID 167 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 100 µs · role group
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -903,6 +967,8 @@ Centres its child within itself.
 
 ID 9 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Center` · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `widthFactor` | 1 | `double` | — | Must be at least 0. |
@@ -917,6 +983,8 @@ ID 9 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Center` · andro
 A Material checkbox.
 
 ID 68 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Checkbox`, `Checkbox.adaptive` · android, ios · cost 20 µs · role checkbox · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -947,6 +1015,8 @@ ID 68 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Checkbox`, `Che
 A list tile with a checkbox.
 
 ID 69 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CheckboxListTile`, `CheckboxListTile.adaptive` · android, ios · cost 45 µs · role checkbox · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1000,6 +1070,8 @@ A compact element representing an attribute, with an optional delete action.
 
 ID 57 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Chip` · android, ios · cost 25 µs · role none
 
+Text channels: USSD native → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `labelStyle` | 1 | `TextStyle` | — |  |
@@ -1036,6 +1108,8 @@ ID 57 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Chip` · androi
 A chip representing a single choice from a set.
 
 ID 59 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ChoiceChip` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1079,6 +1153,8 @@ A circle showing an image, initials or an icon, typically for a person.
 
 ID 51 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CircleAvatar` · android, ios · cost 15 µs · role image
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `backgroundColor` | 1 | `color` | — |  |
@@ -1104,6 +1180,8 @@ A circular progress indicator, determinate or indeterminate.
 
 ID 64 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CircularProgressIndicator`, `CircularProgressIndicator.adaptive` · android, ios · cost 15 µs · role progress
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `double` | — | Must be at least 0 and at most 1. |
@@ -1125,6 +1203,8 @@ Clips its child to an oval.
 
 ID 21 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ClipOval` · android, ios · cost 8 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `clipBehavior` | 1 | `Clip` | `"antiAlias"` |  |
@@ -1138,6 +1218,8 @@ ID 21 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ClipOval` · an
 Clips its child to a rounded rectangle.
 
 ID 20 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ClipRRect` · android, ios · cost 8 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1154,6 +1236,8 @@ A close button that pops the current route.
 
 ID 85 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CloseButton` · android, ios · cost 20 µs · role button · interactive
 
+Text channels: USSD mapped → option
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `color` | 1 | `color` | — |  |
@@ -1169,6 +1253,8 @@ Paints a colour behind its child.
 
 ID 19 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ColoredBox` · android, ios · cost 4 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `color` | 1 | `color`, required | — |  |
@@ -1183,6 +1269,8 @@ ID 19 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ColoredBox` · 
 Lays out its children vertically.
 
 ID 25 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Column` · android, ios · cost 8 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1201,6 +1289,8 @@ Takes a list of `children`.
 A checkbox that records consent to a versioned document, with a link to read it.
 
 ID 171 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60 µs · role checkbox · interactive
+
+Text channels: USSD mapped → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1221,6 +1311,8 @@ Imposes additional constraints on its child.
 
 ID 11 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ConstrainedBox` · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `constraints` | 1 | `BoxConstraints`, required | — |  |
@@ -1234,6 +1326,8 @@ ID 11 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ConstrainedBox`
 A box with optional padding, margin, size constraints, alignment, colour and decoration.
 
 ID 6 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Container` · android, ios · cost 15 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1260,6 +1354,8 @@ The time left until `endsAt`, updated once a second.
 
 ID 186 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40 µs · role text
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `endsAt` | 1 | `dateTime`, required | — | The instant the countdown ends. |
@@ -1274,6 +1370,8 @@ ID 186 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40
 A searchable list of countries named in the locale, with flags.
 
 ID 164 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90 µs · role list · interactive
+
+Text channels: USSD mapped → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1290,6 +1388,8 @@ An iOS-style activity indicator.
 
 ID 95 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoActivityIndicator` · android, ios · cost 12 µs · role progress
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `color` | 1 | `color` | — |  |
@@ -1301,6 +1401,8 @@ ID 95 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoActivi
 An iOS-style button.
 
 ID 91 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `CupertinoButton` · android, ios · cost 25 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1333,6 +1435,8 @@ Shows `actions` when `child` is long-pressed; choosing one fires `onAction` with
 
 ID 158 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `CupertinoContextMenu` · android, ios · cost 40 µs · role menu · interactive
 
+Text channels: USSD mapped → menu
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `actions` | 1 | `list<ContextMenuAction>`, required | — | The actions, in order. |
@@ -1351,6 +1455,8 @@ ID 158 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `CupertinoConte
 An iOS-style date and time wheel; `onDateTimeChanged` carries the chosen dateTime in the offset of `initialDateTime`.
 
 ID 157 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `CupertinoDatePicker` · android, ios · cost 60 µs · role group · interactive
+
+Text channels: USSD mapped → input (date)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1377,6 +1483,8 @@ An iOS-style list section with an optional header and footer.
 
 ID 97 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoListSection` · android, ios · cost 30 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `margin` | 1 | `EdgeInsets` | — |  |
@@ -1400,6 +1508,8 @@ ID 97 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoListSe
 An iOS-style list row.
 
 ID 98 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoListTile` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1427,6 +1537,8 @@ An iOS-style navigation bar with `leading`, `middle` and `trailing` slots.
 
 ID 154 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `CupertinoNavigationBar` · android, ios · cost 40 µs · role none
 
+Text channels: USSD mapped → title
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `automaticallyImplyLeading` | 1 | `bool` | `true` |  |
@@ -1449,6 +1561,8 @@ ID 154 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `CupertinoNavig
 An iOS-style scrolling wheel over its children; `selectedIndex` is bound to state and `onSelectedItemChanged` reports the wheel.
 
 ID 156 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `CupertinoPicker` · android, ios · cost 50 µs · role list · interactive
+
+Text channels: USSD mapped → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1474,6 +1588,8 @@ An iOS-style slider.
 
 ID 93 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoSlider` · android, ios · cost 30 µs · role slider · interactive
 
+Text channels: USSD mapped → input (number)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `double`, required | — |  |
@@ -1494,6 +1610,8 @@ ID 93 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoSlider
 An iOS-style sliding segmented control; `values[i]` identifies segment `children[i]`.
 
 ID 94 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoSlidingSegmentedControl` · android, ios · cost 50 µs · role button · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1519,6 +1637,8 @@ ID 94 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoSlidin
 An iOS-style switch.
 
 ID 92 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoSwitch` · android, ios · cost 25 µs · role switch · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1551,6 +1671,8 @@ An iOS-style tab bar; bind `currentIndex` to a state key and `onTap` to the acti
 
 ID 155 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `CupertinoTabBar` · android, ios · cost 40 µs · role tab · interactive
 
+Text channels: USSD mapped → menu
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `items` | 1 | `list<TabBarItem>`, required | — | The tabs, at least two. |
@@ -1570,6 +1692,8 @@ ID 155 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `CupertinoTabBa
 An iOS-style text input whose text is bound to `value`.
 
 ID 96 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoTextField` · android, ios · cost 110 µs · role textField · interactive
+
+Text channels: USSD native → input (text)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1644,6 +1768,8 @@ A searchable list of currencies named in the locale.
 
 ID 165 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90 µs · role list · interactive
 
+Text channels: USSD mapped → choice
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `string?` | — | The ISO 4217 code selected. |
@@ -1659,6 +1785,8 @@ ID 165 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90
 A scroll view composed of slivers.
 
 ID 35 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CustomScrollView` · android, ios · cost 25 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1685,6 +1813,8 @@ Shows one of `loading`, `empty`, `error` or `success` for a data source. Set `so
 
 ID 109 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 10 µs · role none
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `status` | 1 | `ListStatus` | `"ready"` | Loading, error or ready; overrides the status derived from `source`. |
@@ -1703,6 +1833,8 @@ ID 109 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 10
 A Material table with headings, sorting and optional row selection (WGT-020).
 
 ID 117 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `DataTable` · android, ios · cost 60 µs · role group · interactive
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1740,6 +1872,8 @@ Paints a decoration behind or in front of its child.
 
 ID 18 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `DecoratedBox` · android, ios · cost 8 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `decoration` | 1 | `BoxDecoration`, required | — |  |
@@ -1754,6 +1888,8 @@ ID 18 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `DecoratedBox` �
 Dismisses its child with a swipe and fires `onDismissed` with the direction.
 
 ID 133 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Dismissible` · android, ios · cost 40 µs · role none · interactive
+
+Text channels: USSD blocked: Swiping has no equivalent on a keypad. Offer the action as a button on USSD.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1780,6 +1916,8 @@ A thin horizontal line with padding on either side.
 
 ID 52 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Divider` · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `height` | 1 | `double` | — |  |
@@ -1794,6 +1932,8 @@ ID 52 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Divider` · and
 Accepts a `Draggable`'s payload dropped on it; its child is highlighted while a candidate hovers.
 
 ID 135 · Layer 1 · P5 · revision 2 (runtime 0.6.0) · Flutter `DragTarget` · android, ios · cost 30 µs · role none · interactive · type parameters T
+
+Text channels: USSD blocked: Dragging has no equivalent on a keypad.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1816,6 +1956,8 @@ ID 135 · Layer 1 · P5 · revision 2 (runtime 0.6.0) · Flutter `DragTarget` ·
 Lets the user drag its child, carrying a typed `data` payload to a `DragTarget`.
 
 ID 134 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Draggable` · android, ios · cost 40 µs · role none · interactive · type parameters T
+
+Text channels: USSD blocked: Dragging has no equivalent on a keypad.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1847,6 +1989,8 @@ A panel that slides in from the edge; fill `Scaffold.drawer` or `Scaffold.endDra
 
 ID 130 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `Drawer` · android, ios · cost 20 µs · role none
 
+Text channels: USSD mapped → menu
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `backgroundColor` | 1 | `color` | — |  |
@@ -1867,6 +2011,8 @@ ID 130 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `Drawer` · and
 A Material 3 dropdown menu with optional text filtering.
 
 ID 76 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `DropdownMenu` · android, ios · cost 80 µs · role button · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1911,6 +2057,8 @@ A month grid in one calendar with the day numbers of a second calendar beside th
 
 ID 207 · Layer 2 · P8 · revision 1 (runtime 0.5.0) · android, ios · cost 120 µs · role none · interactive
 
+Text channels: USSD mapped → input (date)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `date?` | — | The selected date. |
@@ -1928,6 +2076,8 @@ ID 207 · Layer 2 · P8 · revision 1 (runtime 0.5.0) · android, ios · cost 12
 A Material elevated button.
 
 ID 78 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `ElevatedButton` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1953,6 +2103,8 @@ A standard empty state: icon, title, message and an optional action.
 
 ID 100 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 30 µs · role none
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `icon` | 1 | `IconData?` | — | The illustration icon. |
@@ -1968,6 +2120,8 @@ ID 100 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 30
 A standard error state: icon, title, message and an optional retry action.
 
 ID 101 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 30 µs · role none · interactive
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1990,6 +2144,8 @@ Makes its child fill the available space along the main axis of a Row, Column or
 
 ID 31 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Expanded` · android, ios · cost 3 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `flex` | 1 | `int` | `1` | Must be at least 0. |
@@ -2003,6 +2159,8 @@ ID 31 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Expanded` · an
 A list tile that expands to reveal its children.
 
 ID 56 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ExpansionTile` · android, ios · cost 45 µs · role button · interactive
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2048,6 +2206,8 @@ Fades its child by a track of a page timeline.
 
 ID 150 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `FadeTransition` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `timeline` | 1 | `string`, required | — | The name of a timeline of the page. |
@@ -2063,6 +2223,8 @@ ID 150 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `FadeTransition
 Pick a file, preview it and upload it with progress. Picking needs `plux_media`; without it the control is disabled and PLX-5401 is reported. The upload is a transfer operation of a data source.
 
 ID 190 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 140 µs · role button · interactive
+
+Text channels: USSD blocked: USSD cannot send a file. Do this step in the app.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2083,6 +2245,8 @@ ID 190 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 14
 A Material filled button; `tonal` selects the filled-tonal style.
 
 ID 79 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FilledButton`, `FilledButton.tonal`, `FilledButton.icon` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2109,6 +2273,8 @@ A horizontally scrolling row of filter chips.
 
 ID 173 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90 µs · role list · interactive
 
+Text channels: USSD mapped → choice
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `filters` | 1 | `list<ChoiceItem>`, required | — | The chips. |
@@ -2122,6 +2288,8 @@ ID 173 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90
 A chip that filters content by a tag or description.
 
 ID 60 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FilterChip` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2170,6 +2338,8 @@ Scales and positions its child within itself according to `fit`.
 
 ID 15 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FittedBox` · android, ios · cost 8 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `fit` | 1 | `BoxFit` | `"contain"` |  |
@@ -2185,6 +2355,8 @@ ID 15 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FittedBox` · a
 Lays out its children along a configurable axis.
 
 ID 26 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Flex` · android, ios · cost 8 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2206,6 +2378,8 @@ Controls how its child flexes along the main axis of a Row, Column or Flex.
 
 ID 32 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Flexible` · android, ios · cost 3 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `flex` | 1 | `int` | `1` | Must be at least 0. |
@@ -2220,6 +2394,8 @@ ID 32 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Flexible` · an
 A Material floating action button; `extended` shows an icon and a label.
 
 ID 83 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FloatingActionButton`, `FloatingActionButton.extended` · android, ios · cost 35 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2262,6 +2438,8 @@ Repeats its `item` template for every element of a bounded list, eagerly; use Li
 
 ID 3 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 3 µs · role none · type parameters T
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `items` | 1 | `list<T>`, required | — | The bounded list to repeat over; the item is `item`, its position `index`. |
@@ -2276,6 +2454,8 @@ Scopes a form declared on the page or component to its subtree: below it the `fo
 
 ID 103 · Layer 1 · P5 · revision 1 (runtime 0.3.0) · android, ios · cost 2 µs · role none
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `form` | 1 | `string`, required | — | The name of the form to scope; a literal naming a form the page or component declares. |
@@ -2289,6 +2469,8 @@ ID 103 · Layer 1 · P5 · revision 1 (runtime 0.3.0) · android, ios · cost 2 
 Sizes its child to a fraction of the available space.
 
 ID 13 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FractionallySizedBox` · android, ios · cost 6 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2305,6 +2487,8 @@ ID 13 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FractionallySiz
 Detects taps, long presses, drags and scale gestures on its child.
 
 ID 89 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `GestureDetector` · android, ios · cost 15 µs · role button · interactive
+
+Text channels: USSD mapped → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2385,6 +2569,8 @@ A lazily built, scrollable grid of `item` templates over `items` (WGT-012).
 
 ID 37 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `GridView.builder` · android, ios · cost 35 µs · role list · type parameters T
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `items` | 1 | `list<T>`, required | — | The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`. |
@@ -2428,6 +2614,8 @@ Marks its child as a shared element that flies between pages with the same `tag`
 
 ID 137 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Hero` · android, ios · cost 15 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `tag` | 1 | `string`, required | — | The shared tag; the same strings as the node-level `hero` (ANI-004). |
@@ -2445,6 +2633,8 @@ An IBAN entry shown in groups of four, with the mod-97 check.
 
 ID 163 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 80 µs · role textField · interactive
 
+Text channels: USSD mapped → input (iban)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `label` | 1 | `string?` | — | The field's label. |
@@ -2460,6 +2650,8 @@ ID 163 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 80
 An icon from the Material or Cupertino icon set.
 
 ID 49 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Icon` · android, ios · cost 8 µs · role image
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2482,6 +2674,8 @@ ID 49 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Icon` · androi
 A Material icon button.
 
 ID 82 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `IconButton` · android, ios · cost 25 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2521,6 +2715,8 @@ Renders its `then` slot while `condition` is true, otherwise its optional `else`
 
 ID 1 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 2 µs · role none
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `condition` | 1 | `bool`, required | — | Which slot to render. |
@@ -2535,6 +2731,8 @@ ID 1 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 2 µ
 An image from a bundled asset or a URL, with loading and error states.
 
 ID 50 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Image.asset`, `Image.network` · android, ios · cost 30 µs · role image
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2567,6 +2765,8 @@ Swipeable images, each pinch-zoomable, with page indicators.
 
 ID 189 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 120 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `images` | 1 | `list<ImageSource>`, required | — | The images. |
@@ -2584,6 +2784,8 @@ Shows the child at `index` from a stack of children.
 
 ID 29 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `IndexedStack` · android, ios · cost 8 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `alignment` | 1 | `Alignment` | `{"start":-1,"y":-1}` |  |
@@ -2599,6 +2801,8 @@ Takes a list of `children`.
 A lazily built, paginated list of `item` templates over `items`, with empty, loading and error states (WGT-012).
 
 ID 175 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 50 µs · role list · type parameters T
+
+Text channels: USSD native
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2623,6 +2827,8 @@ ID 175 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 50
 A rectangular area that responds to touch with a Material ink splash.
 
 ID 90 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `InkWell` · android, ios · cost 20 µs · role button · interactive
+
+Text channels: USSD mapped → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2666,6 +2872,8 @@ ID 90 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `InkWell` · and
 A chip representing a complex piece of information, such as a contact.
 
 ID 58 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `InputChip` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2716,6 +2924,8 @@ Pans and zooms its child with gestures.
 
 ID 136 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `InteractiveViewer` · android, ios · cost 40 µs · role none · interactive
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `clipBehavior` | 1 | `Clip` | `"hardEdge"` |  |
@@ -2746,6 +2956,8 @@ ID document and selfie capture with framing guides and quality checks. Ships in 
 
 ID 108 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 400 µs · role none · interactive
 
+Text channels: USSD blocked: USSD has no camera. Do this step in the app or at a branch.
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | 1 | `KycCaptureMode`, required | — | What to capture. |
@@ -2759,6 +2971,8 @@ ID 108 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 40
 Limits its size only when it is unconstrained.
 
 ID 12 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `LimitedBox` · android, ios · cost 5 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2775,6 +2989,8 @@ A line per series over shared labels. Screen readers get a text summary per seri
 
 ID 193 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 400 µs · role image
 
+Text channels: USSD blocked: A curve has no text form. Show its key figures on USSD.
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `series` | 1 | `list<ChartSeries>`, required | — | The series; they share the labels. |
@@ -2788,6 +3004,8 @@ ID 193 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40
 A linear progress indicator, determinate or indeterminate.
 
 ID 65 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `LinearProgressIndicator` · android, ios · cost 15 µs · role progress
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2807,6 +3025,8 @@ ID 65 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `LinearProgressI
 A fixed-height row with leading and trailing content and one to three lines of text.
 
 ID 55 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ListTile` · android, ios · cost 35 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2856,6 +3076,8 @@ A lazily built, scrollable list of `item` templates over `items`, with empty, lo
 
 ID 36 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ListView.builder` · android, ios · cost 30 µs · role list · type parameters T
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `items` | 1 | `list<T>`, required | — | The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`. |
@@ -2895,6 +3117,8 @@ A card with a live estimate of arrival: minutes left and a status line. Bind `et
 
 ID 181 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60 µs · role none
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `title` | 1 | `string?` | — | The headline, such as the order or ride. |
@@ -2908,6 +3132,8 @@ ID 181 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).
 
 ID 205 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1200 µs · role image
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2931,6 +3157,8 @@ ID 205 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 12
 A map with markers and lines. Tiles come from `tileUrlTemplate`, fetched over HTTPS from a domain the plugin declares (SEC-080); the Google package ignores the template and uses the host's API key. Showing the user's location needs the `location` device API and its permission. Each marker is a semantics node with its title.
 
 ID 197 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 900 µs · role group · interactive
+
+Text channels: USSD blocked: USSD cannot show a map. Show the address on USSD.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2958,6 +3186,8 @@ Formatted text from Markdown: headings, paragraphs, emphasis, lists, quotes, cod
 
 ID 192 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 500 µs · role text
 
+Text channels: USSD mapped → paged-text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `source` | 1 | `string`, required | — | The Markdown text. |
@@ -2971,6 +3201,8 @@ ID 192 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 50
 A sensitive number with all but its last digits hidden; the hidden digits never reach screen readers.
 
 ID 161 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 50 µs · role text · interactive
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2990,6 +3222,8 @@ Renders the branch whose case equals `value`, or `otherwise`. `cases[i]` selects
 
 ID 2 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 3 µs · role none
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `string`, required | — | The value compared with each case. |
@@ -3005,6 +3239,8 @@ ID 2 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 3 µ
 A banner with a message, an optional leading widget and actions (WGT-020).
 
 ID 119 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `MaterialBanner` · android, ios · cost 20 µs · role alert
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3037,6 +3273,8 @@ Opens a menu of `items` from its anchor `child`; choosing one fires `onSelected`
 
 ID 121 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `MenuAnchor` · android, ios · cost 20 µs · role menu · interactive
 
+Text channels: USSD mapped → menu
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `items` | 1 | `list<MenuItem>`, required | — | The menu entries. |
@@ -3058,6 +3296,8 @@ An amount written for the locale and currency, read aloud with the currency's na
 
 ID 160 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40 µs · role text
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `money`, required | — | The amount. |
@@ -3071,6 +3311,8 @@ Places a host-app native slot, named by the literal `name`, with the props and e
 
 ID 110 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · android, ios · cost 10 µs · role none
 
+Text channels: USSD blocked: The widget belongs to the host app, which does not run on USSD.
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `name` | 1 | `string`, required | — | The native slot name from the host catalogue; a literal. |
@@ -3080,6 +3322,8 @@ ID 110 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · android, ios · cost 10
 A bar of destinations along the bottom; choosing one fires `onDestinationSelected` with its index.
 
 ID 128 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `NavigationBar` · android, ios · cost 20 µs · role tab · interactive
+
+Text channels: USSD mapped → menu
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3102,6 +3346,8 @@ ID 128 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `NavigationBar`
 A drawer of destinations; choosing one fires `onDestinationSelected` with its index.
 
 ID 131 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `NavigationDrawer` · android, ios · cost 20 µs · role group · interactive
+
+Text channels: USSD mapped → menu
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3127,6 +3373,8 @@ ID 131 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `NavigationDraw
 A column of destinations along the side; choosing one fires `onDestinationSelected` with its index.
 
 ID 132 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `NavigationRail` · android, ios · cost 20 µs · role tab · interactive
+
+Text channels: USSD mapped → menu
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3157,6 +3405,8 @@ A scroll view whose `headerSlivers` scroll together with a scrollable `body` (WG
 
 ID 115 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `NestedScrollView` · android, ios · cost 40 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `scrollDirection` | 1 | `Axis` | `"vertical"` |  |
@@ -3178,6 +3428,8 @@ A banner shown while the device is offline.
 
 ID 102 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 15 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `message` | 1 | `string`, required | — | The text shown while offline. |
@@ -3188,6 +3440,8 @@ ID 102 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 15
 Swipeable onboarding pages with page indicators and a Done button on the last page.
 
 ID 177 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 140 µs · role none · interactive
+
+Text channels: USSD mapped → screen
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3208,6 +3462,8 @@ Makes its child partially transparent.
 
 ID 22 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Opacity` · android, ios · cost 10 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `opacity` | 1 | `double`, required | — | Must be at least 0 and at most 1. |
@@ -3222,6 +3478,8 @@ ID 22 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Opacity` · and
 A map of a delivery: origin, destination, route and a courier marker that glides between position updates. Tiles come from `tileUrlTemplate` as in `MapView`.
 
 ID 198 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1000 µs · role group · interactive
+
+Text channels: USSD blocked: USSD cannot show a map. Show the order's status on USSD.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3244,6 +3502,8 @@ One-time code entry with platform autofill: SMS User Consent API on Android, one
 
 ID 106 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 140 µs · role textField · interactive
 
+Text channels: USSD mapped → input (otp)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `length` | 1 | `int` | `6` | The number of characters. Must be at least 4 and at most 12. |
@@ -3259,6 +3519,8 @@ ID 106 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 14
 A Material outlined button.
 
 ID 80 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `OutlinedButton` · android, ios · cost 30 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3284,6 +3546,8 @@ Insets its child by the given padding.
 
 ID 7 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Padding` · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `padding` | 1 | `EdgeInsets`, required | — |  |
@@ -3297,6 +3561,8 @@ ID 7 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Padding` · andr
 Pages through `item` templates over `items`, one page at a time (WGT-012).
 
 ID 38 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `PageView.builder` · android, ios · cost 30 µs · role list · type parameters T
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3331,6 +3597,8 @@ A payment card: brand, masked number, expiry and holder; flipping shows the back
 
 ID 170 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 90 µs · role button · interactive
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `brand` | 1 | `CardBrand` | `"other"` | The card network. |
@@ -3350,6 +3618,8 @@ A phone number entry in E.164 with a country picker and validation.
 
 ID 162 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 100 µs · role textField · interactive
 
+Text channels: USSD mapped → input (phone)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `label` | 1 | `string?` | — | The field's label. |
@@ -3367,6 +3637,8 @@ A pie of labelled slices. Screen readers get a text summary per slice, and `show
 
 ID 195 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 400 µs · role image
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `slices` | 1 | `list<PieSlice>`, required | — | The slices. |
@@ -3379,6 +3651,8 @@ ID 195 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40
 A button that opens a menu of `items`; choosing one fires `onSelected` with its value.
 
 ID 120 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `PopupMenuButton` · android, ios · cost 20 µs · role menu · interactive
+
+Text channels: USSD mapped → menu
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3409,6 +3683,8 @@ Positions its child inside a Stack.
 
 ID 28 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Positioned` · android, ios · cost 4 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `left` | 1 | `double` | — |  |
@@ -3427,6 +3703,8 @@ ID 28 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Positioned` · 
 Positions its child inside a Stack by its start and end edges, which follow the reading direction: the start is the left edge in a left-to-right language and the right edge in Arabic.
 
 ID 208 · Layer 1 · P11 · revision 1 (runtime 0.6.0) · Flutter `PositionedDirectional` · android, ios · cost 4 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3447,6 +3725,8 @@ A price, with the original price struck through and announced as the former pric
 
 ID 166 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40 µs · role text
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `price` | 1 | `money`, required | — | The current price. |
@@ -3458,6 +3738,8 @@ ID 166 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40
 A product tile: image, title, price, an optional struck-through original price and badge, and an add-to-cart button. Prices arrive as formatted strings.
 
 ID 182 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 120 µs · role button · interactive
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3479,6 +3761,8 @@ A person's avatar, name and subtitle with an actions row.
 
 ID 179 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 50 µs · role header
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `name` | 1 | `string`, required | — | The person's name. |
@@ -3495,6 +3779,8 @@ ID 179 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 50
 A campaign banner: image, title, subtitle, a call to action and, when `endsAt` is set, a countdown.
 
 ID 185 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 110 µs · role button · interactive
+
+Text channels: USSD mapped → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3514,6 +3800,8 @@ Draws a QR code for a text, offline. Ships in `plux_scanner`.
 
 ID 201 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 200 µs · role image
 
+Text channels: USSD blocked: USSD cannot show an image. Show the code as text or send it by SMS.
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `data` | 1 | `string`, required | — | The text the code holds. It can be sensitive; it is drawn on the device and never sent. |
@@ -3529,6 +3817,8 @@ ID 201 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 20
 A live camera preview that reads QR codes. Needs the `camera` device API: the plugin declares it, the app approves it (SEC-080), and the host declares the camera usage description. Ships in `plux_scanner`.
 
 ID 199 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 400 µs · role image
+
+Text channels: USSD blocked: USSD has no camera. Ask for the code as text.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3550,6 +3840,8 @@ A decrease button, the quantity and an increase button; screen readers adjust it
 
 ID 183 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60 µs · role slider · interactive
 
+Text channels: USSD mapped → input (number)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `int` | `1` | The current quantity. |
@@ -3568,6 +3860,8 @@ ID 183 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 A Material radio button, selected when `groupValue` equals `value`.
 
 ID 70 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Radio`, `Radio.adaptive` · android, ios · cost 20 µs · role radio · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3599,6 +3893,8 @@ ID 70 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Radio`, `Radio.
 A list tile with a radio button.
 
 ID 71 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `RadioListTile`, `RadioListTile.adaptive` · android, ios · cost 45 µs · role radio · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3652,6 +3948,8 @@ Selects a range from a continuous or discrete set of values.
 
 ID 75 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `RangeSlider` · android, ios · cost 40 µs · role slider · interactive
 
+Text channels: USSD blocked: A range needs two values at once. Use two number inputs on USSD.
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `values` | 1 | `RangeValues`, required | — |  |
@@ -3676,6 +3974,8 @@ A read-only row of stars; screen readers read `3.5 of 5`.
 
 ID 187 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40 µs · role text
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `double`, required | — | The rating. Must be at least 0. |
@@ -3688,6 +3988,8 @@ ID 187 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 40
 Stars the user taps to rate; each star is a button.
 
 ID 188 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60 µs · role none · interactive
+
+Text channels: USSD mapped → input (number)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3704,6 +4006,8 @@ ID 188 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 Pull-to-refresh over a scrollable child; `onRefresh` runs its handlers (WGT-020).
 
 ID 113 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `RefreshIndicator` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3730,6 +4034,8 @@ ID 113 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `RefreshIndicat
 A list whose `item` templates the user can drag into a new order; the page updates its list on `onReorder` (WGT-012).
 
 ID 114 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `ReorderableListView.builder` · android, ios · cost 40 µs · role list · interactive · type parameters T
+
+Text channels: USSD blocked: Changing the order needs dragging. Show a plain list on USSD.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3769,6 +4075,8 @@ Renders a different subtree per window-size class: `compact`, `medium` (600–83
 
 ID 4 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 3 µs · role none
 
+Text channels: USSD native
+
 | Slot | ID | Holds | Description |
 |---|---|---|---|
 | `compact` | 1 | one node, required | Below 600 dp. |
@@ -3780,6 +4088,8 @@ ID 4 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 3 µ
 Text built from styled spans (Flutter `Text.rich`).
 
 ID 47 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text.rich` · android, ios · cost 30 µs · role text
+
+Text channels: USSD native → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3801,6 +4111,8 @@ ID 47 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text.rich` · a
 A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).
 
 ID 206 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1500 µs · role image
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3825,6 +4137,8 @@ Rotates its child by a track of a page timeline, in turns.
 
 ID 153 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `RotationTransition` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `timeline` | 1 | `string`, required | — | The name of a timeline of the page. |
@@ -3841,6 +4155,8 @@ ID 153 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `RotationTransi
 Lays out its children horizontally.
 
 ID 24 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Row` · android, ios · cost 8 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3860,6 +4176,8 @@ Insets its child to avoid system intrusions such as the status bar and notch.
 
 ID 23 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SafeArea` · android, ios · cost 6 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `left` | 1 | `bool` | `true` |  |
@@ -3878,6 +4196,8 @@ ID 23 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SafeArea` · an
 The basic Material page structure: app bar, body, floating action button, bottom bar.
 
 ID 86 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Scaffold` · android, ios · cost 60 µs · role none
+
+Text channels: USSD native
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3918,6 +4238,8 @@ Scales its child by a track of a page timeline.
 
 ID 152 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `ScaleTransition` · android, ios · cost 20 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `timeline` | 1 | `string`, required | — | The name of a timeline of the page. |
@@ -3934,6 +4256,8 @@ ID 152 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `ScaleTransitio
 Shows a Material scrollbar for its scrollable child.
 
 ID 45 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Scrollbar` · android, ios · cost 10 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3954,6 +4278,8 @@ A search bar that opens a view listing the `suggestions` that match the text; ch
 
 ID 123 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `SearchAnchor` · android, ios · cost 20 µs · role textField · interactive
 
+Text channels: USSD mapped → input (text)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `suggestions` | 1 | `list<string>`, required | — | The suggestions; the runtime lists those that contain the typed text, ignoring case. |
@@ -3970,6 +4296,8 @@ ID 123 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `SearchAnchor` 
 A text field styled as a search bar.
 
 ID 122 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `SearchBar` · android, ios · cost 20 µs · role textField · interactive
+
+Text channels: USSD mapped → input (text)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -3993,6 +4321,8 @@ A search box that reports the query once typing pauses, with optional suggestion
 
 ID 172 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 120 µs · role textField · interactive
 
+Text channels: USSD mapped → input (text)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `string` | `""` | The text in the field. |
@@ -4011,6 +4341,8 @@ PIN entry with an optional randomised layout and haptic-only key feedback (SEC-0
 
 ID 105 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 150 µs · role button · interactive
 
+Text channels: USSD mapped → input (pin)
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `length` | 1 | `int` | `4` | The number of digits. Must be at least 4 and at most 12. |
@@ -4026,6 +4358,8 @@ ID 105 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 15
 Hardened text entry: obscured, with no suggestions, autocorrect, clipboard or keyboard learning (SEC-090).
 
 ID 104 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 120 µs · role textField · interactive
+
+Text channels: USSD mapped → input (secret)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4044,6 +4378,8 @@ ID 104 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 12
 Selects one or more options from a small set of segments.
 
 ID 77 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SegmentedButton` · android, ios · cost 50 µs · role button · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4069,6 +4405,8 @@ ID 77 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SegmentedButton
 Text the user can select and copy.
 
 ID 48 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SelectableText` · android, ios · cost 40 µs · role text · interactive
+
+Text channels: USSD native → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4103,6 +4441,8 @@ Settings rows grouped under section headers.
 
 ID 178 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60 µs · role list
 
+Text channels: USSD mapped → menu
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `sections` | 1 | `list<SettingsSection>`, required | — | The groups; the children are divided among them in order by `count`. |
@@ -4114,6 +4454,8 @@ Takes a list of `children`.
 A box the user signs in with a finger. `onChanged` fires with SVG path data or a base64 PNG, and with an empty string when cleared.
 
 ID 202 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 800 µs · role image · interactive
+
+Text channels: USSD blocked: USSD cannot take a drawn signature. Use a PIN step on USSD.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4132,6 +4474,8 @@ ID 202 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 80
 Makes a single child scrollable.
 
 ID 34 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SingleChildScrollView` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4155,6 +4499,8 @@ A box with a fixed width and height, or a spacer.
 
 ID 10 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SizedBox` · android, ios · cost 4 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `width` | 1 | `double` | — |  |
@@ -4170,6 +4516,8 @@ Shimmering placeholder blocks shown while content loads.
 
 ID 99 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 25 µs · role progress
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `lines` | 1 | `int` | `3` | Number of text-line placeholders. Must be at least 1. |
@@ -4181,6 +4529,8 @@ ID 99 · Layer 2 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 25 
 Slides its child by a track of a page timeline, in multiples of the child's size along `axis`.
 
 ID 151 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `SlideTransition` · android, ios · cost 20 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4199,6 +4549,8 @@ ID 151 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `SlideTransitio
 Selects a value from a continuous or discrete range.
 
 ID 74 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Slider`, `Slider.adaptive` · android, ios · cost 30 µs · role slider · interactive
+
+Text channels: USSD mapped → input (number)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4230,6 +4582,8 @@ ID 74 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Slider`, `Slide
 A Material app bar that integrates with a CustomScrollView and can expand, float and pin.
 
 ID 41 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverAppBar` · android, ios · cost 40 µs · role header
+
+Text channels: USSD mapped → title
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4281,6 +4635,8 @@ Fills the remaining space of a CustomScrollView with its child.
 
 ID 44 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverFillRemaining` · android, ios · cost 6 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `hasScrollBody` | 1 | `bool` | `true` |  |
@@ -4295,6 +4651,8 @@ ID 44 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverFillRemai
 A lazily built grid of `item` templates inside a CustomScrollView (WGT-012).
 
 ID 40 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverGrid.builder` · android, ios · cost 30 µs · role list · type parameters T
+
+Text channels: USSD native
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4329,6 +4687,8 @@ A lazily built list of `item` templates inside a CustomScrollView (WGT-012).
 
 ID 39 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverList.builder` · android, ios · cost 25 µs · role list · type parameters T
 
+Text channels: USSD native
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `items` | 1 | `list<T>`, required | — | The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`. |
@@ -4356,6 +4716,8 @@ Insets a sliver by the given padding.
 
 ID 43 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverPadding` · android, ios · cost 4 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `padding` | 1 | `EdgeInsets`, required | — |  |
@@ -4369,6 +4731,8 @@ ID 43 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverPadding` 
 A sliver header between `minExtent` and `maxExtent` tall that can stay pinned or float (WGT-020).
 
 ID 116 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `SliverPersistentHeader` · android, ios · cost 20 µs · role header
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4387,6 +4751,8 @@ Places an ordinary widget inside a CustomScrollView.
 
 ID 42 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverToBoxAdapter` · android, ios · cost 4 µs · role none
 
+Text channels: USSD silent
+
 | Slot | ID | Holds | Description |
 |---|---|---|---|
 | `child` | 1 | one node |  |
@@ -4396,6 +4762,8 @@ ID 42 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SliverToBoxAdap
 Inside a component, the place where an instance's slot fill is rendered; `fallback` renders when the instance leaves it empty.
 
 ID 5 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 1 µs · role none
+
+Text channels: USSD native
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4410,6 +4778,8 @@ ID 5 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · android, ios · cost 1 µ
 A list of radio rows to choose a sort order from; a page of kind bottom sheet hosts it.
 
 ID 174 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 80 µs · role radio · interactive
+
+Text channels: USSD mapped → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4427,6 +4797,8 @@ Takes up flexible empty space in a Row, Column or Flex.
 
 ID 33 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Spacer` · android, ios · cost 2 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `flex` | 1 | `int` | `1` | Must be at least 1. |
@@ -4436,6 +4808,8 @@ ID 33 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Spacer` · andr
 A small line of values with no axes, for lists and cards; screen readers get one text summary.
 
 ID 196 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 150 µs · role image
+
+Text channels: USSD blocked: A curve has no text form. Show its key figures on USSD.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4448,6 +4822,8 @@ ID 196 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 15
 Places its children on top of each other.
 
 ID 27 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Stack` · android, ios · cost 8 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4464,6 +4840,8 @@ A vertical timeline of steps, each done, current, pending or failed; the current
 
 ID 180 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 70 µs · role list
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `steps` | 1 | `list<TimelineStep>`, required | — | The steps, in order. |
@@ -4473,6 +4851,8 @@ ID 180 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 70
 A sequence of steps; the child at each step's index is its content (WGT-020).
 
 ID 118 · Layer 1 · P5 · revision 2 (runtime 0.6.0) · Flutter `Stepper` · android, ios · cost 60 µs · role group · interactive
+
+Text channels: USSD mapped → screen
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4505,6 +4885,8 @@ Takes a list of `children`.
 A Material on/off switch.
 
 ID 72 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Switch`, `Switch.adaptive` · android, ios · cost 25 µs · role switch · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4542,6 +4924,8 @@ ID 72 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Switch`, `Switc
 A list tile with a switch.
 
 ID 73 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `SwitchListTile`, `SwitchListTile.adaptive` · android, ios · cost 45 µs · role switch · interactive
+
+Text channels: USSD native → choice
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4597,6 +4981,8 @@ A row of tabs; the selected one is `selectedIndex`, and tapping a tab fires `onT
 
 ID 126 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `TabBar` · android, ios · cost 20 µs · role tab · interactive
 
+Text channels: USSD mapped → menu
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `tabs` | 1 | `list<TabItem>`, required | — |  |
@@ -4618,6 +5004,8 @@ Shows the child at `index`, and pages between children by swiping; `onIndexChang
 
 ID 127 · Layer 1 · P4 · revision 1 (runtime 0.5.0) · Flutter `TabBarView` · android, ios · cost 20 µs · role group
 
+Text channels: USSD mapped → screen
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `index` | 1 | `int` | `0` | The shown child; bind it to the state key a TabBar shares. |
@@ -4634,6 +5022,8 @@ Takes a list of `children`.
 A grid of cells; `children` fill it row by row, `columns` to a row (WGT-020).
 
 ID 111 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Table` · android, ios · cost 20 µs · role group
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4653,6 +5043,8 @@ Terms in Markdown that scroll, with an accept button that enables once the end w
 
 ID 191 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 600 µs · role group · interactive
 
+Text channels: USSD mapped → paged-text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `source` | 1 | `string`, required | — | The terms as Markdown. |
@@ -4670,6 +5062,8 @@ ID 191 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 A run of text with a single style.
 
 ID 46 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text` · android, ios · cost 20 µs · role text
+
+Text channels: USSD native → text
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4691,6 +5085,8 @@ ID 46 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text` · androi
 A Material text button.
 
 ID 81 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `TextButton` · android, ios · cost 25 µs · role button · interactive
+
+Text channels: USSD native → option
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4716,6 +5112,8 @@ ID 81 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `TextButton` · 
 A Material text input whose text is bound to `value`.
 
 ID 66 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextField` · android, ios · cost 120 µs · role textField · interactive
+
+Text channels: USSD native → input (text)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4781,6 +5179,8 @@ ID 66 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextField` · a
 A text input for use inside a form (validation arrives with FormScope, P5).
 
 ID 67 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextFormField` · android, ios · cost 130 µs · role textField · interactive
+
+Text channels: USSD native → input (text)
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4850,6 +5250,8 @@ Plays a page timeline for its subtree: it starts the named timeline when shown, 
 
 ID 138 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `timeline` | 1 | `string`, required | — | The name of a timeline of the page. |
@@ -4865,6 +5267,8 @@ ID 138 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 5 
 Shows a text label when its child is long-pressed or hovered.
 
 ID 63 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Tooltip` · android, ios · cost 15 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4901,6 +5305,8 @@ A transaction row: title, subtitle, signed amount in a credit or debit colour, s
 
 ID 168 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60 µs · role button · interactive
 
+Text channels: USSD mapped → text
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `title` | 1 | `string`, required | — | What the transaction was. |
@@ -4919,6 +5325,8 @@ ID 168 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 Rotates, scales, translates or flips its child before painting.
 
 ID 17 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Transform`, `Transform.flip`, `Transform.rotate`, `Transform.scale`, `Transform.translate` · android, ios · cost 8 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4944,6 +5352,8 @@ A thin vertical line with padding on either side.
 
 ID 53 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `VerticalDivider` · android, ios · cost 5 µs · role none
 
+Text channels: USSD silent
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `width` | 1 | `double` | — |  |
@@ -4958,6 +5368,8 @@ ID 53 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `VerticalDivider
 A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.
 
 ID 203 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1500 µs · role group · interactive
+
+Text channels: USSD blocked: USSD cannot show video.
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4983,6 +5395,8 @@ A multi-step form: one child per step, a progress indicator, and Back, Next and 
 
 ID 176 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 160 µs · role none · interactive
 
+Text channels: USSD mapped → screen
+
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `titles` | 1 | `list<string>`, required | — | The title of each step, in order. |
@@ -5005,6 +5419,8 @@ Takes a list of `children` (at least 1).
 Lays out its children in runs, wrapping to the next run when a run is full.
 
 ID 30 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Wrap` · android, ios · cost 10 µs · role none
+
+Text channels: USSD silent
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|

@@ -1,0 +1,207 @@
+{
+  "events": [
+    "null",
+    "null",
+    "null",
+    "null",
+    "null",
+    "null",
+    "false",
+    "null",
+    "null"
+  ],
+  "problems": [
+    "PLX-4002 PROP_VALUE_INVALID: node 01f0c450-6c00-7000-8000-0000000a001a: the option has no label for the channel"
+  ],
+  "screens": [
+    {
+      "body": [
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "pay",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "account",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "dismiss",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "card",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "inner",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "outer",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "chip false",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "short",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "left",
+        "Outer"
+      ],
+      "choices": [
+        "Pay",
+        "Account: Savings, 250",
+        "Dismiss",
+        "Card Details",
+        "Inner",
+        "Open outer",
+        "Chip",
+        "Short",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

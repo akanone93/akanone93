@@ -23,6 +23,12 @@
     "role": "image",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "text"
+    }
+  },
   "package": "plux_charts",
   "props": [
     {

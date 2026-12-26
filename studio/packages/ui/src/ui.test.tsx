@@ -22,6 +22,7 @@ import { cases as tabsCases } from "./tabs.cases.tsx";
 import { cases as toastCases } from "./toast.cases.tsx";
 import { cases as tooltipCases } from "./tooltip.cases.tsx";
 import { Tooltip, tooltipDelayMs } from "./tooltip.tsx";
+import { TypeTag } from "./type-tag.tsx";
 
 afterEach(cleanup);
 
@@ -449,5 +450,12 @@ describe("[STU-061] layer tree", () => {
     fireEvent.change(field, { target: { value: "Greeting" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(calls).toEqual(["hidden t1 true", "locked t1 false", "hidden t1 true", "rename t1 Greeting"]);
+  });
+
+  test("a type tag shows its whole word: a problem's code, a data source's kind (U10)", () => {
+    render(<TypeTag>PLX-1170</TypeTag>);
+    const tag = screen.getByText("PLX-1170");
+    expect(tag.classList.contains("truncate")).toBe(false);
+    expect(tag.classList.contains("min-w-6")).toBe(true);
   });
 });

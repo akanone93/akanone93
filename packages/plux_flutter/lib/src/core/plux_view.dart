@@ -20,7 +20,9 @@ import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/fallback.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
 import 'package:plux_flutter/src/core/update_screen.dart';
+import 'package:plux_flutter/src/core/ussd_offer.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/navigation/guards.dart';
 import 'package:plux_flutter/src/replay/replay_capture.dart';
 import 'package:plux_flutter/src/state/providers.dart';
@@ -506,6 +508,10 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   /// The route on screen before this page, shown again when it closes.
   String _covered = '';
 
+  /// Whether the page has a place for the offer to continue over USSD;
+  /// decided once, so that the page is never moved in the tree.
+  bool _offersUssd = false;
+
   /// True while large sections are checked off the UI isolate.
   bool _preparing = false;
 
@@ -545,6 +551,10 @@ final class _PluxPageHostState extends State<PluxPageHost> {
     SchedulerBinding.instance.addTimingsCallback(_onTimings);
     final release = _release = widget.runtime.mount();
     if (release == null) return;
+    _offersUssd =
+        !widget._component &&
+        widget.runtime.config.offerUssd &&
+        release.ussd != null;
     try {
       // Sections above 64 KiB are checked on a background isolate before
       // the page builds, smaller ones on first use (ADR-0029, L-6).
@@ -645,6 +655,22 @@ final class _PluxPageHostState extends State<PluxPageHost> {
     widget.runtime.failure(e).ignore();
   }
 
+  /// Lays the offer to continue over USSD over the page (USSD-036).
+  Widget _withUssdOffer(Widget child) {
+    final runtime = widget.runtime;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final route = widget.page.route;
+    return PluxUssdOffer(
+      failures: runtime.connectionFailures,
+      dialString: () => _release?.ussd?.forPage(route, widget.page.plugin),
+      language: () =>
+          container.read(localeControllerProvider).locale.languageCode,
+      offlineNow: () => container.read(pluxOfflineProvider),
+      observe: (String action) => runtime.ussdOffer(action, route),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final release = _release;
@@ -699,6 +725,7 @@ final class _PluxPageHostState extends State<PluxPageHost> {
         widget.runtime.firstFrame();
       });
     }
+    if (_offersUssd) child = _withUssdOffer(child);
     if (_captured) {
       return ReplayCapture(recorder: widget.runtime.replay, child: child);
     }

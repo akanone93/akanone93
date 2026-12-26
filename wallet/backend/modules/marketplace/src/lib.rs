@@ -10,39 +10,54 @@ mod access;
 mod address;
 mod api;
 mod apps;
+mod campaigns;
+mod closure;
+mod coupons;
 mod data;
+mod ending;
 mod fault;
 mod interface;
+mod keys;
 mod listing;
 mod mandates;
 mod module;
 mod movements;
 mod notices;
+mod offers;
 mod once;
 mod others;
 mod partners;
 mod payments;
+mod points;
 mod ports;
 mod queries;
+mod referrals;
 mod refunds;
 mod review;
+mod rewards;
 mod rollout;
 mod server;
 mod settings;
 mod sheet;
 mod standing;
 mod stop;
+mod sweep;
 mod test_area;
 
+pub use campaigns::{
+    Audience, Benefit, Campaigns, CouponTerms, OfferTerms, PointRate, Profile, Worth,
+};
 pub use fault::Fault;
 pub use interface::*;
+pub use keys::PartnerCall;
 pub use module::MarketModule;
 pub use movements::Submission;
 pub use others::{
     ChargeAsk, Consents, Engine, MandateAsk, Notice, Notices, People, Quote, QuoteAsk, RefundAsk,
-    Sent,
+    RewardAsk, RewardKind, Sent, Tie,
 };
 pub use ports::{Alert, Company, Organisation, Outside, Standing, Submitted, Unavailable};
+pub use rewards::{Completed, Linked};
 pub use settings::{Settings, Thresholds};
 pub use stop::HealthReport;
 
@@ -85,6 +100,26 @@ pub const MIGRATIONS: &[Migration] = &[
         335,
         "0335_marketplace_mandates",
         include_str!("../../../migrations/0335_marketplace_mandates.sql"),
+    ),
+    Migration::new(
+        336,
+        "0336_marketplace_offers",
+        include_str!("../../../migrations/0336_marketplace_offers.sql"),
+    ),
+    Migration::new(
+        337,
+        "0337_marketplace_points_coupons",
+        include_str!("../../../migrations/0337_marketplace_points_coupons.sql"),
+    ),
+    Migration::new(
+        338,
+        "0338_marketplace_referrals",
+        include_str!("../../../migrations/0338_marketplace_referrals.sql"),
+    ),
+    Migration::new(
+        339,
+        "0339_marketplace_partner_pages",
+        include_str!("../../../migrations/0339_marketplace_partner_pages.sql"),
     ),
 ];
 

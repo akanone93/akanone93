@@ -1,0 +1,83 @@
+{
+  "events": [
+    "\"l\"",
+    "true",
+    "[\"day\",\"week\"]",
+    "\"b\"",
+    "true",
+    "\"v3\""
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "Which size?"
+      ],
+      "choices": [
+        "Small",
+        "Medium *",
+        "Large"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "choices": [
+        "Yes",
+        "No *"
+      ],
+      "prompt": "choice||Send me news|",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "choices": [
+        "Day *",
+        "Week",
+        "Finish"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "days"
+      ],
+      "choices": [
+        "Day *",
+        "Week *",
+        "Finish"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "choices": [
+        "Basic",
+        "Plus"
+      ],
+      "prompt": "choice||Plan|",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "choices": [
+        "Yes",
+        "No *"
+      ],
+      "prompt": "choice||I accept|",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "accepted v3",
+        "l true b"
+      ],
+      "title": "Test page"
+    }
+  ]
+}

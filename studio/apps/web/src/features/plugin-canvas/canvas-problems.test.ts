@@ -60,11 +60,19 @@ describe("what the canvas could not draw, in Problems (#80)", () => {
       {
         id: "home",
         contentHeight: 1,
-        unbuilt: [{ id: "col", type: "Column", reason: "unbounded", failsInDebug: true }],
+        unbuilt: [
+          { id: "col", type: "Column", reason: "unbounded", failsInDebug: true },
+          { id: "stack", type: "Stack", reason: "unbounded", unsized: true },
+        ],
       },
     ]);
-    const debug = (type: string) => `${type} fails in debug`;
-    expect(unbuiltProblems(key, [page], message, debug)).toEqual([
+    const words = {
+      failsInDebug: (type: string) => `${type} fails in debug`,
+      unsized: (type: string) => `${type} leaves the page blank`,
+    };
+    const problems = unbuiltProblems(key, [page], message, words);
+    expect(problems.map((p) => p.message)).toEqual(["Column fails in debug", "Stack leaves the page blank"]);
+    expect(problems.slice(0, 1)).toEqual([
       {
         code: "PLX-4001",
         severity: "warning",

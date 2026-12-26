@@ -35,6 +35,14 @@ One runbook per alert and per failure mode introduced in a phase (DoD-9, `OBS-00
 | [Licence expiry](licence-expiry.md) | The enterprise licence is in grace, expired or invalid; enterprise writes refused with `PLX-8600` (`GOV-030`, `GOV-032`) | P9 |
 | [Upgrade rollback](upgrade-rollback.md) | Returning to the previous release after a failed upgrade or migration, with expand-only migrations (`DEP-030`) | P9 |
 | [Air-gapped upgrade](air-gapped-upgrade.md) | Verifying a signed installation bundle and upgrading an installation with no route to the internet (`DEP-040`) | P9 |
+| [USSD provider outage](ussd-provider-outage.md) | An operator or aggregator is down; switching the provider of a code (`USSD-010`) | P17 |
+| [USSD SMPP bind failure](ussd-smpp-bind.md) | The role cannot bind to an operator, or loses the link | P17 |
+| [USSD Valkey outage](ussd-valkey-outage.md) | Live sessions are unavailable and fail closed: `PLX-4501` (`CHN-012`) | P17 |
+| [USSD key backend outage](ussd-key-backend.md) | Vault or the HSM is down for the server runtime's keys (`USSD-032`) | P17 |
+| [USSD runtime revocation](ussd-runtime-revocation.md) | Withdrawing a server runtime: `PLX-6309` (`USSD-031`) | P17 |
+| [USSD SIM-swap outage](ussd-sim-swap-outage.md) | The SIM-swap source does not answer: `PLX-6303` (`USSD-024`) | P17 |
+| [USSD SMS cost spike](ussd-sms-cost-spike.md) | SMS volume or cost rises: `PLX-6313` (`CHN-027`) | P17 |
+| [USSD push abuse](ussd-push-abuse.md) | Unwanted or phishing pushes: `PLX-6308` (`USSD-029`) | P17 |
 
 Restoring the installation from backups is the [backup and restore runbook](backup-and-restore.md), listed above.
 

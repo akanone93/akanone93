@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "forms",
   "description": "Validates a form and, when valid, returns its values as a typed object.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     {
       "name": "T",
