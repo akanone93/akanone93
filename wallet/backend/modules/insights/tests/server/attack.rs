@@ -15,6 +15,7 @@ const FUNCTIONS: &[&str] = &[
     "drop_forecasts", // bounded by the day of the database
     "end_analysis",   // only ends; a deletion is due within a day
     "erase",          // only an analysis that ended
+    "hide_tip",       // only hides, under the consent of the row
     "hold",           // only a lock
     "is_category",    // reads nothing
     "rebuild",        // keeps the choices of the customer
@@ -39,7 +40,7 @@ const TABLES: &[(&str, &str)] = &[
     ("request", "I"), // consent; a kept answer never changes
     ("rule_version", "I"), // below 90% is refused
     ("score_view", "IU"), // the guard: the number of views
-    ("tip", "I"),     // one in seven days
+    ("tip", "I"),     // one in seven days; only `hide_tip` changes it
     ("warning", "I"), // one in seven days, two days ahead
 ];
 

@@ -455,4 +455,14 @@ kit_contract::message! {
         /// Errors of past forecasts, one for each currency. At most 50.
         forecast_errors: Vec<kit_money::Money> [50],
     }
+    /// Request of `DismissTip`.
+    pub struct DismissTipRequest {
+        /// The tip to hide.
+        tip_code: kit_contract::Code,
+    }
+    /// Answer of `DismissTip`.
+    pub struct DismissTipResponse {
+        /// The hidden tip.
+        tip_code: kit_contract::Code,
+    }
 }

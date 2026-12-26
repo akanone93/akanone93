@@ -172,7 +172,13 @@ impl InsightModule {
                 Box::pin(async move { Ok::<_, Fault>(rx.all::<Tips>((&party, &today)).await?) })
             })
             .await?;
-        rows.iter().take(20).map(|row| code(&row.0)).collect()
+        // Only tips that the person did not hide and whose rule still stands.
+        let rules = &self.settings.tip_rules.rules;
+        rows.iter()
+            .filter(|row| !row.2 && rules.iter().any(|rule| rule.code == row.0))
+            .take(20)
+            .map(|row| code(&row.0))
+            .collect()
     }
 
     pub(crate) async fn year(

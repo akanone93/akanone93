@@ -116,7 +116,8 @@ queries! {
     write ScoreShown = "queries/score_shown.sql":
         (&'a str, &'a str, i32, i32, &'a str, &'a str) -> (String,);
     write ScoreFailed = "queries/score_failed.sql": (&'a str, &'a str) -> ();
-    read Tips = "queries/tips.sql": (&'a str, &'a str) -> (String, bool);
+    read Tips = "queries/tips.sql": (&'a str, &'a str) -> (String, bool, bool);
+    write HideTip = "queries/dismiss_tip.sql": (&'a str, &'a str) -> (bool,);
     write AddTip = "queries/add_tip.sql": (&'a str, &'a str, i64, &'a str) -> ();
     write Rebuild = "queries/rebuild.sql": (&'a str, i64) -> (bool,);
     read Stale = "queries/stale.sql": (&'a str, i32) -> (bool,);

@@ -39,6 +39,7 @@ fn request(name: &str) -> (Caller, Value) {
         "GetCreditScore" => json!({ "refresh": true }),
         "GetYearSummary" => json!({ "year": 2026 }),
         "Recalculate" => json!({ "partyId": PERSON }),
+        "DismissTip" => json!({ "tipCode": "tip.recurring" }),
         other => panic!("say here what consent means for {other}"),
     };
     let kind = match name {

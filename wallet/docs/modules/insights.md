@@ -165,7 +165,7 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 | `INS-052` | The customer **MUST** be able to request `insight.scorePerMonth` free views per calendar month; more **MUST** be refused with `WLT-2355` and the last view shown. | U, I | Medium | WIP |
 | `INS-053` | If the bureau does not answer in time, then the module **MUST** answer `WLT-2357`, keep the month's view unused and ask no second time for the same request. | F | Medium | WIP |
 | `INS-060` | At the start of each year the module **MUST** offer a summary of the year by category and month, and **MUST** show months of expenses saved as savings and wallet balances divided by the average monthly spending of six months, with one decimal. | U | Low | WIP |
-| `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | SPEC |
+| `INS-061` | Tips **MUST** come from the rules of `insight.tipRules`, at most one new per week, dismissible, and **MUST NOT** advise on investments or products of others. | U, R | Low | WIP |
 | `INS-062` | Texts of views, alerts and tips **MUST** state facts and **MUST NOT** judge the customer or the way money is spent. | R | Medium | SPEC |
 
 ### 5.7 Operation
@@ -189,6 +189,7 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 | `insight.GetForecast` | `customer` | 30 days per account | `session` |
 | `insight.GetCreditScore` | `customer` | Score view | `session` |
 | `insight.GetYearSummary` | `customer` | Year, saved months, tips | `session` |
+| `insight.DismissTip` | `customer` | Hide one own tip | `session` |
 | `insight.Recalculate` | `system`, `staff` | Rebuild results of a party | `permission` |
 | `insight.GetQuality` | `staff` | Share of corrected categories, result of the test set, forecast errors; nothing about a person | `permission` |
 
@@ -333,7 +334,9 @@ A code is written as main and sub with a point, for example `food.groceries`. `i
 | Only the latest view keeps its figures | No more is needed to show the last view | — |
 | A tip rule is one of two kinds, both about the person's own budgets and recurring payments; categories of `finance` and `income` have none | `INS-061`: no advice on investments or products | Add a kind |
 | Months of expenses saved are given for the institution's currency only, and left out where six full months or one balance is missing | A part of the figures gives a wrong number | — |
-| No tip can be dismissed: §6 has no operation for it (open) | Who may call what stands in the document | Add `insight.DismissTip` to §6 |
+| `insight.DismissTip` (`customer`, `session`) hides one tip of the own person for good; the week it was shown in still counts; a repeat answers the same; an unknown tip and one never offered answer `WLT-0004`; it needs the consent and its row goes with the results | Decided by the maintainer on 2026-12-26 (`INS-061`) | Change §6 |
+| A rule about investments, loans or products of others is refused when the settings are read, by kind and category: the two kinds speak only of the own budgets and recurring payments, and no category under `finance` or `income` is allowed | Decided by the maintainer on 2026-12-26; loans and savings stand under `finance` (§15) | Add a kind |
+| A tip that was offered is shown only while its rule is in `insight.tipRules` | Tips come from the dated rules only | — |
 | A recalculation is asked under the person's consent and only drops the entries that the customer did not correct; views answer `WLT-2351` until the history is read again | Corrections and budgets stay (`INS-070`); a part of the history gives no sum | — |
 | An opened overview or spending page reads at most two pages of older history, the job the rest; a person never read is left to the job | The page answers in time (`INS-071`) | — |
 | `SetBudget` and `DeleteBudget` answer `WLT-2351` until the history is read to its end, and thresholds are judged only then | Their answer has no field that says a sum is partial (`INS-031`) | Add such a field |

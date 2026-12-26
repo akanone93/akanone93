@@ -136,10 +136,119 @@ fn a_rule_cannot_speak_of_investments_or_of_others() {
         settings.check()
     };
     assert_eq!(settings("tip.a", "food"), Ok(()));
-    assert_eq!(
-        settings("tip.a", "finance.savings"),
-        Err("insight.tipRules")
-    );
+    // Loans, savings, insurance and all else of `finance` or `income`: nothing to advise on.
+    for (category, _) in insights::TREE
+        .iter()
+        .filter(|(main, _)| matches!(*main, "finance" | "income"))
+    {
+        assert_eq!(settings("tip.a", category), Err("insight.tipRules"));
+    }
+    for category in ["finance.loan_repayment", "finance.savings", "income.salary"] {
+        assert_eq!(settings("tip.a", category), Err("insight.tipRules"));
+    }
     assert_eq!(settings("tip.a", "invest"), Err("insight.tipRules"));
     assert_eq!(settings("Buy this", "food"), Err("insight.tipRules"));
+}
+
+async fn tips(world: &World) -> Value {
+    summary(world).await["tipCodes"].clone()
+}
+
+// Verifies: INS-061.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dismissed_tip_stays_hidden_and_frees_no_new_one() {
+    let world = World::new().await.changed(|s| s.tip_rules = tip_rules());
+    let mut history = half_year();
+    history.extend(
+        [
+            (101, "2026-10-03"),
+            (102, "2026-11-03"),
+            (103, "2026-12-03"),
+        ]
+        .map(|(n, day)| Entry {
+            counterparty: Some(insights::Counterparty::Outside("stream".to_owned())),
+            ..entry(n, 900, day)
+        }),
+    );
+    world.synced(history).await;
+    let mut context = world.context();
+    world.others.said().accounts = Some(Vec::new());
+    world.module.renew(&mut context, person()).await.unwrap();
+    let first = json!({ "tipCode": "tip.budget_groceries" });
+    // Never offered to this person and no tip at all answer alike.
+    for (key, code) in [(1, "tip.recurring"), (2, "tip.nothing")] {
+        let done = world
+            .ask("DismissTip", key, json!({ "tipCode": code }))
+            .await;
+        assert_eq!(done, Err("WLT-0004".to_owned()), "{code}");
+    }
+    let done = world.ask("DismissTip", 3, first.clone()).await.unwrap();
+    assert_eq!(done, first);
+    for key in [3, 4] {
+        let again = world.ask("DismissTip", key, first.clone()).await.unwrap();
+        assert_eq!(again, first);
+    }
+    assert_eq!(tips(&world).await, Value::Null);
+    world.module.renew(&mut context, person()).await.unwrap();
+    assert_eq!(tips(&world).await, Value::Null, "the week is not over");
+    // The role of the module changes a tip only through `hide_tip`, which only hides.
+    for change in [
+        "UPDATE insight.tip SET dismissed = false",
+        "UPDATE insight.tip SET shown_on = '2020-01-01'",
+        "DELETE FROM insight.tip",
+    ] {
+        let said = world.as_module(change).unwrap_err();
+        assert!(said.contains("permission denied"), "{change}: {said}");
+    }
+    let reads = world.one(
+        "SELECT has_function_privilege('insight_read', 'insight.hide_tip(text,text)', 'EXECUTE')",
+    );
+    assert_eq!(reads, "f");
+    world
+        .clock
+        .set(Instant::parse("2026-12-22T09:00:00.000Z").unwrap());
+    world.module.renew(&mut context, person()).await.unwrap();
+    assert_eq!(tips(&world).await, json!(["tip.recurring"]));
+    // A tip whose rule is gone is not shown.
+    let without = world.clone().changed(|s| s.tip_rules = TipRules::default());
+    assert_eq!(tips(&without).await, Value::Null);
+    // Without the consent nothing can be hidden.
+    world.others.said().consent = Some(insights::Consented::No);
+    let asked = json!({ "tipCode": "tip.recurring" });
+    let done = world.ask("DismissTip", 5, asked).await;
+    assert_eq!(done, Err("WLT-2350".to_owned()));
+    let left = world.one("SELECT count(*) FROM insight.tip WHERE NOT dismissed");
+    assert_eq!(left, "1");
+}
+
+// Verifies: INS-061.
+#[tokio::test(flavor = "multi_thread")]
+#[expect(clippy::disallowed_methods, reason = "a task of its own dies alone")]
+async fn a_dismissal_that_stops_at_any_step_happens_once() {
+    let mut died = 0;
+    for step in 0.. {
+        let world = World::new().await.changed(|s| s.tip_rules = tip_rules());
+        world.synced(Vec::new()).await;
+        world.one(&format!(
+            "ALTER TABLE insight.tip DISABLE TRIGGER USER;
+             INSERT INTO insight.tip (party_id, code, consent_no, shown_on, cause_id)
+             SELECT party_id, 'tip.recurring', consent_no, '2026-12-01', gen_random_uuid()
+             FROM insight.status WHERE party_id = '{PERSON}';
+             ALTER TABLE insight.tip ENABLE TRIGGER USER"
+        ));
+        let request = json!({ "tipCode": "tip.recurring" });
+        let watched = crate::stops::mortal(&world, step);
+        let body = request.clone();
+        let first = tokio::spawn(async move { watched.ask("DismissTip", 7, body).await.unwrap() });
+        let lived = first.await.is_ok();
+        let one = world.ask("DismissTip", 7, request.clone()).await.unwrap();
+        assert_eq!(world.ask("DismissTip", 7, request).await.unwrap(), one);
+        let hidden = world.one("SELECT count(*) FROM insight.tip WHERE dismissed");
+        assert_eq!(hidden, "1", "step {step}");
+        if lived {
+            break;
+        }
+        died += 1;
+    }
+    assert!(died > 0, "the dismissal has no boundary");
 }
