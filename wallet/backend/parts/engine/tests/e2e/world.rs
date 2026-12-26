@@ -13,9 +13,7 @@ use std::time::Duration;
 
 use aws_lc_rs::signature::{Ed25519KeyPair, KeyPair as _};
 use configuration::checks::Documents;
-use configuration::sign::{
-    Cell, Changes, Content, Outcome, Pending, Proposal, Subject, Unreachable,
-};
+use configuration::sign::{Cell, Changes, Outcome, Pending, Proposal, Unreachable};
 use configuration::{Compile, Configuration, Reader, Rulebook};
 use kit_contract::Module;
 use kit_ids::{CellId, Clock, StaffChangeId, SystemClock, SystemRandom};

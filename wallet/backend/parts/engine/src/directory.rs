@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use kit_db::{Cause, Context, DbError, Tx, Work};
+use kit_flow::{Boundary, Moment};
 use kit_ids::WalletId;
 use movement::{Directory, WalletFacts};
 use pricing_limits::{Code, CodeField, Facts, LimitSide, Places, Scope};
@@ -33,6 +34,11 @@ impl Directory for OfWallets {
             for &wallet in wallets {
                 let cause = Cause::operation("movement.Get");
                 let wallets = &self.wallets;
+                self.people.boundaries.step_boundary(Boundary::new(
+                    "engine.Learn",
+                    "owner",
+                    Moment::BeforeChange,
+                ));
                 let found = ctx
                     .transaction_boxed(cause, |tx| {
                         Box::pin(async move { wallets.customer_facts(tx, wallet).await })

@@ -135,7 +135,7 @@ pub struct People {
     asking: Option<Asking>,
     clock: Arc<dyn Clock>,
     memory: Mutex<Memory>,
-    boundaries: Boundaries,
+    pub(crate) boundaries: Boundaries,
 }
 
 impl People {
