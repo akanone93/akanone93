@@ -83,6 +83,15 @@ async fn the_owner_cannot_change_or_remove_what_is_posted() {
             assert!(answer.contains("does not allow"), "{statement}: {answer}");
         }
     }
+    // Kept for `ledger.retention`: the database removes none of it, whatever its age.
+    for table in ["block", "block_journal", "day_balance", "day_total"] {
+        for verb in ["DELETE FROM", "TRUNCATE"] {
+            let tail = if verb == "TRUNCATE" { " CASCADE" } else { "" };
+            let statement = format!("{verb} ledger.{table}{tail}");
+            let answer = refused(&world, "wallet_owner", "wallet_owner", &statement);
+            assert!(answer.contains("does not allow"), "{statement}: {answer}");
+        }
+    }
     world.agrees();
 }
 
