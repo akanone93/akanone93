@@ -108,6 +108,8 @@ pub struct Sent<'a> {
     pub signed: Option<&'a str>,
     pub key: u32,
     pub purpose: Option<&'a str>,
+    /// The header `wallet-approval`.
+    pub approval: Option<&'a str>,
 }
 
 impl Sent<'_> {
@@ -121,6 +123,7 @@ impl Sent<'_> {
             signed: None,
             key: 1,
             purpose: None,
+            approval: None,
         }
     }
 }
@@ -165,6 +168,7 @@ impl Cell {
             setup: self.world.setup("service/messages"),
             keys: self.world.keys.clone(),
             rights: None,
+            approvals: None,
         };
         self.program(number, persons).await
     }
@@ -216,6 +220,58 @@ impl Cell {
         }
     }
 
+    /// A program whose module has these operations and this door; its address.
+    pub(crate) async fn acting<D, F>(
+        &self,
+        part: Part,
+        persons: Persons,
+        operations: &'static [kit_contract::Operation],
+        door: F,
+    ) -> Target
+    where
+        D: kit_contract::Door + 'static,
+        F: Fn(Asked) -> D + Send + Sync + 'static,
+    {
+        let own = self
+            .authority
+            .issue(&[&self.home(part).identity(part)], NOW);
+        let folder = self.folder.join("acting");
+        let ground = Arc::new(Ground {
+            module: Vouchers,
+            database: self.db.open("message", LIMITS),
+            journal: Journal::new("service", [8; 16], kit_db::Digest::new([9; 32])).unwrap(),
+            boundaries: Boundaries::default(),
+            persons: Some(persons),
+            orders: None,
+        });
+        let served = Served {
+            home: self.home(part),
+            service: SERVICE,
+            operations,
+            door,
+            audit: ground,
+            source: Arc::new(FolderSource::new(self.authority.folder(&folder, &own))),
+            time: Arc::new(SystemClock),
+            random: Arc::new(SystemRandom),
+            sink: Arc::new(Buffer::new(64)),
+            purposes: self.purposes.clone(),
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let never = std::future::pending();
+            serve(served, listener, never, Duration::ZERO)
+                .await
+                .unwrap();
+        });
+        Target {
+            part,
+            address,
+            service: SERVICE,
+            boundaries: Boundaries::default(),
+        }
+    }
+
     pub fn pass<'a>(&'a self, change: impl FnOnce(&mut Make<'a>)) -> String {
         let number = self.sent.fetch_add(1, Ordering::SeqCst);
         let mut make = Make::of("message.SetPreferences", &self.world.phone);
@@ -253,6 +309,7 @@ impl Cell {
         let mut headers = vec![("wallet-key", key.as_str())];
         headers.extend(sent.pass.map(|pass| ("wallet-pass", pass)));
         headers.extend(sent.signed.map(|signed| ("wallet-signatures", signed)));
+        headers.extend(sent.approval.map(|id| ("wallet-approval", id)));
         let request = Request {
             operation: sent.operation,
             module: sent.module,

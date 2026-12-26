@@ -9,7 +9,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use kit_contract::{Call, Code, Effect, EntityRef, Host, Module, Operation, Undone};
+use kit_contract::{Approved, Call, Code, Effect, EntityRef, Host, Module, Operation, Undone};
 use kit_db::{
     Cause, Context, Database, Deadline, Digest, IdempotencyKey, Owner, Principal, Request, Trace,
     Tx,
@@ -17,7 +17,7 @@ use kit_db::{
 use kit_errors::Class;
 use kit_errors::GeneralError;
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_ids::{Clock as _, Instant, PartyId, SystemClock};
+use kit_ids::{ApprovalId, Clock as _, Instant, PartyId, SystemClock};
 use kit_record::{Journal, Kind, Op, Peer, Record, Signal};
 use kit_request::{
     PassFault, Passed, Received, Refused, Setup, UseFault, check_with_copies, record_refusal,
@@ -60,6 +60,8 @@ pub struct Persons {
     /// Who tells the rights of a person who acts for somebody else; without it every such call
     /// is refused.
     pub rights: Option<Arc<dyn RightsSource>>,
+    /// How approvals are checked; without it no approval counts.
+    pub approvals: Option<Arc<crate::approved::Approvals>>,
 }
 
 /// The rights of a person for a party, as `party.CheckRight` tells them.
@@ -119,6 +121,17 @@ pub trait Audit: Send + Sync + 'static {
         Vec::new()
     }
 
+    /// The evidence of the approval that a request shows, for an operation with a mark: only
+    /// what `identity` confirms for the content made here.
+    fn approval(
+        &self,
+        _: &Passed,
+        _: &'static Operation,
+        _: &Showing<'_>,
+    ) -> impl Future<Output = Option<Approved>> + Send {
+        std::future::ready(None)
+    }
+
     /// Records a read without a person with its purpose and how many records it gave; false
     /// if that could not be written, and then nothing of it is answered (`ARC-088`).
     fn read(
@@ -140,6 +153,16 @@ pub trait Audit: Send + Sync + 'static {
     ) -> impl Future<Output = bool> + Send {
         std::future::ready(false)
     }
+}
+
+/// What a request shows for an approval.
+pub struct Showing<'a> {
+    /// The request as it came.
+    pub content: &'a [u8],
+    /// Its idempotency key.
+    pub key: Option<&'a str>,
+    /// The approval that it names in `wallet-approval`.
+    pub named: Option<ApprovalId>,
 }
 
 /// The request as every cause and repeat knows it.
@@ -245,6 +268,16 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
         let now = u64::try_from(SystemClock.now().unix_millis()).unwrap_or(u64::MAX);
         let reads = operation.effect == Effect::Reads;
         held.staff.permissions(&who.to_string(), reads, now)
+    }
+
+    async fn approval(
+        &self,
+        passed: &Passed,
+        operation: &'static Operation,
+        showing: &Showing<'_>,
+    ) -> Option<Approved> {
+        let approvals = self.persons.as_ref()?.approvals.as_ref()?;
+        approvals.evidence(passed, operation, showing).await
     }
 
     async fn rights(&self, passed: &Passed, operation: &'static Operation) -> Option<Vec<Code>> {

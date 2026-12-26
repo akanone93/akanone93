@@ -20,6 +20,7 @@
     reason = "attacks and fixtures: a test stops at the first thing that is not as expected"
 )]
 
+mod approvals;
 mod attack;
 mod authority;
 mod config;

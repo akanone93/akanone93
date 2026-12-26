@@ -26,6 +26,7 @@ use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::applied::compare;
+use crate::approved::{Approvals, Marked};
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, Held, PerCall};
 use crate::health::{self, Health, Probe};
@@ -84,6 +85,9 @@ pub struct Common {
     /// Where the watch serves them; without it nothing is ever known of them.
     watch: Option<SocketAddr>,
     build: [u8; 32],
+    /// How the content of each operation with a mark of this program is made; a program says
+    /// it before it serves. An operation that is not named here gets no approval.
+    pub marked: Vec<Marked>,
 }
 
 /// The owners whose address is set.
@@ -224,6 +228,7 @@ impl Common {
                 Err(_) => None,
             },
             build,
+            marked: Vec::new(),
         })
     }
 
@@ -416,7 +421,10 @@ impl Common {
             let found = sources.find(|one| one.owner == ListOwner::Staff);
             found.map(|one| one.giver.clone())
         });
-        let persons = self.persons_with_rights(source.clone(), copies.is_some())?;
+        let mut persons = self.persons_with_rights(source.clone(), copies.is_some())?;
+        if let Some(persons) = persons.as_mut() {
+            persons.approvals = Approvals::of(self.home, &self.owners, &self.marked, &source);
+        }
         let journal = self.journal(random.as_ref())?;
         let bound = |_| StartFault::Serve("the address cannot be used");
         let listener = TcpListener::bind(self.listen).await.map_err(bound)?;

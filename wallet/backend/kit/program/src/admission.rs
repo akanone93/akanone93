@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::{Call, Caller, Channel, Code, Module, Operation, Principal, UuidText};
+use kit_contract::{Approved, Call, Caller, Channel, Code, Module, Operation, Principal, UuidText};
 use kit_errors::GeneralError;
 use kit_ids::{ApprovalId, Instant};
 use kit_request::{
@@ -15,7 +15,7 @@ use kit_request::{
     staff_signatures,
 };
 
-use crate::ground::{Asked, Audit};
+use crate::ground::{Asked, Audit, Showing};
 
 /// The time of a call whose caller names none.
 pub(crate) const DEFAULT_TIME: Duration = Duration::from_secs(10);
@@ -80,7 +80,7 @@ fn principal_of(
     passed: &Passed,
     operation: &'static Operation,
     caller: Option<(Module, Principal)>,
-    (rights, permissions): (Vec<Code>, Vec<Code>),
+    (rights, permissions, approval): (Vec<Code>, Vec<Code>, Option<Approved>),
     headers: Headers<'_>,
     now: Instant,
 ) -> Result<Principal, Denied> {
@@ -102,7 +102,7 @@ fn principal_of(
         }
         None if staff => passed.staff(permissions, now)?,
         Some((_, module)) => passed.on_behalf(module, rights, now)?,
-        None => passed.person(rights, now)?,
+        None => passed.confirmed(rights, approval, now)?,
     };
     Ok(match signed {
         Some(both) => principal.with_staff_signatures(both),
@@ -147,6 +147,25 @@ fn public(
         passed: None,
         follows: false,
     })
+}
+
+/// The evidence of the approval that the own request of a person shows.
+async fn shown<A: Audit>(
+    audit: &A,
+    passed: &Passed,
+    operation: &'static Operation,
+    headers: Headers<'_>,
+    content: &[u8],
+) -> Result<Option<Approved>, Denied> {
+    let field = "approval_id";
+    let invalid = |_| GeneralError::InvalidRequest { field };
+    let named = headers.approval.map(ApprovalId::parse);
+    let showing = Showing {
+        content,
+        key: headers.key,
+        named: named.transpose().map_err(invalid)?,
+    };
+    Ok(audit.approval(passed, operation, &showing).await)
 }
 
 pub(crate) async fn admit<A: Audit>(
@@ -211,7 +230,12 @@ pub(crate) async fn admit<A: Audit>(
                     return Err(refused.into());
                 }
             }
-            let held = (rights, audit.staff_rights(&passed, operation));
+            let approval = if caller.is_none() && passed.role() != Caller::Staff {
+                shown(audit, &passed, operation, headers, content).await?
+            } else {
+                None
+            };
+            let held = (rights, audit.staff_rights(&passed, operation), approval);
             let principal = principal_of(&passed, operation, caller, held, headers, now)?;
             (principal, Some(Arc::new(passed)))
         }
@@ -345,7 +369,7 @@ mod tests {
                 &passed,
                 &CONFIRM,
                 caller,
-                (Vec::new(), Vec::new()),
+                (Vec::new(), Vec::new(), None),
                 signatures,
                 at(NOW),
             )
@@ -367,7 +391,7 @@ mod tests {
                 &read,
                 &REVIEW,
                 module(),
-                (Vec::new(), Vec::new()),
+                (Vec::new(), Vec::new(), None),
                 signed,
                 at(NOW),
             );
