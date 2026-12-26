@@ -12,15 +12,16 @@ use kit_ids::PartyId;
 use crate::keys::KeyKind;
 use crate::module::{party_of, row};
 use crate::queries::{
-    DecideDuplicate, MergeExecute, MergeStep, MovableContacts, MovableNumbers, RecordDeath,
-    ReportByNominee, StateOf, Survivor,
+    CancelDeath, DecideDuplicate, MergeExecute, MergeStep, MovableContacts, MovableNumbers,
+    RecordDeath, ReportByNominee, StateOf, Survivor,
 };
 use crate::register::clear;
 use crate::seal::{seal, unseal};
 use crate::{
-    DecideDuplicateRequest, DecideDuplicateResponse, Fault, MergeRequest, MergeResponse, Parties,
-    PartyDuplicateDecision, PartyDuplicateState, PartyError, PartyEvent, PartyMerged, PartyState,
-    PartyStatusChanged, ReportDeathRequest, ReportDeathResponse,
+    CancelDeathRequest, CancelDeathResponse, DecideDuplicateRequest, DecideDuplicateResponse,
+    Fault, MergeRequest, MergeResponse, Parties, PartyDuplicateDecision, PartyDuplicateState,
+    PartyError, PartyEvent, PartyMerged, PartyState, PartyStatusChanged, ReportDeathRequest,
+    ReportDeathResponse,
 };
 
 /// The name of a member of staff; nobody else decides about duplicates.
@@ -215,5 +216,50 @@ impl Parties {
         Ok(ReportDeathResponse {
             state: PartyState::Deceased,
         })
+    }
+
+    /// The first member of staff asks, a second one takes the death back (PTY-093).
+    pub(crate) async fn cancel_death_in(
+        &self,
+        tx: &mut Tx<'_>,
+        caller: &Principal,
+        request: &CancelDeathRequest,
+    ) -> Result<CancelDeathResponse, Fault> {
+        let actor = staff(caller)?;
+        let party = self.survivor(tx, request.party_id).await?;
+        let params = (row(party), &*actor, request.reason_code.as_str());
+        let found = tx.optional::<CancelDeath>(params).await?;
+        let state = match found.as_ref().map(|(outcome,)| outcome.as_str()) {
+            Some("proposed") => PartyState::Deceased,
+            Some("done") => {
+                let change = ("deceased", "restricted");
+                self.tell_state(tx, party, change, Some(request.reason_code.clone()))
+                    .await?;
+                PartyState::Restricted
+            }
+            Some("same_person") => return Err(PartyError::SecondPersonRequired.into()),
+            Some("state") => return Err(PartyError::StateNotAllowed.into()),
+            _ => return Err(PartyError::PartyNotFound.into()),
+        };
+        Ok(CancelDeathResponse { state })
+    }
+
+    /// Publishes `party.statusChanged`.
+    pub(crate) async fn tell_state(
+        &self,
+        tx: &mut Tx<'_>,
+        party: PartyId,
+        (old, new): (&str, &str),
+        reason_code: Option<kit_contract::Code>,
+    ) -> Result<(), Fault> {
+        let code = |text: &str| Code::parse(text).map_err(|_| Fault::Damaged("state"));
+        let entity = EntityRef::parse(&party.to_string());
+        let event = PartyStatusChanged {
+            entity_id: entity.map_err(|_| Fault::Damaged("entity"))?,
+            old_state: code(old)?,
+            new_state: code(new)?,
+            reason_code,
+        };
+        self.tell(tx, party, PartyEvent::StatusChanged(event)).await
     }
 }

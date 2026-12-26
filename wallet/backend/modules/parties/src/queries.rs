@@ -86,6 +86,10 @@ kit_db::queries! {
     /// Records a death.
     write RecordDeath = "queries/record_death.sql":
         (RowId, &'a str, &'a [u8]) -> (String, String);
+    /// Asks or confirms that a death was recorded in error.
+    write CancelDeath = "queries/cancel_death.sql": (RowId, &'a str, &'a str) -> (String);
+    /// Lifts the restriction that a new identity check ends.
+    write IdentityChecked = "queries/identity_checked.sql": (RowId) -> (bool);
     /// The surviving party of an ID.
     read Survivor = "queries/survivor.sql": (RowId) -> (RowId);
     /// The contacts that a merge moves.

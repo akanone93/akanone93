@@ -436,7 +436,7 @@ stateDiagram-v2
 | `PTY-090` | A death **MUST** be recorded only by staff with a document, or be reported by an active nominee and then confirmed by staff with a document; a report alone **MUST NOT** change the state. | I, S | High | WIP |
 | `PTY-091` | When death is confirmed, the module **MUST** set `deceased`, end every relation that gives rights to or from the party except `nominee_of`, and publish `party.statusChanged` so that other modules block. | I, E | High | WIP |
 | `PTY-092` | Heirs **MUST** get access to data or property only through a staff case with evidence; no relation **MUST** be created for an heir automatically. | S | High | WIP |
-| `PTY-093` | A death recorded in error **MUST** be reversible only by two members of staff with a reason; the party returns to `restricted` until a new identity check. | I | High | SPEC |
+| `PTY-093` | A death recorded in error **MUST** be reversible only by two members of staff with a reason; the party returns to `restricted` until a new identity check. | I | High | WIP |
 
 ### 5.11 Outside accounts and private texts
 
@@ -628,7 +628,8 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | Only an open duplicate case can be merged; a merge needs both parties free of open number claims and dead persons never merge | Nothing is moved while its owner is in doubt | ADR |
 | A merge that meets another one of the same party answers `WLT-0006` at once | `PTY-033` | — |
 | The survivor takes the open restrictions and legal hold of the alias; a second verified phone arrives unproven | A merge gives no new access and lifts no block | ADR |
-| A death is recorded by staff with a document through `party.ReportDeath`; an active nominee can only report; `party.CancelDeath` is not built because §3.1 has no way from `deceased` to `restricted` | Conflict between §3.1 and `PTY-093` | Maintainer |
+| A death is recorded by staff with a document through `party.ReportDeath`; an active nominee can only report; `party.CancelDeath` is the one way from `deceased` to `restricted` (§3.1 does not draw it): the first member of staff asks, a second confirms; ended relations stay ended | `PTY-093` is a MUST | Maintainer draws it in §3.1 |
+| The restriction after `party.CancelDeath` is lifted only by the next `party.SetLevel` of `onboarding`, taken as the new identity check | No other module checks identity | Module map |
 | A person reads and changes only itself; the masked view also reaches the party it acts for, and a change needs the right `manage` there | Stricter than the operation table | ADR |
 | An update with a verified field, name, organisation or `verified: true` needs evidence, and from staff two persons; of the modules only `onboarding` updates | A register answer arrives there | Module map |
 | Date of birth and gender count as verified from level `level1` or with any verified name; a customer never changes them then | No flag is stored for them | With a flag |
