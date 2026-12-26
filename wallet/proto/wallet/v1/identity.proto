@@ -2578,3 +2578,13 @@ message IdentityServiceGetSecurityStateResponse {
   // The ways in which the person can confirm.
   repeated IdentityMethod methods = 8;
 }
+
+// Which side of a spread of attempts was seen.
+enum IdentityAttemptSpread {
+  // Not given; refused.
+  IDENTITY_ATTEMPT_SPREAD_UNSPECIFIED = 0;
+  // One phone tries many numbers.
+  IDENTITY_ATTEMPT_SPREAD_MANY_NUMBERS = 1;
+  // Many phones try one number.
+  IDENTITY_ATTEMPT_SPREAD_MANY_PHONES = 2;
+}

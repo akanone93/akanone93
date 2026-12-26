@@ -51,6 +51,13 @@ fn label<'a>(text: &'a PersonalText, field: &'static str) -> Result<&'a str, Fau
     }
 }
 
+/// The thumbprint of a phone key as the interface types it.
+pub(crate) fn thumbprint_of(public: &[u8]) -> Result<kit_contract::Hash, Fault> {
+    let thumbprint = key(public)?.thumbprint();
+    let text = crate::secrets::hex(thumbprint.as_bytes());
+    kit_contract::Hash::parse(&text).map_err(|_| Fault::damaged())
+}
+
 fn key(public: &[u8]) -> Result<PersonKey, Fault> {
     PersonKey::new(public).map_err(|_| WRONG)
 }
@@ -142,11 +149,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
     pub async fn register_device(
         &self,
         ctx: &mut Context,
-        _admitted: &Admitted<op::RegisterDevice>,
+        admitted: &Admitted<op::RegisterDevice>,
         request: RegisterDeviceRequest,
     ) -> Result<RegisterDeviceResponse, Halt<IdentityError>> {
         let session = request.session_id;
-        self.keep_phone(ctx, &request)
+        self.keep_phone(ctx, &request, admitted.network())
             .await
             .map_err(|fault| fault.halt(session))
     }
@@ -155,6 +162,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         &self,
         ctx: &mut Context,
         request: &RegisterDeviceRequest,
+        network: Option<&kit_contract::Hash>,
     ) -> Result<RegisterDeviceResponse, Fault> {
         let session = request.session_id;
         self.may_give(ctx, (None, None), Gives::NewMeans).await?;
@@ -173,6 +181,11 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         // One phone that tries many numbers is one key.
         let pace = self.secrets.hash("phone-key", &[&public]);
         self.count(ctx, "phone", &pace, self.settings.phone_attempts)
+            .await?;
+        let number = self.number_of(ctx, session).await?;
+        self.note_pair(ctx, session, &public, &number).await?;
+        let address = self.address_key(network);
+        self.count(ctx, "address", &address, self.settings.address_attempts)
             .await?;
         let labels = (
             label(&request.name, "name")?,

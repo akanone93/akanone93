@@ -710,7 +710,7 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | SPEC |
+| `IDN-120` | Attempts **MUST** be limited by phone number, phone, network address and cell as `identity.attemptLimits` says (`WLT-0009`), and `risk` **MUST** be told when one phone tries many numbers or many phones try one. Sign-in on trusted phones **MUST** go on meanwhile. | S, L, P | High | WIP |
 | `IDN-121` | Before the first good proof, the answer for a known, an unknown, a blocked and a locked person **MUST** be the same in code, text, size and duration (`ARC-062`). | S | High | WIP |
 | `IDN-122` | The module **MUST** ask `risk.Decide` at each moment of §4.9 and act as the table says. If no answer comes in time, then it **MUST** follow `risk.missingAnswer` and **MUST NOT** take silence for `allow`. | I, E, F | High | WIP |
 | `IDN-123` | Every signal of §15 **MUST** be written in the transaction of the change and be readable for the person with `identity.ListSecurityEvents`. | I, S, F | High | WIP |
@@ -774,6 +774,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.approvalRequested`, `identity.approvalRefused` | A question waits for a person; denied or refused | Approval ID, party ID, subject, end, error code |
 | `identity.accessBlocked`, `identity.accessUnblocked` | §3.1 | Party ID, by whom, reason |
 | `identity.coolingOffStarted` | It began or was extended | Party ID, cause, end |
+| `identity.attemptsSpread` | One phone has tried three numbers, or three phones one number, within an hour; no number is named (`IDN-120`; W-0022, P1 11) | Which of both, session ID, thumbprint of the phone key |
 
 ## 8. Errors
 
@@ -1056,6 +1057,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | The usual number of a cell is a setting of the module (1 000 an hour); counted are sign-ins by number and of phones that are not known, never of trusted phones | `identity.attemptLimits` names no usual number (`IDN-120`) | Count it from the past weeks |
 | A forbidden word `document` also forbids confirmations in a branch and by an agent, `device` a signature of a phone; a pack that leaves one case of a recovery without a set is refused (`check_factors`) | `IDN-131` names the words, not their reach | Name what each word forbids |
 | A phone of `identity.RegisterDevice` is counted by its phone key | No ID of the phone exists before it (`IDN-120`) | An ID from the platform |
+| The request layer takes the network address only from a program at the edge, as 64 hexadecimal characters of a keyed hash (header `wallet-network`); the module hashes it again under its own key. Without it all such callers share one count of an address. The count of an address, of a browser key and the pairs of phone and number are forgotten after their hour | W-0022 P1 12; not knowing gives no more room (`IDN-120`) | The edge programs must send the header |
+| `risk` is told at the third different number of one phone key and at the third different phone key of one number within an hour, once; both meet only at `identity.RegisterDevice`. A trusted phone is counted by neither the address nor the cell | `IDN-120` says "many" and names no number | A setting; count at sign-ins without a phone key |
 | The state of the PIN in an access is absent while the PIN service gives no answer (incompatible only for readers that require it) | A block and a removal are never refused for a missing part (`IDN-124`) | A value `unknown` |
 | `identity.GetSecurityState` names only `approval_key` and `pin`, only for an open access, and refuses while the PIN service is silent | §6 does not say when another phone, another person or a payer code is possible | Name them |
 | An answer that holds a token, code, challenge or content to sign is never stored, also not sealed: a repeat after the end gets `WLT-0008`. These are `StartSignIn`, `AddProof`, `CompleteSignIn`, `GetChallenge`, `SwitchRole`, `RegisterDevice`, `PrepareApproval`, `ScanWebCode`, `StartUssdSession`, `VerifyUssdPin`, `StartRecovery`, `StopRecovery`, `CompleteRecovery` | A stored token or content is a second place to take it from; `StartSignIn` is `public`, and its ID binds the calls that follow | Say in contracts/types.md §6 what a repeat of each gets |

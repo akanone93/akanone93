@@ -30,6 +30,7 @@ mod interface;
 mod jobs;
 mod kept;
 mod keys;
+mod limits;
 mod manage;
 mod module;
 mod newphone;
@@ -108,6 +109,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(388, "0388_identity_signed_list"),
     migration!(387, "0387_identity_staff_evidence"),
     migration!(399, "0399_identity_guardian"),
+    migration!(400, "0400_identity_protection"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

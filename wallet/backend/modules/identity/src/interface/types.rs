@@ -487,6 +487,13 @@ kit_contract::codes! {
         /// Too many tokens were asked for.
         TokenRateReached = "IDENTITY_SIGNAL_KIND_TOKEN_RATE_REACHED", "token_rate_reached";
     }
+    /// Which side of a spread of attempts was seen.
+    pub enum IdentityAttemptSpread {
+        /// One phone tries many numbers.
+        ManyNumbers = "IDENTITY_ATTEMPT_SPREAD_MANY_NUMBERS", "many_numbers";
+        /// Many phones try one number.
+        ManyPhones = "IDENTITY_ATTEMPT_SPREAD_MANY_PHONES", "many_phones";
+    }
 }
 
 kit_contract::message! {

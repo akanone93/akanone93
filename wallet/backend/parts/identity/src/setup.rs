@@ -66,6 +66,8 @@ async fn publish(
         if let Some(mut ctx) = context(&database, &SystemRandom, "program") {
             let sign = |bytes: &[u8]| signer.sign(bytes);
             drop(identity::publish_list(&mut ctx, &boundaries, home, &sign).await);
+            // What is left is forgotten in the next round.
+            drop(module.forget_attempts(&mut ctx).await);
             if let Some(ready) = module.ready_keys(&mut ctx).await {
                 watch_keys((&journal, Storage, &boundaries), &mut ctx, ready, &mut told).await;
             }

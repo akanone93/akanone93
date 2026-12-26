@@ -71,6 +71,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         tx: &mut Tx<'_>,
         session: SessionId,
         public_key: &str,
+        network: Option<&kit_contract::Hash>,
     ) -> Result<StartSignInResponse, Fault> {
         if self.trust.web.is_none() {
             return Err(FAILED);
@@ -82,6 +83,7 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         let counted = tx.optional::<CountAttempt>(("address", &pace[..])).await?;
         let counted = counted.map_or(i32::MAX, |(count,)| count);
         crate::codes::within(counted, self.settings.phone_attempts)?;
+        self.address_attempt(tx, network).await?;
         let mut bytes = [0_u8; 16];
         self.random.fill(&mut bytes);
         let code = url64(&bytes).ok_or_else(Fault::damaged)?;

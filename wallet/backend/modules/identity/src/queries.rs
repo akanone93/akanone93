@@ -87,6 +87,9 @@ kit_db::queries! {
     read TrustedPhones = "queries/trusted_phones.sql": (RowId) -> (RowId,);
     /// Counts an attempt in the present hour.
     write CountAttempt = "queries/count_attempt.sql": (&'a str, &'a [u8]) -> (i32);
+    write AddPair = "queries/add_pair.sql": (&'a [u8], &'a [u8]) -> (At);
+    take ForgetAttempts = "queries/forget_attempts.sql": () -> (String);
+    take ForgetPairs = "queries/forget_pairs.sql": () -> (At);
     /// Voids the open code of a sign-in.
     write VoidCode = "queries/void_code.sql": (RowId, &'a str) -> ();
     /// Stores the hash of a new code.

@@ -252,3 +252,26 @@ async fn a_count_of_attempts_only_grows() {
     refused(&db, "UPDATE identity.attempt SET count = 1");
     refused(&db, "DELETE FROM identity.attempt");
 }
+
+// Verifies: IDN-120.
+#[tokio::test]
+async fn a_pair_of_phone_and_number_stands_for_its_hour() {
+    let db = TestDb::new(identity::MIGRATIONS).await;
+    let add = |ago: &str| {
+        format!(
+            "INSERT INTO identity.attempt_pair (phone_hash, number_hash, window_at)
+             VALUES (sha256('p'), sha256('n'), now() - interval '{ago}')"
+        )
+    };
+    done(&db, &add("0 minutes"));
+    refused(&db, "DELETE FROM identity.attempt_pair");
+    refused(
+        &db,
+        "UPDATE identity.attempt_pair SET number_hash = sha256('o')",
+    );
+    done(&db, &add("2 hours"));
+    done(
+        &db,
+        "DELETE FROM identity.attempt_pair WHERE window_at < now() - interval '90 minutes'",
+    );
+}

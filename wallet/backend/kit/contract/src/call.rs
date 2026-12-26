@@ -389,6 +389,7 @@ pub struct Call {
     deadline: Instant,
     key: Option<UuidText>,
     features: BTreeSet<String>,
+    network: Option<Hash>,
 }
 
 impl Call {
@@ -400,6 +401,7 @@ impl Call {
             deadline,
             key: None,
             features: BTreeSet::new(),
+            network: None,
         }
     }
 
@@ -415,6 +417,20 @@ impl Call {
     pub fn with_features<'a>(mut self, features: impl IntoIterator<Item = &'a str>) -> Self {
         self.features = features.into_iter().map(str::to_owned).collect();
         self
+    }
+
+    /// The same call with the keyed hash of the network address it came from. Only the
+    /// request layer says this; no field of a request can.
+    #[must_use]
+    pub fn with_network(mut self, network: Hash) -> Self {
+        self.network = Some(network);
+        self
+    }
+
+    /// The keyed hash of the network address, if the program at the edge gave one.
+    #[must_use]
+    pub const fn network(&self) -> Option<&Hash> {
+        self.network.as_ref()
     }
 
     /// For whom the call is handled.

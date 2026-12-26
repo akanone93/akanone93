@@ -55,6 +55,8 @@ pub struct Settings {
     pub number_attempts: i32,
     /// `identity.attemptLimits` for one phone in an hour.
     pub phone_attempts: i32,
+    /// `identity.attemptLimits` for one network address in an hour.
+    pub address_attempts: i32,
     /// Sign-ins of phones that are not known, which the cell usually sees in an hour.
     pub cell_usual_attempts: i32,
     /// `identity.attemptLimits` for the cell: this many times its usual number.
@@ -116,6 +118,7 @@ impl Default for Settings {
             phone_attempts: 20,
             cell_usual_attempts: 1000,
             cell_attempt_factor: 5,
+            address_attempts: 300,
             phone_changes: 1,
             payer_code_seconds: 10 * 60,
             payer_code_tries: 3,

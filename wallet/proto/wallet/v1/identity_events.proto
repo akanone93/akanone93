@@ -200,3 +200,13 @@ message IdentityCoolingOffStarted {
   // End. Type: instant.
   string ends_at = 3;
 }
+
+// identity.attemptsSpread: one phone tries many numbers, or many phones try one. No number.
+message IdentityAttemptsSpread {
+  // Which of both.
+  IdentityAttemptSpread spread = 1;
+  // The sign-in whose attempt crossed the line. Type: ses_.
+  string session_id = 2;
+  // Thumbprint of the key of the phone of that attempt. Type: hash.
+  string phone_thumbprint = 3;
+}
