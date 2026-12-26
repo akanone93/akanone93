@@ -10,7 +10,7 @@ use proofs::{
 };
 use tokio_postgres::{Row, Transaction};
 use wallet_receiver::{LiftSigned, Served, lift_content};
-use wallet_verify::roots::Signer;
+use wallet_verify::roots::{Signer, Stamp};
 use wallet_verify::{Archive, Fault};
 
 use crate::books::Found;
@@ -93,12 +93,14 @@ fn at(ms: u64) -> Result<Instant, Fault> {
 
 impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     fn signed_order(&self, body: &Stop, now: u64) -> Result<String, Fault> {
+        self.signed_for(&self.outside.stamp, body, now)
+    }
+
+    fn signed_for(&self, stamp: &Stamp, body: &Stop, now: u64) -> Result<String, Fault> {
         let id = crate::ids::id("stp_", u128::from(body.n))?;
         let expires = now.checked_add(LIFE).ok_or(Fault::Form)?;
         let times = (at(now)?, at(expires)?);
-        self.outside
-            .stamp
-            .sign(&self.outside.signer, &id, times, body)
+        stamp.sign(&self.outside.signer, &id, times, body)
     }
 
     async fn number_and_insert(
@@ -316,7 +318,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
         Ok(n)
     }
 
-    fn served(&self, row: &Row, now: u64) -> Result<Served, Fault> {
+    fn served(&self, stamp: &Stamp, row: &Row, now: u64) -> Result<Served, Fault> {
         let number = |n: i64| u64::try_from(n).map_err(|_| Fault::Form);
         let restriction: Option<String> = row.get(4);
         let level: Option<String> = row.get(5);
@@ -342,7 +344,7 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
             None => None,
         };
         Ok(Served {
-            statement: self.signed_order(&parts.body()?, now)?,
+            statement: self.signed_for(stamp, &parts.body()?, now)?,
             lift,
         })
     }
@@ -353,11 +355,31 @@ impl<A: Archive, S: Signer, U: Unseal> Watch<A, S, U> {
     /// # Errors
     /// [`Fault`] of the store or key.
     pub async fn orders(&self, after: u64) -> Result<Vec<Served>, Fault> {
+        self.signed_orders(after, &self.outside.stamp).await
+    }
+
+    /// The number of the last order and the orders after `after`, signed for one part.
+    ///
+    /// # Errors
+    /// [`Fault`] of the store or key, or a name that is no audience.
+    pub async fn orders_for(&self, after: u64, part: &str) -> Result<(u64, Vec<Served>), Fault> {
+        let mut stamp = self.outside.stamp.clone();
+        stamp.audience = Text::read(part).map_err(|_| Fault::Form)?;
+        // The last number first: an order that comes between the two is a gap for one second.
+        let sql = "SELECT coalesce(max(n), 0) FROM watch.stop_order";
+        let row = self.db.lock().await.query_one(sql, &[]).await;
+        let last = u64::try_from(row.map_err(db)?.get::<_, i64>(0)).map_err(|_| Fault::Form)?;
+        Ok((last, self.signed_orders(after, &stamp).await?))
+    }
+
+    async fn signed_orders(&self, after: u64, stamp: &Stamp) -> Result<Vec<Served>, Fault> {
         let now = self.now().await?;
         let after = i64::try_from(after).map_err(|_| Fault::Form)?;
         let rows = self.db.lock().await.query(SERVE, &[&after]).await;
         let rows = rows.map_err(db)?;
-        rows.iter().map(|row| self.served(row, now)).collect()
+        rows.iter()
+            .map(|row| self.served(stamp, row, now))
+            .collect()
     }
 
     /// A part confirms that it acts on an order.
