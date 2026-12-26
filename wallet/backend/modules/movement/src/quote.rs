@@ -19,7 +19,7 @@ use crate::engine::{Asker, Customer, Fault, row, wallet_of};
 use crate::holders::{RULE, others};
 use crate::ports::{Rules, WalletFacts};
 use crate::queries::{NeedHolders, NeedSecond, NoteKey, PutQuote, Recent};
-use crate::stored::charges;
+use crate::stored::{TAX_MARK, charges};
 use crate::{
     Engine, MovementAmountMode, MovementApprovalLevel, MovementContent, MovementError,
     MovementQuote, MovementSecondPerson, MovementVersion, QuoteRequest, QuoteResponse, op,
@@ -365,7 +365,13 @@ impl Drawn<'_> {
     fn lines(&self) -> (Vec<String>, Vec<i64>, Vec<String>) {
         let lines = &self.priced.price.lines;
         (
-            lines.iter().map(|l| l.code.as_str().to_owned()).collect(),
+            lines
+                .iter()
+                .map(|l| match l.kind {
+                    LineKind::Fee => l.code.as_str().to_owned(),
+                    _ => format!("{TAX_MARK}{}", l.code.as_str()),
+                })
+                .collect(),
             lines.iter().map(|l| l.amount.minor_units()).collect(),
             lines.iter().map(|l| payer(l.payer).to_owned()).collect(),
         )

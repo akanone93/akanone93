@@ -282,7 +282,7 @@ impl Bench<'_> {
             .is_some()
         {}
         let mut opened = Vec::new();
-        for of_account in ["4000", "2500", "1000"] {
+        for of_account in ["4000", "2500.tide_tax", "2500.service_tax", "1000"] {
             let request = ledger::OpenAccountRequest {
                 code: word(of_account),
                 currency: money(0).currency(),
@@ -305,7 +305,7 @@ impl Bench<'_> {
             engine,
             ledger,
             wallets,
-            bank: opened[2],
+            bank: opened[3],
             keys: AtomicU32::new(1),
         }
     }
@@ -323,7 +323,17 @@ pub async fn movements(world: &mut World) {
     let done = bench.submit(&payer, &quote, first.clone()).await.unwrap();
     assert_eq!(done.state, MovementState::Completed);
     assert_eq!(bench.available(&payee).await, 10_000);
-    assert_eq!(bench.available(&payer).await, 100_000 - 10_000 - 500 - 60);
+    // Each tax has its own account under `2500`, and together they are what was paid.
+    let tax = |name: &str| {
+        let sum = format!(
+            "SELECT coalesce(sum(l.amount), 0) FROM ledger.line AS l JOIN ledger.account AS a ON a.id = l.account_id WHERE a.code = '2500.{name}'"
+        );
+        world.db.ask(&sum).parse::<i64>().unwrap()
+    };
+    let (tide, service) = (tax("tide_tax"), tax("service_tax"));
+    assert!(tide > 0 && service > 0, "{tide} {service}");
+    let paid = 100_000 - 10_000 - 500 - tide - service;
+    assert_eq!(bench.available(&payer).await, paid);
     let sum = world.db.ask(
         "SELECT sum(CASE side WHEN 'debit' THEN amount ELSE -amount END) || ' ' || count(*) FROM ledger.line",
     );

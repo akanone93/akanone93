@@ -337,6 +337,7 @@ Ledger explorer, journal view, day closing and proof pages: [operations portal](
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The sub-account of a tax is the account code `2500.<name>`, with the class, side and policy of `2500` and no owner | An owner is an ID and never a name; one account per tax (§ chart) | Give taxes IDs |
 | The ledger uses PostgreSQL and lives in the same database as the movements | A movement and its journal become final in one transaction, without a protocol between two stores | [ADR W-0004](../adr/w-0004-ledger-on-postgresql.md) |
 | The seal is made in blocks after posting | A chain over single journals would force all postings into one line | Settings of block size do not exist on purpose; change by decision record |
 | The business day changes at midnight unless configured otherwise | Payments run at all hours; most reports use calendar days | `ledger.dayClosingTime` |

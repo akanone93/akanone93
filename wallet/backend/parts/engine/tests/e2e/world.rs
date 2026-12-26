@@ -113,6 +113,39 @@ pub struct World {
     pub database: String,
 }
 
+/// The pack with the taxes `tide_tax` and `service_tax` of the pack `xt` in place of its own.
+fn two_taxes(pack: &str) -> String {
+    let taxes = |text: &str| -> Option<serde_json::Value> {
+        let pack: serde_json::Value = serde_json::from_str(text).unwrap();
+        let groups = pack["groups"].as_object().unwrap();
+        let mut entries = groups.values().flat_map(|group| group.as_array().unwrap());
+        let found = entries.find(|entry| entry["key"] == "taxes.list");
+        found.map(|entry| entry["value"].clone())
+    };
+    let at = format!(
+        "{}/../../../countries/xt/pack.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let other = taxes(&std::fs::read_to_string(at).unwrap()).unwrap();
+    let mut two = other.as_array().unwrap()[..2].to_vec();
+    // The reader of packs knows the payer `source` of the pack `xt` as `buyer`.
+    for tax in &mut two {
+        if tax["payer"] == "source" {
+            tax["payer"] = "buyer".into();
+        }
+    }
+    let two = serde_json::Value::from(two);
+    let mut own: serde_json::Value = serde_json::from_str(pack).unwrap();
+    for group in own["groups"].as_object_mut().unwrap().values_mut() {
+        for entry in group.as_array_mut().unwrap() {
+            if entry["key"] == "taxes.list" {
+                entry["value"] = two.clone();
+            }
+        }
+    }
+    own.to_string()
+}
+
 fn database_address() -> String {
     let name = format!("wallet-testdb-{}", std::process::id());
     let out = Command::new("docker")
@@ -205,8 +238,10 @@ impl World {
             let text = text.replace("minor:XUS", "minor:ETB");
             // The business day of the ledger needs a zone with a name.
             let bytes = text.replace("<-04>4", "America/La_Paz");
+            // Two taxes of the pack `xt`, so that each has its own account.
+            let taxes = two_taxes(&bytes);
             // A transfer has a fee in this test, so that its tax has a line.
-            let bytes = bytes
+            let bytes = taxes
                 .replace("\"p2p_transfer\":\"0\"", "\"p2p_transfer\":\"1000\"")
                 .into_bytes();
             let signature = hex(pair(7).sign(&bytes).as_ref());

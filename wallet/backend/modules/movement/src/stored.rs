@@ -4,6 +4,7 @@
 //! A stored movement, read in the transaction that works on it.
 
 use core::fmt::Write as _;
+use std::collections::BTreeMap;
 
 use kit_contract::{EntityRef, Hash};
 use kit_db::{RowId, Tx};
@@ -30,6 +31,8 @@ pub(crate) struct Stored {
     pub(crate) destination_party: PartyId,
     pub(crate) fee: Money,
     pub(crate) tax: Money,
+    /// What is due of each tax, by its name.
+    pub(crate) taxes: BTreeMap<String, i64>,
     pub(crate) approval_hash: [u8; 32],
     pub(crate) created_ms: i64,
 }
@@ -98,6 +101,21 @@ fn initiator(owner: PartyId, device: &str) -> Result<MovementInitiator, Fault> {
     })
 }
 
+/// Stands before the name of a tax in the stored codes of the charges.
+pub(crate) const TAX_MARK: &str = "tax:";
+
+/// The stored charges that are taxes, added up for each name.
+fn taxes(codes: &[String], amounts: &[i64]) -> Result<BTreeMap<String, i64>, Fault> {
+    let mut found = BTreeMap::new();
+    for (code, units) in codes.iter().zip(amounts) {
+        if let Some(name) = code.strip_prefix(TAX_MARK) {
+            let sum: &mut i64 = found.entry(name.to_owned()).or_default();
+            *sum = sum.checked_add(*units).ok_or(Fault::Damaged("tax"))?;
+        }
+    }
+    Ok(found)
+}
+
 /// The charge lines of a quote or a movement, from their stored columns.
 pub(crate) fn charges(
     codes: &[String],
@@ -111,7 +129,7 @@ pub(crate) fn charges(
         .zip(payers)
         .map(|((charge, units), who)| {
             Ok(MovementCharge {
-                code: code(charge)?,
+                code: code(charge.strip_prefix(TAX_MARK).unwrap_or(charge))?,
                 amount: Money::new(currency, *units),
                 payer: match who.as_str() {
                     "source" => MovementPayer::Source,
@@ -182,6 +200,7 @@ fn assemble(id: MovementId, found: &Found, more: &More) -> Result<Stored, Fault>
         destination_party,
         fee: Money::new(currency, fee),
         tax: Money::new(currency, tax),
+        taxes: taxes(&more.0, &more.1)?,
         approval_hash,
         created_ms,
     })

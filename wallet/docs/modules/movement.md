@@ -473,6 +473,7 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 
 | Decision | Reason | How to change it |
 |---|---|---|
+| The stored code of a charge that is a tax starts with `tax:`; answers show the name alone. A booking whose taxes by name do not add up to the tax of the movement books nothing | Each tax has its own account, also after the rules have changed since the quote | A column of its own |
 | `movement.Replay` is open to `system` (`movement`): the recovery procedures call it inside the module that holds the movements | Recovery is no module; no other module may replay | Teach the generator the callers of the release line, then name them |
 | `movement.Replay` stays refused until a module can show the two signatures and the reason of the recovery procedure: the request layer of a `system` caller carries no `four-eyes+reason`, and no lighter approval is accepted in its place | Failing closed; a replay without two persons could forge history | Let the request layer hand on the signatures of staff with a call of a module |
 | `risk` without an answer: the movement is refused for safety, as `MOV-014` allows; no outcome is assumed | Refusing is the stricter reading | — |
