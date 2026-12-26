@@ -22,7 +22,10 @@
 
 #[path = "../../../../kit/program/tests/all/authority.rs"]
 mod authority;
+mod composed;
 mod money;
+mod persons;
+mod seed;
 mod world;
 
 use kit_contract::Module;

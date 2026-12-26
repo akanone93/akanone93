@@ -181,6 +181,8 @@ impl Engine {
         let decision = decision(admitted, &request)?;
         let asked = &decision;
         let cause = Cause::operation("movement.DecideApproval");
+        self.learn_owners(ctx, decision.movement, "movement.DecideApproval")
+            .await?;
         let late = ctx
             .transaction_boxed(cause, |tx| Box::pin(self.decide_in(tx, asked)))
             .await?;

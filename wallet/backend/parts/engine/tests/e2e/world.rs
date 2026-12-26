@@ -16,9 +16,9 @@ use configuration::checks::Documents;
 use configuration::sign::{
     Cell, Changes, Content, Outcome, Pending, Proposal, Subject, Unreachable,
 };
-use configuration::{Compile, ConfigEffect, Configuration, Reader, Rulebook};
+use configuration::{Compile, Configuration, Reader, Rulebook};
 use kit_contract::Module;
-use kit_ids::{CellId, Clock, ConfigVersionId, Instant, StaffChangeId, SystemClock, SystemRandom};
+use kit_ids::{CellId, Clock, StaffChangeId, SystemClock, SystemRandom};
 use kit_program::applied::APPLIED_MIGRATION;
 use kit_program::client::{self, Request, Target};
 use kit_program::config::Settings;
@@ -30,15 +30,16 @@ use kit_testdb::TestDb;
 use proofs::Env;
 
 use crate::authority::{Authority, NOW};
+use crate::seed::{risk_release, seed};
 
 pub const CELL: &str = "cel_01m8qedc00e008000000000001";
 pub const INSTITUTION: &str = "ins_01m8qedc00e008000000000001";
-const AUTHOR: &str = "stf_01m8qedc00e008000000000019";
-const SIGNERS: [(&str, u8); 2] = [
+pub(crate) const AUTHOR: &str = "stf_01m8qedc00e008000000000019";
+pub(crate) const SIGNERS: [(&str, u8); 2] = [
     ("stf_01m8qedc00e008000000000011", 11),
     ("stf_01m8qedc00e008000000000012", 12),
 ];
-const AT: &str = "2026-01-01T00:00:00.000Z";
+pub(crate) const AT: &str = "2026-01-01T00:00:00.000Z";
 pub const CAUSE: &str = "SELECT kit.open_cause('test', sha256('a'), 'config.Test', \
     '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
 pub const CURRENCY: &str = "ETB";
@@ -48,7 +49,7 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn pair(seed: u8) -> Ed25519KeyPair {
+pub(crate) fn pair(seed: u8) -> Ed25519KeyPair {
     Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()
 }
 
@@ -100,122 +101,6 @@ impl Changes for NoChanges {
     }
 }
 
-fn run(db: &TestDb, statements: &str) {
-    db.psql("postgres", &["BEGIN", CAUSE, statements, "COMMIT"])
-        .unwrap();
-}
-
-fn documents() -> Vec<(&'static str, &'static str, String)> {
-    let fee = r#"{"code":"std","version":1,"effectiveFrom":"2026-01-01T00:00:00.000Z","rules":[{"code":"p2p","currency":"ETB","when":[{"fact":"movement_type","in":["p2p_transfer"]}],"charges":[{"code":"transfer","kind":"fixed","amount":500,"payer":"source"}],"giveBack":"full"}]}"#;
-    let limits = r#"{"code":"std","version":1,"effectiveFrom":"2026-01-01T00:00:00.000Z","limits":[],"ownGroups":[],"ownCurrency":"ETB"}"#;
-    let product = r#"{"code":"main","names":{"en":"Main"},"currency":"ETB","movementTypes":["p2p_transfer"],"channels":["app"],"levels":["level1"],"open":true,"fees":"std","limits":"std"}"#;
-    let institution = r#"{"legalName":"A","languages":["en"],"values":{}}"#;
-    vec![
-        ("institution", "default", institution.to_owned()),
-        ("fees", "std", fee.to_owned()),
-        ("limits", "std", limits.to_owned()),
-        ("products", "main", product.to_owned()),
-    ]
-}
-
-/// One active release of these documents, signed by two staff persons.
-fn seed(db: &TestDb) {
-    let release = "00000000-0000-7000-8000-000000000001";
-    run(db, "SELECT kit.set_record_limit('config', 1000, 2000)");
-    run(db, "SELECT kit.set_record_limit('risk', 1000, 2000)");
-    run(db, "SELECT kit.set_record_limit('movement', 1000, 2000)");
-    run(
-        db,
-        &format!(
-            "INSERT INTO config.cell (institution, environment) VALUES ('{INSTITUTION}', 'test')"
-        ),
-    );
-    run(
-        db,
-        &format!(
-            "INSERT INTO config.release (id, title, reason, created_by) VALUES ('{release}', 'first', 'r', '{AUTHOR}')"
-        ),
-    );
-    for (kind, name, content) in documents() {
-        run(
-            db,
-            &format!(
-                "INSERT INTO config.document_version (id, release_id, kind, name, schema_version, content, created_by, reason) VALUES (uuidv7(), '{release}', '{kind}', '{name}', 1, convert_to('{content}', 'UTF8'), '{AUTHOR}', 'r')"
-            ),
-        );
-    }
-    run(
-        db,
-        "INSERT INTO config.trial (kind, content_hash, run, result) SELECT kind, content_hash, 'trial', '' FROM config.member WHERE kind IN ('limits', 'fees')",
-    );
-    run(db, "UPDATE config.release SET state = 'checked'");
-    run(
-        db,
-        &format!(
-            "UPDATE config.release SET effect = 'loosens', change_id = uuidv7(), not_before = '{AT}'"
-        ),
-    );
-    let found = db.ask(&format!(
-        "SELECT encode(uuid_send(id), 'hex') || ' ' || encode(config.digest(id), 'hex') FROM config.release WHERE id = '{release}'"
-    ));
-    let (id, digest) = found.split_once(' ').unwrap();
-    let id = u128::from_str_radix(id, 16).unwrap().to_be_bytes();
-    let content = Subject::Release(Content {
-        release: ConfigVersionId::from_bytes(id).unwrap().to_string(),
-        digest: digest.to_owned(),
-        not_before: Instant::parse(AT).unwrap(),
-        effect: ConfigEffect::Loosens,
-    });
-    let cell = Cell {
-        id: CellId::parse(CELL).unwrap(),
-        institution: INSTITUTION.to_owned(),
-        environment: "test".to_owned(),
-    };
-    for (signer, seed) in SIGNERS {
-        let message = content.message(&cell, signer, Instant::parse(AT).unwrap());
-        let signature = hex(pair(seed).sign(&message).as_ref());
-        run(
-            db,
-            &format!(
-                "INSERT INTO config.approval (release_id, change_id, digest, signer, key_id, signature, signed_at) SELECT id, change_id, config.digest(id), '{signer}', 'key1', '\\x{signature}', '{AT}' FROM config.release"
-            ),
-        );
-    }
-    for state in ["approved", "scheduled", "active"] {
-        run(
-            db,
-            &format!("UPDATE config.release SET state = '{state}', effective_at = now()"),
-        );
-    }
-}
-
-/// One release of risk rules without a rule, urgent, so that it needs no silent run, with
-/// the signatures of two staff persons.
-fn risk_release(db: &TestDb) {
-    let empty = |signer: &str| risk::Signature {
-        staff: signer.to_owned(),
-        bytes: Vec::new(),
-    };
-    let release = risk::Release {
-        version: 1,
-        rules: "[]".to_owned(),
-        mandatory: "[]".to_owned(),
-        author: AUTHOR.to_owned(),
-        signatures: [empty(SIGNERS[0].0), empty(SIGNERS[1].0)],
-        basis: risk::Basis::Urgent("test".to_owned()),
-    };
-    let message = release.digest();
-    let [one, two] = SIGNERS.map(|(_, seed)| hex(pair(seed).sign(&message).as_ref()));
-    let content = hex(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, b"[]").as_ref());
-    run(
-        db,
-        &format!(
-            "INSERT INTO risk.release (version, content_hash, rules, mandatory, author, first_signer, first_signature, second_signer, second_signature, basis, reason) VALUES (1, '{content}', '[]', '[]', '{AUTHOR}', '{}', '\\x{one}', '{}', '\\x{two}', 'urgent', 'test')",
-            SIGNERS[0].0, SIGNERS[1].0
-        ),
-    );
-}
-
 pub struct World {
     pub db: TestDb,
     pub folder: PathBuf,
@@ -225,6 +110,8 @@ pub struct World {
     pub config_at: SocketAddr,
     pub risk_at: SocketAddr,
     risk_health: SocketAddr,
+    pub people_at: SocketAddr,
+    people_health: SocketAddr,
     pub database: String,
 }
 
@@ -253,6 +140,8 @@ impl World {
             movement::MIGRATIONS,
             risk::MIGRATIONS,
             configuration::MIGRATIONS,
+            parties::MIGRATIONS,
+            consent::MIGRATIONS,
         ];
         let all: Vec<_> = kit.into_iter().chain(modules.concat()).collect();
         let db = TestDb::new(&all).await;
@@ -270,6 +159,8 @@ impl World {
             config_at: free(),
             risk_at: free(),
             risk_health: free(),
+            people_at: free(),
+            people_health: free(),
         };
         world.files();
         risk_release(&world.db);
@@ -290,6 +181,12 @@ impl World {
         let keys = self.folder.join("keys");
         std::fs::create_dir_all(&keys).unwrap();
         let key = "07".repeat(32);
+        // The purposes for which the engine reads the masked view of a person.
+        let lines = ["Quote", "Submit", "DecideApproval"]
+            .map(|p| format!("party.GetMasked movement movement.{p} 100000 party\n"));
+        let purposes = format!("instances 1\n{}", lines.concat());
+        std::fs::write(keys.join("purposes"), purposes).unwrap();
+        std::fs::write(keys.join("persons"), format!("1 {key}\n")).unwrap();
         std::fs::write(keys.join("module"), format!("mark {key}\nseal {key}\n")).unwrap();
         std::fs::write(keys.join("chain"), format!("chain-1 {key}\n")).unwrap();
         std::fs::write(keys.join("instruction"), format!("instruction-1 {key}\n")).unwrap();
@@ -382,8 +279,8 @@ impl World {
         let more = format!(
             "cell.institution = {INSTITUTION}\npack.file = {at}/pack.json\n\
              pack.base = {at}/base.json\nengine.currency = {CURRENCY}\n\
-             risk.address = {}\nconfiguration.address = {}\n",
-            self.risk_at, self.config_at
+             risk.address = {}\nconfiguration.address = {}\npeople.address = {}\n",
+            self.risk_at, self.config_at, self.people_at
         );
         let conf = self.settings(
             part(Module::Movement),
@@ -406,6 +303,24 @@ impl World {
         let conf = self.settings(part(Module::Risk), self.risk_at, self.risk_health, &more);
         let binary = Path::new(env!("CARGO_BIN_EXE_wallet-engine")).with_file_name("risk-program");
         Self::start(&binary, &conf, self.risk_health)
+    }
+
+    pub fn start_people(&self) -> Running {
+        let built = Command::new(env!("CARGO"))
+            .args(["build", "--offline", "-p", "people-part"])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .status()
+            .unwrap();
+        assert!(built.success());
+        let more = format!("consent.listen = {}\nconsent.health = {}\n", free(), free());
+        let conf = self.settings(
+            part(Module::Parties),
+            self.people_at,
+            self.people_health,
+            &more,
+        );
+        let binary = Path::new(env!("CARGO_BIN_EXE_wallet-engine")).with_file_name("people");
+        Self::start(&binary, &conf, self.people_health)
     }
 
     /// The status of a call of a part to the engine.

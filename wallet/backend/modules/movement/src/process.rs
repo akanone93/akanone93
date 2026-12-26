@@ -15,7 +15,7 @@ use pricing_limits::{PricingFault, PricingRefusal, Reserved};
 use crate::booking::Authority;
 use crate::content::{Payment, canonical};
 use crate::definitions::{Definition, definition};
-use crate::engine::{Fault, row};
+use crate::engine::{Fault, row, wallet_of};
 use crate::events_out::{publish, publish_waiting};
 use crate::ports::{Rules, Screened, WalletFacts};
 use crate::queries::{Approved, Bound, FindMore, FindQuote, HashOf, LockMovement, Open, Step, Use};
@@ -77,6 +77,23 @@ async fn begins(tx: &mut Tx<'_>, id: MovementId) -> Result<Option<MovementState>
 }
 
 impl Engine {
+    /// Has the directory ask about the owners of both ends, before any transaction of a step.
+    pub(crate) async fn learn_owners(
+        &self,
+        ctx: &mut Context,
+        id: MovementId,
+        purpose: &str,
+    ) -> Result<(), Fault> {
+        let movement = self.movement(ctx, id).await?;
+        let ends = [&movement.source, &movement.destination];
+        let named: Vec<_> = ends
+            .iter()
+            .filter_map(|e| wallet_of(e, "source").ok())
+            .collect();
+        self.parts.directory.learn(ctx, purpose, &named).await?;
+        Ok(())
+    }
+
     /// Carries out a movement that is still `received`; does nothing for any other.
     pub(crate) async fn carry_out(
         &self,
@@ -87,6 +104,7 @@ impl Engine {
     ) -> Result<(), Fault> {
         // Read before anything is checked, so that what ended before now counts.
         let heard = self.learn_ends(ctx).await?;
+        self.learn_owners(ctx, id, "movement.Submit").await?;
         let ids = [row(id.to_bytes())];
         let ids = &ids;
         let found = ctx

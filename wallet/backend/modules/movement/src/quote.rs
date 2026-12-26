@@ -207,6 +207,13 @@ impl Engine {
             return Err(MovementError::TypeNotAvailable.into());
         }
         let asker = customer.asker();
+        let ends = [&request.source, &request.destination];
+        let named: Vec<_> = ends
+            .iter()
+            .filter_map(|e| wallet_of(e, "source").ok())
+            .collect();
+        let directory = &self.parts.directory;
+        directory.learn(ctx, "movement.Quote", &named).await?;
         let (asker, request) = (&asker, &request);
         ctx.transaction_boxed(Cause::operation("movement.Quote"), |tx| {
             Box::pin(self.quote_in(tx, asker, request))

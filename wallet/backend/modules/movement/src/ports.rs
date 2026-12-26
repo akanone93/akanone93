@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use kit_contract::{Confirmation, Refused};
-use kit_db::{DbError, Tx, Work};
+use kit_db::{Context, DbError, Tx, Work};
 use kit_ids::{DeviceId, MandateId, PartyId, WalletId};
 use kit_money::{Currency, Money};
 use pricing_limits::{CheckedFees, LimitRules, LimitSide, Packs, ReferenceRates};
@@ -56,6 +56,16 @@ pub struct WalletFacts {
 
 /// Gives the facts of the wallets of customers. Nothing for any other wallet.
 pub trait Directory: Send + Sync {
+    /// Asks others, before a transaction, what it needs to know about these wallets.
+    fn learn<'a>(
+        &'a self,
+        _: &'a mut Context,
+        _purpose: &'a str,
+        _: &'a [WalletId],
+    ) -> Work<'a, (), DbError> {
+        Box::pin(async { Ok(()) })
+    }
+
     /// The facts of this wallet.
     fn wallet<'t>(
         &'t self,

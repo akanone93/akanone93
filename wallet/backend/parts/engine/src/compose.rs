@@ -15,6 +15,7 @@ use pricing_limits::{Code, PricingLimits};
 use wallets::{CellLevel, NativeProvider, Wallets};
 
 use crate::directory::OfWallets;
+use crate::people::People;
 use crate::standing::Silent;
 
 /// What the engine gets from outside its own modules.
@@ -23,6 +24,8 @@ pub struct Outside {
     pub configuration: Arc<dyn movement::Configuration>,
     /// Screening.
     pub screening: Arc<dyn Screening>,
+    /// Who knows the owners of the wallets.
+    pub people: Arc<People>,
     /// What has ended.
     pub ends: Arc<dyn Ends>,
     /// The check of a sealed PIN.
@@ -78,6 +81,7 @@ pub fn compose(
     .with_levels(Arc::new(CellLevel::Normal));
     let directory = OfWallets {
         wallets: wallets.clone(),
+        people: outside.people,
         country: core.country,
     };
     let engine = Engine::new(Parts {
