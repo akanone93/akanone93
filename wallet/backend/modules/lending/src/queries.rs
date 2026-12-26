@@ -88,5 +88,18 @@ queries! {
     read OpenRefunds = "queries/open_refunds.sql": (i64,) -> (String, String, i64, String);
     write RefundReturned = "queries/refund_returned.sql": (&'a str,) -> ();
     read OpenRemovals = "queries/open_removals.sql": (i64,) -> (String, String);
+    write InsertReschedule = "queries/insert_reschedule.sql": (&'a str, &'a str, &'a str) -> ();
+    write InsertCancellation = "queries/insert_cancellation.sql": (&'a str,) -> ();
+    read ReadCancellation = "queries/read_cancellation.sql": (&'a str,) -> (i64, String, String);
+    write CancellationDone = "queries/cancellation_done.sql": (&'a str, &'a str, i64, &'a str) -> ();
+    read CancelledBy = "queries/cancelled_by.sql": (&'a str,) -> (bool,);
+    write Lapse = "queries/lapse.sql": (&'a str,) -> ();
+    read Untold = "queries/untold.sql": (i64,) -> (String, String, String, bool);
+    write Told = "queries/told.sql": (&'a str, &'a str, bool) -> ();
+    write InsertProvider = "queries/insert_provider.sql": (&'a str, &'a str, i64) -> ();
+    read ReadProvider = "queries/read_provider.sql": (&'a str,) -> (String, bool);
+    write AnswerProvider = "queries/answer_provider.sql": (&'a str, &'a str) -> ();
+    write ProviderReported = "queries/provider_reported.sql": (&'a str,) -> ();
+    read OpenProvider = "queries/open_provider.sql": (i64,) -> (String,);
     write RemovalSent = "queries/removal_sent.sql": (&'a str,) -> ();
 }

@@ -192,6 +192,8 @@ pub struct Terms {
     pub reminder_plan: Vec<i32>,
     /// `lending.reminderWindow` in minutes of the institution's day.
     pub reminder_window: (u16, u16),
+    /// `lending.cancellationReturnTime` in days.
+    pub cancellation_return_days: u16,
     /// `lending.mode` is `connected`: a lender keeps the loans.
     pub connected: bool,
 }

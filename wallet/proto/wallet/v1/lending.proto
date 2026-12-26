@@ -1017,6 +1017,8 @@ message LendingServicePrepareRepaymentResponse {
   string as_of = 6;
   // The amount due now.
   optional Money due_now = 7;
+  // For another payer only: the masked name of the borrower. Type: personal.
+  optional string borrower_name = 8;
 }
 
 // Request of lending.SetAutoRepayment.

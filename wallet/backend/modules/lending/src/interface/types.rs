@@ -607,6 +607,8 @@ kit_contract::message! {
         as_of: kit_ids::Instant,
         /// The amount due now.
         due_now: Option<kit_money::Money>,
+        /// For another payer only: the masked name of the borrower.
+        borrower_name: Option<kit_contract::PersonalText>,
     }
     /// Request of `lending.SetAutoRepayment`.
     pub struct SetAutoRepaymentRequest {

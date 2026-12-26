@@ -20,14 +20,19 @@ const LOAN: &str = "lon_01m8qedc00e008000000000001";
 
 /// One call of staff under the key of this number.
 pub(crate) async fn staff(world: &World, key: u32, name: &str, request: Value) -> Answer {
-    let ask = Ask::new(operation(name), Caller::Staff).unwrap();
     let approvals: &[Approval] = if matches!(name, "StopPenalty" | "RecordContact") {
         &[Approval::Permission, Approval::Reason]
     } else {
         &[Approval::FourEyes, Approval::Reason]
     };
     let text = format!("01890000-0000-7000-8000-{key:012x}");
-    let call = ask.showing(approvals).call().unwrap();
+    let ask = if name == "CancelLoan" {
+        crate::world::customer(name)
+    } else {
+        let ask = Ask::new(operation(name), Caller::Staff).unwrap();
+        ask.showing(approvals)
+    };
+    let call = ask.call().unwrap();
     let call = call.with_key(UuidText::parse(&text).unwrap());
     let done = dispatch(world, &call, name, Body::new(request)).await;
     done.map(Body::into_value)
@@ -41,6 +46,7 @@ pub(crate) async fn everywhere(name: &'static str, given: &str, shape: &str, bod
         let world = World::staged(given).await;
         if nth == 0 {
             staff(&world, 1, name, body()).await.unwrap();
+            world.module.tidy(&mut world.context()).await.unwrap();
             whole = Some(world.db.ask(shape));
             continue;
         }

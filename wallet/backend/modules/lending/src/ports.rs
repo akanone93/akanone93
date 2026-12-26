@@ -58,6 +58,8 @@ pub trait Parties: Send + Sync {
     fn deceased(&self, party: PartyId) -> Later<'_, Option<bool>>;
     /// The telephone number of a party; nothing where none is known or no answer comes.
     fn telephone(&self, party: PartyId) -> Later<'_, Option<String>>;
+    /// The name of a party; only its masked form leaves this module (LND-067).
+    fn name(&self, party: PartyId) -> Later<'_, Option<String>>;
     /// Whether the borrower may have a payout to this wallet, account or merchant.
     fn owns_target<'a>(&'a self, borrower: PartyId, target: &'a str) -> Later<'a, Option<bool>>;
     /// The documents that the product still needs, or cannot read, by code; `refs` are those
@@ -271,7 +273,13 @@ pub trait Movements: Send + Sync {
     /// `movement.Submit` of a `loan_provision`, positive into the allowance. The key makes
     /// one movement of it.
     fn provision<'a>(&'a self, key: &'a str, change: Money) -> Later<'a, Option<Moved>>;
-    /// A `loan_repayment` or `loan_recovery` by its ID: inner nothing where it is not completed.
+    /// The repayment that waits for its service step under this ID: inner nothing where none
+    /// does (LND-069).
+    fn reserved(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
+    /// Says that the service of a reserved movement was `captured` or `released`; a repeat
+    /// changes nothing.
+    fn report(&self, movement: MovementId, captured: bool) -> Later<'_, Option<()>>;
+    /// A payment of a loan by its ID: inner nothing where it is not completed.
     fn repayment(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
     /// What a wallet has available.
     fn available<'a>(&'a self, wallet: &'a str) -> Later<'a, Option<i64>>;
@@ -287,7 +295,7 @@ pub trait Movements: Send + Sync {
     fn end_mandate<'a>(&'a self, mandate: &'a str) -> Later<'a, Option<()>>;
 }
 
-/// A completed `loan_repayment` or `loan_recovery`, as `movement` holds it.
+/// A payment of a loan, as `movement` holds it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Received {
     /// The loan that it names.
@@ -298,6 +306,43 @@ pub struct Received {
     pub authorised_on: Date,
     /// Where it came from.
     pub source: String,
-    /// Whether it was booked as `loan_recovery`, not as `loan_repayment` (LND-093).
-    pub recovery: bool,
+    /// The type under which `movement` booked it, or has reserved it.
+    pub kind: Paid,
+}
+
+/// The type of a movement that pays a loan.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Paid {
+    /// `loan_repayment`.
+    Repayment,
+    /// `loan_recovery`, after a write-off (LND-093).
+    Recovery,
+    /// `loan_cancellation`, within the right to cancel (LND-071).
+    Cancellation,
+}
+
+/// What the lender answered to a repayment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Accepted {
+    /// It never received it under the key.
+    Absent,
+    /// Taken.
+    Yes,
+    /// Refused.
+    No,
+    /// Not yet decided.
+    Pending,
+}
+
+/// The connector `loan_provider`, which keeps the loan in the `connected` mode.
+pub trait Lender: Send + Sync {
+    /// `Repay` under a key; nothing where no answer comes.
+    fn repay<'a>(
+        &'a self,
+        key: &'a str,
+        loan: LoanId,
+        amount: Money,
+    ) -> Later<'a, Option<Accepted>>;
+    /// What became of the repayment of a key; nothing where no answer comes.
+    fn repaid<'a>(&'a self, key: &'a str) -> Later<'a, Option<Accepted>>;
 }

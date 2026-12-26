@@ -14,7 +14,7 @@ use kit_flow::Boundaries;
 use kit_ids::{LoanId, MovementId};
 use kit_money::Money;
 use lending::accrual::{Owed, Part, allocate};
-use lending::ports::Received;
+use lending::ports::{Paid, Received};
 use serde_json::{Value, json};
 
 use crate::fakes::{WALLET, xaf};
@@ -34,7 +34,7 @@ fn received(world: &World, number: u8, amount: i64, on: Date) -> MovementId {
         amount: Money::new(xaf(), amount),
         authorised_on: on,
         source: WALLET.to_owned(),
-        recovery: false,
+        kind: Paid::Repayment,
     };
     world
         .outside

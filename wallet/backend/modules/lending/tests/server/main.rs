@@ -12,6 +12,7 @@
 
 mod acceptance;
 mod applications;
+mod cancelling;
 mod day_end;
 mod decisions;
 mod fakes;

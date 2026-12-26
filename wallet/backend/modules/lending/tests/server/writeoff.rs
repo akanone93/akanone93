@@ -13,7 +13,7 @@ use kit_contract::{Approval, Caller};
 use kit_flow::Boundaries;
 use kit_ids::{LoanId, MovementId};
 use kit_money::Money;
-use lending::ports::Received;
+use lending::ports::{Paid, Received};
 use serde_json::{Value, json};
 
 use crate::fakes::{WALLET, xaf};
@@ -40,7 +40,7 @@ async fn repay(world: &World, number: u8, amount: i64) {
         amount: Money::new(xaf(), amount),
         authorised_on: date(2026, 12, 1),
         source: WALLET.to_owned(),
-        recovery: false,
+        kind: Paid::Repayment,
     };
     world.outside.get().repayments.insert(movement, paid);
     let mut context = world.context();
@@ -188,7 +188,7 @@ async fn a_later_payment_on_a_written_off_loan_is_a_recovery_in_the_books() {
         amount: Money::new(xaf(), 10_000),
         authorised_on: date(2026, 12, 1),
         source: WALLET.to_owned(),
-        recovery: true,
+        kind: Paid::Recovery,
     };
     world.outside.get().repayments.insert(movement, paid);
     let mut context = world.context();

@@ -19,8 +19,8 @@ use kit_ids::{Clock, Random};
 
 use crate::fault::{halt, refusal};
 use crate::ports::{
-    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Movements, Notices, Parties,
-    Reminders, Risk, Signals, Staff, Stores,
+    Assess, Bureau, Calendar, Catalogue, Consent, Documents, History, Lender, Movements, Notices,
+    Parties, Reminders, Risk, Signals, Staff, Stores,
 };
 use crate::{
     AcceptHardshipOptionRequest, AcceptHardshipOptionResponse, AcceptOfferRequest,
@@ -64,6 +64,8 @@ pub struct Parts {
     pub reminders: Arc<dyn Reminders>,
     /// What a decision is made of.
     pub assess: Arc<dyn Assess>,
+    /// The lender of the `connected` mode.
+    pub lender: Arc<dyn Lender>,
     /// What a person has to look at.
     pub signals: Arc<dyn Signals>,
     /// The staff.
@@ -315,6 +317,21 @@ operations! {
             self.review(tx, admitted, &request).await.map_err(refusal)
         }
 
+        async fn cancel_loan(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CancelLoan>,
+            request: CancelLoanRequest,
+        ) -> Result<CancelLoanResponse, Halt<LendingError>> {
+            let (principal, asked) = (admitted.principal(), &request);
+            let done = self
+                .once(ctx, admitted, asked, async |ctx, once| {
+                    self.cancel(ctx, principal, asked, once).await
+                })
+                .await;
+            done.map_err(|fault| halt(fault, None))
+        }
+
         async fn get_application(
             &self,
             ctx: &mut Context,
@@ -447,7 +464,6 @@ operations! {
     reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
-    acts cancel_loan(op::CancelLoan, CancelLoanRequest) -> CancelLoanResponse;
     writes request_hardship(op::RequestHardship, RequestHardshipRequest) -> RequestHardshipResponse;
     acts accept_hardship_option(op::AcceptHardshipOption, AcceptHardshipOptionRequest) -> AcceptHardshipOptionResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;

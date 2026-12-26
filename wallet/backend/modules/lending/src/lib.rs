@@ -13,6 +13,7 @@ mod allowance;
 mod application;
 mod arrears;
 mod auto;
+mod cancelling;
 mod collecting;
 pub mod cost;
 mod day_end;
@@ -33,11 +34,13 @@ mod penalty;
 pub mod ports;
 pub mod product;
 mod products;
+mod providing;
 mod queries;
 mod reading;
 mod repayment;
 mod row;
 pub mod schedule;
+mod shortening;
 mod signing_off;
 mod staffing;
 mod submit;
@@ -107,6 +110,11 @@ pub const MIGRATIONS: &[Migration] = &[
         258,
         "0258_lending_rest",
         include_str!("../../../migrations/0258_lending_rest.sql"),
+    ),
+    Migration::new(
+        259,
+        "0259_lending_repaying",
+        include_str!("../../../migrations/0259_lending_repaying.sql"),
     ),
 ];
 
