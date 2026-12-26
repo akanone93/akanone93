@@ -1,9 +1,4 @@
 Terminate
-OpenShift
-CloseShift
-RecordCashEntry
-CloseDay
-GetCashBook
 PrepareCashIn
 PrepareCashOut
 ConfirmHandover

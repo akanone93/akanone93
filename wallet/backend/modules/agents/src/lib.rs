@@ -10,6 +10,7 @@ mod advance;
 mod application;
 mod change;
 mod core;
+mod errands;
 mod fault;
 mod float;
 mod interface;
@@ -21,6 +22,7 @@ mod payout;
 mod place;
 mod ports;
 mod queries;
+mod shifts;
 mod status;
 
 pub use interface::*;
@@ -39,11 +41,18 @@ use kit_db::Migration;
 use kit_errors::codes::agents::Agents as Codes;
 
 /// The migrations of the module.
-pub const MIGRATIONS: &[Migration] = &[Migration::new(
-    220,
-    "0220_agents",
-    include_str!("../../../migrations/0220_agents.sql"),
-)];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration::new(
+        220,
+        "0220_agents",
+        include_str!("../../../migrations/0220_agents.sql"),
+    ),
+    Migration::new(
+        223,
+        "0223_agents_shifts",
+        include_str!("../../../migrations/0223_agents_shifts.sql"),
+    ),
+];
 
 /// Every query, for the check against the migrated database.
 pub const QUERIES: &[kit_db::Checked] = queries::ALL;

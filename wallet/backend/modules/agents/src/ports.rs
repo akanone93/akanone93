@@ -66,6 +66,32 @@ pub struct Values {
     pub narrowings: Vec<Narrowing>,
     /// Whether the institution offers float loans.
     pub float_loans: bool,
+    /// `agent.differenceAlert`, in minor units.
+    pub difference_alert: i64,
+    /// `agent.shiftMax`, in seconds.
+    pub shift_max_seconds: i64,
+    /// What the local time of the country is ahead of UTC.
+    pub utc_offset_seconds: i64,
+    /// `money.cashStep` of the currency, in minor units.
+    pub cash_step_minor: i64,
+    /// `agent.payerIdThreshold`, in minor units.
+    pub payer_id_threshold: i64,
+    /// `agent.cashOutIdThreshold`, in minor units.
+    pub cash_out_id_threshold: i64,
+    /// `agent.lookupsPerHour`.
+    pub lookups_per_hour: u32,
+    /// `agent.selfDealingLimit`, in minor units.
+    pub self_dealing_limit: i64,
+    /// `agent.handoverTimeout`, in seconds.
+    pub handover_timeout_seconds: i64,
+    /// `agent.handoverAnswerLimit`, in seconds.
+    pub handover_answer_seconds: i64,
+    /// `agent.rebalanceRadius`, in metres.
+    pub rebalance_radius_metres: u32,
+    /// `agent.rebalanceLifetime`, in seconds.
+    pub rebalance_lifetime_seconds: i64,
+    /// `agent.rebalanceOpenMax`.
+    pub rebalance_open_max: u32,
 }
 
 impl Values {
@@ -87,6 +113,19 @@ impl Values {
             && (5..=100).contains(&self.float_rearm_percent)
             && (604_800..=7_776_000).contains(&self.training_reminder_seconds)
             && (0..=5_184_000).contains(&self.class_notice_seconds)
+            && self.difference_alert >= 0
+            && (28_800..=86_400).contains(&self.shift_max_seconds)
+            && (-50_400..=50_400).contains(&self.utc_offset_seconds)
+            && self.cash_step_minor > 0
+            && self.payer_id_threshold >= 0
+            && self.cash_out_id_threshold >= 0
+            && (10..=600).contains(&self.lookups_per_hour)
+            && self.self_dealing_limit >= 0
+            && (120..=3600).contains(&self.handover_timeout_seconds)
+            && (3600..=259_200).contains(&self.handover_answer_seconds)
+            && (500..=50_000).contains(&self.rebalance_radius_metres)
+            && (1800..=172_800).contains(&self.rebalance_lifetime_seconds)
+            && (1..=10).contains(&self.rebalance_open_max)
     }
 }
 
@@ -125,6 +164,16 @@ pub struct Narrowing {
 /// What an agent is told ahead of time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
+    /// The counted cash of a shift differs by more than the setting (AGT-092).
+    CashDifference {
+        /// The shift.
+        shift: String,
+    },
+    /// A shift was ended without a count (AGT-092).
+    ShiftNotCounted {
+        /// The shift.
+        shift: String,
+    },
     /// The training must be passed again by then (AGT-006).
     TrainingDue {
         /// The due date.

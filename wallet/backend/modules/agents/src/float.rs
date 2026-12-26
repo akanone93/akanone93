@@ -265,7 +265,7 @@ impl<O: Outside> AgentModule<O> {
         }
     }
 
-    async fn serving(
+    pub(crate) async fn serving(
         &self,
         ctx: &mut Context,
         principal: &Principal,

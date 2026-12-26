@@ -241,6 +241,7 @@ impl<O: Outside> AgentModule<O> {
             self.return_deposits(ctx, page).await,
             self.remind_training(ctx, &values, page).await,
             self.tell_narrowings(ctx, &values, page).await,
+            self.errands(ctx, &values, page).await,
         ]
         .into_iter()
         .collect()

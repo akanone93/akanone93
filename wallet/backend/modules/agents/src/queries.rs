@@ -79,4 +79,14 @@ kit_db::queries! {
     read HourFlow = "queries/hour_flow.sql": (&'a str, i64) -> (At, i64);
     write SetWarned = "queries/set_warned.sql": (&'a str, bool) -> (String,);
     read Warned = "queries/warned.sql": (&'a str,) -> (bool, Option<String>);
+    read OnDuty = "queries/on_duty.sql": (&'a str, &'a str, At, i64) -> (bool,);
+    write OpenShiftOf = "queries/open_shift.sql": (&'a str, &'a str, &'a str, i64, &'a str, At, i64) -> (String, Option<String>);
+    write CloseShiftOf = "queries/close_shift.sql": (&'a str, &'a str, i64, &'a str, Option<&'a str>, i64, At) -> (String, Option<String>);
+    write RecordEntry = "queries/record_entry.sql": (&'a str, &'a str, &'a str, i64, &'a str, Option<&'a str>, At, i64) -> (String, Option<String>);
+    write CloseDayOf = "queries/close_day.sql": (&'a str, &'a str, At, i64) -> (String, Option<String>);
+    read CashBook = "queries/cash_book.sql": (&'a str, Option<&'a str>, Option<&'a str>, Option<&'a str>, Option<&'a str>) -> (String,);
+    read ShiftOf = "queries/shift_of.sql": (&'a str,) -> (String, String);
+    write CloseOverdue = "queries/close_overdue.sql": (At, At, i64) -> (i64,);
+    read DueErrands = "queries/due_errands.sql": (At, i64) -> (i64, String, String, String);
+    write ErrandDone = "queries/errand_done.sql": (i64, At) -> ();
 }

@@ -32,6 +32,10 @@ pub(crate) async fn stage(given: String) -> World {
     }
     match given.as_str() {
         "new" => {}
+        "shift" => {
+            world.network();
+            world.by_hand(&[seed::shift_row(1, ME)]);
+        }
         "checking" => world.agent(ME, "checking"),
         _ => {
             world.network();
@@ -49,6 +53,13 @@ pub(crate) async fn stage(given: String) -> World {
                 )]),
                 "WLT-2053" => world
                     .by_hand(&["UPDATE agents.outlet_device SET unbound_at = now()".to_owned()]),
+                "WLT-2062" => world.by_hand(&[format!(
+                    "INSERT INTO agents.assistant (outlet_id, party_id, rights, \
+                     limit_per_service, limit_per_day, currency, working_hours, active) \
+                     VALUES ('{}', '{ME}', '{{cash}}', 100, 200, 'ETB', '[]', true)",
+                    seed::outlet(2)
+                )]),
+                "WLT-2063" => world.by_hand(&[seed::shift_row(3, ME)]),
                 _ => {}
             }
         }

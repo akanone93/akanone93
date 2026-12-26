@@ -296,6 +296,19 @@ const FLOWS: &[Flow] = &[
         },
     },
     Flow {
+        name: "Shifts",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&[seed::shift_row(1, ME)]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
         name: "WatchFloat",
         prepare: network,
         call: |world| {
@@ -338,7 +351,10 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
          (SELECT count(*) FROM agents.training_attempt), \
          (SELECT count(*) FROM agents.request), \
          (SELECT count(*) FROM agents.class_notice), \
-         (SELECT count(*) FROM agents.kit_outbox))",
+         (SELECT count(*) FROM agents.kit_outbox), \
+         (SELECT string_agg(concat_ws(':', party_id, close_state), ',' ORDER BY party_id) \
+             FROM agents.shift), \
+         (SELECT count(*) || ':' || count(done_at) FROM agents.errand))",
     );
     // What is told outside, once each; an ID of this run is left out.
     let calls = world.outside.state().calls.clone();
@@ -346,6 +362,7 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
         .iter()
         .map(|call| {
             let told = call.split(" agt_").next().unwrap_or_default();
+            let told = told.split(" { shift").next().unwrap_or_default();
             told.split(" { due").next().unwrap_or_default().to_owned()
         })
         .collect();

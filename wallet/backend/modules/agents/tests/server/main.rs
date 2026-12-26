@@ -19,6 +19,7 @@ mod outside;
 mod payout;
 mod preparation;
 mod seed;
+mod shifts;
 mod stage;
 mod stops;
 mod tables;

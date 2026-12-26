@@ -60,6 +60,19 @@ pub(crate) fn values() -> Values {
         class_notice_seconds: 604_800,
         narrowings: Vec::new(),
         float_loans: false,
+        difference_alert: 500,
+        shift_max_seconds: 64_800,
+        utc_offset_seconds: 0,
+        cash_step_minor: 100,
+        payer_id_threshold: 1_000_000,
+        cash_out_id_threshold: 1_000_000,
+        lookups_per_hour: 60,
+        self_dealing_limit: 0,
+        handover_timeout_seconds: 600,
+        handover_answer_seconds: 86_400,
+        rebalance_radius_metres: 3000,
+        rebalance_lifetime_seconds: 14_400,
+        rebalance_open_max: 2,
     }
 }
 
@@ -143,4 +156,15 @@ pub(crate) fn equip_rows(number: usize) -> Vec<String> {
             "UPDATE agents.outlet SET float_wallet_id = '{float}' WHERE outlet_id = '{outlet}'"
         ),
     ]
+}
+
+/// An open shift of the party at this outlet, with the ID of the samples.
+pub(crate) fn shift_row(number: usize, party: &str) -> String {
+    let outlet = outlet(number);
+    format!(
+        "INSERT INTO agents.shift (shift_id, outlet_id, party_id, device_id, opened_at, \
+             business_date, currency, opening_minor) \
+             VALUES ('00000000-0000-4000-8000-000000000001', '{outlet}', '{party}', '{DEVICE}', \
+             '2026-12-01T09:15:04.120Z', '2026-12-01', 'ETB', 2000)"
+    )
 }

@@ -158,11 +158,11 @@ operations! {
     built_acts add_assistant(op::AddAssistant, AddAssistantRequest) -> AddAssistantResponse = add_assistant_of;
     built_acts update_assistant(op::UpdateAssistant, UpdateAssistantRequest) -> UpdateAssistantResponse = change_assistant;
     built_acts remove_assistant(op::RemoveAssistant, RemoveAssistantRequest) -> RemoveAssistantResponse = end_assistant;
-    acts open_shift(op::OpenShift, OpenShiftRequest) -> OpenShiftResponse;
-    acts close_shift(op::CloseShift, CloseShiftRequest) -> CloseShiftResponse;
-    acts record_cash_entry(op::RecordCashEntry, RecordCashEntryRequest) -> RecordCashEntryResponse;
-    acts close_day(op::CloseDay, CloseDayRequest) -> CloseDayResponse;
-    reads get_cash_book(op::GetCashBook, GetCashBookRequest) -> GetCashBookResponse;
+    built_acts open_shift(op::OpenShift, OpenShiftRequest) -> OpenShiftResponse = open_shift_of;
+    built_acts close_shift(op::CloseShift, CloseShiftRequest) -> CloseShiftResponse = close_shift_of;
+    built_acts record_cash_entry(op::RecordCashEntry, RecordCashEntryRequest) -> RecordCashEntryResponse = record_entry_of;
+    built_acts close_day(op::CloseDay, CloseDayRequest) -> CloseDayResponse = close_day_of;
+    built_reads get_cash_book(op::GetCashBook, GetCashBookRequest) -> GetCashBookResponse = cash_book_of;
     acts prepare_cash_in(op::PrepareCashIn, PrepareCashInRequest) -> PrepareCashInResponse;
     acts prepare_cash_out(op::PrepareCashOut, PrepareCashOutRequest) -> PrepareCashOutResponse;
     acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse;
