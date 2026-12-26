@@ -9,6 +9,7 @@
 mod accepting;
 mod access;
 pub mod accrual;
+mod advance;
 mod allowance;
 mod application;
 mod arrears;
@@ -16,6 +17,7 @@ mod auto;
 mod cancelling;
 mod collecting;
 pub mod cost;
+mod cover;
 mod day_end;
 mod deciding;
 pub mod decision;

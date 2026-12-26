@@ -8,7 +8,7 @@
 CREATE TABLE lending.reschedule (
     loan_id text NOT NULL REFERENCES lending.loan (id),
     version integer NOT NULL CHECK (version > 1),
-    cause text NOT NULL CHECK (cause IN ('prepayment', 'hardship')),
+    cause text NOT NULL CHECK (cause IN ('prepayment', 'hardship', 'advance_due')),
     rows jsonb NOT NULL,
     replaced jsonb NOT NULL,
     cause_id uuid NOT NULL,
@@ -365,3 +365,45 @@ $$;
 CREATE TRIGGER agreed BEFORE INSERT ON lending.reschedule
     FOR EACH ROW EXECUTE FUNCTION lending.guard_agreed_schedule();
 ALTER TABLE lending.reschedule ENABLE ALWAYS TRIGGER agreed;
+
+-- The share of a paid batch that repays a merchant advance (LND-102): once for each batch,
+-- and with what is still on its way never more than is owed.
+CREATE TABLE lending.batch_debit (
+    loan_id text NOT NULL REFERENCES lending.loan (id),
+    batch_id text NOT NULL CHECK (char_length(batch_id) BETWEEN 1 AND 64),
+    amount bigint NOT NULL CHECK (amount > 0),
+    state text NOT NULL DEFAULT 'sent' CHECK (state IN ('sent', 'done', 'failed')),
+    cause_id uuid NOT NULL,
+    PRIMARY KEY (loan_id, batch_id)
+);
+CREATE INDEX batch_debit_open ON lending.batch_debit (loan_id, batch_id) WHERE state = 'sent';
+SELECT kit.keep('lending.batch_debit', 'state');
+
+CREATE FUNCTION lending.guard_batch_debit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    held lending.loan;
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT l.* INTO held FROM lending.loan AS l WHERE l.id = NEW.loan_id FOR UPDATE;
+        IF NEW.state <> 'sent' OR held.auto_state <> 'on'
+            OR held.state NOT IN ('active', 'overdue', 'restructured')
+            OR NEW.amount > held.outstanding + held.interest_due + held.penalty_due
+                + held.costs_due - (SELECT coalesce(sum(d.amount), 0)
+                    FROM lending.batch_debit AS d
+                    WHERE d.loan_id = NEW.loan_id AND d.state = 'sent') THEN
+            RAISE EXCEPTION 'no such debit of a batch' USING ERRCODE = 'WC003';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF (NEW.loan_id, NEW.batch_id, NEW.amount) IS DISTINCT FROM
+            (OLD.loan_id, OLD.batch_id, OLD.amount)
+        OR (OLD.state <> 'sent' AND NEW.state <> OLD.state) THEN
+        RAISE EXCEPTION 'a debit of a batch stays' USING ERRCODE = 'WC003';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard BEFORE INSERT OR UPDATE ON lending.batch_debit
+    FOR EACH ROW EXECUTE FUNCTION lending.guard_batch_debit();
+ALTER TABLE lending.batch_debit ENABLE ALWAYS TRIGGER guard;

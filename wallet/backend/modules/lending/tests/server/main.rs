@@ -13,6 +13,7 @@
 mod acceptance;
 mod applications;
 mod cancelling;
+mod covering;
 mod day_end;
 mod decisions;
 mod fakes;

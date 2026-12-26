@@ -371,6 +371,16 @@ operations! {
             done.map_err(|fault| halt(fault, None))
         }
 
+        async fn check_cover(
+            &self,
+            ctx: &mut Context,
+            admitted: &Admitted<op::CheckCover>,
+            request: CheckCoverRequest,
+        ) -> Result<CheckCoverResponse, Refusal<LendingError>> {
+            let found = self.cover(ctx, admitted.principal(), &request).await;
+            found.map_err(refusal)
+        }
+
         async fn get_application(
             &self,
             ctx: &mut Context,
@@ -500,7 +510,6 @@ operations! {
             done.map_err(|fault| halt(fault, None))
         }
     }
-    reads check_cover(op::CheckCover, CheckCoverRequest) -> CheckCoverResponse;
     writes invite_guarantor(op::InviteGuarantor, InviteGuarantorRequest) -> InviteGuarantorResponse;
     acts answer_guarantee(op::AnswerGuarantee, AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
     writes dispute_record(op::DisputeRecord, DisputeRecordRequest) -> DisputeRecordResponse;

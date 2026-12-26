@@ -34,11 +34,12 @@ impl LendingModule {
         self.refund(ctx).await.map_err(refusal)?;
         self.remove_records(ctx).await.map_err(refusal)?;
         self.lapse_notices(ctx).await.map_err(refusal)?;
-        self.follow_lender(ctx).await.map_err(refusal)?;
         self.lapse_help(ctx).await.map_err(refusal)?;
         self.post_allowance(ctx).await.map_err(refusal)?;
         self.send_reminders(ctx).await.map_err(refusal)?;
-        self.send_notices(ctx, "").await.map_err(refusal)
+        self.send_notices(ctx, "").await.map_err(refusal)?;
+        // Last, so that a lender that is down holds back nothing else.
+        self.follow_lender(ctx).await.map_err(refusal)
     }
 
     async fn expire(&self, ctx: &mut Context) -> Result<(), Fault> {

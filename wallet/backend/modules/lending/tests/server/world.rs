@@ -166,6 +166,18 @@ impl World {
         let world = self;
         match given {
             "a loan" => world.loan(),
+            "a cover product" => world.outside.change_terms(|terms| {
+                let mut cover = crate::fakes::product("cover");
+                cover.kind = lending::LendingProductKind::Cover;
+                cover.term_unit = lending::LendingTermUnit::Days;
+                cover.rhythm = lending::LendingRhythm::Single;
+                (cover.term_min, cover.term_max) = (30, 30);
+                (cover.amount_min, cover.amount_max) = (10_000, 100_000);
+                cover.interest = lending::LendingInterestMethod::None;
+                cover.yearly_rate = kit_money::Ppm::ZERO;
+                (cover.fixed_fee, cover.fees) = (2_500, Vec::new());
+                terms.products.push(cover);
+            }),
             "a request is open" => {
                 world.loan();
                 world.help("requested", 2);

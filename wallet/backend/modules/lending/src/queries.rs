@@ -110,5 +110,9 @@ queries! {
     write RefuseHardship = "queries/refuse_hardship.sql": (&'a str,) -> ();
     write AcceptHardship = "queries/accept_hardship.sql": (&'a str, &'a str, i32) -> ();
     write LapseHardship = "queries/lapse_hardship.sql": (&'a str,) -> ();
+    read AutoLoansOf = "queries/auto_loans_of.sql": (&'a str,) -> (String,);
+    read BatchDebit = "queries/batch_debit.sql": (&'a str, &'a str) -> (i64, String);
+    write InsertBatchDebit = "queries/insert_batch_debit.sql": (&'a str, &'a str, i64) -> (i64,);
+    write EndBatchDebit = "queries/end_batch_debit.sql": (&'a str, &'a str, &'a str) -> ();
     write RemovalSent = "queries/removal_sent.sql": (&'a str,) -> ();
 }

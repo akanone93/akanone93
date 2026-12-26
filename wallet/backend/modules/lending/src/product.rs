@@ -123,6 +123,10 @@ pub struct Product {
     pub single_decision_max: i64,
     /// Whether a part of what is due may be paid.
     pub partial_repayment: bool,
+    /// `advance_share` of each paid batch that repays a merchant advance.
+    pub advance_share: Ppm,
+    /// `advance_max_days` after which the rest of an advance falls due.
+    pub advance_max_days: u16,
 }
 
 /// What the country pack allows.

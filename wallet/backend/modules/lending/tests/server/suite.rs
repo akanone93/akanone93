@@ -45,6 +45,7 @@ const BUILT: &[&str] = &[
     "WriteOff",
     "ConfirmFraud",
     "CancelLoan",
+    "CheckCover",
     "RequestHardship",
     "DecideHardship",
     "AcceptHardshipOption",

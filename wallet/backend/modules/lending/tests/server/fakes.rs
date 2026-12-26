@@ -74,6 +74,8 @@ pub(crate) fn product(code: &str) -> Product {
         interest_on_penalty: false,
         single_decision_max: 500_000,
         partial_repayment: true,
+        advance_share: ppm(150_000),
+        advance_max_days: 90,
     }
 }
 
@@ -202,6 +204,7 @@ pub(crate) struct State {
     pub(crate) signals: Vec<(&'static str, String)>,
     pub(crate) removals: Vec<LoanId>,
     pub(crate) name: Option<String>,
+    pub(crate) batches: BTreeMap<String, (PartyId, Money)>,
     /// The repayments that wait for their service step, and what was reported of them.
     pub(crate) waiting: BTreeMap<MovementId, Received>,
     pub(crate) reports_of_service: Vec<(MovementId, bool)>,
@@ -272,6 +275,7 @@ impl Default for Fakes {
             removals: Vec::new(),
             name: Some("Amina  Bello Sani".to_owned()),
             waiting: BTreeMap::new(),
+            batches: BTreeMap::new(),
             reports_of_service: Vec::new(),
             lender_has: Some(Accepted::Absent),
             lender_says: Some(Accepted::Yes),
@@ -508,6 +512,12 @@ impl Movements for Fakes {
             .provisions
             .push((key.to_owned(), change.minor_units()));
         Box::pin(ready(state.answers.then_some(moved)))
+    }
+
+    fn batch<'a>(&'a self, batch: &'a str) -> Later<'a, Option<Option<(PartyId, Money)>>> {
+        let state = self.get();
+        let found = state.batches.get(batch).copied();
+        Box::pin(ready(state.answers.then_some(found)))
     }
 
     fn reserved(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>> {

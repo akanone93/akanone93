@@ -50,6 +50,11 @@ impl LendingModule {
                 let product = terms.version(&loan.product_code, loan.product_version);
                 let product = product.ok_or(LendingError::ProductNotAvailable)?;
                 let rate = rate_of(product);
+                let loan = if crate::advance::fall_due(tx, &loan, product, on).await? {
+                    read_loan(tx, &id).await?
+                } else {
+                    loan
+                };
                 for step in crate::accrual::accrue(&loan, rate, on, false)? {
                     write_accrual(tx, &id, &step, false).await?;
                 }

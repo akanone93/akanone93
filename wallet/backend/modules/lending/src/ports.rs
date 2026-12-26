@@ -273,6 +273,8 @@ pub trait Movements: Send + Sync {
     /// `movement.Submit` of a `loan_provision`, positive into the allowance. The key makes
     /// one movement of it.
     fn provision<'a>(&'a self, key: &'a str, change: Money) -> Later<'a, Option<Moved>>;
+    /// A paid settlement batch: its merchant and amount; inner nothing where it is not paid.
+    fn batch<'a>(&'a self, batch: &'a str) -> Later<'a, Option<Option<(PartyId, Money)>>>;
     /// The repayment that waits for its service step under this ID: inner nothing where none
     /// does (LND-069).
     fn reserved(&self, movement: MovementId) -> Later<'_, Option<Option<Received>>>;
