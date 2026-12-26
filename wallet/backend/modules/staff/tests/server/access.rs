@@ -177,6 +177,7 @@ async fn an_unchecked_access_blocks_the_next_and_a_refused_check_ends_it() {
 }
 
 // Verifies: STF-024.
+// Verifies: SCR-093.
 #[tokio::test]
 async fn a_right_that_the_head_of_the_unit_does_not_confirm_ends() {
     let s = staffed().await;

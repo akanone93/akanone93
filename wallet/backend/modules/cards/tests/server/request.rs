@@ -57,6 +57,7 @@ fn all_rows(world: &World) -> String {
 
 // Verifies: CRD-001.
 // Verifies: CRD-002.
+// Verifies: SCR-002.
 // Example: CRD-001/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_card_number_in_any_field_of_any_operation_is_refused_and_kept_nowhere() {

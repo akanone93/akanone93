@@ -302,6 +302,7 @@ async fn a_passkey_without_a_counter_keeps_working() {
 }
 
 // Verifies: IDN-092.
+// Verifies: SCR-072.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_idle_browser_session_ends() {
     let portal = portal().await;

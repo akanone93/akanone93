@@ -191,6 +191,7 @@ impl World {
 }
 
 // Verifies: ARC-084, SCR-041.
+// Verifies: SCR-040.
 #[tokio::test(flavor = "multi_thread")]
 async fn only_a_valid_certificate_of_a_named_part_connects() {
     let world = World::new("certificates", Duration::ZERO, Duration::from_secs(5)).await;

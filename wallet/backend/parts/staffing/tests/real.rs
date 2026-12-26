@@ -207,6 +207,7 @@ fn built(folder: &str, target: Option<&Path>, package: &str) {
 }
 
 // Verifies: STF-001, STF-002, STF-003, SAF-030, PRF-010.
+// Verifies: SCR-034.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     let kit = [
