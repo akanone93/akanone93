@@ -7,8 +7,11 @@
 //! exist yet, the port refuses.
 
 mod absent;
+mod releases;
 mod remote;
 mod setup;
+mod sim;
+mod sms;
 #[cfg(test)]
 mod token_tests;
 mod tokens;

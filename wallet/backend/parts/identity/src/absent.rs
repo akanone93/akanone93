@@ -7,16 +7,18 @@
 use std::sync::Arc;
 
 use identity::{
-    Declaration, IdentityPinState, IdentityRole, KeyEnrolment, Outside, RiskQuestion, ServiceLevel,
-    Sim, StopState, TokenClaims,
+    Declaration, IdentityCodePurpose, IdentityPinState, IdentityRole, KeyEnrolment, Outside,
+    RiskQuestion, ServiceLevel, Sim, StopState, TokenClaims,
 };
 use kit_contract::{EntityRef, PersonalText, SessionToken};
-use kit_ids::{ApprovalId, DeviceId, Instant, PartyId, StaffId};
+use kit_ids::{ApprovalId, Clock as _, DeviceId, Instant, PartyId, StaffId, SystemClock};
 use kit_program::orders::Orders;
 use kit_program::signing::TokenKeys;
 use proofs::{Scope, Word as _};
 
 use crate::remote::Peers;
+use crate::sim::{self, SimCheck};
+use crate::sms::SendKeys;
 use crate::tokens;
 
 /// What the watch has ordered for this person and key; nothing while that is not known, also
@@ -47,6 +49,8 @@ pub(crate) struct Ports(
     pub(crate) TokenKeys,
     pub(crate) Arc<Orders>,
     pub(crate) Peers,
+    pub(crate) SendKeys,
+    pub(crate) Option<SimCheck>,
 );
 
 #[expect(
@@ -80,12 +84,20 @@ impl Outside for Ports {
         })
     }
 
-    async fn sim(&self, _: &PersonalText) -> Option<Sim> {
-        None
+    async fn sim(&self, phone: &PersonalText) -> Option<Sim> {
+        let (body, key) = self.4.as_ref()?.request(phone)?;
+        let answer = self.2.call_direct(&body, &key).await?;
+        sim::read(&answer, SystemClock.now())
     }
 
-    async fn send_code(&self, _: &PersonalText, _: &str) -> Option<()> {
-        None
+    async fn send_code(
+        &self,
+        phone: &PersonalText,
+        code: &str,
+        purpose: IdentityCodePurpose,
+    ) -> Option<()> {
+        let (body, key) = self.3.request(phone, code, purpose)?;
+        self.2.send_code(&body, &key).await
     }
 
     async fn decide(&self, _: &RiskQuestion) -> Option<String> {

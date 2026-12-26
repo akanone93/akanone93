@@ -161,7 +161,12 @@ impl Outside for Double {
         *self.0.sim.lock().unwrap()
     }
 
-    async fn send_code(&self, _: &PersonalText, code: &str) -> Option<()> {
+    async fn send_code(
+        &self,
+        _: &PersonalText,
+        code: &str,
+        _: identity::IdentityCodePurpose,
+    ) -> Option<()> {
         self.0.codes.lock().unwrap().push(code.to_owned());
         Some(())
     }

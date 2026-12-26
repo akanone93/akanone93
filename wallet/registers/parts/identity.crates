@@ -88,6 +88,7 @@ lock_api
 log
 md5
 memchr
+messages
 minimal_lexical
 mio
 nom

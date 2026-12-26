@@ -11,7 +11,8 @@ use std::time::Duration;
 
 use identity::KeyEnrolment;
 use kit_contract::{
-    Admitted, Base64, Declared, Halt, Module, NoStore, PersonalText, Refusal, Store, Value, Wire,
+    Admitted, Base64, Declared, Halt, Module, NoStore, PersonalText, Refusal, Store, UuidText,
+    Value, Wire,
 };
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
 use kit_flow::{Boundaries, Boundary, Moment};
@@ -30,6 +31,8 @@ const AGAIN: Duration = Duration::from_secs(1);
 const PIN_SERVICE: &str = "wallet.v1.PinService";
 const GUARD_SERVICE: &str = "wallet.v1.GuardService";
 const PARTY_SERVICE: &str = "wallet.v1.PartyService";
+const MESSAGE_SERVICE: &str = "wallet.v1.MessageService";
+const CONNECTOR_SERVICE: &str = "wallet.v1.ConnectorService";
 
 /// The reason for which a number is opened here: to ask `parties` over the sealed channel.
 struct SentToParties;
@@ -46,6 +49,8 @@ pub(crate) struct Addresses {
     pub(crate) pin: Option<SocketAddr>,
     pub(crate) guard: Option<SocketAddr>,
     pub(crate) people: Option<SocketAddr>,
+    pub(crate) messages: Option<SocketAddr>,
+    pub(crate) connector: Option<SocketAddr>,
 }
 
 /// A program of the guard that this one calls with its own certificate.
@@ -61,11 +66,11 @@ impl Peer {
     fn new(
         source: Arc<dyn CertificateSource>,
         home: Home,
-        (name, service): (&'static str, &'static str),
+        (part, service): (Part, &'static str),
         address: Option<SocketAddr>,
     ) -> Self {
         let target = address.map(|address| Target {
-            part: Part::Shared(name),
+            part,
             address,
             service,
             boundaries: Boundaries::default(),
@@ -220,7 +225,12 @@ impl RemotePin {
         home: Home,
         address: Option<SocketAddr>,
     ) -> Self {
-        Self(Peer::new(source, home, ("pin", PIN_SERVICE), address))
+        Self(Peer::new(
+            source,
+            home,
+            (Part::Shared("pin"), PIN_SERVICE),
+            address,
+        ))
     }
 
     async fn call<O: Declared, T: Wire>(
@@ -328,6 +338,8 @@ pub(crate) struct Peers {
     pin: RemotePin,
     guard: Peer,
     people: Peer,
+    messages: Peer,
+    connector: Peer,
 }
 
 impl Peers {
@@ -336,13 +348,52 @@ impl Peers {
         home: Home,
         addresses: Addresses,
     ) -> Self {
-        let guard = ("guard", GUARD_SERVICE);
-        let people = ("people", PARTY_SERVICE);
+        let guard = (Part::Shared("guard"), GUARD_SERVICE);
+        let people = (Part::Shared("people"), PARTY_SERVICE);
+        // Without a part of `messages` nothing is sent.
+        let part = Part::home(Module::Messages);
+        let messages = (part.unwrap_or(Part::Shared("service")), MESSAGE_SERVICE);
+        let messages_at = part.and(addresses.messages);
+        let part = Part::home(Module::Connectors);
+        let connector = (part.unwrap_or(Part::Shared("connector")), CONNECTOR_SERVICE);
+        let connector_at = part.and(addresses.connector);
         Self {
             pin: RemotePin::new(source.clone(), home, addresses.pin),
             guard: Peer::new(source.clone(), home, guard, addresses.guard),
             people: Peer::new(source.clone(), home, people, addresses.people),
+            messages: Peer::new(source.clone(), home, messages, messages_at),
+            connector: Peer::new(source.clone(), home, connector, connector_at),
         }
+    }
+
+    /// `message.Send` of a one-time code; a yes only for a complete answer. A refusal and no
+    /// answer are the same to the caller: the code may not have left.
+    pub(crate) async fn send_code(&self, body: &[u8], key: &UuidText) -> Option<()> {
+        self.messages.boundaries.step_boundary(Boundary::new(
+            "identity.remote",
+            "send_code 1",
+            Moment::BeforeSending,
+        ));
+        let asker = Some((Module::Identity, "identity.SendCode"));
+        let call = self.messages.call("Send", asker, Some(key.as_str()), body);
+        let answer = call.await.ok().filter(|answer| answer.status == 200)?;
+        let value: Value = serde_json::from_slice(&answer.body).ok()?;
+        messages::SendResponse::accept(value).ok()?;
+        Some(())
+    }
+
+    /// `connector.CallDirect` of a reading; the body of an answer of status 200.
+    pub(crate) async fn call_direct(&self, body: &[u8], key: &UuidText) -> Option<Vec<u8>> {
+        self.connector.boundaries.step_boundary(Boundary::new(
+            "identity.remote",
+            "call_direct 1",
+            Moment::BeforeSending,
+        ));
+        let asker = Some((Module::Identity, "identity.SendCode"));
+        let key = Some(key.as_str());
+        let call = self.connector.call("CallDirect", asker, key, body);
+        let answer = call.await.ok().filter(|answer| answer.status == 200)?;
+        Some(answer.body)
     }
 
     /// `pin.GetState`.

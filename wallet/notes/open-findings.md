@@ -392,3 +392,5 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - `identity` hands the guard the keys and the confirmed enrolment, but its ports for attestation, SIM, face and the code by SMS have nobody behind them, the approved releases are empty, and `messages` has no book of rules. So no phone can be registered through the programs.
 - From reading: the guard would refuse a second enrolment that names a phone key it already holds, so `identity.ReplaceKey` would fail there. `guard.md` has to say which of the two is right.
+- Nothing says yet who checks the hardware proof of a phone key (`IDN-026`): the connector contract has no operation for it and the platform treats its level as a hint. Until this is decided no phone counts as proven. A stopped release takes effect only at the next start of `wallet-identity`.
+- `wallet-connector` starts and refuses every call: no signed registry and no way to a connector program.

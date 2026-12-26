@@ -685,6 +685,7 @@ The external system is `wallet-sim` (contract §9).
 | Decision | Reason | How to change it |
 |---|---|---|
 | `connector.ReceiveCallback` and `Deliver` are open to `system` (`connectors`) only, not yet to the `callback` program | The interface generator knows no caller that runs no module; the narrower list refuses more | Teach the generator the parts of module-map §4, then name `callback` again |
+| Until the snapshot reaches it, the program `wallet-connector` holds no key of a release, no connector program and no owner, so nothing can be registered or called; every program counts as a simulator, which `live` refuses | A registry from unsigned settings would let whoever writes the file open a way out | Build the registry from a signed release and the transport to connector programs |
 | Three errors of §9 (they answer changes of configuration) have no sample of an operation; an alarm code reaches the caller only as the general refusal | The table of operations does not hold changes of configuration | Name the operations in §6 |
 | Credential and route lie in the gate, translation in the program, order in this module | The program that reads foreign data is the likeliest to be taken; it must not be able to send | [ADR W-0007](../adr/w-0007-connectors-out-of-process.md) |
 | A connector is one external system with one program and one gate, also when it offers several types | Credential, stop order and certificate then mean the same thing | Decision record |

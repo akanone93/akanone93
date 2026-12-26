@@ -25,14 +25,31 @@ use kit_sandbox::Rules;
 use proofs::{Keys, Word as _};
 
 use crate::absent::Ports;
+use crate::releases;
 use crate::remote::{Addresses, Peers, RemotePin};
+use crate::sim::SimCheck;
+use crate::sms::SendKeys;
 
-/// The settings of this program alone: where the programs that it asks listen.
-const OWN: [&str; 3] = ["pin.address", "guard.address", "people.address"];
+/// The settings of this program alone: where the programs that it asks listen, and the signed
+/// file of approved releases.
+const OWN: [&str; 7] = [
+    "connector.address",
+    "sim.connector",
+    "messages.address",
+    "pin.address",
+    "guard.address",
+    "people.address",
+    "releases.file",
+];
 
 pub(crate) struct Identity {
     common: Common,
     addresses: Addresses,
+    /// Without it no release is approved, so no confirmation of a phone holds.
+    releases: Option<PathBuf>,
+    /// The connector of `sim_status`, until the snapshot names it; without it no SIM is
+    /// known.
+    sim: Option<String>,
 }
 
 /// An address that is not set is no fault; one that cannot be read is.
@@ -114,6 +131,23 @@ async fn publish(
     }
 }
 
+impl Identity {
+    /// A file that is named and does not hold keeps the program from serving.
+    fn approved(&self) -> Result<Vec<proofs::Release>, StartFault> {
+        let Some(file) = &self.releases else {
+            return Ok(Vec::new());
+        };
+        let home = self.common.home;
+        releases::load(
+            file,
+            &self.common.keys,
+            &home.cell.to_string(),
+            &home.env.write(),
+        )
+        .ok_or(StartFault::Keys("the signed list of releases"))
+    }
+}
+
 impl Program for Identity {
     fn configure() -> Result<Self, StartFault> {
         let path: PathBuf = std::env::args_os().nth(1).ok_or(ConfigFault::File)?.into();
@@ -126,12 +160,34 @@ impl Program for Identity {
             pin: address(&settings, "pin.address")?,
             guard: address(&settings, "guard.address")?,
             people: address(&settings, "people.address")?,
+            messages: address(&settings, "messages.address")?,
+            connector: address(&settings, "connector.address")?,
         };
-        Ok(Self { common, addresses })
+        let releases = match settings.text("releases.file") {
+            Ok(_) => Some(settings.path("releases.file")?),
+            Err(_) => None,
+        };
+        Ok(Self {
+            common,
+            addresses,
+            releases,
+            sim: settings.text("sim.connector").ok().map(str::to_owned),
+        })
     }
 
     fn rules(&self) -> Rules {
-        self.common.rules(&[])
+        let files: Vec<PathBuf> = self.releases.iter().cloned().collect();
+        let signatures = self.releases.iter().map(|file| releases::signature(file));
+        let files: Vec<PathBuf> = files.into_iter().chain(signatures).collect();
+        let mut rules = self.common.rules(&files);
+        if let Some(network) = rules.network.as_mut() {
+            let a = self.addresses;
+            let asked = [a.pin, a.guard, a.people, a.messages, a.connector]
+                .into_iter()
+                .flatten();
+            network.connect.extend(asked.map(|address| address.port()));
+        }
+        rules
     }
 
     async fn serve(self) -> Result<(), StartFault> {
@@ -152,7 +208,7 @@ impl Program for Identity {
             audience: home.identity(home.part),
             pin_keys: pin_keys(&self.common.keys, home)
                 .ok_or(StartFault::Keys("the keys of the PIN service"))?,
-            releases: Vec::new(),
+            releases: self.approved()?,
             watch_key: Vec::new(),
             web: None,
             gateway: None,
@@ -160,6 +216,13 @@ impl Program for Identity {
         };
         let source: Arc<dyn CertificateSource> = self.common.source()?;
         let peers = Peers::new(&source, home, self.addresses);
+        let sim = match &self.sim {
+            Some(connector) => Some(
+                SimCheck::load(&self.common.keys, connector, random.clone())
+                    .ok_or(StartFault::Keys("the key of the hashes of contents"))?,
+            ),
+            None => None,
+        };
         let module = Arc::new(SignIn::new(
             (
                 RemotePin::new(source.clone(), home, self.addresses.pin),
@@ -167,6 +230,9 @@ impl Program for Identity {
                     TokenKeys::new(self.common.keys.clone(), home),
                     self.common.orders.clone(),
                     peers,
+                    SendKeys::load(&self.common.keys)
+                        .ok_or(StartFault::Keys("the keys of the module"))?,
+                    sim,
                 ),
             ),
             secrets,
