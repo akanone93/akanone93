@@ -1460,6 +1460,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "identity",
+ "identity-fake",
  "kit-class",
  "kit-contract",
  "kit-db",
@@ -1485,6 +1486,7 @@ dependencies = [
 name = "identity-fake"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
  "identity",
  "kit-contract",
  "tokio",

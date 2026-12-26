@@ -154,7 +154,6 @@ identity.CompleteRecovery: the bench reports no effect of an answered change
 the new PIN finishes a recovery: WLT-1365 instead of an answer
 
 # Not built: the bank's own sign-in.
-the bank's own sign-in knows nobody here: refused with WLT-1365 instead of WLT-1387
 
 # Not proven here: the sample asks for a code or a proof that this sign-in does not take before
 # its recovery has the set for it.

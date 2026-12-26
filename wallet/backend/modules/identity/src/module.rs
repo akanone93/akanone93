@@ -207,6 +207,8 @@ pub struct Trust {
     pub web: Option<Web>,
     /// The USSD gateway of the cell; without it there is no session on USSD.
     pub gateway: Option<Gateway>,
+    /// The bank's own sign-in, where `identity.mode` is `external`.
+    pub bank: Option<crate::Bank>,
 }
 
 /// What the SIM check of the operator said.
@@ -352,6 +354,17 @@ pub trait Outside: Send + Sync {
 
     /// The name of this person as `parties` masks it; `None` if not known.
     fn masked_name(&self, party: PartyId) -> impl Future<Output = Option<PersonalText>> + Send;
+
+    /// The ID token of the bank's token endpoint for this code and value of PKCE. `None`
+    /// while the bank gives no clear answer.
+    fn bank_token(
+        &self,
+        code: &str,
+        verifier: &str,
+    ) -> impl Future<Output = Option<PersonalText>> + Send {
+        let _ = (code, verifier);
+        async { None }
+    }
 
     /// The evidence that was stored with this approval of the person.
     fn approval_evidence(&self, id: ApprovalId) -> impl Future<Output = Option<Vec<u8>>> + Send;

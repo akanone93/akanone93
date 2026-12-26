@@ -40,7 +40,10 @@ async fn browser(world: &World, key: &PhoneKey) -> (SessionId, Token) {
     (answer.session_id, answer.web_code.unwrap())
 }
 
-fn with(session: SessionId, passkey: Option<IdentityPasskeyAnswer>) -> CompleteSignInRequest {
+pub(crate) fn with(
+    session: SessionId,
+    passkey: Option<IdentityPasskeyAnswer>,
+) -> CompleteSignInRequest {
     CompleteSignInRequest {
         session_id: session,
         confirmation: None,
@@ -49,7 +52,7 @@ fn with(session: SessionId, passkey: Option<IdentityPasskeyAnswer>) -> CompleteS
     }
 }
 
-async fn finish(
+pub(crate) async fn finish(
     world: &World,
     request: CompleteSignInRequest,
 ) -> Result<identity::CompleteSignInResponse, String> {

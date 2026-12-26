@@ -3,6 +3,12 @@
 
 //! The situations of sign-ins and sessions for the checks of the interface.
 
+use std::sync::Arc;
+
+use identity::Settings;
+use identity_fake::FakeBank;
+
+use crate::external;
 use identity::{
     IdentityCodePurpose, IdentityPinState, IdentityRecoveryCase, IdentitySignInStart,
     RegisterDeviceRequest, SendCodeRequest, ServiceLevel, Sim, StartRecoveryRequest, StopState, op,
@@ -41,12 +47,14 @@ pub(crate) async fn sign_in(mut staged: Staged, given: &str, operation: &str) ->
         recovery_of(&staged.world, session).await;
         return staged;
     }
+    if given == "the person of the bank's own sign-in is not linked" {
+        return unlinked(staged).await;
+    }
     match given {
         "nobody has this number" => staged.world.answers.person.lock().unwrap().clear(),
         "a sign-in on a new phone waits for its proofs"
         | "the old phone has denied the question"
         | "the old phone has not answered in time"
-        | "the person of the bank's own sign-in is not linked"
         | "the SIM changed two days ago"
         | "the largest number of codes was sent"
         | "two persons use the phone"
@@ -70,6 +78,27 @@ pub(crate) async fn sign_in(mut staged: Staged, given: &str, operation: &str) ->
         let key = encoded(&PhoneKey::new().public());
         staged.swaps.push((text("YmsgMQ=="), key));
     }
+    staged
+}
+
+/// A sign-in at the bank that knows nobody here: its right answer for a subject without a link.
+async fn unlinked(mut staged: Staged) -> Staged {
+    let bank = Arc::new(FakeBank::new());
+    *staged.world.answers.bank.lock().unwrap() = Some(bank.clone());
+    staged.world = staged.world.settle(Settings::default());
+    let begun = external::begin(&staged.world).await;
+    let claims = external::claims(&staged.world, &begun.nonce, ("", ""));
+    let token = bank.sign(external::HEADER, &claims);
+    bank.signed_in("code-1", &external::challenge(), token);
+    name(
+        &mut staged,
+        &sample_id("ses", 2),
+        &begun.session.to_string(),
+    );
+    staged.swaps.push((text("state-1"), text(&begun.state)));
+    staged
+        .swaps
+        .push((text("verifier-1"), text(external::VERIFIER)));
     staged
 }
 

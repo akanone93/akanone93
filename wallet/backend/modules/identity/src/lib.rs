@@ -22,11 +22,13 @@ mod decide;
 mod devices;
 mod errors;
 mod evidence;
+mod external;
 mod factors;
 mod first_pin;
 mod guardian;
 mod held;
 mod history;
+mod id_token;
 mod interface;
 mod jobs;
 mod kept;
@@ -67,6 +69,7 @@ mod webauthn;
 
 pub use errors::IdentityError;
 pub use factors::{Forbidden, WAYS, check_factors};
+pub use id_token::{Bank, BankKey, BankPublic};
 pub use interface::*;
 pub use module::{
     Browser, Declaration, Gateway, Outside, Settings, SignIn, Sim, TokenClaims, Trust, Web,
@@ -116,6 +119,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(402, "0402_identity_held"),
     migration!(403, "0403_identity_token_rate"),
     migration!(404, "0404_identity_first_pin"),
+    migration!(405, "0405_identity_external"),
 ];
 
 /// Every query of the module, for the check against the migrated database.

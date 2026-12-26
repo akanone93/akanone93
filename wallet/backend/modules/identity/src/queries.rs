@@ -450,6 +450,20 @@ kit_db::queries! {
     write DropFirstPin = "queries/drop_first_pin.sql": (RowId) -> ();
     /// Ends a first PIN.
     write FinishFirstPin = "queries/finish_first_pin.sql": (RowId, At) -> (RowId,);
+    /// Opens a sign-in in a browser at the bank.
+    write AddExternalSession = "queries/add_external_session.sql": (RowId, i32) -> (At);
+    /// What the sign-in at the bank has to be answered with.
+    write AddExternal = "queries/add_external.sql": (RowId, &'a [u8], &'a [u8], &'a str) -> ();
+    /// A sign-in at the bank.
+    read FindExternal = "queries/find_external.sql":
+        (RowId) -> (Vec<u8>, Vec<u8>, String, Option<RowId>, Option<Vec<u8>>);
+    /// Uses a code of the bank, once, and one for each sign-in.
+    write TakeExternalCode = "queries/take_external_code.sql": (&'a [u8], RowId) -> (RowId,);
+    /// The person who is linked to this subject of the bank.
+    read LinkedPerson = "queries/linked_person.sql": (&'a str, &'a [u8]) -> (RowId,);
+    /// Notes whom the bank has named.
+    write NameExternal = "queries/name_external.sql":
+        (RowId, RowId, &'a [u8], &'a [u8]) -> (RowId,);
 }
 
 /// A recovery as it is stored.

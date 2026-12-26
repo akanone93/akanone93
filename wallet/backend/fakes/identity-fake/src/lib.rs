@@ -59,3 +59,6 @@ kit_contract::fake! {
         reads GetMonitor fn get_monitor(GetMonitorRequest) -> GetMonitorResponse;
         reads GetSecurityState fn get_security_state(GetSecurityStateRequest) -> GetSecurityStateResponse;
 }
+
+mod bank;
+pub use bank::FakeBank;

@@ -73,8 +73,8 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 let key = start.public_key.as_str();
                 return self.open_web(tx, session, key, network).await;
             }
-            IdentitySignInStart::External(_) => {
-                return Err(IdentityError::ExternalSignInFailed.into());
+            IdentitySignInStart::External(start) => {
+                return self.open_external(tx, session, start, network).await;
             }
         };
         let seconds = i32::try_from(self.settings.sign_in_seconds).unwrap_or(0);
@@ -180,6 +180,9 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
                 if asked.source == IdentityProofSource::WebScan)
             {
                 return self.web_progress(ctx, session).await;
+            }
+            if let IdentityProof::External(answer) = &request.proof {
+                return self.enter_external(ctx, session, answer).await;
             }
             let way = match &request.proof {
                 IdentityProof::SmsCode(_) => Some("sms_code"),
