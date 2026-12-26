@@ -155,7 +155,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
             return Ok(first);
         }
         let closed = self
-            .close_goal_flow(ctx, &once, party, request.goal_id)
+            .close_goal_flow(ctx, Some(&once), party, request.goal_id)
             .await;
         Ok(CloseGoalResponse {
             goal: closed.map_err(halt)?,

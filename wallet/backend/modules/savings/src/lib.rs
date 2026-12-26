@@ -7,6 +7,7 @@
 //! `docs/modules/savings.md`.
 
 mod claims;
+mod closure;
 mod common;
 mod deposit_jobs;
 mod deposit_row;
@@ -40,7 +41,8 @@ pub use claims::{InsurerPayment, InsurerReference};
 pub use goal_money::{AtSubmission, GoalMovement};
 pub use group_jobs::GroupContribution;
 pub use insurer::{
-    Cancellation, ClaimFacts, ClaimReport, ClaimSent, Cover, CoverState, InsuranceProduct, Offer,
+    Cancellation, ClaimFacts, ClaimReport, ClaimSent, Cover, CoverState, HoldingTransaction,
+    InsuranceProduct, Offer,
 };
 pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, year_days};
 pub use interface::*;

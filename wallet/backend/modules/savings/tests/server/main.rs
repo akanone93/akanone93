@@ -15,6 +15,7 @@
     reason = "a test may stop at a broken answer"
 )]
 
+mod closing;
 mod deposits;
 mod door;
 mod goals;
@@ -22,6 +23,7 @@ mod group_flows;
 mod groups;
 mod insurance;
 mod insurer_fake;
+mod insurer_stops;
 mod interest;
 mod interface;
 mod outside;

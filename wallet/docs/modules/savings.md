@@ -411,7 +411,7 @@ stateDiagram-v2
 | `SAV-065` | A claim **MUST** take answers and photographs, be sent once with `insurance.FileClaim`, show its states, be enquired every `savings.claimEnquiryInterval`, and publish `savings.claimChanged` on change. Money for a claim or a returned premium **MUST** arrive as one `partner_payout` per payment reference of the insurer. | C, E, F | Medium | WIP |
 | `SAV-066` | Investments **MUST** be shown from `investments.ListHoldings` and `ListTransactions` with value, value date, source and documents and a notice on risk; the module **MUST NOT** offer orders or recommendations. A value older than `savings.holdingMaxAge` **MUST** be marked as old. | E, U | Medium | WIP |
 | `SAV-067` | Where the holder is a child, only the guardian, checked with `party.CheckRight`, **MUST** create, lock and withdraw, the child seeing the goals; at full age the module **MUST** move control to the holder and end the guardian's rights and rules approved by the guardian. | S, F | High | WIP |
-| `SAV-068` | As `ClosureParticipant`, the module **MUST** list goals with money, open deposits, groups with membership or dues, active policies and open claims. At closing it **MUST** end rules, close empty goals and end renewal of policies. | I, E | High | SPEC |
+| `SAV-068` | As `ClosureParticipant`, the module **MUST** list goals with money, open deposits, groups with membership or dues, active policies and open claims. At closing it **MUST** end rules, close empty goals and end renewal of policies. | I, E | High | WIP |
 | `SAV-069` | Where USSD is on, the module **MUST** offer goal balance, put in and take out, group contribute, balance and vote, and deposit balance, so that a member without a smartphone can take part. Balances **MUST** be private pages (`IDN-111`), and each payment and vote **MUST** need a PIN of its own ([proofs](../contracts/proofs.md) §2.5). | E | Medium | SPEC |
 
 ## 6. Operations
@@ -604,3 +604,4 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | A payment of an insurer passes by itself once for a claim at the decided amount, and once for a cancelled policy up to the premiums paid; every other is held for staff | A claim paid twice or with another amount | `SAV-065` |
 | An insurer that confirms another price gets nothing booked; staff are informed | Only the price shown was approved | `SAV-062` |
 | A claim is taken for an active or ended policy, for a day within the paid cover and not after today | `WLT-2022` | `SAV-065` |
+| At closing, a goal with money stays open (its rules end); nothing is paid out or cancelled for the person, it is listed as owed | Closing moves no money and asks no consent | `SAV-068` |

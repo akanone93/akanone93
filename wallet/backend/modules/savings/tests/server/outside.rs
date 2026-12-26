@@ -14,6 +14,7 @@ use kit_ids::{
     Masked, MovementId, PartyId, PrivateTextId, QuoteId, SavingsGroupId, SavingsId, WalletId,
 };
 use kit_money::{Currency, Money};
+use savings::HoldingTransaction;
 use savings::{
     Answer, Cancellation, ClaimFacts, ClaimSent, Cover, DayCount, GroupSettings, Holding,
     InsuranceProduct, Mandate, Moved, Offer, Outside, ProductTerms, Protection, ProviderState,
@@ -396,6 +397,22 @@ impl Outside for Fake {
             value_date: date(2026, 1, 1),
             source: "sample".to_owned(),
             documents: vec!["00000000-0000-4000-8000-000000000001".to_owned()],
+        };
+        Ok((party.to_string() == ME)
+            .then_some(mine)
+            .into_iter()
+            .collect())
+    }
+
+    async fn holding_transactions(&self, party: PartyId) -> Answer<Vec<HoldingTransaction>> {
+        let mine = HoldingTransaction {
+            provider: "sample".to_owned(),
+            instrument: "sample".to_owned(),
+            kind: "buy".to_owned(),
+            traded_on: date(2026, 1, 1),
+            quantity: "60.000000000000".to_owned(),
+            amount: xaf(5000),
+            documents: Vec::new(),
         };
         Ok((party.to_string() == ME)
             .then_some(mine)

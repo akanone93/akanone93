@@ -185,4 +185,5 @@ kit_db::queries! {
     read ClaimsDue = "queries/claims_due.sql": (&'a str) -> (String);
     read PaymentsOpen = "queries/payments_open.sql": () -> (String);
     read QuoteOfPolicy = "queries/quote_of_policy.sql": (RowId) -> (String);
+    read HeldOf = "queries/held_of.sql": (RowId) -> (String);
 }

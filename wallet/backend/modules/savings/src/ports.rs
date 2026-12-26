@@ -12,7 +12,9 @@ use kit_ids::{
 };
 use kit_money::{Currency, Money};
 
-use crate::insurer::{Cancellation, ClaimFacts, ClaimSent, Cover, InsuranceProduct, Offer};
+use crate::insurer::{
+    Cancellation, ClaimFacts, ClaimSent, Cover, HoldingTransaction, InsuranceProduct, Offer,
+};
 
 /// No clear answer came: nobody knows whether it was carried out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -319,6 +321,11 @@ pub trait Outside: Send + Sync {
     ) -> impl Future<Output = Answer<bool>> + Send;
     /// `investments.ListHoldings` of the provider, for this party alone.
     fn holdings(&self, party: PartyId) -> impl Future<Output = Answer<Vec<Holding>>> + Send;
+    /// `investments.ListTransactions` of the provider, for this party alone, newest first.
+    fn holding_transactions(
+        &self,
+        party: PartyId,
+    ) -> impl Future<Output = Answer<Vec<HoldingTransaction>>> + Send;
     /// Whether this document belongs to this party.
     fn owns_document(
         &self,

@@ -8,6 +8,25 @@ use jiff::civil::Date;
 use kit_ids::{Instant, PrivateTextId, SavingsId};
 use kit_money::{Currency, Money};
 
+/// One transaction of an investment.
+#[derive(Clone, Debug)]
+pub struct HoldingTransaction {
+    /// The provider.
+    pub provider: String,
+    /// The instrument.
+    pub instrument: String,
+    /// `buy`, `sell`, `income` or `fee`.
+    pub kind: String,
+    /// The day of the trade.
+    pub traded_on: Date,
+    /// The quantity, as a decimal number.
+    pub quantity: String,
+    /// The amount.
+    pub amount: Money,
+    /// Documents, by their UUIDs.
+    pub documents: Vec<String>,
+}
+
 /// A product of an insurer.
 #[derive(Clone, Debug)]
 pub struct InsuranceProduct {

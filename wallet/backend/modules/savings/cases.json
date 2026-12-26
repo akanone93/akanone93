@@ -3542,7 +3542,20 @@
           "valueDate": "2026-01-01"
         }
       ],
-      "riskNoticeCode": "investment_risk"
+      "riskNoticeCode": "investment_risk",
+      "transactions": [
+        {
+          "amount": {
+            "currencyCode": "XAF",
+            "minorUnits": "5000"
+          },
+          "instrumentCode": "sample",
+          "kindCode": "buy",
+          "providerCode": "sample",
+          "quantity": "60.000000000000",
+          "tradedOn": "2026-01-01"
+        }
+      ]
     },
     "caller": "customer",
     "name": "ListHoldings answers",
