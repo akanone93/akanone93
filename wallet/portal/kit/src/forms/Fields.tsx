@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** One text or choice field with its fault, and a form that sends once per press. */
 import { type FormEvent, type ReactNode, useId } from 'react';
-import { Below, BOX, LABEL } from './field';
+import { BOX, LABEL } from './field';
 
 const Fault = ({ text }: { text: string | null | undefined }) =>
   text ? <p className="mt-1.5 text-xs leading-4 text-rose-400">{text}</p> : null;
