@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! A database with two modules, and a watch and a monitoring of the test's own.
-#![allow(dead_code, clippy::unwrap_used, clippy::disallowed_methods)]
+#![allow(
+    dead_code,
+    clippy::unwrap_used,
+    clippy::disallowed_methods,
+    reason = "each test program uses a part of the shared helpers; a failed step stops the test; the test reads its surroundings and starts programs"
+)]
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU8, Ordering};

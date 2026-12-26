@@ -9,7 +9,7 @@ use super::toml::{self, Table, Value, table_at};
 
 /// Folders below `wallet/` that are Cargo workspaces. `mk/wallet.mk` runs the gates in each of
 /// them; a workspace elsewhere would never be compiled and is refused.
-pub const WORKSPACES: [&str; 4] = ["proofs", "backend", "guard", "watch"];
+pub const WORKSPACES: [&str; 5] = ["proofs", "backend", "guard", "watch", "recovery"];
 
 /// Tables of a manifest that the check understands. Others can exchange libraries or switch on
 /// functions of the compiler that are not released.

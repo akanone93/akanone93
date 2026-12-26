@@ -19,6 +19,10 @@ pub(crate) fn schema(kind: &str) -> Option<Value> {
         "products" => include_str!("../schemas/products.json"),
         "features" => include_str!("../schemas/features.json"),
         "residency" => include_str!("../schemas/residency.json"),
+        "fees" => include_str!("../schemas/fees.json"),
+        "commission" => include_str!("../schemas/commission.json"),
+        "limits" => include_str!("../schemas/limits.json"),
+        "rates" => include_str!("../schemas/rates.json"),
         _ => return None,
     };
     serde_json::from_str(text).ok()

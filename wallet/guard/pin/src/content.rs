@@ -50,8 +50,10 @@ impl Confirmed {
 }
 
 #[cfg(test)]
-#[allow(clippy::manual_assert_eq)]
 mod tests {
+    #![allow(clippy::manual_assert_eq,
+    reason = "the assertion says what was expected")]
+
     use super::Confirmed;
     use proofs::{Binding, Channel, Entry, Hash, PhoneAdd, Word as _, content};
 

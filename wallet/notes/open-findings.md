@@ -311,3 +311,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 ## USSD through the platform (found 2026-12-26)
 
 - The platform now writes `channel` and `factors` for a session of a text channel. `api` refuses such an assertion; the way of USSD into the cell (W7-04) has to check them by its own rules. The pin in `platform.lock` is older than this change.
+
+## Prices, provider and roles (found 2026-12-26)
+
+- No program implements `pricing_limits::Surroundings` or registers `configuration::Prices`, so a price stays unchecked. A higher exchange margin gives no notice yet; the stricter reading of `PRL-052` is to treat it as a fee increase.
+- The provider for tools of staff (`STF-050`) has no endpoints over HTTP and no key; both ports refuse. `STF-051` is not started.
+- The delivered roles are content; the step that offers them at the first start is missing.
+- `AGT-081`, `AGT-082`: the transfer of an agent for a sender without a wallet waits for the kind `claim_transfer` of `movement` (M2).

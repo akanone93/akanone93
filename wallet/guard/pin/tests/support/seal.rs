@@ -8,7 +8,8 @@
     dead_code,
     unreachable_pub,
     clippy::unwrap_used,
-    clippy::missing_panics_doc
+    clippy::missing_panics_doc,
+    reason = "the numbers are written as the standard gives them; each test program uses a part of the shared helpers; helpers shared between test files; a failed step stops the test; test helpers stop the test"
 )]
 
 use proofs::Hash;

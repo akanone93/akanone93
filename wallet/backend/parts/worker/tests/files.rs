@@ -14,7 +14,8 @@
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     clippy::disallowed_methods,
-    clippy::disallowed_types
+    clippy::disallowed_types,
+    reason = "a failed step stops the test; the test knows the shape of its data; small fixed numbers, and an overflow stops the test; short test texts are built; short test texts are built; helpers have the signature of their caller; the table of cases is written in place; the values are small and fixed; the test reads its surroundings and starts programs; the test starts programs and keeps its own state"
 )]
 
 use std::path::Path;

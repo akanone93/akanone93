@@ -3,6 +3,8 @@
 
 //! What the database itself refuses, asked as the role of the module.
 
+use kit_contract::Code;
+
 use crate::world::World;
 
 const CAUSE: &str = "SELECT kit.open_cause('by-hand', sha256('a'), 'staff.SuspendPerson', \
@@ -184,4 +186,105 @@ async fn two_different_contents_never_give_one_signed_text() {
         assert!(refused.contains("WC003"), "{refused}");
         assert!(refused.contains("a control character"), "{refused}");
     }
+}
+
+const CLIENT: &str = "00000000-0000-7000-8000-000000000031";
+const SESSION: &str = "00000000-0000-7000-8000-000000000021";
+const VERIFIER: &str = "0123456789012345678901234567890123456789abc";
+
+fn issue(address: &str, method: &str) -> String {
+    format!(
+        "SELECT coalesce(staff.oidc_issue('{SESSION}', '{CLIENT}', '{address}', \
+         sha256('{VERIFIER}'), '{method}', 'nonce-0123456789ab'), 'none')"
+    )
+}
+
+fn redeem(code: &str, client: &str, address: &str, verifier: &str) -> String {
+    format!(
+        "SELECT count(*) FROM staff.oidc_redeem('{code}', '{client}', '{address}', '{verifier}')"
+    )
+}
+
+fn last_line(text: &str) -> String {
+    let lines = text.lines().map(str::trim);
+    let mut found = lines.filter(|l| l.len() == 64 || matches!(*l, "0" | "1" | "none"));
+    found.next_back().unwrap_or_default().to_owned()
+}
+
+// Verifies: STF-050.
+#[tokio::test]
+async fn a_code_of_the_provider_works_once_for_its_client_address_and_verifier() {
+    let world = World::new().await;
+    write(&world, &person("invited")).unwrap();
+    arrange(&world, &key(1));
+    arrange(&world, &key(2));
+    write(&world, &state("active")).unwrap();
+    arrange(&world, &session(1, "1 hour"));
+    let address = "https://studio.example/back";
+    arrange(
+        &world,
+        &format!(
+            "INSERT INTO staff.client (id, name, redirect_addresses, groups, public_key, \
+             change_id) VALUES ('{CLIENT}', 'studio', ARRAY['{address}'], ARRAY['cell'], \
+             decode(repeat('04', 65), 'hex'), gen_random_uuid())"
+        ),
+    );
+    let ask = |statement: String| last_line(&write(&world, &statement).unwrap());
+    assert_eq!(ask(issue("https://studio.example/back/", "S256")), "none");
+    assert_eq!(ask(issue(address, "plain")), "none");
+    let new = || ask(issue(address, "S256"));
+    let code = new();
+    assert_eq!(code.len(), 64);
+    assert_eq!(ask(redeem(&code, CLIENT, address, VERIFIER)), "1");
+    assert_eq!(ask(redeem(&code, CLIENT, address, VERIFIER)), "0");
+    let other = "00000000-0000-7000-8000-000000000032";
+    let wrong = "x123456789012345678901234567890123456789abc";
+    for (client, at, verifier) in [
+        (other, address, VERIFIER),
+        (CLIENT, "https://studio.example/other", VERIFIER),
+        (CLIENT, address, wrong),
+        (CLIENT, address, ""),
+    ] {
+        let code = new();
+        assert_eq!(ask(redeem(&code, client, at, verifier)), "0");
+        assert_eq!(
+            ask(redeem(&code, CLIENT, address, VERIFIER)),
+            "0",
+            "used up"
+        );
+    }
+    let refused = write(&world, "UPDATE staff.oidc_code SET used_at = NULL").unwrap_err();
+    assert!(refused.contains("42501"), "{refused}");
+    let held = new();
+    write(&world, &state("suspended")).unwrap();
+    assert_eq!(ask(redeem(&held, CLIENT, address, VERIFIER)), "0");
+    assert_eq!(new(), "none");
+}
+
+// Verifies: OPS-002, STF-022, STF-026.
+#[tokio::test]
+async fn every_delivered_role_holds_known_rights_of_one_group_without_a_conflict() {
+    let world = World::new().await;
+    let roles = staff::delivered_roles().unwrap();
+    assert!(roles.len() >= 20, "{}", roles.len());
+    for (role, rights) in &roles {
+        assert!((1..=100).contains(&rights.len()), "{}", role.as_str());
+        let names: Vec<String> = rights.iter().map(|r| format!("'{}'", r.as_str())).collect();
+        let list = names.join(",");
+        let known = world.db.ask(&format!(
+            "SELECT count(*) FROM staff.known_right WHERE name IN ({list})"
+        ));
+        assert_eq!(known, rights.len().to_string(), "{}", role.as_str());
+        let conflicts = world.db.ask(&format!(
+            "SELECT count(*) FROM staff.conflict WHERE first IN ({list}) AND second IN ({list})"
+        ));
+        assert_eq!(conflicts, "0", "{}", role.as_str());
+    }
+    let admin = roles.iter().find(|(r, _)| r.as_str() == "access_admin");
+    let admin = admin.unwrap().1.iter();
+    assert!(
+        admin
+            .map(Code::as_str)
+            .all(|r| r.starts_with("wallet.staff."))
+    );
 }

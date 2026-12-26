@@ -12,6 +12,7 @@
 )]
 
 mod commission;
+mod document;
 mod exchange;
 mod fees;
 mod limits;

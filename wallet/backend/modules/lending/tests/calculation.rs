@@ -3,15 +3,21 @@
 
 //! Schedule, interest and yearly cost, checked against a second, simple calculation.
 
-#![allow(clippy::unwrap_used, clippy::float_arithmetic, clippy::as_conversions)]
 #![allow(
-    clippy::disallowed_types,
-    reason = "the second calculation is in floating point"
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects
 )]
-#![allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
-#![allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
-#![allow(clippy::cast_possible_wrap, reason = "the random numbers are small")]
+#![allow(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    reason = "the random numbers are small"
+)]
 
+mod fixed;
+
+use fixed::{ONE, power, root, times};
 use jiff::ToSpan;
 use jiff::civil::{Date, Weekday, date};
 use kit_ids::{BusinessZone, ClosingTime, Instant, Random, SeededRandom};
@@ -101,16 +107,21 @@ fn the_worked_example_has_the_yearly_cost_of_the_document() {
     assert!((362_050..362_150).contains(&effective), "{effective}");
     // The periodic rate times 12 gives the same loan a smaller figure.
     let nominal = of_schedule(&made, plan.payout, plan.rhythm, CostMethod::Nominal);
-    let wanted = ((1.0 + f64::from(effective) / 1e6).powf(1.0 / 12.0) - 1.0) * 12e6;
-    assert!((f64::from(nominal.unwrap().parts()) - wanted).abs() < 3.0);
+    let month = root(ONE + i128::from(effective) * (ONE / 1_000_000), 12);
+    let wanted = (month - ONE) * 12 / (ONE / 1_000_000);
+    assert!((i128::from(nominal.unwrap().parts()) - wanted).abs() < 3);
 }
 
-/// The second calculation: days counted one by one, interest and instalment in floating point.
-fn simple(plan: &Plan, rate: f64, periods: f64) -> Vec<(f64, f64)> {
-    let i = rate / periods;
-    let n = f64::from(plan.instalments);
-    let equal = (plan.principal as f64 * i / (1.0 - (1.0 + i).powf(-n))).round();
-    let mut owed = plan.principal as f64;
+/// The second calculation: days counted one by one, in fixed point of its own.
+fn simple(plan: &Plan, rate: i128, periods: i128) -> Vec<(i128, i128)> {
+    let parts = ONE / 1_000_000;
+    let i = rate * parts / periods;
+    let discount = power(times(ONE, ONE * ONE / (ONE + i)), plan.instalments.into());
+    let principal = i128::from(plan.principal);
+    // Rounded half up.
+    let near = |of: i128, by: i128| (of * 2 + by) / (by * 2);
+    let equal = near(principal * i, ONE - discount);
+    let mut owed = principal;
     let mut from = plan.payout;
     let mut rows = Vec::new();
     for number in 1..=plan.instalments {
@@ -125,11 +136,11 @@ fn simple(plan: &Plan, rate: f64, periods: f64) -> Vec<(f64, f64)> {
             from = from.tomorrow().unwrap();
             days += 1;
         }
-        let interest = (owed * rate / 365.0 * f64::from(days)).round();
+        let interest = near(owed * rate * days, 365 * 1_000_000);
         let principal = if number == plan.instalments {
             owed
         } else {
-            (equal - interest).clamp(0.0, owed)
+            (equal - interest).clamp(0, owed)
         };
         owed -= principal;
         rows.push((interest, principal));
@@ -165,18 +176,17 @@ fn many_plans_add_up_and_agree_with_the_simple_calculation() {
         };
         let made = schedule(&plan, weekdays).unwrap();
         adds_up(&plan, &made);
-        let other = simple(
-            &plan,
-            f64::from(rate) / 1e6,
-            f64::from(rhythm.periods().unwrap()),
-        );
+        let other = simple(&plan, rate.into(), rhythm.periods().unwrap().into());
         // The exact rounding half to even may differ from the simple one by one unit at a
         // half, and a difference of one unit in a row carries on to the next rows.
-        let slack = f64::from(plan.instalments) * 3.0;
+        let slack = i128::from(plan.instalments) * 3;
         for (row, (interest, principal)) in made.rows.iter().zip(other) {
-            assert!((row.interest as f64 - interest).abs() <= slack, "{plan:?}");
             assert!(
-                (row.principal as f64 - principal).abs() <= slack * slack,
+                (i128::from(row.interest) - interest).abs() <= slack,
+                "{plan:?}"
+            );
+            assert!(
+                (i128::from(row.principal) - principal).abs() <= slack * slack,
                 "{plan:?}"
             );
         }
@@ -399,18 +409,21 @@ fn the_yearly_cost_solves_the_equation_of_the_document() {
         };
         let made = schedule(&plan, weekdays).unwrap();
         let x = of_schedule(&made, payout, plan.rhythm, CostMethod::Effective).unwrap();
-        let x = f64::from(x.parts()) / 1e6;
-        let value = |x: f64| {
+        let parts = ONE / 1_000_000;
+        let x = i128::from(x.parts()) * parts;
+        let value = |x: i128| {
+            // The factor of one day, so that whole days are whole powers.
+            let day = root(times(ONE, ONE * ONE / (ONE + x)), 365);
             let of = |r: &lending::schedule::Row| {
                 let days = DayCount::Actual365.days(payout, r.due).unwrap();
-                r.total() as f64 * (1.0 + x).powf(-f64::from(days) / 365.0)
+                i128::from(r.total()) * power(day, days)
             };
-            made.rows.iter().map(of).sum::<f64>()
+            made.rows.iter().map(of).sum::<i128>()
         };
-        let paid = made.paid_out as f64;
+        let paid = i128::from(made.paid_out) * ONE;
         // Within 0.0001 percentage point.
         assert!(
-            value(x + 2e-6) <= paid && value((x - 2e-6).max(0.0)) >= paid - 1.0,
+            value(x + 2 * parts) <= paid && value((x - 2 * parts).max(0)) >= paid - ONE,
             "{plan:?}"
         );
     }

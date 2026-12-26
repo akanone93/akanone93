@@ -3,7 +3,12 @@
 
 //! A part keeps its records while the watch is away, sends them in order and stops when full.
 
-#![allow(clippy::unwrap_used, clippy::indexing_slicing, missing_docs)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    missing_docs,
+    reason = "a failed step stops the test; the test knows the shape of its data; test programs have no public interface"
+)]
 
 use std::collections::BTreeMap;
 

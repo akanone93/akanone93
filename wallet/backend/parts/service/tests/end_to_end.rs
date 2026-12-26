@@ -15,7 +15,8 @@
     clippy::as_conversions,
     clippy::cast_possible_truncation,
     clippy::indexing_slicing,
-    clippy::similar_names
+    clippy::similar_names,
+    reason = "helpers shared between test files; a failed step stops the test; small fixed numbers, and an overflow stops the test; the test reads its surroundings and starts programs; the test starts programs and keeps its own state; short test texts are built; the values are small and fixed; the test knows the shape of its data; the names follow the terms of the documents"
 )]
 
 mod harness;
