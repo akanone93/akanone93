@@ -120,6 +120,8 @@ kit_db::queries! {
     write AddSession = "queries/add_session.sql":
         (RowId, RowId, RowId, &'a [u8], &'a str, i32) -> (RowId);
     write NoteSignIn = "queries/note_sign_in.sql": (RowId) -> ();
+    /// Takes the counter of a key; false if it did not rise.
+    write CountKey = "queries/count_key.sql": (RowId, i64) -> (bool);
     write UseKey = "queries/use_key.sql": (RowId) -> (i64);
     read Session = "queries/session.sql": (RowId) ->
         (RowId, RowId, RowId, String, String, At, At, At, bool, Vec<u8>);

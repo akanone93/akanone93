@@ -107,6 +107,12 @@ fn marked(authenticator: &[u8], marks: u8, trust: &Trust) -> bool {
         && authenticator.get(32).is_some_and(|m| m & marks == marks)
 }
 
+/// The signature counter in the data of the authenticator. Trust it only once [`signed`] said yes.
+pub(crate) fn counter(signature: &StaffSignature) -> Option<u32> {
+    let data = decode(&signature.authenticator_data)?;
+    Some(u32::from_be_bytes(data.get(33..37)?.try_into().ok()?))
+}
+
 /// Whether the key with this public key has signed this challenge, at one of the two origins,
 /// with presence and check of the person.
 pub(crate) fn signed(

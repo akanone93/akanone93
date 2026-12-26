@@ -406,3 +406,16 @@ async fn old_settings_leave_only_sign_out_and_reading_and_a_stop_always_acts() {
         .unwrap();
     assert_eq!(world.db.ask(OPEN), "0", "{other:?}");
 }
+
+// Verifies: STF-001, STF-006.
+#[tokio::test]
+async fn a_counter_of_a_key_that_goes_back_is_refused_and_reported() {
+    let (world, a, _) = open_world().await;
+    sign_in(&world, &a.keys[0]).await.unwrap();
+    // As if the key had since been used elsewhere, or this one were its copy.
+    world.arrange("UPDATE staff.credential SET sign_count = 4000000000");
+    let refused = sign_in(&world, &a.keys[0]).await.unwrap_err();
+    assert!(refused.contains("KEY_NOT_ACCEPTED"), "{refused}");
+    let recorded = "SELECT reason FROM staff.refusal";
+    assert_eq!(world.db.ask(recorded), "KEY_COUNTER_BACK");
+}

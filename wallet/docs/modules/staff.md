@@ -427,6 +427,7 @@ None.
 | The request layer admits `BeginSignIn` and `FinishSignIn` without a pass from the portal only | Their caller is `public`; no other operation is admitted so | — |
 | A stop `key:<x>` names the thumbprint of a browser or security key or the ID of a credential | watch.md names the credential, this module kept thumbprints: both are refused | — |
 | `staff-access` has settings only while the file `settings-unchanged` of its folder exists, by which the installation states that the institution has changed none | The program has no way to read them from `configuration`; without the statement nobody signs in | — |
+| At a sign-in the signature counter of a security key must rise (or stay 0 for a key that does not count), else the sign-in is refused and recorded as `KEY_COUNTER_BACK`; the database keeps the highest number | A copy of a key shows itself by a counter that goes back | Also count at approvals of changes |
 
 
 ## 15. Actions of the classes `S3` and `S4`

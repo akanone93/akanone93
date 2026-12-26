@@ -16,12 +16,12 @@ use crate::changes::{code, person_changed, session_ended, tell};
 use crate::fault::Fault;
 use crate::module::{Core, asking, id, staff_row, standing, uuid_row};
 use crate::queries::{
-    AddCeremony, AddRefusal, AddSession, CountRefusals, EndDead, EndSessions, KeyByCredential,
-    KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, RightsNow, Session, SessionRow,
-    SetState, TouchSession, UseCeremony, UseKey,
+    AddCeremony, AddRefusal, AddSession, CountKey, CountRefusals, EndDead, EndSessions,
+    KeyByCredential, KeyById, ListOwnSessions, LiveSessions, LockPeople, NoteSignIn, RightsNow,
+    Session, SessionRow, SetState, TouchSession, UseCeremony, UseKey,
 };
 use crate::settings::Rules;
-use crate::webauthn::{decode, encode, signed, url};
+use crate::webauthn::{counter, decode, encode, signed, url};
 use crate::{
     BeginSignInRequest, BeginSignInResponse, EndSessionRequest, EndSessionResponse,
     FinishSignInRequest, FinishSignInResponse, ListSessionsRequest, ListSessionsResponse, Outside,
@@ -95,6 +95,13 @@ async fn record<O: Outside, T>(
     });
     tell(tx, entry, event).await?;
     Ok(Err(error))
+}
+
+/// Takes the counter of a checked signature of this key.
+async fn counted(tx: &mut Tx<'_>, key: RowId, signature: &StaffSignature) -> Result<bool, Fault> {
+    let count = i64::from(counter(signature).ok_or(Fault::Damaged)?);
+    let taken = tx.optional::<CountKey>((key, count)).await?;
+    Ok(taken == Some((true,)))
 }
 
 /// Refuses keys that a stop order of the watch names; without the orders nobody is let in.
@@ -252,6 +259,11 @@ impl<O: Outside + 'static> Core<O> {
         let active = active.is_some_and(|row| row.5 == "active");
         if !proven || !active || !rules.set.models.contains(&model) {
             let why = (StaffError::KeyNotAccepted, None);
+            return record(self, tx, shown, why).await;
+        }
+        // A counter that does not rise tells of a copy of the key: refused and reported.
+        if !counted(tx, key, signature).await? {
+            let why = (StaffError::KeyNotAccepted, Some("KEY_COUNTER_BACK"));
             return record(self, tx, shown, why).await;
         }
         let browser = PersonKey::new(browser)
