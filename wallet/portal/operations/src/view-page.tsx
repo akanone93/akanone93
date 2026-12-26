@@ -6,11 +6,13 @@ import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { whoSigns } from './action';
 import type { Description } from './describe';
 import { opens } from './engine';
 import { addressOf, type Rights } from './guard';
 import { actionsAllowed, type Part, sentence } from './parts';
 import type { Value } from './wire';
+import { wordsOf } from './words';
 
 export type PageProps = {
   title: string;
@@ -55,6 +57,14 @@ function shown(value: Value, rights: Rights): ReactNode {
   );
 }
 
+/** Which roles can still sign, and whether one is signed in, before the first signature (PRT-043). */
+function Signers({ change }: { change: Value }) {
+  if (typeof change !== 'object' || change === null || Array.isArray(change)) return null;
+  const { signerRoleCodes: roles, signerSignedIn: present } = change;
+  if (!Array.isArray(roles) || roles.length === 0) return null;
+  return <p>{whoSigns(roles.map(String).map(wordsOf), typeof present === 'boolean' ? present : null)}</p>;
+}
+
 function PartBox({ name, part, rights, creates }: { name: string; part: Part; rights: Rights; creates: string }) {
   const value = part.state === 'ready' || part.state === 'stale' ? part.value : null;
   return (
@@ -63,6 +73,7 @@ function PartBox({ name, part, rights, creates }: { name: string; part: Part; ri
         <h2>{name}</h2>
         {part.state === 'loading' || part.state === 'ready' ? null : <Empty title={sentence(part, creates)} />}
         {value ? shown(value, rights) : null}
+        {value?.change ? <Signers change={value.change} /> : null}
         {part.state === 'ready' || part.state === 'stale' ? <p>{sentence(part, creates)}</p> : null}
       </section>
     </Card>

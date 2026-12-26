@@ -122,3 +122,70 @@ test('a token without the session key of this tab is refused', async ({ page }) 
   });
   expect(found).toEqual([403, expect.stringContaining('WLT-0003')]);
 });
+
+// Verifies: PRT-040, PRT-044.
+test('a double press and a lost answer make one intention, and the page says it is not known', async ({ page }) => {
+  const state = world(lead());
+  state.answers.set('ops.TakeNext', null);
+  await enter(page, state);
+  await visit(page, '/work');
+  await page.getByRole('button', { name: 'Take the next one' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).dblclick();
+  await expect(page.getByText('Not known yet.')).toBeVisible();
+  state.answers.delete('ops.TakeNext');
+  await expect(page.getByText(/^Done at/)).toBeVisible({ timeout: 10_000 });
+  const keys = state.seen.filter((s) => s.op === 'ops.TakeNext').map((s) => s.key);
+  expect(keys.length).toBeGreaterThan(1);
+  expect(new Set(keys).size).toBe(1);
+});
+
+// Verifies: PRT-033.
+test('a record that changes under an open action is marked and has to be looked at', async ({ page }) => {
+  const state = world(lead());
+  state.answers.set('ops.ListQueue', { items: [{ itemId: 'a', kind: 'complaints' }] });
+  await enter(page, state);
+  await visit(page, '/work');
+  await page.getByRole('button', { name: 'Take the next one' }).click();
+  state.answers.set('ops.ListQueue', { items: [{ itemId: 'b', kind: 'complaints' }] });
+  await expect(page.getByText('The record has changed')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'I have looked' }).click();
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+});
+
+// Verifies: PRT-040, PRT-045.
+test('an action that needs a signature cannot be sent, and a typed form asks once before leaving', async ({ page }) => {
+  const state = world(lead());
+  await enter(page, state);
+  await visit(page, '/work');
+  await page.getByRole('button', { name: 'Decide' }).click();
+  await expect(page.getByRole('list', { name: 'Steps' })).toContainText('Your signature');
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  await page.getByRole('textbox').first().fill('typed');
+  await page.getByRole('link', { name: 'Changes' }).click();
+  await page.getByRole('button', { name: 'Stay' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Work');
+  expect(state.seen.some((s) => s.op === 'ops.DecideItem')).toBe(false);
+});
+
+// Verifies: PRT-031, PRT-032. Example: PRT-031/a.
+test('each customer needs a view of its own, and no reason or value is kept in the browser', async ({ page }) => {
+  const state = world(lead());
+  const [a, b] = [id('pty', 1), id('pty', 2)];
+  const view = { viewId: '00000000-0000-4000-8000-000000000001', partyId: a, openedAt: '2026-12-26T09:00:00.000Z' };
+  state.answers.set('ops.OpenCustomer', { view: { ...view, expiresAt: '2030-01-01T00:00:00.000Z' } });
+  state.answers.set('ops.GetCustomerSection', { entries: [{ label: 'phone', value: '+251 •• ••• 4471' }] });
+  state.answers.set('ops.RevealValue', { value: '+251 91 000 4471' });
+  await enter(page, state);
+  await visit(page, `/customers/${a}`);
+  await page.getByRole('combobox', { name: 'Reason of the view' }).selectOption('OPS_VIEW_REASON_CALL');
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByText('The customer will see')).toBeVisible();
+  await page.getByRole('button', { name: 'Show Phone' }).click();
+  await page.getByRole('button', { name: 'Call', exact: true }).click();
+  await expect(page.locator('[data-part="revealed"]')).toHaveText('+251 91 000 4471');
+  expect(await kept(page)).not.toMatch(/4471|CALL/);
+  await visit(page, `/customers/${b}`);
+  await expect(page.getByText('needs a reason of its own')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('4471');
+});

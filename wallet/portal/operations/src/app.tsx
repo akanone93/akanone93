@@ -8,6 +8,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { browserTransport } from './client';
+import { views } from './customer';
 import { addressOf, addressOfPage, navigation, open } from './guard';
 import { looksPersonal } from './parts';
 import { PageSwitch, Refused, SignInPage } from './screens';
@@ -26,6 +27,8 @@ function useSession() {
   const end = (why: string) => {
     if (signed) resume.leave(signed.person, `${location.pathname}${location.search}`);
     signed?.client.forget();
+    // The page is emptied: no customer view outlives the session.
+    views.close();
     setSigned(null);
     setNotice(why);
   };

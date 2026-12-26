@@ -4,11 +4,33 @@
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
 import { useEffect, useState } from 'react';
-import { cardOf, DESCRIPTIONS, load } from './engine';
+import { ActSheet } from './act-sheet';
+import { Dossier, Search } from './customer';
+import { cardOf, DESCRIPTIONS, load, requestOf } from './engine';
 import type { Match, Opening } from './guard';
 import { type Part, sentence } from './parts';
 import type { Signed } from './session';
 import { PageView } from './view-page';
+import type { Record_ } from './wire';
+import { KINDS } from './work-kinds';
+
+/** What the parts show, as one record, to notice a change. */
+const recordOf = (parts: ReadonlyMap<string, Part>): Record_ =>
+  Object.fromEntries([...parts].flatMap(([name, p]) => (p.state === 'ready' ? [[name, p.value]] : [])));
+
+function KindCase({ kind }: { kind: string }) {
+  const found = KINDS[kind];
+  if (!found) return <Empty title="This kind of queue is not known." />;
+  return (
+    <Card>
+      <section aria-label="Case">
+        <p>Case: {found.case}.</p>
+        <p>Surroundings: {found.surroundings}.</p>
+        <p>Answers: {found.answers}.</p>
+      </section>
+    </Card>
+  );
+}
 
 /** One button: no field, no name of a person, no hint whether a person is known. */
 export function SignInPage({ notice, onSignIn }: { notice: string; onSignIn: () => Promise<void> }) {
@@ -55,9 +77,11 @@ type Props = { signed: Signed; page: Match; query: string; online: boolean };
 
 export function PageSwitch({ signed, page, query, online }: Props) {
   const [parts, setParts] = useState<ReadonlyMap<string, Part>>(new Map());
+  const [round, setRound] = useState(0);
   const description = DESCRIPTIONS.find((d) => d.id === page.card.id);
   // As text, so that the same address does not read again on every drawing.
   const fixed = JSON.stringify(page.params);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new round reads again
   useEffect(() => {
     let current = true;
     if (!description || !online) return;
@@ -71,8 +95,19 @@ export function PageSwitch({ signed, page, query, online }: Props) {
     return () => {
       current = false;
     };
-  }, [description, online, query, signed.client, signed.rights, fixed]);
+  }, [description, online, query, signed.client, signed.rights, fixed, round]);
   const card = cardOf(page.card.id);
+  const [acting, setActing] = useState<string | null>(null);
+  // While an action is prepared the record is read again, so that a change is seen (PRT-033).
+  useEffect(() => {
+    if (!acting) return;
+    const tick = setInterval(() => setRound((n) => n + 1), 5_000);
+    return () => clearInterval(tick);
+  }, [acting]);
+  const act = description?.acts.find((a) => a.op === acting);
+  const record = recordOf(parts);
+  if (page.card.id === 'OP-10') return <Search signed={signed} />;
+  if (page.card.id === 'OP-11') return <Dossier signed={signed} partyId={page.params.id ?? ''} />;
   return (
     <>
       <title>{`${page.card.title}${page.params.id ? ` ${page.params.id}` : ''} · Operations`}</title>
@@ -83,13 +118,30 @@ export function PageSwitch({ signed, page, query, online }: Props) {
           rights={signed.rights}
           parts={parts}
           online={online}
-          onAct={() => {}}
+          onAct={setActing}
         />
       ) : (
         <>
           <PageTitle title={page.card.title} />
           <Empty title="This page is not built yet." />
         </>
+      )}
+      {page.params.kind && <KindCase kind={page.params.kind} />}
+      {act && card && (
+        <ActSheet
+          key={act.op}
+          label={act.label}
+          op={act.op}
+          cls={card.calls.find((c) => c.op === act.op)?.cls}
+          client={signed.client}
+          known={requestOf(act.op, { ...page.params })}
+          record={record}
+          online={online}
+          onClose={(done) => {
+            setActing(null);
+            if (done) setRound((n) => n + 1);
+          }}
+        />
       )}
     </>
   );

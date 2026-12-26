@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** The steps of an action by its class, its reasons, and what has to be looked at again (§2.5, §2.6). */
-import type { Record_ } from './wire';
+import { operationOf } from './client';
+import { fieldsOf, type Record_, statesOf } from './wire';
 
 export type Class = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
 export type Step = 'reason' | 'values' | 'effect' | 'sign' | 'approve' | 'approveInConsole' | 'wait' | 'result';
@@ -98,3 +99,41 @@ export function versionState(mine: string, offered: string | null, since: number
 
 export const BULK = 50;
 export const bulkAllowed = (named: boolean, rows: number): boolean => named && rows >= 1 && rows <= BULK;
+
+/** Whether the module wants a signature: by the class of the card, or by its declaration where none is named. */
+export function needsSignature(op: string, cls: string | undefined): boolean {
+  if (cls !== undefined) return cls !== 'S0';
+  return operationOf(op)?.approval !== 'NONE';
+}
+
+export type Input = { name: string; rule: string; optional: boolean; choices: readonly string[] };
+
+/** The fields that a person fills. Null where one cannot be typed: such an action is not offered to be sent. */
+export function inputsOf(op: string, known: Record_): Input[] | null {
+  const inputs: Input[] = [];
+  for (const [name, field] of fieldsOf(operationOf(op)?.input ?? '') ?? []) {
+    if (name in known) continue;
+    const choices = statesOf(field.type).filter((code) => !code.endsWith('_UNSPECIFIED'));
+    if (!field.repeated && (choices.length > 0 || field.type === 'string')) {
+      inputs.push({ name, rule: field.rule, optional: field.optional, choices });
+    } else if (!field.optional) return null;
+  }
+  return inputs;
+}
+
+/** The request of the form and the fault of each field. An empty optional field is left out. */
+export function filled(inputs: readonly Input[], values: Readonly<Record<string, string>>) {
+  const request: Record_ = {};
+  const faults: Record<string, string> = {};
+  for (const input of inputs) {
+    const value = values[input.name] ?? '';
+    if (value === '' && input.optional) continue;
+    const text = input.name === 'reason' && input.rule === 'text';
+    const fault = text
+      ? reasonFault([{ code: 'text', label: '', text: true }], 'text', value)
+      : ruleFault(input.rule, value);
+    if (fault) faults[input.name] = fault;
+    request[input.name] = value;
+  }
+  return { request, faults };
+}
