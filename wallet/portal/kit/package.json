@@ -13,6 +13,8 @@
     "./sign": "./src/sign/SignSheet.tsx",
     "./phone": "./src/phone/PhoneSheet.tsx",
     "./text": "./src/text/Plain.tsx",
+    "./work/*": "./src/work/*.tsx",
+    "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },
   "dependencies": {
