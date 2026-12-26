@@ -12,6 +12,7 @@
 )]
 
 mod commission;
+mod country;
 mod document;
 mod exchange;
 mod fees;
