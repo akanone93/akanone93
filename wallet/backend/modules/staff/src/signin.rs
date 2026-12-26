@@ -98,7 +98,11 @@ async fn record<O: Outside, T>(
 }
 
 /// Takes the counter of a checked signature of this key.
-async fn counted(tx: &mut Tx<'_>, key: RowId, signature: &StaffSignature) -> Result<bool, Fault> {
+pub(crate) async fn counted(
+    tx: &mut Tx<'_>,
+    key: RowId,
+    signature: &StaffSignature,
+) -> Result<bool, Fault> {
     let count = i64::from(counter(signature).ok_or(Fault::Damaged)?);
     let taken = tx.optional::<CountKey>((key, count)).await?;
     Ok(taken == Some((true,)))

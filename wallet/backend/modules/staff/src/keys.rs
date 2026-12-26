@@ -16,6 +16,7 @@ use crate::queries::{
     AddFurtherKey, EndOneKey, EndSessions, Enrol, KeyById, KeyRow, KeysOfPerson, SessionsOfKey,
 };
 use crate::settings::Rules;
+use crate::signin::counted;
 use crate::webauthn::{Registered, decode, encode, registered, signed, url};
 use crate::{
     AddKeyRequest, AddKeyResponse, EndKeyRequest, EndKeyResponse, Outside, StaffError, StaffKey,
@@ -195,7 +196,11 @@ impl<O: Outside + 'static> Core<O> {
         let proven = own.zip(challenge).is_some_and(|(own, challenge)| {
             signed(signature, &challenge.write(), &own.2, &self.trust)
         });
-        if !proven {
+        // A counter that does not rise tells of a copy of the key or of a repeat.
+        let Some(own) = own.filter(|_| proven) else {
+            return Err(StaffError::KeyNotAccepted.into());
+        };
+        if !counted(tx, own.0, signature).await? {
             return Err(StaffError::KeyNotAccepted.into());
         }
         Ok(())
