@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 /** Draws any described page. Every text of a customer is drawn as text, never as markup. */
+import { ActRow } from '@wallet/portal-kit/forms/Fields';
 import { Plain } from '@wallet/portal-kit/text';
 import { PageTitle } from '@wallet/portal-kit/ui/patterns';
 import { Button, Card, Empty } from '@wallet/portal-kit/ui/primitives';
@@ -97,13 +98,15 @@ export function PageView({ title, description, rights, parts, online, onAct }: P
           />
         ))}
       {description.reads.length === 0 ? <Empty title={description.creates} /> : null}
-      {description.acts
-        .filter((act) => opens(act.op, rights))
-        .map((act) => (
-          <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
-            {act.label}
-          </Button>
-        ))}
+      <ActRow>
+        {description.acts
+          .filter((act) => opens(act.op, rights))
+          .map((act) => (
+            <Button key={act.label} variant="soft" disabled={!ready} onClick={() => onAct(act.op)}>
+              {act.label}
+            </Button>
+          ))}
+      </ActRow>
     </>
   );
 }

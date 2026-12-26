@@ -68,3 +68,12 @@ export function Form({ name, onSend, children }: { name: string; onSend: () => v
     </form>
   );
 }
+
+/** The actions of a page. A long label takes a second line instead of widening a phone. */
+export function ActRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-10 [&>button]:max-w-full [&>button]:whitespace-normal">
+      {children}
+    </div>
+  );
+}

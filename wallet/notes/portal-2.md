@@ -6,23 +6,20 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 # Operations portal: register, engine, own work and people (W3-08), branch work/portal-2
 
 ## State
-- `bun run gen` makes `operations/src/*.gen.ts` from the cards, `.proto` files and error tables; `bun run policy` fails if they differ.
-- Built: `client.ts`, `wire.ts` (strict reader), `guard.ts`, `parts.ts`, `view.ts`, `action.ts`, `engine.ts`, descriptions of OP-01 to OP-19, `view-page.tsx`.
-- The reveal of the kit asks for a reason code.
+- `bun run gen` makes `operations/src/*.gen.ts`; `bun run policy` fails if they differ.
+- The program signs in with a security key, locks after 5 min, renews every 8 s, draws navigation, find box, described pages (own work, people, money, risk, service), customer view, queue kinds, forms and sending of actions that need no signature.
+- `operations/test/unbuilt.ts` lists the cards without a page; it only gets shorter.
 
 ## Proven (2026-12-26)
-`bun run lint`, `types`, `test` (144), `policy`, `build`, portal browser tests (12); kit work samples (7) after the reveal change.
+`bun run lint`, `types`, `test` (145), `policy`, `build`; browser tests of both portals against the stand-in (29).
 
-## Not built, so the rows stay WIP
-- The program (`main.tsx`) does not draw the described pages: no router, navigation on screen, sign-in ceremony (OP-01) or wall session.
-- Action sheets, reason and value forms, sign sheet wiring, drafts, columns as a table, per-section reads of OP-11 and per-kind cases of OP-03.
-- `engine.ts` asks all reads of a page at once with what the address holds; reads that need a choice get an empty request.
-- Browser tests and pictures of the pages (`PRT-071`); the other card files.
-
-## Next
-Wire `guard`, `engine` and `view-page` into `main.tsx` behind a session, then actions from `action.ts` with `Once`.
+## Not built or not proven
+- Signing (OP-06 and every class above `S0`): the interface gives no statement. Drafts: no operation.
+- `rights` is read before the proto has it (`wire.ts`, `ADDED`); remove once the tables are made from it.
+- Lists as tables with filters and blocks of 50, export, bulk, counts, version check, reason texts, open change in place of an action.
+- Cases of OP-03 are words only; pages read with what the address holds; no picture comparison.
 
 ## Traps
 - The stand-in refuses by `registers/rights`; it proves the portal against the tables, not the modules.
 - A generated string ending in `import` is escaped, or the import check of applications reads it.
-- `wallets/cases.json` is an object with `cases`, the others are lists.
+- `wallets/cases.json` names shared objects as `{"$": name}`.

@@ -11,10 +11,11 @@ import { fits } from '../src/wire';
 import { answerOf, OPENED_BY, roles, standIn } from './standin';
 
 const key = await newSessionKey();
+const BUILT = ['own-work.md', 'people.md', 'money.md', 'risk.md', 'service.md'];
 
 // Verifies: PRT-001, PRT-011.
-test('every card of own work and people has a page, and a page calls only what its card names', () => {
-  const ids = PORTAL_PAGES.filter((c) => c.file === 'own-work.md' || c.file === 'people.md').map((c) => c.id);
+test('every card of the built files has a page, and a page calls only what its card names', () => {
+  const ids = PORTAL_PAGES.filter((c) => BUILT.includes(c.file)).map((c) => c.id);
   expect(DESCRIPTIONS.map((d) => d.id).sort()).toEqual(ids.sort());
   for (const description of DESCRIPTIONS) {
     const named = new Set(cardOf(description.id)?.calls.map((c) => c.op));

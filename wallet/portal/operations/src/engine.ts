@@ -5,12 +5,15 @@ import { type Client, operationOf } from './client';
 import type { Description, Read } from './describe';
 import { may, PORTAL_PAGES, type Rights } from './guard';
 import type { Card } from './model';
+import { MONEY } from './money';
 import { OWN_WORK } from './own-work';
 import { type Part, partOf } from './parts';
 import { PEOPLE } from './people';
+import { RISK } from './risk';
+import { SERVICE } from './service';
 import { fieldsOf, type Record_ } from './wire';
 
-export const DESCRIPTIONS: readonly Description[] = [...OWN_WORK, ...PEOPLE];
+export const DESCRIPTIONS: readonly Description[] = [...OWN_WORK, ...PEOPLE, ...MONEY, ...RISK, ...SERVICE];
 /** No page asks more than this when it opens (PRT-011); all parts are asked at once. */
 export const MOST_REQUESTS = 12;
 

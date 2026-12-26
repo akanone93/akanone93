@@ -8,7 +8,8 @@ import { signIn, standIn, URL, visit } from './operations';
 const id = (prefix: string, n = 1) => `${prefix}_01m8qedc00e00800000000000${n}`;
 const lead = () => roles().get('support_lead') ?? new Set<string>();
 const all = () => [...roles().values()].flatMap((set) => [...set]);
-const BUILT = PAGES.filter((p) => (p.file === 'own-work.md' || p.file === 'people.md') && p.id !== 'OP-01');
+const FILES = ['own-work.md', 'people.md', 'money.md', 'risk.md', 'service.md'];
+const BUILT = PAGES.filter((p) => FILES.includes(p.file) && p.id !== 'OP-01');
 
 async function enter(page: Page, state: World) {
   await standIn(page, state);
@@ -30,7 +31,7 @@ test('OP-01: one button, no field, and nothing about a person', async ({ page })
 for (const width of [360, 1280]) {
   for (const dir of ['ltr', 'rtl']) {
     // Verifies: PRT-010, PRT-012, PRT-071.
-    test(`every page of own work and people opens at ${width} ${dir} without sticking out`, async ({ page }) => {
+    test(`every described page opens at ${width} ${dir} without sticking out`, async ({ page }) => {
       const faults: string[] = [];
       page.on('pageerror', (e) => faults.push(String(e)));
       await page.setViewportSize({ width, height: 800 });
@@ -188,4 +189,46 @@ test('each customer needs a view of its own, and no reason or value is kept in t
   await visit(page, `/customers/${b}`);
   await expect(page.getByText('needs a reason of its own')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('4471');
+});
+
+// Verifies: PRT-004.
+test('the page locks after idle life and the same person returns to the address, without its form', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await enter(page, world(lead()));
+  await visit(page, '/work');
+  await page.getByRole('button', { name: 'Take the next one' }).click();
+  await page.getByRole('textbox').first().fill('typed');
+  await page.clock.fastForward('06:00');
+  await expect(page.getByRole('alert')).toContainText('locked');
+  await expect(page.locator('main')).not.toContainText('Take the next one');
+  await page.getByRole('button', { name: 'Sign in with your key' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Work');
+  await expect(page.locator('input')).toHaveCount(0);
+});
+
+// Verifies: PRT-030, PRT-043, PRT-060.
+test('the navigation keeps its order, an ID opens its page, and a change says who can sign', async ({ page }) => {
+  const state = world(all());
+  state.answers.set('staff.ListChanges', { changes: [{ id: id('chg') }] });
+  await enter(page, state);
+  const links = page.getByRole('navigation', { name: 'Sections', exact: true }).getByRole('link');
+  expect((await links.allTextContents()).slice(0, 5)).toEqual(['Today', 'Work', 'Changes', 'Shift', 'Customers']);
+  await links.filter({ hasText: 'Changes' }).click();
+  await page.getByRole('link', { name: id('chg') }).click();
+  await expect(page.getByText('Access administrator can sign this. One is signed in now.')).toBeVisible();
+});
+
+// Verifies: PRT-032.
+test('the time left of a view is shown before its end', async ({ page }) => {
+  const state = world(lead());
+  const view = { viewId: '00000000-0000-4000-8000-000000000001', partyId: id('pty') };
+  const expiresAt = new Date(Date.now() + 100_000).toISOString();
+  state.answers.set('ops.OpenCustomer', { view: { ...view, openedAt: new Date().toISOString(), expiresAt } });
+  await enter(page, state);
+  await visit(page, `/customers/${id('pty')}`);
+  await page.getByRole('combobox', { name: 'Reason of the view' }).selectOption('OPS_VIEW_REASON_CALL');
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page.getByText(/The view ends in \d+ s\./)).toBeVisible();
 });

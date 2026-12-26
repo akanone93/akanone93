@@ -397,22 +397,22 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-010` | A page **MUST** show its frame in the final size within 1 s, and an answer that arrives later **MUST NOT** move other parts. | L, A | Medium | WIP |
-| `PRT-011` | The first part of a page **MUST** be complete after at most three requests one after another and twelve in all. | L | Medium | WIP |
-| `PRT-012` | Each part **MUST** have the states of §2.2 with a text of its own for each. An empty part without an explanation **MUST NOT** occur. | E | Medium | WIP |
+| `PRT-010` | A page **MUST** show its frame in the final size within 1 s, and an answer that arrives later **MUST NOT** move other parts. | L, A | Medium | SPEC |
+| `PRT-011` | The first part of a page **MUST** be complete after at most three requests one after another and twelve in all. | L | Medium | SPEC |
+| `PRT-012` | Each part **MUST** have the states of §2.2 with a text of its own for each. An empty part without an explanation **MUST NOT** occur. | E | Medium | SPEC |
 | `PRT-013` | If an operation fails, then its part **MUST** show the text for staff, code, time and reference of the request. It **MUST NOT** show an internal message or a personal value. | E, F | Medium | WIP |
-| `PRT-014` | If the connection is lost, then all values **MUST** stay with their time, all actions **MUST** be disabled, and the page **MUST** read again by itself when the connection is back. | F, E | Medium | WIP |
-| `PRT-015` | If the browser runs an older version of the portal than the server offers, then the portal **MUST** ask to load the new one, keep an unsent form until then, and refuse changes after 30 min. | E, F | Medium | WIP |
+| `PRT-014` | If the connection is lost, then all values **MUST** stay with their time, all actions **MUST** be disabled, and the page **MUST** read again by itself when the connection is back. | F, E | Medium | SPEC |
+| `PRT-015` | If the browser runs an older version of the portal than the server offers, then the portal **MUST** ask to load the new one, keep an unsent form until then, and refuse changes after 30 min. | E, F | Medium | SPEC |
 
 ### 7.3 Lists
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-020` | A list **MUST** read rows in blocks of 50, and **MUST** keep its place when a record is opened and left. | E, L | Medium | WIP |
-| `PRT-021` | Filters and order **MUST** be those that the operation offers. The browser **MUST NOT** filter, sort or add up rows unless it has read all of them. | U, E | Medium | WIP |
+| `PRT-020` | A list **MUST** read rows in blocks of 50, and **MUST** keep its place when a record is opened and left. | E, L | Medium | SPEC |
+| `PRT-021` | Filters and order **MUST** be those that the operation offers. The browser **MUST NOT** filter, sort or add up rows unless it has read all of them. | U, E | Medium | SPEC |
 | `PRT-022` | A filter **MUST NOT** hold a name, number or other personal value; such a search **MUST** go through `ops.SearchCustomers`. A free amount or time span **MUST** stay in the page and never be in the address. | S, E | High | WIP |
-| `PRT-023` | An action for several rows **MUST** be offered only where the card names it, for at most 50 rows, with a result for each row. | E, S | Medium | WIP |
-| `PRT-024` | A file with rows **MUST** be made only by the server through `ops.RequestExport`. The portal **MUST NOT** make one in the browser. | S, E | High | WIP |
+| `PRT-023` | An action for several rows **MUST** be offered only where the card names it, for at most 50 rows, with a result for each row. | E, S | Medium | SPEC |
+| `PRT-024` | A file with rows **MUST** be made only by the server through `ops.RequestExport`. The portal **MUST NOT** make one in the browser. | S, E | High | SPEC |
 
 ### 7.4 Records and customer view
 
@@ -428,26 +428,26 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-040` | An action **MUST** follow the steps of §2.5 for its class, without a missing and without an additional step. | E | Medium | WIP |
-| `PRT-041` | A reason **MUST** come from the codes of the action. A text of 10 to 500 characters **MUST** be asked where the code needs it, and a telephone, card or identity number in it **MUST** be refused. | U, E | Medium | WIP |
-| `PRT-042` | If a change for the same record and action is open, then the page **MUST** show it in place of the action. | I, E | Medium | WIP |
+| `PRT-041` | A reason **MUST** come from the codes of the action. A text of 10 to 500 characters **MUST** be asked where the code needs it, and a telephone, card or identity number in it **MUST** be refused. | U, E | Medium | SPEC |
+| `PRT-042` | If a change for the same record and action is open, then the page **MUST** show it in place of the action. | I, E | Medium | SPEC |
 | `PRT-043` | A change **MUST** show which roles can still sign it and whether somebody with such a role is signed in at the moment, before the first signature. | E | Medium | WIP |
 | `PRT-044` | After an action the page **MUST** say what has happened, what comes next, and with which text the customer is told. | E | Medium | WIP |
 | `PRT-045` | A draft **MUST** be stored only on the server. Leaving a page with an unsent form **MUST** ask once. | S, E | Medium | WIP |
-| `PRT-046` | The rules of a field **MUST** be generated from the interface description. The answer of the server **MUST** decide. | C, U | Medium | WIP |
+| `PRT-046` | The rules of a field **MUST** be generated from the interface description. The answer of the server **MUST** decide. | C, U | Medium | SPEC |
 
 ### 7.6 Navigation
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRT-060` | The navigation **MUST** have the groups and the order of §3 and show nothing that the person cannot open. | E | Low | WIP |
-| `PRT-061` | Counts **MUST** stand only at the five entries of §3, count only what the person can do, and be at most 15 s old. | E | Low | WIP |
-| `PRT-062` | Every page **MUST** be reachable from Today in at most four steps with the keyboard alone. | E, A | Medium | WIP |
+| `PRT-061` | Counts **MUST** stand only at the five entries of §3, count only what the person can do, and be at most 15 s old. | E | Low | SPEC |
+| `PRT-062` | Every page **MUST** be reachable from Today in at most four steps with the keyboard alone. | E, A | Medium | SPEC |
 
 ### 7.7 Proof
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-070` | For every role of [operations](../modules/operations.md) §14 a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the permission tables; everything else **MUST** be refused by the module itself. | S, E | High | WIP |
+| `PRT-070` | For every role of [operations](../modules/operations.md) §14 a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the permission tables; everything else **MUST** be refused by the module itself. | S, E | High | SPEC |
 | `PRT-071` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | SPEC |
 | `PRT-072` | The training mode **MUST** run the same program with generated customers and mark every page (`OPS-094`). | E | Medium | SPEC |
 | `PRT-073` | The wall **MUST** fit 1920 × 1080 without scrolling and **MUST NOT** show a person, a single payment or an action. | S, E | Medium | SPEC |
@@ -486,7 +486,10 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | Filters never hold personal values | They end up in addresses, histories and logs | `PRT-022` |
 | Changes name roles, not persons, as possible signers | Nobody can pick a person to put under pressure | `PRT-043` |
 | The console has its own pages and program | A taken portal must not be able to show a false second look | [watch](../modules/watch.md) §4.8 |
-| The rights of the signed-in person come with the session; until an operation gives them, the portal knows none and shows nothing that needs one | No operation of a card answers with the own rights; showing on a guess is refused | An operation of `staff` that answers them |
+| The answers of `staff.FinishSignIn` and `staff.RenewToken` carry `rights`, the names of the own permissions, for display only; every module decides itself (`STF-020`). While they are missing, nothing that needs a right is shown | The portal needs them to draw; a right named by the server opens nothing | Decided for this order |
+| The token is renewed every 8 s, and the rights are taken anew each time | `PRT-005` allows 10 s | An operation that tells a change of rights |
+| The page locks after 5 min without use | The portal cannot read `staff.idleLife`; the shortest value it allows | An operation that gives the value |
+| An action that needs a signature cannot be sent, and no draft is kept | No operation gives the portal the statement that staff sign, and none stores a draft | A member with the statement in `StaffChange` and in a prepared action; an operation for drafts |
 | A refused address reads the first read of its card with an empty request, so that the module refuses and records it | `PRT-003` wants the refusal in the audit log, and the address alone reaches no module | A call of its own that reports a refused address |
 | Until every card has a description, "a card without a page" is checked for the files of pages that are built (own work, people) | The engine is built before most pages | Each further file joins the test when it is built |
 | A step of an unknown class is `S4`; an answer with an unknown field or state is void, and a change with such an answer is "Not known yet" | Stricter reading | — |

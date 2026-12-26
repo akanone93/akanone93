@@ -37,13 +37,22 @@ const FOLDER: Record<string, string> = {
   wallet: 'wallets',
 };
 
+/** A case names a shared object as `{"$": "name"}`. */
+function resolved(value: unknown, objects: Record<string, unknown>): unknown {
+  if (Array.isArray(value)) return value.map((item) => resolved(item, objects));
+  if (typeof value !== 'object' || value === null) return value;
+  if ('$' in value) return resolved(objects[String(value.$)], objects);
+  return Object.fromEntries(Object.entries(value).map(([name, member]) => [name, resolved(member, objects)]));
+}
+
 export function answerOf(op: string): unknown {
   const [module = '', name] = op.split('.');
   const path = `backend/modules/${FOLDER[module] ?? module}/cases.json`;
   const file = existsSync(join(WALLET, path)) ? json(path) : [];
   // One module keeps shared objects beside its cases.
   const cases = Array.isArray(file) ? file : file.cases;
-  return cases.find((c: { operation: string; answer?: unknown }) => c.operation === name && c.answer)?.answer;
+  const found = cases.find((c: { operation: string; answer?: unknown }) => c.operation === name && c.answer)?.answer;
+  return resolved(found, file.objects ?? {});
 }
 
 /** The delivered roles of operations.md §14. */
