@@ -1,0 +1,868 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-000000001352",
+  "key": "access",
+  "name": "Access",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "AC",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-000000001033",
+  "pages": [
+    "01d0c450-6c00-7000-9000-000000001033",
+    "01d0c450-6c00-7000-9000-00000000104d",
+    "01d0c450-6c00-7000-9000-000000001067",
+    "01d0c450-6c00-7000-9000-000000001086",
+    "01d0c450-6c00-7000-9000-0000000010a2",
+    "01d0c450-6c00-7000-9000-0000000010c2",
+    "01d0c450-6c00-7000-9000-0000000010df",
+    "01d0c450-6c00-7000-9000-0000000010f7",
+    "01d0c450-6c00-7000-9000-00000000110f",
+    "01d0c450-6c00-7000-9000-000000001127",
+    "01d0c450-6c00-7000-9000-000000001143",
+    "01d0c450-6c00-7000-9000-000000001158",
+    "01d0c450-6c00-7000-9000-00000000117d",
+    "01d0c450-6c00-7000-9000-00000000119d",
+    "01d0c450-6c00-7000-9000-0000000011c0",
+    "01d0c450-6c00-7000-9000-0000000011e0",
+    "01d0c450-6c00-7000-9000-0000000011fa",
+    "01d0c450-6c00-7000-9000-000000001218",
+    "01d0c450-6c00-7000-9000-000000001232",
+    "01d0c450-6c00-7000-9000-000000001248",
+    "01d0c450-6c00-7000-9000-00000000125e",
+    "01d0c450-6c00-7000-9000-000000001272"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134c",
+      "name": "devices",
+      "kind": "rest",
+      "type": "AccessDevices",
+      "mock": {
+        "devices": [
+          {
+            "id": "mock",
+            "name": "mock",
+            "model": "mock",
+            "lastUsedAt": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "access": {
+          "pinState": "mock"
+        },
+        "passkeys": [
+          {
+            "credentialId": "mock",
+            "name": "mock"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/ListDevices",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134d",
+      "name": "questions",
+      "kind": "rest",
+      "type": "AccessQuestions",
+      "mock": {
+        "questions": [
+          {
+            "approvalId": "mock",
+            "origin": {
+              "model": "mock",
+              "place": "mock"
+            },
+            "expiresAt": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/ListOpenApprovals",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134e",
+      "name": "relations",
+      "kind": "rest",
+      "type": "AccessRelations",
+      "mock": {
+        "relations": [
+          {
+            "toRef": "mock"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PartyService/ListRelations",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134f",
+      "name": "recovery",
+      "kind": "rest",
+      "type": "AccessRecovery",
+      "mock": {
+        "recovery": {
+          "state": "mock",
+          "waitUntil": "2026-01-01T00:00:00Z"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/GetRecovery",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001350",
+      "name": "masked",
+      "kind": "rest",
+      "type": "AccessMasked",
+      "mock": {
+        "party": {
+          "phone": "mock"
+        }
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.PartyService/GetMasked",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001351",
+      "name": "identity",
+      "kind": "rest",
+      "type": "AccessIdentityAddProofOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/AddProof",
+        "operations": {
+          "addProof": {
+            "auth": true,
+            "input": "AccessIdentityAddProofIn",
+            "output": "AccessIdentityAddProofOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/AddProof"
+          },
+          "answerApproval": {
+            "auth": true,
+            "input": "AccessIdentityAnswerApprovalIn",
+            "output": "AccessIdentityAnswerApprovalOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/AnswerApproval"
+          },
+          "blockAccess": {
+            "auth": true,
+            "input": "AccessIdentityBlockAccessIn",
+            "output": "AccessIdentityBlockAccessOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/BlockAccess"
+          },
+          "cancelPayerCode": {
+            "auth": true,
+            "input": "AccessIdentityCancelPayerCodeIn",
+            "output": "AccessIdentityCancelPayerCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/CancelPayerCode"
+          },
+          "changePhone": {
+            "auth": true,
+            "input": "AccessIdentityChangePhoneIn",
+            "output": "AccessIdentityChangePhoneOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/ChangePhone"
+          },
+          "createPayerCode": {
+            "auth": true,
+            "input": "AccessIdentityCreatePayerCodeIn",
+            "output": "AccessIdentityCreatePayerCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/CreatePayerCode"
+          },
+          "getApproval": {
+            "auth": true,
+            "input": "AccessIdentityGetApprovalIn",
+            "output": "AccessIdentityGetApprovalOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/GetApproval"
+          },
+          "requestSecondProof": {
+            "auth": true,
+            "input": "AccessIdentityRequestSecondProofIn",
+            "output": "AccessIdentityRequestSecondProofOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/RequestSecondProof"
+          },
+          "scanWebCode": {
+            "auth": true,
+            "input": "AccessIdentityScanWebCodeIn",
+            "output": "AccessIdentityScanWebCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/ScanWebCode"
+          },
+          "sendCode": {
+            "auth": true,
+            "input": "AccessIdentitySendCodeIn",
+            "output": "AccessIdentitySendCodeOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/SendCode"
+          },
+          "startRecovery": {
+            "auth": true,
+            "input": "AccessIdentityStartRecoveryIn",
+            "output": "AccessIdentityStartRecoveryOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/StartRecovery"
+          },
+          "startSignIn": {
+            "auth": true,
+            "input": "AccessIdentityStartSignInIn",
+            "output": "AccessIdentityStartSignInOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/StartSignIn"
+          },
+          "stopRecovery": {
+            "auth": true,
+            "input": "AccessIdentityStopRecoveryIn",
+            "output": "AccessIdentityStopRecoveryOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/StopRecovery"
+          },
+          "switchRole": {
+            "auth": true,
+            "input": "AccessIdentitySwitchRoleIn",
+            "output": "AccessIdentitySwitchRoleOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/SwitchRole"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "AccessDevicesDevices",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "lastUsedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessDevicesAccess",
+      "fields": [
+        {
+          "name": "pinState",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccessDevicesPasskeys",
+      "fields": [
+        {
+          "name": "credentialId",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessDevices",
+      "fields": [
+        {
+          "name": "devices",
+          "type": "list<AccessDevicesDevices>"
+        },
+        {
+          "name": "access",
+          "type": "AccessDevicesAccess"
+        },
+        {
+          "name": "passkeys",
+          "type": "list<AccessDevicesPasskeys>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessQuestionsQuestionsOrigin",
+      "fields": [
+        {
+          "name": "model",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "place",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessQuestionsQuestions",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string"
+        },
+        {
+          "name": "origin",
+          "type": "AccessQuestionsQuestionsOrigin"
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessQuestions",
+      "fields": [
+        {
+          "name": "questions",
+          "type": "list<AccessQuestionsQuestions>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessRelationsRelations",
+      "fields": [
+        {
+          "name": "toRef",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessRelations",
+      "fields": [
+        {
+          "name": "relations",
+          "type": "list<AccessRelationsRelations>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessRecoveryRecovery",
+      "fields": [
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "waitUntil",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessRecovery",
+      "fields": [
+        {
+          "name": "recovery",
+          "type": "AccessRecoveryRecovery"
+        }
+      ]
+    },
+    {
+      "name": "AccessMaskedParty",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessMasked",
+      "fields": [
+        {
+          "name": "party",
+          "type": "AccessMaskedParty"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityAddProofInProofRequest",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityAddProofInProof",
+      "fields": [
+        {
+          "name": "request",
+          "type": "AccessIdentityAddProofInProofRequest?"
+        },
+        {
+          "name": "smsCode",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityAddProofIn",
+      "fields": [
+        {
+          "name": "proof",
+          "type": "AccessIdentityAddProofInProof?"
+        },
+        {
+          "name": "sessionId",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityAddProofOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityAnswerApprovalIn",
+      "fields": [
+        {
+          "name": "answer",
+          "type": "string?"
+        },
+        {
+          "name": "approvalId",
+          "type": "string?"
+        },
+        {
+          "name": "webNumber",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityAnswerApprovalOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityBlockAccessIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityBlockAccessOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityCancelPayerCodeIn",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityCancelPayerCodeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityChangePhoneIn",
+      "fields": [
+        {
+          "name": "newPhone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "smsCode",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityChangePhoneOut",
+      "fields": [
+        {
+          "name": "takesEffectAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityCreatePayerCodeIn",
+      "fields": [
+        {
+          "name": "ceiling",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "purpose",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityCreatePayerCodeOut",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string"
+        },
+        {
+          "name": "digits",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "scan",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "expiresAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityGetApprovalIn",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityGetApprovalOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityRequestSecondProofIn",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityRequestSecondProofOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityScanWebCodeIn",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityScanWebCodeOut",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string"
+        },
+        {
+          "name": "browser",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "place",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "numbers",
+          "type": "list<string>",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentitySendCodeIn",
+      "fields": [
+        {
+          "name": "newPhone",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "purpose",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentitySendCodeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStartRecoveryIn",
+      "fields": [
+        {
+          "name": "case",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStartRecoveryOutRecovery",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStartRecoveryOut",
+      "fields": [
+        {
+          "name": "recovery",
+          "type": "AccessIdentityStartRecoveryOutRecovery"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStartSignInInStart",
+      "fields": [
+        {
+          "name": "phone",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStartSignInIn",
+      "fields": [
+        {
+          "name": "start",
+          "type": "AccessIdentityStartSignInInStart?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStartSignInOut",
+      "fields": [
+        {
+          "name": "sessionId",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStopRecoveryIn",
+      "fields": [
+        {
+          "name": "approvalId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentityStopRecoveryOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentitySwitchRoleIn",
+      "fields": [
+        {
+          "name": "actingFor",
+          "type": "string?",
+          "sensitive": true
+        },
+        {
+          "name": "role",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "AccessIdentitySwitchRoleOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ],
+    "deviceApis": [
+      "camera"
+    ]
+  }
+}

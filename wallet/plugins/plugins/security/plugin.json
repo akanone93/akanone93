@@ -1,0 +1,367 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-000000001357",
+  "key": "security",
+  "name": "Security",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "SE",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-000000001297",
+  "pages": [
+    "01d0c450-6c00-7000-9000-000000001297",
+    "01d0c450-6c00-7000-9000-0000000012b6",
+    "01d0c450-6c00-7000-9000-0000000012ca",
+    "01d0c450-6c00-7000-9000-0000000012e2"
+  ],
+  "x-interfaceVersion": "1.0",
+  "x-noContract": {
+    "function": "pricing-contract"
+  },
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001353",
+      "name": "devices",
+      "kind": "rest",
+      "type": "SecurityDevices",
+      "mock": {
+        "devices": [
+          {
+            "id": "mock",
+            "name": "mock",
+            "model": "mock",
+            "lastUsedAt": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "access": {
+          "pinState": "mock"
+        },
+        "passkeys": [
+          {
+            "credentialId": "mock",
+            "name": "mock"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/ListDevices",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001354",
+      "name": "events",
+      "kind": "rest",
+      "type": "SecurityEvents",
+      "mock": {
+        "events": [
+          {
+            "kind": "mock",
+            "at": "2026-01-01T00:00:00Z"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/ListSecurityEvents",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001355",
+      "name": "points",
+      "kind": "rest",
+      "type": "SecurityPoints",
+      "mock": {
+        "points": [
+          {
+            "code": "mock",
+            "since": "2026-01-01T00:00:00Z"
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.TrustService/GetSecurityOverview",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001356",
+      "name": "identity",
+      "kind": "rest",
+      "type": "SecurityIdentityEndSessionOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.IdentityService/EndSession",
+        "operations": {
+          "endSession": {
+            "auth": true,
+            "input": "SecurityIdentityEndSessionIn",
+            "output": "SecurityIdentityEndSessionOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/EndSession"
+          },
+          "removeDevice": {
+            "auth": true,
+            "input": "SecurityIdentityRemoveDeviceIn",
+            "output": "SecurityIdentityRemoveDeviceOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/RemoveDevice"
+          },
+          "removePasskey": {
+            "auth": true,
+            "input": "SecurityIdentityRemovePasskeyIn",
+            "output": "SecurityIdentityRemovePasskeyOut",
+            "method": "POST",
+            "path": "/wallet.v1.IdentityService/RemovePasskey"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "SecurityDevicesDevices",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "lastUsedAt",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityDevicesAccess",
+      "fields": [
+        {
+          "name": "pinState",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SecurityDevicesPasskeys",
+      "fields": [
+        {
+          "name": "credentialId",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityDevices",
+      "fields": [
+        {
+          "name": "devices",
+          "type": "list<SecurityDevicesDevices>"
+        },
+        {
+          "name": "access",
+          "type": "SecurityDevicesAccess"
+        },
+        {
+          "name": "passkeys",
+          "type": "list<SecurityDevicesPasskeys>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityEventsEvents",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityEvents",
+      "fields": [
+        {
+          "name": "events",
+          "type": "list<SecurityEventsEvents>"
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPointsPoints",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string"
+        },
+        {
+          "name": "since",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "SecurityPoints",
+      "fields": [
+        {
+          "name": "points",
+          "type": "list<SecurityPointsPoints>"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionInChoiceOthers",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionInChoice",
+      "fields": [
+        {
+          "name": "others",
+          "type": "SecurityIdentityEndSessionInChoiceOthers?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionIn",
+      "fields": [
+        {
+          "name": "choice",
+          "type": "SecurityIdentityEndSessionInChoice?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityEndSessionOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemoveDeviceIn",
+      "fields": [
+        {
+          "name": "deviceId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemoveDeviceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemovePasskeyIn",
+      "fields": [
+        {
+          "name": "credentialId",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "SecurityIdentityRemovePasskeyOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}
