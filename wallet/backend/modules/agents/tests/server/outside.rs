@@ -1,0 +1,176 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The other modules of the tests: answers that a test sets, and what was asked.
+
+use core::future::{Future, ready};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use agents::{
+    Answer, Application, Balance, Course, Notice, Outside, Purpose, Quote, QuoteAsk, Relation,
+    Unanswered, Values,
+};
+use kit_contract::Principal;
+use kit_ids::{ApplicationId, Instant, PartyId, StaffId, WalletId};
+
+use crate::seed;
+
+#[derive(Default)]
+pub(crate) struct State {
+    /// Questions that get no answer, by name.
+    pub(crate) silent: BTreeSet<&'static str>,
+    /// Questions that are answered with the unusual yes: `elsewhere`, `own_record`, `hit`,
+    /// `no_right`, `unverified`, `number`, `stale`.
+    pub(crate) yes: BTreeSet<&'static str>,
+    /// Every call that changes something elsewhere.
+    pub(crate) calls: Vec<String>,
+    pub(crate) application: Option<Application>,
+    pub(crate) balances: BTreeMap<String, i64>,
+    pub(crate) wallets: BTreeMap<String, WalletId>,
+    pub(crate) score: u32,
+    pub(crate) fee: i64,
+    pub(crate) values: Option<Values>,
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct Fake(pub(crate) Arc<Mutex<State>>);
+
+impl Fake {
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
+        self.0.lock().unwrap()
+    }
+
+    fn ask<T>(&self, name: &'static str, answer: impl FnOnce(&mut State) -> T) -> Answer<T> {
+        let mut state = self.state();
+        if state.silent.contains(name) {
+            return Err(Unanswered);
+        }
+        Ok(answer(&mut state))
+    }
+
+    fn flag(&self, name: &'static str) -> Answer<bool> {
+        self.ask(name, |s| s.yes.contains(name))
+    }
+
+    fn told(&self, name: &'static str, what: &str) -> Answer<()> {
+        self.ask(name, |s| s.calls.push(format!("{name} {what}")))
+    }
+}
+
+impl Outside for Fake {
+    fn values(&self) -> impl Future<Output = Answer<Values>> + Send {
+        ready(self.ask("values", |s| s.values.clone().unwrap_or_else(seed::values)))
+    }
+    fn application(
+        &self,
+        _: ApplicationId,
+    ) -> impl Future<Output = Answer<Option<Application>>> + Send {
+        ready(self.ask("application", |s| s.application))
+    }
+    fn serves_elsewhere(&self, _: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("elsewhere"))
+    }
+    fn own_record(&self, _: StaffId, _: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("own_record"))
+    }
+    fn screened_clear(&self, _: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("hit").map(|hit| !hit))
+    }
+    fn has_right(&self, _: PartyId, _: &str, _: &str) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("no_right").map(|no| !no))
+    }
+    fn relate(
+        &self,
+        relation: Relation,
+        from: &str,
+        to: &str,
+    ) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("relate", &format!("{relation:?} {from} {to}")))
+    }
+    fn unrelate(
+        &self,
+        relation: Relation,
+        from: &str,
+        to: &str,
+    ) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("unrelate", &format!("{relation:?} {from} {to}")))
+    }
+    fn registered_number(&self, _: PartyId, _: &str) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("number"))
+    }
+    fn open_wallet(
+        &self,
+        owner: &str,
+        purpose: Purpose,
+    ) -> impl Future<Output = Answer<WalletId>> + Send {
+        let key = format!("{purpose:?} {owner}");
+        let told = self.told("open_wallet", &key);
+        ready(told.and_then(|()| {
+            self.ask("open_wallet", |s| {
+                let next = s.wallets.len() + 1;
+                *s.wallets.entry(key).or_insert_with(|| seed::wallet(next))
+            })
+        }))
+    }
+    fn restrict(
+        &self,
+        wallet: WalletId,
+        _: Purpose,
+        on: bool,
+    ) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("restrict", &format!("{wallet} {on}")))
+    }
+    fn balance(&self, wallet: WalletId) -> impl Future<Output = Answer<Balance>> + Send {
+        ready(self.ask("balance", |s| Balance {
+            available_minor: s.balances.get(&wallet.to_string()).copied().unwrap_or(0),
+            as_of: seed::now(),
+            stale: s.yes.contains("stale"),
+        }))
+    }
+    fn course(&self, _: &str) -> impl Future<Output = Answer<Option<Course>>> + Send {
+        ready(self.ask("course", |_| {
+            Some(Course {
+                version: "v1".to_owned(),
+                languages: vec!["en".to_owned()],
+                questions: vec!["q1".to_owned()],
+            })
+        }))
+    }
+    fn grade(
+        &self,
+        version: &str,
+        _: &[(String, String)],
+    ) -> impl Future<Output = Answer<Option<u32>>> + Send {
+        ready(self.ask("grade", |s| (version == "v1").then_some(s.score)))
+    }
+    fn verified_account(&self, _: PartyId, _: &str) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("unverified").map(|no| !no))
+    }
+    fn end_payout_account(
+        &self,
+        pass: &Principal,
+        destination: &str,
+    ) -> impl Future<Output = Answer<Option<Instant>>> + Send {
+        let what = format!("{} {destination}", pass.name());
+        ready(self.told("settlement", &what).map(|()| Some(seed::now())))
+    }
+    fn owes(&self, _: PartyId) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("owes"))
+    }
+    fn notify(&self, party: PartyId, notice: Notice) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("notify", &format!("{party} {notice:?}")))
+    }
+    fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send {
+        let told = self.told("quote", &format!("{} {}", ask.from, ask.amount_minor));
+        ready(told.and_then(|()| {
+            self.ask("quote", |s| {
+                Some(Quote {
+                    id: "00000000-0000-4000-8000-000000000077".to_owned(),
+                    fee_minor: s.fee,
+                    tax_minor: 0,
+                })
+            })
+        }))
+    }
+}

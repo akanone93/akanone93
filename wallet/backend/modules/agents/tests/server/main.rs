@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! The module on a real database.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    reason = "a test may stop at a broken answer"
+)]
+
+mod attacks;
+mod behaviour;
+mod door;
+mod flow;
+mod interface;
+mod outside;
+mod payout;
+mod preparation;
+mod seed;
+mod stage;
+mod stops;
+mod tables;
+mod upkeep;
+mod world;
