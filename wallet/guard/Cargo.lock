@@ -1448,6 +1448,7 @@ dependencies = [
  "subtle",
  "tokio",
  "tokio-postgres",
+ "wallet-door",
  "zeroize",
 ]
 
