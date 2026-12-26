@@ -23,6 +23,8 @@
 
 #[path = "../../../kit/program/tests/all/authority.rs"]
 mod authority;
+#[path = "release/grants.rs"]
+mod grants;
 mod release;
 #[path = "release/wire.rs"]
 mod wire;
@@ -207,7 +209,8 @@ fn built(folder: &str, target: Option<&Path>, package: &str) {
 }
 
 // Verifies: STF-001, STF-002, STF-003, SAF-030, PRF-010.
-// Verifies: SCR-034.
+// Verifies: SCR-034, STF-020, STF-021.
+// Example: STF-020/a.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     let kit = [
@@ -224,6 +227,8 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     let (browser, lists, tokens, watch) =
         (Signer::new(), Signer::new(), Signer::new(), Signer::new());
     person(&db, &security_key.public());
+    let administration = grants::Administration::new(&security_key);
+    administration.first_administrators(&db, &["staff", "config"]);
     release::seed(&db);
     let limits = Limits {
         connections: 2,
@@ -265,7 +270,6 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     let public = format!("staff {}\n", hex(&lists.public()));
     let secret = "07".repeat(32);
     let staff_part = Part::home(Module::Staff).unwrap();
-    let site = format!("relying-party {RELYING}\nportal {PORTAL}\nmodel model-one\n");
     let access = cell.start(
         Path::new(env!("CARGO_BIN_EXE_staff-access")),
         staff_part,
@@ -273,7 +277,9 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
             ("module", secret.clone().into_bytes()),
             ("list-key", lists.document.clone()),
             ("lists", public.clone().into_bytes()),
-            ("site", site.into_bytes()),
+            ("site", administration.files[0].1.clone()),
+            ("custodians", administration.files[1].1.clone()),
+            ("staff-keys", administration.files[2].1.clone()),
             ("settings-unchanged", Vec::new()),
             ("token-staff-1", tokens.document.clone()),
             ("watch", watch_key.clone()),
@@ -289,13 +295,18 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     let pack = cell.folder.join("pack.json");
     std::fs::write(&pack, release::PACK).unwrap();
     let trust = release::trust();
-    let config = cell.start(
-        &Path::new(env!("CARGO_BIN_EXE_staff-access")).with_file_name("staff-configuration"),
+    let config_program =
+        Path::new(env!("CARGO_BIN_EXE_staff-access")).with_file_name("staff-configuration");
+    let mut config = cell.start(
+        &config_program,
         configuration_part,
         &[
             ("trust", trust.into_bytes()),
             ("lists", public.into_bytes()),
             ("watch", watch_key),
+            ("site", administration.files[0].1.clone()),
+            ("custodians", administration.files[1].1.clone()),
+            ("staff-keys", administration.files[2].1.clone()),
         ],
         &format!(
             "cell.institution = {INSTITUTION}\npack.file = {}\nstaff.address = {}\n\
@@ -353,17 +364,28 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
             .await
             .0
     };
-    // Another program takes the pass: the right is missing, the session is not.
-    let other = async || {
+    assert_eq!(within(200, || own(token.clone())).await, 200);
+    // Another program takes the pass: without a right the session is there and nothing is open.
+    let other = async |running: &Running| {
         let pass = pass(token, browser, "config.ListVersions");
         let request = ("{}", Some(pass.as_str()));
-        let to = (&config, configuration_part);
+        let to = (running, configuration_part);
         cell.call(to, "wallet.v1.ConfigService", "ListVersions", request)
             .await
             .0
     };
-    assert_eq!(within(200, || own(token.clone())).await, 200);
-    assert_eq!(within(403, other).await, 403);
+    assert_eq!(within(403, || other(&config)).await, 403);
+    // Two access administrators give the right to view the configuration: it is read.
+    administration.assign(&db, "wallet.config.view");
+    assert_eq!(within(200, || other(&config)).await, 200);
+    // After a hard stop of the reading program the right is still known.
+    config = cell.restart(config, &config_program, configuration_part);
+    assert_eq!(within(200, || other(&config)).await, 200);
+    // Taken away, it acts within 5 s (STF-003), also after another hard stop.
+    grants::Administration::take_away(&db);
+    assert_eq!(within(403, || other(&config)).await, 403);
+    config = cell.restart(config, &config_program, configuration_part);
+    assert_eq!(within(403, || other(&config)).await, 403);
     // A changed token, and one of another cell, are of nobody.
     let mut changed = token.clone();
     let last = changed.pop().unwrap();
@@ -373,7 +395,7 @@ async fn a_member_of_staff_signs_in_and_a_stopped_key_is_refused_everywhere() {
     // The watch stops the security key by the ID of its credential (watch.md).
     run_watch(&db, &format!("key:{}", url(CREDENTIAL)));
     assert_eq!(within(401, || own(token.clone())).await, 401);
-    assert_eq!(within(401, other).await, 401);
+    assert_eq!(within(401, || other(&config)).await, 401);
     let again = sign_in(cell, staff, &security_key, browser).await;
     assert!(
         again.0 != 200 && again.1.get("token").is_none(),

@@ -142,7 +142,7 @@ impl Cell {
         }
     }
 
-    async fn new(name: &str) -> Self {
+    pub(crate) async fn new(name: &str) -> Self {
         let cell = Self::empty(name).await;
         run(
             &cell.db,

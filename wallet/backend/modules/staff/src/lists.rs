@@ -3,27 +3,28 @@
 
 //! The signed lists that every part copies (STF-020). The version only rises.
 //!
-//! An entry carries the content that was signed and its signatures. The keys of persons are not
-//! published: the requests that add them carry no signatures of the administrators, and a list
-//! with unsigned entries must not exist.
+//! An entry carries the content that was signed and its signatures. Keys of persons are not
+//! published as entries that give: the requests that add them carry no signatures of the
+//! administrators. A key that has ended is named, which only takes away.
 
-use kit_flow::{Boundary, Moment};
+use kit_flow::{Boundaries, Boundary, Moment};
 use std::sync::Arc;
 
 use kit_db::{Cause, Context, RowId, Tx};
 
-use crate::common::codes;
+use crate::common::{codes, staff_id};
 use crate::fault::Fault;
 use crate::module::Core;
-use crate::queries::{ListEntries, ListVersion};
+use crate::queries::{EndedKeys, ListEntries, ListVersion};
 use crate::rights::assignment_view;
 use crate::views::signatures;
 use crate::webauthn::encode;
 use crate::{
-    GetListsRequest, GetListsResponse, Outside, StaffAssignmentEntry, WatchListsRequest,
-    WatchListsResponse,
+    GetListsRequest, GetListsResponse, Outside, StaffAssignmentEntry, StaffKeyEntry,
+    WatchListsRequest, WatchListsResponse,
 };
-use kit_contract::Base64;
+use kit_contract::{Base64, Wire as _};
+use kit_ids::{CalendarDate, Clock as _};
 use kit_request::list_text;
 
 async fn entries(tx: &mut Tx<'_>, after: i64) -> Result<(u64, Vec<StaffAssignmentEntry>), Fault> {
@@ -69,12 +70,64 @@ async fn entries(tx: &mut Tx<'_>, after: i64) -> Result<(u64, Vec<StaffAssignmen
     Ok((version, found.collect::<Result<_, _>>()?))
 }
 
+/// The keys that have ended.
+async fn ended(tx: &mut Tx<'_>) -> Result<Vec<StaffKeyEntry>, Fault> {
+    let rows = tx.all::<EndedKeys>(()).await?;
+    if rows.len() > 100_000 {
+        return Err(Fault::Damaged);
+    }
+    let day = CalendarDate::parse("1970-01-01").map_err(|_| Fault::Damaged)?;
+    let found = rows.into_iter().map(|(person, credential, public)| {
+        Ok(StaffKeyEntry {
+            person_id: staff_id(person)?,
+            credential_id: encode(&credential).ok_or(Fault::Damaged)?,
+            public_key: encode(&public).ok_or(Fault::Damaged)?,
+            rights: Vec::new(),
+            from: day,
+            until: None,
+            ended: true,
+            content: encode(&[]).ok_or(Fault::Damaged)?,
+            signatures: Vec::new(),
+        })
+    });
+    found.collect()
+}
+
+/// What `staff.WatchLists` answers from the first number on, for the program that holds the
+/// module and gives its lists to itself.
+pub async fn rights_answer(ctx: &mut Context) -> Option<Vec<u8>> {
+    let now = kit_ids::SystemClock.now();
+    let found = all_lists(ctx, now).await.ok()?;
+    Some(found.write().to_string().into_bytes())
+}
+
+async fn all_lists(ctx: &mut Context, now: kit_ids::Instant) -> Result<WatchListsResponse, Fault> {
+    let cause = Cause::operation("staff.GetLists");
+    Boundaries::default().step_boundary(Boundary::new(
+        "staff.lists",
+        "lists own",
+        Moment::BeforeChange,
+    ));
+    let ((version, assignments), keys) = ctx
+        .transaction_boxed(cause, |tx| {
+            Box::pin(async move { Ok::<_, Fault>((entries(tx, 0).await?, ended(tx).await?)) })
+        })
+        .await?;
+    Ok(WatchListsResponse {
+        version,
+        keys,
+        assignments,
+        as_of: now,
+        lists: Vec::new(),
+    })
+}
+
 impl<O: Outside + 'static> Core<O> {
     async fn lists(
         &self,
         ctx: &mut Context,
         after: u64,
-    ) -> Result<(u64, Vec<StaffAssignmentEntry>), Fault> {
+    ) -> Result<(u64, Vec<StaffAssignmentEntry>, Vec<StaffKeyEntry>), Fault> {
         let after = i64::try_from(after).map_err(|_| Fault::invalid("after_version"))?;
         self.boundaries.step_boundary(Boundary::new(
             "staff.lists",
@@ -82,7 +135,10 @@ impl<O: Outside + 'static> Core<O> {
             Moment::BeforeChange,
         ));
         ctx.transaction_boxed(Cause::operation("staff.GetLists"), move |tx| {
-            Box::pin(entries(tx, after))
+            Box::pin(async move {
+                let (version, assignments) = entries(tx, after).await?;
+                Ok::<_, Fault>((version, assignments, ended(tx).await?))
+            })
         })
         .await
     }
@@ -93,10 +149,10 @@ impl<O: Outside + 'static> Core<O> {
         _: &kit_contract::Admitted<crate::op::GetLists>,
         _: GetListsRequest,
     ) -> Result<GetListsResponse, Fault> {
-        let (version, assignments) = self.lists(ctx, 0).await?;
+        let (version, assignments, keys) = self.lists(ctx, 0).await?;
         Ok(GetListsResponse {
             version,
-            keys: Vec::new(),
+            keys,
             assignments,
             as_of: self.clock.now(),
         })
@@ -111,10 +167,10 @@ impl<O: Outside + 'static> Core<O> {
         if let Some(from) = request.lists_from {
             return self.kept(ctx, from).await;
         }
-        let (version, assignments) = self.lists(ctx, request.after_version).await?;
+        let (version, assignments, keys) = self.lists(ctx, request.after_version).await?;
         Ok(WatchListsResponse {
             version,
-            keys: Vec::new(),
+            keys,
             assignments,
             as_of: self.clock.now(),
             lists: Vec::new(),

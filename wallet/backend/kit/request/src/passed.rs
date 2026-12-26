@@ -322,6 +322,15 @@ impl Passed {
             .ok_or(PassFault::Token)
     }
 
+    /// The person of the staff of the pass; nothing for anybody else.
+    #[must_use]
+    pub const fn staff_person(&self) -> Option<kit_ids::StaffId> {
+        match &self.token.who {
+            Who::Staff(staff) => Some(*staff),
+            _ => None,
+        }
+    }
+
     /// The person of the staff with the permissions of the signed lists.
     ///
     /// # Errors

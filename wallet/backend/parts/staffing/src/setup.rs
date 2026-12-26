@@ -11,7 +11,7 @@ use kit_db::Database;
 use kit_flow::Boundaries;
 use kit_ids::{Clock as _, Random, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
-use kit_program::lists::{Given, Giver, Source};
+use kit_program::lists::{Given, Giver, Rights, Source};
 use kit_program::orders::Orders;
 use kit_program::part::{COMMON, Common, Offer, context, hex};
 use kit_program::publish::{ListSigner, PUBLISH_EVERY, watch_keys};
@@ -133,6 +133,13 @@ impl Giver for Own {
         Box::pin(async move {
             let mut ctx = context(&self.0, &SystemRandom, "program")?;
             staff::lists_from(&mut ctx, from).await.ok()
+        })
+    }
+
+    fn rights(&self) -> Rights<'_> {
+        Box::pin(async move {
+            let mut ctx = context(&self.0, &SystemRandom, "program")?;
+            staff::rights_answer(&mut ctx).await
         })
     }
 }

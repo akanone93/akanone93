@@ -30,4 +30,5 @@ mod passes;
 mod permits;
 mod rights;
 mod signing;
+mod staffed;
 mod transaction;

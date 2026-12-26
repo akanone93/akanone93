@@ -159,6 +159,7 @@ kit_db::queries! {
     read RoleFit = "queries/role_fit.sql":
         (RowId, &'a str, &'a str, i32, &'a str) -> (bool, bool, bool);
     read RoleText = "queries/role_text.sql": (&'a str, &'a [&'a str]) -> (String);
+    read EndedKeys = "queries/ended_keys.sql": () -> (RowId, Vec<u8>, Vec<u8>);
     read AssignmentText = "queries/assignment_text.sql":
         (RowId, &'a str, &'a [&'a str], &'a [&'a str], Option<i64>, Option<&'a str>, &'a str,
          &'a str) -> (String);

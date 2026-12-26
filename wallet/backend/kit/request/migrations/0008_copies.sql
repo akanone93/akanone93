@@ -83,6 +83,57 @@ BEGIN
         REVOKE DELETE ON %1$I.kit_heard FROM %2$I;
         CREATE TRIGGER kit_heard_rises BEFORE UPDATE ON %1$I.kit_heard
             FOR EACH ROW WHEN (NEW.named < OLD.named) EXECUTE FUNCTION kit.never_back();
+        -- The keys and rights of staff as this part has checked them itself (STF-020,
+        -- proofs.md §4). An ended entry never returns, a right only narrows, no number goes
+        -- back, and nothing is removed.
+        CREATE TABLE %1$I.kit_staff_key (
+            credential bytea PRIMARY KEY CHECK (octet_length(credential) BETWEEN 1 AND 1023),
+            person uuid NOT NULL,
+            public bytea NOT NULL CHECK (octet_length(public) = 65),
+            first_day date NOT NULL,
+            last_day date NOT NULL,
+            ended boolean NOT NULL DEFAULT false,
+            cause_id uuid NOT NULL
+        );
+        COMMENT ON TABLE %1$I.kit_staff_key IS 'Security keys of staff.';
+        CREATE TABLE %1$I.kit_staff_right (
+            assignment uuid PRIMARY KEY,
+            person uuid NOT NULL,
+            rights text[] NOT NULL,
+            from_day date NOT NULL,
+            until_day date NOT NULL,
+            scoped boolean NOT NULL,
+            ended boolean NOT NULL DEFAULT false,
+            cause_id uuid NOT NULL
+        );
+        COMMENT ON TABLE %1$I.kit_staff_right IS 'Assignments of staff that passed.';
+        CREATE TABLE %1$I.kit_staff_state (
+            one boolean PRIMARY KEY CHECK (one),
+            version bigint NOT NULL CHECK (version >= 0),
+            ceremony_n bigint NOT NULL CHECK (ceremony_n >= 0),
+            ceremony_hash bytea CHECK (octet_length(ceremony_hash) = 32),
+            as_of_ms bigint NOT NULL CHECK (as_of_ms >= 0),
+            cause_id uuid NOT NULL
+        );
+        COMMENT ON TABLE %1$I.kit_staff_state IS 'How far the lists of staff were taken.';
+        SELECT kit.keep('%1$I.kit_staff_key', 'state');
+        SELECT kit.keep('%1$I.kit_staff_right', 'state');
+        SELECT kit.keep('%1$I.kit_staff_state', 'state');
+        REVOKE DELETE ON %1$I.kit_staff_key, %1$I.kit_staff_right, %1$I.kit_staff_state
+            FROM %2$I;
+        CREATE TRIGGER kit_staff_key_narrows BEFORE UPDATE ON %1$I.kit_staff_key
+            FOR EACH ROW WHEN ((OLD.ended AND NOT NEW.ended) OR NEW.person <> OLD.person
+                OR NEW.public <> OLD.public OR NEW.first_day <> OLD.first_day
+                OR NEW.last_day <> OLD.last_day)
+            EXECUTE FUNCTION kit.never_back();
+        CREATE TRIGGER kit_staff_right_narrows BEFORE UPDATE ON %1$I.kit_staff_right
+            FOR EACH ROW WHEN ((OLD.ended AND NOT NEW.ended) OR NEW.person <> OLD.person
+                OR NOT NEW.rights <@ OLD.rights OR NEW.from_day <> OLD.from_day
+                OR NEW.until_day <> OLD.until_day OR (OLD.scoped AND NOT NEW.scoped))
+            EXECUTE FUNCTION kit.never_back();
+        CREATE TRIGGER kit_staff_state_rises BEFORE UPDATE ON %1$I.kit_staff_state
+            FOR EACH ROW WHEN (NEW.version < OLD.version OR NEW.ceremony_n < OLD.ceremony_n)
+            EXECUTE FUNCTION kit.never_back();
         SELECT kit.keep('%1$I.kit_copy_list', 'state');
         SELECT kit.keep('%1$I.kit_copy_tokens', 'state');
         SELECT kit.keep('%1$I.kit_copy_ended', 'passing');

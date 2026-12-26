@@ -428,6 +428,10 @@ None.
 | A stop `key:<x>` names the thumbprint of a browser or security key or the ID of a credential | watch.md names the credential, this module kept thumbprints: both are refused | — |
 | `staff-access` has settings only while the file `settings-unchanged` of its folder exists, by which the installation states that the institution has changed none | The program has no way to read them from `configuration`; without the statement nobody signs in | — |
 | At a sign-in the signature counter of a security key must rise (or stay 0 for a key that does not count), else the sign-in is refused and recorded as `KEY_COUNTER_BACK`; the database keeps the highest number | A copy of a key shows itself by a counter that goes back | Also count at approvals of changes |
+| A part takes keys only from the list of a key ceremony, given to it as the files `custodians` and `staff-keys`; a key entry of `staff.WatchLists` only ends a key | No request carries the signature of an administrator for a further key | Maintainer: signed form of a further key |
+| A part takes an assignment only with exactly two signatures of two access administrators (`wallet.staff.rights`, taken before), not the subject, one from the safety console, over the text made again from the entry, and 24 h after `not_before`; an assignment from which a right has ended is taken by no part that did not have it | Proofs §4; the time of the last signature is not signed and the setting does not reach the parts | Signed time of approval; `staff.loosenWait` to the parts |
+| An assignment with units or places gives a part no permission; lists older than 10 min allow only operations that read | `STF-025`, stricter: stopping waits too | `staff.listAge` and the stopping operations to the parts |
+| The first access administrators of a cell have no path: a part knows only what passes the check or stands in its own table; tests write the first assignment there | Not decided by any document | Maintainer |
 
 
 ## 15. Actions of the classes `S3` and `S4`

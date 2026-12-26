@@ -34,6 +34,7 @@ mod recorded;
 mod register;
 mod table;
 
+pub use b64::{from_base64, to_base64url};
 pub use copies::{COPIES_MIGRATION, check_with_copies, copy_checks};
 pub use count::{Counter, SharedCount, Window};
 pub use edge::{Edge, EdgeLimits, SLOWEST_REQUEST};

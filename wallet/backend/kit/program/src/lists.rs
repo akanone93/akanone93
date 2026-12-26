@@ -40,7 +40,16 @@ pub type Given<'a> = Pin<Box<dyn Future<Output = Option<Vec<Vec<u8>>>> + Send + 
 pub trait Giver: Send + Sync + 'static {
     /// The kept lists from this number on, in their order.
     fn give(&self, from: i64) -> Given<'_>;
+
+    /// The keys and assignments of staff with their signatures, as `staff.WatchLists` answers
+    /// from the first number on. Only the owner of the lists of staff has them.
+    fn rights(&self) -> Rights<'_> {
+        Box::pin(std::future::ready(None))
+    }
 }
+
+/// The bytes of such an answer, or nothing if the owner did not answer.
+pub type Rights<'a> = Pin<Box<dyn Future<Output = Option<Vec<u8>>> + Send + 'a>>;
 
 /// The lists of one owner and where they come from.
 pub struct Source {
@@ -101,6 +110,26 @@ impl Giver for Remote {
             let answer = call(source, self.home, &self.target, request, self.time.clone());
             let answer = answer.await.ok().filter(|answer| answer.status == 200)?;
             read(&answer.body)
+        })
+    }
+
+    fn rights(&self) -> Rights<'_> {
+        Box::pin(async move {
+            if self.target.part.hosts(kit_contract::Module::Identity) {
+                return None;
+            }
+            let request = Request {
+                operation: "WatchLists",
+                module: None,
+                purpose: "",
+                body: b"{\"afterVersion\":\"0\"}",
+                time: ASK,
+                headers: &[],
+            };
+            let source = self.source.clone();
+            let answer = call(source, self.home, &self.target, request, self.time.clone());
+            let answer = answer.await.ok().filter(|answer| answer.status == 200)?;
+            Some(answer.body)
         })
     }
 }

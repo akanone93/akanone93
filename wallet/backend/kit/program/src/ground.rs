@@ -17,7 +17,7 @@ use kit_db::{
 use kit_errors::Class;
 use kit_errors::GeneralError;
 use kit_flow::{Boundaries, Boundary, Moment};
-use kit_ids::{Instant, PartyId};
+use kit_ids::{Clock as _, Instant, PartyId, SystemClock};
 use kit_record::{Journal, Kind, Op, Peer, Record, Signal};
 use kit_request::{
     PassFault, Passed, Received, Refused, Setup, UseFault, check_with_copies, record_refusal,
@@ -47,6 +47,8 @@ pub struct Held {
     pub orders: Arc<crate::orders::Orders>,
     /// Who this program is.
     pub home: kit_request::Home,
+    /// The rights of staff that this program has checked itself (STF-020).
+    pub staff: Arc<crate::staffed::StaffRights>,
 }
 
 /// What a program knows to check passes.
@@ -110,6 +112,11 @@ pub trait Audit: Send + Sync + 'static {
         _: &'static Operation,
     ) -> impl Future<Output = Option<Vec<Code>>> + Send {
         std::future::ready(None)
+    }
+
+    /// The permissions of a person of the staff, from the lists that this program has checked.
+    fn staff_rights(&self, _: &Passed, _: &'static Operation) -> Vec<Code> {
+        Vec::new()
     }
 
     /// Records a read without a person with its purpose and how many records it gave; false
@@ -229,6 +236,15 @@ impl<M: Owner> Audit for Arc<Ground<M>> {
     fn held(&self, operation: &'static Operation, party: Option<&str>) -> Option<Class> {
         let held = self.orders.as_ref()?;
         held.orders.refusal(held.home, operation, party)
+    }
+
+    fn staff_rights(&self, passed: &Passed, operation: &'static Operation) -> Vec<Code> {
+        let (Some(held), Some(who)) = (self.orders.as_ref(), passed.staff_person()) else {
+            return Vec::new();
+        };
+        let now = u64::try_from(SystemClock.now().unix_millis()).unwrap_or(u64::MAX);
+        let reads = operation.effect == Effect::Reads;
+        held.staff.permissions(&who.to_string(), reads, now)
     }
 
     async fn rights(&self, passed: &Passed, operation: &'static Operation) -> Option<Vec<Code>> {
