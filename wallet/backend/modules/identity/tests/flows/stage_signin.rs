@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
+use crate::bank::FakeBank;
 use identity::Settings;
-use identity_fake::FakeBank;
 
 use crate::external;
 use identity::{

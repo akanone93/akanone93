@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
+use crate::bank::FakeBank;
 use aws_lc_rs::digest::{SHA256, digest};
 use identity::{AddProofRequest, Bank, BankKey, BankPublic, Settings};
 use identity::{IdentityError as E, IdentityExternalAnswer, IdentityExternalStart, IdentityProof};
 use identity::{IdentitySignInStart, IdentityWay, op};
-use identity_fake::FakeBank;
 use kit_contract::{Base64, Halt, Token};
 use kit_ids::SessionId;
 

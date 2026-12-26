@@ -142,6 +142,7 @@ fn sign_in(around: Around, pin: &PinSide) -> Identity {
         watch_key: public_of(&signer()).to_vec(),
         web: None,
         gateway: None,
+        bank: None,
     };
     SignIn::new(
         (PinDesk::new(pin.service.clone()), around),

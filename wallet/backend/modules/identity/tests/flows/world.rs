@@ -83,7 +83,7 @@ pub(crate) struct Answers {
     /// The evidence that is stored with an approval.
     pub(crate) evidence: Mutex<Option<Vec<u8>>>,
     /// The bank's own sign-in; `None` where `identity.mode` is `own`.
-    pub(crate) bank: Mutex<Option<Arc<identity_fake::FakeBank>>>,
+    pub(crate) bank: Mutex<Option<Arc<crate::bank::FakeBank>>>,
     /// While set, the bank answers only after a minute.
     pub(crate) bank_silent: Mutex<bool>,
     /// What `reach` says to USSD.

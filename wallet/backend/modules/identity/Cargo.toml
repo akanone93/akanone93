@@ -41,5 +41,4 @@ kit-ids = { path = "../../kit/ids", features = ["testing"] }
 identity = { path = ".", features = ["suite"] }
 kit-testdb = { path = "../../kit/testdb" }
 pin-fake = { path = "../../fakes/pin-fake" }
-identity-fake = { path = "../../fakes/identity-fake" }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }

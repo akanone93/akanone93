@@ -14,6 +14,7 @@
 )]
 
 mod approvals;
+mod bank;
 mod blocking;
 mod browser;
 mod code_owner;
