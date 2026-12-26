@@ -5,17 +5,26 @@
 
 use std::collections::BTreeMap;
 
-use kit_db::{Context, DbError, RowId};
+use kit_db::{Context, DbError, Query, RowId};
 use kit_errors::GeneralError;
 
 use crate::module::{Configuration, Stop, code, damaged, database, id};
-use crate::queries::{ChainIds, Newest, Sealed, SealedMembers, Signatures};
+use crate::queries::{
+    ChainIds, Newest, Sealed, SealedMembers, Signatures, SwitchSignatures, SwitchStates,
+};
 use crate::sealed::{Release, SignatureRow, releases};
 use crate::sign::hash_hex;
-use crate::{ConfigDocument, ConfigReleaseEvidence, ConfigSignature, ConfigSnapshot, base64};
+use crate::{
+    ConfigDocument, ConfigReleaseEvidence, ConfigReleaseMember, ConfigSignature, ConfigSnapshot,
+    ConfigSwitchState, base64,
+};
 
 /// Snapshots in one answer of a watcher.
 const WATCHED: i64 = 20;
+
+fn staff(text: &str) -> Result<kit_ids::StaffId, Stop> {
+    kit_ids::StaffId::parse(text).map_err(damaged)
+}
 
 pub(crate) fn signature(row: SignatureRow) -> Result<(RowId, ConfigSignature), Stop> {
     let (release, signer, key_id, bytes, at) = row;
@@ -26,6 +35,37 @@ pub(crate) fn signature(row: SignatureRow) -> Result<(RowId, ConfigSignature), S
         signed_at: kit_ids::Instant::parse(&at).map_err(damaged)?,
     };
     Ok((release, signature))
+}
+
+async fn switches(ctx: &mut Context) -> Result<Vec<ConfigSwitchState>, Stop> {
+    let (states, signatures) = ctx
+        .read(async |rx| {
+            let states = rx.all::<SwitchStates>(()).await?;
+            Ok::<_, DbError>((states, rx.all::<SwitchSignatures>(()).await?))
+        })
+        .await
+        .map_err(database)?;
+    let instant = |text: String| kit_ids::Instant::parse(&text).map_err(damaged);
+    let of_one = |(name, stopped, number, asked_at, asker): <SwitchStates as Query>::Row| {
+        let signed = signatures.iter().filter(|s| s.0 == name);
+        let signed = signed.map(|(_, signer, key_id, bytes, at)| {
+            Ok(ConfigSignature {
+                signer_id: staff(signer)?,
+                key_id: code(key_id)?,
+                signature: base64::encode(bytes)?,
+                signed_at: instant(at.clone())?,
+            })
+        });
+        Ok(ConfigSwitchState {
+            feature: code(&name)?,
+            stopped,
+            number: u64::try_from(number).map_err(damaged)?,
+            asked_at: asked_at.map(instant).transpose()?,
+            asker_id: asker.map(|a| staff(&a)).transpose()?,
+            signatures: signed.collect::<Result<_, Stop>>()?,
+        })
+    };
+    states.into_iter().map(of_one).collect()
 }
 
 impl Configuration {
@@ -70,6 +110,20 @@ impl Configuration {
             content_hashes: hashes.collect::<Result<_, _>>()?,
             effective_at: release.effective_at.ok_or_else(|| damaged(()))?,
             effect: release.effect,
+            not_before: release.not_before.ok_or_else(|| damaged(()))?,
+            preparer_id: staff(&release.preparer)?,
+            members: release
+                .members
+                .iter()
+                .map(|m| {
+                    Ok(ConfigReleaseMember {
+                        kind: code(&m.kind)?,
+                        name: code(&m.name)?,
+                        number: u64::try_from(m.number).map_err(damaged)?,
+                        author_id: staff(&m.author)?,
+                    })
+                })
+                .collect::<Result<_, Stop>>()?,
         })
     }
 
@@ -135,6 +189,10 @@ impl Configuration {
         let after = i64::try_from(request.after_number).unwrap_or(i64::MAX);
         let last = after.saturating_add(WATCHED);
         let snapshots = self.snapshots(&all, |n| n > after && n <= last)?;
-        Ok(crate::WatchSnapshotsResponse { snapshots })
+        let switches = switches(ctx).await?;
+        Ok(crate::WatchSnapshotsResponse {
+            snapshots,
+            switches,
+        })
     }
 }

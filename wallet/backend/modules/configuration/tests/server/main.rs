@@ -33,6 +33,7 @@ mod signing;
 mod staff;
 mod switch;
 mod transfer;
+mod wire;
 
 use configuration::checks::Documents;
 use configuration::sign::{Content, Subject};

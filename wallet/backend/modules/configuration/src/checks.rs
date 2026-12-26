@@ -145,6 +145,30 @@ pub fn references(all: &Documents, found: &mut Vec<Finding>) {
                 fail(found, "reference", kind, name, &format!("refs.{place}"));
             }
         }
+        if kind == "products" {
+            product_references(name, document, all, found);
+        }
+    }
+}
+
+/// The documents of prices and the movement types that a product names.
+fn product_references(name: &str, product: &Value, all: &Documents, found: &mut Vec<Finding>) {
+    for kind in ["limits", "fees"] {
+        let named = product.get(kind).and_then(Value::as_str);
+        if named.is_some_and(|n| !all.contains_key(&(kind.to_owned(), n.to_owned()))) {
+            fail(found, "reference", "products", name, kind);
+        }
+    }
+    let types = product.get("movementTypes").and_then(Value::as_array);
+    for (place, one) in types.into_iter().flatten().enumerate() {
+        if one
+            .as_str()
+            .and_then(movement::definitions::definition)
+            .is_none()
+        {
+            let path = format!("movementTypes.{place}");
+            fail(found, "reference", "products", name, &path);
+        }
     }
 }
 
@@ -368,4 +392,34 @@ pub fn unusable(all: &Documents) -> Option<Finding> {
     }
     references(all, &mut found);
     found.into_iter().next()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Documents, references};
+
+    fn places(all: &Documents) -> Vec<String> {
+        let mut found = Vec::new();
+        references(all, &mut found);
+        found.into_iter().map(|f| f.place).collect()
+    }
+
+    // Verifies: CFG-035.
+    #[test]
+    fn a_product_names_only_what_exists() {
+        let product = json!({
+            "code": "a", "limits": "low", "fees": "std",
+            "movementTypes": ["p2p_transfer", "no_such_type"],
+        });
+        let mut all = Documents::from([(("products".into(), "a".into()), product)]);
+        assert_eq!(places(&all).len(), 3);
+        all.insert(("limits".into(), "low".into()), json!({}));
+        // A document of another kind does not stand in for the one that is named.
+        all.insert(("limits".into(), "std".into()), json!({}));
+        assert_eq!(places(&all).len(), 2);
+        all.insert(("fees".into(), "std".into()), json!({}));
+        assert_eq!(places(&all), ["products.a.movementTypes.1"]);
+    }
 }

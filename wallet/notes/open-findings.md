@@ -364,3 +364,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - `wallet-people` serves parties and consent. All ports of consent answer "not known" and nobody holds data, so consent refuses more than it must until the other modules are asked; its jobs do not run.
 - Without an answer of the watch, reads of personal data still pass (rule of the kit). Key openings are fixed at 60 a minute for each kind; the settings `party.contactRate` and `party.protectedRate` do not reach the program.
+
+## Signed settings over the wire (found 2026-12-26)
+
+- `Reader::follow` checks every release itself, but no program runs the loop yet. Notices, the state of the institution (suspended functions) and the country do not come over the wire.
+- A program that starts anew accepts the newest number it is told, since it remembers none: a taken-over `configuration` could show it an older signed snapshot until the watch notices (`CFG-049`).

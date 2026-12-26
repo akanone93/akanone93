@@ -654,6 +654,24 @@ message ConfigReleaseEvidence {
   string effective_at = 6;
   // Whether it loosens.
   ConfigEffect effect = 7;
+  // Earliest time that was signed. Type: instant.
+  string not_before = 8;
+  // Who prepared the release; signs none of it. Type: stf_.
+  string preparer_id = 9;
+  // Its documents, as the digest of the signatures names them.
+  repeated ConfigReleaseMember members = 10;
+}
+
+// One document of a release.
+message ConfigReleaseMember {
+  // Kind of the document. Type: code.
+  string kind = 1;
+  // Name of the document. Type: code.
+  string name = 2;
+  // Its version number.
+  uint64 number = 3;
+  // Who wrote it; signs none of the release. Type: stf_.
+  string author_id = 4;
 }
 
 // All active versions under one number.
@@ -1091,4 +1109,22 @@ message ConfigServiceWatchSnapshotsRequest {
 message ConfigServiceWatchSnapshotsResponse {
   // Snapshots in order.
   repeated ConfigSnapshot snapshots = 1;
+  // Every emergency switch as it stands now.
+  repeated ConfigSwitchState switches = 2;
+}
+
+// One emergency switch with what its clearing is believed by.
+message ConfigSwitchState {
+  // The feature. Type: code.
+  string feature = 1;
+  // Whether it is off.
+  bool stopped = 2;
+  // The number of the last stop.
+  uint64 number = 3;
+  // When the clearing was asked for. Type: instant.
+  optional string asked_at = 4;
+  // Who asked for it; signs none of it. Type: stf_.
+  optional string asker_id = 5;
+  // Signatures of the clearing of this number.
+  repeated ConfigSignature signatures = 6;
 }
