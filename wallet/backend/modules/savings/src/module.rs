@@ -288,7 +288,20 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
             .await
             .map_err(halt)
     }
-    unbuilt!(acts end_rule(op::EndRule, EndRuleRequest) -> EndRuleResponse);
+    async fn end_rule(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::EndRule>,
+        request: EndRuleRequest,
+    ) -> Result<EndRuleResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        self.end_rule_flow(ctx, admitted, &once, party, request)
+            .await
+            .map_err(halt)
+    }
     async fn get_interest_statement(
         &self,
         ctx: &mut Context,

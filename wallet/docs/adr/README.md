@@ -28,6 +28,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0020](w-0020-every-country.md) | Usable in every country: places, collections and rights set by law | Accepted |
 | [W-0021](w-0021-four-open-accesses.md) | End of a payout account, sign-in of the console, first entry of a PIN, content of events | Accepted |
 | [W-0022](w-0022-answers-people.md) | Answers to the open questions of sign-in, onboarding, support and security centre | Accepted |
+| [W-0023](w-0023-ending-a-saving-rule.md) | Ending a saving rule needs the PIN, pausing does not | Accepted |
 
 ## Form
 

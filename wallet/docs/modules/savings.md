@@ -335,7 +335,7 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SAV-001` | When a customer creates a goal, the module **MUST** open a wallet of kind `pot` with `wallet.Open`, with the same key for every repeat, and **MUST** refuse more than `savings.maxGoals` with `WLT-2000`. | I, F | Medium | WIP |
-| `SAV-002` | A saving rule **MUST** be approved with its kind, amounts and bounds, and every run **MUST** stay within `max_per_run` and `max_per_month` of that approval. A change that raises a bound **MUST** need a new approval; pausing **MUST** need only a session. The rule **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | WIP |
+| `SAV-002` | A saving rule **MUST** be approved with its kind, amounts and bounds, and every run **MUST** stay within `max_per_run` and `max_per_month` of that approval. A change that raises a bound **MUST** need a new approval; pausing **MUST** need only a session; ending for good **MUST** need an approval. The rule **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | WIP |
 | `SAV-003` | A fixed plan **MUST** run once per period on its day; on a day that the month lacks, on the last day of the month. | U, P | Medium | WIP |
 | `SAV-004` | A round-up rule **MUST** add the differences between each completed payment of the source wallet and the next multiple of the rounding unit, and collect them once a day in one movement; a payment that is returned or reversed **MUST** be left out if not yet collected. | U, P | Medium | WIP |
 | `SAV-005` | An income-share rule **MUST** move its share once for each completed incoming movement from outside the own wallets and pots, and never for a return, reversal or own transfer. | I, P | High | WIP |
@@ -420,7 +420,8 @@ stateDiagram-v2
 |---|---|---|---|
 | `savings.CreateGoal`, `UpdateGoal`, `CloseGoal` | `customer` | Manage goals | `session` |
 | `savings.GetGoal`, `ListGoals` | `customer`, `staff` | Read | `session`, `permission` |
-| `savings.PutRule`, `EndRule` | `customer` | Saving rules | `session`, `approve` to create or raise |
+| `savings.PutRule` | `customer` | Create, change, pause and resume a saving rule | `session`, `approve` to create or raise |
+| `savings.EndRule` | `customer` | End a saving rule for good | `approve` |
 | `savings.PrepareContribution`, `PrepareWithdrawal` | `customer` | Quote a movement | `session` |
 | `savings.RequestEmergencyExit` | `customer` | Open a locked goal | `approve` |
 | `savings.CancelEmergencyExit` | `customer` | Take the request back | `session` |
@@ -580,13 +581,13 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | Premiums use `partner_payment`, and money from the insurer arrives as `partner_payout` | An insurer is a partner with an account of its own, not a biller | — |
 | Deposits end on the next business day with interest for the extra day | No loss to the customer | `SAV-036` |
 | `OpenDeposit` is confirmed as `savings_put_in`, `CloseDeposit` as `savings_take_out`, `BuyPolicy` as `payment_partner` | The act of a payment follows from its movement type | [proofs](../contracts/proofs.md) §2.1 |
-| The interface treats every operation of a row "`session`, `approve` to …" as content-dependent; the module demands the approval only for what the words name, never to end, pause or cancel | Ending must stay as easy as `SAV-002` demands for pausing | §6 |
+| The interface treats every operation of a row "`session`, `approve` to …" as content-dependent; the module demands the approval only for what the words name, never to pause or cancel | Pausing stays as easy as `SAV-002` demands | §6 |
 | A rule names its source wallet; a deposit is opened with the terms version and rate that were shown, and other values are refused (`WLT-2006`) | `SAV-004`, `SAV-005` and `SAV-030` need both | §2.2, §2.4 |
 | Only the guardian changes a child's goal, checked again with `party.CheckRight`; a person who acts for a company has no right on any goal | Nobody else is named | `SAV-067` |
 | A lock until a date is never exchanged for a lock until the target; a target-locked goal opens once the target was reached, and a raised target locks it again | An exchange or a lower target would shorten the lock | `SAV-010` |
 | `UpdateGoal` and both exit operations are declared with steps outside (`ACTS`), so rights and balance are asked before the transaction; the database checks person, state and lock again | No module is asked inside a transaction | proto |
 | Resuming a paused rule needs an approval, as creating does | It lets money move again | `SAV-002` |
-| `EndRule` stays switched off: §6 is read as content-dependent and the shared suite demands an approval that ending must never ask. A rule is paused, or ended by closing its goal | The check is not weakened; needs a decision | §6 |
+| Ending a rule needs an approval, pausing it a session: whoever wants the money to stop at once pauses, also with a locked PIN | Some countries demand a second factor for the withdrawal of a standing payment ([W-0023](../adr/w-0023-ending-a-saving-rule.md)) | — |
 | A plan missed on its day runs later in the same period, never for a day before the rule was made; a month end moves at most `max_per_run`; differences of a skipped round-up are not collected later | A rule moves what was approved, at most once | `SAV-003`, `SAV-006`, `SAV-008` |
 | A connected deposit does not renew; cooling off pays the principal without interest; a deposit has the one rate of the band of its amount | The provider port names no renewal; the whole amount paid in | `SAV-037`, `SAV-070` |
 | Accrued interest is cut off after the twelfth decimal; gross and tax are rounded half to even; rates and tax are refused below zero and above the whole | Never pays more than earned on a day; no negative interest | `SAV-021`, `SAV-022` |

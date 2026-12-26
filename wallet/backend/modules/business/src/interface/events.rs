@@ -133,7 +133,7 @@ kit_contract::message! {
         /// Wallet.
         wallet_id: kit_ids::WalletId,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
         /// Scenario.
         scenario: super::BusinessScenario,
     }

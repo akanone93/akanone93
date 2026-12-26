@@ -295,7 +295,7 @@ Category and tip rules with test set result, forecast quality, recalculation: [o
 | A consent record other than the one the analysis began with ends the analysis and deletes | An end that was not heard of must not leave old results | — |
 | Staff is alerted when less than a quarter of `insight.eraseWithin` is left | "Near" has no number | — |
 | `GetOverview` answers without consent; its amounts are marked as examples | It is the explanation of `INS-001` | — |
-| `WLT-2352` names the largest number only, not the existing budget | A list shows the budgets | — |
+| The refusal of one budget too many names the largest number only, not the existing budget | A list shows the budgets | — |
 | A budget counts from the period in which it was made; at most 24 past periods are computed again | Older figures are history of the account, not of the budget | — |
 
 ## 15. Category tree

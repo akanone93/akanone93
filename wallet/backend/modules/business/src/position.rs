@@ -6,7 +6,7 @@
 use kit_contract::Admitted;
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{CalendarDate, CompanyAccountId, WalletId};
+use kit_ids::{BusinessDate, CompanyAccountId, WalletId};
 use kit_money::{Currency, Money};
 use serde_json::{Value, json};
 
@@ -269,7 +269,7 @@ async fn warned(
         let event = BusinessPositionWarning {
             company_id: CompanyAccountId::parse(account).map_err(|_| damaged())?,
             wallet_id: WalletId::parse(wallet).map_err(|_| damaged())?,
-            date: CalendarDate::parse(date).map_err(|_| damaged())?,
+            date: BusinessDate::parse(date).map_err(|_| damaged())?,
             scenario,
         };
         tell(tx, account, BusinessEvent::PositionWarning(event)).await?;

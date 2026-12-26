@@ -35,7 +35,7 @@ kit_contract::message! {
         /// Account ID.
         account_id: kit_contract::EntityRef,
         /// Date.
-        date: kit_ids::CalendarDate,
+        date: kit_ids::BusinessDate,
         /// Expected amount.
         expected_amount: kit_money::Money,
     }

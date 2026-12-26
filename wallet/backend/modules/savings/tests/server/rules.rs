@@ -7,6 +7,8 @@ use core::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use jiff::civil::date;
+use kit_contract::testing::Ask;
+use kit_contract::{Approval, Caller};
 use kit_ids::MovementId;
 use savings::{IncomeOrigin, Seen};
 use serde_json::{Value, json};
@@ -160,6 +162,36 @@ async fn a_rule_needs_an_approval_to_start_or_raise_and_never_another_wallet() {
         1,
         "the former one ended"
     );
+}
+
+// Verifies: SAV-002.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rule_ends_for_good_with_the_approval_of_its_owner_only() {
+    let world = World::new().await;
+    let (goal, _) = world.goal(1, json!({})).await;
+    let new = plan(&goal, 50, 500);
+    let made = world.approved("PutRule", 2, new.clone()).await.unwrap();
+    let end = json!({"ruleId": made["rule"]["id"]});
+    let signed_in = Ask::new(crate::world::operation("EndRule"), Caller::Customer).unwrap();
+    let signed_in = signed_in.showing(&[Approval::Session]);
+    let without = world.send(signed_in, "EndRule", 3, end.clone()).await;
+    assert_eq!(without, Err("WLT-0012".into()));
+    let foreign = world.stranger("EndRule", 4, end.clone()).await;
+    assert_eq!(foreign, Err("WLT-0004".into()));
+    assert_eq!(world.module.outside().state().mandates.len(), 1);
+    let ended = world.approved("EndRule", 5, end.clone()).await.unwrap();
+    assert_eq!(ended["rule"]["state"], "SAVINGS_RULE_STATE_ENDED");
+    assert_eq!(world.module.outside().state().mandates.len(), 0);
+    let again = world.approved("EndRule", 5, end.clone()).await.unwrap();
+    assert_eq!(again, ended, "the same request has the same answer");
+    let twice = world.approved("EndRule", 6, end).await;
+    assert_eq!(twice, Err("WLT-0004".into()));
+    let mut revived = new;
+    revived["ruleId"] = made["rule"]["id"].clone();
+    let revived = world.approved("PutRule", 7, revived).await;
+    assert_eq!(revived, Err("WLT-0004".into()));
+    run(&world).await;
+    assert_eq!(moved(&world), 0);
 }
 
 // Verifies: SAV-002.

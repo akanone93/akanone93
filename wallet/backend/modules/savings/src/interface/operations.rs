@@ -131,7 +131,7 @@ pub(super) const END_RULE: Operation = Operation {
     full_name: "savings.EndRule",
     effect: Effect::Acts,
     access: &[
-        Access::new(Caller::Customer, &[Approval::Session]).heavier(&[Heavier { needs: &[Approval::Approve], when: "to create or raise" }]),
+        Access::new(Caller::Customer, &[Approval::Approve]),
     ],
     permissions: &[],
     feature: "",

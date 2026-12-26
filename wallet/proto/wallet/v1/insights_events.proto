@@ -39,7 +39,7 @@ message InsightBalanceWarning {
   string party_id = 1;
   // Account ID. Type: entity.
   string account_id = 2;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 3;
   // Expected amount.
   Money expected_amount = 4;

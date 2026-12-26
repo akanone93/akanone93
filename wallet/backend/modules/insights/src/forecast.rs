@@ -11,7 +11,7 @@ use kit_contract::{Admitted, Code, EntityRef};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
-use kit_ids::{Instant, PartyId};
+use kit_ids::{BusinessDate, Instant, PartyId};
 use kit_money::{Currency, Money};
 
 use crate::calendar::date;
@@ -141,7 +141,7 @@ async fn warn(tx: &mut Tx<'_>, of: &Renewal, days: &[Day]) -> Result<(), Fault> 
     let event = InsightEvent::BalanceWarning(InsightBalanceWarning {
         party_id: of.party,
         account_id: EntityRef::parse(&of.account).map_err(|_| Fault::Damaged("account"))?,
-        date: shown.date,
+        date: BusinessDate::parse(&on).map_err(|_| Fault::Damaged("day"))?,
         expected_amount: shown.expected,
     });
     kit_events::write(tx, &id, &event).await?;

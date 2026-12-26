@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Saving rules and their standing approvals (`SAV-002`). A raise, a new rule and a resumption
-//! are approved; pausing, lowering and ending need only a session. The mandate is put at
+//! are approved, and so is ending (W-0023); pausing and lowering need only a session. The mandate is put at
 //! `movement` before the rule may run, and ended there once the rule no longer needs it.
 
 use kit_contract::{Admitted, Approval, Code, UuidText};
@@ -18,10 +18,12 @@ use crate::common::{Once, id, read_row, rid, row};
 use crate::fault::{Fault, NOT_FOUND};
 use crate::goals::Goal;
 use crate::ports::{Mandate, Outside, WalletRole};
-use crate::queries::{ApplyRule, MandateEnded, PlanMandate, RetireMandates, RuleById, RulesOf};
+use crate::queries::{
+    ApplyRule, EndRules, MandateEnded, PlanMandate, RetireMandates, RuleById, RulesOf,
+};
 use crate::{
-    PutRuleRequest, PutRuleResponse, SavingsModule, SavingsRule, SavingsRuleKind,
-    SavingsRulePeriod, SavingsRuleState, op,
+    EndRuleRequest, EndRuleResponse, PutRuleRequest, PutRuleResponse, SavingsModule, SavingsRule,
+    SavingsRuleKind, SavingsRulePeriod, SavingsRuleState, op,
 };
 
 /// A rule as the database holds it, with the currency of its goal.
@@ -275,6 +277,45 @@ impl<O: Outside> SavingsModule<O> {
         };
         let answer = self
             .apply_rule(ctx, once, party, &request, &want, rule, approved)
+            .await?;
+        self.drop_mandates(ctx).await?;
+        Ok(answer)
+    }
+
+    /// Ends one rule for good, with its mandate and its runs that were not sent.
+    pub(crate) async fn end_rule_flow(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::EndRule>,
+        once: &Once,
+        party: PartyId,
+        request: EndRuleRequest,
+    ) -> Result<EndRuleResponse, Fault> {
+        let id = row(&request.rule_id.to_string()).ok_or(NOT_FOUND)?;
+        let rule = self.rule(ctx, id).await?;
+        let goal = rule.goal()?;
+        self.mine(ctx, goal, party).await?;
+        if rule.state == "ended" {
+            return Err(NOT_FOUND);
+        }
+        admitted.demand(&[Approval::Approve])?;
+        self.boundaries
+            .step_boundary(Boundary::new("EndRule", "end_rule", Moment::BeforeChange));
+        let answer = ctx
+            .transaction_boxed(Cause::operation("savings.EndRule"), |tx| {
+                Box::pin(async move {
+                    if let Some(first) = once.first(tx).await? {
+                        return Ok(first);
+                    }
+                    tx.optional::<EndRules>((rid!(goal), Some(id))).await?;
+                    let stored = tx.optional::<crate::queries::RuleInTx>((id,)).await?;
+                    let answer = EndRuleResponse {
+                        rule: read_row::<Rule>(&stored.ok_or(Fault::Damaged)?.0)?.shown()?,
+                    };
+                    once.keep(tx, &answer).await?;
+                    Ok::<_, Fault>(answer)
+                })
+            })
             .await?;
         self.drop_mandates(ctx).await?;
         Ok(answer)

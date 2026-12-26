@@ -147,7 +147,7 @@ message BusinessPositionWarning {
   string company_id = 1;
   // Wallet. Type: wal_.
   string wallet_id = 2;
-  // Date. Type: calendar date.
+  // Date. Type: business date.
   string date = 3;
   // Scenario.
   BusinessScenario scenario = 4;

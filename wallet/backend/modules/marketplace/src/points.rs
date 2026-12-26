@@ -8,7 +8,7 @@ use kit_contract::{Admitted, Refused, Token};
 use kit_db::{Cause, Context, Tx};
 use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
-use kit_ids::{CalendarDate, MovementId, OfferId, PartyId};
+use kit_ids::{BusinessDate, MovementId, OfferId, PartyId};
 use kit_money::Money;
 
 use crate::module::{read_answer, session_party};
@@ -333,7 +333,7 @@ impl MarketModule {
                     let event = MarketEvent::PointsExpiring(MarketPointsExpiring {
                         party_id: party_of(&party)?,
                         points,
-                        date: CalendarDate::parse(&day).map_err(|_| Fault::Damaged("day"))?,
+                        date: BusinessDate::parse(&day).map_err(|_| Fault::Damaged("day"))?,
                     });
                     kit_events::write(tx, &party, &event).await?;
                 }

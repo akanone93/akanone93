@@ -9,7 +9,7 @@ use kit_contract::shared::closure::{
 };
 use kit_db::{Cause, Context};
 use kit_flow::{Boundary, Moment};
-use kit_ids::{CalendarDate, MandateId, MovementId, PartnerId, PartyId};
+use kit_ids::{BusinessDate, MandateId, MovementId, PartnerId, PartyId};
 
 use crate::queries::{
     ActiveMandates, ClosureObligations, EndMandateOf, ForfeitPoints, SharingPartners,
@@ -131,7 +131,7 @@ impl MarketModule {
         let party = person.to_string();
         let day = self.clock.now().to_string();
         let day: String = day.chars().take(10).collect();
-        let date = CalendarDate::parse(&day).map_err(|_| Fault::Damaged("day"))?;
+        let date = BusinessDate::parse(&day).map_err(|_| Fault::Damaged("day"))?;
         self.boundaries.step_boundary(Boundary::new(
             "market.Close",
             "forfeit",

@@ -78,7 +78,7 @@ service SavingsService {
     option (declaration) = {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
-      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_ACTS
       act: ["change:rule_end:code"]
       steps: ["end_rule"]
