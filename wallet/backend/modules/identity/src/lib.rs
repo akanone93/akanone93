@@ -62,6 +62,7 @@ mod stops;
 mod switch;
 mod tell;
 mod ussd;
+mod ussd_approval;
 mod verify;
 mod web;
 mod web_session;

@@ -464,6 +464,8 @@ kit_db::queries! {
     /// Notes whom the bank has named.
     write NameExternal = "queries/name_external.sql":
         (RowId, RowId, &'a [u8], &'a [u8]) -> (RowId,);
+    /// The session on USSD that this person has dialled and that runs.
+    read UssdLine = "queries/ussd_line.sql": (RowId) -> (Option<String>,);
 }
 
 /// A recovery as it is stored.
