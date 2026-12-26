@@ -2947,6 +2947,7 @@ version = "0.0.0"
 dependencies = [
  "aws-lc-rs",
  "kit-contract",
+ "kit-db",
  "kit-flow",
  "kit-ids",
  "kit-program",

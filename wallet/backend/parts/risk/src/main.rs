@@ -5,6 +5,7 @@
 //! refuses.
 
 mod asked;
+mod keys;
 mod setup;
 
 use std::process::ExitCode;

@@ -189,6 +189,33 @@ fn seed(db: &TestDb) {
     }
 }
 
+/// One release of risk rules without a rule, urgent, so that it needs no silent run, with
+/// the signatures of two staff persons.
+fn risk_release(db: &TestDb) {
+    let empty = |signer: &str| risk::Signature {
+        staff: signer.to_owned(),
+        bytes: Vec::new(),
+    };
+    let release = risk::Release {
+        version: 1,
+        rules: "[]".to_owned(),
+        mandatory: "[]".to_owned(),
+        author: AUTHOR.to_owned(),
+        signatures: [empty(SIGNERS[0].0), empty(SIGNERS[1].0)],
+        basis: risk::Basis::Urgent("test".to_owned()),
+    };
+    let message = release.digest();
+    let [one, two] = SIGNERS.map(|(_, seed)| hex(pair(seed).sign(&message).as_ref()));
+    let content = hex(aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, b"[]").as_ref());
+    run(
+        db,
+        &format!(
+            "INSERT INTO risk.release (version, content_hash, rules, mandatory, author, first_signer, first_signature, second_signer, second_signature, basis, reason) VALUES (1, '{content}', '[]', '[]', '{AUTHOR}', '{}', '\\x{one}', '{}', '\\x{two}', 'urgent', 'test')",
+            SIGNERS[0].0, SIGNERS[1].0
+        ),
+    );
+}
+
 pub struct World {
     pub db: TestDb,
     pub folder: PathBuf,
@@ -245,6 +272,7 @@ impl World {
             risk_health: free(),
         };
         world.files();
+        risk_release(&world.db);
         world.serve_configuration();
         world
     }
@@ -451,5 +479,7 @@ async fn configuration_server(path: PathBuf, folder: PathBuf) {
         operations: configuration::OPERATIONS,
         door: move |host| configuration::DbDoor(module.clone(), host),
     };
-    common.serve(offer, random, refresh).await.unwrap();
+    Box::pin(common.serve(offer, random, refresh))
+        .await
+        .unwrap();
 }

@@ -30,8 +30,7 @@ use kit_program::tls::FolderSource;
 use ledger::{LedgerPosting, LedgerSide, ModuleName};
 use movement::{
     Ends, EndsPage, Engine, Fault, Movement, MovementAmountMode, MovementEndpoint,
-    MovementEndpointKind, MovementQuote, MovementState, NoAnswer, QuoteRequest, Screened,
-    Screening, SubmitRequest, op,
+    MovementEndpointKind, MovementQuote, MovementState, NoAnswer, QuoteRequest, SubmitRequest, op,
 };
 use wallets::{CellLevel, Evidence, Line, Opening, Place, Wallets};
 
@@ -52,22 +51,6 @@ impl Ends for NothingEnded {
                 more: false,
             })
         })
-    }
-}
-
-/// Stands for `risk` where a movement is to complete: the real program answers no write in
-/// this installation.
-struct Allows;
-
-impl Screening for Allows {
-    fn screen<'t>(
-        &'t self,
-        _: &'t mut Tx<'_>,
-        _: PartyId,
-        _: PartyId,
-        _: Money,
-    ) -> Work<'t, Screened, DbError> {
-        Box::pin(async { Ok(Screened::Clear) })
     }
 }
 
@@ -113,7 +96,7 @@ fn money(units: i64) -> Money {
     Money::new(Currency::parse(CURRENCY).unwrap(), units)
 }
 
-async fn engine(world: &World, real: bool) -> (Database, Engine, ledger::Ledger) {
+async fn engine(world: &World) -> (Database, Engine, ledger::Ledger) {
     let folder = &world.folder;
     let read = |name: &str| std::fs::read(folder.join(name)).unwrap();
     let pack = Pack::load(&read("pack.json"), Some(&read("base.json"))).unwrap();
@@ -171,11 +154,7 @@ async fn engine(world: &World, real: bool) -> (Database, Engine, ledger::Ledger)
     };
     let outside = Outside {
         configuration: Arc::new(Current(reader)),
-        screening: if real {
-            Arc::new(Risk(Some(asking)))
-        } else {
-            Arc::new(Allows)
-        },
+        screening: Arc::new(Risk(Some(asking))),
         ends: Arc::new(NothingEnded),
         pins: Arc::new(NoPin),
         guard: Arc::new(NoGuard),
@@ -293,7 +272,6 @@ impl Bench<'_> {
     }
 
     fn admitted<O: Declared>(
-        &self,
         who: &Person,
         approval: Option<(&Hash, &str)>,
         of_key: UuidText,
@@ -339,7 +317,7 @@ impl Bench<'_> {
             relation: None,
             mandate: None,
         };
-        let admitted = self.admitted::<op::Quote>(from, None, self.next());
+        let admitted = Self::admitted::<op::Quote>(from, None, self.next());
         let answer = self
             .engine
             .quote(&mut self.context(), &admitted, request)
@@ -358,7 +336,7 @@ impl Bench<'_> {
         let hex = crate::world::hex(hash.as_ref());
         let hash = Hash::parse(&hex).unwrap();
         let act = content.act.as_str().to_owned();
-        let admitted = self.admitted::<op::Submit>(who, Some((&hash, &act)), of_key);
+        let admitted = Self::admitted::<op::Submit>(who, Some((&hash, &act)), of_key);
         let request = SubmitRequest {
             quote_id: quote.quote_id,
             proofs: Vec::new(),
@@ -379,7 +357,7 @@ impl Bench<'_> {
     }
 
     async fn start(world: &World) -> Bench<'_> {
-        let (database, engine, ledger) = engine(world, false).await;
+        let (database, engine, ledger) = engine(world).await;
         let wallets = Wallets::new(
             ledger.clone(),
             Arc::new(SystemClock),
@@ -482,7 +460,7 @@ pub async fn movements(world: &mut World) {
     let first_try = bench.submit(&payer, &stopped, of_stop.clone()).await;
     assert!(first_try.is_err());
     bench.engine.stop_at(0);
-    let (database, engine_again, _) = engine(world, false).await;
+    let (database, engine_again, _) = engine(world).await;
     let mut context = kit_testdb::context(&database, "movement");
     let later = SystemClock.now().unix_millis() + 60_000;
     engine_again.resume(&mut context, later, 10).await.unwrap();
@@ -490,20 +468,13 @@ pub async fn movements(world: &mut World) {
     assert_eq!(repeated.state, MovementState::Completed);
     assert_eq!(bench.available(&payee).await, before + 3_000);
 
-    // The real `risk`, which gives no allowing answer here, and then away: refused, nothing
-    // booked.
-    let (_, through_risk, _) = engine(world, true).await;
-    let mut bench = bench;
-    bench.engine = through_risk;
+    // `risk` away: refused, nothing booked.
+    drop(risk);
     let held = bench.available(&payer).await;
     let lines = world.db.ask("SELECT count(*) FROM ledger.line");
-    let mut risk = Some(risk);
-    for units in [4_000, 4_001] {
-        let asked = bench.quote(&payer, &payee, units).await.unwrap();
-        let answer = bench.submit(&payer, &asked, bench.next()).await;
-        assert!(!answer.is_ok_and(|m| m.state == MovementState::Completed));
-        drop(risk.take());
-    }
+    let asked = bench.quote(&payer, &payee, 4_000).await.unwrap();
+    let answer = bench.submit(&payer, &asked, bench.next()).await;
+    assert!(!answer.is_ok_and(|m| m.state == MovementState::Completed));
     assert_eq!(bench.available(&payer).await, held);
     assert_eq!(world.db.ask("SELECT count(*) FROM ledger.line"), lines);
 }
