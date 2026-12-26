@@ -118,4 +118,12 @@ kit_db::queries! {
     write RebalanceMoved = "queries/rebalance_moved.sql": (&'a str, &'a str) -> (i64,);
     write RebalanceEnd = "queries/rebalance_end.sql": (At, i64) -> (i64,);
     write RebalanceLate = "queries/rebalance_late.sql": (&'a str, &'a str, At, i64) -> (bool,);
+    read CardOf = "queries/card_of.sql": (&'a str,) -> (bool,);
+    write HandOutCard = "queries/hand_out_card.sql": (&'a str, &'a str, &'a str, &'a str, At) -> (String,);
+    write Signal = "queries/signal.sql": (&'a str, &'a str, At) -> ();
+    read OutletPeople = "queries/outlet_people.sql": (&'a str,) -> (String,);
+    write Registered = "queries/registered.sql": (&'a str, &'a str, &'a str, bool) -> ();
+    read RegistrationsDue = "queries/registrations_due.sql": (i64,) -> (String, String, String);
+    write RegistrationCredited = "queries/registration_credited.sql": (&'a str, &'a str, &'a str, i64, i64, At, i64) -> (bool,);
+    read CardFacts = "queries/card_facts.sql": (&'a str,) -> (String,);
 }

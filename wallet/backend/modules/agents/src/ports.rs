@@ -216,6 +216,13 @@ pub enum Notice {
         /// The shift.
         shift: String,
     },
+    /// A card was handed out at an outlet (AGT-083, AGT-105).
+    CardHandedOut {
+        /// The number of the outlet.
+        outlet_number: String,
+        /// The reference.
+        reference: String,
+    },
     /// A shift was ended without a count (AGT-092).
     ShiftNotCounted {
         /// The shift.
@@ -307,6 +314,19 @@ pub struct QuoteAsk {
     pub amount_minor: i64,
     /// The person who acts.
     pub actor: PartyId,
+    /// The channel of the request, whose limits `movement` applies (AGT-025).
+    pub channel: kit_contract::Channel,
+}
+
+/// The `commission_credit` that `movement` booked for a registration (AGT-080).
+#[derive(Clone, Copy, Debug)]
+pub struct Credit {
+    /// The movement.
+    pub movement: kit_ids::MovementId,
+    /// The commission before tax, in minor units.
+    pub gross_minor: i64,
+    /// The tax withheld.
+    pub tax_minor: i64,
 }
 
 /// A quote of `movement`.
@@ -481,6 +501,36 @@ pub trait Outside: Send + Sync {
         document_type: &str,
         document_number: &kit_contract::PersonalText,
     ) -> impl Future<Output = Answer<String>> + Send;
+    /// Whether a phone number of the customer is a number of one of these persons.
+    fn shares_number(
+        &self,
+        customer: PartyId,
+        persons: &[PartyId],
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `movement`: one `commission_credit` for the application. The application is the key: the
+    /// same again gives the same movement. Nothing where `movement` refuses.
+    fn credit_commission(
+        &self,
+        application: ApplicationId,
+        agent: PartyId,
+        outlet: kit_ids::OutletId,
+    ) -> impl Future<Output = Answer<Option<Credit>>> + Send;
+    /// `identity`: whether this is the payer code of the customer for this act; it uses the code
+    /// once. The same reference with the same customer and code gives the same answer.
+    fn use_payer_code(
+        &self,
+        reference: &str,
+        customer: PartyId,
+        code: &kit_contract::Token,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `messages`: the balance of the customer's wallet as a slip at the outlet or an SMS to the
+    /// customer. This module never learns the figure (AGT-084). The same reference sends once.
+    fn send_balance(
+        &self,
+        reference: &str,
+        customer: PartyId,
+        outlet: kit_ids::OutletId,
+    ) -> impl Future<Output = Answer<bool>> + Send;
     /// `movement.Quote`, or nothing where `movement` refuses.
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send;
 }

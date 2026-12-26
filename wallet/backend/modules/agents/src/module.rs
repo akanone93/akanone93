@@ -194,8 +194,8 @@ operations! {
     built_acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse = update_request_of;
     built_acts confirm_cash(op::ConfirmCash, ConfirmCashRequest) -> ConfirmCashResponse = confirm_cash_of;
     built_acts cancel_request(op::CancelRequest, CancelRequestRequest) -> CancelRequestResponse = cancel_request_of;
-    acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse;
-    acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse;
+    built_acts print_balance(op::PrintBalance, PrintBalanceRequest) -> PrintBalanceResponse = print_balance_of;
+    built_acts record_card_handout(op::RecordCardHandout, RecordCardHandoutRequest) -> RecordCardHandoutResponse = card_handout_of;
     reads find_outlets(op::FindOutlets, FindOutletsRequest) -> FindOutletsResponse;
     reads check_outlet(op::CheckOutlet, CheckOutletRequest) -> CheckOutletResponse;
     writes report_outlet(op::ReportOutlet, ReportOutletRequest) -> ReportOutletResponse;

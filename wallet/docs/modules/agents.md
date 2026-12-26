@@ -327,7 +327,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `AGT-022` | If the location is older than `agent.maxLocationAge`, its accuracy is above `agent.maxAccuracy`, it is absent, or the platform reports a simulated source, then the module **MUST** refuse with `WLT-2055` and say how to correct it. | U, S | High | WIP |
 | `AGT-023` | For a mobile class, the module **MUST** replace the distance check with a check that the location lies inside the area of the class, and otherwise refuse with `WLT-2054`. | U | High | WIP |
 | `AGT-024` | When the agent asks to move an outlet, the outlet **MUST** keep its old place until staff decide with a visit or evidence; on approval the module **MUST** publish `agent.outletMoved`. Services at the new place before that **MUST** be refused. | I, E | High | WIP |
-| `AGT-025` | Where `agent.ussdCashServices` is allowed, a money service on USSD **MUST** be accepted only from the registered number of the outlet after the PIN check, under the limits of the channel `ussd`; no distance check is made. | S, E | High | SPEC |
+| `AGT-025` | Where `agent.ussdCashServices` is allowed, a money service on USSD **MUST** be accepted only from the registered number of the outlet after the PIN check, under the limits of the channel `ussd`; no distance check is made. | S, E | High | WIP |
 | `AGT-026` | When a device is removed, `identity.deviceRemoved` arrives, or staff unbind it, the module **MUST** refuse services from it at once and close its open shift as `unconfirmed` for counting. | I, F | High | WIP |
 
 ### 5.4 Float
@@ -387,11 +387,11 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-080` | Registration at an outlet **MUST** use `onboarding.StartAssisted`; the module **MUST** book registration commission with one `commission_credit` per application and only after `onboarding.firstUsed`, and not for a customer registered by the same actor's own numbers. | I, P, S | High | SPEC |
+| `AGT-080` | Registration at an outlet **MUST** use `onboarding.StartAssisted`; the module **MUST** book registration commission with one `commission_credit` per application and only after `onboarding.firstUsed`, and not for a customer registered by the same actor's own numbers. | I, P, S | High | WIP |
 | `AGT-081` | For bills and airtime paid in cash the outlet page **MUST** call the payment operations with the float as source, and the customer **MUST** receive a receipt with the outlet number. The outlet page **MUST** let the actor start an emergency stop for a customer through `trust.SetEmergencyStop`, under the proof rules of that operation, and show help texts for USSD. | E | High | SPEC |
 | `AGT-082` | A transfer for a sender without a wallet **MUST** be either a cash-in to the receiver's wallet or, for a receiver without one, a `claim_transfer` from the float; the sender **MUST** always be recorded as in `AGT-052`. | E, S | High | SPEC |
-| `AGT-083` | A card hand-out **MUST** record the envelope number and the customer's payer code and publish `agent.cardHandedOut`; the outlet **MUST NOT** activate the card. | E, S | High | SPEC |
-| `AGT-084` | A balance **MUST** be given only on a printed slip or SMS to the customer, after the customer's payer code; it **MUST NOT** appear on the outlet screen or be stored by this module. | S | High | SPEC |
+| `AGT-083` | A card hand-out **MUST** record the envelope number and the customer's payer code and publish `agent.cardHandedOut`; the outlet **MUST NOT** activate the card. | E, S | High | WIP |
+| `AGT-084` | A balance **MUST** be given only on a printed slip or SMS to the customer, after the customer's payer code; it **MUST NOT** appear on the outlet screen or be stored by this module. | S | High | WIP |
 
 ### 5.10 Assistants, shifts and cash book
 
@@ -638,3 +638,7 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | A request that reaches its expiry becomes `expired` also after one side confirmed cash or with a transfer prepared; who confirmed what goes to `agent_review`, also where a transfer completes after the end | `AGT-041` as written; the trace of cash that moved stays | — |
 | Cash-in says who pays in (`payer`); the customer comes with no payer data, another person with all of it at any amount | Nothing rests on a field left out; `AGT-082` asks for the sender always and no request tells a sender from another depositor, so `agent.payerIdThreshold` decides nothing on cash-in | Add a third value to `payer` for a sender and use the threshold for the others |
 | Staff decide an unanswered hand-over once it went to review, through `disputed` | The state diagram has no other way to `resolved` | — |
+| A customer's payer code is used at `identity` once and never kept; a card hand-out records that it was used, the envelope and the time | A code is a secret; its hash is as good as the code | — |
+| The balance slip or SMS is made by `messages`; this module never learns the figure | `AGT-084` | Port `send_balance` |
+| A registration earns once for each application and each customer; a customer who is the agent or an assistant, a relative, or has a number of one of them, earns nothing | `AGT-080`, the stricter reading of "own numbers" | — |
+| Money services on USSD, the hand-over included, ask for the registered number; they still need a shift, which is opened in the app | `AGT-025`, `AGT-091` | A shift without a device |

@@ -8,6 +8,7 @@
 
 mod advance;
 mod application;
+mod assisted;
 mod cash;
 mod cash_out;
 mod change;
@@ -26,14 +27,15 @@ mod place;
 mod ports;
 mod queries;
 mod rebalance;
+mod registration;
 mod shifts;
 mod status;
 
 pub use interface::*;
 pub use module::AgentModule;
 pub use ports::{
-    Answer, Application, Balance, Class, Course, Customer, CustomerBy, Narrowing, Notice, Outside,
-    Purpose, Quote, QuoteAsk, Relation, Service, Unanswered, Values,
+    Answer, Application, Balance, Class, Course, Credit, Customer, CustomerBy, Narrowing, Notice,
+    Outside, Purpose, Quote, QuoteAsk, Relation, Service, Unanswered, Values,
 };
 
 kit_db::module!(
@@ -80,6 +82,11 @@ pub const MIGRATIONS: &[Migration] = &[
         228,
         "0228_agents_expiry",
         include_str!("../../../migrations/0228_agents_expiry.sql"),
+    ),
+    Migration::new(
+        229,
+        "0229_agents_assisted",
+        include_str!("../../../migrations/0229_agents_assisted.sql"),
     ),
 ];
 

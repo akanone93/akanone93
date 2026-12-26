@@ -43,6 +43,11 @@ impl Once {
         })
     }
 
+    /// The name of this request for a module outside, the same on every repeat.
+    pub(crate) fn reference(&self, party: kit_ids::PartyId) -> String {
+        format!("{}/{}/{:?}/{party}", self.caller, self.operation, self.key)
+    }
+
     /// The answer of an earlier try, asked before anything outside is called.
     pub(crate) async fn known<A: Wire + Send>(
         &self,

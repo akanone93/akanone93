@@ -31,7 +31,13 @@ pub(crate) fn values() -> Values {
     Values {
         classes: vec![Class {
             code: "retail".to_owned(),
-            services: vec![Kind::CashIn, Kind::CashOut],
+            services: vec![
+                Kind::CashIn,
+                Kind::CashOut,
+                Kind::CardHandout,
+                Kind::BalancePrint,
+                Kind::Registration,
+            ],
             checks: vec!["identity".to_owned()],
             deposit_minor: None,
             payout: AgentPayoutRhythm::Daily,

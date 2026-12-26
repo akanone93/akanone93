@@ -213,6 +213,46 @@ impl Outside for Fake {
                 .map(|()| "xac_01m8qedc00e008000000000009".to_owned()),
         )
     }
+    fn shares_number(
+        &self,
+        _: PartyId,
+        _: &[PartyId],
+    ) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.flag("shares_number"))
+    }
+    fn credit_commission(
+        &self,
+        application: ApplicationId,
+        _: PartyId,
+        _: kit_ids::OutletId,
+    ) -> impl Future<Output = Answer<Option<agents::Credit>>> + Send {
+        let told = self.told("credit", &application.to_string());
+        ready(told.map(|()| {
+            let movement = kit_ids::MovementId::parse("mov_01m8qedc00e008000000000007").ok()?;
+            Some(agents::Credit {
+                movement,
+                gross_minor: 200,
+                tax_minor: 20,
+            })
+        }))
+    }
+    fn use_payer_code(
+        &self,
+        _: &str,
+        _: PartyId,
+        code: &kit_contract::Token,
+    ) -> impl Future<Output = Answer<bool>> + Send {
+        let right = code.as_str() == "123456";
+        ready(self.told("code", "used").map(|()| right))
+    }
+    fn send_balance(
+        &self,
+        reference: &str,
+        _: PartyId,
+        _: kit_ids::OutletId,
+    ) -> impl Future<Output = Answer<bool>> + Send {
+        ready(self.told("balance_sent", reference).map(|()| true))
+    }
     fn quote(&self, ask: QuoteAsk) -> impl Future<Output = Answer<Option<Quote>>> + Send {
         let told = self.told("quote", &format!("{} {}", ask.from, ask.amount_minor));
         ready(told.and_then(|()| {

@@ -20,7 +20,7 @@ use crate::queries::{
     SetStranger,
 };
 use crate::{
-    AgentError, AgentModule, AgentPayer, AgentQuote, Answer, Customer, CustomerBy, Outside,
+    AgentError, AgentModule, AgentPayer, AgentQuote, Answer, Customer, CustomerBy, Kind, Outside,
     PrepareCashInRequest, PrepareCashInResponse, Quote, QuoteAsk, Service,
     SetStrangerDepositsRequest, SetStrangerDepositsResponse, Unanswered, Values, op,
 };
@@ -110,7 +110,7 @@ impl<O: Outside> AgentModule<O> {
         principal: &Principal,
         outlet: &Outlet,
         fix: &crate::AgentFix,
-        service: &'static str,
+        service: Kind,
         values: &Values,
     ) -> Result<(), Fault> {
         self.on_duty(ctx, principal, outlet).await?;
@@ -126,21 +126,18 @@ impl<O: Outside> AgentModule<O> {
         &self,
         ctx: &mut Context,
         outlet: &Outlet,
-        service: &'static str,
+        kind: Kind,
         values: &Values,
     ) -> Result<(), Fault> {
         let id = outlet.id.to_string();
         let found = ctx
             .read_boxed(|tx| {
                 let id = &id;
-                Box::pin(async move { Ok::<_, Fault>(tx.optional::<Offers>((id, service)).await?) })
+                Box::pin(
+                    async move { Ok::<_, Fault>(tx.optional::<Offers>((id, kind.code())).await?) },
+                )
             })
             .await?;
-        let kind = if service == "cash_in" {
-            crate::Kind::CashIn
-        } else {
-            crate::Kind::CashOut
-        };
         let class = crate::application::class_of(values, &outlet.class)?;
         let narrowed = values.narrowings.iter().any(|n| {
             n.class_code == outlet.class
@@ -334,7 +331,7 @@ impl<O: Outside> AgentModule<O> {
             return Ok(found);
         }
         let values = self.values().await?;
-        self.counter(ctx, principal, &outlet, &r.fix, "cash_in", &values)
+        self.counter(ctx, principal, &outlet, &r.fix, Kind::CashIn, &values)
             .await?;
         let amount = cash_amount(r.amount, &values)?;
         let actor = person(principal)?;
@@ -370,6 +367,7 @@ impl<O: Outside> AgentModule<O> {
             outlet: outlet.id,
             customer: Some(customer.party),
             payer_code: None,
+            channel: principal.channel(),
         };
         let quote = self.quote_of(ask).await?;
         let balance = self.outside.balance(float).await?;

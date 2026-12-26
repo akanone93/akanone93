@@ -220,9 +220,9 @@ impl<O: Outside> AgentModule<O> {
         .await
     }
 
-    /// Every money service: a bound device at the place with a fresh, exact position, or the
-    /// registered number on USSD (AGT-020..023, AGT-025).
-    async fn at_premises(
+    /// The place of a money service of the app: a fresh, exact position near the outlet
+    /// (AGT-021..023). On USSD there is no distance check (AGT-025).
+    fn at_premises(
         &self,
         principal: &Principal,
         outlet: &Outlet,
@@ -230,12 +230,7 @@ impl<O: Outside> AgentModule<O> {
         values: &Values,
     ) -> Result<(), Fault> {
         if principal.channel() == kit_contract::Channel::Ussd {
-            let actor = person(principal)?;
-            let number = outlet.ussd.as_deref().filter(|_| values.ussd_cash_services);
-            return match number {
-                Some(n) if self.outside.registered_number(actor, n).await? => Ok(()),
-                _ => Err(AgentError::DeviceNotBound.into()),
-            };
+            return Ok(());
         }
         let now = self.clock.now();
         let age = now
@@ -267,6 +262,42 @@ impl<O: Outside> AgentModule<O> {
         }
     }
 
+    /// The request comes from the outlet: a bound device in the app, or on USSD the registered
+    /// number after the PIN check, where the setting allows it (AGT-020, AGT-025).
+    pub(crate) async fn at_the_outlet(
+        &self,
+        ctx: &mut Context,
+        principal: &Principal,
+        outlet: &Outlet,
+        values: &Values,
+    ) -> Result<(), Fault> {
+        if principal.channel() == kit_contract::Channel::Ussd {
+            let actor = person(principal)?;
+            let number = outlet.ussd.as_deref().filter(|_| values.ussd_cash_services);
+            return match number {
+                Some(n) if self.outside.registered_number(actor, n).await? => Ok(()),
+                _ => Err(AgentError::DeviceNotBound.into()),
+            };
+        }
+        let device = principal
+            .device()
+            .ok_or(AgentError::DeviceNotBound)?
+            .id
+            .to_string();
+        let id = outlet.id.to_string();
+        let bound = ctx
+            .read_boxed(|tx| {
+                let (device, id) = (&device, &id);
+                Box::pin(async move { Ok::<_, Fault>(tx.optional::<Bound>((device, id)).await?) })
+            })
+            .await?;
+        if bound == Some((true,)) {
+            Ok(())
+        } else {
+            Err(AgentError::DeviceNotBound.into())
+        }
+    }
+
     pub(crate) async fn serving(
         &self,
         ctx: &mut Context,
@@ -278,26 +309,8 @@ impl<O: Outside> AgentModule<O> {
         if outlet.agent_state != "active" || outlet.state != "open" {
             return Err(AgentError::OutletNotAvailable.into());
         }
-        if principal.channel() != kit_contract::Channel::Ussd {
-            let device = principal
-                .device()
-                .ok_or(AgentError::DeviceNotBound)?
-                .id
-                .to_string();
-            let id = outlet.id.to_string();
-            let bound = ctx
-                .read_boxed(|tx| {
-                    let (device, id) = (&device, &id);
-                    Box::pin(
-                        async move { Ok::<_, Fault>(tx.optional::<Bound>((device, id)).await?) },
-                    )
-                })
-                .await?;
-            if bound != Some((true,)) {
-                return Err(AgentError::DeviceNotBound.into());
-            }
-        }
-        self.at_premises(principal, outlet, fix, values).await
+        self.at_the_outlet(ctx, principal, outlet, values).await?;
+        self.at_premises(principal, outlet, fix, values)
     }
 
     /// Asks `movement` for a quote and refuses what the float does not cover (AGT-036).
@@ -334,6 +347,7 @@ impl<O: Outside> AgentModule<O> {
             account,
             amount_minor: minor,
             actor: person(principal)?,
+            channel: principal.channel(),
         };
         let quote = self
             .outside
