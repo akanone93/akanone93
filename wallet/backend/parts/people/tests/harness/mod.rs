@@ -66,7 +66,7 @@ pub struct Installation {
     pub consent_health: SocketAddr,
     binary: &'static str,
     pub folder: PathBuf,
-    listen: SocketAddr,
+    pub listen: SocketAddr,
     health: SocketAddr,
     pub authority: Authority,
     server: Part,
