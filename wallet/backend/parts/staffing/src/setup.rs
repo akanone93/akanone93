@@ -9,15 +9,18 @@ use std::sync::Arc;
 use kit_contract::{Module, SessionToken};
 use kit_db::Database;
 use kit_flow::Boundaries;
-use kit_ids::{Random, SystemClock, SystemRandom};
+use kit_ids::{Clock as _, Random, SystemClock, SystemRandom};
 use kit_program::config::{ConfigFault, Settings};
 use kit_program::lists::{Given, Giver, Source};
+use kit_program::orders::Orders;
 use kit_program::part::{COMMON, Common, Offer, context, hex};
 use kit_program::publish::{ListSigner, PUBLISH_EVERY, watch_keys};
 use kit_program::run::{Program, StartFault};
+use kit_program::signing::TokenKeys;
 use kit_record::Journal;
 use kit_request::{Home, ListOwner, Part};
 use kit_sandbox::Rules;
+use proofs::{SessionId, StaffId, StaffSession, Word as _};
 use staff::{
     Attested, DirectoryReport, Loaded, Outside, Secrets, StaffModule, Storage, TokenClaims, Trust,
 };
@@ -26,19 +29,64 @@ pub(crate) struct Access {
     common: Common,
 }
 
-/// Nothing outside is reachable yet: no settings, no signer of tokens, no directory, no watch.
-struct Absent;
+/// The life of a session token (staff.md §4.1).
+const TOKEN_LIFE: u64 = 5 * 60 * 1000;
+
+/// The sides of the module in this program. The maker's certificate of a new key and the staff
+/// directory have no source in this build and are refused.
+struct Real {
+    /// The stop orders of the watch.
+    orders: Arc<Orders>,
+    /// Signs the session tokens.
+    tokens: TokenKeys,
+    /// The file by which the installation states that the institution has changed no setting
+    /// of staff. Without it there are no settings, and nobody signs in.
+    unchanged: PathBuf,
+}
+
+/// The bytes of a text of base64url without padding.
+fn from_url(text: &str) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let (mut held, mut bits) = (0_u32, 0_u32);
+    for character in text.bytes() {
+        let value = match character {
+            b'A'..=b'Z' => character.checked_sub(b'A')?,
+            b'a'..=b'z' => character.checked_sub(b'a')?.checked_add(26)?,
+            b'0'..=b'9' => character.checked_sub(b'0')?.checked_add(52)?,
+            b'-' => 62,
+            b'_' => 63,
+            _ => return None,
+        };
+        held = (held.checked_shl(6)? | u32::from(value)) & 0xFFFF;
+        bits = bits.checked_add(6)?;
+        if let Some(rest) = bits.checked_sub(8) {
+            bytes.push(u8::try_from(held.checked_shr(rest)? & 0xFF).ok()?);
+            bits = rest;
+        }
+    }
+    Some(bytes)
+}
 
 #[expect(
     clippy::unused_async_trait_impl,
-    reason = "a refusing port awaits nothing"
+    reason = "the key lies in a file; the port is for a key service"
 )]
-impl Outside for Absent {
+impl Outside for Real {
     fn settings(&self) -> Option<Loaded> {
-        None
+        self.unchanged.try_exists().ok().filter(|there| *there)?;
+        Some(Loaded {
+            version: None,
+            read_at: SystemClock.now(),
+        })
     }
-    async fn token(&self, _: &TokenClaims, _: &str) -> Option<SessionToken> {
-        None
+    async fn token(&self, claims: &TokenClaims, signer: &str) -> Option<SessionToken> {
+        let body = StaffSession {
+            subject: StaffId::read(&claims.staff.to_string()).ok()?,
+            session: SessionId::read(&claims.session.to_string()).ok()?,
+            key: claims.browser_key,
+        };
+        let statement = self.tokens.sign(signer, claims.at, TOKEN_LIFE, &body)?;
+        SessionToken::parse(&statement).ok()
     }
     fn attested(&self, _: &[u8], _: &[u8; 32]) -> Option<Attested> {
         None
@@ -46,11 +94,34 @@ impl Outside for Absent {
     fn reports(&self) -> Option<Vec<DirectoryReport>> {
         None
     }
-    fn stopped(&self) -> Option<Vec<[u8; 32]>> {
-        None
+    fn stopped(&self) -> Option<Vec<Vec<u8>>> {
+        let names = self.orders.stopped_keys()?;
+        // A name that cannot be read makes the whole answer unclear.
+        names.iter().map(|name| from_url(name)).collect()
     }
     fn watched(&self) -> bool {
-        false
+        self.orders.watched()
+    }
+}
+
+/// The relying party, the two web origins and the models of security keys, from the file `site`
+/// of the folder of keys: lines `relying-party`, `portal`, `console` and `model`, each with a
+/// value. Without the file no security key is accepted.
+fn trust(home: Home, keys: &std::path::Path) -> Trust {
+    let text = std::fs::read_to_string(keys.join("site")).unwrap_or_default();
+    let all = |name: &'static str| {
+        let lines = text.lines().filter_map(|line| line.split_once(' '));
+        lines
+            .filter(move |(found, _)| *found == name)
+            .map(|(_, value)| value.to_owned())
+    };
+    let one = |name| all(name).next().unwrap_or_default();
+    Trust {
+        cell: home.cell,
+        relying_party: one("relying-party"),
+        portal: one("portal"),
+        console: one("console"),
+        models: all("model").collect(),
     }
 }
 
@@ -71,12 +142,14 @@ impl Giver for Own {
 async fn publish(
     database: Database,
     (home, signer): (Home, ListSigner),
-    (module, journal): (Arc<StaffModule<Absent>>, Journal),
+    (module, journal): (Arc<StaffModule<Real>>, Journal),
 ) {
     let boundaries = Boundaries::default();
     let mut told = None;
     loop {
         if let Some(mut ctx) = context(&database, &SystemRandom, "program") {
+            // Ends the sessions of stopped keys, before the list that tells of them is made.
+            module.follow_stops(&mut ctx).await.ok();
             let sign = |bytes: &[u8]| signer.sign(bytes);
             staff::publish_list(&mut ctx, &boundaries, home, &sign)
                 .await
@@ -117,18 +190,15 @@ impl Program for Access {
             .check(Storage, &database, random.as_ref(), staff::QUERIES)
             .await?;
         let home = self.common.home;
-        // No security key is registered through this program: no site and no model.
-        let trust = Trust {
-            cell: home.cell,
-            relying_party: String::new(),
-            portal: String::new(),
-            console: String::new(),
-            models: Vec::new(),
+        let sides = Real {
+            orders: self.common.orders.clone(),
+            tokens: TokenKeys::new(self.common.keys.clone(), home),
+            unchanged: self.common.keys.join("settings-unchanged"),
         };
         let module = Arc::new(StaffModule::new(
-            Absent,
+            sides,
             secrets,
-            trust,
+            trust(home, &self.common.keys),
             (Arc::new(SystemClock), random.clone()),
         ));
         let local = vec![Source {

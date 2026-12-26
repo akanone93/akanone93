@@ -71,8 +71,9 @@ impl Outside for Around {
         Some(self.0.reports.lock().unwrap().clone())
     }
 
-    fn stopped(&self) -> Option<Vec<[u8; 32]>> {
-        Some(self.0.stopped.lock().unwrap().clone())
+    fn stopped(&self) -> Option<Vec<Vec<u8>>> {
+        let stopped = self.0.stopped.lock().unwrap();
+        Some(stopped.iter().map(|key| key.to_vec()).collect())
     }
 
     fn watched(&self) -> bool {

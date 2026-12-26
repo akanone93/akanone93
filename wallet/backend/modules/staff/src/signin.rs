@@ -98,7 +98,7 @@ async fn record<O: Outside, T>(
 }
 
 /// Refuses keys that a stop order of the watch names; without the orders nobody is let in.
-fn not_stopped<O: Outside>(core: &Core<O>, keys: [&[u8]; 2]) -> Verdict<()> {
+fn not_stopped<O: Outside>(core: &Core<O>, keys: &[&[u8]]) -> Verdict<()> {
     let stopped = core.outside.stopped().ok_or(StaffError::ListsTooOld)?;
     let named = stopped.iter().any(|s| keys.contains(&s.as_slice()));
     if named {
@@ -257,7 +257,7 @@ impl<O: Outside + 'static> Core<O> {
         let browser = PersonKey::new(browser)
             .map_err(|_| Fault::Damaged)?
             .thumbprint();
-        if let Err(error) = not_stopped(self, [browser.as_bytes(), &thumbprint]) {
+        if let Err(error) = not_stopped(self, &[browser.as_bytes(), &thumbprint, &credential]) {
             return record(self, tx, shown, (error, None)).await;
         }
         if state != "active" || *dormant {
@@ -388,7 +388,7 @@ impl<O: Outside + 'static> Core<O> {
         let within = rank < usize::try_from(rules.set.sessions_max).unwrap_or(0);
         let verdict = rules
             .surroundings()
-            .and_then(|()| not_stopped(self, [&browser, &thumbprint]))
+            .and_then(|()| not_stopped(self, &[&browser, &thumbprint]))
             .and_then(|()| accepted.then_some(()).ok_or(StaffError::KeyNotAccepted))
             .and_then(|()| within.then_some(()).ok_or(StaffError::StaffNotSignedIn));
         if let Err(error) = verdict {

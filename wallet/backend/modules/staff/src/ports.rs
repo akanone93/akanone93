@@ -100,9 +100,10 @@ pub trait Outside: Send + Sync {
     fn attested(&self, attestation: &[u8], client_data_hash: &[u8; 32]) -> Option<Attested>;
     /// The reports of the directory that have not been taken yet.
     fn reports(&self) -> Option<Vec<DirectoryReport>>;
-    /// Thumbprints of the keys that signed stop orders of the watch name; the signatures of the
-    /// orders are checked by whoever answers.
-    fn stopped(&self) -> Option<Vec<[u8; 32]>>;
+    /// The keys that stop orders of the watch name: the thumbprint of a browser or security
+    /// key, or the ID of a credential (watch.md). The signatures of the orders are checked by
+    /// whoever answers.
+    fn stopped(&self) -> Option<Vec<Vec<u8>>>;
     /// Whether the watch can be reached now; no while that is not known (STF-038).
     fn watched(&self) -> bool;
 }
