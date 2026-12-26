@@ -38,6 +38,7 @@ async fn migrations_run_once_each_with_a_cause() {
 }
 
 // Verifies: ARC-028.
+// Verifies: ARC-026.
 #[tokio::test]
 async fn an_applied_migration_is_never_replaced_or_passed() {
     let (database, _alone) = empty().await;

@@ -206,6 +206,7 @@ async fn a_request_outside_the_offer_the_names_or_the_places_is_refused() {
 }
 
 // Verifies: CRD-013.
+// Verifies: ARC-101.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_fee_is_shown_reserved_booked_or_given_back() {
     let world = World::seeded().await;

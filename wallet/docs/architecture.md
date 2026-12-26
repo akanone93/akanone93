@@ -299,8 +299,8 @@ A card with a fee as an example:
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `ARC-010` | Every institution **MUST** have for each environment a cell with own programs, databases, keys, object storage and configuration. | I, S | High | SPEC |
-| `ARC-011` | A program **MUST** belong to one cell for its whole life. The cell of a request **MUST** follow from the address it arrives at and **MUST** be compared with the cell named in every statement and token; a value sent by the caller **MUST NOT** select it. | S | High | SPEC |
-| `ARC-012` | A program of one cell **MUST NOT** be able to reach a program, database, key or file of another cell. A test **MUST** try it for every part and every store of the shared installation. | S | High | SPEC |
+| `ARC-011` | A program **MUST** belong to one cell for its whole life. The cell of a request **MUST** follow from the address it arrives at and **MUST** be compared with the cell named in every statement and token; a value sent by the caller **MUST NOT** select it. | S | High | WIP |
+| `ARC-012` | A program of one cell **MUST NOT** be able to reach a program, database, key or file of another cell. A test **MUST** try it for every part and every store of the shared installation. | S | High | WIP |
 | `ARC-013` | Creating, moving, suspending and closing a cell **MUST** be done through the release line and `walletctl`, and **MUST NOT** touch another cell. | I | Medium | SPEC |
 | `ARC-014` | When a cell fails, is overloaded or is stopped, the other cells **MUST** continue within their latency targets. | F, L | High | SPEC |
 | `ARC-015` | Backup, restore, schema migration, export and deletion **MUST** be possible for one cell without affecting another. | I, F | High | SPEC |
@@ -317,10 +317,10 @@ A card with a fee as an example:
 | `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | WIP |
 | `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | WIP |
 | `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | WIP |
-| `ARC-026` | Schema changes **MUST** be forward migrations that keep the previous program version working (expand, migrate, contract), and **MUST** run without blocking writes for longer than 1 s. | I, F | High | SPEC |
+| `ARC-026` | Schema changes **MUST** be forward migrations that keep the previous program version working (expand, migrate, contract), and **MUST** run without blocking writes for longer than 1 s. | I, F | High | WIP |
 | `ARC-027` | A copy kept in memory for speed **MUST** be expendable: with empty copies every operation **MUST** give the same result, only slower. | F | Medium | WIP |
 | `ARC-028` | Tables of history (journals, lines, movements, transitions, approvals, audit entries, causes) **MUST** allow only adding, by the rights of every database role and by the database itself. | I, S | High | WIP |
-| `ARC-029` | A balance **MUST** change only inside the posting function of the ledger, which refuses an unbalanced or uncaused journal. No role **MUST** have a direct right to change it. | I, S | High | SPEC |
+| `ARC-029` | A balance **MUST** change only inside the posting function of the ledger, which refuses an unbalanced or uncaused journal. No role **MUST** have a direct right to change it. | I, S | High | WIP |
 
 ### 11.4 Interfaces
 
@@ -374,7 +374,7 @@ A card with a fee as an example:
 | `ARC-098` | Before a module asks another part for something with an effect, it **MUST** store the step in the transaction of its own change: part, operation, key, hash of the content and time of the next question. A repeat **MUST** carry the same key and the same content. | I, F | High | WIP |
 | `ARC-099` | If no answer arrives, then the step **MUST** stay open. The module **MUST** ask for the result after `flow.checkAfter` and then at growing intervals up to `flow.checkMax`, whether or not an event arrives, and **MUST NOT** treat silence as a failure. | F, P | High | WIP |
 | `ARC-100` | Every state that waits for another part **MUST** name what ends it, for a movement each of its five final states, and the time after which staff see it. The build **MUST** fail on a waiting state without them. | U | High | WIP |
-| `ARC-101` | Where a service is given for money, the module **MUST** have the money reserved first, give or buy the service second, and have the money booked last ([movement](modules/movement.md) §3.1). If the service is refused, then the reservation **MUST** end and nothing **MUST** be booked. | I, F, E | High | SPEC |
+| `ARC-101` | Where a service is given for money, the module **MUST** have the money reserved first, give or buy the service second, and have the money booked last ([movement](modules/movement.md) §3.1). If the service is refused, then the reservation **MUST** end and nothing **MUST** be booked. | I, F, E | High | WIP |
 | `ARC-102` | When money has been booked, the module that owns the service **MUST** complete its record. A reason against it that appears later **MUST** lead to a case for staff or to a movement back, never to a record that contradicts the ledger. | F, P | High | SPEC |
 | `ARC-103` | Each business day, every module **MUST** compare its records with the movements they name, in both directions, and report each difference. A record that is still open `flow.staffAfter` after its movement became final **MUST** stand in the list of failed jobs. | I, F | High | WIP |
 | `ARC-104` | While a step is open, the app, the portals and USSD **MUST** show that it is in progress and which amount is reserved, never a success or a failure. Another tap **MUST** lead to the same step. | E, F | High | SPEC |
