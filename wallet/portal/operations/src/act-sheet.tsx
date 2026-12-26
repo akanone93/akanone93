@@ -11,6 +11,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { changed, filled, inputsOf, needsSignature, stepsOf } from './action';
 import type { Client } from './client';
+import { DirectSign } from './signing';
+import { directOffer, kindOf, type Offer } from './statement';
 import type { Record_ } from './wire';
 import { wordsOf } from './words';
 
@@ -75,15 +77,23 @@ export function ActSheet({ label, op, cls, client, known, record, online, onClos
   const signature = needsSignature(op, cls);
   const marks = changed(looked, record);
   const step = progress.step;
+  const [signing, setSigning] = useState<{ request: Record_; offer: Offer } | null>(null);
+  const [noOffer, setNoOffer] = useState(false);
+  // Classes from S2 on are prepared and signed as a change; S1 is signed with the call.
+  const direct = !signature || (cls === 'S1' && kindOf(op) !== null) || /\.(Prepare|Propose|Request|Draft)/.test(op);
+  const sendable = direct && online && marks.length === 0;
   const dirty = step === 'ready' && Object.values(values).some((v) => v !== '');
   useEffect(() => {
     seen.current = record;
   }, [record]);
   const send = () => {
-    if (!inputs || signature || !online || marks.length > 0) return;
+    if (!inputs || !sendable) return;
     const form = filled(inputs, values);
     setFaults(form.faults);
-    if (Object.keys(form.faults).length === 0) once.start({ ...known, ...form.request });
+    if (Object.keys(form.faults).length > 0) return;
+    const request = { ...known, ...form.request };
+    if (!signature) return void once.start(request);
+    directOffer(op, request, Date.now()).then((offer) => (offer ? setSigning({ request, offer }) : setNoOffer(true)));
   };
   return (
     <Card>
@@ -120,16 +130,14 @@ export function ActSheet({ label, op, cls, client, known, record, online, onClos
               <TextField key={input.name} {...shared} onChange={set} area={input.rule === 'text'} />
             );
           })}
-          {signature && <p>This needs a signature. The interface gives the portal no statement to sign yet.</p>}
+          {!direct && <p>This is signed on the page of its change, after it has been prepared.</p>}
+          {noOffer && <p role="alert">No content to sign can be made from these values.</p>}
           {!inputs && <p>This action needs values that this form cannot take.</p>}
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={signature || !inputs || !online || step !== 'ready' || marks.length > 0}
-          >
+          <Button type="submit" variant="primary" disabled={!sendable || !inputs || step !== 'ready'}>
             Send
           </Button>
         </Form>
+        {signing && <DirectSign client={client} op={op} {...signing} onClose={() => setSigning(null)} />}
         {step === 'sending' && <p role="status">Sending.</p>}
         {step === 'unknown' && <p role="status">Not known yet. The same request is sent again.</p>}
         {progress.step === 'answered' && (

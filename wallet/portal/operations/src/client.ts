@@ -92,7 +92,7 @@ export class Client {
     };
   }
 
-  async call(op: string, request: Record_, idempotency?: string): Promise<Outcome> {
+  async call(op: string, request: Record_, idempotency?: string, signatures?: string): Promise<Outcome> {
     const found = operationOf(op);
     if (!found || !fits(found.input, request)) return refusal(op, 'WLT-0002', '');
     const acts = found.effect !== 'READS';
@@ -108,6 +108,7 @@ export class Client {
       'wallet-pass': await passOf(this.key, this.token, op, body),
     };
     if (once) headers['idempotency-key'] = once;
+    if (signatures) headers['wallet-signatures'] = signatures;
     try {
       const answer = await this.transport(`/${found.service}/${op.split('.')[1]}`, { headers, body });
       const value: unknown = await answer.json();

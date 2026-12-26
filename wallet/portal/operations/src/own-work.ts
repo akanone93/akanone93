@@ -37,13 +37,7 @@ export const OWN_WORK = [
     'Changes staff.ListChanges',
     'title state preparedAt endsAt',
   ),
-  describe(
-    'OP-06',
-    'A change appears when someone prepares one.',
-    'Change staff.GetChange',
-    '',
-    'Sign staff.SignChange;Object staff.ObjectChange;Withdraw staff.WithdrawChange',
-  ),
+  describe('OP-06', 'A change appears when someone prepares one.', 'Change staff.GetChange'),
   describe(
     'OP-07',
     'Checklists come from the roles, notes from the shift before.',

@@ -232,3 +232,65 @@ test('the time left of a view is shown before its end', async ({ page }) => {
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(page.getByText(/The view ends in \d+ s\./)).toBeVisible();
 });
+
+const change = async (content: string, changeClass = 'STAFF_CHANGE_CLASS_S2') => {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
+  return {
+    change: {
+      id: id('chg'),
+      kind: 'STAFF_CHANGE_KIND_ACCESS',
+      op: 'staff.AssignRole',
+      ref: 'finance_operator:1',
+      digest: Buffer.from(hash).toString('hex'),
+      content: Buffer.from(content).toString('base64'),
+      effect: 'STAFF_CHANGE_EFFECT_LOOSENS',
+      changeClass,
+      preparedAt: '2026-12-01T09:00:00.000Z',
+      expiresAt: '2030-01-01T00:00:00.000Z',
+      state: 'STAFF_CHANGE_STATE_WAITING',
+      signerRoleCodes: ['access_administrator'],
+      signerSignedIn: false,
+    },
+  };
+};
+
+async function openChange(page: Page, state: World) {
+  await enter(page, state);
+  await visit(page, `/changes/${id('chg')}`);
+  await page.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('level_1');
+}
+
+// Verifies: PRT-040, PRT-043.
+test('a change is signed with the statement that the page builds, repeated with one key when lost', async ({
+  page,
+}) => {
+  const state = world(all());
+  state.answers.set('staff.GetChange', await change('{"subject":"level_1"}'));
+  state.answers.set('staff.SignChange', null);
+  await openChange(page, state);
+  await page.getByRole('dialog').getByRole('button', { name: /sign/i }).last().click();
+  await expect.poll(() => state.seen.filter((s) => s.op === 'staff.SignChange').length).toBeGreaterThan(1);
+  const sent = state.seen.filter((s) => s.op === 'staff.SignChange');
+  expect(new Set(sent.map((s) => s.key)).size).toBe(1);
+  expect(new Set(sent.map((s) => s.body)).size).toBe(1);
+  const { signature } = JSON.parse(sent[0]?.body ?? '{}');
+  const client = JSON.parse(Buffer.from(signature.clientDataJson, 'base64').toString());
+  expect(client.origin).toBe(URL);
+  expect(Buffer.from(signature.nonce, 'base64')).toHaveLength(32);
+});
+
+test('content that changes while the sheet is open is said, and an objection carries no signature', async ({
+  page,
+}) => {
+  const state = world(all());
+  state.answers.set('staff.GetChange', await change('{"subject":"level_1"}', 'STAFF_CHANGE_CLASS_S4'));
+  await openChange(page, state);
+  state.answers.set('staff.GetChange', await change('{"subject":"level_2"}', 'STAFF_CHANGE_CLASS_S4'));
+  await expect(page.locator('[data-part="changed"]')).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Object' }).click();
+  await expect
+    .poll(() => state.seen.find((s) => s.op === 'staff.ObjectChange')?.body)
+    .toBe(JSON.stringify({ changeId: id('chg') }));
+});

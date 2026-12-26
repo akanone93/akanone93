@@ -10,6 +10,7 @@ import { cardOf, DESCRIPTIONS, load, requestOf } from './engine';
 import type { Match, Opening } from './guard';
 import { type Part, sentence } from './parts';
 import type { Signed } from './session';
+import { ChangeActions } from './signing';
 import { PageView } from './view-page';
 import type { Record_ } from './wire';
 import { KINDS } from './work-kinds';
@@ -17,6 +18,12 @@ import { KINDS } from './work-kinds';
 /** What the parts show, as one record, to notice a change. */
 const recordOf = (parts: ReadonlyMap<string, Part>): Record_ =>
   Object.fromEntries([...parts].flatMap(([name, p]) => (p.state === 'ready' ? [[name, p.value]] : [])));
+
+const changeOf = (parts: ReadonlyMap<string, Part>): Record_ | null => {
+  const part = parts.get('Change');
+  const change = part?.state === 'ready' ? part.value.change : null;
+  return change && typeof change === 'object' && !Array.isArray(change) ? change : null;
+};
 
 function KindCase({ kind }: { kind: string }) {
   const found = KINDS[kind];
@@ -100,10 +107,10 @@ export function PageSwitch({ signed, page, query, online }: Props) {
   const [acting, setActing] = useState<string | null>(null);
   // While an action is prepared the record is read again, so that a change is seen (PRT-033).
   useEffect(() => {
-    if (!acting) return;
+    if (!acting && page.card.id !== 'OP-06') return;
     const tick = setInterval(() => setRound((n) => n + 1), 5_000);
     return () => clearInterval(tick);
-  }, [acting]);
+  }, [acting, page.card.id]);
   const act = description?.acts.find((a) => a.op === acting);
   const record = recordOf(parts);
   if (page.card.id === 'OP-10') return <Search signed={signed} />;
@@ -125,6 +132,14 @@ export function PageSwitch({ signed, page, query, online }: Props) {
           <PageTitle title={page.card.title} />
           <Empty title="This page is not built yet." />
         </>
+      )}
+      {page.card.id === 'OP-06' && changeOf(parts) && (
+        <ChangeActions
+          client={signed.client}
+          change={changeOf(parts) ?? {}}
+          rights={signed.rights}
+          onDone={() => setRound((n) => n + 1)}
+        />
       )}
       {page.params.kind && <KindCase kind={page.params.kind} />}
       {act && card && (
