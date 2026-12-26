@@ -182,8 +182,8 @@ operations! {
     built_acts prepare_float_transfer(op::PrepareFloatTransfer, PrepareFloatTransferRequest) -> PrepareFloatTransferResponse = float_transfer;
     built_acts prepare_float_withdrawal(op::PrepareFloatWithdrawal, PrepareFloatWithdrawalRequest) -> PrepareFloatWithdrawalResponse = float_withdrawal;
     built_reads get_float(op::GetFloat, GetFloatRequest) -> GetFloatResponse = float_of;
-    reads get_commission(op::GetCommission, GetCommissionRequest) -> GetCommissionResponse;
-    reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse;
+    built_reads get_commission(op::GetCommission, GetCommissionRequest) -> GetCommissionResponse = commission_of;
+    built_reads get_statement(op::GetStatement, GetStatementRequest) -> GetStatementResponse = statement_of;
     reads list_agents(op::ListAgents, ListAgentsRequest) -> ListAgentsResponse;
     reads list_outlets(op::ListOutlets, ListOutletsRequest) -> ListOutletsResponse;
     reads list_visits(op::ListVisits, ListVisitsRequest) -> ListVisitsResponse;

@@ -446,6 +446,22 @@ pub trait Outside: Send + Sync {
         actor: PartyId,
         customer: PartyId,
     ) -> impl Future<Output = Answer<()>> + Send;
+    /// The `commission_payout` of `movement` to the float of the agent. The payout ID is the
+    /// key: the same again gives the same movement. Nothing where `movement` refuses.
+    fn pay_commission(
+        &self,
+        payout: &str,
+        agent: PartyId,
+        amount: kit_money::Money,
+    ) -> impl Future<Output = Answer<Option<kit_ids::MovementId>>> + Send;
+    /// The signed statement, made by the part `worker` and shown through
+    /// `message.GetDocument`; gives the document ID.
+    fn statement(
+        &self,
+        agent: PartyId,
+        period: &str,
+        lines: &str,
+    ) -> impl Future<Output = Answer<String>> + Send;
     /// An item of the queue `agent_review`; the same subject again adds nothing.
     fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send;
     /// `party.PutExternalAccount` of a payer; gives the reference.

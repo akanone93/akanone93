@@ -105,4 +105,10 @@ kit_db::queries! {
     read HandOverJson = "queries/handover_json.sql": (&'a str,) -> (Option<String>,);
     write Overdue = "queries/handover_overdue.sql": (&'a str, At, i64) -> (bool,);
     write Unanswered = "queries/handover_unanswered.sql": (&'a str, At) -> (Option<String>, Option<String>);
+    write ClawBack = "queries/claw_back.sql": (&'a str, At, i64) -> (i64,);
+    write MakePayouts = "queries/make_payouts.sql": (At, i64, i64) -> (i64,);
+    read Unpaid = "queries/unpaid.sql": (i64,) -> (String, String, String, i64);
+    write PaidOut = "queries/paid_out.sql": (&'a str, &'a str) -> (Option<String>, Option<String>);
+    read CommissionPage = "queries/commission_page.sql": (&'a str, Option<&'a str>) -> (String,);
+    read StatementLines = "queries/statement_lines.sql": (&'a str, &'a str, At, i64) -> (Option<String>,);
 }

@@ -182,6 +182,23 @@ impl Outside for Fake {
     ) -> impl Future<Output = Answer<()>> + Send {
         ready(self.told("report", &format!("{a} {c}")))
     }
+    fn pay_commission(
+        &self,
+        payout: &str,
+        _: PartyId,
+        amount: kit_money::Money,
+    ) -> impl Future<Output = Answer<Option<kit_ids::MovementId>>> + Send {
+        let told = self.told("pay", &format!("{} {payout}", amount.minor_units()));
+        ready(told.map(|()| kit_ids::MovementId::parse("mov_01m8qedc00e008000000000009").ok()))
+    }
+    fn statement(
+        &self,
+        _: PartyId,
+        _: &str,
+        _: &str,
+    ) -> impl Future<Output = Answer<String>> + Send {
+        ready(self.ask("statement", |_| "agt_01m8qedc00e008000000000001".to_owned()))
+    }
     fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send {
         ready(self.told("review", subject))
     }

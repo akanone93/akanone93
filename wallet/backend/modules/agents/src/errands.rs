@@ -37,6 +37,7 @@ impl<O: Outside> AgentModule<O> {
             })
         })
         .await?;
+        self.payouts(ctx, values, page).await?;
         let due = ctx
             .read_boxed(|tx| {
                 Box::pin(

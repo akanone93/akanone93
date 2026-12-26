@@ -351,6 +351,27 @@ const FLOWS: &[Flow] = &[
         },
     },
     Flow {
+        name: "Payout",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&[crate::cash_in::service_row("cash_in")]);
+            world.by_hand(&[
+                "UPDATE agents.cash_service SET business_date = '2026-11-30'".to_owned(),
+            ]);
+            world.by_hand(&[format!(
+                "SELECT agents.movement_ended('{}', '{}', true, '2026-12-01T09:15:04.120Z', 600)",
+                crate::cash_in::QUOTE_ROW,
+                crate::cash_in::MOVEMENT
+            )]);
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
         name: "WatchFloat",
         prepare: network,
         call: |world| {
@@ -399,7 +420,9 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
          (SELECT count(*) || ':' || count(done_at) FROM agents.errand), \
          (SELECT string_agg(concat_ws(':', kind, state, movement_id, handover, reviewed), ',' ORDER BY quote_id) \
              FROM agents.cash_service), \
-         (SELECT count(*) FROM agents.cash_entry))",
+         (SELECT count(*) FROM agents.cash_entry), \
+         (SELECT string_agg(concat_ws(':', amount_minor, movement_id), ',') \
+             FROM agents.commission_payout))",
     );
     // What is told outside, once each; an ID of this run is left out.
     let calls = world.outside.state().calls.clone();
@@ -409,6 +432,11 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
             let told = call.split(" agt_").next().unwrap_or_default();
             let told = if told.starts_with("quote ") {
                 "quote"
+            } else {
+                told
+            };
+            let told = if told.starts_with("pay ") {
+                "pay"
             } else {
                 told
             };

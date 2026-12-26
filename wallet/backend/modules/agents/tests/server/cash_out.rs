@@ -132,3 +132,48 @@ async fn an_unanswered_or_disputed_hand_over_goes_to_the_staff() {
             .any(|c| c.starts_with("quote"))
     );
 }
+
+// Verifies: AGT-070, AGT-072, AGT-073.
+// Example: AGT-073/a.
+#[tokio::test]
+async fn commission_accrues_once_and_is_paid_once_for_a_period() {
+    let world = World::new().await;
+    world.network();
+    let quote = crate::cash_in::QUOTE_ROW;
+    world.by_hand(&[crate::cash_in::service_row("cash_in")]);
+    world.by_hand(&["UPDATE agents.cash_service SET business_date = '2026-11-30'".to_owned()]);
+    world.by_hand(&[format!(
+        "SELECT agents.movement_ended('{quote}', '{MOVEMENT}', true, \
+         '2026-12-01T09:15:04.120Z', 600)"
+    )]);
+    let mut context = world.context();
+    world.module.tend(&mut context, 50).await.unwrap();
+    world.module.tend(&mut context, 50).await.unwrap();
+    let paid = world
+        .outside
+        .state()
+        .calls
+        .iter()
+        .filter(|c| c.starts_with("pay 9 "))
+        .count();
+    assert_eq!(paid, 1);
+    let items = world
+        .agent_does("GetCommission", 1, json!({}))
+        .await
+        .unwrap();
+    assert_eq!(items["items"][0]["state"], json!("paid"));
+    assert_eq!(items["items"][0]["net"], etb(9));
+    // A reversal after the payout is set against later items, once.
+    let movement = kit_ids::MovementId::parse(MOVEMENT).unwrap();
+    for _ in 0..2 {
+        world
+            .module
+            .movement_reversed(&mut context, movement)
+            .await
+            .unwrap();
+    }
+    let sums = "SELECT concat(count(*), ':', sum(net_minor)) FROM agents.commission";
+    assert_eq!(world.db.ask(sums), "2:0");
+    let twice = "UPDATE agents.commission SET payout_id = NULL";
+    assert!(world.db.psql("agents_write", &[twice]).is_err());
+}
