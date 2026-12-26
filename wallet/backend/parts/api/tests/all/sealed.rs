@@ -103,6 +103,7 @@ async fn a_call_is_opened_and_only_its_phone_reads_the_answer() {
 
 // Verifies: PLT-070, PLT-084.
 // Verifies: ARC-011.
+// Verifies: PLT-090.
 // Example: PLT-072/a.
 #[tokio::test(start_paused = true)]
 async fn every_cause_is_refused_in_one_form_and_in_the_same_time() {

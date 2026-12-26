@@ -231,6 +231,7 @@ fn kept(world: &World) -> (usize, usize) {
 }
 
 // Verifies: IDN-054, ARC-087.
+// Verifies: PLT-021.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_ended_session_is_refused_at_the_next_call() {
     let world = World::new().await;

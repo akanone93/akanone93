@@ -148,6 +148,7 @@ async fn evidence(world: &World, approval: kit_ids::ApprovalId) -> Result<usize,
 }
 
 // Verifies: IDN-073, IDN-074, IDN-077, IDN-078.
+// Verifies: PLT-012.
 // Example: IDN-073/a.
 // Example: IDN-078/a.
 #[tokio::test(flavor = "multi_thread")]
