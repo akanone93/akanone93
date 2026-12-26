@@ -9,6 +9,10 @@
     "./ui/*": "./src/ui/*.tsx",
     "./money": "./src/money/index.ts",
     "./states": "./src/states/index.ts",
+    "./act": "./src/act/useOnce.ts",
+    "./sign": "./src/sign/SignSheet.tsx",
+    "./phone": "./src/phone/PhoneSheet.tsx",
+    "./text": "./src/text/Plain.tsx",
     "./vite": "./vite.ts"
   },
   "dependencies": {
