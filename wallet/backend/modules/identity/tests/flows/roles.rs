@@ -245,7 +245,7 @@ fn keyed(label: &str, parts: &[&[u8]]) -> String {
 }
 
 /// The code that the SMS to the new number would have carried, written as the module keeps it.
-fn code_for_new_number(world: &World, session: SessionId, code: &str) {
+pub(crate) fn code_for_new_number(world: &World, session: SessionId, code: &str) {
     let number = keyed("number", &[NUMBER.as_bytes()]);
     let hash = keyed("code", &[&session.to_bytes(), code.as_bytes()]);
     let id = hex(&session.to_bytes());
@@ -259,7 +259,7 @@ fn code_for_new_number(world: &World, session: SessionId, code: &str) {
     ));
 }
 
-async fn renumber(
+pub(crate) async fn renumber(
     world: &World,
     phone: &Phone,
     session: SessionId,

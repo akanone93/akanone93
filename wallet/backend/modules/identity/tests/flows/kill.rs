@@ -22,9 +22,9 @@ use crate::stage;
 use crate::world::World;
 
 /// A program that is killed at the step with this number, the first one being 0.
-struct Nth {
-    at: usize,
-    seen: AtomicUsize,
+pub(crate) struct Nth {
+    pub(crate) at: usize,
+    pub(crate) seen: AtomicUsize,
 }
 
 impl Watch for Nth {
@@ -228,17 +228,19 @@ async fn every_step(sent: Sent) -> Vec<String> {
     found
 }
 
-/// Samples that this harness cannot bring to an answer even without a stop, so that no stop of
-/// theirs is tried here. A new one fails the test.
+/// Samples that have no answer in this harness, so that no stop of theirs is tried here; a new
+/// one fails the test. What the first five ask for is not built, or stays refused (`suite.txt`).
+/// The others need a second proof or another caller than a sample can name: their flows are
+/// stopped in `kill_more.rs`.
 const UNRUN: [&str; 10] = [
     "AddProof (a sign-in on a new phone waits for its proofs)",
-    "AnswerApproval (a new phone asks this one and only the session is given)",
-    "ChangePhone (a code was sent to the new number)",
-    "CompleteRecovery (a recovery of a forgotten PIN is ready)",
     "EndSession (a user of the company is signed in at a browser)",
     "GetChallenge ()",
     "GetEvidence (the movement has not left yet)",
     "PrepareApproval (the session is in a browser)",
+    "AnswerApproval (a new phone asks this one and only the session is given)",
+    "ChangePhone (a code was sent to the new number)",
+    "CompleteRecovery (a recovery of a forgotten PIN is ready)",
     "RedeemPayerCode (the person has an active payer code)",
     "VerifyApproval (the content of a change is prepared)",
 ];
@@ -275,7 +277,9 @@ async fn a_stop_at_any_step_and_the_same_request_again_give_one_effect() {
         .filter_map(|line| line.split_once(": without a stop: "))
         .map(|(name, _)| name)
         .collect();
-    assert_eq!(unrun, UNRUN, "a sample that no stop has tried");
+    let mut expected = UNRUN;
+    expected.sort_unstable();
+    assert_eq!(unrun, expected, "a sample that no stop has tried");
 }
 
 // Verifies: IDN-042.

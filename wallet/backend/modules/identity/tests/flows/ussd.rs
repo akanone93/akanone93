@@ -22,7 +22,7 @@ use crate::sessions::thumb;
 use crate::world::{CELL, DEVICE, PARTY, PhoneKey, World, cell, module, shown};
 
 const NUMBER: &str = "+251911000001";
-const LINE: &str = "operator-session-1";
+pub(crate) const LINE: &str = "operator-session-1";
 const ENVELOPE: &[u8] = b"sealed-pin";
 
 fn millis(at: u64) -> proofs::Instant {
@@ -80,7 +80,7 @@ async fn start(
 }
 
 /// A person with access, and a session that the number has dialled.
-async fn line(world: &World, operator: &str) -> SessionId {
+pub(crate) async fn line(world: &World, operator: &str) -> SessionId {
     let statement = said(world, gateway(world), &dialled(operator, NUMBER));
     let answer = start(world, &statement, false).await.unwrap();
     assert_eq!(answer.start, IdentityUssdStart::Menu);
@@ -251,7 +251,7 @@ pub(crate) fn answering(
 }
 
 /// The same, where the PIN service is asked for this purpose.
-fn answering_for(
+pub(crate) fn answering_for(
     world: World,
     sealed: &IdentitySealedPin,
     asked: &str,
@@ -446,7 +446,7 @@ async fn a_stopped_person_or_a_silent_order_list_opens_no_line() {
 }
 
 /// The content of a loan as the acting part makes it for USSD, with this much paid out.
-fn payment(world: &World, amount: u64) -> String {
+pub(crate) fn payment(world: &World, amount: u64) -> String {
     let until = (u64::try_from(world.now().unix_millis()).unwrap() / 1000 + 60) * 1000;
     let binding = Binding {
         reference: Reference::read("qte_01jv000000e00800000000000b").unwrap(),
@@ -464,7 +464,7 @@ fn payment(world: &World, amount: u64) -> String {
 }
 
 /// The PIN on the last page that the gateway has written for this content, on this line.
-fn last_page(world: &World, content: &str, operator: &str) -> IdentitySealedPin {
+pub(crate) fn last_page(world: &World, content: &str, operator: &str) -> IdentitySealedPin {
     let mut sealed = page(world, SessionId::parse(OTHER).unwrap(), operator);
     sealed.content = text(content.as_bytes());
     sealed
@@ -472,7 +472,7 @@ fn last_page(world: &World, content: &str, operator: &str) -> IdentitySealedPin 
 
 const OTHER: &str = "ses_01jv000000e00800000000000a";
 
-async fn approve(
+pub(crate) async fn approve(
     world: &World,
     operation: &str,
     content: &str,

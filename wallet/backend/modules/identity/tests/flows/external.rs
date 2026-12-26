@@ -47,12 +47,12 @@ pub(crate) fn challenge() -> String {
 
 pub(crate) struct Begun {
     pub(crate) session: SessionId,
-    browser: PhoneKey,
+    pub(crate) browser: PhoneKey,
     pub(crate) state: String,
     pub(crate) nonce: String,
 }
 
-async fn world(linked: bool) -> (World, Arc<FakeBank>) {
+pub(crate) async fn world(linked: bool) -> (World, Arc<FakeBank>) {
     let world = World::new().await;
     let bank = Arc::new(FakeBank::new());
     *world.answers.bank.lock().unwrap() = Some(bank.clone());
@@ -116,7 +116,7 @@ pub(crate) fn claims(world: &World, nonce: &str, changed: (&str, &str)) -> Strin
 
 pub(crate) const HEADER: &str = r#"{"alg":"ES256","kid":"bank-1"}"#;
 
-async fn hand_in(
+pub(crate) async fn hand_in(
     world: &World,
     session: SessionId,
     (code, state, verifier): (&str, &str, &str),
@@ -137,7 +137,7 @@ async fn hand_in(
 }
 
 /// `CompleteSignIn` with a pass that this browser key has signed.
-async fn done(
+pub(crate) async fn done(
     world: &World,
     session: SessionId,
     browser: &PhoneKey,
