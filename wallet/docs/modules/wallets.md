@@ -326,14 +326,14 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 |---|---|---|---|---|
 | `WAL-020` | Every other module **MUST** read and change balances only through `WalletProvider` and the operations of §6. No answer, event or error **MUST** tell the mode; both modes pass one suite (`VER-111`). | C, R | High | WIP |
 | `WAL-021` | `wallet.GetBalance` **MUST** return booked, held and available amount, blocked sides, time, and each active hold with amount, reason code and end, all from one consistent state. | I, E | High | WIP |
-| `WAL-022` | If the provider does not answer in time, then the module **MUST** return the last known values with their time, marked `stale`. It **MUST NOT** decide on a hold or posting with stale values. | F, C | High | SPEC |
+| `WAL-022` | If the provider does not answer in time, then the module **MUST** return the last known values with their time, marked `stale`. It **MUST NOT** decide on a hold or posting with stale values. | F, C | High | WIP |
 | `WAL-023` | Before every hold and posting the module **MUST** check state, blocked side and minimum balance itself, in both modes with the same code. Of debits at the same moment, only those that the available amount covers **MUST** succeed. | P, I, F | High | WIP |
-| `WAL-024` | In connected mode each change, also an opening, **MUST** be recorded with its key before the call. If the answer is lost, then the module **MUST** return `unknown`, keep the amount reserved and ask with `GetPosting`; it **MUST NOT** repeat the change with a new key. | F, C | High | SPEC |
-| `WAL-025` | In connected mode a hold **MUST** count only with the signed statement `hold` of the connector for this account, movement, amount, currency and end. If it is missing or differs, then the module **MUST** release the hold, refuse with `WLT-1060` and raise an alert. | S, C | High | SPEC |
-| `WAL-026` | A hold **MUST** be prolonged before it ends at the provider. If this fails, then the module **MUST** tell the module that placed it before the end, so that no money leaves without a hold. | F, C | High | SPEC |
-| `WAL-029` | In connected mode the steps of a movement **MUST** run in the order of §4.2. After the first posting that uses the hold, the movement **MUST NOT** end as `failed`, `cancelled` or `expired`, and it **MUST** become `completed` only when every posting is `done` or its part stands on `2900` with an exception. | P, F, C | High | SPEC |
-| `WAL-028` | In connected mode the module **MUST** hand a posting, a use of a hold and a reversal to the connector only with instruction and permit of the exit `wallet`. If the guard refuses, then nothing **MUST** be posted, neither at the provider nor in the own ledger. | I, S | High | SPEC |
-| `WAL-027` | In connected mode the module **MUST** find changes made through other channels of the bank within `wallet.providerSync` for wallets in use, and publish `wallet.balanceChanged`. | C, I | Medium | SPEC |
+| `WAL-024` | In connected mode each change, also an opening, **MUST** be recorded with its key before the call. If the answer is lost, then the module **MUST** return `unknown`, keep the amount reserved and ask with `GetPosting`; it **MUST NOT** repeat the change with a new key. | F, C | High | WIP |
+| `WAL-025` | In connected mode a hold **MUST** count only with the signed statement `hold` of the connector for this account, movement, amount, currency and end. If it is missing or differs, then the module **MUST** release the hold, refuse with `WLT-1060` and raise an alert. | S, C | High | WIP |
+| `WAL-026` | A hold **MUST** be prolonged before it ends at the provider. If this fails, then the module **MUST** tell the module that placed it before the end, so that no money leaves without a hold. | F, C | High | WIP |
+| `WAL-029` | In connected mode the steps of a movement **MUST** run in the order of §4.2. After the first posting that uses the hold, the movement **MUST NOT** end as `failed`, `cancelled` or `expired`, and it **MUST** become `completed` only when every posting is `done` or its part stands on `2900` with an exception. | P, F, C | High | WIP |
+| `WAL-028` | In connected mode the module **MUST** hand a posting, a use of a hold and a reversal to the connector only with instruction and permit of the exit `wallet`. If the guard refuses, then nothing **MUST** be posted, neither at the provider nor in the own ledger. | I, S | High | WIP |
+| `WAL-027` | In connected mode the module **MUST** find changes made through other channels of the bank within `wallet.providerSync` for wallets in use, and publish `wallet.balanceChanged`. | C, I | Medium | WIP |
 
 ### 5.3 Restrictions
 
@@ -360,12 +360,12 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-050` | After each `ledger.dayClosed` the module **MUST** make the proof of §4.3 for each currency within `wallet.proofDeadline`, from the stored closing balances. The same inputs **MUST** give the same result. | P, I, F | High | SPEC |
+| `WAL-050` | After each `ledger.dayClosed` the module **MUST** make the proof of §4.3 for each currency within `wallet.proofDeadline`, from the stored closing balances. The same inputs **MUST** give the same result. | P, I, F | High | WIP |
 | `WAL-051` | If the result is `short` or `differs`, then the module **MUST** alert finance at once, name the missing or unexplained amount, and report no own money as free, so that none is taken out before a proof is `covered`. | I, E | High | WIP |
-| `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | SPEC |
+| `WAL-052` | At `wallet.coverCheckTime` of each business day the module **MUST** check the cover again with present balances. If money is still missing at `wallet.coverDeadline`, then an alert of the highest level **MUST** go to finance and compliance. | I, F, E | High | WIP |
 | `WAL-053` | If the statement of an account is missing, then the result **MUST** be `incomplete` and name the account. A statement that arrives or is corrected later **MUST** lead to a new version; the earlier one stays. | I, F | High | WIP |
 | `WAL-054` | `wallet.PutStatement` **MUST** accept each version of a statement once and only from `settlement`. If its opening balance is not the closing balance before it, then it **MUST** be refused with `WLT-1064`. | I, S | High | WIP |
-| `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | SPEC |
+| `WAL-055` | Interest that a bank pays on a safeguarded account **MUST** belong to whom `wallet.safeguardInterest` names. The part of customers or of an authority **MUST** count as required money until it is paid on. | U, I | Medium | WIP |
 
 ### 5.6 Unused wallets and unclaimed money
 
@@ -384,7 +384,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | SPEC |
+| `WAL-070` | When `party.statusChanged` says `deceased`, the module **MUST** block outgoing money of all wallets of the party within 60 s and end its rights in wallets of others. Joint wallets **MUST** follow `wallet.jointOnDeath`. | I, F | High | WIP |
 | `WAL-071` | An estate **MUST** be paid only after documents and shares were entered and a second person has signed. If the shares do not add up to the whole, then the module **MUST** refuse with `WLT-1063`. | S, P | High | WIP |
 | `WAL-072` | If the payment of a share fails, then its money **MUST** stay in `2600` without effect on the other shares. Another receiver **MUST** need new signatures. | F, S | High | WIP |
 | `WAL-080` | If a hold, a restriction of `risk`, `order` or `party`, or a use reported by `WalletUse` exists, then `wallet.Close` **MUST** be refused with `WLT-1062` and every obstacle with its next step; if money is left, with `WLT-1010`. | I, E | High | WIP |
@@ -397,8 +397,8 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. Own limits of customers and running mandates **MUST** be converted at the same rate. | P, F, E | High | SPEC |
-| `WAL-092` | During the period that the pack names, every balance, quote and receipt **MUST** carry the amount in both currencies, and only the one in force **MUST** be payable. | U, C, E | Medium | SPEC |
+| `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. Own limits of customers and running mandates **MUST** be converted at the same rate. | P, F, E | High | WIP |
+| `WAL-092` | During the period that the pack names, every balance, quote and receipt **MUST** carry the amount in both currencies, and only the one in force **MUST** be payable. | U, C, E | Medium | WIP |
 
 ## 6. Operations
 
@@ -563,6 +563,11 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | A claim of the owner needs the confirmation of the approval, no further identity check; it goes to an open `customer` wallet of the claimant. A receiver outside the wallets is refused | `WAL-065`; an outside account cannot be checked | A check of outside accounts |
 | A claim on handed over money is noted and becomes `claimed` when a journal shows that the authority has paid back | `WAL-067`, §3.3 | — |
 | Items on the way out to the authority show as `kept` until the payment is completed | §3.3 has no state between | §3.3 |
+| In connected mode the steps of a movement are kept by their movement and number (`posting_step`), each with one key for ever; another content under the same number is refused | A lost answer can then never lead to a second key | §2.5 |
+| Gap: a refusal of the provider without a reason ends with `WLT-0006`, of the guard with `WLT-0005`, of the payment outside with `WLT-0010`, an ended hold with `WLT-1060` | §8 has no code of its own for them | §8 |
+| A change at the provider is found by reading the balance | No callback exists | §4.2 |
+| A restriction that the provider states is taken over at every reading as one of source `provider`; only a statement of the connector for this wallet and this reading ends it | A missing value must lift nothing | §15.2 |
+| Gap: in connected mode `WalletProvider` refuses with `WLT-0013` opening, closing, entries, reversal by posting ID, a partial release and a wallet of the other mode | Stricter than guessing | §4.1 |
 
 ## 15. Reference tables
 

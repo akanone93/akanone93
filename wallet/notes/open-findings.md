@@ -279,3 +279,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `Reveal` asks no reason yet, though §7.3 of the extension and `ops.RevealValue` need one.
 - No picture comparison with the approved reference; some shadows and corners were replaced by standard values.
 - Five parts hold functions over 60 lines; new `biome-ignore` lines (roles, index keys) need a review.
+
+## Wallets of a bank (found 2026-12-26)
+
+- Connected mode is chosen for each wallet, but the real ports to connector, guard and movement are missing and no program builds it from `wallet.mode`.
+- It refuses opening, closing, single entries, reversal and a partial release; §8 has no own codes for refusals of the provider or the guard.
+- `WAL-091`: own limits and running mandates are not converted. `WAL-092`: balances, quotes and receipts of other modules carry no second currency yet.

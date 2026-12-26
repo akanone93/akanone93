@@ -39,7 +39,7 @@ pub(super) trait Change: Wire + Send + Sync {
 
 impl NativeProvider {
     /// The account that a line names by its code and owner; exactly one must fit.
-    async fn line(&self, tx: &mut Tx<'_>, line: &ProviderLine) -> Result<Line, Fault> {
+    pub(crate) async fn line(&self, tx: &mut Tx<'_>, line: &ProviderLine) -> Result<Line, Fault> {
         let place = match &line.place {
             ProviderPlace::Wallet(wallet) => Place::Wallet(*wallet),
             ProviderPlace::Account(named) => {

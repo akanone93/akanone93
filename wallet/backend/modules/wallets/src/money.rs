@@ -57,10 +57,10 @@ pub struct Balance {
 }
 
 /// What a payment does with one wallet.
-struct Use {
-    wallet: RowId,
-    out: bool,
-    into: bool,
+pub(crate) struct Use {
+    pub(crate) wallet: RowId,
+    pub(crate) out: bool,
+    pub(crate) into: bool,
 }
 
 /// The lines for the ledger, what they do with wallets and what the hold's wallet pays.
@@ -327,7 +327,7 @@ impl Wallets {
 
     /// Locks and checks the wallets. Nothing passes without this: a repeat of a change is
     /// answered by the stored answer of its key before it comes here.
-    async fn check(
+    pub(crate) async fn check(
         &self,
         tx: &mut Tx<'_>,
         uses: &[Use],

@@ -10,7 +10,7 @@
 use core::fmt::Write as _;
 
 use kit_contract::{Admitted, CommitWith, DbStore, Declared, Halt, Refused, Wire};
-use kit_db::{Cause, Context, Digest, IdempotencyKey, Intention, Principal, Request, Tx};
+use kit_db::{Cause, Context, Database, Digest, IdempotencyKey, Intention, Principal, Request, Tx};
 use kit_errors::{Failure, GeneralError, UnknownCode, Unresolved};
 use kit_ids::PartyId;
 use ledger::{Intent, ModuleName};
@@ -27,7 +27,7 @@ kit_db::module!(
 );
 
 /// An answer as it is stored.
-struct Stored<A>(A);
+pub(crate) struct Stored<A>(pub(crate) A);
 
 impl<A: Wire> kit_db::Answer for Stored<A> {
     fn keep(&self) -> Vec<u8> {
@@ -144,7 +144,7 @@ impl NativeProvider {
         F: FirstPart<DbStore, C>,
         W: CommitWith<DbStore, C::Answer>,
     {
-        let (mut own, key, intent) = self.prepared(ctx, admitted, &request).await?;
+        let (mut own, key, intent) = prepared(&self.database, ctx, admitted, &request).await?;
         let cause = match first.proof() {
             Some((class, hash)) => cause.with_proof(class, hash),
             None => cause,
@@ -185,39 +185,39 @@ impl NativeProvider {
             Err(Stop::Database(error)) => Err(refuse(passed(error))),
         }
     }
+}
 
-    /// The context under which the answer of this request stands, with its key and the key
-    /// of the ledger.
-    async fn prepared<O: Declared, C: Change>(
-        &self,
-        ctx: &mut Context,
-        admitted: &Admitted<O>,
-        request: &C,
-    ) -> Result<(Context, IdempotencyKey, Intent), Halt<WalletError>> {
-        let refuse = |failure: Failure| Halt::Passed(failure.into());
-        let module = admitted.principal().calling_module();
-        let module = module.ok_or_else(|| refuse(GeneralError::NotAllowed.into()))?;
-        let key = admitted.key().map(kit_contract::UuidText::as_str);
-        let key = IdempotencyKey::parse(key.unwrap_or_default()).map_err(|e| refuse(e.into()))?;
-        let intent = Intent {
-            module: ModuleName::parse(module.name())
-                .map_err(|_| refuse(GeneralError::NotAllowed.into()))?,
-            key: ledger_key(&key).map_err(|e| refuse(e.into()))?,
-        };
-        let bytes = request.write().to_string().into_bytes();
-        let reading = ctx.read_boxed(|tx| {
-            let bytes = &bytes;
-            Box::pin(async move { tx.optional::<Content>((bytes,)).await })
-        });
-        let found = reading.await.map_err(|error| refuse(passed(error)))?;
-        let hash = found.and_then(|(hash,)| <[u8; 32]>::try_from(hash).ok());
-        let hash = hash.ok_or_else(|| refuse(Failure::internal(Fault::Damaged("hash"))))?;
-        let asked = Request {
-            trace: ctx.request().trace,
-            hash: Digest::new(hash),
-            principal: Principal::parse(module.name()).map_err(|e| refuse(passed(e)))?,
-        };
-        let own = Context::new(&self.database, ctx.deadline(), asked);
-        Ok((own, key, intent))
-    }
+/// The context under which the answer of this request stands, with its key and the key
+/// of the ledger.
+pub(crate) async fn prepared<O: Declared, C: Wire>(
+    database: &Database,
+    ctx: &mut Context,
+    admitted: &Admitted<O>,
+    request: &C,
+) -> Result<(Context, IdempotencyKey, Intent), Halt<WalletError>> {
+    let refuse = |failure: Failure| Halt::Passed(failure.into());
+    let module = admitted.principal().calling_module();
+    let module = module.ok_or_else(|| refuse(GeneralError::NotAllowed.into()))?;
+    let key = admitted.key().map(kit_contract::UuidText::as_str);
+    let key = IdempotencyKey::parse(key.unwrap_or_default()).map_err(|e| refuse(e.into()))?;
+    let intent = Intent {
+        module: ModuleName::parse(module.name())
+            .map_err(|_| refuse(GeneralError::NotAllowed.into()))?,
+        key: ledger_key(&key).map_err(|e| refuse(e.into()))?,
+    };
+    let bytes = request.write().to_string().into_bytes();
+    let reading = ctx.read_boxed(|tx| {
+        let bytes = &bytes;
+        Box::pin(async move { tx.optional::<Content>((bytes,)).await })
+    });
+    let found = reading.await.map_err(|error| refuse(passed(error)))?;
+    let hash = found.and_then(|(hash,)| <[u8; 32]>::try_from(hash).ok());
+    let hash = hash.ok_or_else(|| refuse(Failure::internal(Fault::Damaged("hash"))))?;
+    let asked = Request {
+        trace: ctx.request().trace,
+        hash: Digest::new(hash),
+        principal: Principal::parse(module.name()).map_err(|e| refuse(passed(e)))?,
+    };
+    let own = Context::new(database, ctx.deadline(), asked);
+    Ok((own, key, intent))
 }
