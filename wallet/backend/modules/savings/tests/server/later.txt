@@ -1,9 +1,0 @@
-ListInsuranceProducts
-QuotePolicy
-ListPolicies
-GetClaim
-BuyPolicy
-CancelPolicy
-SetAutoRenew
-FileClaim
-AnswerClaim

@@ -73,6 +73,7 @@ pub(crate) async fn stage(given: String) -> World {
     seed_rule(&world, 99, "99", "99");
     seed_interest(&world);
     crate::stage_groups::seed(&world, &given);
+    crate::stage_insurance::seed(&world, &given);
     if code == "WLT-2006" {
         world.module.outside().state().settings.terms.clear();
     }
@@ -158,7 +159,8 @@ pub(crate) fn effects(world: &World) -> usize {
     let rows = world.db.ask(
         "SELECT (SELECT count(*) FROM savings.request) + (SELECT count(*) FROM savings.goal)
              + (SELECT count(*) FROM savings.kit_outbox)
-             + (SELECT count(*) FROM savings.group_line)",
+             + (SELECT count(*) FROM savings.group_line) + (SELECT count(*) FROM savings.policy)
+             + (SELECT count(*) FROM savings.claim)",
     );
     let outside = world.module.outside().state();
     rows.parse::<usize>().unwrap() + outside.pots.len() + outside.moved.len()

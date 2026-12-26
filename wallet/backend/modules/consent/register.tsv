@@ -242,6 +242,7 @@ risk.risk_service_answer_information_request_request.text	cases	fraud_prevention
 risk.risk_service_find_list_entries_request.account	cases	fraud_prevention	law
 risk.risk_service_open_case_request.text	cases	fraud_prevention	law
 risk.risk_service_put_list_entry_request.account	cases	fraud_prevention	law
+savings.savings_quote.exclusions	cases	service	contract
 staff.staff_change.reason	logs	administration	legitimate_interest
 staff.staff_person.name	logs	administration	legitimate_interest
 staff.staff_person.work_email	logs	administration	legitimate_interest

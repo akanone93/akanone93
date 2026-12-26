@@ -12,6 +12,8 @@ use kit_ids::{
 };
 use kit_money::{Currency, Money};
 
+use crate::insurer::{Cancellation, ClaimFacts, ClaimSent, Cover, InsuranceProduct, Offer};
+
 /// No clear answer came: nobody knows whether it was carried out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Unanswered;
@@ -64,6 +66,10 @@ pub enum MoveKind {
     GroupContribution,
     /// `group_payout`.
     GroupPayout,
+    /// `partner_payment`: a premium.
+    PartnerPayment,
+    /// `partner_payout`: money of an insurer for the holder.
+    PartnerPayout,
 }
 
 /// What a movement of a group carries: the member it concerns, and for a payout the approval
@@ -121,7 +127,7 @@ pub struct Mandate {
     pub party: PartyId,
     /// The wallet that pays.
     pub source: WalletId,
-    /// The goal that receives.
+    /// The goal that receives, or the policy whose premium it pays.
     pub goal: SavingsId,
     /// The most that one run may move.
     pub most: Money,
@@ -195,6 +201,12 @@ pub struct Settings {
     pub rate_notice_days: u32,
     /// `savings.holdingMaxAge` in days.
     pub holding_max_age_days: u32,
+    /// The code of the statement that the institution only arranges insurance.
+    pub arranger_code: String,
+    /// The code of the way to complain about insurance.
+    pub complaint_code: String,
+    /// `savings.claimEnquiryInterval` in hours.
+    pub claim_enquiry_hours: u32,
     /// The settings of groups.
     pub groups: GroupSettings,
     /// `savings.terms`: every version of every product.
@@ -307,4 +319,49 @@ pub trait Outside: Send + Sync {
     ) -> impl Future<Output = Answer<bool>> + Send;
     /// `investments.ListHoldings` of the provider, for this party alone.
     fn holdings(&self, party: PartyId) -> impl Future<Output = Answer<Vec<Holding>>> + Send;
+    /// Whether this document belongs to this party.
+    fn owns_document(
+        &self,
+        party: PartyId,
+        document: &str,
+    ) -> impl Future<Output = Answer<bool>> + Send;
+    /// `insurance.ListProducts`.
+    fn insurance_products(&self) -> impl Future<Output = Answer<Vec<InsuranceProduct>>> + Send;
+    /// `insurance.GetQuote`; none where the insurer offers no cover.
+    fn insurance_quote(
+        &self,
+        insurer: &str,
+        product: &str,
+        insured: PartyId,
+        answers: Option<PrivateTextId>,
+    ) -> impl Future<Output = Answer<Option<Offer>>> + Send;
+    /// `insurance.BuyPolicy`, the policy ID as unique key.
+    fn insurance_buy(
+        &self,
+        policy: SavingsId,
+        quote: &str,
+        insured: PartyId,
+    ) -> impl Future<Output = Answer<Cover>> + Send;
+    /// `insurance.GetPolicy`.
+    fn insurance_get(&self, policy: SavingsId) -> impl Future<Output = Answer<Cover>> + Send;
+    /// `insurance.ReportPremium`, once for its key.
+    fn insurance_premium(
+        &self,
+        policy: SavingsId,
+        due: Date,
+        amount: Money,
+        key: &str,
+    ) -> impl Future<Output = Answer<Cover>> + Send;
+    /// `insurance.CancelPolicy`, the same answer for every repeat.
+    fn insurance_cancel(
+        &self,
+        policy: SavingsId,
+        on: Date,
+    ) -> impl Future<Output = Answer<Cancellation>> + Send;
+    /// `insurance.FileClaim`, the claim ID as unique key.
+    fn insurance_file(&self, claim: &ClaimSent) -> impl Future<Output = Answer<()>> + Send;
+    /// `insurance.FileClaim` with the action `add`, once for its answers.
+    fn insurance_add(&self, claim: &ClaimSent) -> impl Future<Output = Answer<()>> + Send;
+    /// `insurance.GetClaim`.
+    fn insurance_claim(&self, claim: &str) -> impl Future<Output = Answer<ClaimFacts>> + Send;
 }

@@ -49,6 +49,8 @@ impl<O: Outside> SavingsModule<O> {
         Ok(ListHoldingsResponse {
             next_page_token: next.transpose().map_err(|_| Fault::Damaged)?,
             holdings,
+            transactions: Vec::new(),
+            risk_notice_code: crate::goals::code("investment_risk")?,
         })
     }
 }

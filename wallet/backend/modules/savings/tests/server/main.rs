@@ -20,6 +20,8 @@ mod door;
 mod goals;
 mod group_flows;
 mod groups;
+mod insurance;
+mod insurer_fake;
 mod interest;
 mod interface;
 mod outside;
@@ -28,6 +30,7 @@ mod repairs;
 mod rules;
 mod stage;
 mod stage_groups;
+mod stage_insurance;
 mod world;
 
 use kit_db::{check_queries, unused_files};

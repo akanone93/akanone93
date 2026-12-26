@@ -155,4 +155,34 @@ kit_db::queries! {
         (RowId,) -> (String);
     read EntriesOf = "queries/entries_of.sql":
         (RowId, Option<RowId>, i64) -> (String);
+    write NewQuote = "queries/new_quote.sql": (&'a str) -> (String);
+    write NewPolicy = "queries/new_policy.sql": (&'a str) -> (String);
+    write ActivatePolicy = "queries/activate_policy.sql": (&'a str) -> (String);
+    write EndPolicy = "queries/end_policy.sql": (&'a str) -> (String);
+    write PlanRenewal = "queries/plan_renewal.sql": (&'a str) -> (String);
+    write SetRenewal = "queries/set_renewal.sql": (&'a str) -> (String);
+    write EndRenewal = "queries/end_renewal.sql": (&'a str) -> (String);
+    write MandateGone = "queries/mandate_gone.sql": (&'a str) -> (String);
+    write ClaimPremium = "queries/claim_premium.sql": (&'a str) -> (String);
+    write EndPremium = "queries/end_premium.sql": (&'a str) -> (String);
+    write NoteUnpaid = "queries/note_unpaid.sql": (&'a str) -> (String);
+    write AskCancel = "queries/ask_cancel.sql": (&'a str) -> (String);
+    write RefuseCancel = "queries/refuse_cancel.sql": (&'a str) -> (String);
+    write NewClaim = "queries/new_claim.sql": (&'a str) -> (String);
+    write MoveClaim = "queries/move_claim.sql": (&'a str) -> (String);
+    write NoteEnquiry = "queries/note_enquiry.sql": (&'a str) -> (String);
+    write AnswerClaim = "queries/answer_claim.sql": (&'a str) -> (String);
+    write NotePaymentOfInsurer = "queries/note_payment_of_insurer.sql": (&'a str) -> (String);
+    write EndPayment = "queries/end_payment.sql": (&'a str) -> (String);
+    read QuoteByRef = "queries/quote_by_ref.sql": (&'a str) -> (String);
+    read PolicyById = "queries/policy_by_id.sql": (RowId) -> (String);
+    read PolicyByKey = "queries/policy_by_key.sql": (&'a str) -> (String);
+    read PoliciesOf = "queries/policies_of.sql": (RowId, Option<RowId>, i64) -> (String);
+    read PoliciesOpen = "queries/policies_open.sql": (Option<RowId>) -> (String);
+    read MandatesEnding = "queries/mandates_ending.sql": () -> (String);
+    read ClaimById = "queries/claim_by_id.sql": (RowId) -> (String);
+    read ClaimByKey = "queries/claim_by_key.sql": (&'a str) -> (String);
+    read ClaimsDue = "queries/claims_due.sql": (&'a str) -> (String);
+    read PaymentsOpen = "queries/payments_open.sql": () -> (String);
+    read QuoteOfPolicy = "queries/quote_of_policy.sql": (RowId) -> (String);
 }

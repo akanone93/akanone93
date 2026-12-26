@@ -21,7 +21,7 @@ async fn saving(world: &World) -> (String, String) {
     let _ = world.db.ask(
         "SELECT kit.open_cause('by-hand', sha256('a'), 'savings.Seed',
              '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL);
-         UPDATE savings.goal SET created_at = '2026-12-01T10:00:00Z'",
+         UPDATE savings.goal SET created_at = '2026-12-01T10:00:00.000Z'",
     );
     (goal, pot)
 }
