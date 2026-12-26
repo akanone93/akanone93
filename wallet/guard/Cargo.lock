@@ -1434,6 +1434,7 @@ dependencies = [
  "proptest",
  "tokio",
  "tokio-postgres",
+ "wallet-door",
 ]
 
 [[package]]
