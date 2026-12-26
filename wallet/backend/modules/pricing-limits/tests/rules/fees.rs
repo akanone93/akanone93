@@ -18,7 +18,7 @@ fn check(
     schedule: FeeSchedule,
     products: &[Allowed],
     home: PlaceRules,
-) -> Result<CheckedFees, pricing_limits::PricingError> {
+) -> Result<CheckedFees, pricing_limits::PricingFault> {
     CheckedFees::check(schedule, products, &packs(home))
 }
 
@@ -158,7 +158,7 @@ fn a_fee_above_the_law_is_refused_at_the_amount_where_it_passes_it() {
 fn union(
     order: Vec<pricing_limits::Charge>,
     instant: Vec<pricing_limits::Charge>,
-) -> Result<CheckedFees, pricing_limits::PricingError> {
+) -> Result<CheckedFees, pricing_limits::PricingFault> {
     let largest = |amounts, units_of| FeeMaximum {
         movement_type: code("bank_transfer_out"),
         amounts,

@@ -10,7 +10,7 @@ use kit_money::{Currency, Money, MoneyError, PositiveMoney, Ppm, Rate};
 use crate::Code;
 use crate::choose::{Market, Need, Rule, arrange, markets, pick};
 use crate::condition::Condition;
-use crate::error::{PricingError, PricingRefusal};
+use crate::error::{PricingFault, PricingRefusal};
 use crate::facts::{Facts, NumberField};
 use crate::finding::Finding;
 use crate::region::Allowed;
@@ -39,7 +39,7 @@ impl MidRate {
     ///
     /// # Errors
     /// `Money` for the same currency twice, for zero and below, and for every other text.
-    pub fn parse(base: Currency, quote: Currency, text: &str) -> Result<Self, PricingError> {
+    pub fn parse(base: Currency, quote: Currency, text: &str) -> Result<Self, PricingFault> {
         let end = Instant::from_unix_millis(0).map_err(|_| MoneyError::OutOfRange)?;
         let text = Rate::parse(base, quote, text, end)?.value_text();
         let (whole, decimals) = text.split_once('.').unwrap_or((&text, ""));
@@ -71,7 +71,7 @@ impl MidRate {
     }
 
     /// The value of one unit of `from` in the other currency, as a fraction of whole numbers.
-    fn fraction(self, from: Currency) -> Result<(i128, i128), PricingError> {
+    fn fraction(self, from: Currency) -> Result<(i128, i128), PricingFault> {
         if from == self.base {
             Ok((self.scaled, ONE))
         } else if from == self.quote {
@@ -94,7 +94,7 @@ impl MidRate {
     ///
     /// # Errors
     /// `Money` if the amount has neither currency or the result is too large.
-    pub fn value_of(self, amount: Money) -> Result<Money, PricingError> {
+    pub fn value_of(self, amount: Money) -> Result<Money, PricingFault> {
         let to = self.other(amount.currency());
         let (dividend, divisor) = in_units(amount, to, self.fraction(amount.currency())?)?;
         let divisor = u128::try_from(divisor)
@@ -153,11 +153,11 @@ pub fn exchange(
     margin: Ppm,
     amount: PositiveMoney,
     valid_until: Instant,
-) -> Result<ExchangeQuote, PricingError> {
+) -> Result<ExchangeQuote, PricingFault> {
     let from = amount.currency();
     let to = mid.other(from);
     let (up, down) = mid.fraction(from)?;
-    let none = || PricingError::from(PricingRefusal::RateNotAvailable);
+    let none = || PricingFault::from(PricingRefusal::RateNotAvailable);
     let kept = WHOLE
         .checked_sub(i128::from(margin.parts()))
         .filter(|kept| *kept > 0);
@@ -234,7 +234,7 @@ impl CheckedMargins {
     ///
     /// # Errors
     /// `WLT-1210` with an example.
-    pub fn check(set: MarginSet, allowed: &[Allowed]) -> Result<Self, PricingError> {
+    pub fn check(set: MarginSet, allowed: &[Allowed]) -> Result<Self, PricingFault> {
         if let Some(rule) = set.rules.iter().find(|rule| rule.margin >= Ppm::WHOLE) {
             return Err(Finding::Value(rule.code.clone()).into());
         }
@@ -266,7 +266,7 @@ impl CheckedMargins {
         amount: PositiveMoney,
         to: Currency,
         facts: &Facts,
-    ) -> Result<Ppm, PricingError> {
+    ) -> Result<Ppm, PricingFault> {
         let facts = facts
             .clone()
             .with_number(NumberField::Amount, amount.minor_units());

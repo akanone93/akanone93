@@ -16,7 +16,7 @@ use crate::document::{self, Unreadable};
 use crate::{
     Allowed, Calendar, CheckedCommission, CheckedFees, CheckedMargins, CommissionRequest,
     CounterBook, Facts, Finding, LimitRequest, LimitRules, LineKind, Packs, Personal, Places,
-    PriceRequest, Priced, PricingError, PricingRefusal, ReferenceRates, Trial, TrialData, price,
+    PriceRequest, Priced, PricingFault, PricingRefusal, ReferenceRates, Trial, TrialData, price,
     trial,
 };
 
@@ -141,10 +141,10 @@ fn named(finding: &Finding) -> &'static str {
     }
 }
 
-impl From<PricingError> for Stop {
-    fn from(error: PricingError) -> Self {
+impl From<PricingFault> for Stop {
+    fn from(error: PricingFault) -> Self {
         match error {
-            PricingError::Refused(PricingRefusal::RuleSetInvalid(found)) => {
+            PricingFault::Refused(PricingRefusal::RuleSetInvalid(found)) => {
                 Self::Faulty(named(&found))
             }
             _ => Self::Faulty("not_possible"),
@@ -295,7 +295,7 @@ fn nothing(movement: &PastMovement) -> Money {
     Money::new(movement.amount.currency(), 0)
 }
 
-fn absent() -> PricingError {
+fn absent() -> PricingFault {
     PricingRefusal::NoFeeRule.into()
 }
 
@@ -303,7 +303,7 @@ fn fee_of(
     fees: Option<&CheckedFees>,
     packs: &Packs,
     movement: &PastMovement,
-) -> Result<Priced, PricingError> {
+) -> Result<Priced, PricingFault> {
     let request = PriceRequest {
         amount: movement.amount,
         facts: &movement.facts,
@@ -324,7 +324,7 @@ fn fee_of(
 fn commission_of(
     plan: Option<&CheckedCommission>,
     movement: &PastMovement,
-) -> Result<Priced, PricingError> {
+) -> Result<Priced, PricingFault> {
     let request = CommissionRequest {
         amount: movement.amount,
         charges: movement.charges,
@@ -341,7 +341,7 @@ fn commission_of(
 fn margin_of(
     margins: Option<&CheckedMargins>,
     movement: &PastMovement,
-) -> Result<Priced, PricingError> {
+) -> Result<Priced, PricingFault> {
     let income = match movement.received {
         Some(to) if to != movement.amount.currency() => {
             let margins = margins.ok_or_else(absent)?;
@@ -361,8 +361,8 @@ fn limited(
     book: &RefCell<CounterBook>,
     rates: &ReferenceRates,
     movement: &PastMovement,
-) -> Result<Priced, PricingError> {
-    let unknown = PricingError::Request { field: "limit" };
+) -> Result<Priced, PricingFault> {
+    let unknown = PricingFault::Request { field: "limit" };
     let request = movement.limit.as_ref().ok_or(unknown)?;
     // Without rules before, nothing was refused.
     if let Some(rules) = rules {

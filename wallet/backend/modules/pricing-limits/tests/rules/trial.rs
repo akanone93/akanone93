@@ -9,22 +9,22 @@
     reason = "helpers have the signature that the trial takes; helpers have the signature of their caller"
 )]
 
-use pricing_limits::{Priced, PricingError, PricingRefusal, TRIAL_DAYS, TrialData, trial};
+use pricing_limits::{Priced, PricingFault, PricingRefusal, TRIAL_DAYS, TrialData, trial};
 
 use crate::support::units;
 
-fn priced(fee: i64) -> Result<Priced, PricingError> {
+fn priced(fee: i64) -> Result<Priced, PricingFault> {
     Ok(Priced {
         income: units("XOF", fee),
         commission: units("XOF", fee / 10),
     })
 }
 
-fn old(amount: &i64) -> Result<Priced, PricingError> {
+fn old(amount: &i64) -> Result<Priced, PricingFault> {
     priced(*amount / 100)
 }
 
-fn new(amount: &i64) -> Result<Priced, PricingError> {
+fn new(amount: &i64) -> Result<Priced, PricingFault> {
     match *amount {
         5000 => Err(PricingRefusal::NoFeeRule.into()),
         2000 => priced(50),
@@ -66,6 +66,6 @@ fn a_trial_over_nothing_or_with_a_missing_fact_is_no_trial() {
         past: &[1][..],
         ..data
     };
-    let unknown = |_: &i64| Err(PricingError::Request { field: "facts" });
+    let unknown = |_: &i64| Err(PricingFault::Request { field: "facts" });
     assert!(trial(&one, old, unknown).is_err());
 }

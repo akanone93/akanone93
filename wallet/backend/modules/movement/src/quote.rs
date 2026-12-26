@@ -169,7 +169,7 @@ impl Engine {
             .await?;
         if let Some(refusal) = verdict.refusal {
             return Err(
-                pricing_limits::PricingError::from(PricingRefusal::Limit(Box::new(refusal))).into(),
+                pricing_limits::PricingFault::from(PricingRefusal::Limit(Box::new(refusal))).into(),
             );
         }
         if verdict

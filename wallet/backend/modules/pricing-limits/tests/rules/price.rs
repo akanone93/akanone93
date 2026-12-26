@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use pricing_limits::{
     ChargePayer, CheckedFees, CodeField, Condition, FreeAllowance, GiveBack, LineKind, Packs,
-    Payer, Period, PlaceMark, PlaceRules, Places, Price, PriceRequest, PricingError,
+    Payer, Period, PlaceMark, PlaceRules, Places, Price, PriceRequest, PricingFault,
     PricingRefusal, Refund, Tariff, Tax, TaxBase, TaxPayer, TaxValue, give_back, price,
 };
 use proptest::prelude::*;
@@ -22,7 +22,7 @@ fn calculate(
     packs: &Packs,
     movement_type: &str,
     amount: i64,
-) -> Result<Price, PricingError> {
+) -> Result<Price, PricingFault> {
     let request = PriceRequest {
         amount: sent(fees.schedule().rules[0].currency.code(), amount),
         facts: &facts(movement_type),
@@ -323,7 +323,7 @@ fn a_case_that_no_product_allows_has_no_price() {
     let (fees, packs) = checked_testland();
     let refusal =
         |movement_type, amount| calculate(&fees, &packs, movement_type, amount).unwrap_err();
-    let none = PricingError::Refused(PricingRefusal::NoFeeRule);
+    let none = PricingFault::Refused(PricingRefusal::NoFeeRule);
     assert_eq!(refusal("cash_out", 100), none);
     assert_eq!(refusal("p2p_transfer", 500_001), none);
 }
@@ -342,7 +342,7 @@ fn a_refund_gives_the_fee_back_as_the_rule_states() {
             now: sent("XOF", now),
         };
         let lines = give_back(&price, &refund)?;
-        Ok::<_, PricingError>(
+        Ok::<_, PricingFault>(
             lines
                 .iter()
                 .map(|line| line.amount.minor_units())
@@ -358,7 +358,7 @@ fn a_refund_gives_the_fee_back_as_the_rule_states() {
     );
     assert_eq!(returned(GiveBack::Proportion, 0, 12_000), Ok(225));
     let refused = returned(GiveBack::Proportion, 6_000, 6_001);
-    assert_eq!(refused, Err(PricingError::Request { field: "refund" }));
+    assert_eq!(refused, Err(PricingFault::Request { field: "refund" }));
 }
 
 proptest! {

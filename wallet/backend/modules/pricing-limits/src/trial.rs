@@ -5,7 +5,7 @@
 
 use kit_money::Money;
 
-use crate::error::PricingError;
+use crate::error::PricingFault;
 
 /// The days of history that a trial needs before it may leave out the reference data.
 pub const TRIAL_DAYS: u32 = 30;
@@ -48,15 +48,15 @@ pub struct TrialData<'a, T> {
 }
 
 /// An answer of the rules: a price, or a refusal of this movement. Anything else stops the trial.
-fn judged(answer: Result<Priced, PricingError>) -> Result<Option<Priced>, PricingError> {
+fn judged(answer: Result<Priced, PricingFault>) -> Result<Option<Priced>, PricingFault> {
     match answer {
         Ok(priced) => Ok(Some(priced)),
-        Err(PricingError::Refused(_)) => Ok(None),
+        Err(PricingFault::Refused(_)) => Ok(None),
         Err(other) => Err(other),
     }
 }
 
-fn add(sums: &mut Vec<Money>, old: Money, new: Money) -> Result<(), PricingError> {
+fn add(sums: &mut Vec<Money>, old: Money, new: Money) -> Result<(), PricingFault> {
     let change = new.checked_sub(old)?;
     if change.minor_units() == 0 {
         return Ok(());
@@ -78,9 +78,9 @@ fn add(sums: &mut Vec<Money>, old: Money, new: Money) -> Result<(), PricingError
 /// A trial that fails is no trial.
 pub fn trial<T>(
     data: &TrialData<'_, T>,
-    old: impl Fn(&T) -> Result<Priced, PricingError>,
-    new: impl Fn(&T) -> Result<Priced, PricingError>,
-) -> Result<Trial, PricingError> {
+    old: impl Fn(&T) -> Result<Priced, PricingFault>,
+    new: impl Fn(&T) -> Result<Priced, PricingFault>,
+) -> Result<Trial, PricingFault> {
     let from_reference = data.history_days < TRIAL_DAYS;
     let movements = if from_reference {
         data.reference
@@ -88,7 +88,7 @@ pub fn trial<T>(
         data.past
     };
     if movements.is_empty() {
-        return Err(PricingError::Request { field: "movements" });
+        return Err(PricingFault::Request { field: "movements" });
     }
     let mut result = Trial {
         from_reference,

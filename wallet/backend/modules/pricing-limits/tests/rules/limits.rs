@@ -5,7 +5,7 @@
 
 use pricing_limits::{
     Calendar, CodeField, Condition, CounterBook, Effect, Finding, Group, Limit, LimitRules,
-    Measure, MidRate, NumberField, Owner, Period, Personal, PlaceMark, PlaceRules, PricingError,
+    Measure, MidRate, NumberField, Owner, Period, Personal, PlaceMark, PlaceRules, PricingFault,
     PricingRefusal, Reached, ReferenceRates, Scope, Side,
 };
 use proptest::prelude::*;
@@ -166,7 +166,7 @@ fn numbers_of_movements_and_of_receivers_are_counted() {
 fn another_currency_counts_with_the_reference_rate_and_never_without_one() {
     let mut bank = Bank::new(vec![limit("day", Period::Day, 2_000)]);
     let mut request = movement("p2p_transfer", units("KWD", 1_000), NOON);
-    let none = PricingError::Refused(PricingRefusal::RateNotAvailable);
+    let none = PricingFault::Refused(PricingRefusal::RateNotAvailable);
     let take = |bank: &mut Bank, request| {
         let nobody = Personal::default();
         bank.book
@@ -287,7 +287,7 @@ pub(crate) fn country(limits: Vec<Limit>) -> PlaceRules {
     }
 }
 
-pub(crate) fn check(own: Vec<Limit>, home: PlaceRules) -> Result<LimitRules, PricingError> {
+pub(crate) fn check(own: Vec<Limit>, home: PlaceRules) -> Result<LimitRules, PricingFault> {
     let calendar = Calendar::new(home.zone.clone(), 1).unwrap();
     let products = [allowed("p2p_transfer", "XOF", (1, 1_000_000))];
     LimitRules::check(limit_set(own), &products, packs(home), calendar)

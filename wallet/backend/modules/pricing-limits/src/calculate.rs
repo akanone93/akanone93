@@ -8,7 +8,7 @@ use kit_money::{Money, PositiveMoney, Ppm};
 
 use crate::Code;
 use crate::condition::Truth;
-use crate::error::{PricingError, PricingRefusal};
+use crate::error::{PricingFault, PricingRefusal};
 use crate::facts::{Facts, NumberField};
 use crate::fees::{ChargePayer, CheckedFees, FeeRule, FreeAllowance, GiveBack, Payer};
 use crate::place::{Packs, Places, Tax, TaxBase, TaxPayer};
@@ -116,7 +116,7 @@ pub fn price(
     fees: &CheckedFees,
     packs: &Packs,
     request: &PriceRequest<'_>,
-) -> Result<Price, PricingError> {
+) -> Result<Price, PricingFault> {
     let amount = request.amount.money();
     let facts = request
         .facts
@@ -158,27 +158,27 @@ pub fn price(
 }
 
 /// The sum of the lines of one payer.
-fn total(lines: &[PriceLine], payer: Payer, like: Money) -> Result<Money, PricingError> {
+fn total(lines: &[PriceLine], payer: Payer, like: Money) -> Result<Money, PricingFault> {
     let mut own = lines.iter().filter(|line| line.payer == payer);
     let zero = Money::new(like.currency(), 0);
     Ok(own.try_fold(zero, |sum, line| sum.checked_add(line.amount))?)
 }
 
 /// The taxes whose condition holds.
-fn due<'t>(taxes: &[&'t Tax], facts: &Facts) -> Result<Vec<&'t Tax>, PricingError> {
+fn due<'t>(taxes: &[&'t Tax], facts: &Facts) -> Result<Vec<&'t Tax>, PricingFault> {
     let mut due = Vec::new();
     for tax in taxes {
         match tax.when.holds(facts) {
             Truth::Yes => due.push(*tax),
             Truth::No => {}
-            Truth::Unknown => return Err(PricingError::Request { field: "facts" }),
+            Truth::Unknown => return Err(PricingFault::Request { field: "facts" }),
         }
     }
     Ok(due)
 }
 
 /// The parts of a charge by payer; together they are the charge.
-fn by_payer(payer: &ChargePayer, whole: Money) -> Result<Vec<(Payer, Money)>, PricingError> {
+fn by_payer(payer: &ChargePayer, whole: Money) -> Result<Vec<(Payer, Money)>, PricingFault> {
     match payer {
         ChargePayer::One(payer) => Ok(vec![(*payer, whole)]),
         ChargePayer::Divided(parts) => {
@@ -194,7 +194,7 @@ fn charge(
     amount: Money,
     taxes: &[&Tax],
     lines: &mut Vec<PriceLine>,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     for charge in &rule.charges {
         let whole = charge.tariff.value(amount)?;
         let code = &charge.code;
@@ -222,7 +222,7 @@ fn tax_payers(
     tax: &Tax,
     payer: &ChargePayer,
     due: Money,
-) -> Result<Vec<(Payer, Money)>, PricingError> {
+) -> Result<Vec<(Payer, Money)>, PricingFault> {
     match tax.payer {
         TaxPayer::Party(payer) => Ok(vec![(payer, due)]),
         TaxPayer::PayerOfFee => by_payer(payer, due),
@@ -233,9 +233,9 @@ fn tax_fee(
     charge: &Code,
     whole: Money,
     taxes: &[&Tax],
-    payers: impl Fn(&Tax, Money) -> Result<Vec<(Payer, Money)>, PricingError>,
+    payers: impl Fn(&Tax, Money) -> Result<Vec<(Payer, Money)>, PricingFault>,
     lines: &mut Vec<PriceLine>,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     for tax in taxes.iter().filter(|tax| tax.base == TaxBase::Fee) {
         for (payer, amount) in payers(tax, tax.on(whole)?)? {
             let kind = LineKind::TaxOnFee {
@@ -262,7 +262,7 @@ fn waive(
     free: &FreeMovements,
     waived: &mut Vec<WaivedCharge>,
     lines: &mut Vec<PriceLine>,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     let pays_tax =
         free.allowance.institution_pays_tax && taxes.iter().any(|tax| tax.base == TaxBase::Fee);
     let account = if pays_tax {
@@ -293,11 +293,11 @@ fn tax_amount(
     amount: Money,
     taxes: &[&Tax],
     lines: &mut Vec<PriceLine>,
-) -> Result<(), PricingError> {
+) -> Result<(), PricingFault> {
     for tax in taxes.iter().filter(|tax| tax.base == TaxBase::Amount) {
         // A tax on the amount never names the payer of a fee; the check of the packs refuses it.
         let TaxPayer::Party(payer) = tax.payer else {
-            return Err(PricingError::Request { field: "taxes" });
+            return Err(PricingFault::Request { field: "taxes" });
         };
         let kind = LineKind::TaxOnAmount {
             account: tax.account.clone(),
@@ -319,15 +319,15 @@ pub(crate) fn part_of_refund(
     policy: GiveBack,
     amount: PositiveMoney,
     refund: &Refund,
-) -> Result<Money, PricingError> {
+) -> Result<Money, PricingFault> {
     let before = refund.before.minor_units();
     let after = refund.before.checked_add(refund.now.money())?;
     if before < 0 || after.checked_cmp(amount.money())?.is_gt() {
-        return Err(PricingError::Request { field: "refund" });
+        return Err(PricingFault::Request { field: "refund" });
     }
     let whole = u128::from(amount.minor_units().unsigned_abs());
     let whole =
-        std::num::NonZeroU128::new(whole).ok_or(PricingError::Request { field: "amount" })?;
+        std::num::NonZeroU128::new(whole).ok_or(PricingFault::Request { field: "amount" })?;
     let up_to = |part: i64| {
         let product = i128::from(value.minor_units()).checked_mul(i128::from(part));
         let product = product.ok_or(kit_money::MoneyError::Overflow)?;
@@ -353,7 +353,7 @@ pub struct Refund {
 ///
 /// # Errors
 /// `Request` if all refunds together are more than the amount.
-pub fn give_back(price: &Price, refund: &Refund) -> Result<Vec<PriceLine>, PricingError> {
+pub fn give_back(price: &Price, refund: &Refund) -> Result<Vec<PriceLine>, PricingFault> {
     let mut lines = Vec::new();
     for line in &price.lines {
         let amount = part_of_refund(line.amount, price.give_back, price.amount, refund)?;

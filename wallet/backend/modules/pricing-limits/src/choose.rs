@@ -9,7 +9,7 @@ use kit_money::Currency;
 
 use crate::Code;
 use crate::condition::{Condition, Truth};
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::facts::Facts;
 use crate::finding::{Example, Finding};
 use crate::region::{Allowed, Asked, Region, cut};
@@ -173,7 +173,7 @@ pub(crate) fn pick<'r, R: Rule>(
     order: &[usize],
     market: Market,
     facts: &Facts,
-) -> Result<Option<&'r R>, PricingError> {
+) -> Result<Option<&'r R>, PricingFault> {
     for rule in order.iter().filter_map(|place| rules.get(*place)) {
         if rule.market() != market {
             continue;
@@ -181,7 +181,7 @@ pub(crate) fn pick<'r, R: Rule>(
         match rule.when().holds(facts) {
             Truth::Yes => return Ok(Some(rule)),
             Truth::No => {}
-            Truth::Unknown => return Err(PricingError::Request { field: "facts" }),
+            Truth::Unknown => return Err(PricingFault::Request { field: "facts" }),
         }
     }
     Ok(None)

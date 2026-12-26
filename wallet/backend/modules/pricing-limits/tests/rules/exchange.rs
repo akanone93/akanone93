@@ -4,7 +4,7 @@
 //! Exchange: what a quote shows, and that changing money forth and back never gives a gain.
 
 use pricing_limits::{
-    CheckedMargins, CodeField, Condition, Finding, MarginRule, MarginSet, MidRate, PricingError,
+    CheckedMargins, CodeField, Condition, Finding, MarginRule, MarginSet, MidRate, PricingFault,
     PricingRefusal, exchange,
 };
 use proptest::prelude::*;
@@ -65,10 +65,10 @@ fn an_exchange_that_would_give_nothing_is_refused() {
     let refused = exchange(mid("KWD", "XOF", "900"), ppm(0), sent("KWD", 1), end);
     assert_eq!(
         refused,
-        Err(PricingError::Refused(PricingRefusal::RateNotAvailable))
+        Err(PricingFault::Refused(PricingRefusal::RateNotAvailable))
     );
     let other = exchange(mid("KWD", "XOF", "900"), ppm(0), sent("USD", 1), end);
-    assert!(matches!(other, Err(PricingError::Money(_))));
+    assert!(matches!(other, Err(PricingFault::Money(_))));
 }
 
 fn margin(name: &str, when: Condition, parts: i32) -> MarginRule {
@@ -81,7 +81,7 @@ fn margin(name: &str, when: Condition, parts: i32) -> MarginRule {
     }
 }
 
-fn margins(rules: Vec<MarginRule>) -> Result<CheckedMargins, PricingError> {
+fn margins(rules: Vec<MarginRule>) -> Result<CheckedMargins, PricingFault> {
     let set = MarginSet {
         code: code("rates"),
         version: 1,

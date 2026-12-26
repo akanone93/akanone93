@@ -8,9 +8,9 @@ use jiff::tz::TimeZone;
 use jiff::{Timestamp, ZonedDateTime};
 use kit_ids::Instant;
 
-use crate::error::PricingError;
+use crate::error::PricingFault;
 
-const RANGE: PricingError = PricingError::Request { field: "at" };
+const RANGE: PricingFault = PricingFault::Request { field: "at" };
 
 /// The time zone of an institution or of a place.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,11 +21,11 @@ impl LocalZone {
     ///
     /// # Errors
     /// `Request` with the field `calendar.timeZone` for every other name.
-    pub fn named(name: &str) -> Result<Self, PricingError> {
+    pub fn named(name: &str) -> Result<Self, PricingFault> {
         let zone = TimeZone::get(name).ok();
         zone.filter(|zone| zone.iana_name() == Some(name) && name != "Etc/Unknown")
             .map(Self)
-            .ok_or(PricingError::Request {
+            .ok_or(PricingFault::Request {
                 field: "calendar.timeZone",
             })
     }
@@ -34,10 +34,10 @@ impl LocalZone {
     ///
     /// # Errors
     /// `Request` with the field `calendar.timeZone` for a rule that is not possible.
-    pub fn with_rule(rule: &str) -> Result<Self, PricingError> {
+    pub fn with_rule(rule: &str) -> Result<Self, PricingFault> {
         TimeZone::posix(rule)
             .map(Self)
-            .map_err(|_| PricingError::Request {
+            .map_err(|_| PricingFault::Request {
                 field: "calendar.timeZone",
             })
     }
@@ -47,7 +47,7 @@ impl LocalZone {
     }
 
     /// The first moment of a local day; later than 00:00 where the clock skips midnight.
-    fn start_of(&self, day: Date) -> Result<Instant, PricingError> {
+    fn start_of(&self, day: Date) -> Result<Instant, PricingFault> {
         let start = day
             .to_zoned_datetime(self.0.clone())
             .and_then(|start| start.start_of_day());
@@ -59,7 +59,7 @@ impl LocalZone {
     /// The moment at which the clock shows this time on this day; the second one if it does so
     /// twice, so that hours that are shown again belong to the same window; after the gap if it
     /// never does.
-    fn moment(&self, day: Date, time: Time) -> Result<Instant, PricingError> {
+    fn moment(&self, day: Date, time: Time) -> Result<Instant, PricingFault> {
         let zoned = self
             .0
             .to_ambiguous_zoned_datetime(day.to_datetime(time))
@@ -133,9 +133,9 @@ impl Calendar {
     ///
     /// # Errors
     /// `Request` for another number.
-    pub fn new(zone: LocalZone, week_starts_on: i8) -> Result<Self, PricingError> {
+    pub fn new(zone: LocalZone, week_starts_on: i8) -> Result<Self, PricingFault> {
         let week_starts_on =
-            Weekday::from_monday_one_offset(week_starts_on).map_err(|_| PricingError::Request {
+            Weekday::from_monday_one_offset(week_starts_on).map_err(|_| PricingFault::Request {
                 field: "week_starts_on",
             })?;
         Ok(Self {
@@ -149,7 +149,7 @@ impl Calendar {
     ///
     /// # Errors
     /// `Request` for another word.
-    pub fn from_setting(zone: LocalZone, week_start: Option<&str>) -> Result<Self, PricingError> {
+    pub fn from_setting(zone: LocalZone, week_start: Option<&str>) -> Result<Self, PricingFault> {
         const DAYS: [&str; 7] = [
             "monday",
             "tuesday",
@@ -161,7 +161,7 @@ impl Calendar {
         ];
         let name = week_start.unwrap_or("monday");
         let day = (1_i8..).zip(DAYS).find(|(_, day)| *day == name);
-        let (number, _) = day.ok_or(PricingError::Request {
+        let (number, _) = day.ok_or(PricingFault::Request {
             field: "pricing.weekStart",
         })?;
         Self::new(zone, number)
@@ -172,7 +172,7 @@ impl Calendar {
     ///
     /// # Errors
     /// `Request` at the far end of the calendar.
-    pub fn end_of(&self, period: Period, at: Instant) -> Result<Option<Instant>, PricingError> {
+    pub fn end_of(&self, period: Period, at: Instant) -> Result<Option<Instant>, PricingFault> {
         let local = self.zone.local(at);
         let day = local.date();
         let next = match period {
@@ -191,7 +191,7 @@ impl Calendar {
 
 /// An hour of the clock lasts 60 minutes, also the one that a change of the clock shows twice:
 /// it then counts as two hours.
-fn end_of_hour(local: &ZonedDateTime, at: Instant) -> Result<Instant, PricingError> {
+fn end_of_hour(local: &ZonedDateTime, at: Instant) -> Result<Instant, PricingFault> {
     let time = local.time();
     let passed = i64::from(time.minute())
         .checked_mul(60_000)
@@ -219,8 +219,8 @@ impl DayWindow {
     ///
     /// # Errors
     /// `Request` with the field `limits.windows`.
-    pub fn new(from_minute: u16, to_minute: u16) -> Result<Self, PricingError> {
-        let refused = PricingError::Request {
+    pub fn new(from_minute: u16, to_minute: u16) -> Result<Self, PricingFault> {
+        let refused = PricingFault::Request {
             field: "limits.windows",
         };
         let time = |minutes: u16| {
@@ -272,7 +272,7 @@ impl DayWindow {
     ///
     /// # Errors
     /// `Request` at the far end of the calendar.
-    pub fn end_of(self, zone: &LocalZone, at: Instant) -> Result<Option<Instant>, PricingError> {
+    pub fn end_of(self, zone: &LocalZone, at: Instant) -> Result<Option<Instant>, PricingFault> {
         let local = zone.local(at);
         let time = local.time();
         if !self.holds(time) {

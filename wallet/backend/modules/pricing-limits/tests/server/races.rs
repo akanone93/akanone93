@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use kit_db::{Cause, DbError, Tx};
 use pricing_limits::{
-    Limit, LimitRequest, LimitRules, Period, PricingError, ReferenceRates, Reserved, Scope, Side,
+    Limit, LimitRequest, LimitRules, Period, PricingFault, ReferenceRates, Reserved, Scope, Side,
 };
 
 use crate::harness::{TestDb, context, migrated};
@@ -75,9 +75,9 @@ async fn a_stop_before_the_end_of_the_transaction_holds_nothing() {
     let request = between("first", "second");
     let id = movement_id(1);
     let (module, rates) = (&module(NOON), &ReferenceRates::default());
-    let stop = || PricingError::Db(DbError::Form { query: "stop" });
+    let stop = || PricingFault::Db(DbError::Form { query: "stop" });
     let (rules_of, request_of) = (&rules, &request);
-    let stopped: Result<(), PricingError> = context
+    let stopped: Result<(), PricingFault> = context
         .transaction_boxed(
             Cause::operation("pricing.ReserveLimits"),
             |tx: &mut Tx<'_>| {
@@ -117,6 +117,6 @@ async fn what_a_stopped_process_left_reserved_is_given_back_by_another() {
     assert_eq!(counted(&db), "0|0");
     assert_eq!(
         settle(&mut second, id, Step::Confirm).await,
-        Err(PricingError::ChangedMeanwhile)
+        Err(PricingFault::ChangedMeanwhile)
     );
 }

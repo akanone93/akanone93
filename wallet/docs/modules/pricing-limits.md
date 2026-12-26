@@ -162,8 +162,8 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 |---|---|---|---|
 | `pricing.Calculate` | `system` | Charges, tax, commission, rate for a planned movement | `none` |
 | `pricing.CheckLimits`, `ReserveLimits`, `ConfirmLimits`, `ReleaseLimits` | `system` | Limits along the life of a movement | `none` |
-| `pricing.BookCommission`, `TakeBackCommission` | `system (movement)` | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
-| `pricing.ReturnLimits` | `system (movement)` | Counters are freed for a movement that was reversed or returned as a whole | `none` |
+| `pricing.BookCommission`, `TakeBackCommission` | `system` (`movement`) | Commission lines of a completed movement, and their return, in the transaction of the movement | `none` |
+| `pricing.ReturnLimits` | `system` (`movement`) | Counters are freed for a movement that was reversed or returned as a whole | `none` |
 | `pricing.GetRemainingLimits` | `customer`, `agent`, `merchant`, `business`, `staff` | What is still possible | `session`, `permission` |
 | `pricing.GetFeeList`, `GetRates` | `public` | Public fees and rates | `none` |
 | `pricing.SetOwnLimit`, `CancelLimitRaise` | `customer` | Own limits | `approve` |

@@ -7,7 +7,7 @@ use std::fmt;
 
 use kit_money::{Currency, Money, MoneyError};
 
-use crate::error::{PricingError, PricingRefusal};
+use crate::error::{PricingFault, PricingRefusal};
 use crate::facts::{CodeField, Facts, NumberField};
 use crate::{Code, region::Region};
 
@@ -135,7 +135,7 @@ impl From<MoneyError> for Finding {
     }
 }
 
-impl From<Finding> for PricingError {
+impl From<Finding> for PricingFault {
     fn from(finding: Finding) -> Self {
         Self::Refused(PricingRefusal::RuleSetInvalid(Box::new(finding)))
     }

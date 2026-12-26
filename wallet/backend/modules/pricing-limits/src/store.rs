@@ -8,7 +8,7 @@ use std::sync::Arc;
 use kit_db::{DbError, Migration, RowId};
 use kit_ids::{Clock, Instant, MovementId};
 
-use crate::PricingError;
+use crate::PricingFault;
 
 mod commission;
 mod limits;
@@ -66,10 +66,10 @@ fn row(movement: MovementId) -> RowId {
 }
 
 /// A number that only the module has written and that does not read is a fault of the store.
-fn stored_instant(ms: i64) -> Result<Instant, PricingError> {
+fn stored_instant(ms: i64) -> Result<Instant, PricingFault> {
     Instant::from_unix_millis(ms).map_err(|_| broken("instant"))
 }
 
-fn broken(name: &'static str) -> PricingError {
-    PricingError::Db(DbError::Form { query: name })
+fn broken(name: &'static str) -> PricingFault {
+    PricingFault::Db(DbError::Form { query: name })
 }

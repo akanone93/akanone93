@@ -11,7 +11,7 @@ use kit_money::{Currency, Money};
 use crate::Code;
 use crate::choose::{in_source, markets};
 use crate::condition::Truth;
-use crate::error::{PricingError, PricingRefusal};
+use crate::error::{PricingFault, PricingRefusal};
 use crate::exchange::MidRate;
 use crate::facts::Facts;
 use crate::finding::Finding;
@@ -35,7 +35,7 @@ impl ReferenceRates {
     ///
     /// # Errors
     /// `RateNotAvailable` if the day has no rate of the pair, so that nothing counts too little.
-    pub fn value_in(&self, amount: Money, to: Currency) -> Result<Money, PricingError> {
+    pub fn value_in(&self, amount: Money, to: Currency) -> Result<Money, PricingFault> {
         let from = amount.currency();
         if from == to {
             return Ok(amount);
@@ -72,7 +72,7 @@ impl LimitRules {
         allowed: &[Allowed],
         packs: Packs,
         calendar: Calendar,
-    ) -> Result<Self, PricingError> {
+    ) -> Result<Self, PricingFault> {
         check_limits(&set, allowed, &packs)?;
         Ok(Self {
             set,

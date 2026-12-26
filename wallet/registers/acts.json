@@ -473,6 +473,18 @@
     },
     {
       "acts": [
+        "change:own_limit_raise:code"
+      ],
+      "operation": "pricing.CancelLimitRaise"
+    },
+    {
+      "acts": [
+        "change:own_limit:amount"
+      ],
+      "operation": "pricing.SetOwnLimit"
+    },
+    {
+      "acts": [
         "change:reach_window_leave:code"
       ],
       "operation": "reach.LeaveWindow"

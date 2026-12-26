@@ -12,7 +12,12 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The checks that every implementation passes. For tests only.
+suite = ["kit-contract/suite"]
+
 [dependencies]
+kit-contract = { path = "../../kit/contract", features = ["database"] }
 jiff = { version = "~1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 kit-db = { path = "../../kit/db" }
 kit-errors = { path = "../../kit/errors" }
@@ -22,6 +27,7 @@ serde_json = { version = "1.0.157", default-features = false, features = ["std"]
 thiserror = { version = "~2.0", default-features = false, features = ["std"] }
 
 [dev-dependencies]
+pricing-limits = { path = ".", features = ["suite"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 kit-ids = { path = "../../kit/ids", features = ["testing"] }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }

@@ -10,7 +10,7 @@ use kit_money::{Money, MoneyError};
 
 use crate::Code;
 use crate::claim::{Claim, CounterKey};
-use crate::error::PricingError;
+use crate::error::PricingFault;
 use crate::judge::{CounterState, Verdict, judge};
 use crate::limit::Measure;
 use crate::limit_rules::{LimitRules, ReferenceRates};
@@ -31,7 +31,7 @@ struct Held {
 
 impl Held {
     /// Drops what has left a rolling period at this moment.
-    fn roll(&mut self, length: Option<i64>, at: Instant) -> Result<(), PricingError> {
+    fn roll(&mut self, length: Option<i64>, at: Instant) -> Result<(), PricingFault> {
         let Some(length) = length else { return Ok(()) };
         let start = at
             .unix_millis()
@@ -67,7 +67,7 @@ impl Held {
         }
     }
 
-    fn take(&mut self, claim: &Claim, is_rolling: bool, at: Instant) -> Result<(), PricingError> {
+    fn take(&mut self, claim: &Claim, is_rolling: bool, at: Instant) -> Result<(), PricingFault> {
         self.used = self
             .used
             .checked_add(claim.value)
@@ -95,7 +95,7 @@ impl CounterBook {
         request: &LimitRequest,
         personal: [&Personal; 2],
         receiver_balance: Option<Money>,
-    ) -> Result<Verdict, PricingError> {
+    ) -> Result<Verdict, PricingFault> {
         let [source, receiver] = personal;
         let claims = rules.claims(request, rates, source, receiver)?;
         let mut judged = Vec::with_capacity(claims.len());

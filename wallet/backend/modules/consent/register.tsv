@@ -284,3 +284,4 @@ trust.trust_service_report_fraud_request.note	cases	fraud_prevention	law
 trust.trust_service_set_emergency_stop_request.date_of_birth	cases	fraud_prevention	law
 trust.trust_service_set_emergency_stop_request.document_suffix	cases	fraud_prevention	law
 trust.trust_service_set_emergency_stop_request.phone_number	cases	fraud_prevention	law
+pricing-limits.pricing_service_grant_temporary_limit_request.reason	movements	pricing	contract
