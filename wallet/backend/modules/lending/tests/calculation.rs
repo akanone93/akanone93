@@ -416,7 +416,7 @@ fn the_yearly_cost_solves_the_equation_of_the_document() {
             let day = root(times(ONE, ONE * ONE / (ONE + x)), 365);
             let of = |r: &lending::schedule::Row| {
                 let days = DayCount::Actual365.days(payout, r.due).unwrap();
-                i128::from(r.total()) * power(day, days.try_into().unwrap())
+                i128::from(r.total()) * power(day, days)
             };
             made.rows.iter().map(of).sum::<i128>()
         };
