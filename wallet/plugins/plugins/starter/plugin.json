@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-000000001359",
+  "key": "starter",
+  "name": "Starter",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "ST",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-0000000012f6",
+  "pages": [
+    "01d0c450-6c00-7000-9000-0000000012f6"
+  ],
+  "x-interfaceVersion": "1.0",
+  "x-noContract": {
+    "function": "pricing-contract"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "theme",
+  "id": "01d0c450-6c00-7000-9000-00000000135d",
+  "key": "brand",
+  "name": "Brand",
+  "tokens": {
+    "color": {
+      "$type": "color",
+      "primary": {
+        "$value": "#1F3A5F",
+        "$extensions": {
+          "dev.plux.dark": "#A9C7F5"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "app",
+  "id": "01d0c450-6c00-7000-9000-00000000135e",
+  "key": "wallet",
+  "name": "Wallet",
+  "icon": {
+    "monogram": {
+      "text": "W",
+      "background": "#1F3A5F"
+    }
+  },
+  "defaultLocale": "en",
+  "supportedLocales": [
+    "en",
+    "ar"
+  ],
+  "theme": "01d0c450-6c00-7000-9000-00000000135d",
+  "entryRoute": "start",
+  "plugins": [
+    "access",
+    "security",
+    "starter",
+    "home"
+  ],
+  "securityProfile": "maximum",
+  "minRuntimeVersion": "0.6.0",
+  "requiredFeatures": "raise",
+  "sync": {
+    "activation": "atSafePoint",
+    "startup": {
+      "mode": "useCacheThenSync"
+    }
+  },
+  "capabilities": {
+    "deviceApis": [
+      "camera"
+    ],
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  },
+  "security": {
+    "settings": {
+      "allowDirectDataSources": false,
+      "raspRootHookingResponse": "block"
+    }
+  },
+  "variables": [
+    {
+      "name": "cellUrl",
+      "type": "string"
+    }
+  ],
+  "environments": [
+    {
+      "key": "test",
+      "name": "Test",
+      "values": {
+        "cellUrl": "https://cell.invalid"
+      }
+    },
+    {
+      "key": "live",
+      "name": "Live",
+      "values": {
+        "cellUrl": "https://cell.invalid"
+      }
+    }
+  ]
+}

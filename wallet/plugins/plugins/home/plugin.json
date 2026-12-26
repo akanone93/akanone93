@@ -1,0 +1,136 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-00000000135c",
+  "key": "home",
+  "name": "Home",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "HO",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-000000001323",
+  "pages": [
+    "01d0c450-6c00-7000-9000-000000001323",
+    "01d0c450-6c00-7000-9000-000000001346"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000135a",
+      "name": "accounts",
+      "kind": "rest",
+      "type": "HomeAccounts",
+      "mock": {
+        "totals": [
+          {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        ],
+        "asOf": "2026-01-01T00:00:00Z"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.AccountService/List",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000135b",
+      "name": "movements",
+      "kind": "rest",
+      "type": "HomeMovements",
+      "mock": {
+        "movements": [
+          {
+            "reference": "mock",
+            "state": "mock",
+            "total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            }
+          }
+        ]
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MovementService/List",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "HomeAccounts",
+      "fields": [
+        {
+          "name": "totals",
+          "type": "list<money>",
+          "sensitive": true
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "HomeMovementsMovements",
+      "fields": [
+        {
+          "name": "reference",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "HomeMovements",
+      "fields": [
+        {
+          "name": "movements",
+          "type": "list<HomeMovementsMovements>"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

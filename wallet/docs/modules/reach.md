@@ -127,7 +127,7 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 |---|---|---|---|---|
 | `RCH-040` | Review and result pages **MUST** offer "Read aloud" for amount, payee, fee, total and result, in the local language, with fixed parts available offline; if no voice or audio exists the button **MUST** be hidden, never silent. | E, A | Medium | SPEC |
 | `RCH-041` | Every icon **MUST** have a text label, and a payment **MUST NOT** depend on a decision shown as text only without an icon, picture or spoken form. | A, R | Low | SPEC |
-| `RCH-042` | Where `reach.simpleMode` is on, the start page **MUST** show four large actions (send, pay, cash, balance), larger text and fewer choices, with the same approvals, warnings and limits as the standard mode, and one tap back. | E | Medium | SPEC |
+| `RCH-042` | Where `reach.simpleMode` is on, the start page **MUST** show four large actions (send, pay, cash, balance), larger text and fewer choices, with the same approvals, warnings and limits as the standard mode, and one tap back. | E | Medium | WIP |
 | `RCH-043` | Simple mode **MUST** be chosen by the customer or offered at sign-up, and **MUST NOT** be switched on without the customer's choice. | E | Low | SPEC |
 | `RCH-044` | Where `reach.lightMode` is on, pages **MUST** show no pictures or animation, be smaller, and update plugins only on Wi-Fi or when an update is needed for safety; the data used per month **MUST** be shown. | E, L | Medium | SPEC |
 | `RCH-045` | When the connection is slower than `reach.slowSpeed` or metered and light mode is `auto`, the app **MUST** switch it on with a notice and a way to refuse; after a refusal it **MUST NOT** switch it on again for 30 days. | E, F | Low | SPEC |

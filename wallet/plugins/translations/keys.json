@@ -1,0 +1,574 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "translationKeys",
+  "id": "01d0c450-6c00-7000-9000-00000000135f",
+  "keys": [
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001001",
+      "key": "state.loading",
+      "description": "Loading"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001002",
+      "key": "state.empty",
+      "description": "Nothing to show"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001003",
+      "key": "state.error",
+      "description": "This did not work"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001004",
+      "key": "state.error-code",
+      "description": "Error code {code}",
+      "args": [
+        {
+          "name": "code",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001005",
+      "key": "state.unknown",
+      "description": "It is not known whether this was done. Check before you try again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001006",
+      "key": "state.retry",
+      "description": "Try again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001007",
+      "key": "state.offline",
+      "description": "No connection."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001008",
+      "key": "state.offline-at",
+      "description": "No connection. Shown as it was at {time}.",
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001009",
+      "key": "state.denied",
+      "description": "Not allowed"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000100a",
+      "key": "state.denied-text",
+      "description": "You cannot use this here."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000100b",
+      "key": "title.start",
+      "description": "Welcome"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000100c",
+      "key": "access.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001010",
+      "key": "access.register",
+      "description": "Register"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001014",
+      "key": "access.recover",
+      "description": "Get my access back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001018",
+      "key": "access.help",
+      "description": "Help"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001019",
+      "key": "common.not-yet",
+      "description": "This is not available yet."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000101c",
+      "key": "common.language",
+      "description": "Language"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001020",
+      "key": "access.stop-all",
+      "description": "Stop everything"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001034",
+      "key": "title.phone",
+      "description": "Your phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001035",
+      "key": "access.phone",
+      "description": "Phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001036",
+      "key": "access.phone-bad",
+      "description": "Enter a valid phone number."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001039",
+      "key": "common.continue",
+      "description": "Continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000104e",
+      "key": "title.code",
+      "description": "Code from the message"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000104f",
+      "key": "access.nobody-asks",
+      "description": "Nobody may ask you for this code."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001068",
+      "key": "title.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001069",
+      "key": "access.biometric",
+      "description": "Use finger or face"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000106d",
+      "key": "access.use-pin",
+      "description": "Use PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001071",
+      "key": "access.forgot",
+      "description": "PIN forgotten"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001087",
+      "key": "title.locked",
+      "description": "App locked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010a3",
+      "key": "title.pin",
+      "description": "Choose a new PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010a4",
+      "key": "access.pin-rules",
+      "description": "Do not use your birth date or a row of digits."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010a7",
+      "key": "access.pin-present",
+      "description": "Enter your present PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010ab",
+      "key": "access.pin-new",
+      "description": "Enter the new PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010af",
+      "key": "access.pin-again",
+      "description": "Enter the new PIN again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010c3",
+      "key": "title.proof",
+      "description": "One more step"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010c4",
+      "key": "access.ask-phone",
+      "description": "Ask my other phone (about 2 minutes)"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010c8",
+      "key": "access.face",
+      "description": "Check my face (about 1 minute)"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010cc",
+      "key": "access.in-person",
+      "description": "Show a code to staff (at a branch)"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010e0",
+      "key": "title.waiting",
+      "description": "Waiting for your other phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010e1",
+      "key": "access.answer-there",
+      "description": "Answer the question on your other phone."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010e4",
+      "key": "common.refresh",
+      "description": "Check again"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010f8",
+      "key": "title.face",
+      "description": "Face check"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010f9",
+      "key": "access.face-guide",
+      "description": "Hold the phone at eye level in good light."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000010fc",
+      "key": "access.face-start",
+      "description": "Start the camera"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001110",
+      "key": "title.person",
+      "description": "Show this to staff"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001111",
+      "key": "access.qr",
+      "description": "Code for staff to scan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001115",
+      "key": "access.bring",
+      "description": "Bring your identity document."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001128",
+      "key": "title.ready",
+      "description": "This phone is ready"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000112e",
+      "key": "access.offer-biometric",
+      "description": "Turn on finger or face"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001144",
+      "key": "title.second",
+      "description": "Second confirmation"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001145",
+      "key": "access.ask-second",
+      "description": "Ask my other phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000115a",
+      "key": "access.question",
+      "description": "Somebody asks you to confirm something. Read it before you answer."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000115f",
+      "key": "access.this-is-me",
+      "description": "This is me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001162",
+      "key": "common.no",
+      "description": "No"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001165",
+      "key": "access.not-me",
+      "description": "This was not me"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001169",
+      "key": "title.request",
+      "description": "A question for you"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000117e",
+      "key": "title.web",
+      "description": "Sign in on a computer"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000117f",
+      "key": "access.scan",
+      "description": "Scan the code on the screen"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001184",
+      "key": "access.number-pick",
+      "description": "Choose the number that the computer shows."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000119e",
+      "key": "title.payer",
+      "description": "Code to pay or take cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000119f",
+      "key": "access.ceiling",
+      "description": "Highest amount"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011a1",
+      "key": "access.make-code",
+      "description": "Make a code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011a6",
+      "key": "access.qr-payer",
+      "description": "Code for the cashier to scan"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011a8",
+      "key": "access.cancel-code",
+      "description": "End this code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011c1",
+      "key": "title.change-phone",
+      "description": "Change your number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011c3",
+      "key": "access.new-phone",
+      "description": "New phone number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011c5",
+      "key": "access.send-code",
+      "description": "Send a code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011c9",
+      "key": "access.change",
+      "description": "Change the number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011e1",
+      "key": "title.role",
+      "description": "Choose how to continue"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011e2",
+      "key": "access.own",
+      "description": "My own account"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011fb",
+      "key": "title.recovery",
+      "description": "Get your access back"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011fc",
+      "key": "access.case-pin",
+      "description": "I forgot my PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000011ff",
+      "key": "access.case-phone",
+      "description": "I lost my phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001202",
+      "key": "access.case-both",
+      "description": "I lost my phone and my number"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001205",
+      "key": "access.case-blocked",
+      "description": "My access is blocked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001219",
+      "key": "title.recovery-state",
+      "description": "Your request"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000121c",
+      "key": "access.stop",
+      "description": "Stop"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000121f",
+      "key": "access.finish",
+      "description": "Set a new PIN and finish"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001233",
+      "key": "title.ended",
+      "description": "You are signed out"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001234",
+      "key": "access.ended-why",
+      "description": "For your safety the session ended. Sign in again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001249",
+      "key": "title.blocked",
+      "description": "Access is blocked"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000124a",
+      "key": "access.blocked-why",
+      "description": "Nothing can be paid from this access. Ask staff to open it again."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000125f",
+      "key": "title.not-safe",
+      "description": "This phone is not safe enough"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001260",
+      "key": "access.not-safe-why",
+      "description": "The app cannot run here. Use another phone or visit a branch."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001273",
+      "key": "security.sign-out-others",
+      "description": "Sign out on other phones"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001274",
+      "key": "title.devices",
+      "description": "Phones and sessions"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001277",
+      "key": "security.remove",
+      "description": "Remove"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000127f",
+      "key": "security.history",
+      "description": "Sign-in history"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001299",
+      "key": "title.methods",
+      "description": "Ways to sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000129b",
+      "key": "security.change-pin",
+      "description": "Change PIN"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012a0",
+      "key": "security.remove-passkey",
+      "description": "Remove passkey"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012b8",
+      "key": "title.limits",
+      "description": "Limits"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012b9",
+      "key": "common.not-offered",
+      "description": "The cell does not offer this yet."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012cc",
+      "key": "title.safety",
+      "description": "Protection after changes"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012cd",
+      "key": "security.quiet",
+      "description": "After a new phone, key or PIN, payments are limited for a short time. A visit to a branch can shorten it."
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012e4",
+      "key": "title.fees",
+      "description": "Fees and rates"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012f7",
+      "key": "home.send",
+      "description": "Send"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012f8",
+      "key": "home.pay",
+      "description": "Pay"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012f9",
+      "key": "home.cash",
+      "description": "Cash"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012fa",
+      "key": "home.balance",
+      "description": "Balance"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-0000000012fb",
+      "key": "title.home",
+      "description": "Home"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001307",
+      "key": "home.simple",
+      "description": "Simple view"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000130a",
+      "key": "home.latest",
+      "description": "Latest movements"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001324",
+      "key": "title.simple",
+      "description": "Simple view"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001331",
+      "key": "home.standard",
+      "description": "Back to the full view"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001347",
+      "key": "confirm.sign-in",
+      "description": "Sign in"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001348",
+      "key": "confirm.view",
+      "description": "Open the app"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-000000001349",
+      "key": "confirm.payer-code",
+      "description": "Make a payment code"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134a",
+      "key": "confirm.phone-add",
+      "description": "Add a phone"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134b",
+      "key": "confirm.change.identity-recovery.code",
+      "description": "Recover access"
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-00000000134c",
+      "key": "confirm.change.identity-phone.phone",
+      "description": "Change your phone number"
+    }
+  ]
+}

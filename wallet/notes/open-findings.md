@@ -318,3 +318,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - The provider for tools of staff (`STF-050`) has no endpoints over HTTP and no key; both ports refuse. `STF-051` is not started.
 - The delivered roles are content; the step that offers them at the first start is missing.
 - `AGT-081`, `AGT-082`: the transfer of an agent for a sender without a wallet waits for the kind `claim_transfer` of `movement` (M2).
+
+## App of the customer (found 2026-12-26)
+
+- `live` refuses every plugin until the platform has sealed calls, secret input and confirmation (CR-0009, CR-0010, CR-0012) and until the form of money is agreed: the platform reads an amount and a currency, the cell sends minor units.
+- `pricing-limits` has no interface in `wallet/proto`, so the pages for fees and own limits say that the service is not offered.
+- No page has run on a phone. Arabic texts are drafts. The labels of rows of a confirmation are not checked yet.
+- `make -f mk/wallet-plugins.mk wallet-plugins-check` is not in the list of the root `Makefile`, which is outside `wallet/`.
