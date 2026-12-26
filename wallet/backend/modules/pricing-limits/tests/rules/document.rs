@@ -92,12 +92,17 @@ fn changed(path: &str, value: Value) -> Value {
     found
 }
 
+/// A number as a document writes it.
+fn number(text: &str) -> serde_json::Value {
+    serde_json::from_str(text).unwrap()
+}
+
 // Verifies: PRL-050.
 #[test]
 fn a_fraction_an_unknown_field_and_a_negative_amount_refuse_a_document() {
     for amount in [
-        json!(1.5),
-        json!(150.0),
+        number("1.5"),
+        number("150.0"),
         json!("150"),
         json!(-1),
         json!(u64::MAX),

@@ -70,6 +70,11 @@ mod tests {
 
     use crate::checks::shape;
 
+    /// A number as a document writes it.
+    fn number(text: &str) -> serde_json::Value {
+        serde_json::from_str(text).unwrap()
+    }
+
     // Verifies: CFG-001.
     #[test]
     fn the_schemas_of_prices_refuse_fractions_and_unknown_fields() {
@@ -84,7 +89,7 @@ mod tests {
         };
         assert_eq!(faults(&good), 0);
         let mut fraction = good.clone();
-        fraction["rules"][0]["margin"] = json!(1.5);
+        fraction["rules"][0]["margin"] = number("1.5");
         assert_eq!(faults(&fraction), 1);
         let mut unknown = good.clone();
         unknown["rules"][0]["extra"] = json!(1);
