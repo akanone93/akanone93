@@ -175,9 +175,9 @@ operations! {
     built_acts close_day(op::CloseDay, CloseDayRequest) -> CloseDayResponse = close_day_of;
     built_reads get_cash_book(op::GetCashBook, GetCashBookRequest) -> GetCashBookResponse = cash_book_of;
     built_acts prepare_cash_in(op::PrepareCashIn, PrepareCashInRequest) -> PrepareCashInResponse = cash_in;
-    acts prepare_cash_out(op::PrepareCashOut, PrepareCashOutRequest) -> PrepareCashOutResponse;
-    acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse;
-    acts report_no_cash(op::ReportNoCash, ReportNoCashRequest) -> ReportNoCashResponse;
+    built_acts prepare_cash_out(op::PrepareCashOut, PrepareCashOutRequest) -> PrepareCashOutResponse = cash_out;
+    built_acts confirm_handover(op::ConfirmHandover, ConfirmHandoverRequest) -> ConfirmHandoverResponse = confirm_handover_of;
+    built_acts report_no_cash(op::ReportNoCash, ReportNoCashRequest) -> ReportNoCashResponse = report_no_cash_of;
     built_writes set_stranger_deposits(op::SetStrangerDeposits, SetStrangerDepositsRequest) -> SetStrangerDepositsResponse = stranger_deposits;
     built_acts prepare_float_transfer(op::PrepareFloatTransfer, PrepareFloatTransferRequest) -> PrepareFloatTransferResponse = float_transfer;
     built_acts prepare_float_withdrawal(op::PrepareFloatWithdrawal, PrepareFloatWithdrawalRequest) -> PrepareFloatWithdrawalResponse = float_withdrawal;
@@ -187,8 +187,8 @@ operations! {
     reads list_agents(op::ListAgents, ListAgentsRequest) -> ListAgentsResponse;
     reads list_outlets(op::ListOutlets, ListOutletsRequest) -> ListOutletsResponse;
     reads list_visits(op::ListVisits, ListVisitsRequest) -> ListVisitsResponse;
-    reads get_hand_over(op::GetHandOver, GetHandOverRequest) -> GetHandOverResponse;
-    acts decide_hand_over(op::DecideHandOver, DecideHandOverRequest) -> DecideHandOverResponse;
+    built_reads get_hand_over(op::GetHandOver, GetHandOverRequest) -> GetHandOverResponse = hand_over_of;
+    built_acts decide_hand_over(op::DecideHandOver, DecideHandOverRequest) -> DecideHandOverResponse = decide_hand_over_of;
     acts request_float(op::RequestFloat, RequestFloatRequest) -> RequestFloatResponse;
     acts accept_request(op::AcceptRequest, AcceptRequestRequest) -> AcceptRequestResponse;
     acts update_request(op::UpdateRequest, UpdateRequestRequest) -> UpdateRequestResponse;

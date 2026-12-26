@@ -1,14 +1,9 @@
 Terminate
-PrepareCashOut
-ConfirmHandover
-ReportNoCash
 GetCommission
 GetStatement
 ListAgents
 ListOutlets
 ListVisits
-GetHandOver
-DecideHandOver
 RequestFloat
 AcceptRequest
 UpdateRequest

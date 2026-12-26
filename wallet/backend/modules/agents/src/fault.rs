@@ -67,6 +67,7 @@ pub(crate) fn settled(outcome: &str) -> Result<(), Fault> {
         "CHANGED" => CHANGED,
         "CURRENCY" => field("amount"),
         "NOTE" => field("noteRef"),
+        "IDENTITY" => field("identityCompared"),
         "WLT-2059" => AgentError::DepositByOthersOff.into(),
         "WLT-2060" => AgentError::SelfDealing.into(),
         "WLT-2061" => AgentError::CashNotDue.into(),

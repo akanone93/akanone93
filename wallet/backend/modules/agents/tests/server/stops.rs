@@ -333,6 +333,24 @@ const FLOWS: &[Flow] = &[
         },
     },
     Flow {
+        name: "HandOver",
+        prepare: |world| {
+            world.network();
+            world.by_hand(&crate::stage::completed_cash_out(crate::stage::CUSTOMER));
+            world.by_hand(
+                &["UPDATE agents.errand SET due_at = '2026-12-01T09:00:00Z' \
+                             WHERE kind = 'handover_due'"
+                    .to_owned()],
+            );
+        },
+        call: |world| {
+            Box::pin(async move {
+                let done = world.module.tend(&mut world.context(), 10).await;
+                assert!(done.is_ok());
+            })
+        },
+    },
+    Flow {
         name: "WatchFloat",
         prepare: network,
         call: |world| {
@@ -379,7 +397,7 @@ fn shape(world: &World) -> (String, BTreeSet<String>) {
          (SELECT string_agg(concat_ws(':', party_id, close_state), ',' ORDER BY party_id) \
              FROM agents.shift), \
          (SELECT count(*) || ':' || count(done_at) FROM agents.errand), \
-         (SELECT string_agg(concat_ws(':', kind, state, movement_id), ',' ORDER BY quote_id) \
+         (SELECT string_agg(concat_ws(':', kind, state, movement_id, handover, reviewed), ',' ORDER BY quote_id) \
              FROM agents.cash_service), \
          (SELECT count(*) FROM agents.cash_entry))",
     );

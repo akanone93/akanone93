@@ -9,6 +9,7 @@
 mod advance;
 mod application;
 mod cash;
+mod cash_out;
 mod change;
 mod core;
 mod errands;
@@ -57,6 +58,11 @@ pub const MIGRATIONS: &[Migration] = &[
         224,
         "0224_agents_cash_in",
         include_str!("../../../migrations/0224_agents_cash_in.sql"),
+    ),
+    Migration::new(
+        225,
+        "0225_agents_cash_out",
+        include_str!("../../../migrations/0225_agents_cash_out.sql"),
     ),
 ];
 

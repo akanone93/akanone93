@@ -430,6 +430,11 @@ impl<O: Outside> AgentModule<O> {
     ) -> Answer<()> {
         let (quote, movement) = (quote.as_str(), movement.to_string());
         let now = At(self.clock.now());
+        let timeout = self
+            .values()
+            .await
+            .map_err(|_| Unanswered)?
+            .handover_timeout_seconds;
         self.boundaries.step_boundary(Boundary::new(
             "agent.ServiceEnded",
             "store",
@@ -438,7 +443,7 @@ impl<O: Outside> AgentModule<O> {
         ctx.transaction_boxed(Cause::operation("agent.ServiceEnded"), |tx| {
             let movement = &movement;
             Box::pin(async move {
-                let params = (quote, &**movement, completed, now);
+                let params = (quote, &**movement, completed, now, timeout);
                 Ok::<_, Fault>(tx.optional::<ServiceEnded>(params).await.map(|_| ())?)
             })
         })

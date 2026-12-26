@@ -164,6 +164,28 @@ pub struct Narrowing {
 /// What an agent is told ahead of time.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
+    /// A cash-out was paid; the outlet shows it with a sound (AGT-060).
+    CashOutPaid {
+        /// The amount in minor units.
+        amount_minor: i64,
+        /// The reference.
+        reference: String,
+    },
+    /// Whether the cash was handed over (AGT-066).
+    HandoverAsked {
+        /// The reference.
+        reference: String,
+    },
+    /// The customer reports that no cash was received (AGT-065).
+    HandoverDisputed {
+        /// The reference.
+        reference: String,
+    },
+    /// The staff decided about a hand-over (AGT-067).
+    HandoverDecided {
+        /// The reference.
+        reference: String,
+    },
     /// Cash was paid into the wallet of the customer (AGT-055).
     CashDeposited {
         /// The amount in minor units.
@@ -310,6 +332,8 @@ pub enum CustomerBy<'a> {
     Phone(&'a str),
     /// The scanned receive code.
     ReceiveCode(&'a str),
+    /// The signed-in customer.
+    Party(PartyId),
 }
 
 /// A customer with a wallet that can be used now.
@@ -422,6 +446,8 @@ pub trait Outside: Send + Sync {
         actor: PartyId,
         customer: PartyId,
     ) -> impl Future<Output = Answer<()>> + Send;
+    /// An item of the queue `agent_review`; the same subject again adds nothing.
+    fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send;
     /// `party.PutExternalAccount` of a payer; gives the reference.
     fn keep_payer(
         &self,

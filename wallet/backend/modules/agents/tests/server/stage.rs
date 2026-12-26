@@ -16,6 +16,7 @@ pub(crate) const CUSTOMER: &str = "pty_01jv000000e00800000000000t";
 /// The agent whose contract waits for approval.
 const PREPARED: &str = "pty_01jv000000e00800000000000r";
 
+#[expect(clippy::too_many_lines, reason = "one situation for each sample")]
 pub(crate) async fn stage(given: String) -> World {
     let world = World::new().await;
     {
@@ -44,6 +45,35 @@ pub(crate) async fn stage(given: String) -> World {
     }
     match given.as_str() {
         "new" => {}
+        "cashout" => {
+            world.network();
+            world.by_hand(&cash_out_rows());
+        }
+        "handover" | "handed" => {
+            world.network();
+            world.by_hand(&[seed::shift_row(1, ME)]);
+            let customer = if given == "handed" { ME } else { CUSTOMER };
+            world.by_hand(&completed_cash_out(customer));
+            if given == "handed" {
+                let second: Vec<String> = completed_cash_out(customer)
+                    .into_iter()
+                    .map(|row| {
+                        row.replace("0000000000aa", "0000000000ab").replace(
+                            "mov_01m8qedc00e008000000000001",
+                            "mov_01m8qedc00e008000000000002",
+                        )
+                    })
+                    .collect();
+                world.by_hand(&second);
+            }
+        }
+        "disputed" => {
+            world.network();
+            world.by_hand(&completed_cash_out(CUSTOMER));
+            world.by_hand(&[format!(
+                "SELECT agents.report_no_cash('mov_01m8qedc00e008000000000001', '{CUSTOMER}', now())"
+            )]);
+        }
         "shift" => {
             world.network();
             world.by_hand(&[seed::shift_row(1, ME)]);
@@ -142,4 +172,31 @@ impl World {
         ]);
         self.by_hand(&rows);
     }
+}
+
+/// The outlet of the other agent, open for cash-out.
+fn cash_out_rows() -> Vec<String> {
+    let outlet = seed::outlet(2);
+    let mut rows = seed::equip_rows(2);
+    rows.retain(|r| !r.contains("float_wallet"));
+    rows[0] = rows[0].replace(seed::DEVICE, "dev_01jv000000e00800000000000e");
+    rows.push(format!(
+        "UPDATE agents.outlet SET state = 'open', services = '{{cash_in,cash_out}}' \
+         WHERE outlet_id = '{outlet}'"
+    ));
+    rows
+}
+
+/// A completed cash-out of the first outlet whose cash is awaited.
+pub(crate) fn completed_cash_out(customer: &str) -> Vec<String> {
+    let service = crate::cash_in::service_row("cash_out").replace(CUSTOMER, customer);
+    let quote = crate::cash_in::QUOTE_ROW;
+    let movement = "mov_01m8qedc00e008000000000001";
+    vec![
+        service,
+        format!(
+            "SELECT agents.movement_ended('{quote}', '{movement}', true, \
+             '2026-12-01T09:15:04.120Z', 600)"
+        ),
+    ]
 }

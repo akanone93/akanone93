@@ -8,10 +8,10 @@ use kit_db::{At, Cause, Context};
 use kit_flow::{Boundary, Moment};
 use kit_ids::PartyId;
 
-use crate::core::read_id;
+use crate::core::{read_id, tell};
 use crate::fault::Fault;
-use crate::queries::{CloseOverdue, DueErrands, ErrandDone, ServiceFacts};
-use crate::{AgentModule, Notice, Outside, Values};
+use crate::queries::{CloseOverdue, DueErrands, ErrandDone, Overdue, ServiceFacts, Unanswered};
+use crate::{AgentCashHandoverQuestioned, AgentEvent, AgentModule, Notice, Outside, Values};
 
 impl<O: Outside> AgentModule<O> {
     /// Ends overdue shifts and runs the errands that are due.
@@ -82,12 +82,69 @@ impl<O: Outside> AgentModule<O> {
                 shift: subject.to_owned(),
             },
             "cash_in" => self.deposited(ctx, subject).await?,
+            "paid" | "ask" | "disputed" | "resolved" => {
+                let (amount_minor, _, _, _, _, reference) = self.facts(ctx, subject).await?;
+                match kind {
+                    "paid" => Notice::CashOutPaid {
+                        amount_minor,
+                        reference,
+                    },
+                    "ask" => Notice::HandoverAsked { reference },
+                    "disputed" => Notice::HandoverDisputed { reference },
+                    _ => Notice::HandoverDecided { reference },
+                }
+            }
+            "review" => {
+                let (.., reference) = self.facts(ctx, subject).await?;
+                self.boundaries.step_boundary(Boundary::new(
+                    "agent.Tend",
+                    "review",
+                    Moment::BeforeSending,
+                ));
+                return Ok(self.outside.review(&reference).await?);
+            }
+            "handover_due" | "handover_unanswered" => {
+                return self.handover_late(ctx, kind, subject).await;
+            }
             _ => return Err(crate::fault::DAMAGED),
         };
         self.tell_party(read_id(party)?, notice).await
     }
 
-    async fn deposited(&self, ctx: &mut Context, quote: &str) -> Result<Notice, Fault> {
+    /// No confirmation in time: both are asked, later staff are (AGT-066).
+    async fn handover_late(&self, ctx: &mut Context, kind: &str, quote: &str) -> Result<(), Fault> {
+        let answer = self.values().await?.handover_answer_seconds;
+        let now = At(self.clock.now());
+        let first = kind == "handover_due";
+        self.boundaries.step_boundary(Boundary::new(
+            "agent.Tend",
+            "handover",
+            Moment::BeforeChange,
+        ));
+        ctx.transaction_boxed(Cause::operation("agent.Tend"), |tx| {
+            Box::pin(async move {
+                if first {
+                    tx.optional::<Overdue>((quote, now, answer)).await?;
+                } else if let Some((Some(movement), Some(outlet))) =
+                    tx.optional::<Unanswered>((quote, now)).await?
+                {
+                    let event = AgentCashHandoverQuestioned {
+                        movement_id: read_id(&movement)?,
+                        outlet_id: read_id(&outlet)?,
+                    };
+                    tell(tx, &outlet, AgentEvent::CashHandoverQuestioned(event)).await?;
+                }
+                Ok::<_, Fault>(())
+            })
+        })
+        .await
+    }
+
+    async fn facts(
+        &self,
+        ctx: &mut Context,
+        quote: &str,
+    ) -> Result<(i64, i64, String, String, String, String), Fault> {
         let found = ctx
             .read_boxed(|tx| {
                 Box::pin(
@@ -95,8 +152,12 @@ impl<O: Outside> AgentModule<O> {
                 )
             })
             .await?;
+        found.ok_or(crate::fault::DAMAGED)
+    }
+
+    async fn deposited(&self, ctx: &mut Context, quote: &str) -> Result<Notice, Fault> {
         let (amount_minor, fee_minor, currency, outlet_number, outlet_name, reference) =
-            found.ok_or(crate::fault::DAMAGED)?;
+            self.facts(ctx, quote).await?;
         Ok(Notice::CashDeposited {
             amount_minor,
             fee_minor,

@@ -94,7 +94,15 @@ kit_db::queries! {
     write CountLookup = "queries/count_lookup.sql": (&'a str, At, i64) -> (bool,);
     read DayOfCustomer = "queries/day_of_customer.sql": (&'a str, &'a str, At, i64) -> (i64,);
     write PrepareService = "queries/prepare_service.sql": (&'a str, At) -> (String,);
-    write ServiceEnded = "queries/service_ended.sql": (&'a str, &'a str, bool, At) -> (bool,);
+    write ServiceEnded = "queries/service_ended.sql": (&'a str, &'a str, bool, At, i64) -> (bool,);
     write SetStranger = "queries/set_stranger.sql": (&'a str, bool) -> ();
     read ServiceFacts = "queries/service_facts.sql": (&'a str,) -> (i64, i64, String, String, String, String);
+    read OutletByNumber = "queries/outlet_by_number.sql": (&'a str,) -> (String,);
+    read CustomerOf = "queries/customer_of.sql": (&'a str,) -> (String,);
+    write ConfirmHandoverOf = "queries/confirm_handover.sql": (&'a str, At) -> (String,);
+    write ReportNoCashOf = "queries/report_no_cash.sql": (&'a str, &'a str, At) -> (String,);
+    write DecideHandOverOf = "queries/decide_handover.sql": (&'a str, bool, &'a str, At) -> (String,);
+    read HandOverJson = "queries/handover_json.sql": (&'a str,) -> (Option<String>,);
+    write Overdue = "queries/handover_overdue.sql": (&'a str, At, i64) -> (bool,);
+    write Unanswered = "queries/handover_unanswered.sql": (&'a str, At) -> (Option<String>, Option<String>);
 }

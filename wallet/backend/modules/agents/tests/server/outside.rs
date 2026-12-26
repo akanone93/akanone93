@@ -182,6 +182,9 @@ impl Outside for Fake {
     ) -> impl Future<Output = Answer<()>> + Send {
         ready(self.told("report", &format!("{a} {c}")))
     }
+    fn review(&self, subject: &str) -> impl Future<Output = Answer<()>> + Send {
+        ready(self.told("review", subject))
+    }
     fn keep_payer(
         &self,
         _: &kit_contract::PersonalText,
