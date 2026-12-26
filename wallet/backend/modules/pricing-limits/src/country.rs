@@ -216,6 +216,7 @@ fn of_level(level: u8) -> Read<Vec<Shape>> {
 
 /// The limits that no level names.
 fn general(pack: &dyn CountryValues) -> Read<Vec<Shape>> {
+    use Counted::{Bill, CashIn, CashOut, Debit};
     let channel = |name: &str| Ok(Condition::is(CodeField::Channel, [code(name)?]));
     let contactless = channel("contactless")?;
     let hours: i64 = number(pack, "devices.newDeviceHours")?;
@@ -242,7 +243,6 @@ fn general(pack: &dyn CountryValues) -> Read<Vec<Shape>> {
     };
     let (party, agent) = (Scope::Party, Scope::Agent);
     let (day, week, one) = (Period::Day, Period::Week, Period::Movement);
-    use Counted::{Bill, CashIn, CashOut, Debit};
     Ok(vec![
         shape("limits.cashInDayMax", outlet, party, day, CashIn, always()),
         shape(

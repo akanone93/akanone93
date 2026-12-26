@@ -622,3 +622,5 @@ Amount names: A amount, F fee, T tax on the fee, C commission, W tax kept back f
 | `reversal` | internal | receiver → sender | Mirror of the original journals | movement |
 | `adjustment` | internal | any → any | Lines entered by staff from permitted pairs; two people | operations |
 | `probe` | internal | technical wallet → technical wallet | Dr 2000 A · Cr 2000 A, marked | operations |
+| `risk` without an answer: the movement is refused for safety, as `MOV-014` allows; no outcome is assumed | Refusing is the stricter reading | — |
+| The question to `risk` carries one key made from the movement (`screen_movement`), so a repeat has one effect; it is asked inside the transaction of the movement with a time limit of 2 s | A step stored before the question (`ARC-098`) needs a change of the flow | Store the step before the question |
