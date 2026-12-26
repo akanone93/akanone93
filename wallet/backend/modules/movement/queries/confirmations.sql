@@ -8,3 +8,4 @@ SELECT c.party, c.approval_id, c.content_hash FROM (
     SELECT 1, a.party, a.approval_id, a.content_hash
     FROM movement.approval AS a WHERE a.movement_id = $1 AND a.decision = 'approve'
 ) AS c ORDER BY c.place, c.party
+LIMIT 100

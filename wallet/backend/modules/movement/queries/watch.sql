@@ -2,3 +2,4 @@
 -- SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 --
 SELECT position FROM movement.watch WHERE one
+LIMIT 1

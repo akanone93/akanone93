@@ -251,8 +251,13 @@ impl Steps for Program {
         let list = trust(&self.common.keys, self.cell())
             .ok_or(StartFault::Keys("the list of trusted keys"))?;
         let database = self.common.database(random.as_ref())?;
-        // The queries of `movement` do not pass this check yet (note frame-16).
-        let queries: Vec<_> = [ledger::QUERIES, wallets::QUERIES, pricing_limits::QUERIES].concat();
+        let queries: Vec<_> = [
+            ledger::QUERIES,
+            wallets::QUERIES,
+            pricing_limits::QUERIES,
+            movement::QUERIES,
+        ]
+        .concat();
         self.common
             .check(movement::Storage, &database, random.as_ref(), &queries)
             .await?;
