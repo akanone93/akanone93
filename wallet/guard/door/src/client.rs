@@ -16,12 +16,12 @@ use tokio_rustls::TlsConnector;
 
 use crate::tls::Files;
 
-/// Sends one request and gives status and body; `None` where no whole answer came in time, so
+/// Sends one request, with the header `wallet-key` if it has one, and gives status and body; `None` where no whole answer came in time, so
 /// that nothing is known.
 pub async fn post(
     files: &Files,
     (address, part): (SocketAddr, String),
-    path: &str,
+    (path, key): (&str, Option<&str>),
     body: String,
     time: Duration,
 ) -> Option<(u16, Vec<u8>)> {
@@ -33,7 +33,11 @@ pub async fn post(
         let stream = tls.connect(name, socket).await.ok()?;
         let handshake = hyper::client::conn::http1::handshake(TokioIo::new(stream));
         let (mut sender, connection) = handshake.await.ok()?;
-        let wire = hyper::Request::post(path)
+        let mut wire = hyper::Request::post(path);
+        if let Some(key) = key {
+            wire = wire.header("wallet-key", key);
+        }
+        let wire = wire
             .header("host", address.to_string())
             .header("content-type", "application/json")
             .body(Full::new(Bytes::from(body)))

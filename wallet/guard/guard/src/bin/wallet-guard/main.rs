@@ -145,29 +145,31 @@ impl Ring<'_> {
         keys.ok_or_else(|| format!("settings: {name} is invalid"))
     }
 
-    /// `<name of the connector> <kid> <method> <public key>`.
+    /// `<name of the connector> <identity> <kid> <method> <public key>`.
     fn named<T: Kind>(
         &self,
         settings: &mut Settings,
         name: &str,
-        identity: &str,
     ) -> Result<BTreeMap<String, Part>, String> {
-        let mut found: BTreeMap<String, Vec<Key>> = BTreeMap::new();
+        let invalid = || format!("settings: {name} is invalid");
+        let mut found: BTreeMap<String, (String, Vec<Key>)> = BTreeMap::new();
         for line in settings.all(name) {
             let words: Vec<&str> = line.split(' ').collect();
-            let split = words.split_first().and_then(|(connector, rest)| {
-                let part = format!("{identity}{connector}");
-                Some(((*connector).to_owned(), self.key::<T>(&part, rest)?))
-            });
-            let (connector, key) = split.ok_or_else(|| format!("settings: {name} is invalid"))?;
-            found.entry(connector).or_default().push(key);
+            let [connector, identity, key @ ..] = words.as_slice() else {
+                return Err(invalid());
+            };
+            let key = self.key::<T>(identity, key).ok_or_else(invalid)?;
+            let held = found.entry((*connector).to_owned());
+            let held = held.or_insert_with(|| ((*identity).to_owned(), Vec::new()));
+            if held.0 != *identity {
+                return Err(invalid());
+            }
+            held.1.push(key);
         }
-        let part = |(connector, keys): (String, Vec<Key>)| {
-            let identity = format!("{identity}{connector}");
-            let keys = Keys::new(keys).map_err(|_| format!("settings: {name} is invalid"))?;
-            Ok((connector, Part { identity, keys }))
+        let made = |(connector, (identity, keys)): (String, (String, Vec<Key>))| {
+            Ok((connector, part(identity, keys)?))
         };
-        found.into_iter().map(part).collect()
+        found.into_iter().map(made).collect()
     }
 }
 
@@ -201,8 +203,8 @@ fn home(settings: &mut Settings, own_key: Vec<u8>) -> Result<Home, String> {
     let custodians = "key-ceremony";
     let keys = ring.lines::<proofs::StaffKeys>(settings, "custodian_key", custodians)?;
     let custodians = part(custodians.to_owned(), needed(keys, "custodian_key")?)?;
-    let connectors = ring.named::<Connector>(settings, "connector_key", &identity("connector-"))?;
-    let gates = ring.named::<Gate>(settings, "gate_key", &identity("gate-"))?;
+    let connectors = ring.named::<Connector>(settings, "connector_key")?;
+    let gates = ring.named::<Gate>(settings, "gate_key")?;
     let refusing = settings.all("refusing_status").into_iter().map(|line| {
         let (connector, value) = line.split_once(' ').ok_or("settings: refusing_status")?;
         Ok::<_, &str>((connector.to_owned(), value.to_owned()))

@@ -34,6 +34,9 @@ mod check;
 mod db;
 mod lists;
 mod parts;
+#[path = "../../../door/tests/support/pki.rs"]
+mod pki;
+mod program;
 mod rights;
 mod set;
 mod staff;

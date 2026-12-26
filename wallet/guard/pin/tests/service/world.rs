@@ -75,9 +75,14 @@ pub fn places() -> WebPlaces {
 
 impl World {
     pub async fn new() -> Self {
+        Self::at(START).await
+    }
+
+    /// A world whose clock begins at this moment.
+    pub async fn at(start: u64) -> Self {
         let db = Db::new().await;
         let clock = Clock {
-            millis: Arc::new(AtomicU64::new(START)),
+            millis: Arc::new(AtomicU64::new(start)),
             drawn: Arc::default(),
         };
         let keys = TestKeys::new();
@@ -102,8 +107,8 @@ impl World {
                     kid: w(ENVELOPE_KEY),
                     public: keys.0.envelope_public,
                     document: b"envelope key 1".to_vec(),
-                    from: Instant::from_millis(START - 24 * 3_600_000).unwrap(),
-                    until: Instant::from_millis(START + 400 * 24 * 3_600_000).unwrap(),
+                    from: Instant::from_millis(start - 24 * 3_600_000).unwrap(),
+                    until: Instant::from_millis(start + 400 * 24 * 3_600_000).unwrap(),
                 }],
                 verifier_key: w(VERIFIER_KEY),
                 proof_key: w(PROOF_KEY),

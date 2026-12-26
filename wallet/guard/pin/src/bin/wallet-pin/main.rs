@@ -58,7 +58,7 @@ impl Guard for RemoteGuard {
         let to = (self.address, self.identity.clone());
         let path = "/wallet.v1.GuardService/ReportPinSet";
         let time = Duration::from_secs(5);
-        match wallet_door::post(&self.files, to, path, body.write(), time).await {
+        match wallet_door::post(&self.files, to, (path, None), body.write(), time).await {
             Some((200, _)) => Ok(()),
             _ => Err(NotConfirmed),
         }
