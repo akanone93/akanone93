@@ -12,7 +12,7 @@ export async function openSample(page: Page, name: string, dir = 'ltr') {
   page.on('pageerror', (e) => faults.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && faults.push(m.text()));
   await page.goto(`/?page=${name}&dir=${dir}`);
-  await page.getByRole('heading', { level: 1 }).waitFor();
+  await page.getByRole('heading', { level: 1 }).first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   return faults;
 }

@@ -20,6 +20,7 @@
     "./flow/*": "./src/flow/*.tsx",
     "./proof/*": "./src/proof/*.tsx",
     "./evidence/*": "./src/evidence/*.tsx",
+    "./case/*": "./src/case/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },

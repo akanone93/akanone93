@@ -12,18 +12,23 @@ const busy = (target: EventTarget | null) =>
   (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable]') !== null) ||
   document.querySelector('[role="dialog"]') !== null;
 
-export function PageKeys({ keys }: { keys: readonly PageKey[] }) {
-  const [on, setOn] = useState(singleKeys);
-  const [listed, setListed] = useState(false);
+/** Runs a page key; never in a field, with a modifier, over a sheet, or when the person switched them off. */
+export function useSingleKeys(keys: readonly PageKey[], onList?: () => void, on = singleKeys()) {
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || busy(e.target)) return;
-      if (e.key === '?') setListed(true);
+      if (e.key === '?') onList?.();
       else if (on) keys.find((k) => k.key === e.key.toLowerCase())?.act();
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);
-  }, [keys, on]);
+  }, [keys, onList, on]);
+}
+
+export function PageKeys({ keys }: { keys: readonly PageKey[] }) {
+  const [on, setOn] = useState(singleKeys);
+  const [listed, setListed] = useState(false);
+  useSingleKeys(keys, () => setListed(true), on);
   return (
     <Dialog.Root open={listed} onOpenChange={setListed}>
       <Dialog.Trigger className="min-h-8 text-sm text-link">{en.keys.list}</Dialog.Trigger>
