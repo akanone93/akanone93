@@ -503,3 +503,4 @@ Preparation of people before wave 1: agents, branch staff and support receive tr
 | A full export has scope `all` only, the files of the templates of §2.3 and `journal` and `audit`, each sealed for the key of the institution with HPKE (DHKEM X25519, HKDF-SHA256, AES-256-GCM) with a manifest of records, sums and hashes; a difference of sums is `WLT-2607` | MIG-081 asks for a complete export | Template version |
 | A confirmed deletion closes every switch; it is refused while money is open or moved after the export, or a run or switch is under way | What came after the export would be lost | — |
 | Only live runs put items into `migration_exceptions` | A trial reaches nobody (MIG-006) | — |
+| The move pages ask for no bank proof and show no way-back date | No operation gives the date or takes the proof from a page | Name the operation |

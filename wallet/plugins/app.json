@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "kind": "app",
-  "id": "01d0c450-6c00-7000-9000-00000000135e",
+  "id": "01d0c450-6c00-7000-9000-c0e7c74a7d8b",
   "key": "wallet",
   "name": "Wallet",
   "icon": {
@@ -15,13 +15,24 @@
     "en",
     "ar"
   ],
-  "theme": "01d0c450-6c00-7000-9000-00000000135d",
+  "theme": "01d0c450-6c00-7000-9000-160c735a986c",
   "entryRoute": "start",
   "plugins": [
     "access",
     "security",
     "starter",
-    "home"
+    "home",
+    "cards",
+    "loans",
+    "save",
+    "insights",
+    "inbox",
+    "onboarding",
+    "agent-tools",
+    "send",
+    "pay",
+    "business-tools",
+    "market"
   ],
   "securityProfile": "maximum",
   "minRuntimeVersion": "0.6.0",

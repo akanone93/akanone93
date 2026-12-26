@@ -605,3 +605,4 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | An insurer that confirms another price gets nothing booked; staff are informed | Only the price shown was approved | `SAV-062` |
 | A claim is taken for an active or ended policy, for a day within the paid cover and not after today | `WLT-2022` | `SAV-065` |
 | At closing, a goal with money stays open (its rules end); nothing is paid out or cancelled for the person, it is listed as owed | Closing moves no money and asks no consent | `SAV-068` |
+| Goal charts, forecast line and draw check are not on the pages; a new goal is not offered | The phone computes nothing and no operation gives a reference for a goal name | Name the operation that stores a name |

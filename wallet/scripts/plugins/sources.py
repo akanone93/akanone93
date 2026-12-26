@@ -42,6 +42,7 @@ def message_fields(body):
 
 def read_proto(wallet):
     text = "".join(f.read_text() for f in sorted((wallet / "proto/wallet/v1").glob("*.proto")))
+    text = re.sub(r"^message (\w+) \{\}$", "message \\1 {\n}", text, flags=re.M)
     messages = {m[1]: message_fields(m[2]) for m in re.finditer(r"^message (\w+) \{(.*?)^\}", text, re.M | re.S)}
     operations = {}
     for service in re.finditer(r"^service (\w+) \{(.*?)^\}", text, re.M | re.S):

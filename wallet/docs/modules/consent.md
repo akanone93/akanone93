@@ -471,6 +471,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | A call of a deletion or of a retention claim that has not answered after 5 s is dropped and counts as not done: it is noted as `failed` and made again later. The module that was called ends its own work within the same time, so that nothing is removed after the answer of a hold | A hold must not wait for a module that does not answer | `CNS-063` |
 | A module delivers only the part that carries its own name | No module speaks for another | `CNS-047` |
 | The keyed hash of a request and the sealed answer are kept for a repeated key | Requests and answers hold what a person wrote | `once.rs` |
+| The consent page takes the text and its version as given and does not show the exact text | No operation gives the text of a consent to a page | Name the operation, then use `TermsViewer` |
 
 ## 15. Purposes
 

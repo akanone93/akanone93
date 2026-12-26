@@ -478,6 +478,7 @@ Review queue `identity_review`, application detail with images, assisted registr
 | `OpenImage` keeps no answer: the same key and content shows and records the image again, other content is `WLT-0007` | A stored image would outlive its day of deletion | — |
 | A bank customer is linked once: the same party gets that application, another party `WLT-1459` | `ONB-052`; nobody else learns of the link | — |
 | An agent who names an outlet where he does not work is answered `WLT-0004` | The outlet is somebody else's | — |
+| Document, face and signature capture only say that they wait; the journey page sends the telephone code step only | The capture functions of the platform are missing | Build one page part for each step code |
 
 ## 15. Reference
 

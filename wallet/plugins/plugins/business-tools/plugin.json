@@ -1,0 +1,624 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-d416a5163e15",
+  "key": "business-tools",
+  "name": "Business",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "BU",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-8b6fa3bdd02b",
+  "pages": [
+    "01d0c450-6c00-7000-9000-8b6fa3bdd02b",
+    "01d0c450-6c00-7000-9000-2d461187a9c1",
+    "01d0c450-6c00-7000-9000-e2abda19f789",
+    "01d0c450-6c00-7000-9000-2c705628cc99",
+    "01d0c450-6c00-7000-9000-1e47f53c2383",
+    "01d0c450-6c00-7000-9000-ccb002189f71"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-01eb770e80cf",
+      "name": "businessListWaiting",
+      "kind": "rest",
+      "type": "list<BusinessToolsBusinessListWaiting>",
+      "mock": [
+        {
+          "kind": "mock",
+          "state": "mock",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "orderId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.BusinessService/ListWaiting",
+        "select": "orders",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-b87a2b59a571",
+      "name": "businessListInvoices",
+      "kind": "rest",
+      "type": "list<BusinessToolsBusinessListInvoices>",
+      "mock": [
+        {
+          "customerRef": "mock",
+          "state": "mock",
+          "open": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.BusinessService/ListInvoices",
+        "select": "invoices",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-4cc0f61cef22",
+      "name": "business",
+      "kind": "rest",
+      "type": "BusinessToolsBusinessCancelInvoiceOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.BusinessService/CancelInvoice",
+        "operations": {
+          "cancelInvoice": {
+            "auth": true,
+            "input": "BusinessToolsBusinessCancelInvoiceIn",
+            "output": "BusinessToolsBusinessCancelInvoiceOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/CancelInvoice"
+          },
+          "decideApproval": {
+            "auth": true,
+            "input": "BusinessToolsBusinessDecideApprovalIn",
+            "output": "BusinessToolsBusinessDecideApprovalOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/DecideApproval"
+          },
+          "getOrder": {
+            "auth": true,
+            "input": "BusinessToolsBusinessGetOrderIn",
+            "output": "BusinessToolsBusinessGetOrderOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/GetOrder"
+          },
+          "getPosition": {
+            "auth": true,
+            "input": "BusinessToolsBusinessGetPositionIn",
+            "output": "BusinessToolsBusinessGetPositionOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/GetPosition"
+          },
+          "listFiles": {
+            "auth": true,
+            "input": "BusinessToolsBusinessListFilesIn",
+            "output": "BusinessToolsBusinessListFilesOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/ListFiles"
+          },
+          "listUsers": {
+            "auth": true,
+            "input": "BusinessToolsBusinessListUsersIn",
+            "output": "BusinessToolsBusinessListUsersOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/ListUsers"
+          },
+          "removeUser": {
+            "auth": true,
+            "input": "BusinessToolsBusinessRemoveUserIn",
+            "output": "BusinessToolsBusinessRemoveUserOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/RemoveUser"
+          },
+          "repeatFailedLines": {
+            "auth": true,
+            "input": "BusinessToolsBusinessRepeatFailedLinesIn",
+            "output": "BusinessToolsBusinessRepeatFailedLinesOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/RepeatFailedLines"
+          },
+          "sendInvoice": {
+            "auth": true,
+            "input": "BusinessToolsBusinessSendInvoiceIn",
+            "output": "BusinessToolsBusinessSendInvoiceOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/SendInvoice"
+          },
+          "setAlertFloor": {
+            "auth": true,
+            "input": "BusinessToolsBusinessSetAlertFloorIn",
+            "output": "BusinessToolsBusinessSetAlertFloorOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/SetAlertFloor"
+          },
+          "stopFile": {
+            "auth": true,
+            "input": "BusinessToolsBusinessStopFileIn",
+            "output": "BusinessToolsBusinessStopFileOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/StopFile"
+          },
+          "submitFile": {
+            "auth": true,
+            "input": "BusinessToolsBusinessSubmitFileIn",
+            "output": "BusinessToolsBusinessSubmitFileOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/SubmitFile"
+          },
+          "suspendUser": {
+            "auth": true,
+            "input": "BusinessToolsBusinessSuspendUserIn",
+            "output": "BusinessToolsBusinessSuspendUserOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/SuspendUser"
+          },
+          "withdrawOrder": {
+            "auth": true,
+            "input": "BusinessToolsBusinessWithdrawOrderIn",
+            "output": "BusinessToolsBusinessWithdrawOrderOut",
+            "method": "POST",
+            "path": "/wallet.v1.BusinessService/WithdrawOrder"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "BusinessToolsBusinessListWaiting",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "orderId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListInvoices",
+      "fields": [
+        {
+          "name": "customerRef",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "open",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessCancelInvoiceIn",
+      "fields": [
+        {
+          "name": "invoiceId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessCancelInvoiceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessDecideApprovalIn",
+      "fields": [
+        {
+          "name": "contentHash",
+          "type": "string?"
+        },
+        {
+          "name": "contentVersion",
+          "type": "int?"
+        },
+        {
+          "name": "decision",
+          "type": "string?"
+        },
+        {
+          "name": "orderId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessDecideApprovalOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessGetOrderIn",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessGetOrderOutOrder",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "contentVersion",
+          "type": "int"
+        },
+        {
+          "name": "contentHash",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessGetOrderOut",
+      "fields": [
+        {
+          "name": "order",
+          "type": "BusinessToolsBusinessGetOrderOutOrder"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessGetPositionIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessGetPositionOutWallets",
+      "fields": [
+        {
+          "name": "walletId",
+          "type": "string"
+        },
+        {
+          "name": "balance",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessGetPositionOut",
+      "fields": [
+        {
+          "name": "alertFloor",
+          "type": "money",
+          "sensitive": true
+        },
+        {
+          "name": "asOf",
+          "type": "dateTime"
+        },
+        {
+          "name": "wallets",
+          "type": "list<BusinessToolsBusinessGetPositionOutWallets>"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListFilesIn",
+      "fields": [
+        {
+          "name": "accountId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListFilesOutFiles",
+      "fields": [
+        {
+          "name": "fileId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "total",
+          "type": "money",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListFilesOut",
+      "fields": [
+        {
+          "name": "files",
+          "type": "list<BusinessToolsBusinessListFilesOutFiles>"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListUsersIn",
+      "fields": [
+        {
+          "name": "accountId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListUsersOutUsers",
+      "fields": [
+        {
+          "name": "partyId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessListUsersOut",
+      "fields": [
+        {
+          "name": "users",
+          "type": "list<BusinessToolsBusinessListUsersOutUsers>"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessRemoveUserIn",
+      "fields": [
+        {
+          "name": "partyId",
+          "type": "string?"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessRemoveUserOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessRepeatFailedLinesIn",
+      "fields": [
+        {
+          "name": "fileId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessRepeatFailedLinesOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSendInvoiceIn",
+      "fields": [
+        {
+          "name": "byMessage",
+          "type": "bool?"
+        },
+        {
+          "name": "invoiceId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSendInvoiceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSetAlertFloorIn",
+      "fields": [
+        {
+          "name": "alertFloor",
+          "type": "money?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSetAlertFloorOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessStopFileIn",
+      "fields": [
+        {
+          "name": "fileId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessStopFileOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSubmitFileIn",
+      "fields": [
+        {
+          "name": "fileId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSubmitFileOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSuspendUserIn",
+      "fields": [
+        {
+          "name": "partyId",
+          "type": "string?"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessSuspendUserOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessWithdrawOrderIn",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "BusinessToolsBusinessWithdrawOrderOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

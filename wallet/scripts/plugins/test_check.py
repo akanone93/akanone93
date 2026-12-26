@@ -42,7 +42,7 @@ class Case(unittest.TestCase):
 
 
 ACCESS = "plugins/access/plugin.json"
-HOME = "plugins/home/pages/start.page.json"
+HOME = "plugins/home/pages/overview.page.json"
 HOME_PLUGIN = "plugins/home/plugin.json"
 DEVICES = "plugins/security/pages/devices.page.json"
 

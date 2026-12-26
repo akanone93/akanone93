@@ -1,0 +1,590 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-eafd52988543",
+  "key": "cards",
+  "name": "Cards",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "CA",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-50a6f58d1d5b",
+  "pages": [
+    "01d0c450-6c00-7000-9000-50a6f58d1d5b",
+    "01d0c450-6c00-7000-9000-31b1820defef",
+    "01d0c450-6c00-7000-9000-5f97a2243442",
+    "01d0c450-6c00-7000-9000-abe90f4770d9",
+    "01d0c450-6c00-7000-9000-9a9154b458ff",
+    "01d0c450-6c00-7000-9000-e84d63b4bec4",
+    "01d0c450-6c00-7000-9000-d18993b8c220",
+    "01d0c450-6c00-7000-9000-40d7f17d00f8",
+    "01d0c450-6c00-7000-9000-4c0a17a169ed"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-6e88977acc60",
+      "name": "cardList",
+      "kind": "rest",
+      "type": "list<CardsCardList>",
+      "mock": [
+        {
+          "lastFour": "mock",
+          "state": "mock",
+          "id": "mock",
+          "etag": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.CardService/List",
+        "select": "entries",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-de2abc08be42",
+      "name": "card",
+      "kind": "rest",
+      "type": "CardsCardActivateOut",
+      "mock": {},
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.CardService/Activate",
+        "operations": {
+          "activate": {
+            "auth": true,
+            "input": "CardsCardActivateIn",
+            "output": "CardsCardActivateOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Activate"
+          },
+          "answerOnlineApproval": {
+            "auth": true,
+            "input": "CardsCardAnswerOnlineApprovalIn",
+            "output": "CardsCardAnswerOnlineApprovalOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/AnswerOnlineApproval"
+          },
+          "cancel": {
+            "auth": true,
+            "input": "CardsCardCancelIn",
+            "output": "CardsCardCancelOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Cancel"
+          },
+          "freeze": {
+            "auth": true,
+            "input": "CardsCardFreezeIn",
+            "output": "CardsCardFreezeOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Freeze"
+          },
+          "get": {
+            "auth": true,
+            "input": "CardsCardGetIn",
+            "output": "CardsCardGetOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Get"
+          },
+          "prepareTopUp": {
+            "auth": true,
+            "input": "CardsCardPrepareTopUpIn",
+            "output": "CardsCardPrepareTopUpOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/PrepareTopUp"
+          },
+          "raiseDispute": {
+            "auth": true,
+            "input": "CardsCardRaiseDisputeIn",
+            "output": "CardsCardRaiseDisputeOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/RaiseDispute"
+          },
+          "replace": {
+            "auth": true,
+            "input": "CardsCardReplaceIn",
+            "output": "CardsCardReplaceOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Replace"
+          },
+          "request": {
+            "auth": true,
+            "input": "CardsCardRequestIn",
+            "output": "CardsCardRequestOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Request"
+          },
+          "setControls": {
+            "auth": true,
+            "input": "CardsCardSetControlsIn",
+            "output": "CardsCardSetControlsOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/SetControls"
+          },
+          "setLimits": {
+            "auth": true,
+            "input": "CardsCardSetLimitsIn",
+            "output": "CardsCardSetLimitsOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/SetLimits"
+          },
+          "startDetailsView": {
+            "auth": true,
+            "input": "CardsCardStartDetailsViewIn",
+            "output": "CardsCardStartDetailsViewOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/StartDetailsView"
+          },
+          "startPinChange": {
+            "auth": true,
+            "input": "CardsCardStartPinChangeIn",
+            "output": "CardsCardStartPinChangeOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/StartPinChange"
+          },
+          "unfreeze": {
+            "auth": true,
+            "input": "CardsCardUnfreezeIn",
+            "output": "CardsCardUnfreezeOut",
+            "method": "POST",
+            "path": "/wallet.v1.CardService/Unfreeze"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "CardsCardList",
+      "fields": [
+        {
+          "name": "lastFour",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "etag",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardActivateIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "lastFour",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardActivateOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardAnswerOnlineApprovalIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "approvalId",
+          "type": "string?"
+        },
+        {
+          "name": "decision",
+          "type": "string?"
+        },
+        {
+          "name": "merchantRef",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardAnswerOnlineApprovalOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardCancelIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardCancelOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardFreezeIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardFreezeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardGetIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardGetOutCard",
+      "fields": [
+        {
+          "name": "trackingState",
+          "type": "string"
+        },
+        {
+          "name": "blockReason",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardGetOut",
+      "fields": [
+        {
+          "name": "card",
+          "type": "CardsCardGetOutCard"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardPrepareTopUpIn",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "walletId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardPrepareTopUpOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardRaiseDisputeIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "movementId",
+          "type": "string?"
+        },
+        {
+          "name": "reason",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "CardsCardRaiseDisputeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardReplaceIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "reason",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "CardsCardReplaceOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardRequestIn",
+      "fields": [
+        {
+          "name": "deliveryBranchCode",
+          "type": "string?"
+        },
+        {
+          "name": "designCode",
+          "type": "string?"
+        },
+        {
+          "name": "form",
+          "type": "string?"
+        },
+        {
+          "name": "nameForm",
+          "type": "string?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "CardsCardRequestOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardSetControlsIn",
+      "fields": [
+        {
+          "name": "abroad",
+          "type": "bool?"
+        },
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "cashMachine",
+          "type": "bool?"
+        },
+        {
+          "name": "contactless",
+          "type": "bool?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "magneticStripe",
+          "type": "bool?"
+        },
+        {
+          "name": "online",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardSetControlsOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardSetLimitsIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        },
+        {
+          "name": "limitDay",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "limitMonth",
+          "type": "money?",
+          "sensitive": true
+        },
+        {
+          "name": "limitPayment",
+          "type": "money?",
+          "sensitive": true
+        }
+      ]
+    },
+    {
+      "name": "CardsCardSetLimitsOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardStartDetailsViewIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardStartDetailsViewOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardStartPinChangeIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardStartPinChangeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardUnfreezeIn",
+      "fields": [
+        {
+          "name": "cardId",
+          "type": "string?"
+        },
+        {
+          "name": "etag",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "CardsCardUnfreezeOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

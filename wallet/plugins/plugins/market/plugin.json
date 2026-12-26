@@ -1,0 +1,326 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "plugin",
+  "id": "01d0c450-6c00-7000-9000-5374103ff2a6",
+  "key": "market",
+  "name": "Market",
+  "team": "wallet",
+  "icon": {
+    "monogram": {
+      "text": "MA",
+      "background": "#1F3A5F"
+    }
+  },
+  "entryPage": "01d0c450-6c00-7000-9000-8dbc4a23e465",
+  "pages": [
+    "01d0c450-6c00-7000-9000-8dbc4a23e465",
+    "01d0c450-6c00-7000-9000-d65c1614a6ae",
+    "01d0c450-6c00-7000-9000-f76ca1da20d6",
+    "01d0c450-6c00-7000-9000-f3ebcafc032c",
+    "01d0c450-6c00-7000-9000-edb5706d17bb",
+    "01d0c450-6c00-7000-9000-147a2a360cce"
+  ],
+  "x-interfaceVersion": "1.0",
+  "dataSources": [
+    {
+      "id": "01d0c450-6c00-7000-9000-b049d82517d5",
+      "name": "marketListMiniApps",
+      "kind": "rest",
+      "type": "list<MarketMarketListMiniApps>",
+      "mock": [
+        {
+          "partnerName": "mock",
+          "paid": false,
+          "miniAppId": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MarketService/ListMiniApps",
+        "select": "miniApps",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-2fab905d8ea6",
+      "name": "marketListOffers",
+      "kind": "rest",
+      "type": "list<MarketMarketListOffers>",
+      "mock": [
+        {
+          "partnerId": "mock",
+          "state": "mock"
+        }
+      ],
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MarketService/ListOffers",
+        "select": "offers",
+        "cache": {
+          "policy": "staleWhileRevalidate",
+          "ttlSeconds": 60,
+          "encrypted": true
+        },
+        "pagination": {
+          "style": "cursor",
+          "cursorParam": "pageToken",
+          "nextCursor": "nextPageToken",
+          "sizeParam": "pageSize",
+          "pageSize": 20
+        }
+      }
+    },
+    {
+      "id": "01d0c450-6c00-7000-9000-6e3e5444d300",
+      "name": "market",
+      "kind": "rest",
+      "type": "MarketMarketCreateReferralOut",
+      "mock": {
+        "linkCode": "mock"
+      },
+      "route": "plux",
+      "requiresAssurance": "AL2",
+      "x-transport": {
+        "function": "sealed-calls",
+        "transport": "sealed"
+      },
+      "config": {
+        "auth": true,
+        "baseUrl": "cellUrl",
+        "path": "/wallet.v1.MarketService/CreateReferral",
+        "operations": {
+          "createReferral": {
+            "auth": true,
+            "input": "MarketMarketCreateReferralIn",
+            "output": "MarketMarketCreateReferralOut",
+            "method": "POST",
+            "path": "/wallet.v1.MarketService/CreateReferral"
+          },
+          "endMandate": {
+            "auth": true,
+            "input": "MarketMarketEndMandateIn",
+            "output": "MarketMarketEndMandateOut",
+            "method": "POST",
+            "path": "/wallet.v1.MarketService/EndMandate"
+          },
+          "getPoints": {
+            "auth": true,
+            "input": "MarketMarketGetPointsIn",
+            "output": "MarketMarketGetPointsOut",
+            "method": "POST",
+            "path": "/wallet.v1.MarketService/GetPoints"
+          },
+          "listAccess": {
+            "auth": true,
+            "input": "MarketMarketListAccessIn",
+            "output": "MarketMarketListAccessOut",
+            "method": "POST",
+            "path": "/wallet.v1.MarketService/ListAccess"
+          },
+          "redeemPoints": {
+            "auth": true,
+            "input": "MarketMarketRedeemPointsIn",
+            "output": "MarketMarketRedeemPointsOut",
+            "method": "POST",
+            "path": "/wallet.v1.MarketService/RedeemPoints"
+          }
+        }
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "MarketMarketListMiniApps",
+      "fields": [
+        {
+          "name": "partnerName",
+          "type": "string",
+          "sensitive": true
+        },
+        {
+          "name": "paid",
+          "type": "bool"
+        },
+        {
+          "name": "miniAppId",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketListOffers",
+      "fields": [
+        {
+          "name": "partnerId",
+          "type": "string"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketCreateReferralIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketCreateReferralOut",
+      "fields": [
+        {
+          "name": "linkCode",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketEndMandateIn",
+      "fields": [
+        {
+          "name": "mandateId",
+          "type": "string?"
+        },
+        {
+          "name": "reasonCode",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketEndMandateOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketGetPointsIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketGetPointsOutEntries",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketGetPointsOut",
+      "fields": [
+        {
+          "name": "open",
+          "type": "string"
+        },
+        {
+          "name": "pending",
+          "type": "string"
+        },
+        {
+          "name": "entries",
+          "type": "list<MarketMarketGetPointsOutEntries>"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketListAccessIn",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketListAccessOutAccess",
+      "fields": [
+        {
+          "name": "partnerId",
+          "type": "string"
+        },
+        {
+          "name": "since",
+          "type": "dateTime"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketListAccessOut",
+      "fields": [
+        {
+          "name": "access",
+          "type": "list<MarketMarketListAccessOutAccess>"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketRedeemPointsIn",
+      "fields": [
+        {
+          "name": "points",
+          "type": "string?"
+        },
+        {
+          "name": "target",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "name": "MarketMarketRedeemPointsOut",
+      "fields": [
+        {
+          "name": "none",
+          "type": "bool?"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "networkDomains": [
+      "cell.invalid"
+    ]
+  }
+}

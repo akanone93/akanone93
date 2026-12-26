@@ -9,11 +9,25 @@ from project import expressions, nodes, steps, strings, walk
 WIDGETS = set(
     "Scaffold AppBar Text SingleChildScrollView Padding Column FilledButton OutlinedButton TextButton SizedBox "
     "SkeletonLoader EmptyState ErrorState OfflineBanner MoneyText ForEach ListTile PhoneInput OtpInput QrScanner "
-    "QrCodeView CountdownTimer AmountInput".split()
+    "QrCodeView CountdownTimer AmountInput TextField SwitchListTile RadioListTile ConsentCheckbox SafeArea "
+    "DualCalendarDatePicker QuantityStepper MaskedText".split()
 )
-ACTIONS = {"setState", "navigate", "apiCall", "showSnackbar", "refreshData", "stop"}
+ACTIONS = {"setState", "navigate", "apiCall", "showSnackbar", "refreshData", "stop", "delay"}
 EXTENSIONS = {"x-transport", "x-secretInput", "x-confirm", "x-faceCapture", "x-noContract", "x-movesMoney", "x-interfaceVersion", "x-plux-marked"}
-INPUTS = {"PhoneInput": {"phone", "newPhone"}, "OtpInput": {"smsCode"}, "AmountInput": {"ceiling"}}
+INPUTS = {
+    "PhoneInput": {"phone", "newPhone", "customerPhone"},
+    "OtpInput": {"smsCode", "phoneCode", "payerCode"},
+    "AmountInput": set("ceiling amount above contribution limitPayment limitDay limitMonth "
+        "openingCount openingCountTyped closingCount closingCountTyped limitPerService limitPerDay floor".split()),
+    "TextField": set(
+        "answersRef category code currency deliveryBranchCode designCode details disclosureVersion entryId eventDate "
+        "firstPaymentWait groupId hardshipId kind lastFour messageId movementIds nameForm nameRef note partyId "
+        "policyId preferredName productCode purpose query quoteRef reasonCode recordId recurringId relationId "
+        "requestId search sourceRef terms textId textVersion tipCode topic trustedPartyId voteId walletId windowCode "
+        "budgetId quoteId agentId accountId businessDate classCode codeId envelopeNumber fileId invoiceId "
+        "mandateId movementId points outletId outletNumber period requestId shiftId target toOutletId".split()
+    ),
+}
 SECRET_NAME = re.compile(r"(?i)pin(?!State|SetAt)([A-Z_]|$)|passw|passcode|secret|cvv|cvc|card_?number|fullNumber|\bpan\b")
 PERSONAL = re.compile(r"(?i)(balance|amount|total|ceiling|phone|smscode|webnumber|digits|^scan$|name|place|browser|number|sessionid|toref|actingfor|credentialid|reference)")
 CARD = re.compile(r"(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])")

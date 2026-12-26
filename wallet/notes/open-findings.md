@@ -332,3 +332,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - Many pages show lists and parts, but not yet the sections, sentences and figures of their card. All pages that need `merchant`, `transfer`, `payment` or `pricing` refuse, because their interfaces are missing (M2, M3, pricing).
 - The number after a scan (sign-in by QR code) has no interface; the portal signs in with a passkey alone.
 - BP-94: the stop page takes no stop code, because `PRT-561` refuses every code. The card and the requirement contradict each other.
+
+## App pages of the services (found 2026-12-26)
+
+- 35 rows wait for their module interface (`accounts`, `send`, `pay`, `merchant-tools`) or are small; the list is `wallet/scripts/plugins/open_rows.txt`.
+- Agent pages send no position, so the cell refuses cash operations until the platform gives it. Many IDs are typed as text where a tap should hand them on; codes are shown as sent.
+- The warning page (`TRS-041`) shows one general sentence and a fixed pause of 10 s; it needs the words of each warning and the setting.

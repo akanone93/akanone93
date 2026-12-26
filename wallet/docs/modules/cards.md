@@ -578,6 +578,7 @@ Card search and detail with block and release, authorisations and debts, process
 | A top-up is credited only after an enquiry confirms it; a payment that the processor takes back later is not handled | No requirement or movement type names it | `CRD-075` |
 | Closing and obligations are methods of the module; an unknown used credit is listed as an obligation | Unknown stays unknown | `CRD-077` |
 | `card.GetMasked` is a read beside the calls of the [module map](../module-map.md), not a call: `cards` reaches `messages` through `movement` and `identity`, so a call would close a cycle (`ARC-004`). It answers kind and last four digits, the digits absent while the card has none | No cycle, and no other operation is opened | Module map and §6 |
+| The card pages offer no phone wallet, no file for a dispute and no activity list; details and PIN only start the sealed session | The platform function or the answer in the module's shape is missing; a page says so and does nothing | Build the element from the platform's widget and test it on a device |
 
 ## 15. Refusal reasons of an authorisation
 

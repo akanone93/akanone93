@@ -288,7 +288,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `TRS-040` | When a quote carries a warning, the module **MUST** return for this quote the codes of the warning and of its question (§16) and the active notices that belong to it. The page **MUST** show their texts in the language of the person, on USSD in a form of at most 140 characters. | U, C, E | High | WIP |
-| `TRS-041` | The page of a warning **MUST** cover the whole screen and name what may be happening in the first line. "Stop this payment" **MUST** be the main button; the way on **MUST** be a plain button that works only after `trust.warningPause` and after the question is answered. | E, A | High | SPEC |
+| `TRS-041` | The page of a warning **MUST** cover the whole screen and name what may be happening in the first line. "Stop this payment" **MUST** be the main button; the way on **MUST** be a plain button that works only after `trust.warningPause` and after the question is answered. | E, A | High | WIP |
 | `TRS-042` | An answer **MUST** count only when it arrives as a request with a pass of the person's phone for this quote and this warning, or from the person's USSD session. `risk` **MUST** check this itself; an answer that only the app or this module states **MUST NOT** count. | S, P | High | WIP |
 | `TRS-043` | An answer **MUST** be valid for one quote. A new quote **MUST** ask again, also for the same payee and amount. | P | Medium | WIP |
 | `TRS-044` | A warning **MUST NOT** contain a name, blame the person, mention rules or lists, or promise that a payment is safe. A payment without a warning **MUST NOT** be described as checked. | U, R | High | WIP |
@@ -305,7 +305,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `TRS-052` | For each reported payment to another institution, the recall with the reason `fraud` **MUST** leave within 60 s, and the notice to the receiving institution within `complaints.fraudNotifyMinutes`. | E, C, L | High | WIP |
 | `TRS-053` | A report **MUST** open exactly one case in `risk` with the deadline `trust.reportDeadline` and, for each lost payment, one dispute in `support`, also when it is sent twice or two persons of a company report the same payment. | P, I | High | WIP |
 | `TRS-054` | The person **MUST** receive a number, the time of the next answer and what is being done, at once in the app and as a message. Every step and the result **MUST** be told. | E | High | WIP |
-| `TRS-055` | The page **MUST** state that the return of the money is not certain and **MUST NOT** ask for a PIN, code or payment in connection with a report. | E, R | High | SPEC |
+| `TRS-055` | The page **MUST** state that the return of the money is not certain and **MUST NOT** ask for a PIN, code or payment in connection with a report. | E, R | High | WIP |
 | `TRS-056` | An amount **MUST** be kept at a receiver only while `trust.keepAtReceiver` is on and all conditions of §4.6 hold, at most for `trust.keepTime`, unless staff prolong it with a decision. `risk` **MUST** check the conditions itself. | S, P, I | High | WIP |
 | `TRS-057` | The receiver **MUST** be told at once: the amount, the end, that an explanation is possible, and that the rest of the money is free. The receiver **MUST NOT** learn who reported. | E, S | High | WIP |
 | `TRS-058` | When a case ends as `false_report`, a kept amount **MUST** be free within 1 min and the receiver told. After two such results in 12 months, reports of this person **MUST NOT** keep amounts any more; they **MUST** still be worked on. | I, E | High | WIP |
@@ -548,6 +548,7 @@ Reports with steps, kept amounts and case; stop and lift for a customer; effect 
 | An addition to an open report with nothing new answers with the report and changes nothing | The sample of the interface asks it; a phone that sends again after a lost answer gets no refusal | `trust.AddToReport` |
 | The key of `ReportFor` belongs to the staff member, so the same key for another caller is `WLT-0007` | One key is one intention of one caller of the operation | `trust.ReportFor` |
 | The note of a report (ADR W-0022) is read one report at a time, with a reason; each reading writes a record that nobody changes before the words leave; not by the party, a receiver or a declared relative of one of them | ADR W-0022, `STF-015`: a receiver must not learn who reported | `trust.note_read` |
+| The warning page shows one general first line, no speaker, no block of the back gesture; the pause is 10 s and fixed in the page | The words by warning code and the setting are not given to the page | Give the page the texts and `trust.warningPause` |
 
 ## 15. Hints of the phone
 
