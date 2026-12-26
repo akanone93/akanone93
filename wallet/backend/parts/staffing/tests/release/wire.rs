@@ -49,7 +49,7 @@ impl Signer {
         self.pair.public_key().as_ref().to_vec()
     }
 
-    fn sign(&self, bytes: &[u8]) -> Vec<u8> {
+    pub(crate) fn sign(&self, bytes: &[u8]) -> Vec<u8> {
         let signature = self.pair.sign(&SystemRandom::new(), bytes).unwrap();
         signature.as_ref().to_vec()
     }
@@ -112,6 +112,28 @@ impl Cell {
             .stderr(Stdio::from(log))
             .spawn()
             .unwrap()
+    }
+
+    /// Stops a program as a power cut does and starts it again where it was.
+    pub(crate) fn restart(&self, mut running: Running, program: &Path, part: Part) -> Running {
+        drop(running.0.kill());
+        drop(running.0.wait());
+        let folder = self.folder.join(part.name().replace('/', "-"));
+        let settings = std::fs::read_to_string(folder.join("program.conf")).unwrap();
+        let health = settings
+            .lines()
+            .find_map(|line| line.strip_prefix("server.health = "))
+            .unwrap()
+            .parse()
+            .unwrap();
+        running.0 = Self::spawn(program, &folder, &settings);
+        for _ in 0..200 {
+            if ready(health) {
+                return running;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        panic!("the program did not come back");
     }
 
     /// Writes the folders of one program of the parts and starts it.

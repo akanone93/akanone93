@@ -62,6 +62,23 @@ pub(crate) fn encode(bytes: &[u8]) -> String {
     out
 }
 
+/// The bytes of base64 as the JSON form of the interfaces carries it, padded or not; nothing for
+/// any other text.
+#[must_use]
+pub fn from_base64(text: &str) -> Option<Vec<u8>> {
+    let text = text.trim_end_matches('=');
+    if text.contains(['-', '_']) {
+        return None;
+    }
+    decode_all(&text.replace('+', "-").replace('/', "_"))
+}
+
+/// Base64url without padding, as a browser writes a challenge.
+#[must_use]
+pub fn to_base64url(bytes: &[u8]) -> String {
+    encode(bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

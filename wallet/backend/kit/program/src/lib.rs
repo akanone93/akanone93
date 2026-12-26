@@ -24,5 +24,6 @@ pub mod rights;
 pub mod run;
 pub mod server;
 pub mod signing;
+pub mod staffed;
 mod stopped;
 pub mod tls;

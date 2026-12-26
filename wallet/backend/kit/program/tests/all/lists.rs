@@ -173,6 +173,7 @@ fn persons(world: &World) -> Persons {
         setup: world.setup("service/messages"),
         keys: Keys::new(Vec::<Key>::new()).unwrap(),
         rights: Some(Arc::new(Rights)),
+        approvals: None,
     }
 }
 

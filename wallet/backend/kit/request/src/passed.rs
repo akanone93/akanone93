@@ -6,7 +6,9 @@
 
 use core::fmt;
 
-use kit_contract::{ActingFor, Caller, Channel, Code, EntityRef, Hash, Principal, Session, Signed};
+use kit_contract::{
+    ActingFor, Approved, Caller, Channel, Code, EntityRef, Hash, Principal, Session, Signed,
+};
 use kit_ids::{CellId, Instant, PartyId, SessionId, StaffId};
 use proofs::{Role, SignInWay, Word as _};
 
@@ -274,6 +276,20 @@ impl Passed {
         rights: impl IntoIterator<Item = Code>,
         now: Instant,
     ) -> Result<Principal, PassFault> {
+        self.confirmed(rights, None, now)
+    }
+
+    /// [`Passed::person`] with the approval that `identity` has checked for this request. It
+    /// counts only for a person who is signed in.
+    ///
+    /// # Errors
+    /// As [`Passed::person`].
+    pub fn confirmed(
+        &self,
+        rights: impl IntoIterator<Item = Code>,
+        approved: Option<Approved>,
+        now: Instant,
+    ) -> Result<Principal, PassFault> {
         if matches!(self.token.who, Who::Key) {
             self.fresh(now)?;
             let channel = self.token.channel;
@@ -291,7 +307,7 @@ impl Passed {
                 self.token.channel,
                 self.token.role,
                 session,
-                None,
+                approved,
             ),
             None => Principal::nobody(self.cell, self.token.channel, self.token.role),
         };
@@ -320,6 +336,15 @@ impl Passed {
             .and_then(|principal| principal.under(&self.op))
             .map(|principal| self.handed(principal))
             .ok_or(PassFault::Token)
+    }
+
+    /// The person of the staff of the pass; nothing for anybody else.
+    #[must_use]
+    pub const fn staff_person(&self) -> Option<kit_ids::StaffId> {
+        match &self.token.who {
+            Who::Staff(staff) => Some(*staff),
+            _ => None,
+        }
     }
 
     /// The person of the staff with the permissions of the signed lists.

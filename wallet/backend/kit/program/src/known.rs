@@ -50,6 +50,7 @@ impl Common {
             setup,
             keys,
             rights,
+            approvals: None,
         }))
     }
 

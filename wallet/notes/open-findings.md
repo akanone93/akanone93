@@ -394,3 +394,10 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - From reading: the guard would refuse a second enrolment that names a phone key it already holds, so `identity.ReplaceKey` would fail there. `guard.md` has to say which of the two is right.
 - Nothing says yet who checks the hardware proof of a phone key (`IDN-026`): the connector contract has no operation for it and the platform treats its level as a hint. Until this is decided no phone counts as proven. A stopped release takes effect only at the next start of `wallet-identity`.
 - `wallet-connector` starts and refuses every call: no signed registry and no way to a connector program.
+
+## Staff rights and approvals in every program (found 2026-12-26)
+
+- `identity.VerifyApproval` is asked without the pass of the person, so `identity` does not see the session of an approval. The register of calls needs a line for it before any operation declares its content (`Common::marked`); none does yet.
+- `identity` needs one purpose rule per acting module and operation for `VerifyApproval`.
+- In every program `staff.listAge` (10 min) and `staff.loosenWait` (24 h) are fixed; the wait counts from the signed `not_before`, not from the last signature. `STF-022` and `STF-026` are checked by `staff` alone.
+- The files `site`, `custodians` and `staff-keys` of the folder of keys are not made by the installation yet, and further keys of staff reach no program.

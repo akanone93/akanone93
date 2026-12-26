@@ -26,6 +26,7 @@ use proofs::Env;
 use tokio::net::TcpListener;
 
 use crate::applied::compare;
+use crate::approved::{Approvals, Marked};
 use crate::config::{ConfigFault, Settings};
 use crate::ground::{Asked, Ground, Held, PerCall};
 use crate::health::{self, Health, Probe};
@@ -33,6 +34,7 @@ use crate::lists::{Source, keep_if};
 use crate::orders::{Orders, Reader};
 use crate::run::{StartFault, stop_signal};
 use crate::server::{Served, serve};
+use crate::staffed::StaffRights;
 use crate::tls::{CertificateSource, FolderSource};
 
 /// The settings that every such program knows.
@@ -83,6 +85,9 @@ pub struct Common {
     /// Where the watch serves them; without it nothing is ever known of them.
     watch: Option<SocketAddr>,
     build: [u8; 32],
+    /// How the content of each operation with a mark of this program is made; a program says
+    /// it before it serves. An operation that is not named here gets no approval.
+    pub marked: Vec<Marked>,
 }
 
 /// The owners whose address is set.
@@ -223,6 +228,7 @@ impl Common {
                 Err(_) => None,
             },
             build,
+            marked: Vec::new(),
         })
     }
 
@@ -409,7 +415,16 @@ impl Common {
         let purposes = self.purposes()?;
         let source = self.source()?;
         let copies = self.lists(&source, local)?;
-        let persons = self.persons_with_rights(source.clone(), copies.is_some())?;
+        let staff = Arc::new(StaffRights::new(self.home, &self.keys));
+        let giver = copies.as_ref().and_then(|copies| {
+            let mut sources = copies.sources.iter();
+            let found = sources.find(|one| one.owner == ListOwner::Staff);
+            found.map(|one| one.giver.clone())
+        });
+        let mut persons = self.persons_with_rights(source.clone(), copies.is_some())?;
+        if let Some(persons) = persons.as_mut() {
+            persons.approvals = Approvals::of(self.home, &self.owners, &self.marked, &source);
+        }
         let journal = self.journal(random.as_ref())?;
         let bound = |_| StartFault::Serve("the address cannot be used");
         let listener = TcpListener::bind(self.listen).await.map_err(bound)?;
@@ -428,8 +443,16 @@ impl Common {
             orders: Some(Held {
                 orders: self.orders.clone(),
                 home: self.home,
+                staff: staff.clone(),
             }),
         });
+        let (database, boundaries) = (ground.database.clone(), ground.boundaries.clone());
+        let rights = async move {
+            match giver {
+                Some(giver) => staff.follow::<M>(database, boundaries, giver).await,
+                None => std::future::pending().await,
+            }
+        };
         let follow = self.follow(&ground, source.clone());
         let lists = keep_if(ground.clone(), self.home, copies, random.clone());
         let served = Served {
@@ -458,6 +481,7 @@ impl Common {
             ended = served => ended.map(drop).map_err(|_| StartFault::Serve("TLS")),
             () = health::serve(health, probe) => Err(StartFault::Serve("health")),
             () = work => Err(StartFault::Serve("the work of the module has ended")),
+            () = rights => Err(StartFault::Serve("the job of the rights of staff has ended")),
             () = lists => Err(StartFault::Serve("the job of the lists has ended")),
             () = follow => Err(StartFault::Serve("the reader of stop orders has ended")),
         }
