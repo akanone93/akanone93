@@ -126,7 +126,13 @@ where
             |p| {
                 let person = p.party().map(|id| id.to_string());
                 let person = person.or_else(|| p.staff_id().map(|id| id.to_string()));
-                person.unwrap_or_else(|| p.name())
+                // Nobody of the public has a name, and a record needs one.
+                let name = person.unwrap_or_else(|| p.name());
+                if name.is_empty() {
+                    "public".to_owned()
+                } else {
+                    name
+                }
             },
         );
         let scope = principal.map_or_else(String::new, |p| {
@@ -195,27 +201,6 @@ where
     }
 
     /// Who asks, as the headers and the certificate of this call say; a refusal is recorded.
-    /// Refuses what a stop order holds, and records it.
-    async fn obeying(
-        &self,
-        asked: &Asked,
-        operation: &'static Operation,
-        admission: Admission,
-    ) -> Result<Admission, ConnectError> {
-        let principal = admission.call.principal();
-        let party = principal.party().map(|id| id.to_string());
-        let Some(class) = self.audit.held(operation, party.as_deref()) else {
-            return Ok(admission);
-        };
-        let told = Told {
-            operation: Some(operation),
-            module: None,
-            refused: Some(class),
-        };
-        let recorded = self.audit.record(asked, told).await;
-        Err(refusal(if recorded { class } else { Class::Unavailable }))
-    }
-
     async fn admitted(
         &self,
         operation: &'static Operation,
@@ -511,3 +496,5 @@ where
 pub fn address(listener: &TcpListener) -> Option<SocketAddr> {
     listener.local_addr().ok()
 }
+#[path = "server_held.rs"]
+mod held;

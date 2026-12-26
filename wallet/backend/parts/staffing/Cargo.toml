@@ -28,3 +28,12 @@ kit-sandbox = { path = "../../kit/sandbox" }
 proofs = { path = "../../../proofs" }
 tokio = { version = "~1.54", default-features = false, features = ["rt-multi-thread", "time"] }
 staff = { path = "../../modules/staff" }
+
+[dev-dependencies]
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+configuration = { path = "../../modules/configuration" }
+kit-record = { path = "../../kit/record" }
+kit-testdb = { path = "../../kit/testdb" }
+rustls = { version = "~0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt-multi-thread", "time"] }

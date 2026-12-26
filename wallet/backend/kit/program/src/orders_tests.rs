@@ -16,7 +16,7 @@ use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _};
 use kit_ids::CellId;
 use proofs::{Common, Draft, Env, LiftProof, Restrict, Restriction, StopAction, UnprovenLift};
-use wallet_receiver::lift_content;
+use wallet_receiver::{LiftSigned, lift_content};
 
 use super::*;
 

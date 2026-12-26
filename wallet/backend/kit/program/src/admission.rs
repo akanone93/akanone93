@@ -7,11 +7,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kit_contract::{Call, Caller, Code, Module, Operation, Principal, UuidText};
+use kit_contract::{Call, Caller, Channel, Code, Module, Operation, Principal, UuidText};
 use kit_errors::GeneralError;
 use kit_ids::Instant;
 use kit_request::{
-    LIST_OPERATIONS, PassFault, Passed, Peer, Received, deadline, registered, staff_signatures,
+    EdgePart, LIST_OPERATIONS, Part, PassFault, Passed, Peer, Received, deadline, registered,
+    staff_signatures,
 };
 
 use crate::ground::{Asked, Audit};
@@ -108,6 +109,45 @@ fn principal_of(
     })
 }
 
+/// The sign-in of staff starts before there is anybody to pass: the portal brings these two
+/// without a pass, as their caller `public` says (staff.md). No other operation is added here
+/// without its line in a document.
+const PUBLIC_FROM_PORTAL: [&str; 2] = ["staff.BeginSignIn", "staff.FinishSignIn"];
+
+/// The admission of such a call, which learns nothing of who asks.
+fn public(
+    peer: Peer,
+    operation: &'static Operation,
+    headers: Headers<'_>,
+    now: Instant,
+) -> Result<Admission, Denied> {
+    let open = operation
+        .access
+        .iter()
+        .any(|access| access.caller == Caller::Public);
+    if !open || peer.follows_only() || peer.part() != Part::Edge(EdgePart::Portal) {
+        return Err(GeneralError::NotAllowed.into());
+    }
+    let principal = Principal::public(peer.cell(), Channel::Ops);
+    let wanted = headers.timeout.and_then(|v| v.parse().ok());
+    let until = deadline(wanted.map(Duration::from_millis), DEFAULT_TIME, now);
+    let mut call = Call::new(principal, until);
+    if let Some(network) = kit_request::network(&peer, headers.network)? {
+        call = call.with_network(network);
+    }
+    if let Some(key) = headers.key {
+        let field = "idempotency_key";
+        let invalid = |_| GeneralError::InvalidRequest { field };
+        call = call.with_key(UuidText::parse(key).map_err(invalid)?);
+    }
+    Ok(Admission {
+        module: None,
+        call,
+        passed: None,
+        follows: false,
+    })
+}
+
 pub(crate) async fn admit<A: Audit>(
     audit: &A,
     asked: &Asked,
@@ -124,6 +164,9 @@ pub(crate) async fn admit<A: Audit>(
     }
     if peer.follows_only() {
         return Err(refused.into());
+    }
+    if bare && headers.assertion.is_none() && PUBLIC_FROM_PORTAL.contains(&operation.full_name) {
+        return public(peer, operation, headers, now);
     }
     let caller = named(&peer, headers)?;
     let module = caller.as_ref().map(|(module, _)| *module);
