@@ -546,6 +546,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "connector-sample"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "kit-ids",
+ "kit-program",
+ "kit-request",
+ "kit-sandbox",
+ "proofs",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "wallet-sim",
+ "x509-parser",
+]
+
+[[package]]
 name = "connectors"
 version = "0.0.0"
 dependencies = [
