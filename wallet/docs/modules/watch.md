@@ -463,6 +463,9 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | Everybody whom the watch knows and who was not read is `possible` wherever a part is concerned; the class of data is the purpose of the read | The watch holds no rights on tables of personal data: too many to inform is the safe side | Table of classes by purpose |
 | The minute up to which all fits lies before the first finding, the first movement not proven and the first database that fell behind, and not after the last root; without a root there is none | What nobody witnessed is not believed | `SAF-051` |
 | Only a part that may write movements hands a proof to `kit.sealed_proofs` | No other part may take the place of a proof | `kit-db` migration 0005 |
+| Before its first answer of the watch a program refuses every change except those of `config`, `message`, `report` and `risk`; later it goes on with what it keeps | Sign-in and money wait for the watch; what moves neither goes on | — |
+| A lift counts in a part only with two signatures that fit the keys of the file `lifters` of its folder; without the file nothing is lifted | No part has a copy of the staff keys yet | `SAF-033` |
+| `wallet-watch` signs each served order for the part that asks, and takes the name of a confirming part from its certificate alone | A part believes only statements for itself and confirms only for itself | — |
 
 ## 15. Automatic reactions
 
