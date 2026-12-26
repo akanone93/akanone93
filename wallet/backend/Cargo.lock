@@ -2359,6 +2359,7 @@ dependencies = [
  "kit-contract",
  "kit-db",
  "kit-errors",
+ "kit-events",
  "kit-ids",
  "kit-jobs",
  "kit-money",
@@ -2420,6 +2421,27 @@ dependencies = [
  "kurbo",
  "linebender_resource_handle",
  "smallvec",
+]
+
+[[package]]
+name = "people-part"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "consent",
+ "kit-contract",
+ "kit-db",
+ "kit-flow",
+ "kit-ids",
+ "kit-program",
+ "kit-record",
+ "kit-request",
+ "kit-sandbox",
+ "kit-testdb",
+ "parties",
+ "proofs",
+ "tokio",
+ "zeroize",
 ]
 
 [[package]]
