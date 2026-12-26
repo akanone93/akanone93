@@ -491,6 +491,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | A place that states `none` borrows from the home country only a bound (`max`, `min`) | A value that a country lacks is not replaced by that of another | `CFG-063` |
 | An owner of a kind is asked at every check and again at activation; silence, another content hash, a fault or an empty trial leave the release unchecked | Unknown is not a pass | — |
 | The documents of `fees`, `commission`, `limits` and `rates` have a schema here; pricing-limits reads them, and an adapter here carries its word to the hook, because pricing-limits may not depend on this module (cycle through `movement`) | One owner of each rule | - |
+| A product names its movement types (only defined ones), channels, segments, at most one `limits` and one `fees` document by name, and `open`; what it does not name it does not allow, and without `open: true` it is closed | A reference to nothing and a default that opens are refused | `products.json`, `CFG-035` |
+| A part that takes its snapshot over the wire checks every release as from the database; the evidence carries `not_before`, the preparer and the members with their authors | The check needs all that was signed and who may not sign | `wire.rs`, `CFG-047` |
 
 ## 15. Kinds of documents
 
