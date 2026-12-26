@@ -12,6 +12,7 @@ use operations::{
 
 use crate::view::open;
 use crate::world::{CHANGE, ME, OTHER, PARTY, World, staff, twice};
+use operations::{Down, StaffOutcome};
 
 type Prepared = Result<PrepareActionResponse, Halt<OpsError>>;
 
@@ -152,4 +153,35 @@ async fn an_approved_action_is_carried_out_once_and_a_stop_needs_no_risk() {
             .unwrap()
             .done
     );
+}
+
+// Verifies: RSK-100, OPS-036.
+#[tokio::test]
+async fn a_sensitive_action_runs_only_if_risk_allows_it_and_a_stop_asks_nothing() {
+    let world = World::new().await;
+    let view = view_as(&world, "support_agent").await;
+    let action = "identity.StartRecovery";
+    prepare(&world, action, &view, 1).await.unwrap();
+    let answers = [
+        Err(Down),
+        Ok(StaffOutcome::Refuse),
+        Ok(StaffOutcome::Hold),
+        Ok(StaffOutcome::Challenge),
+    ];
+    for answer in answers {
+        *world.others.risk.lock().unwrap() = Some(answer);
+        assert!(
+            prepare(&world, action, &view, 1).await.is_err(),
+            "{answer:?}"
+        );
+        assert!(world.others.asked.lock().unwrap().is_empty(), "{answer:?}");
+    }
+    *world.others.risk.lock().unwrap() = Some(Err(Down));
+    let stop = prepare(&world, "identity.BlockAccess", &view, 2)
+        .await
+        .unwrap();
+    assert!(stop.done);
+    *world.others.risk.lock().unwrap() = None;
+    assert!(prepare(&world, action, &view, 1).await.unwrap().done);
+    assert_eq!(world.others.asked.lock().unwrap().len(), 2);
 }

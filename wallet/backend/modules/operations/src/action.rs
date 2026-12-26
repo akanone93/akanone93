@@ -15,6 +15,7 @@ use crate::fault::{DAMAGED, Fault};
 use crate::module::OpsModule;
 use crate::once::{Once, row};
 use crate::peers::{ActFault, ActionCall, Peers};
+use crate::peers::{StaffAct, StaffOutcome};
 use crate::queries::{ActionById, ActionByKey, ClaimedItem, MoveAction, NewAction};
 use crate::sensitive::{self, row_of};
 use crate::tick::Pending;
@@ -392,6 +393,32 @@ impl<P: Peers> OpsModule<P> {
             .await
     }
 
+    /// `RSK-100`: nothing sensitive runs unless `risk` allows it now. No answer refuses.
+    pub(crate) async fn cleared(
+        &self,
+        context: &mut Context,
+        principal: &Principal,
+        act: StaffAct<'_>,
+        operation: &'static str,
+    ) -> Result<(), Fault> {
+        let answer = self.peers.staff_decision(principal, act).await;
+        if answer == Ok(StaffOutcome::Allow) {
+            return Ok(());
+        }
+        let fault = match answer {
+            Ok(_) => not_allowed(),
+            Err(down) => down.into(),
+        };
+        let code = if answer.is_ok() {
+            "WLT-0005"
+        } else {
+            "WLT-0008"
+        };
+        let entry = self.entry(principal, operation, None).subject(act.subject);
+        self.log(context, entry.refused(code)).await?;
+        Err(fault)
+    }
+
     /// Asks the owner, under the one key of the action. `true` only for a certain success.
     pub(crate) async fn execute(
         &self,
@@ -413,6 +440,15 @@ impl<P: Peers> OpsModule<P> {
                 .subject(&kept.subject)
                 .reason(&kept.reason)
         };
+        // An action that only stops asks nothing of risk (`OPS-036`).
+        if kept.spec.3 > 0 {
+            let act = StaffAct {
+                action: kept.spec.0,
+                subject: &kept.subject,
+                key: &kept.key,
+            };
+            self.cleared(context, principal, act, operation).await?;
+        }
         let approver = approver.map(|a| a.to_string());
         self.shift(context, kept, "prepared", "sent", approver, None, entry())
             .await?;

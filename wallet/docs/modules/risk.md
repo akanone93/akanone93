@@ -561,7 +561,7 @@ The screening of a payment has its own time limit, because the answer comes from
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RSK-100` | Every staff action that `operations` marks as sensitive **MUST** be decided as `staff_action` before it runs, with the signals of this member of staff. | I, S | High | SPEC |
+| `RSK-100` | Every staff action that `operations` marks as sensitive **MUST** be decided as `staff_action` before it runs, with the signals of this member of staff. | I, S | High | WIP |
 | `RSK-101` | If a member of staff opens, changes or decides something about themselves or a person in `staff_link`, then the action **MUST** be refused with the neutral text, and a case of the kind `insider` **MUST** be opened, visible only with the right `wallet.risk.insider`. | S, I | High | SPEC |
 | `RSK-102` | The result of every case, fraud report and dispute **MUST** be attached to each rule that matched the act. The report per rule **MUST** show hits, confirmed, false, open and missed acts, and the value saved. | I, U | Medium | SPEC |
 | `RSK-103` | A rule without a confirmed hit for `risk.ruleReviewAge` **MUST** be listed for review with its hits and its false hits. | U | Low | SPEC |

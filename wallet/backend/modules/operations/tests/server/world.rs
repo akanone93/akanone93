@@ -26,8 +26,8 @@ use kit_money::Currency;
 use kit_testdb::TestDb;
 use operations::{
     Account, ActFault, ActionCall, AdjustmentLine, Books, Criterion, DecisionCall, Down, OpsEntry,
-    OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, System, SystemValue,
-    Visibility,
+    OpsMatch, OpsModule, OpsSection, PeerFault, Peers, Record, Root, StaffAct, StaffOutcome,
+    System, SystemValue, Visibility,
 };
 
 pub(crate) const ME: &str = "stf_01m8qedc00e008000000000001";
@@ -64,6 +64,9 @@ pub(crate) struct Others {
     pub(crate) test_cell: Mutex<bool>,
     pub(crate) balance: Mutex<Option<i64>>,
     pub(crate) refundable: Mutex<bool>,
+    /// What `risk` answers for an act of staff: allow if not set, `Err` for no answer.
+    pub(crate) risk: Mutex<Option<Result<StaffOutcome, Down>>>,
+    pub(crate) judged: Mutex<Vec<String>>,
     pub(crate) no_case: Mutex<bool>,
     pub(crate) classes: Mutex<Vec<i16>>,
 }
@@ -212,6 +215,11 @@ impl Others {
 }
 
 impl Peers for Others {
+    async fn staff_decision(&self, _: &Principal, act: StaffAct<'_>) -> Result<StaffOutcome, Down> {
+        self.judged.lock().unwrap().push(act.action.to_owned());
+        self.risk.lock().unwrap().unwrap_or(Ok(StaffOutcome::Allow))
+    }
+
     async fn find(&self, _: &Principal, _: Criterion<'_>) -> Result<Vec<OpsMatch>, Down> {
         if *self.down.lock().unwrap() {
             return Err(Down);

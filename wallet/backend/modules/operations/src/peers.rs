@@ -78,6 +78,31 @@ pub struct DecisionCall<'a> {
     pub reason: &'a str,
 }
 
+/// One sensitive action that `risk` decides as `staff_action` before it runs (`RSK-100`).
+#[derive(Debug, Clone, Copy)]
+pub struct StaffAct<'a> {
+    /// The action, or `ops.DecideItem`, `ops.ApproveBulk`.
+    pub action: &'a str,
+    /// What it acts on.
+    pub subject: &'a str,
+    /// The same for every repeat of this action.
+    pub key: &'a str,
+}
+
+/// What `risk` decided about an act of a member of staff. Only `Allow` lets it run: this
+/// module cannot ask for the further confirmation of a challenge, so it counts as refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StaffOutcome {
+    /// It may run.
+    Allow,
+    /// A new confirmation and a reason are asked for.
+    Challenge,
+    /// It waits.
+    Hold,
+    /// It may not run.
+    Refuse,
+}
+
 /// `ops.customerViewVisibility`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Visibility {
@@ -233,6 +258,17 @@ pub trait Peers: Files + Daily + System + Books + Watch + Alarms + Send + Sync {
         pass: &Principal,
         person: StaffId,
     ) -> impl Future<Output = Result<Vec<QueueKind>, Down>> + Send;
+
+    /// `risk.Decide` of the kind `staff_action` for the member of staff of the principal.
+    /// A host that supplies none refuses every sensitive action.
+    fn staff_decision(
+        &self,
+        principal: &Principal,
+        act: StaffAct<'_>,
+    ) -> impl Future<Output = Result<StaffOutcome, Down>> + Send {
+        let _ = (principal, act);
+        async { Err(Down) }
+    }
 
     /// Whether this decision of a queue needs a second person.
     fn needs_second(&self, kind: &str, decision: &Code) -> bool;

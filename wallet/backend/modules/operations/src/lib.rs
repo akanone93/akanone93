@@ -45,7 +45,8 @@ pub use foreign::{ForeignEntry, Restriction};
 pub use interface::*;
 pub use module::OpsModule;
 pub use peers::{
-    ActFault, ActionCall, Criterion, DecisionCall, Down, PeerFault, Peers, Root, Visibility,
+    ActFault, ActionCall, Criterion, DecisionCall, Down, PeerFault, Peers, Root, StaffAct,
+    StaffOutcome, Visibility,
 };
 pub use ports::{Alarms, Record, Watch};
 pub use system::{System, SystemValue};

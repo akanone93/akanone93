@@ -13,6 +13,7 @@ use crate::entry::{Entry, restriction};
 use crate::fault::{DAMAGED, Fault, refusal};
 use crate::module::OpsModule;
 use crate::once::Once;
+use crate::peers::StaffAct;
 use crate::peers::{ActFault, DecisionCall, Peers};
 use crate::queries::{
     AddDecided, DecidedBefore, EscalateDue, FinishItem, FreeIdle, Proposal, Propose, QueueStats,
@@ -120,6 +121,12 @@ impl<P: Peers> OpsModule<P> {
         change: Option<&str>,
         key: &str,
     ) -> Result<bool, Fault> {
+        let act = StaffAct {
+            action: DECIDE,
+            subject: &carried.item.subject,
+            key,
+        };
+        self.cleared(context, principal, act, DECIDE).await?;
         let call = DecisionCall {
             kind: &carried.item.kind,
             subject: &carried.item.subject,
