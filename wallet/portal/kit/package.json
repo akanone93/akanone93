@@ -29,6 +29,8 @@
     "./frame/*": "./src/frame/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts",
+    "./engine/*": "./src/engine/*.ts",
+    "./pages/*": "./src/pages/*.tsx",
     "./canonical": "./src/sign/canonical.ts"
   },
   "dependencies": {

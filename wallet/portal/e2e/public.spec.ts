@@ -85,7 +85,7 @@ test('public: unknown, ended, foreign and unreadable links say the same, each as
     const { calls } = await serve(page, { 'BusinessService/OpenInvoice': answer });
     await page.goto(`${URL}/i/abcd1234`);
     await expect(page.getByText('cannot be shown any more')).toBeVisible();
-    said.push(await main(page).innerText());
+    said.push((await main(page).textContent()) ?? '');
     expect(calls).toHaveLength(1);
     expect(calls[0]?.headers['wallet-pass']).toBeUndefined();
   }
