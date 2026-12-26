@@ -28,12 +28,12 @@ const PAGE: i64 = 100;
 
 /// What the outcome of a payout writes.
 #[derive(Clone)]
-enum End {
+pub(crate) enum End {
     Paid(MovementId, Date, String),
     Failed(&'static str),
 }
 
-async fn finish(tx: &mut Tx<'_>, id: &str, end: &End) -> Result<(), Fault> {
+pub(crate) async fn finish(tx: &mut Tx<'_>, id: &str, end: &End) -> Result<(), Fault> {
     let loan = read_loan(tx, id).await?;
     let changed = match end {
         End::Paid(movement, on, schedule) => {
@@ -137,14 +137,16 @@ impl LendingModule {
                 Moment::BeforeChange,
             ));
             let id = loan.id.clone();
-            ctx.transaction_boxed(Cause::operation("lending.Payout"), |tx| {
-                let id = id.clone();
-                Box::pin(async move {
-                    tx.run::<StartPayout>((&id,)).await?;
-                    Ok::<_, Fault>(())
+            let started = ctx
+                .transaction_boxed(Cause::operation("lending.Payout"), |tx| {
+                    let id = id.clone();
+                    Box::pin(async move { Ok::<_, Fault>(tx.run::<StartPayout>((&id,)).await?) })
                 })
-            })
-            .await?;
+                .await?;
+            // Cancelled or started elsewhere meanwhile: nothing is sent on this reading.
+            if started != 1 {
+                return Ok(());
+            }
         } else if loan.state != "disbursing" {
             return Ok(());
         }

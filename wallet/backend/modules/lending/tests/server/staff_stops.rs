@@ -20,11 +20,12 @@ const LOAN: &str = "lon_01m8qedc00e008000000000001";
 
 /// One call of staff under the key of this number.
 pub(crate) async fn staff(world: &World, key: u32, name: &str, request: Value) -> Answer {
-    let approvals: &[Approval] = if matches!(name, "StopPenalty" | "RecordContact") {
-        &[Approval::Permission, Approval::Reason]
-    } else {
-        &[Approval::FourEyes, Approval::Reason]
-    };
+    let approvals: &[Approval] =
+        if matches!(name, "StopPenalty" | "RecordContact" | "DecideApplication") {
+            &[Approval::Permission, Approval::Reason]
+        } else {
+            &[Approval::FourEyes, Approval::Reason]
+        };
     let text = format!("01890000-0000-7000-8000-{key:012x}");
     let ask = match name {
         "CancelLoan" | "RequestHardship" => crate::world::customer(name),

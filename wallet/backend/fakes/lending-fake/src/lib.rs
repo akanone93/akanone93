@@ -22,6 +22,7 @@ kit_contract::fake! {
         acts AcceptOffer fn accept_offer(AcceptOfferRequest) -> AcceptOfferResponse;
         writes RequestReview fn request_review(RequestReviewRequest) -> RequestReviewResponse;
         writes InviteGuarantor fn invite_guarantor(InviteGuarantorRequest) -> InviteGuarantorResponse;
+        acts GetGuarantee fn get_guarantee(GetGuaranteeRequest) -> GetGuaranteeResponse;
         acts AnswerGuarantee fn answer_guarantee(AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
         reads ListLoans fn list_loans(ListLoansRequest) -> ListLoansResponse;
         reads GetLoan fn get_loan(GetLoanRequest) -> GetLoanResponse;

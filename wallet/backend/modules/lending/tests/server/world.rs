@@ -20,6 +20,8 @@ use crate::suite::dispatch;
 /// 2026-12-01T09:00:00.000Z.
 const NOW: i64 = 1_796_115_600_000;
 
+pub(crate) const GUARANTEE: &str = "01920000-0000-7000-8000-0000000000aa";
+
 pub(crate) fn app(number: u8) -> String {
     format!("app_01m8qedc00e00800000000000{number}")
 }
@@ -60,6 +62,7 @@ impl World {
         let outside = Fakes::default();
         let clock = Arc::new(FixedClock::new(Instant::from_unix_millis(NOW).unwrap()));
         let module = LendingModule::new(Parts {
+            codes: Arc::new(lending::CodeKey::new(&[7; 32]).unwrap()),
             catalogue: Arc::new(outside.clone()),
             parties: Arc::new(outside.clone()),
             stores: Arc::new(outside.clone()),
@@ -117,6 +120,39 @@ impl World {
             "above the role" => {
                 world.outside.get().limit = Some(50_000);
                 world.in_state(1, "review");
+            }
+            "previewed" => {
+                world.offered(1, "true");
+                world.seed_of(9, "second");
+                world.offered(9, "true");
+                world.viewed(1);
+                world.viewed(9);
+            }
+            "a guarantee to answer" => world.invited("invite-1"),
+            "no record to dispute" => world.loan(),
+            "sent records" | "a disputed record" => {
+                world.loan();
+                let state = if given == "sent records" {
+                    "sent"
+                } else {
+                    "disputed"
+                };
+                for period in ["2026-11", "2026-10"] {
+                    world.by_the_owner(&format!(
+                        "INSERT INTO lending.bureau_record VALUES ('lon_01m8qedc00e008000000000001', \
+                         '{period}', 1, '{PERSON}', '{{}}', repeat('0', 64), '{state}', now(), NULL, \
+                         now() + interval '20 days', NULL, gen_random_uuid())"
+                    ));
+                }
+            }
+            "an option proposed" => {
+                world.loan();
+                world.help("proposed", 2);
+                world.by_the_owner("UPDATE lending.hardship SET approved_by = NULL");
+            }
+            "not a guarantor" => {
+                world.invited("invite-1");
+                world.outside.change_facts(PERSON, |f| f.age = Some(17));
             }
             "offered" => {
                 world.offered(1, "true");
@@ -249,6 +285,37 @@ impl World {
         }
     }
 
+    /// What a guarantor of an offered application is shown, as a preview would have left it,
+    /// with a version hash of zeros as the samples name it.
+    pub(crate) fn viewed(&self, number: u8) {
+        let id = app(number);
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.guarantee_view SELECT '{id}', 1, json_build_object(\
+             'borrower_name', 'A*** B***', 'currency', 'XAF', 'amount', 100000, \
+             'instalments', o.schedule, 'total_to_pay', 102000, 'yearly_cost', 268242, \
+             'most_owed', 102000, 'asked_when_code', 'borrower_does_not_pay', \
+             'withdraw_code', 'until_payout_is_sent', 'valid_until', \
+             '2026-12-08T09:00:00.000Z', 'contract_ref', 'contract-1', 'guarantee_ref', \
+             'guarantee-1')::text, repeat('0', 64), 102000, 102000, 0, \
+             '[\"guarantee\",\"contract\"]', 'guarantee-1', gen_random_uuid() \
+             FROM lending.offer AS o WHERE o.application_id = '{id}'"
+        ));
+    }
+
+    /// An invitation of the other party to the person of the samples, who has looked at it
+    /// two days ago.
+    pub(crate) fn invited(&self, code: &str) {
+        self.offered(2, "true");
+        self.viewed(2);
+        let kept = lending::CodeKey::new(&[7; 32]).unwrap().keeps(code);
+        self.by_the_owner(&format!(
+            "INSERT INTO lending.guarantee VALUES ('{GUARANTEE}', '{}', 1, '{OTHER}', '{OTHER}', \
+             '{kept}', 'invited', '{PERSON}', now() - interval '2 days', \
+             '[\"guarantee\",\"contract\"]', false, gen_random_uuid())",
+            app(2)
+        ));
+    }
+
     /// An active loan of 100000 from application 1, in two instalments.
     pub(crate) fn loan(&self) {
         self.loan_of(1);
@@ -336,6 +403,11 @@ impl World {
             "hardship",
             "reschedule",
             "cancellation",
+            "guarantee_view",
+            "guarantee",
+            "bureau_record",
+            "guarantee_notice",
+            "sheet",
         ];
         let each = |to: &str| {
             tables
@@ -355,7 +427,17 @@ impl World {
              ALTER TABLE lending.allowance ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.accrual ENABLE ALWAYS TRIGGER apply;
              ALTER TABLE lending.allocation ENABLE ALWAYS TRIGGER apply;
-             ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;",
+             ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.guarantee ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.bureau_record ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.guarantee_view ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.application ENABLE ALWAYS TRIGGER end_guarantee;
+             ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER end_guarantee;
+             ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER end_guarantee_new;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guarantee;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER guarantee_payout;
+             ALTER TABLE lending.loan ENABLE ALWAYS TRIGGER tell_guarantor;
+             ALTER TABLE lending.reschedule ENABLE ALWAYS TRIGGER release_guarantee;",
             each("DISABLE"),
             each("ENABLE")
         ));
@@ -427,7 +509,10 @@ impl World {
               FROM lending.exposure AS e) || '/' || \
              (SELECT coalesce(string_agg(a::text, ';' ORDER BY a.id), '') \
               FROM lending.application AS a) || '/' || \
-             (SELECT count(*) FROM lending.notice WHERE sent)::text",
+             (SELECT count(*) FROM lending.notice WHERE sent)::text || '/' || \
+             (SELECT count(*) FROM lending.code_try)::text || '/' || \
+             (SELECT coalesce(string_agg(b.state, ';' ORDER BY b.loan_id, b.period), '') \
+              FROM lending.bureau_record AS b)",
         )
     }
 
@@ -448,6 +533,12 @@ impl World {
         };
         let call = keyed(ask.call().unwrap(), key);
         self.run(call, name, request).await
+    }
+
+    /// One call of somebody under the key of this number.
+    pub(crate) async fn keyed_as(&self, key: u32, ask: Ask, name: &str, request: Value) -> Answer {
+        self.run(keyed(ask.call().unwrap(), key), name, request)
+            .await
     }
 
     async fn run(&self, call: Call, name: &str, request: Value) -> Answer {
@@ -484,6 +575,13 @@ impl World {
         );
         let statements = ["BEGIN", CAUSE, &role, statement, "COMMIT"];
         self.db.psql("postgres", &statements).unwrap_err()
+    }
+
+    /// A statement with a cause, as the module would make it, that has to pass.
+    pub(crate) fn as_module(&self, statement: &str) {
+        let role = "SET LOCAL ROLE lending_write";
+        let statements = ["BEGIN", CAUSE, role, statement, "COMMIT"];
+        self.db.psql("postgres", &statements).unwrap();
     }
 
     /// Why the database refuses a statement of the role of the module.

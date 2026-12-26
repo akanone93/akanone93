@@ -1,55 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The module by its operations, and the suite of its interface on the real database. The
-//! operations of later steps answer `FeatureDisabled`; every other finding is a fault.
+//! The module by its operations, and the suite of its interface on the real database.
 
 use core::future::{Future, ready};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use kit_contract::suite::Bench;
-use kit_contract::testing::Ask;
-use kit_contract::{
-    Approval, Body, Call, Caller, Door, Halted, Operation, enter, leave, unknown_operation,
-};
+use kit_contract::{Body, Call, Door, Halted, Operation, enter, leave, unknown_operation};
 use kit_db::Cause;
 use lending::{LendingApi, OPERATIONS, op};
-use serde_json::Value;
 
 use crate::world::World;
-
-/// The operations that are built.
-const BUILT: &[&str] = &[
-    "ListProducts",
-    "CheckEligibility",
-    "StartApplication",
-    "SaveStep",
-    "SubmitApplication",
-    "WithdrawApplication",
-    "GetApplication",
-    "ListApplications",
-    "DecideApplication",
-    "RequestReview",
-    "OpenOffer",
-    "AcceptOffer",
-    "PrepareRepayment",
-    "SetAutoRepayment",
-    "RunDayEnd",
-    "StopPenalty",
-    "RecordContact",
-    "GetAllowance",
-    "ReleaseAllowance",
-    "GetLoan",
-    "ListLoans",
-    "WriteOff",
-    "ConfirmFraud",
-    "CancelLoan",
-    "CheckCover",
-    "RequestHardship",
-    "DecideHardship",
-    "AcceptHardshipOption",
-];
 
 macro_rules! doors {
     ($world:ident, $call:ident, $name:ident, $request:ident;
@@ -96,6 +59,7 @@ pub(crate) async fn dispatch(
         acts StartApplication start_application acts SaveStep save_step
         acts SubmitApplication submit_application acts WithdrawApplication withdraw_application
         acts AcceptOffer accept_offer acts AnswerGuarantee answer_guarantee
+        acts GetGuarantee get_guarantee
         acts SetAutoRepayment set_auto_repayment acts CancelLoan cancel_loan
         acts AcceptHardshipOption accept_hardship_option acts DecideApplication decide_application
         acts DecideHardship decide_hardship acts WriteOff write_off
@@ -160,58 +124,10 @@ impl Bench for Stage {
     }
 }
 
-fn samples() -> Vec<Value> {
-    serde_json::from_str(lending::CASES).unwrap()
-}
-
-/// The finding starts with the name of an operation that is not built, or of one of its samples.
-fn of_an_unbuilt(finding: &str, samples: &[Value]) -> bool {
-    let unbuilt = OPERATIONS.iter().filter(|o| !BUILT.contains(&o.name));
-    let mut names = unbuilt.flat_map(|operation| {
-        let own = samples.iter().filter(|s| s["operation"] == operation.name);
-        let cases = own.map(|s| s["name"].as_str().unwrap().to_owned());
-        cases.chain([operation.full_name.to_owned()])
-    });
-    names.any(|name| finding.starts_with(&format!("{name}: ")))
-}
-
 // Verifies: LND-001.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_module_passes_the_suite_where_it_is_built() {
     let found = lending::suite::run(&Stage::default()).await;
-    let samples = samples();
-    let faults: Vec<_> = found
-        .iter()
-        .filter(|f| !of_an_unbuilt(f, &samples))
-        .collect();
+    let faults = found;
     assert!(faults.is_empty(), "{faults:#?}");
-}
-
-#[tokio::test]
-async fn an_unbuilt_operation_is_refused() {
-    let world = World::staged("").await;
-    let samples = samples();
-    for operation in OPERATIONS.iter().filter(|o| !BUILT.contains(&o.name)) {
-        let sample = samples
-            .iter()
-            .find(|s| s["operation"] == operation.name && s.get("answer").is_some())
-            .unwrap();
-        let caller = sample["caller"].as_str().and_then(Caller::named);
-        let caller = caller.unwrap_or_else(|| operation.access.first().unwrap().caller);
-        let mut ask = Ask::new(operation, caller).unwrap();
-        if let Some(approval) = sample["approval"].as_str() {
-            ask = ask.showing(Approval::set(approval).unwrap().as_slice());
-        }
-        let request = Body::new(sample["request"].clone());
-        let outcome = dispatch(&world, &ask.call().unwrap(), operation.name, request).await;
-        let Err(Halted::Refused(refused)) = outcome else {
-            panic!("{}: not refused", operation.name);
-        };
-        assert_eq!(
-            refused.failure.code().to_string(),
-            "WLT-0013",
-            "{}",
-            operation.name
-        );
-    }
 }

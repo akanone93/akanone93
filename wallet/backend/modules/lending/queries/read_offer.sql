@@ -11,7 +11,7 @@ SELECT json_build_object('version', o.version, 'currency', o.currency, 'amount',
     'valid_until', to_char(o.valid_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'opened_at', to_char(o.opened_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'accepted_at', to_char(o.accepted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-    'void', o.void)::text,
+    'void', o.void, 'needs_guarantor', o.needs_guarantor)::text,
     o.valid_until <= transaction_timestamp()
 FROM lending.offer AS o WHERE o.application_id = $1
 ORDER BY o.version DESC LIMIT 1

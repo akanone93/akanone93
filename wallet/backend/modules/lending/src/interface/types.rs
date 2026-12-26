@@ -546,11 +546,64 @@ kit_contract::message! {
         code: kit_contract::Token,
         /// Accept or decline.
         accept: bool,
+        /// Hash of the version that was shown; needed to accept.
+        version_hash: Option<kit_contract::Hash>,
     }
     /// Answer of `lending.AnswerGuarantee`.
     pub struct AnswerGuaranteeResponse {
         /// Whether the guarantee stands.
         accepted: bool,
+    }
+    /// Request of `lending.GetGuarantee`: exactly one of the first three.
+    pub struct GetGuaranteeRequest {
+        /// Invitation code.
+        code: Option<kit_contract::Token>,
+        /// The own application, for the borrower, before a code is made.
+        application_id: Option<kit_ids::ApplicationId>,
+        /// A guarantee of the own party.
+        guarantee_id: Option<kit_contract::UuidText>,
+        /// A document to open: contract or guarantee.
+        open_document: Option<kit_contract::Code>,
+    }
+    /// Answer of `lending.GetGuarantee`. It holds nothing else about the borrower.
+    pub struct GetGuaranteeResponse {
+        /// The guarantee; empty while no code is made.
+        guarantee_id: Option<kit_contract::UuidText>,
+        /// Masked name of the borrower.
+        borrower_name: kit_contract::PersonalText,
+        /// Amount of the loan.
+        amount: kit_money::Money,
+        /// Every instalment with its dates.
+        instalments: Vec<super::LendingInstalment>,
+        /// Total to pay.
+        total_to_pay: kit_money::Money,
+        /// Yearly cost.
+        yearly_cost: kit_money::Ppm,
+        /// The most the guarantor can ever owe.
+        most_owed: kit_money::Money,
+        /// When the guarantor is asked to pay.
+        asked_when_code: kit_contract::Code,
+        /// How to withdraw.
+        withdraw_code: kit_contract::Code,
+        /// Documents of contract and guarantee.
+        documents: Vec<super::LendingGuaranteeDocument>,
+        /// Hash of this version, named to accept it.
+        version_hash: kit_contract::Hash,
+        /// State of the guarantee: preview, invited, accepted, declined, lapsed or released.
+        state_code: kit_contract::Code,
+        /// Earliest moment of an acceptance.
+        accept_from: Option<kit_ids::Instant>,
+    }
+    /// One document of a guarantee.
+    pub struct LendingGuaranteeDocument {
+        /// contract or guarantee.
+        kind_code: kit_contract::Code,
+        /// Its reference, once it is asked to be opened.
+        r#ref: Option<kit_contract::Token>,
+        /// Whether it has to be opened before an acceptance.
+        required: bool,
+        /// Whether it was opened.
+        opened: bool,
     }
     /// Request of `lending.ListLoans`.
     pub struct ListLoansRequest {

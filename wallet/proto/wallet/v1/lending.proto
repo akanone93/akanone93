@@ -141,6 +141,16 @@ service LendingService {
       steps: ["invite_guarantor"]
     };
   }
+  // What a guarantor is asked to stand for, shown before any answer.
+  rpc GetGuarantee(LendingServiceGetGuaranteeRequest) returns (LendingServiceGetGuaranteeResponse) {
+    option (declaration) = {
+      feature: "lending"
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["get_guarantee"]
+    };
+  }
   // Accepts or declines as guarantor.
   rpc AnswerGuarantee(LendingServiceAnswerGuaranteeRequest) returns (LendingServiceAnswerGuaranteeResponse) {
     option (declaration) = {
@@ -949,12 +959,68 @@ message LendingServiceAnswerGuaranteeRequest {
   string code = 1;
   // Accept or decline.
   bool accept = 2;
+  // Hash of the version that was shown; needed to accept. Type: hash.
+  optional string version_hash = 3;
 }
 
 // Answer of lending.AnswerGuarantee.
 message LendingServiceAnswerGuaranteeResponse {
   // Whether the guarantee stands.
   bool accepted = 1;
+}
+
+// Request of lending.GetGuarantee: exactly one of the first three.
+message LendingServiceGetGuaranteeRequest {
+  // Invitation code. Type: token.
+  optional string code = 1;
+  // The own application, for the borrower, before a code is made. Type: app_.
+  optional string application_id = 2;
+  // A guarantee of the own party. Type: uuid.
+  optional string guarantee_id = 3;
+  // A document to open: contract or guarantee. Type: code.
+  optional string open_document = 4;
+}
+
+// Answer of lending.GetGuarantee. It holds nothing else about the borrower.
+message LendingServiceGetGuaranteeResponse {
+  // The guarantee; empty while no code is made. Type: uuid.
+  optional string guarantee_id = 1;
+  // Masked name of the borrower. Type: personal.
+  string borrower_name = 2;
+  // Amount of the loan.
+  Money amount = 3;
+  // Every instalment with its dates.
+  repeated LendingInstalment instalments = 4;
+  // Total to pay.
+  Money total_to_pay = 5;
+  // Yearly cost.
+  Ppm yearly_cost = 6;
+  // The most the guarantor can ever owe.
+  Money most_owed = 7;
+  // When the guarantor is asked to pay. Type: code.
+  string asked_when_code = 8;
+  // How to withdraw. Type: code.
+  string withdraw_code = 9;
+  // Documents of contract and guarantee.
+  repeated LendingGuaranteeDocument documents = 10;
+  // Hash of this version, named to accept it. Type: hash.
+  string version_hash = 11;
+  // State of the guarantee: preview, invited, accepted, declined, lapsed or released. Type: code.
+  string state_code = 12;
+  // Earliest moment of an acceptance. Type: instant.
+  optional string accept_from = 13;
+}
+
+// One document of a guarantee.
+message LendingGuaranteeDocument {
+  // contract or guarantee. Type: code.
+  string kind_code = 1;
+  // Its reference, once it is asked to be opened. Type: token.
+  optional string ref = 2;
+  // Whether it has to be opened before an acceptance.
+  bool required = 3;
+  // Whether it was opened.
+  bool opened = 4;
 }
 
 // Request of lending.ListLoans.

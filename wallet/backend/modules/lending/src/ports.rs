@@ -125,6 +125,16 @@ pub trait Bureau: Send + Sync {
     /// `SubmitRecords` with the removal of the record of a loan that its named borrower did
     /// not take (LND-094). The loan is the key: a repeat removes nothing more.
     fn remove_record(&self, loan: LoanId, borrower: PartyId) -> Later<'_, Option<()>>;
+    /// `SubmitRecords` of one record; loan, period and number are its key, so a repeat adds
+    /// nothing. Whether the bureau took it; nothing where no answer comes.
+    fn submit_record<'a>(
+        &'a self,
+        loan: LoanId,
+        borrower: PartyId,
+        period: &'a str,
+        number: u32,
+        content: &'a str,
+    ) -> Later<'a, Option<bool>>;
 }
 
 /// What a person has to look at.
@@ -194,6 +204,10 @@ pub struct Written {
 
 /// `message`: the fact sheet and the contract.
 pub trait Documents: Send + Sync {
+    /// Sends the fact sheet to the telephone of the borrower by SMS (LND-140).
+    fn text<'a>(&'a self, borrower: PartyId, fact_sheet_ref: &'a str) -> Later<'a, bool>;
+    /// The guarantee of the figures that a guarantor is shown (JSON); its reference.
+    fn guarantee<'a>(&'a self, borrower: PartyId, figures: &'a str) -> Later<'a, Option<String>>;
     /// Renders both from the content of an offer, in the language of the application.
     fn make<'a>(
         &'a self,

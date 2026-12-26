@@ -262,3 +262,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - Open: `SAV-069` (USSD, needs a port for the PIN proof), group tests (payout through `DecideGroupRequest`, `SAV-047`, freeze, votes on admission and rules, change of officers, late contributions, stops) and the check of the group samples against the document.
 - An insurance product with one or a yearly premium cannot be sold; the interface lacks the frequency.
+
+## Lending, last part (found 2026-12-26)
+
+- **To correct before release:** the day end handles about 110 loans a second, `LND-121` needs 556; the test is ignored until then.
+- `LND-152` (loans in connected mode) is not built; a repeated `SetAutoRepayment` after a stop can raise the version of the loan again.

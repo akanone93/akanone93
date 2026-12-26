@@ -42,3 +42,5 @@ These were read as search results; the pages themselves could not be opened. No 
 
 - `LND-104`, §6, §8, §9 of `lending.md` and the interface change together with the code. Until then guarantors stay refused.
 - A talk of a member of staff with the guarantor, where a country asks for it, is a step of the review and not part of this decision.
+
+**Clarification (2026-12-26):** after the payout a new schedule releases the guarantor only if it ends later or costs more. One that shortens or lowers the loan keeps the guarantee, and the liability never rises above the one shown.

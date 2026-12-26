@@ -1917,6 +1917,7 @@ dependencies = [
 name = "lending"
 version = "0.0.0"
 dependencies = [
+ "aws-lc-rs",
  "jiff",
  "kit-class",
  "kit-contract",

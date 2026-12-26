@@ -41,6 +41,8 @@ kit_contract::interface! {
         writes RequestReview(operations::REQUEST_REVIEW) fn request_review(RequestReviewRequest) -> RequestReviewResponse;
         /// Makes an invitation code.
         writes InviteGuarantor(operations::INVITE_GUARANTOR) fn invite_guarantor(InviteGuarantorRequest) -> InviteGuarantorResponse;
+        /// What a guarantor is asked to stand for, shown before any answer.
+        acts GetGuarantee(operations::GET_GUARANTEE) fn get_guarantee(GetGuaranteeRequest) -> GetGuaranteeResponse;
         /// Accepts or declines as guarantor.
         acts AnswerGuarantee(operations::ANSWER_GUARANTEE) fn answer_guarantee(AnswerGuaranteeRequest) -> AnswerGuaranteeResponse;
         /// Loans of a party.

@@ -64,6 +64,7 @@ pub(crate) fn product(code: &str) -> Product {
         grace_days: 3,
         islamic: false,
         cancellation_days: 14,
+        guarantor: lending::product::GuarantorNeed::None,
         min_age: 18,
         levels: vec![1, 2, 3],
         segments: vec!["retail".to_owned()],
@@ -159,6 +160,12 @@ pub(crate) fn terms() -> Terms {
         cancellation_return_days: 30,
         hardship_answer_days: 5,
         connected: false,
+        bureau_by_law: false,
+        correction_days: 20,
+        ussd_max_amount: 500_000,
+        guarantor_wait_seconds: 86_400,
+        guarantee_share: ppm(1_000_000),
+        guarantor_reads_contract: true,
     }
 }
 
@@ -203,6 +210,8 @@ pub(crate) struct State {
     pub(crate) telephone: Option<String>,
     pub(crate) signals: Vec<(&'static str, String)>,
     pub(crate) removals: Vec<LoanId>,
+    /// The keys of the records sent to the bureau.
+    pub(crate) records: Vec<String>,
     pub(crate) name: Option<String>,
     pub(crate) batches: BTreeMap<String, (PartyId, Money)>,
     /// The repayments that wait for their service step, and what was reported of them.
@@ -273,6 +282,7 @@ impl Default for Fakes {
             telephone: Some("+000 555 0101".to_owned()),
             signals: Vec::new(),
             removals: Vec::new(),
+            records: Vec::new(),
             name: Some("Amina  Bello Sani".to_owned()),
             waiting: BTreeMap::new(),
             batches: BTreeMap::new(),
@@ -358,6 +368,20 @@ impl Risk for Fakes {
 }
 
 impl Bureau for Fakes {
+    fn submit_record<'a>(
+        &'a self,
+        loan: LoanId,
+        _: PartyId,
+        period: &'a str,
+        number: u32,
+        _: &'a str,
+    ) -> Later<'a, Option<bool>> {
+        let mut state = self.get();
+        let key = format!("{loan}/{period}/{number}");
+        state.records.push(key);
+        Box::pin(ready(state.bureau.map(|()| true)))
+    }
+
     fn request_report(&self, application: ApplicationId, _: PartyId) -> Later<'_, Option<()>> {
         let mut state = self.get();
         state.reports.push(application);
@@ -435,6 +459,17 @@ impl Staff for Fakes {
 }
 
 impl Documents for Fakes {
+    fn text<'a>(&'a self, _: PartyId, sheet: &'a str) -> Later<'a, bool> {
+        let mut state = self.get();
+        state.delivered.push(format!("sms:{sheet}"));
+        Box::pin(ready(state.documents))
+    }
+
+    fn guarantee<'a>(&'a self, _: PartyId, _: &'a str) -> Later<'a, Option<String>> {
+        let written = self.get().documents.then(|| "guarantee-1".to_owned());
+        Box::pin(ready(written))
+    }
+
     fn make<'a>(
         &'a self,
         application: ApplicationId,
