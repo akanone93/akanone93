@@ -32,6 +32,8 @@ pub struct Settings {
     pub signal_sample: i32,
     /// `risk.upkeepBatch`: rows that one run of the background work takes.
     pub upkeep_batch: i32,
+    /// `risk.ruleReviewAge`, in seconds.
+    pub rule_review_seconds: u32,
     /// `risk.silentPeriod`, in seconds.
     pub silent_period_seconds: u32,
     /// `risk.urgentRuleLife`, in seconds.
@@ -277,6 +279,7 @@ impl Settings {
             hint_max_age_seconds: 60,
             signal_sample: 1_000,
             upkeep_batch: 1_000,
+            rule_review_seconds: 90 * 86_400,
             silent_period_seconds: 7 * 86_400,
             urgent_life_seconds: 72 * 3_600,
             surge_factor_tenths: 30,

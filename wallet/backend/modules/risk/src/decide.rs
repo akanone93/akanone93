@@ -9,6 +9,7 @@ use kit_errors::GeneralError;
 use kit_flow::{Boundary, Moment};
 use kit_ids::{CaseId, Instant};
 
+use crate::cases::{New, conflict};
 use crate::condition::Facts;
 use crate::facts::{Act, Gathered, gather};
 use crate::fault::Fault;
@@ -19,8 +20,8 @@ use crate::release::InForce;
 use crate::trial::written;
 use crate::{
     DecideRequest, DecideResponse, GetDecisionRequest, GetDecisionResponse, RiskActResult,
-    RiskDecisionRecord, RiskDecisionTaken, RiskEvent, RiskFact, RiskModule, RiskOutcome,
-    RiskRuleMode, RiskScoreState, RiskVersion, Settings, op,
+    RiskDecisionKind, RiskDecisionRecord, RiskDecisionTaken, RiskEvent, RiskFact, RiskModule,
+    RiskOutcome, RiskRuleMode, RiskScoreState, RiskVersion, Settings, op,
 };
 
 /// The version of the evaluator (`RSK-023`).
@@ -87,7 +88,8 @@ impl RiskModule {
                     // another content is refused all the same (`types.md` §3).
                     let once = Once::of(admitted, request)?;
                     once.first::<DecideResponse>(tx).await?;
-                    let (_, verdict) = asked.judged(tx).await?;
+                    let (_, mut verdict) = asked.judged(tx).await?;
+                    concerned(tx, asked, &mut verdict).await?;
                     return Ok(answer(None, &verdict));
                 }
                 let once = Once::of(admitted, request)?;
@@ -102,6 +104,27 @@ impl RiskModule {
         .await
     }
 
+    /// The case `insider` of `RSK-101`, about the member of staff.
+    async fn insider(
+        &self,
+        tx: &mut Tx<'_>,
+        settings: &Settings,
+        person: &str,
+        parties: &[String],
+    ) -> Result<(), Fault> {
+        let id = CaseId::new(&*self.clock, &*self.random).to_bytes();
+        let new = New {
+            id: RowId::new(id),
+            kind: "insider",
+            subject: person,
+            party: None,
+            parties,
+            seconds: settings.cases.deadline("insider"),
+        };
+        crate::cases::open(tx, settings, new).await?;
+        Ok(())
+    }
+
     /// The new decision with everything that is stored and told with it.
     async fn take_decision(
         &self,
@@ -110,7 +133,10 @@ impl RiskModule {
     ) -> Result<DecideResponse, Fault> {
         let (act, settings, request) = (asked.act, asked.settings, asked.request);
         tx.optional::<LockSubjects>((&act.subjects(),)).await?;
-        let (facts, verdict) = asked.judged(tx).await?;
+        let (facts, mut verdict) = asked.judged(tx).await?;
+        if let Some((person, parties)) = concerned(tx, asked, &mut verdict).await? {
+            self.insider(tx, settings, &person, &parties).await?;
+        }
         if matches!(verdict.outcome, RiskOutcome::Allow | RiskOutcome::Hold) {
             write_entries(tx, request, act, &facts).await?;
         }
@@ -252,6 +278,43 @@ async fn store(
     );
     tx.run::<AddDecision>(params).await?;
     Ok(())
+}
+
+/// `RSK-101`: an act of a member of staff about themselves or a linked person is refused,
+/// whatever the rules say. Returns that person and the parties concerned. The reason is the
+/// one of any own stop, so that the answer tells nothing.
+async fn concerned(
+    tx: &mut Tx<'_>,
+    asked: &Asked<'_>,
+    verdict: &mut Verdict,
+) -> Result<Option<(String, Vec<String>)>, Fault> {
+    let request = asked.request;
+    let staff = request.staff_id.map(|s| s.to_string());
+    let (RiskDecisionKind::StaffAction, Some(person)) = (request.kind, staff) else {
+        return Ok(None);
+    };
+    let act = asked.act;
+    let subject = Some(request.subject_id.as_str().to_owned());
+    let named = [
+        subject,
+        act.party.clone(),
+        act.owner.clone(),
+        act.payee.clone(),
+    ];
+    let parties: Vec<String> = named
+        .into_iter()
+        .flatten()
+        .chain(act.approvers.iter().cloned())
+        .filter(|id| id.starts_with("pty_"))
+        .collect();
+    let (own, related) = conflict(tx, std::slice::from_ref(&person), &parties).await?;
+    if !own && !related {
+        return Ok(None);
+    }
+    verdict.outcome = RiskOutcome::Refuse;
+    "OWN_STOP".clone_into(&mut verdict.reason);
+    verdict.challenge = None;
+    Ok(Some((person, parties)))
 }
 
 /// `risk.decisionTaken`, in the transaction of the decision.

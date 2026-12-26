@@ -10,6 +10,7 @@ use crate::entry::Entry;
 use crate::fault::{DAMAGED, Fault};
 use crate::module::OpsModule;
 use crate::once::{Once, row};
+use crate::peers::StaffAct;
 use crate::peers::{ActFault, Peers};
 use crate::queries::{ApproveRow, ExpireAdjustments, PostRow, Related};
 use crate::tick::Pending;
@@ -200,6 +201,15 @@ impl<P: Peers> OpsModule<P> {
             return Err(Fault::Own(OpsError::ProposalStale));
         }
         let own_first = kept.first.as_deref() == Some(&*signer);
+        if kept.state != "posted" {
+            let subject = request.adjustment_id.to_string();
+            let act = StaffAct {
+                action: APPROVE,
+                subject: &subject,
+                key: &subject,
+            };
+            self.cleared(context, principal, act, APPROVE).await?;
+        }
         match kept.state.as_str() {
             "prepared" => self.sign(context, principal, person, &kept).await?,
             "second_approved" if !own_first => {

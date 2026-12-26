@@ -14,6 +14,7 @@ use crate::fault::{DAMAGED, Fault};
 use crate::files::{base64, hex};
 use crate::module::OpsModule;
 use crate::once::{Once, row};
+use crate::peers::StaffAct;
 use crate::peers::{ActFault, ActionCall, Peers};
 use crate::queries::{
     AddBulk, AddBulkRows, ApproveBulkRow, BulkResults, BulkRows, FinishBulk, ListBulkRows,
@@ -294,6 +295,13 @@ impl<P: Peers> OpsModule<P> {
         }
         self.every_line_open(context, principal, person, &parties)
             .await?;
+        let subject = request.bulk_id.to_string();
+        let act = StaffAct {
+            action: APPROVE,
+            subject: &subject,
+            key: &subject,
+        };
+        self.cleared(context, principal, act, APPROVE).await?;
         if found.6 == "prepared" {
             let entry = self
                 .entry(principal, APPROVE, Some(&role))

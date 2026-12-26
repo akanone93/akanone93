@@ -4,11 +4,6 @@
 //! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
 //! the list when its function is written.
 
-#![allow(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
-
 use kit_contract::{Admitted, DbStore, Halt, Refusal, Store};
 use std::sync::{Arc, Mutex};
 
@@ -20,7 +15,6 @@ use kit_contract::shared::queue::{
 };
 
 use kit_db::{Context, RowId};
-use kit_errors::GeneralError;
 use kit_ids::{Clock, Random};
 
 use crate::entry::Entry;
@@ -88,39 +82,6 @@ impl<P: Peers> OpsModule<P> {
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<OpsError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<OpsError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<OpsError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
 macro_rules! forward {
     (reads $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident) => {
         async fn $method(
@@ -154,18 +115,8 @@ macro_rules! forward {
     };
 }
 
-/// An operation with a function behind it, and one that is not built yet.
-macro_rules! entry {
-    ($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident) => {
-        forward!($effect $method($op, $request) -> $answer = $to);
-    };
-    ($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        unbuilt!($effect $method($op, $request) -> $answer);
-    };
-}
-
 macro_rules! operations {
-    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty $(= $to:ident)?;)+) => {
+    ($($effect:ident $method:ident($op:ty, $request:ty) -> $answer:ty = $to:ident;)+) => {
         impl<P: Peers> OpsApi for OpsModule<P> {
             type Store = DbStore;
 
@@ -230,7 +181,7 @@ macro_rules! operations {
                 })
             }
 
-            $(entry!($effect $method($op, $request) -> $answer $(= $to)?);)+
+            $(forward!($effect $method($op, $request) -> $answer = $to);)+
         }
     };
 }
@@ -280,9 +231,9 @@ operations! {
     reads get_bulk(op::GetBulk, GetBulkRequest) -> GetBulkResponse = bulk_get;
     acts prepare_bulk(op::PrepareBulk, PrepareBulkRequest) -> PrepareBulkResponse = bulk_prepare;
     acts approve_bulk(op::ApproveBulk, ApproveBulkRequest) -> ApproveBulkResponse = bulk_approve;
-    reads list_filters(op::ListFilters, ListFiltersRequest) -> ListFiltersResponse;
-    writes put_filter(op::PutFilter, PutFilterRequest) -> PutFilterResponse;
-    writes end_filter(op::EndFilter, EndFilterRequest) -> EndFilterResponse;
+    reads list_filters(op::ListFilters, ListFiltersRequest) -> ListFiltersResponse = filter_list;
+    writes put_filter(op::PutFilter, PutFilterRequest) -> PutFilterResponse = filter_put;
+    writes end_filter(op::EndFilter, EndFilterRequest) -> EndFilterResponse = filter_end;
 }
 
 impl<P: Peers> StaffQueue for OpsModule<P> {

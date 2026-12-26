@@ -267,3 +267,9 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 - **To correct before release:** the day end handles about 110 loans a second, `LND-121` needs 556; the test is ignored until then.
 - `LND-152` (loans in connected mode) is not built; a repeated `SetAutoRepayment` after a stop can raise the version of the loan again.
+
+## Staff actions and prices (found 2026-12-26)
+
+- The host of `operations` must answer `Peers::staff_decision` with `risk.Decide` (`staff_action`); until then every sensitive action is refused.
+- The report of `RSK-102` reads all judged acts without a bounded period, and results of disputes are not attached to rules.
+- Nothing calls `CheckedFees::check_notice` yet and customers are not told of a fee increase (`PRL-052`).

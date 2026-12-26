@@ -323,9 +323,8 @@ const OPEN: &[&str] = &[
     "a report of a fraud opens a case: WLT-0002 instead of an answer",
     "risk.OpenCase: the bench reports no effect of an answered change",
     "risk.OpenCase: two at the same time do not get one answer",
-    // `RSK-082` is not built.
-    "the quality of the rules: WLT-0013 instead of an answer",
-    "risk.GetRuleQuality: the caller staff: is declared and refused with WLT-0013",
+    // The bench seeds no hits, so the report differs from the sample.
+    "the quality of the rules: the answer differs from the sample at rules",
     // Which module may take a report over is an access right that is not decided.
     "reporting takes a report over: WLT-0005 instead of an answer",
     "reporting takes a report over, another request: WLT-0005 instead of an answer",

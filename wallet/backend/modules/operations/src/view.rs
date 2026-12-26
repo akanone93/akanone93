@@ -13,6 +13,7 @@ use crate::entry::{Entry, restriction};
 use crate::fault::{DAMAGED, Fault};
 use crate::module::OpsModule;
 use crate::once::{Once, row};
+use crate::peers::StaffAct;
 use crate::peers::{Peers, Visibility};
 use crate::queries::{LiveView, OpenItemOf, OpenView, ReadView};
 use crate::{
@@ -128,6 +129,17 @@ impl<P: Peers> OpsModule<P> {
             })
             .await?;
         self.peers.alert(person, code).await;
+        // `risk` sees the attempt and opens its case `insider` (`RSK-101`). The refusal stands
+        // whatever it answers.
+        if matches!(why, Closed::Own) {
+            let subject = party.to_string();
+            let act = StaffAct {
+                action: "ops.OpenRecord",
+                subject: &subject,
+                key: &subject,
+            };
+            let _ = self.peers.staff_decision(principal, act).await;
+        }
         Err(Fault::Own(error))
     }
 

@@ -128,6 +128,10 @@ kit_db::queries! {
         (RowId, &'a [String], &'a [u8], i64, i64, bool, &'a str) -> ();
     read ShownAnnouncements = "queries/shown_announcements.sql":
         (&'a str,) -> (RowId, Vec<u8>, bool);
+    write PutFilterRow = "queries/put_filter.sql": (RowId, &'a str, &'a str, &'a str, &'a [String]) -> ();
+    read FilterId = "queries/filter_id.sql": (&'a str, &'a str) -> (RowId,);
+    write EndFilterRow = "queries/end_filter.sql": (RowId, &'a str) -> ();
+    read ListFilterRows = "queries/list_filters.sql": (&'a str) -> (RowId, String, String, Vec<String>);
     write AddLinkOfStaff = "queries/add_link_of_staff.sql":
         (RowId, &'a str, &'a str, &'a str, &'a str, i64, Option<i64>, &'a str) -> ();
     read LinkConfirmed = "queries/link_confirmed.sql": (&'a str, &'a str, &'a str) -> (bool,);

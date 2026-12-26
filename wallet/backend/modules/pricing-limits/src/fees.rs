@@ -104,6 +104,9 @@ impl Rule for FeeRule {
     }
 }
 
+/// A day of notice: 24 hours, whatever the clocks of a place do.
+const DAY_MILLIS: i64 = 86_400_000;
+
 /// A fee schedule as it comes from the configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FeeSchedule {
@@ -271,6 +274,33 @@ impl CheckedFees {
     pub fn first_increase(&self, before: &Self) -> Result<Option<Box<Example>>, Finding> {
         let found = first_dearer(&self.allowed, (self, None), (before, None))?;
         Ok(found.map(|(example, _, _)| example))
+    }
+
+    /// Refuses a start that gives less notice of a fee increase than a served place asks for.
+    /// `known_at` is the time from which customers can be informed.
+    ///
+    /// # Errors
+    /// `NoticeTooShort` with a case in which the fee rises; `TooManyCases` as for the
+    /// comparison.
+    pub fn check_notice(
+        &self,
+        before: &Self,
+        packs: &Packs,
+        known_at: Instant,
+    ) -> Result<(), Finding> {
+        let days = packs.increase_notice_days();
+        if days == 0 {
+            return Ok(());
+        }
+        let notice = i64::from(days).saturating_mul(DAY_MILLIS);
+        let start = self.schedule.effective_from.unix_millis();
+        if start >= known_at.unix_millis().saturating_add(notice) {
+            return Ok(());
+        }
+        match self.first_increase(before)? {
+            Some(example) => Err(Finding::NoticeTooShort { example, days }),
+            None => Ok(()),
+        }
     }
 }
 
