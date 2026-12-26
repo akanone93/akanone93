@@ -1118,3 +1118,4 @@ What is not named is refused.
 | A session that ends before the 5 min of its token | No token: `wallet-session` has one length of life | A shorter life in the contract of proofs |
 | `identity` ends a key at the guard with the reason "device removed" | The port that ends a key has one caller, the removal of a phone, and names no reason | A reason in the port |
 | A number names a person only if `party.FindByValue` gives exactly one match and that party is `active` | Two matches or another state are no clear answer | A rule in this section |
+| Only `WLT-2662` of `guard.RegisterKey` counts as a refusal of the keys; every other answer leaves them waiting | A wrong caller or a guard that cannot decide says nothing about the enrolment | A rule in this section |

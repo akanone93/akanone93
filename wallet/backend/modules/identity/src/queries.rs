@@ -27,6 +27,8 @@ kit_db::queries! {
         (RowId, &'a str, &'a str, &'a [u8], i32) -> (At, At, At);
     /// The keys of a phone that count.
     read UsableKeys = "queries/usable_keys.sql": (RowId) -> (String, Vec<u8>, String);
+    /// The keys of a phone that its enrolment names.
+    read EnrolmentKeys = "queries/enrolment_keys.sql": (RowId) -> (String, Vec<u8>, String);
     /// Whether a key of this phone has ended.
     read EndedKey = "queries/ended_key.sql": (&'a str, RowId) -> (String);
     /// Ends the approval key of a phone.

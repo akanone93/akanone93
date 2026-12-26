@@ -47,6 +47,8 @@ pub(crate) struct Answers {
     pub(crate) question: Mutex<Option<identity::RiskMoment>>,
     pub(crate) no_token: Mutex<bool>,
     pub(crate) codes: Mutex<Vec<String>>,
+    /// What the guard was given to enter.
+    pub(crate) enrolled: Mutex<Vec<identity::KeyEnrolment>>,
     /// The persons of the staff who are the person asked about or a relative; `None` where
     /// that is not known.
     pub(crate) related: Mutex<Option<Vec<kit_ids::StaffId>>>,
@@ -188,7 +190,13 @@ impl Outside for Double {
         Some(SessionToken::parse("eyJhbGciOiJFUzI1NiJ9.eyJzIjoxfQ.c2ln").unwrap())
     }
 
-    async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
+    async fn register_key(
+        &self,
+        _: PartyId,
+        _: DeviceId,
+        given: &identity::KeyEnrolment,
+    ) -> Option<bool> {
+        self.0.enrolled.lock().unwrap().push(given.clone());
         Some(true)
     }
 

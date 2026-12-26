@@ -12,6 +12,7 @@ use proofs::{Line, PersonKey, PhoneAdd, Reference, RowKey, RowValue, Word};
 
 use crate::confirm::{Sent, content_of, enrolled};
 use crate::devices::view;
+use crate::enrolment::enrolment_of;
 use crate::module::{Fault, Outside, SignIn, row};
 use crate::queries::{AddApprovalKey, EndApprovalKey, FindSession, LockAccess};
 use crate::queries::{LockDevice, SetPhoneGuardState, UsableKeys};
@@ -166,7 +167,15 @@ impl<P: Send + Sync, O: Outside> SignIn<P, O> {
         (party, device): (PartyId, DeviceId),
         enrolment: &[u8],
     ) -> Result<(), Fault> {
-        let answer = self.outside.register_key(party, device, enrolment).await;
+        let Some(given) = enrolment_of(ctx, device, enrolment).await? else {
+            return Ok(());
+        };
+        self.boundaries.step_boundary(Boundary::new(
+            "identity.keys",
+            "hand_over 2",
+            Moment::BeforeSending,
+        ));
+        let answer = self.outside.register_key(party, device, &given).await;
         let Some(entered) = answer else {
             return Ok(());
         };

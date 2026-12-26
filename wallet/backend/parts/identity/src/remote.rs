@@ -9,10 +9,12 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use identity::KeyEnrolment;
 use kit_contract::{
-    Admitted, Declared, Halt, Module, NoStore, PersonalText, Refusal, Store, Value, Wire,
+    Admitted, Base64, Declared, Halt, Module, NoStore, PersonalText, Refusal, Store, Value, Wire,
 };
 use kit_errors::{GeneralError, RecordId, UnknownCode, Unresolved};
+use kit_flow::{Boundaries, Boundary, Moment};
 use kit_ids::{Instant, PartyId, SystemClock};
 use kit_program::ask::intention;
 use kit_program::client::{self, Answer, CallFault, Request, Target};
@@ -52,6 +54,7 @@ struct Peer {
     source: Arc<dyn CertificateSource>,
     home: Home,
     target: Option<Target>,
+    boundaries: Boundaries,
 }
 
 impl Peer {
@@ -65,12 +68,13 @@ impl Peer {
             part: Part::Shared(name),
             address,
             service,
-            boundaries: kit_flow::Boundaries::default(),
+            boundaries: Boundaries::default(),
         });
         Self {
             source,
             home,
             target,
+            boundaries: Boundaries::default(),
         }
     }
 
@@ -162,6 +166,51 @@ fn read<T: Wire>(answer: &Answer) -> Result<T, Failed> {
     T::accept(value).map_err(|_| Failed::Unknown)
 }
 
+/// The content of an enrolment is opened here: to send it to the guard over the sealed channel.
+struct SentToGuard;
+
+impl kit_class::Purpose for SentToGuard {
+    fn name(&self) -> &'static str {
+        "identity.guard"
+    }
+}
+
+/// `GuardServiceRegisterKeyRequest`.
+fn register_body(party: PartyId, enrolment: &KeyEnrolment) -> Json {
+    let key = |kind: &str, public: &Base64| json!({ "kind": kind, "publicKey": public.as_str() });
+    let mut keys = vec![key("GUARD_KEY_KIND_PHONE", &enrolment.phone_key)];
+    let approval = enrolment.approval_key.as_ref();
+    keys.extend(approval.map(|public| key("GUARD_KEY_KIND_APPROVAL", public)));
+    let method = if enrolment.pin_proof.is_some() {
+        "GUARD_CONFIRMATION_METHOD_PIN"
+    } else {
+        "GUARD_CONFIRMATION_METHOD_SIGNATURE"
+    };
+    let mut confirmation = json!({
+        "method": method,
+        "content": enrolment.content.reveal_for(&SentToGuard),
+        "shown": enrolment.shown.as_str(),
+        "challenge": enrolment.challenge.as_str(),
+        "signature": enrolment.signature.as_str(),
+        "key": enrolment.key,
+        "device": enrolment.device,
+    });
+    if let (Some(proof), Some(members)) = (&enrolment.pin_proof, confirmation.as_object_mut()) {
+        members.insert("pinProof".to_owned(), proof.as_str().into());
+    }
+    json!({ "partyId": party.to_string(), "keys": keys, "enrolment": confirmation })
+}
+
+/// What the answer of `guard.RegisterKey` says.
+fn entered(answer: &Answer) -> Option<bool> {
+    if answer.status == 200 {
+        return Some(true);
+    }
+    let body: Json = serde_json::from_slice(&answer.body).ok()?;
+    let code = body.get("message")?.as_str()?;
+    (answer.status == 400 && code.starts_with("WLT-2662 ")).then_some(false)
+}
+
 /// The PIN service behind the `PinApi` of `identity`.
 pub(crate) struct RemotePin(Peer);
 
@@ -182,6 +231,11 @@ impl RemotePin {
         let body = serde_json::to_vec(&request.write());
         let body = body.map_err(|_| Failed::General(GeneralError::StoppedForSafety))?;
         let key = admitted.key().map(kit_contract::UuidText::as_str);
+        self.0.boundaries.step_boundary(Boundary::new(
+            "identity.remote",
+            "call 1",
+            Moment::BeforeSending,
+        ));
         match self.0.send(O::OPERATION.name, key, &body).await {
             Ok(answer) => read(&answer),
             Err(CallFault::Unknown) => Err(Failed::Unknown),
@@ -295,9 +349,31 @@ impl Peers {
     pub(crate) async fn pin_state(&self, party: PartyId) -> Option<pin::PinState> {
         let request = pin::GetStateRequest { party_id: party };
         let body = serde_json::to_vec(&request.write()).ok()?;
+        self.pin.0.boundaries.step_boundary(Boundary::new(
+            "identity.remote",
+            "pin_state 1",
+            Moment::BeforeSending,
+        ));
         let answer = self.pin.0.send("GetState", None, &body).await.ok()?;
         let found: pin::GetStateResponse = read(&answer).ok()?;
         Some(found.state)
+    }
+
+    /// `guard.RegisterKey`. Only a named refusal of the enrolment is a no; any other answer
+    /// leaves the keys waiting.
+    pub(crate) async fn register_key(
+        &self,
+        party: PartyId,
+        enrolment: &KeyEnrolment,
+    ) -> Option<bool> {
+        let body = register_body(party, enrolment).to_string();
+        self.guard.boundaries.step_boundary(Boundary::new(
+            "identity.remote",
+            "register_key 1",
+            Moment::BeforeSending,
+        ));
+        let answer = self.guard.send("RegisterKey", None, body.as_bytes()).await;
+        entered(&answer.ok()?)
     }
 
     /// `guard.EndKey` of a key of a removed phone; a yes only for a complete answer.
@@ -307,6 +383,11 @@ impl Peers {
             "reason": "GUARD_KEY_END_REASON_DEVICE_REMOVED",
         })
         .to_string();
+        self.guard.boundaries.step_boundary(Boundary::new(
+            "identity.remote",
+            "end_key 1",
+            Moment::BeforeSending,
+        ));
         let answer = self.guard.send("EndKey", None, body.as_bytes()).await;
         (answer.ok()?.status == 200).then_some(true)
     }
@@ -371,35 +452,5 @@ impl Peers {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "a failed step stops the test")]
-mod refusals {
-    use super::*;
-
-    fn pin(body: &str) -> Option<PinError> {
-        match refused(body.as_bytes()) {
-            Failed::Refused(error) => Some(error),
-            _ => None,
-        }
-    }
-
-    // Verifies: IDN-115, ARC-031.
-    #[test]
-    fn only_a_named_refusal_of_the_pin_service_is_taken() {
-        let wrong = r#"{"message":"WLT-1358 PIN_WRONG","attemptsLeft":2}"#;
-        assert!(matches!(
-            pin(wrong),
-            Some(PinError::Wrong { attempts_left: 2 })
-        ));
-        let wait = r#"{"message":"WLT-1352 PIN_WAIT","retryAfterSeconds":30}"#;
-        let after = Duration::from_secs(30);
-        assert!(matches!(pin(wait), Some(PinError::Wait { after: a }) if a == after));
-        // Without its number, unknown or unreadable: a stop, never another word.
-        for body in [
-            r#"{"message":"WLT-1358 PIN_WRONG"}"#,
-            r#"{"message":"WLT-9999 X"}"#,
-            "x",
-        ] {
-            assert!(pin(body).is_none(), "{body}");
-        }
-    }
-}
+#[path = "remote_tests.rs"]
+mod refusals;
