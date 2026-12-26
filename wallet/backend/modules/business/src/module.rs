@@ -18,7 +18,7 @@ use serde_json::Value;
 
 use crate::access::Acting;
 use crate::{Billing, BusinessEvent, Fault, Others, Secrets, Settings, UnjoinedBilling};
-use crate::{FileWork, UnjoinedFiles};
+use crate::{Debits, FileWork, UnjoinedDebits, UnjoinedFiles};
 
 /// The module over its database. It keeps nothing in memory.
 #[derive(Clone)]
@@ -31,6 +31,7 @@ pub struct BusinessModule {
     pub(crate) billing: Arc<dyn Billing>,
     pub(crate) keys: Option<Arc<Secrets>>,
     pub(crate) file_work: Arc<dyn FileWork>,
+    pub(crate) debits: Arc<dyn Debits>,
 }
 
 impl BusinessModule {
@@ -54,6 +55,7 @@ impl BusinessModule {
             billing: Arc::new(UnjoinedBilling),
             keys: None,
             file_work: Arc::new(UnjoinedFiles),
+            debits: Arc::new(UnjoinedDebits),
         })
     }
 
@@ -70,6 +72,13 @@ impl BusinessModule {
     #[must_use]
     pub fn with_files(mut self, files: Arc<dyn FileWork>, keys: Arc<Secrets>) -> Self {
         (self.file_work, self.keys) = (files, Some(keys));
+        self
+    }
+
+    /// The same module with what direct debits need. Without it they are off.
+    #[must_use]
+    pub fn with_debits(mut self, debits: Arc<dyn Debits>) -> Self {
+        self.debits = debits;
         self
     }
 

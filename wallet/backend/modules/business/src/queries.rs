@@ -190,6 +190,19 @@ queries! {
     write LineResult = "queries/file_line_result.sql":
         (&'a str, i32, &'a str, &'a str, Option<&'a str>) -> (Option<String>,);
     write FinishFile = "queries/file_finish.sql": (&'a str,) -> (Option<String>,);
+    write AnnouncedDebit = "queries/debit_announced.sql": (&'a str, i32) -> (bool,);
+    write BeginDebits = "queries/debit_begin_file.sql": (&'a str,) -> (bool,);
+    write BeginDebit = "queries/debit_begin.sql":
+        (&'a str, i32, Option<i32>, Option<i32>) -> (String,);
+    write DebitResult = "queries/debit_result.sql":
+        (&'a str, i32, &'a str, Option<&'a str>) -> (Option<String>,);
+    write DebitFiles = "queries/debit_files.sql": (i32,) -> (String,);
+    write DebitWork = "queries/debit_work.sql": (&'a str,) -> (String,);
+    write DebitContent = "queries/debit_content.sql": (&'a str,) -> (String,);
+    write PutDebitLines = "queries/debit_put_lines.sql":
+        (&'a str, &'a str, &'a str, i32, i32) -> (String,);
+    write PutMandate = "queries/mandate_put.sql": (&'a str, &'a str, i32) -> (String,);
+    write EndMandate = "queries/mandate_end.sql": (&'a str, &'a str) -> (bool,);
     write ScheduleFile = "queries/file_schedule.sql": (&'a str,) -> (Option<String>,);
     write StopTheFile = "queries/file_stop.sql":
         (&'a str, &'a str, Option<&'a [i32]>) -> (String,);

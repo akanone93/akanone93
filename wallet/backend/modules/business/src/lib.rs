@@ -13,6 +13,9 @@ mod billing_ports;
 mod changes;
 mod closing;
 mod collections;
+mod debit_csv;
+mod debit_ports;
+mod debit_run;
 mod decide;
 mod ended;
 mod engine;
@@ -58,6 +61,8 @@ mod users;
 mod ussd;
 mod work;
 
+pub use debit_ports::{Charge, Collected, DebitOutcome, DebitTerms, Debits, UnjoinedDebits};
+pub use debit_run::ConfirmedMandate;
 pub use engine::{Engine, Facts, OutsideAccount, Quoted, Taken};
 mod statements;
 

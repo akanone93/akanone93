@@ -157,6 +157,15 @@ impl BusinessModule {
             BusinessFileFormat::Pain001 => ("pain001", &["application/xml", "text/xml"]),
         };
         let who = acting(admitted)?;
+        if upload.kind == BusinessFileKind::Collections {
+            if upload.format != BusinessFileFormat::TemplateCsv {
+                return Err(Fault::invalid("format"));
+            }
+            if upload.execute_on.is_none() {
+                return Err(Fault::invalid("execute_on"));
+            }
+            self.debit_terms(who.organisation).await?;
+        }
         let scope = admitted.scope().ok_or(Fault::invalid("idempotency_key"))?;
         let part = upload
             .part
