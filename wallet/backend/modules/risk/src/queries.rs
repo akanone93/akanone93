@@ -28,6 +28,10 @@ pub(crate) type EntryRow = (
 kit_db::queries! {
     module = "risk", list = ALL;
     read RuleQuality = "queries/rule_quality.sql": (&'a [String], i32) -> (String, i64, i64, i64, i64, i64, i64, bool);
+    write AddFraudDeadline = "queries/add_fraud_deadline.sql": (RowId, i64) -> ();
+    write AddFraudReport = "queries/add_fraud_report.sql": (RowId, &'a str) -> ();
+    read FraudDue = "queries/fraud_due.sql": (i64) -> (RowId, String);
+    read RecheckDay = "queries/recheck_day.sql": (&'a str, &'a [u8], i64) -> (RowId, String, String, String, String, Vec<String>, Option<i64>, Option<String>, i64);
     write AddReport = "queries/add_report.sql": (RowId, &'a str) -> ();
     read OpenReports = "queries/open_reports.sql": (i64) -> (RowId, String);
     write ReportAccepted = "queries/report_accepted.sql": (RowId) -> ();

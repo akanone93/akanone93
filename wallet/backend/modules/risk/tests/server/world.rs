@@ -46,6 +46,8 @@ pub(crate) struct Around {
     pub(crate) told: Mutex<Vec<String>>,
     pub(crate) profile: Mutex<Option<risk::Profile>>,
     pub(crate) alerted: Mutex<Vec<bool>>,
+    pub(crate) report_due: Mutex<Vec<String>>,
+    pub(crate) suspect: Mutex<Vec<String>>,
     /// Who reported, and who holds the wallet at the receiver.
     pub(crate) reporter: Mutex<Option<String>>,
     pub(crate) receiver: Mutex<Option<String>>,
@@ -114,6 +116,14 @@ impl Ports for Around {
             sent.push(body.to_owned());
         }
         Box::pin(core::future::ready(taken))
+    }
+
+    fn fraud_report_due(&self, case: &str, _: &str) {
+        self.report_due.lock().unwrap().push(case.to_owned());
+    }
+
+    fn decisions_differ(&self, decisions: &[String]) {
+        self.suspect.lock().unwrap().extend_from_slice(decisions);
     }
 
     fn signals_differ(&self, count: i64) {
@@ -331,6 +341,8 @@ impl World {
             told: Mutex::new(Vec::new()),
             profile: Mutex::new(None),
             alerted: Mutex::new(Vec::new()),
+            report_due: Mutex::new(Vec::new()),
+            suspect: Mutex::new(Vec::new()),
             reporter: Mutex::new(None),
             receiver: Mutex::new(None),
             restrictions: Mutex::new(Vec::new()),

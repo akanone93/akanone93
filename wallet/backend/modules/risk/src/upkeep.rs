@@ -41,6 +41,7 @@ impl RiskModule {
         self.reject_overdue(ctx).await.map_err(refusal)?;
         self.free_due(ctx).await.map_err(refusal)?;
         self.tend_cases(ctx).await.map_err(refusal)?;
+        self.alert_fraud_reports(ctx).await.map_err(refusal)?;
         Ok(())
     }
 

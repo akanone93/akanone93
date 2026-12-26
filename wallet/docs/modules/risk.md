@@ -565,8 +565,8 @@ The screening of a payment has its own time limit, because the answer comes from
 | `RSK-101` | If a member of staff opens, changes or decides something about themselves or a person in `staff_link`, then the action **MUST** be refused with the neutral text, and a case of the kind `insider` **MUST** be opened, visible only with the right `wallet.risk.insider`. | S, I | High | WIP |
 | `RSK-102` | The result of every case, fraud report and dispute **MUST** be attached to each rule that matched the act. The report per rule **MUST** show hits, confirmed, false, open and missed acts, and the value saved. | I, U | Medium | WIP |
 | `RSK-103` | A rule without a confirmed hit for `risk.ruleReviewAge` **MUST** be listed for review with its hits and its false hits. | U | Low | WIP |
-| `RSK-104` | When a fraud is confirmed, the case **MUST** carry the time by which the authority must be told, from `incidents.fraudReportHours` of the country pack. Staff **MUST** be alerted at half of it, until `reporting` has sent the report. | I, F | High | SPEC |
-| `RSK-110` | Every night a freshly started instance **MUST** compute at least `risk.recheckShare` of the decisions of the day again from their stored facts and versions, chosen with the root that the watch published for midnight. Every difference **MUST** be reported to the watch as a security signal. | I, S | High | SPEC |
+| `RSK-104` | When a fraud is confirmed, the case **MUST** carry the time by which the authority must be told, from `incidents.fraudReportHours` of the country pack. Staff **MUST** be alerted at half of it, until `reporting` has sent the report. | I, F | High | WIP |
+| `RSK-110` | Every night a freshly started instance **MUST** compute at least `risk.recheckShare` of the decisions of the day again from their stored facts and versions, chosen with the root that the watch published for midnight. Every difference **MUST** be reported to the watch as a security signal. | I, S | High | WIP |
 
 ## 6. Operations
 
@@ -821,6 +821,8 @@ The amounts use ETB and `risk.baseAmount` ETB 5,000.
 | The delivered packs hold the rules that the fields and signals can express; a rule that compares two signals or needs a signal without a source is not delivered yet | Nothing is guessed | New operators and signal sources |
 | `staff_action` about a linked party is refused with the reason of an own stop, and one case `insider` about the member of staff is open at a time; `operations` reports an attempt to open such a record the same way | `RSK-101`: the text tells nothing | — |
 | The report per rule counts acts, not decisions. `missed`: confirmed acts of the kinds in which the rule hits, that it did not match. Value saved: confirmed acts it held or refused. Results of disputes are not attached yet | `RSK-102`; disputes belong to another module | Its event |
+| The recheck recomputes the rules on the stored facts: matched rules must be the stored ones and a hold or refusal of them must stand; a decision of another rule version is reported; challenges, lists and protections are not recomputed; the watch is told through the port `decisions_differ` | A challenge that was met ends in `allow`; what is not recomputed is not claimed | — |
+| A confirmed case `fraud` or `customer_report` gets its report time; without `incidents.fraudReportHours` it is due at once. `reporting` ends the alert with `fraud_report_sent`, naming the case, because its events name no case | Unknown is never later | An event of `reporting` that names the case |
 
 ## 15. Fields
 

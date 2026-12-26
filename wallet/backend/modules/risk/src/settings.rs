@@ -69,6 +69,10 @@ pub struct Settings {
     pub monitoring: Monitoring,
     /// The settings of kept amounts.
     pub keeping: Keeping,
+    /// `incidents.fraudReportHours` of the country pack; unknown means at once.
+    pub fraud_report_hours: Option<u32>,
+    /// `risk.recheckShare`, in parts of a million.
+    pub recheck_share_ppm: u32,
 }
 
 /// The times of cases, in seconds. A business day counts as a calendar day.
@@ -297,6 +301,8 @@ impl Settings {
             rating: RatingSettings::default(),
             monitoring: Monitoring::default(),
             keeping: Keeping::default(),
+            fraud_report_hours: None,
+            recheck_share_ppm: 10_000,
         }
     }
 }
