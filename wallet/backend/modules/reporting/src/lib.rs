@@ -29,6 +29,7 @@ mod submit;
 mod suspicious;
 mod views;
 mod warehouse;
+pub use warehouse::{EXTRACT_COLUMNS, EXTRACT_SCHEMA};
 mod worker;
 
 pub use catalogue::{DATA_SETS, DataSet, Field, FieldType};
