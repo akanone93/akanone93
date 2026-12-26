@@ -129,5 +129,17 @@ queries! {
     write GuaranteeNoticeSent = "queries/guarantee_notice_sent.sql": (&'a str,) -> ();
     write LockLoanOf = "queries/lock_loan_of.sql": (&'a str,) -> (String, String);
     write EndOffered = "queries/end_offered.sql": (&'a str,) -> ();
+    read ToReport = "queries/to_report.sql": (&'a str, &'a str, i64) -> (String, String);
+    write InsertRecord = "queries/insert_record.sql": (&'a str, &'a str) -> ();
+    read PendingRecords = "queries/pending_records.sql": (&'a str, &'a str, i64) -> (String, String, i32, String, String);
+    write RecordAnswered = "queries/record_answered.sql": (&'a str, &'a str, i32, &'a str) -> ();
+    write RecordDispute = "queries/dispute_record.sql": (&'a str, &'a str, &'a str, i32) -> (String,);
+    write DecideRecord = "queries/decide_record.sql": (&'a str, &'a str, &'a str, &'a str) -> ();
+    read LateDisputes = "queries/late_disputes.sql": (i64,) -> (String,);
+    write InsertSheet = "queries/insert_sheet.sql": (&'a str, i32, &'a str) -> ();
+    read OpenSheets = "queries/open_sheets.sql": (i64,) -> (String, i32, String, String);
+    write SheetSent = "queries/sheet_sent.sql": (&'a str, i32) -> ();
+    read Obligations = "queries/obligations.sql": (&'a str,) -> (String, String);
+    write WithdrawOpen = "queries/withdraw_open.sql": (&'a str,) -> ();
     write RemovalSent = "queries/removal_sent.sql": (&'a str,) -> ();
 }

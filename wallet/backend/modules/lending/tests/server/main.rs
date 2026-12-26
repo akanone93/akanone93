@@ -22,6 +22,7 @@ mod hardship;
 mod payout;
 mod products;
 mod repayment;
+mod reporting;
 mod staff_stops;
 mod stops;
 mod suite;

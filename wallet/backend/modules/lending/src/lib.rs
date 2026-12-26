@@ -15,7 +15,9 @@ mod answering;
 mod application;
 mod arrears;
 mod auto;
+mod bureau;
 mod cancelling;
+mod closing;
 mod codes;
 mod collecting;
 pub mod cost;
@@ -130,6 +132,11 @@ pub const MIGRATIONS: &[Migration] = &[
         410,
         "0410_lending_guarantee",
         include_str!("../../../migrations/0410_lending_guarantee.sql"),
+    ),
+    Migration::new(
+        411,
+        "0411_lending_bureau",
+        include_str!("../../../migrations/0411_lending_bureau.sql"),
     ),
 ];
 

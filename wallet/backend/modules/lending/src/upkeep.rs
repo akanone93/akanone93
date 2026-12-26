@@ -10,7 +10,9 @@ use kit_flow::{Boundary, Moment};
 use kit_ids::{ApplicationId, LoanId, PartyId};
 
 use crate::fault::{Fault, refusal};
-use crate::queries::{NoticeSent, OpenNotices, OpenRemovals, RemovalSent, SweepExpired};
+use crate::queries::{
+    NoticeSent, OpenNotices, OpenRemovals, OpenSheets, RemovalSent, SheetSent, SweepExpired,
+};
 use crate::{LendingError, LendingModule};
 
 /// How many are handled in one call.
@@ -29,6 +31,8 @@ impl LendingModule {
         self.send_contracts(ctx).await.map_err(refusal)?;
         self.inform_guarantors(ctx).await.map_err(refusal)?;
         self.tell_guarantors(ctx).await.map_err(refusal)?;
+        self.send_sheets(ctx).await.map_err(refusal)?;
+        self.report_records(ctx).await.map_err(refusal)?;
         self.follow_payouts(ctx).await.map_err(refusal)?;
         self.return_excess(ctx).await.map_err(refusal)?;
         self.end_mandates(ctx).await.map_err(refusal)?;
@@ -93,6 +97,42 @@ impl LendingModule {
                 let loan = loan.clone();
                 Box::pin(async move {
                     tx.run::<RemovalSent>((&loan,)).await?;
+                    Ok::<_, Fault>(())
+                })
+            })
+            .await?;
+        }
+        Ok(())
+    }
+
+    /// The fact sheets of offers seen on USSD go to the inbox and by SMS (LND-140).
+    async fn send_sheets(&self, ctx: &mut Context) -> Result<(), Fault> {
+        let waiting = ctx
+            .read_boxed(|rx| {
+                Box::pin(async move { Ok::<_, Fault>(rx.all::<OpenSheets>((PAGE,)).await?) })
+            })
+            .await?;
+        for (application, version, borrower, sheet) in waiting {
+            let borrower = PartyId::parse(&borrower).map_err(|_| Fault::Damaged)?;
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.Upkeep",
+                "sheet",
+                Moment::BeforeSending,
+            ));
+            let documents = &self.outside.documents;
+            if !documents.deliver(borrower, &sheet).await || !documents.text(borrower, &sheet).await
+            {
+                continue;
+            }
+            self.boundaries.step_boundary(Boundary::new(
+                "lending.Upkeep",
+                "sheet_sent",
+                Moment::BeforeStoring,
+            ));
+            ctx.transaction_boxed(Cause::operation("lending.Sheet"), |tx| {
+                let application = application.clone();
+                Box::pin(async move {
+                    tx.run::<SheetSent>((&application, version)).await?;
                     Ok::<_, Fault>(())
                 })
             })

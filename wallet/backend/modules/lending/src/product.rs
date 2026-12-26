@@ -187,11 +187,17 @@ pub struct Terms {
     pub hardship_answer_days: u16,
     /// `lending.mode` is `connected`: a lender keeps the loans.
     pub connected: bool,
-    /// `lending.guarantorWait` in seconds, at most seven days.
+    /// The law permits bureau records without consent (LND-130).
+    pub bureau_by_law: bool,
+    /// `lending.bureauCorrectionTime` in days.
+    pub correction_days: u16,
+    /// `lending.ussdMaxAmount`; zero is off.
+    pub ussd_max_amount: i64,
+    /// `lending.guarantorWait` in seconds.
     pub guarantor_wait_seconds: u32,
     /// `lending.guaranteeShare`: the highest liability as a share of the total to pay.
     pub guarantee_share: Ppm,
-    /// Whether `lending.guarantorDocuments` names the contract besides the guarantee.
+    /// `lending.guarantorDocuments` names the contract too.
     pub guarantor_reads_contract: bool,
 }
 

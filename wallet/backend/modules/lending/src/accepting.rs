@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use kit_contract::Admitted;
+use kit_contract::{Admitted, Channel, Code};
 use kit_db::{Cause, Context, Tx};
 use kit_flow::{Boundary, Moment};
 use kit_ids::{LoanId, PartyId};
@@ -17,10 +17,10 @@ use crate::exposure::hold;
 use crate::fault::Fault;
 use crate::offer::{Offer, date};
 use crate::once::Once;
-use crate::product::{Product, Terms};
+use crate::product::{APP, Product, Terms};
 use crate::queries::{
-    AcceptOffer, ContractSent, ExpireOffers, InsertLoan, LoanOf, LockBorrower, MarkOpened,
-    ReadApplication, ReadDecision, ReadOffer, UnsentContracts, VoidOffer,
+    AcceptOffer, ContractSent, ExpireOffers, InsertLoan, InsertSheet, LoanOf, LockBorrower,
+    MarkOpened, ReadApplication, ReadDecision, ReadOffer, UnsentContracts, VoidOffer,
 };
 use crate::row::Row;
 use crate::{
@@ -151,12 +151,30 @@ impl LendingModule {
         let (row, offer) = mine(tx, who, &id).await?;
         let offer = standing(&row, offer)?;
         let version = i32::try_from(offer.version).map_err(|_| Fault::Damaged)?;
+        if admitted.principal().channel() == Channel::Ussd {
+            self.within_ussd(offer.amount).await?;
+            // The screen before the PIN is the opened fact sheet; it also follows in writing.
+            tx.run::<InsertSheet>((&id, version, &offer.fact_sheet_ref))
+                .await?;
+        }
         tx.run::<MarkOpened>((&id, version)).await?;
         let answer = OpenOfferResponse {
             offer: latest(tx, &id).await?.shown()?,
         };
         once.keep(tx, &answer).await?;
         Ok(answer)
+    }
+
+    /// `lending.ussdMaxAmount` (LND-140): zero is off.
+    async fn within_ussd(&self, amount: i64) -> Result<(), Fault> {
+        if amount <= self.terms().await?.ussd_max_amount {
+            return Ok(());
+        }
+        let app = Code::parse(APP).map_err(|_| Fault::Damaged)?;
+        Err(LendingError::ChannelNotAllowed {
+            channels: vec![app],
+        }
+        .into())
     }
 
     /// Whether what counted for the offer still holds (LND-035).
@@ -317,6 +335,9 @@ impl LendingModule {
         matches_offer(request, &row, &offer)?;
         if offer.opened_at.is_none() {
             return Err(LendingError::OfferNotOpened.into());
+        }
+        if admitted.principal().channel() == Channel::Ussd {
+            self.within_ussd(offer.amount).await?;
         }
         self.guaranteed(ctx, &id, offer.needs_guarantor).await?;
         let Some(made) = self.still_holds(ctx, admitted, who, &row, &offer).await? else {

@@ -393,15 +393,15 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-110` | A staff member **MUST** decide only up to the limit of the role in `lending.staffLimits` and never an application or loan of the own person or a related one (`WLT-1966`, `WLT-1967`); of two decisions on one item the second **MUST** receive `WLT-0006`, and the item **MUST** show all inputs, documents, reasons, exposure and history on one page. | S | High | WIP |
 | `LND-120` | When `ledger.dayClosed` arrives, the module **MUST** run accrual, due, overdue, penalty and allowance once per business date; a repeated or interrupted run **MUST** continue and **MUST NOT** book anything twice. | P, F | High | WIP |
 | `LND-121` | The day-end run of 1,000,000 loans **MUST** finish within 30 min on the reference installation. | L | High | SPEC |
-| `LND-130` | Once a month the module **MUST** send `credit_bureau` `SubmitRecords` for every loan of a party, once per loan and period, only where `consent` or the law permits. | C, I | High | SPEC |
-| `LND-131` | When a customer disputes a record, the module **MUST** mark it `disputed`, decide within `lending.bureauCorrectionTime` and send the correction; past the time it **MUST** alert staff. | E, F | High | SPEC |
-| `LND-140` | On USSD, the module **MUST** show eligibility, and for one offer the amount, total cost and due date on one screen before the PIN ([proofs](../contracts/proofs.md) §2.5), send the fact sheet to the inbox and by SMS, count this screen as the opened fact sheet of `LND-033`, create no loan when the session ends before the PIN, and allow balance and repayment. | E | High | SPEC |
+| `LND-130` | Once a month the module **MUST** send `credit_bureau` `SubmitRecords` for every loan of a party, once per loan and period, only where `consent` or the law permits. | C, I | High | WIP |
+| `LND-131` | When a customer disputes a record, the module **MUST** mark it `disputed`, decide within `lending.bureauCorrectionTime` and send the correction; past the time it **MUST** alert staff. | E, F | High | WIP |
+| `LND-140` | On USSD, the module **MUST** show eligibility, and for one offer the amount, total cost and due date on one screen before the PIN ([proofs](../contracts/proofs.md) §2.5), send the fact sheet to the inbox and by SMS, count this screen as the opened fact sheet of `LND-033`, create no loan when the session ends before the PIN, and allow balance and repayment. | E | High | WIP |
 
 ### 5.13 Closing and provider mirror
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-150` | As `ClosureParticipant`, the module **MUST** list as obligations every loan not `repaid` or `cancelled`, remaining write-off claims and accepted guarantees; at closing it **MUST** withdraw open applications. | I | High | SPEC |
+| `LND-150` | As `ClosureParticipant`, the module **MUST** list as obligations every loan not `repaid` or `cancelled`, remaining write-off claims and accepted guarantees; at closing it **MUST** withdraw open applications. | I | High | WIP |
 | `LND-151` | In `connected` mode, the module **MUST** refresh a loan by `GetLoan` and `ListInstalments` when shown and older than `lending.providerCacheAge`, show the age of the data, and on failure show the last copy marked as old. | C, F | Medium | WIP |
 | `LND-152` | If `loan_provider` `CreateLoan` gives no clear answer, then the module **MUST** keep `disbursing`, ask by `GetLoan` with the same key and **MUST NOT** send a second creation. | F, C | High | SPEC |
 
@@ -645,6 +645,9 @@ Application review, loan details, arrears, hardship, write-off and fraud, bureau
 | Tries of a code: 5 refused ones a day for each person, 10 for each phone, then every code is refused | `LND-104` asks for a limit | Settings |
 | An acceptance before the waiting time or before the required documents were opened gets `WLT-1957`, another version `WLT-1958`, a withdrawal after the payout is submitted `WLT-0006` | No own code in §8 | Own codes |
 | After the payout a new schedule releases the guarantor only where it ends later or costs more; one that only shortens or lowers keeps the guarantee, never above the shown liability | W-0025 ends an acceptance when the terms change; a part payment of the borrower must not free the guarantor | A maintainer's choice to release on every new schedule |
+| `consent` for bureau records is the purpose `bureau_request`; a setting says where the law permits without it; a loan repaid is reported once more, a cancelled one not | `LND-130` | Own purpose |
+| A dispute that staff confirm returns the record to `sent`; no `confirmed` state is kept | §3.3 returns it | Kept history |
+| On USSD an offer above `lending.ussdMaxAmount` is neither shown nor accepted (`WLT-1971`) | `LND-140`, 0 is off | - |
 | Identified means identification level 1 or higher | `LND-104` says identified | - |
 | Fraud sends back each payment to its source as `loan_fraud_return` | `movement` names no type for it | Movement definitions |
 | `lending.ReleaseAllowance` answers `booked` when the change is released; the upkeep books it | One movement under its key | - |

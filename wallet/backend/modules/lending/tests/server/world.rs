@@ -129,6 +129,22 @@ impl World {
                 world.viewed(9);
             }
             "a guarantee to answer" => world.invited("invite-1"),
+            "no record to dispute" => world.loan(),
+            "sent records" | "a disputed record" => {
+                world.loan();
+                let state = if given == "sent records" {
+                    "sent"
+                } else {
+                    "disputed"
+                };
+                for period in ["2026-11", "2026-10"] {
+                    world.by_the_owner(&format!(
+                        "INSERT INTO lending.bureau_record VALUES ('lon_01m8qedc00e008000000000001', \
+                         '{period}', 1, '{PERSON}', '{{}}', repeat('0', 64), '{state}', now(), NULL, \
+                         now() + interval '20 days', NULL, gen_random_uuid())"
+                    ));
+                }
+            }
             "not a guarantor" => {
                 world.invited("invite-1");
                 world.outside.change_facts(PERSON, |f| f.age = Some(17));
@@ -384,6 +400,7 @@ impl World {
             "cancellation",
             "guarantee_view",
             "guarantee",
+            "bureau_record",
         ];
         let each = |to: &str| {
             tables
@@ -405,6 +422,7 @@ impl World {
              ALTER TABLE lending.allocation ENABLE ALWAYS TRIGGER apply;
              ALTER TABLE lending.exposure ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.guarantee ENABLE ALWAYS TRIGGER guard;
+             ALTER TABLE lending.bureau_record ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.guarantee_view ENABLE ALWAYS TRIGGER guard;
              ALTER TABLE lending.application ENABLE ALWAYS TRIGGER end_guarantee;
              ALTER TABLE lending.offer ENABLE ALWAYS TRIGGER end_guarantee;
@@ -485,7 +503,9 @@ impl World {
              (SELECT coalesce(string_agg(a::text, ';' ORDER BY a.id), '') \
               FROM lending.application AS a) || '/' || \
              (SELECT count(*) FROM lending.notice WHERE sent)::text || '/' || \
-             (SELECT count(*) FROM lending.code_try)::text",
+             (SELECT count(*) FROM lending.code_try)::text || '/' || \
+             (SELECT coalesce(string_agg(b.state, ';' ORDER BY b.loan_id, b.period), '') \
+              FROM lending.bureau_record AS b)",
         )
     }
 
