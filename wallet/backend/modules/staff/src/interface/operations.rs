@@ -395,7 +395,7 @@ pub(super) const PREPARE_CHANGE: Operation = Operation {
     full_name: "staff.PrepareChange",
     effect: Effect::Writes,
     access: &[
-        Access::modules(&[Module::Accounts, Module::Agents, Module::Business, Module::Cards, Module::Configuration, Module::Connectors, Module::Consent, Module::Guard, Module::Identity, Module::Insights, Module::Ledger, Module::Lending, Module::Marketplace, Module::Merchants, Module::Messages, Module::Migration, Module::Movement, Module::Onboarding, Module::Operations, Module::Parties, Module::Payments, Module::PricingLimits, Module::Reach, Module::Reporting, Module::Risk, Module::Savings, Module::Settlement, Module::Staff, Module::Support, Module::Transfers, Module::Trust, Module::Wallets, Module::Watch], &[Approval::None]),
+        Access::modules(&[Module::Accounts, Module::Agents, Module::Business, Module::Cards, Module::Configuration, Module::Connectors, Module::Consent, Module::Guard, Module::Identity, Module::Insights, Module::Ledger, Module::Lending, Module::Marketplace, Module::Merchants, Module::Messages, Module::Migration, Module::Movement, Module::Onboarding, Module::Operations, Module::Parties, Module::Payments, Module::PricingLimits, Module::Reach, Module::Reporting, Module::Risk, Module::Savings, Module::Settlement, Module::Staff, Module::Support, Module::Transfers, Module::Trust, Module::Wallets], &[Approval::None]),
     ],
     permissions: &[],
     feature: "",

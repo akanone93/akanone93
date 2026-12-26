@@ -35,6 +35,23 @@ fn shown(callers: &str, approvals: &str, caller: Caller) -> (Vec<A>, Vec<(Vec<A>
     (own.needs, own.heavier)
 }
 
+// Verifies: SAF-061.
+#[test]
+fn every_module_of_the_cell_does_not_mean_the_watch() {
+    let watch = "| [watch](modules/watch.md) | `SAF` | `watch` | `watch` | — | Second look |\n";
+    let text = MAP.replacen("\n\n", &format!("\n{watch}\n"), 1);
+    let map = Map::read(&text).unwrap();
+    let modules = |callers: &str| {
+        let all = read("notes", callers, "`none`", false, &map).unwrap();
+        all.into_iter().next().unwrap().modules
+    };
+    let named = |modules: Vec<String>| modules.iter().any(|name| name == "watch");
+    assert!(named(modules("`system` (every module)")));
+    let inside = modules("`system` (every module of the cell)");
+    assert_eq!(inside.len(), 6);
+    assert!(!named(inside));
+}
+
 // Verifies: DLV-004, ARC-036.
 #[test]
 fn the_lightest_approval_stands_first_and_the_others_keep_their_words() {

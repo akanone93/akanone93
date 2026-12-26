@@ -6,7 +6,7 @@
 
 use kit_contract::{Approval, Caller};
 
-use crate::map::Map;
+use crate::map::{EVERY, Map};
 use crate::tables::{parts, terms, without_links};
 
 /// The words for an approval that counts wherever the lighter one does not.
@@ -266,6 +266,11 @@ fn listed(module: &str, note: &str, map: &Map) -> Result<(Vec<String>, Vec<Strin
     if ["every module", "every part"].contains(&note) {
         let all = map.modules().iter().map(|m| m.name.clone());
         return Ok((all.collect(), Vec::new()));
+    }
+    if note == EVERY {
+        // The watch stands outside the cell and changes nothing in it (SAF-061).
+        let inside = map.modules().iter().filter(|m| m.name != "watch");
+        return Ok((inside.map(|m| m.name.clone()).collect(), Vec::new()));
     }
     let callers = map.callers(module);
     let (mut modules, mut conditions) = (Vec::new(), Vec::new());

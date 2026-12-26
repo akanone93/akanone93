@@ -248,7 +248,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.EndKey` | `staff` | Ends a key | `permission`+`reason` |
 | `staff.PutRole`, `AssignRole` | `staff` | Roles and assignments | `four-eyes` |
 | `staff.EndAssignment` | `staff` | Taking a role away | `permission`+`reason` |
-| `staff.PrepareChange` | `system` (every module) | Opens a change with its content | `none` |
+| `staff.PrepareChange` | `system` (every module of the cell) | Opens a change with its content | `none` |
 | `staff.SignChange`, `ObjectChange`, `WithdrawChange` | `staff` | Signature, objection, withdrawal | `session` |
 | `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes, with the roles that can still sign and whether somebody with such a role is signed in | `session` |
 | `staff.GetLists`, `WatchLists` | `system` (every part) | Signed lists of keys and assignments | `none` |

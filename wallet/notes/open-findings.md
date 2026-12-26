@@ -254,7 +254,6 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 
 ## Watch, last part (found 2026-12-26)
 
-- `registers/purposes/staff.json` lets every module, so also `watch`, call `staff.PrepareChange`. That is a write in the cell and against `SAF-061`; `watch` must be taken out of it.
 - `StaffList` (checks the signatures of the staff key list), the pages of the console and the run calls for money from outside, day, decoys, monitoring and USSD are missing; the program `wallet-watch` refuses to start until then.
 - The parts do not send the number of their snapshot yet (`CFG-049`); the 5 s of `SAF-030` are not measured.
 

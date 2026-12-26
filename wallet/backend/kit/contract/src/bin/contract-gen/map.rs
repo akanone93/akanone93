@@ -6,7 +6,7 @@
 use crate::tables::{cells, parts, terms, without_links};
 
 /// Words with which a module may call every other one.
-const EVERY: &str = "every module of the cell";
+pub(crate) const EVERY: &str = "every module of the cell";
 
 /// Words that bind such a module to the staff person who asks: it never calls as itself.
 const WITH_PASS: &str = "only with the pass of the staff person";
