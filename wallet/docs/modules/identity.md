@@ -994,7 +994,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | `identity.SignOut` of a session that ended otherwise than by its own sign-out answers `WLT-1380` with the reason; `EndSession` of a session that is not the own one answers `WLT-0004` | Nothing is reported as done that was not done | Answer success |
 | `identity.SetConfirmer` enters only a person who has access; it enters agents also while `identity.confirmers` is `staff`, and they are not accepted until then | `IDN-106` speaks of acceptance | Refuse the entry too |
 | `identity.BlockAccess` with a pass of a phone key alone counts only for a trusted or limited phone whose key the guard has entered | `TRS-013`; a phone that is not trusted yet may be the one of a thief | Take every phone that is not removed |
-| The proof of the kinds `branch` and `review` for the PIN service is a canonical object with `content` and `signatures`, each `credential;nonce;authenticatorData;clientDataJSON;signature` in Base64 for web addresses; two signatures of one credential are refused | `IDN-101`, `IDN-102`; the PIN interface names no form | Fix the form in proofs |
+| The form of the proofs `branch` and `review` for the PIN service stands in [proofs](../contracts/proofs.md) §3 | `IDN-101`, `IDN-102` | The reading side is tested once the PIN service is built |
 | A key for tokens signs only once a list has held it for `identity.keyOverlap`, without an exception; staff reads the setting too. A first installation and a break-in without a ripe reserve sign nobody in for that long. A reserve is a second ripe key; while there are fewer than two, the program says which is missing and raises `key_refused`, as no signal of its own is in the table | `IDN-051` | No sign-in for `identity.keyOverlap` in these two cases |
 | The end of a key after a break-in also stops every token for a session from before it | `IDN-051` | Leave the renewal open |
 | `ListSessions` and `EndSession` refuse `business` and everything with `acting_for` | Sessions for companies, outlets and shops are not built (`identity.SwitchRole`) | Build `SwitchRole` |
@@ -1063,6 +1063,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | A request that did not end holds its key for 30 s; then the same content runs again, as a first request would. `UnblockAccess` and `SetConfirmer` never run again by themselves: staff ask anew | A stop of the program must not block a person for 7 days | ADR |
 | On a phone, `AnswerApproval` allows only with a signature that `VerifyApproval` has kept for this question; the approval of the call alone allows nothing | Without a kept signature nothing is granted | Say who keeps the signature of the call |
 | How the session of another person ended is not told: `WLT-1370` | A pass for somebody else's session learns nothing | — |
+| A part that was away goes on only from a list more than 10 min old; lists are kept 20 min and hold at most 48 KiB and 1,000 ends; a part fetches them on its certificate alone, without a purpose rule or a record of success | `IDN-054`, proofs §2.4: a list is what every part needs before it can judge any call | Ask for a purpose rule per part |
 
 
 ## 15. Signals to risk and the watch

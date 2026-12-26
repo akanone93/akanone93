@@ -16,10 +16,7 @@ scanned code), parts 3, 4 and 5 not begun.
 
 ## Not done, next
 
-- No program publishes: `kit_sandbox::Rules` lets a program write nothing. The kit needs a
-  folder to write; then a job in `parts/` calls `publish_list` with `kit_program` `Publisher`.
-- Scanned-code sign-in: `Admitted::check` drops every handed fact of a public operation
-  (kit-contract), so `browser_key` never arrives; the module still asks `signed_by_browser`.
+- Publishing programs, the scanned-code sign-in and the key life are built: see frame-7.
 - IDN-130; IDN-079, IDN-093, IDN-094; W-0022 P1 10, 11, 12.
 - `configuration` calls `check_factors` for a pack (IDN-131); a run-time test per way of proof.
 - Stop tests of the older flows with several steps.

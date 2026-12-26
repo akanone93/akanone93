@@ -228,9 +228,9 @@ A pass is valid for 60 s and for the operation it names, with the calls to other
 
 **Calls without a person.** The receiving part holds such a call to the rule of its caller, purpose and operation (`ARC-088`): it returns only the registered members of the answer, counts and records their records, and refuses above the rate, of which each instance has its share. The rules of a part are the file `purposes` in its folder of keys: `instances <number>`, then `<operation> <module> <purpose> <records per minute> <member,member>` in each line, a member inside another as `data.phone`. Every call without a person to `party`, `consent`, `identity`, `onboarding` and `staff` needs a rule, `party.CheckRight` apart; a part without the file refuses them all. Other operations are held to a rule as soon as one names them.
 
-**Without a token.** One pass has no `token`: that of `identity.BlockAccess`, signed by a phone key, so that taking away works without sign-in. The member is left out, the key is that of `key`, and no other operation, no module and no other channel than the app takes such a pass. It names nobody: `identity` finds the active phone key with this thumbprint itself.
+**Without a token.** Two passes have no `token`: that of `identity.BlockAccess`, signed by a phone key, so that taking away works without sign-in, and that of `identity.CompleteSignIn`, signed by a browser key, because a sign-in by scanned code ends before there is a token. The member is left out, the key is that of `key`, and no other operation, no module and no other channel (the app for the first, `business` for the second) takes such a pass. It names nobody: `identity` finds the active phone key with this thumbprint itself, or compares the browser key with the one that began the sign-in.
 
-**What a part hands on.** Beside the person, the receiving part tells its module only what it has checked itself, never from a field of the request: that a browser key signed the pass (`chan` is `business`, or the token is of staff), the thumbprint of the phone key of a pass without a token, and the two staff signatures that came with the call (§4). A module that acts below the pass of a member of staff needs a line of the register, also for reading, and both signatures.
+**What a part hands on.** Beside the person, the receiving part tells its module only what it has checked itself, never from a field of the request: that a browser key signed the pass (`chan` is `business`, or the token is of staff), the thumbprint of the phone key of a pass without a token, and the two staff signatures that came with the call (§4). A public operation is told nothing of who asks; `identity.CompleteSignIn` alone learns which browser key signed. A module that acts below the pass of a member of staff needs a line of the register, also for reading, and both signatures.
 
 **Signed lists.** `identity` and `staff` tell every part what it needs to refuse, each in lists of its own. A list is a canonical object with a signature of the key of lists of its owner, which is installed in each part:
 
@@ -238,12 +238,14 @@ A pass is valid for 60 s and for the operation it names, with the calls to other
 |---|---|
 | `cell`, `env` | As in §1.1 |
 | `owner` | `identity` or `staff` |
-| `n` | Number of the list of this owner, rising without gaps. A part takes only the next number; a gap is fetched, never skipped |
+| `n` | Number of the list of this owner, rising without gaps. A part takes only the next number and fetches a gap. It goes on from a later number only where that list is more than 10 min old, so that no end in a list left out can still matter |
 | `at` | Up to when the owner has told everything; it never goes back and lies at most 1 s ahead |
 | `items` | List, left out if empty: `token;<name>;<public key>` and `token_end;<name>` for the keys that sign session tokens; `session;<ses_>` and `thumbprint;<thumbprint>` for an ended session or key; `person;<pty_>` and `person_back;<pty_>`, from `identity` alone |
 | `sig` | Signature over the members above |
 
 What has ended is what `identity.WatchEnded` names; a part keeps it for 10 min after it was last told, longer than any token lives. An owner publishes more often than every 5 s, also without an entry: a part refuses every person of an owner whose last list is older than that.
+
+**Delivery of lists.** The owner signs a list and keeps its bytes with its number and time in its own database, in one transaction; rows are only added, and those older than 20 min are removed. A list has at most 48 KiB. Each part fetches from a number on, over the connections between the parts, with `identity.WatchEnded` and `staff.WatchLists`, and reads nothing before it has checked the signature, owner, cell and environment. These two calls are taken from every program other than an edge on its certificate alone, without a purpose rule and without a record of success.
 
 ### 2.5 Confirmation on USSD
 
@@ -324,6 +326,12 @@ The purpose follows from the act: `sign_in` for `sign_in`, `view` for `view`, `c
 Evidence of an approval with a PIN has `method` `pin`, `content`, `shown`, the statement, and from the app also the signature of the phone key over the signed bytes of §2.2. The PIN alone, or a taken-over PIN service alone, is therefore not enough. On USSD there is no key on the phone: the evidence is that of §2.5, and the low caps of [guard](../modules/guard.md) §4.5 apply.
 
 The PIN service sets a PIN without the old one only against the proofs of a recovery, which it checks itself ([identity](../modules/identity.md) §4.6). It then sends the guard the new `pin_set`, so that the quiet period of [guard](../modules/guard.md) §4.4 starts, whatever `identity` says.
+
+**Proofs of the kinds `branch` and `review`.** The proof of these two kinds for the PIN service is a canonical object with `content` and `signatures`, each `credential;nonce;authenticatorData;clientDataJSON;signature` in Base64 for web addresses; two signatures of one credential are refused (`IDN-101`, `IDN-102`). Both sides test against this sample:
+
+```json
+{"content":"c2FtcGxl","signatures":["AQ;AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI;Aw;BA;BQ","EQ;EhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhI;Ew;FA;FQ"]}
+```
 
 ## 4. Signature of staff
 
@@ -633,6 +641,6 @@ A new movement type names its class in its definition. A definition without a cl
 | A record of a signal also carries principal and trace | `SCR-120` | — |
 | A trace begins at the edge with a new ID; an ID from outside is never taken over | It could join two persons | `QLT-040` |
 | The public key of a pass is its member `key`, which `sig` does not cover | Every way that carries a pass carries the key with it | §2.4 |
-| A pass without a token is taken for `identity.BlockAccess` alone; finishing a web sign-in by scanned code therefore stays refused, as it has no token | Stricter reading | W-0022 no. 2, 6 |
+| A pass without a token is taken for `identity.BlockAccess` and `identity.CompleteSignIn` alone | §2.4 | W-0022 no. 2, 6 |
 | `party.CheckRight` is asked for the rights that the declaration names; for an operation that only reads and names none it is asked for `view`; a change that names none is refused to who acts for another | There is nothing that could be asked, and an unknown right is no right | `PTY-061` |
 | A part without the file of its purposes refuses every call without a person to a module of the vault; `party.CheckRight` needs no rule, as the module map opens it to every module and it answers with a relation alone. No document registers rates yet, so no rule comes with the source | Stricter reading; a rate that nobody has decided is none | `ARC-088` |

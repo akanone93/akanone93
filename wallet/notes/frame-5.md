@@ -25,10 +25,8 @@ GetSuspicionReport; settlement.StartReconciliation; wallet.PutStatement, RunSafe
 own steps (connector calls, messages, screening, jobs, movement's booking) goes by its purpose, not by a person's
 pass.
 
-Next, outside the kit: `identity` reads `blocking_key`, `browser_key`, `staff_signatures` (so the block without a
-session is still refused); identity and staff publish their signed lists (`Publisher`); somebody decides the rates
-and writes the `purposes` file of each part (proofs §2.4). Two signatures of one person with two keys are seen only
-by the owner of the keys. A scanned-code sign-in has no token and stays refused.
+Next: somebody decides the rates and writes the `purposes` file of each part (proofs §2.4). Two signatures of one
+person with two keys are seen only by the owner of the keys. Lists, keys and the browser key: see frame-7.
 The module map does not let `risk` call `configuration` nor `operations` call `reporting`; `ClosureParticipant.*`
 and `StaffQueue.*` belong to no module: all refused below a pass.
 

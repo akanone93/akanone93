@@ -63,12 +63,24 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn list(world: &World, signer: &Signer, owner: &str, n: u32, at: i64, items: &[String]) -> Vec<u8> {
+    list_in("test", world, signer, owner, n, at, items)
+}
+
+fn list_in(
+    env: &str,
+    world: &World,
+    signer: &Signer,
+    owner: &str,
+    n: u32,
+    at: i64,
+    items: &[String],
+) -> Vec<u8> {
     let at = proofs::Instant::from_millis(u64::try_from(at).unwrap()).unwrap();
     let mut object = Object::new();
     let texts = [
         ("at", at.write()),
         ("cell", world.cell.to_string()),
-        ("env", "test".to_owned()),
+        ("env", env.to_owned()),
         ("n", n.to_string()),
         ("owner", owner.to_owned()),
     ];
@@ -342,7 +354,14 @@ async fn a_list_that_is_wrong_changes_nothing_and_alerts_once() {
     let next = |signer: &Signer, owner: &str, n, at, items: &[String]| {
         list(world, signer, owner, n, at, items)
     };
+    // One byte of a list that is right in all else.
+    let mut changed = next(&owners.identity, "identity", 2, now(), &end);
+    let middle = changed.len() / 2;
+    changed[middle] ^= 1;
+    let live = list_in("live", world, &owners.identity, "identity", 2, now(), &end);
     let wrong = [
+        ("a changed byte", "identity", changed),
+        ("another environment", "identity", live),
         (
             "another signer",
             "identity",
