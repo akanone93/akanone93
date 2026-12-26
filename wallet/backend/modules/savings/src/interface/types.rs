@@ -566,6 +566,14 @@ kit_contract::message! {
         disclosure_version: u32,
         /// Expires at.
         expires_at: kit_ids::Instant,
+        /// Cover.
+        cover: kit_money::Money,
+        /// Exclusions, in the words of the insurer.
+        exclusions: Vec<kit_contract::PersonalNote>,
+        /// Statement that the institution only arranges.
+        arranger_code: kit_contract::Code,
+        /// Way to complain.
+        complaint_code: kit_contract::Code,
     }
     /// Policy of the module.
     pub struct SavingsPolicy {
@@ -623,6 +631,23 @@ kit_contract::message! {
         source_code: kit_contract::Code,
         /// Old.
         old: bool,
+        /// Document refs.
+        document_refs: Vec<kit_contract::UuidText>,
+    }
+    /// Transaction of an investment.
+    pub struct SavingsHoldingTransaction {
+        /// Provider code.
+        provider_code: kit_contract::Code,
+        /// Instrument code.
+        instrument_code: kit_contract::Code,
+        /// Kind: buy, sell, income or fee.
+        kind_code: kit_contract::Code,
+        /// Traded on.
+        traded_on: kit_ids::CalendarDate,
+        /// Quantity.
+        quantity: kit_contract::Decimal,
+        /// Amount.
+        amount: kit_money::Money,
         /// Document refs.
         document_refs: Vec<kit_contract::UuidText>,
     }
@@ -1313,5 +1338,9 @@ kit_contract::message! {
         holdings: Vec<super::SavingsHolding>,
         /// Next page token.
         next_page_token: Option<kit_contract::Token>,
+        /// Transactions.
+        transactions: Vec<super::SavingsHoldingTransaction>,
+        /// Notice on risk.
+        risk_notice_code: kit_contract::Code,
     }
 }

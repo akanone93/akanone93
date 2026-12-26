@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Investments, shown only (`SAV-066`): what the provider holds for the person. The module
-//! offers no order and no recommendation, and keeps nothing.
+//! shows its transactions and the notice on risk, offers no order and no recommendation, and keeps nothing.
 
 use jiff::ToSpan;
 use kit_ids::PartyId;
@@ -44,11 +44,26 @@ impl<O: Outside> SavingsModule<O> {
                 "documentRefs": holding.documents,
             }))?);
         }
-        let next = skip.checked_add(size).filter(|next| *next < held.len());
+        let done = self.outside.holding_transactions(party).await?;
+        let mut transactions = Vec::new();
+        for one in done.iter().skip(skip).take(size) {
+            let amount = &one.amount;
+            transactions.push(accepted(json!({
+                "providerCode": one.provider, "instrumentCode": one.instrument,
+                "kindCode": one.kind, "tradedOn": calendar(one.traded_on)?.to_string(),
+                "quantity": one.quantity,
+                "amount": money_json(amount.currency().code(), amount.minor_units()),
+                "documentRefs": one.documents,
+            }))?);
+        }
+        let most = held.len().max(done.len());
+        let next = skip.checked_add(size).filter(|next| *next < most);
         let next = next.map(|n| kit_contract::Token::parse(&n.to_string()));
         Ok(ListHoldingsResponse {
             next_page_token: next.transpose().map_err(|_| Fault::Damaged)?,
             holdings,
+            transactions,
+            risk_notice_code: crate::goals::code("investment_risk")?,
         })
     }
 }

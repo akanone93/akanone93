@@ -6,6 +6,8 @@
 //! Other modules see [`SavingsApi`], its types and [`SavingsError`]. The operations stand in
 //! `docs/modules/savings.md`.
 
+mod claims;
+mod closure;
 mod common;
 mod deposit_jobs;
 mod deposit_row;
@@ -19,6 +21,10 @@ mod group_jobs;
 mod group_money;
 mod group_view;
 mod holdings;
+mod insurance;
+mod insurance_jobs;
+mod insurance_row;
+mod insurer;
 mod interest;
 mod interface;
 mod module;
@@ -31,8 +37,13 @@ mod statement;
 mod tell;
 mod terms;
 
+pub use claims::{InsurerPayment, InsurerReference};
 pub use goal_money::{AtSubmission, GoalMovement};
 pub use group_jobs::GroupContribution;
+pub use insurer::{
+    Cancellation, ClaimFacts, ClaimReport, ClaimSent, Cover, CoverState, HoldingTransaction,
+    InsuranceProduct, Offer,
+};
 pub use interest::{Overflow, Posting, accrue, decimal_text, posting, terms_on, year_days};
 pub use interface::*;
 pub use module::SavingsModule;
@@ -92,6 +103,11 @@ pub const MIGRATIONS: &[Migration] = &[
         267,
         "0267_savings_group_ends",
         include_str!("../../../migrations/0267_savings_group_ends.sql"),
+    ),
+    Migration::new(
+        268,
+        "0268_savings_insurance",
+        include_str!("../../../migrations/0268_savings_insurance.sql"),
     ),
 ];
 

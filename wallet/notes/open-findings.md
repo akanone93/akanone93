@@ -257,3 +257,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `registers/purposes/staff.json` lets every module, so also `watch`, call `staff.PrepareChange`. That is a write in the cell and against `SAF-061`; `watch` must be taken out of it.
 - `StaffList` (checks the signatures of the staff key list), the pages of the console and the run calls for money from outside, day, decoys, monitoring and USSD are missing; the program `wallet-watch` refuses to start until then.
 - The parts do not send the number of their snapshot yet (`CFG-049`); the 5 s of `SAF-030` are not measured.
+
+## Savings, last part (found 2026-12-26)
+
+- Open: `SAV-069` (USSD, needs a port for the PIN proof), group tests (payout through `DecideGroupRequest`, `SAV-047`, freeze, votes on admission and rules, change of officers, late contributions, stops) and the check of the group samples against the document.
+- An insurance product with one or a yearly premium cannot be sold; the interface lacks the frequency.

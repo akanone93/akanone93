@@ -212,7 +212,7 @@ impl<O: Outside> SavingsModule<O> {
     pub(crate) async fn close_goal_flow(
         &self,
         ctx: &mut Context,
-        once: &Once,
+        once: Option<&Once>,
         party: PartyId,
         goal: SavingsId,
     ) -> Result<SavingsGoal, Fault> {
@@ -257,13 +257,19 @@ impl<O: Outside> SavingsModule<O> {
         let closed = ctx
             .transaction_boxed(Cause::operation("savings.CloseGoal"), |tx| {
                 Box::pin(async move {
-                    if once.first::<crate::CloseGoalResponse>(tx).await?.is_none() {
+                    let repeated = match once {
+                        Some(once) => once.first::<crate::CloseGoalResponse>(tx).await?.is_some(),
+                        None => false,
+                    };
+                    if !repeated {
                         tx.run::<CloseRow>((rid!(goal),)).await?;
                         tx.optional::<EndRules>((rid!(goal), None)).await?;
                         let row = load(tx, rid!(goal)).await?;
                         let shown = self.shown_with(&row, row.money(0)?)?;
-                        once.keep(tx, &crate::CloseGoalResponse { goal: shown })
-                            .await?;
+                        if let Some(once) = once {
+                            once.keep(tx, &crate::CloseGoalResponse { goal: shown })
+                                .await?;
+                        }
                     }
                     let row = load(tx, rid!(goal)).await?;
                     self.shown_with(&row, row.money(0)?)

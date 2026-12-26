@@ -8,14 +8,17 @@ use core::sync::atomic::{AtomicBool, Ordering};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard};
 
+use crate::insurer_fake::Insurer;
 use jiff::civil::{Date, Weekday, date};
 use kit_ids::{
     Masked, MovementId, PartyId, PrivateTextId, QuoteId, SavingsGroupId, SavingsId, WalletId,
 };
 use kit_money::{Currency, Money};
+use savings::HoldingTransaction;
 use savings::{
-    Answer, DayCount, GroupSettings, Holding, Mandate, Moved, Outside, ProductTerms, Protection,
-    ProviderState, Settings, Tier, Transfer, Unanswered, WalletFacts, WalletRole,
+    Answer, Cancellation, ClaimFacts, ClaimSent, Cover, DayCount, GroupSettings, Holding,
+    InsuranceProduct, Mandate, Moved, Offer, Outside, ProductTerms, Protection, ProviderState,
+    Settings, Tier, Transfer, Unanswered, WalletFacts, WalletRole,
 };
 
 pub(crate) const ME: &str = "pty_01jv000000e00800000000000a";
@@ -50,6 +53,7 @@ pub(crate) struct State {
     pub(crate) quotes: usize,
     pub(crate) refuse_moves: bool,
     pub(crate) barred: BTreeSet<String>,
+    pub(crate) insurer: crate::insurer_fake::Insurer,
     serial: u64,
 }
 
@@ -140,6 +144,9 @@ impl Default for Fake {
     fn default() -> Self {
         let settings = Settings {
             holding_max_age_days: 7,
+            arranger_code: "sample".to_owned(),
+            complaint_code: "sample".to_owned(),
+            claim_enquiry_hours: 6,
             groups: GroupSettings {
                 max_members: 100,
                 forming_days: 30,
@@ -174,6 +181,7 @@ impl Default for Fake {
             quotes: 0,
             refuse_moves: false,
             barred: BTreeSet::new(),
+            insurer: crate::insurer_fake::Insurer::default(),
             serial: 100,
         };
         state.add_wallet(wallet("01"), ME, WalletRole::Own, 100_000);
@@ -187,6 +195,25 @@ impl Default for Fake {
 }
 
 impl Fake {
+    /// An answer of the insurer to a question; none while it is silent.
+    fn heard<T>(&self, ask: impl FnOnce(&Insurer) -> T) -> Answer<T> {
+        let state = self.state();
+        if state.insurer.silent {
+            return Err(Unanswered);
+        }
+        Ok(ask(&state.insurer))
+    }
+
+    /// A change at the insurer: carried out, also where the answer is lost.
+    fn changed<T>(&self, change: impl FnOnce(&mut Insurer) -> T) -> Answer<T> {
+        let mut state = self.state();
+        let answer = change(&mut state.insurer);
+        if state.insurer.silent || state.insurer.loses_answers {
+            return Err(Unanswered);
+        }
+        Ok(answer)
+    }
+
     pub(crate) fn state(&self) -> MutexGuard<'_, State> {
         self.state
             .lock()
@@ -375,5 +402,75 @@ impl Outside for Fake {
             .then_some(mine)
             .into_iter()
             .collect())
+    }
+
+    async fn holding_transactions(&self, party: PartyId) -> Answer<Vec<HoldingTransaction>> {
+        let mine = HoldingTransaction {
+            provider: "sample".to_owned(),
+            instrument: "sample".to_owned(),
+            kind: "buy".to_owned(),
+            traded_on: date(2026, 1, 1),
+            quantity: "60.000000000000".to_owned(),
+            amount: xaf(5000),
+            documents: Vec::new(),
+        };
+        Ok((party.to_string() == ME)
+            .then_some(mine)
+            .into_iter()
+            .collect())
+    }
+
+    async fn owns_document(&self, _: PartyId, document: &str) -> Answer<bool> {
+        Ok(!document.ends_with("99"))
+    }
+
+    async fn insurance_products(&self) -> Answer<Vec<InsuranceProduct>> {
+        self.heard(|i| i.products.clone())
+    }
+
+    async fn insurance_quote(
+        &self,
+        _: &str,
+        _: &str,
+        _: PartyId,
+        _: Option<PrivateTextId>,
+    ) -> Answer<Option<Offer>> {
+        self.heard(|i| Some(i.offer.clone()))
+    }
+
+    async fn insurance_buy(&self, id: SavingsId, _: &str, _: PartyId) -> Answer<Cover> {
+        self.changed(|i| i.buy(id))
+    }
+
+    async fn insurance_get(&self, id: SavingsId) -> Answer<Cover> {
+        self.heard(|i| i.get(id))
+    }
+
+    async fn insurance_premium(
+        &self,
+        id: SavingsId,
+        due: Date,
+        _: Money,
+        key: &str,
+    ) -> Answer<Cover> {
+        self.changed(|i| i.premium(id, due, key))
+    }
+
+    async fn insurance_cancel(&self, id: SavingsId, _: Date) -> Answer<Cancellation> {
+        self.changed(|i| i.cancel(id))
+    }
+
+    async fn insurance_file(&self, claim: &ClaimSent) -> Answer<()> {
+        self.changed(|i| i.file(&claim.claim))
+    }
+
+    async fn insurance_add(&self, claim: &ClaimSent) -> Answer<()> {
+        self.changed(|i| {
+            i.added.insert(format!("{} {}", claim.claim, claim.answers));
+        })
+    }
+
+    async fn insurance_claim(&self, claim: &str) -> Answer<ClaimFacts> {
+        self.heard(|i| i.claim(claim))
     }
 }

@@ -1122,6 +1122,14 @@ message SavingsQuote {
   uint32 disclosure_version = 8;
   // Expires at. Type: instant.
   string expires_at = 9;
+  // Cover.
+  Money cover = 10;
+  // Exclusions, in the words of the insurer. Type: personal text.
+  repeated string exclusions = 11;
+  // Statement that the institution only arranges. Type: code.
+  string arranger_code = 12;
+  // Way to complain. Type: code.
+  string complaint_code = 13;
 }
 
 // Policy of the module.
@@ -1184,6 +1192,24 @@ message SavingsHolding {
   bool old = 7;
   // Document refs. Type: uuid.
   repeated string document_refs = 8;
+}
+
+// Transaction of an investment.
+message SavingsHoldingTransaction {
+  // Provider code. Type: code.
+  string provider_code = 1;
+  // Instrument code. Type: code.
+  string instrument_code = 2;
+  // Kind: buy, sell, income or fee. Type: code.
+  string kind_code = 3;
+  // Traded on. Type: calendar date.
+  string traded_on = 4;
+  // Quantity. Type: decimal.
+  string quantity = 5;
+  // Amount.
+  Money amount = 6;
+  // Document refs. Type: uuid.
+  repeated string document_refs = 7;
 }
 
 // What CreateGoal takes.
@@ -1966,4 +1992,8 @@ message SavingsServiceListHoldingsResponse {
   repeated SavingsHolding holdings = 1;
   // Next page token. Type: token.
   optional string next_page_token = 2;
+  // Transactions.
+  repeated SavingsHoldingTransaction transactions = 3;
+  // Notice on risk. Type: code.
+  string risk_notice_code = 4;
 }

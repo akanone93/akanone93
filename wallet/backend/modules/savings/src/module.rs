@@ -1,14 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! The operations. One that is not built yet answers `FeatureDisabled`: its line leaves
-//! the list when its function is written.
+//! The operations.
 
 use std::sync::Arc;
 
 use kit_contract::{Admitted, Caller, DbStore, Halt, Refusal, Store};
 use kit_db::Context;
-use kit_errors::GeneralError;
 use kit_flow::Boundaries;
 use kit_ids::{Clock, PartyId, Random};
 
@@ -95,39 +93,6 @@ fn listed<T: kit_contract::Declared>(
     }
 }
 
-macro_rules! unbuilt {
-    (reads $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<SavingsError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (writes $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut <DbStore as Store>::Transaction<'_>,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Refusal<SavingsError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-    (acts $method:ident($op:ty, $request:ty) -> $answer:ty) => {
-        async fn $method(
-            &self,
-            _: &mut Context,
-            _: &Admitted<$op>,
-            _: $request,
-        ) -> Result<$answer, Halt<SavingsError>> {
-            Err(Refusal::from(GeneralError::FeatureDisabled).into())
-        }
-    };
-}
-
 /// An operation whose work is a function of another file.
 macro_rules! flow {
     (writes $method:ident($op:ty, $request:ty) -> $answer:ty = $flow:ident) => {
@@ -152,10 +117,6 @@ macro_rules! flow {
     };
 }
 
-#[expect(
-    clippy::unused_async_trait_impl,
-    reason = "the unbuilt operations await nothing"
-)]
 impl<O: Outside> SavingsApi for SavingsModule<O> {
     type Store = DbStore;
 
@@ -194,7 +155,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
             return Ok(first);
         }
         let closed = self
-            .close_goal_flow(ctx, &once, party, request.goal_id)
+            .close_goal_flow(ctx, Some(&once), party, request.goal_id)
             .await;
         Ok(CloseGoalResponse {
             goal: closed.map_err(halt)?,
@@ -337,6 +298,7 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
             .await
             .map_err(refusal)
     }
+    #[expect(clippy::unused_async_trait_impl, reason = "the terms are settings")]
     async fn list_deposit_terms(
         &self,
         ctx: &mut Context,
@@ -469,15 +431,61 @@ impl<O: Outside> SavingsApi for SavingsModule<O> {
     flow!(acts release_deceased_share(op::ReleaseDeceasedShare, ReleaseDeceasedShareRequest) -> ReleaseDeceasedShareResponse = release_share_flow);
     flow!(writes freeze_group(op::FreezeGroup, FreezeGroupRequest) -> FreezeGroupResponse = freeze_group_flow);
     flow!(writes unfreeze_group(op::UnfreezeGroup, UnfreezeGroupRequest) -> UnfreezeGroupResponse = unfreeze_group_flow);
-    unbuilt!(reads list_insurance_products(op::ListInsuranceProducts, ListInsuranceProductsRequest) -> ListInsuranceProductsResponse);
-    unbuilt!(reads quote_policy(op::QuotePolicy, QuotePolicyRequest) -> QuotePolicyResponse);
-    unbuilt!(reads list_policies(op::ListPolicies, ListPoliciesRequest) -> ListPoliciesResponse);
-    unbuilt!(reads get_claim(op::GetClaim, GetClaimRequest) -> GetClaimResponse);
-    unbuilt!(acts buy_policy(op::BuyPolicy, BuyPolicyRequest) -> BuyPolicyResponse);
-    unbuilt!(acts cancel_policy(op::CancelPolicy, CancelPolicyRequest) -> CancelPolicyResponse);
-    unbuilt!(acts set_auto_renew(op::SetAutoRenew, SetAutoRenewRequest) -> SetAutoRenewResponse);
-    unbuilt!(acts file_claim(op::FileClaim, FileClaimRequest) -> FileClaimResponse);
-    unbuilt!(acts answer_claim(op::AnswerClaim, AnswerClaimRequest) -> AnswerClaimResponse);
+    async fn list_insurance_products(
+        &self,
+        _: &mut Context,
+        _: &Admitted<op::ListInsuranceProducts>,
+        request: ListInsuranceProductsRequest,
+    ) -> Result<ListInsuranceProductsResponse, Refusal<SavingsError>> {
+        self.list_products_flow(request).await.map_err(refusal)
+    }
+    async fn quote_policy(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::QuotePolicy>,
+        request: QuotePolicyRequest,
+    ) -> Result<QuotePolicyResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        let done = self.quote_policy_flow(ctx, party, request).await;
+        done.map_err(refusal)
+    }
+    async fn list_policies(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::ListPolicies>,
+        request: ListPoliciesRequest,
+    ) -> Result<ListPoliciesResponse, Refusal<SavingsError>> {
+        let party = listed(admitted, request.party_id).map_err(refusal)?;
+        let done = self.list_policies_flow(ctx, party, request).await;
+        done.map_err(refusal)
+    }
+    async fn get_claim(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::GetClaim>,
+        request: GetClaimRequest,
+    ) -> Result<GetClaimResponse, Refusal<SavingsError>> {
+        let party = reader(admitted).map_err(refusal)?;
+        let done = self.get_claim_flow(ctx, party, &request.claim_id).await;
+        done.map_err(refusal)
+    }
+    async fn buy_policy(
+        &self,
+        ctx: &mut Context,
+        admitted: &Admitted<op::BuyPolicy>,
+        request: BuyPolicyRequest,
+    ) -> Result<BuyPolicyResponse, Halt<SavingsError>> {
+        let (once, party) = asker(admitted, &request).map_err(halt)?;
+        if let Some(first) = self.earlier(ctx, &once).await.map_err(halt)? {
+            return Ok(first);
+        }
+        let done = self.buy_policy_flow(ctx, &once, party, request).await;
+        done.map_err(halt)
+    }
+    flow!(acts cancel_policy(op::CancelPolicy, CancelPolicyRequest) -> CancelPolicyResponse = cancel_policy_flow);
+    flow!(acts set_auto_renew(op::SetAutoRenew, SetAutoRenewRequest) -> SetAutoRenewResponse = set_auto_renew_flow);
+    flow!(acts file_claim(op::FileClaim, FileClaimRequest) -> FileClaimResponse = file_claim_flow);
+    flow!(acts answer_claim(op::AnswerClaim, AnswerClaimRequest) -> AnswerClaimResponse = answer_claim_flow);
     async fn list_holdings(
         &self,
         _: &mut Context,

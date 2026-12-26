@@ -3160,10 +3160,16 @@
   {
     "answer": {
       "quote": {
-        "coverFrom": "2027-03-01",
+        "arrangerCode": "sample",
+        "complaintCode": "sample",
+        "cover": {
+          "currencyCode": "XAF",
+          "minorUnits": "100000"
+        },
+        "coverFrom": "2026-12-01",
         "coverTo": "2027-03-01",
         "disclosureVersion": 1,
-        "expiresAt": "2026-12-01T09:15:04.120Z",
+        "expiresAt": "2026-12-01T10:00:00.000Z",
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
         "insurerCode": "sample",
         "premium": {
@@ -3182,6 +3188,7 @@
       "productCode": "sample"
     },
     "varies": [
+      "quote.quoteRef",
       "quote.expiresAt"
     ]
   },
@@ -3190,7 +3197,7 @@
       "policies": [
         {
           "autoRenew": true,
-          "coverFrom": "2027-03-01",
+          "coverFrom": "2026-12-01",
           "coverTo": "2027-03-01",
           "disclosureVersion": 1,
           "frequency": "SAVINGS_RULE_PERIOD_DAILY",
@@ -3234,8 +3241,7 @@
   {
     "answer": {
       "policy": {
-        "autoRenew": true,
-        "coverFrom": "2027-03-01",
+        "coverFrom": "2026-12-01",
         "coverTo": "2027-03-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
@@ -3252,6 +3258,7 @@
       }
     },
     "caller": "customer",
+    "given": "a checking insurer",
     "name": "BuyPolicy answers",
     "operation": "BuyPolicy",
     "request": {
@@ -3259,13 +3266,15 @@
       "disclosureVersion": 1,
       "quoteRef": "K7Q2M9X4P1C8",
       "sourceWalletId": "wal_01m8qedc00e008000000000001"
-    }
+    },
+    "varies": [
+      "policy.id"
+    ]
   },
   {
     "answer": {
       "policy": {
-        "autoRenew": true,
-        "coverFrom": "2027-03-01",
+        "coverFrom": "2026-12-01",
         "coverTo": "2027-03-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
@@ -3282,6 +3291,7 @@
       }
     },
     "caller": "customer",
+    "given": "a checking insurer",
     "name": "BuyPolicy, a second request",
     "operation": "BuyPolicy",
     "request": {
@@ -3289,14 +3299,16 @@
       "disclosureVersion": 1,
       "quoteRef": "K7Q2M9X4P1C8",
       "sourceWalletId": "wal_01m8qedc00e008000000000001"
-    }
+    },
+    "varies": [
+      "policy.id"
+    ]
   },
   {
     "answer": {
       "policy": {
-        "autoRenew": true,
-        "coverFrom": "2027-03-01",
-        "coverTo": "2027-03-01",
+        "coverFrom": "2026-12-01",
+        "coverTo": "2026-12-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
         "holderPartyId": "pty_01jv000000e00800000000000a",
@@ -3308,10 +3320,11 @@
           "minorUnits": "5000"
         },
         "productCode": "sample",
-        "state": "SAVINGS_POLICY_STATE_BUYING"
+        "state": "SAVINGS_POLICY_STATE_CANCELLED"
       }
     },
     "caller": "customer",
+    "given": "an active policy",
     "name": "CancelPolicy answers",
     "operation": "CancelPolicy",
     "request": {
@@ -3321,13 +3334,12 @@
   {
     "answer": {
       "policy": {
-        "autoRenew": true,
-        "coverFrom": "2027-03-01",
-        "coverTo": "2027-03-01",
+        "coverFrom": "2026-12-01",
+        "coverTo": "2026-12-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
         "holderPartyId": "pty_01jv000000e00800000000000a",
-        "id": "sav_01m8qedc00e008000000000001",
+        "id": "sav_01m8qedc00e008000000000002",
         "insuredPartyId": "pty_01jv000000e00800000000000a",
         "insurerCode": "sample",
         "premium": {
@@ -3335,10 +3347,11 @@
           "minorUnits": "5000"
         },
         "productCode": "sample",
-        "state": "SAVINGS_POLICY_STATE_BUYING"
+        "state": "SAVINGS_POLICY_STATE_CANCELLED"
       }
     },
     "caller": "customer",
+    "given": "an active policy",
     "name": "CancelPolicy, a second request",
     "operation": "CancelPolicy",
     "request": {
@@ -3348,7 +3361,7 @@
   {
     "answer": {
       "policy": {
-        "coverFrom": "2027-03-01",
+        "coverFrom": "2026-12-01",
         "coverTo": "2027-03-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
@@ -3376,12 +3389,12 @@
   {
     "answer": {
       "policy": {
-        "coverFrom": "2027-03-01",
+        "coverFrom": "2026-12-01",
         "coverTo": "2027-03-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
         "holderPartyId": "pty_01jv000000e00800000000000a",
-        "id": "sav_01m8qedc00e008000000000001",
+        "id": "sav_01m8qedc00e008000000000002",
         "insuredPartyId": "pty_01jv000000e00800000000000a",
         "insurerCode": "sample",
         "premium": {
@@ -3394,6 +3407,7 @@
     },
     "approval": "session",
     "caller": "customer",
+    "given": "a second policy",
     "name": "SetAutoRenew, a second request",
     "operation": "SetAutoRenew",
     "request": {
@@ -3410,20 +3424,24 @@
           "00000000-0000-4000-8000-000000000001"
         ],
         "policyId": "sav_01m8qedc00e008000000000001",
-        "state": "SAVINGS_CLAIM_STATE_SENDING"
+        "state": "SAVINGS_CLAIM_STATE_RECEIVED"
       }
     },
     "caller": "customer",
+    "given": "an active policy",
     "name": "FileClaim answers",
     "operation": "FileClaim",
     "request": {
       "answersRef": "nte_01m8qedc00e008000000000001",
-      "eventDate": "2027-03-01",
+      "eventDate": "2026-12-01",
       "photoRefs": [
         "00000000-0000-4000-8000-000000000001"
       ],
       "policyId": "sav_01m8qedc00e008000000000001"
-    }
+    },
+    "varies": [
+      "claim.id"
+    ]
   },
   {
     "answer": {
@@ -3431,24 +3449,29 @@
         "answersRef": "nte_01m8qedc00e008000000000001",
         "id": "00000000-0000-4000-8000-000000000001",
         "photoRefs": [
-          "00000000-0000-4000-8000-000000000001"
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002"
         ],
         "policyId": "sav_01m8qedc00e008000000000001",
-        "state": "SAVINGS_CLAIM_STATE_SENDING"
+        "state": "SAVINGS_CLAIM_STATE_RECEIVED"
       }
     },
     "caller": "customer",
+    "given": "an active policy",
     "name": "FileClaim, a second request",
     "operation": "FileClaim",
     "request": {
       "answersRef": "nte_01m8qedc00e008000000000001",
-      "eventDate": "2027-03-01",
+      "eventDate": "2026-12-01",
       "photoRefs": [
         "00000000-0000-4000-8000-000000000001",
         "00000000-0000-4000-8000-000000000002"
       ],
       "policyId": "sav_01m8qedc00e008000000000001"
-    }
+    },
+    "varies": [
+      "claim.id"
+    ]
   },
   {
     "answer": {
@@ -3459,10 +3482,11 @@
           "00000000-0000-4000-8000-000000000001"
         ],
         "policyId": "sav_01m8qedc00e008000000000001",
-        "state": "SAVINGS_CLAIM_STATE_SENDING"
+        "state": "SAVINGS_CLAIM_STATE_RECEIVED"
       }
     },
     "caller": "customer",
+    "given": "an insurer asking",
     "name": "AnswerClaim answers",
     "operation": "AnswerClaim",
     "request": {
@@ -3479,13 +3503,15 @@
         "answersRef": "nte_01m8qedc00e008000000000001",
         "id": "00000000-0000-4000-8000-000000000001",
         "photoRefs": [
-          "00000000-0000-4000-8000-000000000001"
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002"
         ],
         "policyId": "sav_01m8qedc00e008000000000001",
-        "state": "SAVINGS_CLAIM_STATE_SENDING"
+        "state": "SAVINGS_CLAIM_STATE_RECEIVED"
       }
     },
     "caller": "customer",
+    "given": "an insurer asking",
     "name": "AnswerClaim, a second request",
     "operation": "AnswerClaim",
     "request": {
@@ -3514,6 +3540,20 @@
             "minorUnits": "5000"
           },
           "valueDate": "2026-01-01"
+        }
+      ],
+      "riskNoticeCode": "investment_risk",
+      "transactions": [
+        {
+          "amount": {
+            "currencyCode": "XAF",
+            "minorUnits": "5000"
+          },
+          "instrumentCode": "sample",
+          "kindCode": "buy",
+          "providerCode": "sample",
+          "quantity": "60.000000000000",
+          "tradedOn": "2026-01-01"
         }
       ]
     },
@@ -4293,7 +4333,7 @@
     "answer": {
       "policy": {
         "autoRenew": true,
-        "coverFrom": "2027-03-01",
+        "coverFrom": "2026-12-01",
         "coverTo": "2027-03-01",
         "disclosureVersion": 1,
         "frequency": "SAVINGS_RULE_PERIOD_DAILY",
@@ -4335,6 +4375,7 @@
   {
     "caller": "customer",
     "foreign": true,
+    "given": "an active policy",
     "name": "FileClaim of somebody else",
     "operation": "FileClaim",
     "refusal": {
@@ -4342,7 +4383,7 @@
     },
     "request": {
       "answersRef": "nte_01m8qedc00e008000000000001",
-      "eventDate": "2027-03-01",
+      "eventDate": "2026-12-01",
       "photoRefs": [
         "00000000-0000-4000-8000-000000000001"
       ],
@@ -4669,28 +4710,28 @@
     },
     "request": {
       "groupId": "grp_01m8qedc00e008000000000001",
-      "subject": "SAVINGS_VOTE_SUBJECT_RULES",
       "rules": {
         "contribution": {
           "currencyCode": "XAF",
           "minorUnits": "6000"
         },
-        "period": "SAVINGS_RULE_PERIOD_DAILY",
-        "startDate": "2027-03-01",
-        "order": "SAVINGS_PAYOUT_ORDER_FIXED",
-        "graceDays": 1,
-        "payoutApprovals": 1,
-        "votesNeeded": 1,
-        "leavingShare": {
-          "value": 45000
-        },
-        "solidarityCover": true,
         "deathPaysHeirs": true,
+        "graceDays": 1,
         "lateFee": {
           "currencyCode": "XAF",
           "minorUnits": "500"
-        }
-      }
+        },
+        "leavingShare": {
+          "value": 45000
+        },
+        "order": "SAVINGS_PAYOUT_ORDER_FIXED",
+        "payoutApprovals": 1,
+        "period": "SAVINGS_RULE_PERIOD_DAILY",
+        "solidarityCover": true,
+        "startDate": "2027-03-01",
+        "votesNeeded": 1
+      },
+      "subject": "SAVINGS_VOTE_SUBJECT_RULES"
     }
   },
   {
@@ -4791,7 +4832,7 @@
     },
     "request": {
       "answersRef": "nte_01m8qedc00e008000000000001",
-      "eventDate": "2027-03-01",
+      "eventDate": "2026-12-01",
       "photoRefs": [
         "00000000-0000-4000-8000-000000000001"
       ],
