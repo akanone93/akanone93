@@ -5,13 +5,15 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # P3: hand-over to the lead
 
-Branch `feat/p3-business`: `business` (0340 to 0349, 72 of 79 `WIP`), `marketplace` (0336 to 0339, 66 of 67, of them 26 new), `insights` (0300 to 0309, 37 of 40). The notes `w6-04`, `w6-04b`, `w6-04c`, `w6-05` and `w7-01` hold the details.
+Branch `feat/p3-business`: `business` (0340 to 0349, 74 of 79 `WIP`), `marketplace` (0336 to 0339, 66 of 67), `insights` (0300 to 0309, 38 of 40). The state `965c2a4c` is already in `plux3_cld`; new since then is the last section "Added on 2026-12-26". The notes `w6-04`, `w6-04b`, `w6-04c`, `w6-05` and `w7-01` hold the details.
 
 ## Not built, all still `SPEC` and refused
 
-- Business: `BUS-003`, `BUS-019`, `BUS-084`, `BUS-085`, `BUS-110` wait for an answer below; `BUS-016` lacks own reminder plans and a daily limit of software above zero; `BUS-102` (payments of software without a person) is not built.
-- Marketplace: `MKT-125`; paid places of `MKT-060` (`paid` is always false).
-- Insights: `INS-061`, `INS-062`, `INS-071`.
+- `BUS-084`: the charge is built, but no operation lets a company upload a mandate (question 43).
+- `BUS-016`: only a daily limit of software above zero is missing; it waits for `BUS-102`, payments of software without a person, which waits for the joining with `guard`.
+- `BUS-019` (rights of a company in other modules) and `BUS-110` (portal sign-in) need modules of the lead.
+- `MKT-125` needs the standard and a decision record.
+- `INS-062`: the module gives closed codes only; the catalogue of their texts does not exist. `INS-071` and `QLT-010` need the reference installation.
 
 ## Questions, each with the recommendation
 
@@ -59,6 +61,13 @@ Branch `feat/p3-business`: `business` (0340 to 0349, 72 of 79 `WIP`), `marketpla
 | 40 | Delete the stored score view when the consent `bureau_request` ends? | Yes |
 | 41 | Do the 300 ms of `INS-071` hold for `Export` (501 ms measured)? | No, it is a download |
 | 42 | `SetBudget` has no field for a partial sum and answers `WLT-2351` until the history is read. Add a field? | Yes |
+| 43 | Who uploads a direct debit mandate of a company, and with which approval (`BUS-084`)? | `company.files.create`, in force after a second person with `company.files.approve` |
+| 44 | Who settles a debt from a returned debit? Closing the company waits until then | The next incoming money of the company, else two of the staff |
+| 45 | `market.PutPaidPlace` uses the right `wallet.market.partner`. Right? | Yes, two persons are needed besides |
+| 46 | Mini apps have no region, so a paid place cannot be limited by one. Add it? | Not before it is needed |
+| 47 | The reasons of a credit score are five closed codes, another code makes the report unusable. Will the bureau send these? | Translate them in the connector of the bureau |
+
+Answered by the maintainer's order of 2026-12-26 to decide them, and built: 7 (a charge is a file with the approvals of a payment file), 9 (paid places by two of the staff), 17 and 38 (`insight.DismissTip`), and the operation `RemoveUser` for the own person (1).
 
 ## Hardening after the first hand-over
 
@@ -69,6 +78,15 @@ Each module was attacked as a taken-over module, a partner or a user without the
 - Insights: budgets showed and alerted on half a history; a silent consent hung a call; forecast and year answered after the consent had ended meanwhile; the role could delete young forecasts and repeat an alert.
 
 Migrations 0301 to 0349 of these modules were edited in place: a database that has run them must be built anew.
+
+## Added on 2026-12-26
+
+- `BUS-003`: every user ends the own access at once; the last administrator and the last active owner cannot. Two existing tests now seed a second owner for this reason.
+- `BUS-084` in part, `BUS-085`: a charge is a file of kind `collections`, sent once per line, on its day, after its announcement and with a mandate. A share of each debit stays reserved; a return is booked once, from the reserve first. Debits are off until the trait `Debits` is joined and the pack and the feature are on.
+- Repaired in the review: money that settles after debits were switched off is recorded, with the refund days of the sending; a damaged debit no longer holds up the others.
+- An own reminder plan of a company (part of `BUS-016`).
+- `MKT-060`: `market.PutPaidPlace` (staff, `four-eyes+reason`), the mark `paid` made by the database, `market.paidPlacesMax` and `market.rankingRule` as settings; 5,000 mini apps take about 50 ms a page.
+- `INS-061`: `insight.DismissTip`. `Export` needs 220 ms instead of 450 ms in the same load test. Three repairs of insights that were never seen red now were.
 
 ## Weak spots
 
@@ -82,14 +100,16 @@ Migrations 0301 to 0349 of these modules were edited in place: a database that h
 - The database trusts the module for the owners that `onboarding` names and for the mark that a vote came by USSD.
 - The attention list names every person who may add suppliers and pay, also where a team asks for a second person; sign-ins are asked for at most 100 users.
 - Test removed: `the_operations_of_later_parts_are_switched_off` of `business`, because no operation of a later part is left.
-- Several repairs were never seen red without the repair: most of business, three of insights, some of marketplace (the notes name them). The new flows across the parts of business have no stop at every step; the suspension while a file is sent is raced at `start_release` only.
+- Several repairs were never seen red without the repair: most of the first hardening of business, some of marketplace (the notes name them). The new flows across the parts of business have no stop at every step; the suspension while a file is sent is raced at `start_release` only.
 - Coupon use and redemption are thinly reached by the generated histories of marketplace.
-- 0342, 0343 and 0345 are longer than 500 lines.
+- 0342, 0343, 0345 and 0347 are longer than 500 lines.
+- A new order of the list of mini apps other than by ID sorts all entries. The bound of paid places and the age come from the module.
+- The terms, outcomes and coverage that the trait `Debits` answers are believed.
 - `clippy -p marketplace-fake` alone fails in `kit/flow/src/boundary.rs:84`, as before.
 
 ## Last run
 
-On the joined branch, which contains `plux3_cld` `ed1fed54`, all without a fault: `business` 15 + 2 + 136 tests, `marketplace` 1 + 2 + 97, `insights` 10 + 1 + 59, their fakes 1 each, `consent the_register` 1, crash register 3 (1 ignored as before; `lacking.txt` unchanged at 540 lines), clippy of the three modules, `make wallet-registers-check` and `make wallet-fakes-check`.
+On the joined branch, which contains `plux3_cld` `33f7948b`, all without a fault: `business` 15 + 2 + 155 tests, `marketplace` 1 + 2 + 107, `insights` 11 + 1 + 65 (one load test each of `business` and `insights` is ignored), their fakes 1 each, `consent the_register` 1, crash register 3 (1 ignored as before; `lacking.txt` 283 lines, the same as `plux3_cld`), clippy of the three modules, `make wallet-registers-check` and `make wallet-fakes-check`.
 
 Load, measured before the joining with stand-ins, a debug build and a shared machine: a file of 10,000 lines is checked in 2.5 to 3.2 s and its results are booked in 42 to 44 s (`QLT-010`); the pages of insights need 24 to 262 ms at the 95th percentile (`INS-071`). Both stay `SPEC`: the reference installation and the effect on other customers were not measured. The load tests are ignored in a normal run.
 
