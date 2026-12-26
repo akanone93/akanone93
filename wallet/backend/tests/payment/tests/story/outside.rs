@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use identity::{
-    Declaration, IdentityPinState, IdentityRole, Outside, RiskQuestion, ServiceLevel, Sim,
-    StopState, TokenClaims,
+    Declaration, IdentityPinState, IdentityRole, KeyEnrolment, Outside, RiskQuestion, ServiceLevel,
+    Sim, StopState, TokenClaims,
 };
 use kit_contract::testing::admitted;
 use kit_contract::{Caller, Code, Confirmation, EntityRef, PersonalText, Refused, SessionToken};
@@ -127,7 +127,7 @@ impl Outside for Around {
         SessionToken::parse("eyJhbGciOiJFUzI1NiJ9.eyJzIjoxfQ.c2ln").ok()
     }
 
-    async fn register_key(&self, _: PartyId, _: DeviceId, _: &[u8]) -> Option<bool> {
+    async fn register_key(&self, _: PartyId, _: DeviceId, _: &KeyEnrolment) -> Option<bool> {
         Some(true)
     }
 
