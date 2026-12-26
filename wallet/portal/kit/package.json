@@ -19,6 +19,7 @@
     "./forms/*": "./src/forms/*.tsx",
     "./flow/*": "./src/flow/*.tsx",
     "./proof/*": "./src/proof/*.tsx",
+    "./evidence/*": "./src/evidence/*.tsx",
     "./viz": "./src/viz/Chart.tsx",
     "./vite": "./vite.ts"
   },
