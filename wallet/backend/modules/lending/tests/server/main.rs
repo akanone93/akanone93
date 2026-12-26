@@ -12,6 +12,7 @@
 
 mod acceptance;
 mod applications;
+mod day_end;
 mod decisions;
 mod fakes;
 mod payout;
@@ -20,6 +21,7 @@ mod repayment;
 mod stops;
 mod suite;
 mod world;
+mod writeoff;
 
 use kit_db::{check_queries, unused_files};
 use world::World;

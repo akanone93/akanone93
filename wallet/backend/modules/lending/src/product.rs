@@ -54,6 +54,10 @@ pub struct Fee {
 
 /// One version of a loan product. Amounts are in the smallest unit of its currency.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is its own field of the product document"
+)]
 pub struct Product {
     /// Code.
     pub code: String,
@@ -93,6 +97,10 @@ pub struct Product {
     pub penalty_daily: Ppm,
     /// Cap of penalties as a share of the overdue amount.
     pub penalty_cap: Ppm,
+    /// Days after the pay date before a penalty starts (LND-082).
+    pub grace_days: u16,
+    /// Whether penalties go to charity and never to income.
+    pub islamic: bool,
     /// Days to cancel.
     pub cancellation_days: u32,
     /// Youngest age.
@@ -176,6 +184,16 @@ pub struct Terms {
     pub allocation_order: [crate::accrual::Part; 4],
     /// `lending.protectedAmount` of each currency.
     pub protected: Vec<(Currency, i64)>,
+    /// `lending.provisionRates`: current, then the four classes of arrears.
+    pub provision_rates: [Ppm; 5],
+    /// `lending.provisionReview`.
+    pub provision_review: Ppm,
+    /// `lending.reminderPlan`: days relative to the pay date.
+    pub reminder_plan: Vec<i32>,
+    /// `lending.reminderWindow` in minutes of the institution's day.
+    pub reminder_window: (u16, u16),
+    /// `lending.mode` is `connected`: a lender keeps the loans.
+    pub connected: bool,
 }
 
 impl Terms {

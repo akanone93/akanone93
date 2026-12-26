@@ -19,6 +19,7 @@ use crate::application::changed;
 use crate::fault::{Fault, refusal};
 use crate::loan::{Loan, read_loan};
 use crate::offer::date;
+use crate::penalty::{Penalty, charge, penalise, take_back};
 use crate::ports::{Payment, Received};
 use crate::product::{Product, Terms};
 use crate::queries::{
@@ -33,9 +34,12 @@ use crate::{
 
 const PAGE: i64 = 100;
 
-fn rate_of(product: &Product) -> Rate {
+pub(crate) fn rate_of(product: &Product) -> Rate {
     let declining = product.interest == LendingInterestMethod::Declining;
-    Rate(declining.then_some((product.yearly_rate, product.day_count)))
+    Rate(
+        declining.then_some((product.yearly_rate, product.day_count)),
+        Penalty::of(product),
+    )
 }
 
 /// What is owed after the rows of accrual are written.
@@ -58,21 +62,26 @@ pub(crate) fn positions(loan: &Loan, rate: Rate, today: Date) -> Result<(Owed, O
     let from = date(loan.accrued_to.as_deref().ok_or(Fault::Damaged)?)?;
     let to = today.max(from);
     let late = accrue(loan, rate, to, false)?;
-    let due = after(loan, &late, unpaid(loan, |pay| pay <= to)?);
+    let mut due = after(loan, &late, unpaid(loan, |pay| pay <= to)?);
+    // The penalty up to the day that no day-end has charged yet.
+    let penalty = charge(loan, rate.1, to)?.map_or(0, |c| c.amount);
+    due.penalty = due.penalty.saturating_add(penalty);
     let whole = accrue(loan, rate, to, true)?;
-    Ok((due, after(loan, &whole, loan.outstanding)))
+    let mut settle = after(loan, &whole, loan.outstanding);
+    settle.penalty = settle.penalty.saturating_add(penalty);
+    Ok((due, settle))
 }
 
 fn open_for_payment(loan: &Loan) -> Result<(), Fault> {
     match loan.state.as_str() {
-        "active" | "overdue" | "restructured" => Ok(()),
+        "active" | "overdue" | "restructured" | "written_off" => Ok(()),
         "repaid" | "cancelled" => Err(LendingError::LoanClosed.into()),
         _ => Err(changed()),
     }
 }
 
 /// Whether a scheduled amount is unpaid after its pay date.
-fn late(loan: &Loan, today: Date) -> Result<bool, Fault> {
+pub(crate) fn late(loan: &Loan, today: Date) -> Result<bool, Fault> {
     if unpaid(loan, |pay| pay < today)? > 0 {
         return Ok(true);
     }
@@ -98,7 +107,7 @@ struct Booking {
     today: Date,
 }
 
-async fn write_accrual(
+pub(crate) async fn write_accrual(
     tx: &mut Tx<'_>,
     id: &str,
     step: &Step,
@@ -121,7 +130,10 @@ async fn write_accrual(
 /// (LND-066), as far as it is still owed.
 fn correction(loan: &Loan, rate: Rate, on: Date, principal: i64) -> Result<Option<Step>, Fault> {
     let counted = date(loan.accrued_to.as_deref().ok_or(Fault::Damaged)?)?;
-    let Some((rate, count)) = rate.0.filter(|_| on < counted && principal > 0) else {
+    let Some((rate, count)) = rate
+        .0
+        .filter(|_| on < counted && principal > 0 && loan.state != "written_off")
+    else {
         return Ok(None);
     };
     let days = count.days(on, counted).map_err(|_| Fault::Damaged)?;
@@ -146,6 +158,10 @@ fn correction(loan: &Loan, rate: Rate, on: Date, principal: i64) -> Result<Optio
 /// The state that follows from the balances.
 async fn restate(tx: &mut Tx<'_>, id: &str, today: Date) -> Result<(), Fault> {
     let loan = read_loan(tx, id).await?;
+    // A written off loan stays so; what is paid on it only lessens the claim.
+    if loan.state == "written_off" {
+        return Ok(());
+    }
     let owed = (
         loan.outstanding,
         loan.interest_due,
@@ -191,6 +207,12 @@ async fn book(tx: &mut Tx<'_>, made: &Booking) -> Result<(), Fault> {
     let product = made.terms.version(&loan.product_code, loan.product_version);
     let rate = rate_of(product.ok_or(LendingError::ProductNotAvailable)?);
     if open_for_payment(&loan).is_ok() {
+        // What was charged for days after the payment is taken back, what was due before it
+        // is charged, both before the payment is divided (LND-066, LND-082).
+        take_back(tx, &loan, on).await?;
+        loan = read_loan(tx, &id).await?;
+        penalise(tx, &loan, rate.1, on).await?;
+        loan = read_loan(tx, &id).await?;
         let counted = date(loan.accrued_to.as_deref().ok_or(Fault::Damaged)?)?;
         let (due, settle) = positions(&loan, rate, on)?;
         let whole = amount > due.total().ok_or(Fault::Damaged)?;
@@ -259,6 +281,10 @@ impl LendingModule {
         }
         open_for_payment(&loan)?;
         let (rate, terms, product) = self.rate(&loan).await?;
+        // The lender keeps the loan and only it can quote it (LND-069).
+        if terms.connected {
+            return Err(LendingError::CapabilityMissing.into());
+        }
         let (due, settle) = positions(&loan, rate, self.today()?)?;
         let due_total = due.total().ok_or(Fault::Damaged)?;
         let settlement = settle.total().ok_or(Fault::Damaged)?;

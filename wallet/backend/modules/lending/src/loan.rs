@@ -41,6 +41,18 @@ pub(crate) struct Loan {
     pub(crate) auto_source: Option<String>,
     pub(crate) auto_partial: bool,
     pub(crate) mandate_ref: Option<String>,
+    pub(crate) version: i64,
+    pub(crate) party_id: String,
+    pub(crate) frozen: bool,
+    pub(crate) penalty_stopped: bool,
+    pub(crate) paused_until: Option<String>,
+    pub(crate) day_done: Option<String>,
+    pub(crate) days_late: u32,
+    pub(crate) arrears_class: Option<String>,
+    pub(crate) penalty_to: Option<String>,
+    pub(crate) penalty_fraction: Option<String>,
+    #[serde(default)]
+    pub(crate) penalty_total: i64,
 }
 
 impl Loan {

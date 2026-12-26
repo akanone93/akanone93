@@ -205,3 +205,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - A missing token key raises `key_refused`; it needs a signal of its own in `security.md`.
 - Lists are fetched on the certificate of the part alone, without a purpose rule (`IDN-054`). Read this again in the independent review.
 - The PIN service does not read the proofs `branch` and `review` yet.
+
+## Lending, third part (found 2026-12-26)
+
+- The new ports and the added fields of product and terms are supplied by test stand-ins only.
+- A failed posting of the day-end run tells nobody yet; it needs a signal for operations.

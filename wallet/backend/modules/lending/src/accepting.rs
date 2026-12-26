@@ -169,6 +169,9 @@ impl LendingModule {
         offer: &Offer,
     ) -> Result<Option<Acceptance>, Fault> {
         let terms = self.terms().await?;
+        if terms.connected {
+            return Err(LendingError::CapabilityMissing.into());
+        }
         let current = terms.current(&row.product_code);
         let Some(product) = current.filter(|p| p.version == row.product_version) else {
             return Ok(None);
