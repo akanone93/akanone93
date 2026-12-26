@@ -357,3 +357,8 @@ Found while task M1 was checked, in files that it does not touch (for the lead):
 - `ReportPhoneChange` does not judge its evidence, `ApplyReleases` ignores two members, and the same permit after a hard stop is proven only inside the process, not through the program.
 - Both programs read their keys from private files, not from a key service (`GRD-043`), and reach the database only on their own machine. The reader of JSON is own code and needs the independent review.
 - `GRD-044`: the guard with its program has 8,021 lines, 21 more than allowed.
+
+## Program of the people (found 2026-12-26)
+
+- `wallet-people` serves parties and consent. All ports of consent answer "not known" and nobody holds data, so consent refuses more than it must until the other modules are asked; its jobs do not run.
+- Without an answer of the watch, reads of personal data still pass (rule of the kit). Key openings are fixed at 60 a minute for each kind; the settings `party.contactRate` and `party.protectedRate` do not reach the program.

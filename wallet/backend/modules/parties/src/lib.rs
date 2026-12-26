@@ -44,6 +44,30 @@ use kit_ids::Instant;
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
 
+kit_db::module!(
+    /// The storage of the module, to which its events belong.
+    pub Storage = "party"
+);
+
+kit_events::published!(PartyEvent: source = "parties", module = crate::Storage, subscribers = []);
+
+/// Writes the events of the module into the outbox of its schema.
+pub struct EventOutbox;
+
+impl Outbox for EventOutbox {
+    fn write<'t>(
+        &'t self,
+        tx: &'t mut kit_db::Tx<'_>,
+        subject: String,
+        event: PartyEvent,
+    ) -> kit_db::Work<'t, (), kit_db::DbError> {
+        Box::pin(async move {
+            kit_events::write(tx, subject, &event).await?;
+            Ok(())
+        })
+    }
+}
+
 /// The reason for which a personal value is opened inside this module: to seal or hash it.
 struct Stored;
 
@@ -74,6 +98,7 @@ pub const MIGRATIONS: &[Migration] = &[
     migration!(96, "0096_party_relations"),
     migration!(97, "0097_party_organisations"),
     migration!(98, "0098_party_private"),
+    migration!(99, "0099_party_kit_rights"),
 ];
 
 /// Every query, for the check against the migrated database.
